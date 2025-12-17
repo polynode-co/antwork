@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { FileText, Target, Layout, Palette, MessageSquare, Users, Image as ImageIcon } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
@@ -127,6 +128,8 @@ export function ComposeCanvas({
   onDiscard,
   onClearDecision,
 }: ComposeCanvasProps) {
+  const tMedia = useTranslations('compose.editor.media')
+  
   // Use draftPost if provided, otherwise use selectedPostId to find post
   const post = draftPost || (selectedPostId ? reviewPosts.find(p => p.id === selectedPostId) : null)
   
@@ -1672,10 +1675,10 @@ export function ComposeCanvas({
                         </div>
                         <div className="flex flex-col">
                           <label className="text-sm font-semibold text-palette-dark leading-tight">
-                            Media
+                            {tMedia('title')}
                           </label>
                           <span className="text-xs text-palette-dark/60 font-normal">
-                            Add images or videos to your post
+                            {tMedia('subtitle')}
                           </span>
                         </div>
                       </div>

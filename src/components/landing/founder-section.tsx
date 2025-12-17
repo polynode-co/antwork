@@ -3,21 +3,25 @@
 import React from 'react';
 import Image from 'next/image';
 import { Cpu, Target, Search, Users } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
 );
 
 export default function FounderSection() {
+  const t = useTranslations('landing.founder');
+  const backgroundRaw = t.raw('background') as string[];
+
   return (
     <section className="py-20 bg-palette-navy text-palette-cream">
       <Container>
         <div className="text-center mb-14 max-w-3xl mx-auto">
           <h2 className="text-3xl md:text-4xl font-extrabold mb-4 text-palette-cream">
-            <span className="text-palette-gold">Meet the Founder</span>
+            <span className="text-palette-gold">{t('title')}</span>
           </h2>
           <p className="text-lg text-palette-cream/70">
-            Antwork is built by a cloud architect who bridges business and technology, bringing unique perspective to social media automation.
+            {t('subtitle')}
           </p>
         </div>
 
@@ -33,8 +37,8 @@ export default function FounderSection() {
                 priority
               />
             </div>
-            <h3 className="text-2xl font-bold mb-1 text-palette-cream">Iker</h3>
-            <p className="text-palette-gold font-medium mb-4">Founder & CEO</p>
+            <h3 className="text-2xl font-bold mb-1 text-palette-cream">{t('name')}</h3>
+            <p className="text-palette-gold font-medium mb-4">{t('role')}</p>
             
             <div className="flex space-x-3 items-center">
               <a href="https://www.linkedin.com/in/ikgonzal/" target="_blank" rel="noopener noreferrer" 
@@ -63,58 +67,48 @@ export default function FounderSection() {
                 <div className="flex items-start gap-3">
                   <Search className="w-6 h-6 text-palette-gold flex-shrink-0 mt-1" />
                   <div>
-                    <h4 className="font-bold mb-1 text-palette-cream">Google Cloud Certified</h4>
-                    <p className="text-palette-cream/70 text-sm">Professional Cloud Architect & Data Engineer</p>
+                    <h4 className="font-bold mb-1 text-palette-cream">{t('certifications.googleCloud.title')}</h4>
+                    <p className="text-palette-cream/70 text-sm">{t('certifications.googleCloud.description')}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
                   <Users className="w-6 h-6 text-palette-gold flex-shrink-0 mt-1" />
                   <div>
-                    <h4 className="font-bold mb-1 text-palette-cream">Cloud Architecture</h4>
-                    <p className="text-palette-cream/70 text-sm">Designing scalable, cost-efficient systems</p>
+                    <h4 className="font-bold mb-1 text-palette-cream">{t('certifications.cloudArchitecture.title')}</h4>
+                    <p className="text-palette-cream/70 text-sm">{t('certifications.cloudArchitecture.description')}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
                   <Target className="w-6 h-6 text-palette-gold flex-shrink-0 mt-1" />
                   <div>
-                    <h4 className="font-bold mb-1 text-palette-cream">DevOps & Automation</h4>
-                    <p className="text-palette-cream/70 text-sm">Streamlining development workflows</p>
+                    <h4 className="font-bold mb-1 text-palette-cream">{t('certifications.devops.title')}</h4>
+                    <p className="text-palette-cream/70 text-sm">{t('certifications.devops.description')}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
                   <Cpu className="w-6 h-6 text-palette-gold flex-shrink-0 mt-1" />
                   <div>
-                    <h4 className="font-bold mb-1 text-palette-cream">AI & Data Engineering</h4>
-                    <p className="text-palette-cream/70 text-sm">Building intelligent data platforms</p>
+                    <h4 className="font-bold mb-1 text-palette-cream">{t('certifications.aiData.title')}</h4>
+                    <p className="text-palette-cream/70 text-sm">{t('certifications.aiData.description')}</p>
                   </div>
                 </div>
               </div>
 
               <div className="border-t border-palette-cream/10 pt-6">
-                <h4 className="font-bold mb-3 text-palette-gold">Professional Background</h4>
+                <h4 className="font-bold mb-3 text-palette-gold">{t('professionalBackground')}</h4>
                 <div className="space-y-3">
-                  <div className="flex items-start gap-2">
-                    <span className="text-palette-gold font-medium">•</span>
-                    <p className="text-palette-cream/80">Cloud Architect at T-Systems Iberia connecting business needs with technical solutions</p>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <span className="text-palette-gold font-medium">•</span>
-                    <p className="text-palette-cream/80">Freelance Cloud Architect for startups building future-proof digital products</p>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <span className="text-palette-gold font-medium">•</span>
-                    <p className="text-palette-cream/80">Software Engineer at Reprise Digital developing data pipelines and AI solutions</p>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <span className="text-palette-gold font-medium">•</span>
-                    <p className="text-palette-cream/80">Co-Founder & CTO of Example Advisors building digital systems for advisory services</p>
-                  </div>
+                  {backgroundRaw.map((item, index) => (
+                    <div key={index} className="flex items-start gap-2">
+                      <span className="text-palette-gold font-medium">•</span>
+                      <p className="text-palette-cream/80">{item}</p>
+                    </div>
+                  ))}
                 </div>
               </div>
 
               <div className="mt-8">
                 <p className="text-palette-cream/80 italic">
-                  &quot;I built Antwork to solve the biggest social media challenge: creating consistent, engaging content that resonates with your audience. Most businesses struggle not from lack of ideas, but from the time and effort required to maintain a strong social media presence. Antwork automates content creation, scheduling, and posting so you can focus on what matters most—your business.&quot;
+                  &quot;{t('quote')}&quot;
                 </p>
               </div>
             </div>

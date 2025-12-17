@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Target, UserCircle, Megaphone, AlertCircle, Brain, X } from 'lucide-react'
 import { MultiSelectChips } from './multi-select-chips'
 import { PlatformLogoSelector } from './platform-logo-selector'
+import { useTranslations } from 'next-intl'
 
 // Constants
 const AGE_RANGE_OPTIONS = [
@@ -77,6 +78,8 @@ export interface TargetAudienceFormProps {
 }
 
 export function TargetAudienceForm({ data, onChange, showFullForm = true }: TargetAudienceFormProps) {
+  const t = useTranslations('dashboard.brandDna.forms.targetAudience')
+  
   // Input states for custom chip creation
   const [locationInput, setLocationInput] = React.useState('')
   const [interestsInput, setInterestsInput] = React.useState('')
@@ -218,18 +221,18 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
           <div className="p-2 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg">
             <Target className="h-5 w-5 text-blue-600" />
           </div>
-          <h3 className="text-lg font-semibold text-palette-navy">Target Audience Overview</h3>
+          <h3 className="text-lg font-semibold text-palette-navy">{t('overview.title')}</h3>
         </div>
         <div className="space-y-3">
           <Label htmlFor="targetAudience" className="text-palette-navy text-sm font-semibold flex items-center gap-2">
-            Who are you speaking to?
+            {t('overview.label')}
             <span className="text-red-500 font-semibold">*</span>
           </Label>
           <Textarea
             id="targetAudience"
             value={data.targetAudience}
             onChange={(e) => updateData({ targetAudience: e.target.value })}
-            placeholder="Describe your target audience - who you're speaking to"
+            placeholder={t('overview.placeholder')}
             className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 min-h-[120px] placeholder:text-gray-400 transition-all resize-y"
           />
         </div>
@@ -241,68 +244,68 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
           <div className="p-2 bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg">
             <UserCircle className="h-5 w-5 text-purple-600" />
           </div>
-          <h3 className="text-lg font-semibold text-palette-navy">Demographics</h3>
+          <h3 className="text-lg font-semibold text-palette-navy">{t('demographics.title')}</h3>
         </div>
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             <div className="space-y-2.5">
               <Label htmlFor="gender" className="text-sm font-semibold text-gray-700">
-                Gender (if relevant)
+                {t('demographics.gender.label')}
               </Label>
               <Select
                 value={data.gender}
                 onValueChange={(value) => updateData({ gender: value })}
               >
                 <SelectTrigger className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 h-11 transition-all">
-                  <SelectValue placeholder="Select gender" />
+                  <SelectValue placeholder={t('demographics.gender.placeholder')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="male">Male</SelectItem>
-                  <SelectItem value="female">Female</SelectItem>
-                  <SelectItem value="both">Both</SelectItem>
+                  <SelectItem value="male">{t('demographics.gender.male')}</SelectItem>
+                  <SelectItem value="female">{t('demographics.gender.female')}</SelectItem>
+                  <SelectItem value="both">{t('demographics.gender.both')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2.5">
               <Label htmlFor="incomeLevel" className="text-sm font-semibold text-gray-700">
-                Income Level
+                {t('demographics.incomeLevel.label')}
               </Label>
               <Select
                 value={data.incomeLevel}
                 onValueChange={(value) => updateData({ incomeLevel: value })}
               >
                 <SelectTrigger className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 h-11 transition-all">
-                  <SelectValue placeholder="Select income level" />
+                  <SelectValue placeholder={t('demographics.incomeLevel.placeholder')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="under-25k">Under $25,000</SelectItem>
-                  <SelectItem value="25k-50k">$25,000 - $50,000</SelectItem>
-                  <SelectItem value="50k-75k">$50,000 - $75,000</SelectItem>
-                  <SelectItem value="75k-100k">$75,000 - $100,000</SelectItem>
-                  <SelectItem value="100k-150k">$100,000 - $150,000</SelectItem>
-                  <SelectItem value="150k-200k">$150,000 - $200,000</SelectItem>
-                  <SelectItem value="200k-plus">$200,000+</SelectItem>
-                  <SelectItem value="varies">Varies</SelectItem>
+                  <SelectItem value="under-25k">{t('demographics.incomeLevel.under25k')}</SelectItem>
+                  <SelectItem value="25k-50k">{t('demographics.incomeLevel.25k50k')}</SelectItem>
+                  <SelectItem value="50k-75k">{t('demographics.incomeLevel.50k75k')}</SelectItem>
+                  <SelectItem value="75k-100k">{t('demographics.incomeLevel.75k100k')}</SelectItem>
+                  <SelectItem value="100k-150k">{t('demographics.incomeLevel.100k150k')}</SelectItem>
+                  <SelectItem value="150k-200k">{t('demographics.incomeLevel.150k200k')}</SelectItem>
+                  <SelectItem value="200k-plus">{t('demographics.incomeLevel.200kPlus')}</SelectItem>
+                  <SelectItem value="varies">{t('demographics.incomeLevel.varies')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2.5">
               <Label htmlFor="businessType" className="text-sm font-semibold text-gray-700">
-                Business Type
+                {t('demographics.businessType.label')}
               </Label>
               <Select
                 value={data.businessType}
                 onValueChange={(value) => updateData({ businessType: value })}
               >
                 <SelectTrigger className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 h-11 transition-all">
-                  <SelectValue placeholder="Select business type" />
+                  <SelectValue placeholder={t('demographics.businessType.placeholder')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="b2c">B2C (Business to Consumer)</SelectItem>
-                  <SelectItem value="b2b">B2B (Business to Business)</SelectItem>
-                  <SelectItem value="b2b2c">B2B2C (Business to Business to Consumer)</SelectItem>
-                  <SelectItem value="both">Both B2C & B2B</SelectItem>
-                  <SelectItem value="neither">Neither / N/A</SelectItem>
+                  <SelectItem value="b2c">{t('demographics.businessType.b2c')}</SelectItem>
+                  <SelectItem value="b2b">{t('demographics.businessType.b2b')}</SelectItem>
+                  <SelectItem value="b2b2c">{t('demographics.businessType.b2b2c')}</SelectItem>
+                  <SelectItem value="both">{t('demographics.businessType.both')}</SelectItem>
+                  <SelectItem value="neither">{t('demographics.businessType.neither')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -312,7 +315,7 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
             <div className="space-y-3">
               <Label className="text-sm font-semibold text-gray-700 flex items-center justify-between">
                 <span className="flex items-center gap-2">
-                  Age Range
+                  {t('demographics.ageRange.label')}
                   <span className="text-red-500 font-semibold">*</span>
                 </span>
                 <Badge variant="outline" className="text-xs font-medium border-gray-300 bg-gray-50">
@@ -364,11 +367,11 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
               <div className="p-2 bg-gradient-to-br from-pink-50 to-pink-100 rounded-lg">
                 <Megaphone className="h-5 w-5 text-pink-600" />
               </div>
-              <h3 className="text-lg font-semibold text-palette-navy">Digital Presence</h3>
+              <h3 className="text-lg font-semibold text-palette-navy">{t('digitalPresence.title')}</h3>
             </div>
             <div className="space-y-3">
               <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                Where Do They Usually Hang Out?
+                {t('digitalPresence.label')}
                 <span className="text-red-500 font-semibold">*</span>
               </Label>
               <PlatformLogoSelector
@@ -385,48 +388,48 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
               <div className="p-2 bg-gradient-to-br from-red-50 to-red-100 rounded-lg">
                 <AlertCircle className="h-5 w-5 text-red-600" />
               </div>
-              <h3 className="text-lg font-semibold text-palette-navy">Pain Points & Goals</h3>
+              <h3 className="text-lg font-semibold text-palette-navy">{t('painPoints.title')}</h3>
             </div>
             <div className="space-y-6">
               <div className="space-y-3">
                 <Label htmlFor="painPoints" className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                  Main Problems They Want Solved
+                  {t('painPoints.painPoints.label')}
                   <span className="text-red-500 font-semibold">*</span>
                 </Label>
                 <Textarea
                   id="painPoints"
                   value={data.painPoints}
                   onChange={(e) => updateData({ painPoints: e.target.value })}
-                  placeholder="Example: 'Our customers say: We waste 10 hours/week on manual data entry' or 'Small business owners struggle with cash flow management - they can't predict monthly expenses'"
+                  placeholder={t('painPoints.painPoints.placeholder')}
                   className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 min-h-[120px] placeholder:text-gray-400 transition-all resize-y"
                 />
               </div>
               <div className="space-y-3">
                 <Label htmlFor="goals" className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                  Key Desires, Needs, or Aspirations
+                  {t('painPoints.goals.label')}
                   <span className="text-red-500 font-semibold">*</span>
                 </Label>
                 <Textarea
                   id="goals"
                   value={data.goals}
                   onChange={(e) => updateData({ goals: e.target.value })}
-                  placeholder="What are their goals, aspirations, and what do they want to achieve?"
+                  placeholder={t('painPoints.goals.placeholder')}
                   className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 min-h-[120px] placeholder:text-gray-400 transition-all resize-y"
                 />
               </div>
             </div>
             <div className="mt-6 pt-6 border-t border-gray-100">
               <Label htmlFor="influencers" className="text-sm font-semibold text-gray-700 flex items-center gap-2 mb-3">
-                Influencers or Communities They Follow
+                {t('painPoints.influencers.label')}
                 <Badge variant="outline" className="text-xs bg-gray-50 text-gray-500 border-gray-200 font-normal">
-                  Optional
+                  {t('painPoints.influencers.optional')}
                 </Badge>
               </Label>
               <Textarea
                 id="influencers"
                 value={data.influencers}
                 onChange={(e) => updateData({ influencers: e.target.value })}
-                placeholder="e.g., industry leaders, niche communities, specific influencers"
+                placeholder={t('painPoints.influencers.placeholder')}
                 className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y"
               />
             </div>
@@ -438,14 +441,14 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
               <div className="p-2 bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-lg">
                 <Brain className="h-5 w-5 text-indigo-600" />
               </div>
-              <h3 className="text-lg font-semibold text-palette-navy">Psychographics</h3>
+              <h3 className="text-lg font-semibold text-palette-navy">{t('psychographics.title')}</h3>
             </div>
             <div className="grid grid-cols-1 gap-5">
               {/* Interests & Hobbies */}
               <div className="space-y-3 p-4 bg-gradient-to-br from-gray-50/50 to-white rounded-lg border-2 border-gray-100 hover:border-gray-200 transition-all">
                 <Label className="text-sm font-semibold text-gray-700 flex items-center justify-between">
                   <span className="flex items-center gap-2">
-                    Interests & Hobbies
+                    {t('psychographics.interests.label')}
                     <span className="text-red-500 font-semibold">*</span>
                   </span>
                   <Badge variant="outline" className="text-xs font-medium border-gray-300 bg-gray-50">
@@ -487,7 +490,7 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
                   value={interestsInput}
                   onChange={(e) => setInterestsInput(e.target.value)}
                   onKeyDown={handleAddInterestsChip}
-                  placeholder="Type and press Enter..."
+                  placeholder={t('psychographics.interests.placeholder')}
                   className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 placeholder:text-gray-400 text-xs transition-all h-8 mt-2"
                 />
               </div>
@@ -496,7 +499,7 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
               <div className="space-y-3 p-4 bg-gradient-to-br from-gray-50/50 to-white rounded-lg border-2 border-gray-100 hover:border-gray-200 transition-all">
                 <Label className="text-sm font-semibold text-gray-700 flex items-center justify-between">
                   <span className="flex items-center gap-2">
-                    Lifestyle
+                    {t('psychographics.lifestyle.label')}
                     <span className="text-red-500 font-semibold">*</span>
                   </span>
                   <Badge variant="outline" className="text-xs font-medium border-gray-300 bg-gray-50">
@@ -538,7 +541,7 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
                   value={lifestyleInput}
                   onChange={(e) => setLifestyleInput(e.target.value)}
                   onKeyDown={handleAddLifestyleChip}
-                  placeholder="Type and press Enter..."
+                  placeholder={t('psychographics.lifestyle.placeholder')}
                   className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 placeholder:text-gray-400 text-xs transition-all h-8 mt-2"
                 />
               </div>
@@ -547,7 +550,7 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
               <div className="space-y-3 p-4 bg-gradient-to-br from-gray-50/50 to-white rounded-lg border-2 border-gray-100 hover:border-gray-200 transition-all">
                 <Label className="text-sm font-semibold text-gray-700 flex items-center justify-between">
                   <span className="flex items-center gap-2">
-                    Buying Motivations
+                    {t('psychographics.buyingMotivations.label')}
                     <span className="text-red-500 font-semibold">*</span>
                   </span>
                   <Badge variant="outline" className="text-xs font-medium border-gray-300 bg-gray-50">
@@ -589,7 +592,7 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
                   value={buyingMotivationsInput}
                   onChange={(e) => setBuyingMotivationsInput(e.target.value)}
                   onKeyDown={handleAddBuyingMotivationsChip}
-                  placeholder="Type and press Enter..."
+                  placeholder={t('psychographics.buyingMotivations.placeholder')}
                   className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 placeholder:text-gray-400 text-xs transition-all h-8 mt-2"
                 />
               </div>
@@ -597,7 +600,7 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
               {/* Decision Style */}
               <div className="space-y-3 p-4 bg-gradient-to-br from-gray-50/50 to-white rounded-lg border-2 border-gray-100 hover:border-gray-200 transition-all">
                 <Label className="text-sm font-semibold text-gray-700 flex items-center justify-between">
-                  Decision Style
+                  {t('psychographics.decisionStyle.label')}
                   <Badge variant="outline" className="text-xs font-medium border-gray-300 bg-gray-50">
                     {data.decisionStyles.length} / {MAX_CHIP_SELECTIONS}
                   </Badge>
@@ -637,7 +640,7 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
                   value={decisionStyleInput}
                   onChange={(e) => setDecisionStyleInput(e.target.value)}
                   onKeyDown={handleAddDecisionStyleChip}
-                  placeholder="Type and press Enter..."
+                  placeholder={t('psychographics.decisionStyle.placeholder')}
                   className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 placeholder:text-gray-400 text-xs transition-all h-8 mt-2"
                 />
               </div>
@@ -645,7 +648,7 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
               {/* Brand Perception */}
               <div className="space-y-3 p-4 bg-gradient-to-br from-gray-50/50 to-white rounded-lg border-2 border-gray-100 hover:border-gray-200 transition-all">
                 <Label className="text-sm font-semibold text-gray-700 flex items-center justify-between">
-                  Brand Perception
+                  {t('psychographics.brandPerception.label')}
                   <Badge variant="outline" className="text-xs font-medium border-gray-300 bg-gray-50">
                     {data.brandPerceptions.length} / {MAX_CHIP_SELECTIONS}
                   </Badge>
@@ -685,7 +688,7 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
                   value={brandPerceptionInput}
                   onChange={(e) => setBrandPerceptionInput(e.target.value)}
                   onKeyDown={handleAddBrandPerceptionChip}
-                  placeholder="Type and press Enter..."
+                  placeholder={t('psychographics.brandPerception.placeholder')}
                   className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 placeholder:text-gray-400 text-xs transition-all h-8 mt-2"
                 />
               </div>

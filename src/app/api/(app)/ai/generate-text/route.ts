@@ -8,6 +8,7 @@ import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { retryWithBackoff } from '@/lib/utils/retry';
 import { textGenerationLimiter } from '@/lib/utils/rate-limiter';
+import { getLocaleFromRequest, getTranslatedError } from '@/lib/api-i18n';
 
 const adminDb = getAdminDb();
 
@@ -253,10 +254,13 @@ export async function POST(request: NextRequest) {
       previouslyGeneratedPosts, // Previously generated posts for uniqueness
     } = body;
 
+    // Extract locale from request
+    const locale = getLocaleFromRequest(request)
+    
     // Validate required fields
     if (!workspaceId || !brandName) {
       return NextResponse.json(
-        { error: 'Missing required fields: workspaceId and brandName are required' },
+        { error: getTranslatedError(locale, 'missing_fields') + ': workspaceId and brandName are required' },
         { status: 400 }
       );
     }
@@ -270,7 +274,7 @@ export async function POST(request: NextRequest) {
 
     if (brandDnaQuery.empty) {
       return NextResponse.json(
-        { error: 'Brand DNA not found' },
+        { error: getTranslatedError(locale, 'brand_dna_not_found') },
         { status: 404 }
       );
     }
@@ -280,8 +284,9 @@ export async function POST(request: NextRequest) {
     // Validate Brand DNA completeness
     const brandDnaValidationError = validateBrandDNA(brandDna);
     if (brandDnaValidationError) {
+      const locale = getLocaleFromRequest(request)
       return NextResponse.json(
-        { error: brandDnaValidationError },
+        { error: getTranslatedError(locale, 'invalid_request', brandDnaValidationError) },
         { status: 400 }
       );
     }
@@ -692,9 +697,10 @@ Complete the post:`;
 
   } catch (error) {
     console.error('Error generating post:', error);
+    const locale = getLocaleFromRequest(request)
     return NextResponse.json(
       { 
-        error: 'Failed to generate post',
+        error: getTranslatedError(locale, 'failed', 'Failed to generate post'),
         details: error instanceof Error ? error.message : 'Unknown error'
       },
       { status: 500 }

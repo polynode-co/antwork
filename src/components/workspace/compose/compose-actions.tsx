@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { DateTimePicker } from './date-time-picker'
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
 import { SocialAccount } from '@/types/database'
+import { useTranslations } from 'next-intl'
 
 interface ComposeActionsProps {
   mode: 'compose' | 'review'
@@ -88,6 +89,8 @@ export function ComposeActions({
   onDiscard,
   onClearDecision,
 }: ComposeActionsProps) {
+  const t = useTranslations('compose.actions')
+  
   // Track the last section that had a selection (to determine which section Facebook/Instagram belong to)
   const [lastSelectedSection, setLastSelectedSection] = React.useState<'post' | 'reels' | null>(null)
   
@@ -300,26 +303,26 @@ export function ComposeActions({
       {/* Review Actions - Only show in review mode */}
       {mode === 'review' && (
         <div className="flex flex-col gap-4 w-full min-w-0">
-          <span className="text-sm font-semibold text-gray-900 uppercase tracking-wide">Review Decision</span>
+          <span className="text-sm font-semibold text-gray-900 uppercase tracking-wide">{t('reviewDecision')}</span>
           {reviewDecision ? (
             <div className="flex flex-col gap-3">
               <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-50 border border-gray-200">
                 {reviewDecision === 'approve' && (
                   <span className="text-green-700 bg-green-100 px-3 py-1.5 rounded-full text-sm font-medium flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4" />
-                    Marked for Approval
+                    {t('markedForApproval')}
                   </span>
                 )}
                 {reviewDecision === 'draft' && (
                   <span className="text-blue-700 bg-blue-100 px-3 py-1.5 rounded-full text-sm font-medium flex items-center gap-2">
                     <FileTextIcon className="h-4 w-4" />
-                    Save as Draft
+                    {t('saveAsDraft')}
                   </span>
                 )}
                 {reviewDecision === 'discard' && (
                   <span className="text-red-700 bg-red-100 px-3 py-1.5 rounded-full text-sm font-medium flex items-center gap-2">
                     <XCircle className="h-4 w-4" />
-                    Marked for Discard
+                    {t('markedForDiscard')}
                   </span>
                 )}
                 {onClearDecision && (
@@ -329,7 +332,7 @@ export function ComposeActions({
                     onClick={onClearDecision}
                     className="ml-auto h-7 px-2 text-xs hover:bg-gray-200"
                   >
-                    Clear
+                    {t('clear')}
                   </Button>
                 )}
               </div>
@@ -342,7 +345,7 @@ export function ComposeActions({
                   className="flex items-center justify-center gap-2 h-11 px-5 bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm transition-all flex-1 min-w-0"
                 >
                   <XCircle className="h-4 w-4 flex-shrink-0" />
-                  <span className="truncate">Discard</span>
+                  <span className="truncate">{t('discard')}</span>
                 </Button>
               )}
               {onMarkAsDraft && (
@@ -351,7 +354,7 @@ export function ComposeActions({
                   className="flex items-center justify-center gap-2 h-11 px-5 bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm transition-all flex-1 min-w-0"
                 >
                   <FileTextIcon className="h-4 w-4 flex-shrink-0" />
-                  <span className="truncate">Save as Draft</span>
+                  <span className="truncate">{t('saveAsDraft')}</span>
                 </Button>
               )}
               {onApprove && (
@@ -360,7 +363,7 @@ export function ComposeActions({
                   className="flex items-center justify-center gap-2 h-11 px-5 bg-green-600 hover:bg-green-700 text-white font-medium shadow-sm transition-all flex-1 min-w-0"
                 >
                   <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
-                  <span className="truncate">Approve</span>
+                  <span className="truncate">{t('approve')}</span>
                 </Button>
               )}
             </div>
@@ -371,7 +374,7 @@ export function ComposeActions({
       {/* PUBLISH POST Section - Show in both compose and review modes */}
       {(mode === 'compose' || mode === 'review') && (
         <div className="flex flex-col gap-4 w-full min-w-0">
-          <span className="text-sm font-semibold text-gray-900 uppercase tracking-wide">Publish Post</span>
+          <span className="text-sm font-semibold text-gray-900 uppercase tracking-wide">{t('publishPost')}</span>
           <div className="flex items-center gap-5 flex-wrap">
             {postAccounts.map((account) => {
               // Check if account is selected in POST section
@@ -442,7 +445,7 @@ export function ComposeActions({
       {/* PUBLISH REEL/SHORT Section - Show in both compose and review modes */}
       {(mode === 'compose' || mode === 'review') && (
         <div className="flex flex-col gap-4 w-full min-w-0">
-          <span className="text-sm font-semibold text-gray-900 uppercase tracking-wide">Publish Reel/Short</span>
+          <span className="text-sm font-semibold text-gray-900 uppercase tracking-wide">{t('publishReelShort')}</span>
           <div className="flex items-center gap-5 flex-wrap">
             {reelsShortsAccounts.map((account) => {
               // Check if account is selected in REELS section
@@ -522,7 +525,7 @@ export function ComposeActions({
               disabled={isLoadingDrafts}
             >
               <FileTextIcon className="h-4 w-4 flex-shrink-0" />
-              <span className="truncate flex-1 min-w-0 text-left">{isLoadingDrafts ? 'Loading...' : 'Load Draft'}</span>
+              <span className="truncate flex-1 min-w-0 text-left">{isLoadingDrafts ? t('loading') : t('loadDraft')}</span>
             </Button>
           )}
 
@@ -539,7 +542,7 @@ export function ComposeActions({
               ) : (
                 <Save className="h-4 w-4 flex-shrink-0" />
               )}
-              <span className="truncate flex-1 min-w-0 text-left">Save Draft</span>
+              <span className="truncate flex-1 min-w-0 text-left">{t('saveDraft')}</span>
             </Button>
           )}
         </div>
@@ -562,7 +565,7 @@ export function ComposeActions({
                     : "bg-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50"
                 )}
               >
-                <span className="truncate">Schedule</span>
+                <span className="truncate">{t('schedule')}</span>
               </Button>
               <Button
                 variant="ghost"
@@ -575,7 +578,7 @@ export function ComposeActions({
                     : "bg-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50"
                 )}
               >
-                <span className="truncate">Now</span>
+                <span className="truncate">{t('now')}</span>
               </Button>
             </div>
           )}
@@ -601,7 +604,7 @@ export function ComposeActions({
               className="flex items-center justify-center gap-2 h-11 px-5 bg-black hover:bg-gray-900 text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Calendar className="h-4 w-4 flex-shrink-0" />
-              <span className="truncate">Schedule</span>
+              <span className="truncate">{t('schedule')}</span>
             </Button>
           )}
 
@@ -617,7 +620,7 @@ export function ComposeActions({
               ) : (
                 <Send className="h-4 w-4 flex-shrink-0" />
               )}
-              <span className="truncate">Post Now</span>
+              <span className="truncate">{t('postNow')}</span>
             </Button>
           )}
         </div>

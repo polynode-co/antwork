@@ -16,6 +16,7 @@ import {
 import { useAuth } from "@/components/auth/auth-context"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
+import { useTranslations } from "next-intl"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,6 +34,7 @@ import {
 } from "@/components/ui/sidebar"
 
 export function NavUser() {
+  const t = useTranslations('navigation')
   const { isMobile } = useSidebar()
   const { user: authUser, userProfile, logout } = useAuth()
   const router = useRouter()
@@ -136,21 +138,21 @@ export function NavUser() {
             <DropdownMenuGroup>
               <DropdownMenuItem onClick={() => router.push('/usage')}>
                 <TrendingUp />
-                Usage & Quotas
+                {t('usage')}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => router.push('/billing')}>
                 <CreditCard />
-                Billing
+                {t('billing')}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => router.push('/settings')}>
                 <Settings />
-                Settings
+                {t('settings')}
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout} disabled={logoutLoading}>
               <LogOutIcon />
-              {logoutLoading ? "Logging out..." : "Log out"}
+              {logoutLoading ? t('loggingOut') : t('signOut')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

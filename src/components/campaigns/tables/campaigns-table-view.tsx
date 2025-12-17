@@ -2,6 +2,7 @@
 
 import React from 'react'
 import Image from 'next/image'
+import { useTranslations } from 'next-intl'
 import { 
   Megaphone,
   CalendarDays,
@@ -172,6 +173,10 @@ export function CampaignsTableView({
   onRefresh,
   isRefreshing = false
 }: CampaignsTableViewProps) {
+  const t = useTranslations('campaigns')
+  const tTable = useTranslations('campaigns.table')
+  const tStatus = useTranslations('campaigns.status')
+  
   const handleHeaderClick = (column: 'name' | 'date' | 'status' | 'created') => {
     onSortChange(column)
   }
@@ -216,7 +221,7 @@ export function CampaignsTableView({
                     value="all" 
                     className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
                   >
-                    All ({stats.planning + stats.in_review + stats.scheduled + stats.running + stats.published + stats.paused})
+                    {tStatus('all')} ({stats.planning + stats.in_review + stats.scheduled + stats.running + stats.published + stats.paused})
                   </TabsTrigger>
                   <TabsTrigger 
                     value="planning" 
@@ -224,7 +229,7 @@ export function CampaignsTableView({
                   >
                     <div className="flex items-center gap-2">
                       <Lightbulb className="h-4 w-4 text-yellow-600" />
-                      <span>Planning ({stats.planning})</span>
+                      <span>{tStatus('planning')} ({stats.planning})</span>
                     </div>
                   </TabsTrigger>
                   <TabsTrigger 
@@ -233,7 +238,7 @@ export function CampaignsTableView({
                   >
                     <div className="flex items-center gap-2">
                       <Eye className="h-4 w-4 text-purple-600" />
-                      <span>In Review ({stats.in_review})</span>
+                      <span>{tStatus('inReview')} ({stats.in_review})</span>
                     </div>
                   </TabsTrigger>
                   <TabsTrigger 
@@ -242,7 +247,7 @@ export function CampaignsTableView({
                   >
                     <div className="flex items-center gap-2">
                       <Clock className="h-4 w-4 text-blue-600" />
-                      <span>Scheduled ({stats.scheduled})</span>
+                      <span>{tStatus('scheduled')} ({stats.scheduled})</span>
                     </div>
                   </TabsTrigger>
                   <TabsTrigger 
@@ -251,7 +256,7 @@ export function CampaignsTableView({
                   >
                     <div className="flex items-center gap-2">
                       <PlayCircle className="h-4 w-4 text-orange-600" />
-                      <span>Running ({stats.running})</span>
+                      <span>{tStatus('running')} ({stats.running})</span>
                     </div>
                   </TabsTrigger>
                   <TabsTrigger 
@@ -260,7 +265,7 @@ export function CampaignsTableView({
                   >
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-green-600" />
-                      <span>Published ({stats.published})</span>
+                      <span>{tStatus('published')} ({stats.published})</span>
                     </div>
                   </TabsTrigger>
                   <TabsTrigger 
@@ -269,7 +274,7 @@ export function CampaignsTableView({
                   >
                     <div className="flex items-center gap-2">
                       <PauseCircle className="h-4 w-4 text-red-600" />
-                      <span>Paused ({stats.paused})</span>
+                      <span>{tStatus('paused')} ({stats.paused})</span>
                     </div>
                   </TabsTrigger>
                 </TabsList>
@@ -289,7 +294,7 @@ export function CampaignsTableView({
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>Refresh campaigns</p>
+                      <p>{tTable('refresh')}</p>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -305,7 +310,7 @@ export function CampaignsTableView({
             onClick={() => handleHeaderClick('status')}
           >
             <div className="flex items-center gap-2">
-              <span>Status</span>
+              <span>{tTable('status')}</span>
               {getSortIcon('status', sortBy, sortOrder)}
             </div>
           </TableHead>
@@ -314,7 +319,7 @@ export function CampaignsTableView({
             onClick={() => handleHeaderClick('name')}
           >
             <div className="flex items-center gap-2">
-              <span>Campaign</span>
+              <span>{tTable('name')}</span>
               {getSortIcon('name', sortBy, sortOrder)}
             </div>
           </TableHead>
@@ -322,7 +327,7 @@ export function CampaignsTableView({
             className="w-[150px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider"
           >
             <div className="flex items-center justify-between">
-              <span>Platforms</span>
+              <span>{tTable('platforms')}</span>
               {onPlatformFilterChange && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
@@ -352,7 +357,7 @@ export function CampaignsTableView({
                         platformFilter.length === 0 && "bg-palette-gold/10"
                       )}
                     >
-                      <span className="text-sm font-medium">All Platforms</span>
+                      <span className="text-sm font-medium">{tTable('allPlatforms')}</span>
                       {platformFilter.length === 0 && (
                         <Check className="h-4 w-4 text-palette-navy" />
                       )}
@@ -417,22 +422,22 @@ export function CampaignsTableView({
             onClick={() => handleHeaderClick('date')}
           >
             <div className="flex items-center gap-2">
-              <span>Date Range</span>
+              <span>{tTable('dateRange')}</span>
               {getSortIcon('date', sortBy, sortOrder)}
             </div>
           </TableHead>
-          <TableHead className="w-[120px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">Frequency</TableHead>
-          <TableHead className="w-[100px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">Posts</TableHead>
+          <TableHead className="w-[120px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">{tTable('frequency')}</TableHead>
+          <TableHead className="w-[100px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">{tTable('posts')}</TableHead>
           <TableHead 
             className="w-[180px] px-5 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
             onClick={() => handleHeaderClick('created')}
           >
             <div className="flex items-center gap-2">
-              <span>Created</span>
+              <span>{tTable('created')}</span>
               {getSortIcon('created', sortBy, sortOrder)}
             </div>
           </TableHead>
-          <TableHead className="w-[200px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider text-right">Actions</TableHead>
+          <TableHead className="w-[200px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider text-right">{tTable('actions')}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -603,13 +608,13 @@ export function CampaignsTableView({
                             e.stopPropagation()
                             onCampaignClick?.(campaign)
                           }}
-                          title="View Campaign"
+                          title={tTable('view')}
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p>View Campaign</p>
+                        <p>{tTable('view')}</p>
                       </TooltipContent>
                     </Tooltip>
 
@@ -625,13 +630,13 @@ export function CampaignsTableView({
                               e.stopPropagation()
                               onEditCampaign(campaign)
                             }}
-                            title="Edit Campaign"
+                            title={tTable('edit')}
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>
-                          <p>Edit Campaign</p>
+                          <p>{tTable('edit')}</p>
                         </TooltipContent>
                       </Tooltip>
                     )}
@@ -648,13 +653,13 @@ export function CampaignsTableView({
                               e.stopPropagation()
                               onDeleteCampaign(campaign)
                             }}
-                            title="Delete Campaign"
+                            title={tTable('delete')}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>
-                          <p>Delete Campaign</p>
+                          <p>{tTable('delete')}</p>
                         </TooltipContent>
                       </Tooltip>
                     )}

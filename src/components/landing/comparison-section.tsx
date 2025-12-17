@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Check, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-context';
+import { useTranslations } from 'next-intl';
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => {
   return (
@@ -15,64 +16,65 @@ const Container = ({ children, className }: { children: React.ReactNode, classNa
 export default function ComparisonSection() {
   const router = useRouter();
   const { user } = useAuth();
+  const t = useTranslations('landing.comparison');
 
   const features = [
     {
-      name: "AI-Powered Content Generation",
+      name: t('features.aiContentGeneration'),
       antwork: true,
       manual: false,
-      otherTools: "Limited"
+      otherTools: t('features.limited')
     },
     {
-      name: "Auto-Extract Brand DNA from Website",
+      name: t('features.autoExtractBrandDna'),
       antwork: true,
       manual: false,
       otherTools: false
     },
     {
-      name: "8+ Platform Support",
+      name: t('features.platformSupport'),
       antwork: true,
       manual: true,
-      otherTools: "3-5 platforms"
+      otherTools: t('features.threeToFivePlatforms')
     },
     {
-      name: "Smart Scheduling",
+      name: t('features.smartScheduling'),
       antwork: true,
       manual: false,
       otherTools: true
     },
     {
-      name: "Review & Approval Workflow",
+      name: t('features.reviewApproval'),
       antwork: true,
       manual: true,
-      otherTools: "Limited"
+      otherTools: t('features.limited')
     },
     {
-      name: "Real-Time News Integration",
+      name: t('features.realTimeNews'),
       antwork: true,
       manual: false,
       otherTools: false
     },
     {
-      name: "Multi-Brand Management",
+      name: t('features.multiBrandManagement'),
       antwork: true,
       manual: true,
-      otherTools: "Extra cost"
+      otherTools: t('features.extraCost')
     },
     {
-      name: "Time to First Post",
-      antwork: "5 minutes",
-      manual: "2-3 hours",
-      otherTools: "30-60 minutes"
+      name: t('features.timeToFirstPost'),
+      antwork: t('features.fiveMinutes'),
+      manual: t('features.twoToThreeHours'),
+      otherTools: t('features.thirtyToSixtyMinutes')
     },
     {
-      name: "Automatic Target Audience Detection",
+      name: t('features.autoAudienceDetection'),
       antwork: true,
       manual: false,
       otherTools: false
     },
     {
-      name: "Knowledge Base from Website",
+      name: t('features.knowledgeBase'),
       antwork: true,
       manual: false,
       otherTools: false
@@ -113,16 +115,16 @@ export default function ComparisonSection() {
         <div className="text-center mb-16 max-w-3xl mx-auto">
           <div className="inline-block mb-4 animate-fade-in-up">
             <span className="bg-gradient-to-r from-palette-blue/20 to-palette-blue/10 text-palette-navy px-5 py-2.5 rounded-full text-sm font-semibold border border-palette-blue/30 shadow-sm">
-              Why Choose Antwork
+              {t('badge')}
             </span>
           </div>
           <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-palette-navy mb-6 leading-tight animate-fade-in-up">
-            Antwork vs.
+            {t('title')}
             <br />
-            <span className="text-palette-blue">The Competition</span>
+            <span className="text-palette-blue">{t('titleHighlight')}</span>
           </h2>
           <p className="text-lg md:text-xl text-palette-navy/70 animate-fade-in-up">
-            See how Antwork compares to manual posting and other social media tools
+            {t('subtitle')}
           </p>
         </div>
 
@@ -131,60 +133,60 @@ export default function ComparisonSection() {
           <div className="bg-white rounded-3xl shadow-2xl border-2 border-palette-blue/20 overflow-hidden">
             {/* Header */}
             <div className="grid grid-cols-4 gap-4 bg-gradient-to-r from-palette-navy to-palette-navy/90 text-white p-6 font-bold">
-              <div className="text-left">Feature</div>
+              <div className="text-left">{t('table.header.feature')}</div>
               <div className="text-center">
                 <div className="bg-palette-blue text-white px-4 py-2 rounded-lg inline-block">
-                  Antwork
+                  {t('table.header.antwork')}
                 </div>
               </div>
-              <div className="text-center">Manual Posting</div>
-              <div className="text-center">Other Tools</div>
+              <div className="text-center">{t('table.header.manual')}</div>
+              <div className="text-center">{t('table.header.otherTools')}</div>
             </div>
 
             {/* Summary Row - Quick Comparison */}
             <div className="grid grid-cols-4 gap-4 bg-palette-cream/50 p-6 border-b-2 border-palette-blue/20">
-              <div className="text-palette-navy font-bold text-sm md:text-base flex items-center">Quick Comparison</div>
+              <div className="text-palette-navy font-bold text-sm md:text-base flex items-center">{t('table.quickComparison')}</div>
               <div className="bg-palette-blue/10 rounded-lg p-3 text-center">
-                <div className="text-xs md:text-sm text-palette-navy font-semibold">1 URL</div>
-                <div className="text-xs text-palette-navy/70 mt-1">Setup Time</div>
+                <div className="text-xs md:text-sm text-palette-navy font-semibold">{t('table.oneUrl')}</div>
+                <div className="text-xs text-palette-navy/70 mt-1">{t('table.setupTime')}</div>
               </div>
               <div className="p-3 text-center">
-                <div className="text-xs md:text-sm text-palette-navy font-semibold">Hours / Days</div>
-                <div className="text-xs text-palette-navy/70 mt-1">Setup Time</div>
+                <div className="text-xs md:text-sm text-palette-navy font-semibold">{t('table.hoursDays')}</div>
+                <div className="text-xs text-palette-navy/70 mt-1">{t('table.setupTime')}</div>
               </div>
               <div className="p-3 text-center">
-                <div className="text-xs md:text-sm text-palette-navy font-semibold">Hours / Days</div>
-                <div className="text-xs text-palette-navy/70 mt-1">Setup Time</div>
+                <div className="text-xs md:text-sm text-palette-navy font-semibold">{t('table.hoursDays')}</div>
+                <div className="text-xs text-palette-navy/70 mt-1">{t('table.setupTime')}</div>
               </div>
             </div>
             <div className="grid grid-cols-4 gap-4 bg-palette-cream/30 p-6 border-b-2 border-palette-blue/20">
               <div className="text-palette-navy font-bold text-sm md:text-base flex items-center"></div>
               <div className="bg-palette-blue/10 rounded-lg p-3 text-center">
-                <div className="text-xs md:text-sm text-palette-navy font-semibold">Auto-learned</div>
-                <div className="text-xs text-palette-navy/70 mt-1">Brand Voice</div>
+                <div className="text-xs md:text-sm text-palette-navy font-semibold">{t('table.autoLearned')}</div>
+                <div className="text-xs text-palette-navy/70 mt-1">{t('table.brandVoice')}</div>
               </div>
               <div className="p-3 text-center">
-                <div className="text-xs md:text-sm text-palette-navy font-semibold">Manual</div>
-                <div className="text-xs text-palette-navy/70 mt-1">Brand Voice</div>
+                <div className="text-xs md:text-sm text-palette-navy font-semibold">{t('table.manual')}</div>
+                <div className="text-xs text-palette-navy/70 mt-1">{t('table.brandVoice')}</div>
               </div>
               <div className="p-3 text-center">
-                <div className="text-xs md:text-sm text-palette-navy font-semibold">Manual</div>
-                <div className="text-xs text-palette-navy/70 mt-1">Brand Voice</div>
+                <div className="text-xs md:text-sm text-palette-navy font-semibold">{t('table.manual')}</div>
+                <div className="text-xs text-palette-navy/70 mt-1">{t('table.brandVoice')}</div>
               </div>
             </div>
             <div className="grid grid-cols-4 gap-4 bg-palette-cream/50 p-6 border-b-2 border-palette-blue/20">
               <div className="text-palette-navy font-bold text-sm md:text-base flex items-center"></div>
               <div className="bg-palette-blue/10 rounded-lg p-3 text-center">
-                <div className="text-xs md:text-sm text-palette-navy font-semibold">Unlimited</div>
-                <div className="text-xs text-palette-navy/70 mt-1">Scaling</div>
+                <div className="text-xs md:text-sm text-palette-navy font-semibold">{t('table.unlimited')}</div>
+                <div className="text-xs text-palette-navy/70 mt-1">{t('table.scaling')}</div>
               </div>
               <div className="p-3 text-center">
-                <div className="text-xs md:text-sm text-palette-navy font-semibold">Limited</div>
-                <div className="text-xs text-palette-navy/70 mt-1">Scaling</div>
+                <div className="text-xs md:text-sm text-palette-navy font-semibold">{t('table.limited')}</div>
+                <div className="text-xs text-palette-navy/70 mt-1">{t('table.scaling')}</div>
               </div>
               <div className="p-3 text-center">
-                <div className="text-xs md:text-sm text-palette-navy font-semibold">Per-seat</div>
-                <div className="text-xs text-palette-navy/70 mt-1">Scaling</div>
+                <div className="text-xs md:text-sm text-palette-navy font-semibold">{t('table.perSeat')}</div>
+                <div className="text-xs text-palette-navy/70 mt-1">{t('table.scaling')}</div>
               </div>
             </div>
 
@@ -219,10 +221,10 @@ export default function ComparisonSection() {
                 <Check className="w-6 h-6 text-palette-blue" />
               </div>
               <h3 className="text-lg font-bold text-palette-navy mb-2">
-                Auto-Extract Brand DNA
+                {t('differentiators.autoExtract.title')}
               </h3>
               <p className="text-sm text-palette-navy/70">
-                Only Antwork automatically extracts brand identity, audience, and knowledge base from websites
+                {t('differentiators.autoExtract.description')}
               </p>
             </div>
             <div className="bg-white border-2 border-palette-blue/20 rounded-2xl p-6 shadow-lg text-center">
@@ -230,10 +232,10 @@ export default function ComparisonSection() {
                 <Check className="w-6 h-6 text-palette-blue" />
               </div>
               <h3 className="text-lg font-bold text-palette-navy mb-2">
-                Multi-Brand for Agencies & SaaS Founders
+                {t('differentiators.multiBrand.title')}
               </h3>
               <p className="text-sm text-palette-navy/70">
-                Manage unlimited brands and SaaS products with automatic extraction for each
+                {t('differentiators.multiBrand.description')}
               </p>
             </div>
             <div className="bg-white border-2 border-palette-navy/20 rounded-2xl p-6 shadow-lg text-center">
@@ -241,10 +243,10 @@ export default function ComparisonSection() {
                 <Check className="w-6 h-6 text-palette-navy" />
               </div>
               <h3 className="text-lg font-bold text-palette-navy mb-2">
-                Review & Approval
+                {t('differentiators.reviewApproval.title')}
               </h3>
               <p className="text-sm text-palette-navy/70">
-                Full control with flexible workflow options
+                {t('differentiators.reviewApproval.description')}
               </p>
             </div>
           </div>
@@ -262,7 +264,7 @@ export default function ComparisonSection() {
               size="lg"
               className="bg-gradient-to-r from-palette-blue to-palette-blue/80 hover:from-palette-blue/90 hover:to-palette-blue/70 text-white font-bold px-8 py-6 text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 rounded-xl"
             >
-              See Why Antwork Wins
+              {t('cta')}
               <svg className="w-5 h-5 ml-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
               </svg>

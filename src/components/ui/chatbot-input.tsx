@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useTranslations } from 'next-intl'
 import { ArrowUp, Image as ImageIcon, Type } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Textarea } from "@/components/ui/textarea"
@@ -18,21 +19,6 @@ export interface ChatbotInputProps
   disabled?: boolean
 }
 
-const SAMPLE_PROMPTS = [
-  "Make this more engaging and professional...",
-  "Rewrite with a friendly, casual tone...",
-  "Create a more concise version...",
-  "Add more details and context...",
-  "Make this more persuasive and action-oriented...",
-  "Transform this into a question format...",
-  "Add a call-to-action at the end...",
-  "Make it more conversational and relatable...",
-  "Create a version with emojis...",
-  "Rewrite for a younger audience...",
-  "Make it more formal and corporate...",
-  "Add storytelling elements...",
-]
-
 const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
   (
     {
@@ -49,6 +35,21 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
     },
     ref
   ) => {
+    const t = useTranslations('compose.editor.refinementPrompts')
+    const samplePrompts = React.useMemo(() => [
+      t('moreEngaging'),
+      t('friendlyCasual'),
+      t('concise'),
+      t('addDetails'),
+      t('persuasive'),
+      t('questionFormat'),
+      t('addCTA'),
+      t('conversational'),
+      t('withEmojis'),
+      t('youngerAudience'),
+      t('formalCorporate'),
+      t('storytelling'),
+    ], [t])
     const [inputValue, setInputValue] = React.useState(value)
     const [currentPromptIndex, setCurrentPromptIndex] = React.useState(0)
     const [isAnimating, setIsAnimating] = React.useState(false)
@@ -66,7 +67,7 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
       const interval = setInterval(() => {
         setIsAnimating(true)
         setTimeout(() => {
-          setCurrentPromptIndex((prev) => (prev + 1) % SAMPLE_PROMPTS.length)
+          setCurrentPromptIndex((prev) => (prev + 1) % samplePrompts.length)
           setTimeout(() => {
             setIsAnimating(false)
           }, 50)
@@ -74,9 +75,9 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
       }, 3000) // Change prompt every 3 seconds
 
       return () => clearInterval(interval)
-    }, [inputValue, disabled, isGenerating])
+    }, [inputValue, disabled, isGenerating, samplePrompts.length])
 
-    const displayPlaceholder = placeholder || SAMPLE_PROMPTS[currentPromptIndex]
+    const displayPlaceholder = placeholder || samplePrompts[currentPromptIndex]
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
       if (e.key === "Enter" && !e.shiftKey) {

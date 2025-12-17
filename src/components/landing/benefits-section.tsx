@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Clock, Calendar, MessageSquare, TrendingUp } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => {
   return (
@@ -10,38 +11,31 @@ const Container = ({ children, className }: { children: React.ReactNode, classNa
 };
 
 export default function BenefitsSection() {
+  const t = useTranslations('landing.benefits');
+  const benefitsRaw = t.raw('items') as Array<{
+    problem: string;
+    solution: string;
+    before: string;
+    after: string;
+    outcome: string;
+  }>;
+
   const benefits = [
     {
-      problem: "Stop manually setting up brand profiles",
-      solution: "Auto-extract Brand DNA from website",
-      icon: Clock,
-      before: "Hours of manual data entry",
-      after: "Automatic extraction in minutes",
-      outcome: "Setup new brands instantly"
+      ...benefitsRaw[0],
+      icon: Clock
     },
     {
-      problem: "Stop guessing target audience",
-      solution: "AI auto-detects from your website",
-      icon: Calendar,
-      before: "Manual research & guesswork",
-      after: "Automatically extracted",
-      outcome: "Accurate audience targeting"
+      ...benefitsRaw[1],
+      icon: Calendar
     },
     {
-      problem: "Stop inconsistent brand voice",
-      solution: "Brand DNA ensures authenticity",
-      icon: MessageSquare,
-      before: "Generic AI content",
-      after: "Authentic brand voice",
-      outcome: "100% brand consistency"
+      ...benefitsRaw[2],
+      icon: MessageSquare
     },
     {
-      problem: "Stop managing multiple brands manually",
-      solution: "Multi-brand workspaces for agencies & SaaS founders",
-      icon: TrendingUp,
-      before: "Separate tools per client/product",
-      after: "One platform, unlimited brands",
-      outcome: "Scale your agency or SaaS portfolio"
+      ...benefitsRaw[3],
+      icon: TrendingUp
     }
   ];
 
@@ -51,14 +45,14 @@ export default function BenefitsSection() {
         <div className="text-center mb-20 md:mb-24 max-w-3xl mx-auto">
           <div className="inline-block mb-4">
             <span className="bg-palette-orange/10 text-palette-orange px-5 py-2.5 rounded-full text-sm font-bold border border-palette-orange/20">
-              The Antwork Advantage
+              {t('badge')}
             </span>
           </div>
           <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-black mb-6 leading-tight">
-            From Manual Work to Magic
+            {t('title')}
           </h2>
           <p className="text-lg md:text-xl text-black/60">
-            See how Antwork transforms your social media workflow
+            {t('subtitle')}
           </p>
         </div>
 

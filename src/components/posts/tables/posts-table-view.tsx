@@ -53,6 +53,7 @@ import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
 import { getImageUrl } from '@/lib/image-utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { toast } from 'sonner'
+import { useTranslations } from 'next-intl'
 
 interface PostsTableViewProps {
   rows: (PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> })[]
@@ -205,6 +206,8 @@ export function PostsTableView({
   onRefresh,
   isRefreshing = false
 }: PostsTableViewProps) {
+  const t = useTranslations('posts.table')
+  const tStatus = useTranslations('posts.status')
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
   const [isUnscheduling, setIsUnscheduling] = useState<string | null>(null)
   const { user } = useAuth()
@@ -305,7 +308,7 @@ export function PostsTableView({
                         value="all" 
                         className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
                       >
-                        All ({stats.drafts + stats.scheduled + stats.published + stats.failed})
+                        {tStatus('all')} ({stats.drafts + stats.scheduled + stats.published + stats.failed})
                       </TabsTrigger>
                       <TabsTrigger 
                         value="draft" 
@@ -313,7 +316,7 @@ export function PostsTableView({
                       >
                         <div className="flex items-center gap-2">
                           <FileText className="h-4 w-4 text-gray-600" />
-                          <span>Drafts ({stats.drafts})</span>
+                          <span>{tStatus('draft')} ({stats.drafts})</span>
                         </div>
                       </TabsTrigger>
                       <TabsTrigger 
@@ -322,7 +325,7 @@ export function PostsTableView({
                       >
                         <div className="flex items-center gap-2">
                           <Clock className="h-4 w-4 text-blue-600" />
-                          <span>Scheduled ({stats.scheduled})</span>
+                          <span>{tStatus('scheduled')} ({stats.scheduled})</span>
                         </div>
                       </TabsTrigger>
                       <TabsTrigger 
@@ -331,7 +334,7 @@ export function PostsTableView({
                       >
                         <div className="flex items-center gap-2">
                           <CheckCircle2 className="h-4 w-4 text-green-600" />
-                          <span>Published ({stats.published})</span>
+                          <span>{tStatus('published')} ({stats.published})</span>
                         </div>
                       </TabsTrigger>
                       <TabsTrigger 
@@ -340,7 +343,7 @@ export function PostsTableView({
                       >
                         <div className="flex items-center gap-2">
                           <AlertCircle className="h-4 w-4 text-red-600" />
-                          <span>Failed ({stats.failed})</span>
+                          <span>{tStatus('failed')} ({stats.failed})</span>
                         </div>
                       </TabsTrigger>
                     </TabsList>
@@ -376,7 +379,7 @@ export function PostsTableView({
                 onClick={() => handleHeaderClick('status')}
               >
                 <div className="flex items-center gap-2">
-                  <span>Status</span>
+                  <span>{t('status')}</span>
                   {getSortIcon('status', sortBy, sortOrder)}
                 </div>
               </TableHead>
@@ -385,7 +388,7 @@ export function PostsTableView({
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none px-2 py-1 rounded -mx-2 -my-1" onClick={() => handleHeaderClick('platform')}>
-                    <span>Platforms</span>
+                    <span>{t('platforms')}</span>
                     {getSortIcon('platform', sortBy, sortOrder)}
                   </div>
                   {onPlatformFilterChange && (
@@ -417,7 +420,7 @@ export function PostsTableView({
                             platformFilter.length === 0 && "bg-palette-gold/10"
                           )}
                         >
-                          <span className="text-sm font-medium">All Platforms</span>
+                          <span className="text-sm font-medium">{t('allPlatforms')}</span>
                           {platformFilter.length === 0 && (
                             <Check className="h-4 w-4 text-palette-navy" />
                           )}
@@ -482,7 +485,7 @@ export function PostsTableView({
                 onClick={() => handleHeaderClick('created')}
               >
                 <div className="flex items-center gap-2">
-                  <span>Created</span>
+                  <span>{t('created')}</span>
                   {getSortIcon('created', sortBy, sortOrder)}
                 </div>
               </TableHead>
@@ -495,11 +498,11 @@ export function PostsTableView({
                   {getSortIcon('date', sortBy, sortOrder)}
                 </div>
               </TableHead>
-              <TableHead className="w-[250px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">Content</TableHead>
-              <TableHead className="w-[120px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">Media</TableHead>
+              <TableHead className="w-[250px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">{t('content')}</TableHead>
+              <TableHead className="w-[120px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">{t('media')}</TableHead>
               <TableHead className="w-[150px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">
                 <div className="flex items-center justify-between">
-                  <span>Campaign</span>
+                  <span>{t('campaign')}</span>
                   {onCampaignFilterChange && campaigns.length > 0 && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
@@ -529,7 +532,7 @@ export function PostsTableView({
                             campaignFilter.length === 0 && "bg-palette-gold/10"
                           )}
                         >
-                          <span className="text-sm font-medium">All Campaigns</span>
+                          <span className="text-sm font-medium">{t('allCampaigns')}</span>
                           {campaignFilter.length === 0 && (
                             <Check className="h-4 w-4 text-palette-navy" />
                           )}
@@ -565,7 +568,7 @@ export function PostsTableView({
                   )}
                 </div>
               </TableHead>
-              <TableHead className="w-[200px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider text-right">Actions</TableHead>
+              <TableHead className="w-[200px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider text-right">{t('actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

@@ -2,49 +2,63 @@
 
 import React from "react";
 import { Shield, Lock, CheckCircle2, Users, Clock, Zap } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
 );
 
 export default function SocialProofSection() {
+  const t = useTranslations('landing.socialProof');
+  const statsRaw = t.raw('stats') as Array<{
+    label: string;
+    sublabel: string | null;
+  }>;
+
   const stats = [
     {
       icon: Users,
       value: "1,000+",
-      label: "Active Users",
-      color: "palette-blue"
+      label: statsRaw[0].label,
+      color: "palette-blue",
+      sublabel: statsRaw[0].sublabel
     },
     {
       icon: Zap,
       value: "50K+",
-      label: "Posts Created",
-      color: "palette-blue"
+      label: statsRaw[1].label,
+      color: "palette-blue",
+      sublabel: statsRaw[1].sublabel
     },
     {
       icon: Clock,
       value: "6-10 hours",
-      label: "Saved per client per week",
+      label: statsRaw[2].label,
       color: "palette-navy",
-      sublabel: "Agencies average"
+      sublabel: statsRaw[2].sublabel
     }
   ];
+
+  const trustBadgesRaw = t.raw('trustBadges') as Array<{
+    text: string;
+    description: string;
+  }>;
 
   const trustBadges = [
     {
       icon: Shield,
-      text: "Secure & Encrypted",
-      description: "Enterprise-grade security"
+      text: trustBadgesRaw[0].text,
+      description: trustBadgesRaw[0].description
     },
     {
       icon: Lock,
-      text: "GDPR Compliant",
-      description: "Your data is protected"
+      text: trustBadgesRaw[1].text,
+      description: trustBadgesRaw[1].description
     },
     {
       icon: CheckCircle2,
-      text: "Cancel Anytime",
-      description: "No long-term contracts"
+      text: trustBadgesRaw[2].text,
+      description: trustBadgesRaw[2].description
     }
   ];
 
@@ -63,7 +77,7 @@ export default function SocialProofSection() {
           <div className="inline-flex items-center gap-3 bg-white/80 backdrop-blur-sm border-2 border-palette-blue/30 rounded-full px-6 py-3 shadow-lg">
             <Users className="w-5 h-5 text-palette-blue" />
             <span className="text-palette-navy font-bold text-lg">
-              Trusted by <span className="text-palette-blue">1,000+</span> brands, agencies & SaaS founders
+              {t('trustedBy')} <span className="text-palette-blue">{t('trustedByHighlight')}</span> {t('trustedBySuffix')}
             </span>
           </div>
         </div>

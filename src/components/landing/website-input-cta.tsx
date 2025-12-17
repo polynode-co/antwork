@@ -1,15 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/i18n/routing';
 import { useAuth } from '@/components/auth/auth-context';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useTranslations } from 'next-intl';
 
 export default function WebsiteInputCta() {
   const router = useRouter();
   const { user } = useAuth();
   const [websiteUrl, setWebsiteUrl] = useState('');
+  const t = useTranslations('landing.websiteInputCta');
 
   const handleWebsiteSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,7 +44,7 @@ export default function WebsiteInputCta() {
               size="lg"
               className="w-full bg-palette-orange/90 hover:bg-palette-orange/85 text-white font-bold px-8 md:px-14 h-14 md:h-16 text-base md:text-lg shadow-[0_8px_20px_-5px_rgba(255,109,31,0.25),0_3px_10px_rgba(255,109,31,0.15)] hover:shadow-[0_12px_30px_-8px_rgba(255,109,31,0.3),0_5px_15px_rgba(255,109,31,0.2)] hover:scale-[1.02] transition-all duration-300 rounded-xl py-3 md:py-4"
             >
-              Generate My First Posts
+              {t('button')}
               <svg className="w-5 h-5 ml-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
               </svg>
@@ -55,19 +57,19 @@ export default function WebsiteInputCta() {
             <svg className="w-3 h-3 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
-            No signup required
+            {t('noSignup')}
           </span>
           <span className="flex items-center gap-1">
             <svg className="w-3 h-3 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
-            Takes ~30 seconds
+            {t('takesSeconds')}
           </span>
           <span className="flex items-center gap-1">
             <svg className="w-3 h-3 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
-            No credit card
+            {t('noCreditCard')}
           </span>
         </div>
       </form>

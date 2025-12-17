@@ -4,6 +4,7 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Check, Star, Rocket, Building2, Network } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 export interface PlanCardProps {
   planId: 'starter' | 'growth' | 'business' | 'agency';
@@ -59,6 +60,8 @@ export function PlanCard({
   isCurrentPlan = false,
   customButton,
 }: PlanCardProps) {
+  const t = useTranslations('landing.pricing.planCard');
+  const tButtons = useTranslations('landing.pricing.buttons');
   const config = planConfig[planId];
   const Icon = config.icon;
   const isBusiness = planId === 'business';
@@ -83,12 +86,12 @@ export function PlanCard({
       <div className={`p-6 rounded-xl border-2 transition-all ${isBusiness ? 'border-palette-blue bg-palette-blue' : 'bg-white border-gray-200'} flex flex-col ${isBusiness ? 'relative' : ''} relative`}>
         {isCurrentPlan && (
           <div className="absolute -top-3 right-4 bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md z-10">
-            CURRENT PLAN
+            {t('currentPlan')}
           </div>
         )}
         {!isCurrentPlan && isPopular && (
           <div className="absolute -top-3 right-4 bg-palette-gold text-palette-navy text-xs font-bold px-3 py-1 rounded-full">
-            POPULAR
+            {t('popular')}
           </div>
         )}
         <div className="flex items-center gap-3 mb-4">
@@ -101,7 +104,7 @@ export function PlanCard({
           </div>
         </div>
         <div className={`text-3xl font-bold mb-4 ${priceColor}`}>
-          {price} <span className={`text-sm font-normal ${priceSubColor}`}>/month</span>
+          {price} <span className={`text-sm font-normal ${priceSubColor}`}>{t('perMonth')}</span>
         </div>
         <ul className={`space-y-2 text-sm ${featuresTextColor} mb-6`}>
           {features.map((feature, index) => (
@@ -119,7 +122,7 @@ export function PlanCard({
             disabled={disabled || isLoading}
             className={`w-full ${buttonBg} mt-auto ${disabled || isLoading ? 'disabled:opacity-50' : ''}`}
           >
-            {isLoading ? 'Loading...' : buttonText}
+            {isLoading ? tButtons('loading') : buttonText}
           </Button>
         )}
       </div>
@@ -131,12 +134,12 @@ export function PlanCard({
     <Card className={cardClasses}>
       {isCurrentPlan && (
         <div className="absolute -top-3 right-4 bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
-          CURRENT PLAN
+          {t('currentPlan')}
         </div>
       )}
       {!isCurrentPlan && isPopular && (
         <div className="absolute -top-3 right-4 bg-palette-gold text-palette-navy text-xs font-bold px-3 py-1 rounded-full">
-          POPULAR
+          {t('popular')}
         </div>
       )}
       <CardHeader className="pb-4">
@@ -150,7 +153,7 @@ export function PlanCard({
           </div>
         </div>
         <div className={`text-3xl font-bold mb-4 ${priceColor}`}>
-          {price} <span className={`text-sm font-normal ${priceSubColor}`}>/month</span>
+          {price} <span className={`text-sm font-normal ${priceSubColor}`}>{t('perMonth')}</span>
         </div>
       </CardHeader>
       <CardContent className="flex-1 flex flex-col">

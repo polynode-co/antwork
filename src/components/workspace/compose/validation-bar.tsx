@@ -11,6 +11,7 @@ import {
   detectMediaTypeFromPath 
 } from '@/lib/platforms/client'
 import { cn } from '@/lib/utils'
+import { useTranslations } from 'next-intl'
 
 interface ValidationBarProps {
   text?: string // Legacy prop name
@@ -46,6 +47,8 @@ export function ValidationBar({
   onValidationChange,
   className,
 }: ValidationBarProps) {
+  const t = useTranslations('compose.validation')
+  
   // Use content if provided, otherwise fall back to text
   const textToValidate = content ?? text ?? ''
   // Helper to check if image media is present
@@ -109,7 +112,7 @@ export function ValidationBar({
         return {
           platformId,
           platformName: 'unknown',
-          displayName: 'Unknown Platform',
+          displayName: t('unknownPlatform'),
           textValid: true,
           textCount: 0,
           textMax: 0,
@@ -134,7 +137,7 @@ export function ValidationBar({
       // Override validation if text is empty - all platforms require text
       if (textIsEmpty) {
         textValidation.valid = false
-        textValidation.error = 'Post text is required'
+        textValidation.error = t('postTextRequired')
       }
       
       // Validate media
@@ -148,7 +151,7 @@ export function ValidationBar({
           // Platform requires some media but we don't know which type
           if (mediaUrls.length === 0) {
             mediaValid = false
-            mediaError = `${displayName} requires media to be attached`
+            mediaError = t('requiresMedia', { platform: displayName })
           }
         } else {
           // Check specific media type requirements
@@ -158,19 +161,19 @@ export function ValidationBar({
             // Platform requires video only (TikTok, YouTube)
             if (!hasVideo) {
               mediaValid = false
-              mediaError = `${displayName} requires a video to be attached`
+              mediaError = t('requiresVideo', { platform: displayName })
             }
           } else if (requiredTypes.includes('image')) {
             // Platform requires image (Pinterest, Instagram) - can be satisfied by image OR video
             if (!hasImage && !hasVideo) {
               mediaValid = false
-              mediaError = `${displayName} requires an image or video to be attached`
+              mediaError = t('requiresImageOrVideo', { platform: displayName })
             }
           } else {
             // Platform requires some media type we don't recognize
             if (mediaUrls.length === 0) {
               mediaValid = false
-              mediaError = `${displayName} requires media to be attached`
+              mediaError = t('requiresMedia', { platform: displayName })
             }
           }
         }
@@ -259,14 +262,17 @@ export function ValidationBar({
         </div>
         <div className="flex-1 min-w-0">
           {allValid ? (
-            <p className={cn("text-sm font-semibold", textColor)}>Validated</p>
+            <p className={cn("text-sm font-semibold", textColor)}>{t('validated')}</p>
           ) : hasSingleError ? (
             <p className={cn("text-sm font-medium truncate", textColor)} title={errors[0]}>
               {errors[0]}
             </p>
           ) : (
             <p className={cn("text-sm font-medium", textColor)}>
-              {errors.length} error{errors.length > 1 ? 's' : ''} found
+              {errors.length === 1 
+                ? t('errorsFoundSingular', { count: errors.length })
+                : t('errorsFoundPlural', { count: errors.length })
+              }
             </p>
           )}
         </div>
@@ -281,7 +287,7 @@ export function ValidationBar({
               "flex-shrink-0 rounded-md p-1 hover:bg-white/40 transition-colors",
               iconColor
             )}
-            aria-label={isExpanded ? "Collapse errors" : "Expand errors"}
+            aria-label={isExpanded ? t('collapseErrors') : t('expandErrors')}
           >
             {isExpanded ? (
               <ChevronUp className="h-4 w-4" />

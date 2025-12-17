@@ -1,0 +1,1922 @@
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "loading": "Loading...",
+    "error": "Error",
+    "success": "Success",
+    "popular": "Popular"
+  },
+  "errors": {
+    "missing_fields": "Missing required fields",
+    "not_found": "Not found",
+    "unauthorized": "Unauthorized",
+    "failed": "Failed",
+    "brand_dna_not_found": "Brand DNA not found",
+    "workspace_not_found": "Workspace not found",
+    "invalid_request": "Invalid request"
+  },
+  "navigation": {
+    "home": "Home",
+    "login": "Login",
+    "signIn": "Sign In",
+    "signOut": "Sign Out",
+    "pricing": "Pricing",
+    "dashboard": "Dashboard",
+    "knowledgeBase": "Knowledge Base",
+    "calendar": "Calendar",
+    "campaigns": "Campaigns",
+    "posts": "Posts",
+    "media": "Media",
+    "socials": "Socials",
+    "team": "Team",
+    "settings": "Settings",
+    "usage": "Usage & Quotas",
+    "billing": "Billing",
+    "compose": "Compose",
+    "overview": "Overview",
+    "content": "Content",
+    "configuration": "Configuration",
+    "workspace": "Workspace",
+    "createWorkspace": "Create workspace",
+    "selectWorkspace": "Select workspace",
+    "noWorkspaces": "No workspaces yet",
+    "loading": "Loading...",
+    "expandSidebar": "Expand sidebar",
+    "collapseSidebar": "Collapse sidebar",
+    "loggingOut": "Logging out..."
+  },
+  "landing": {
+    "hero": {
+      "title": "Automatically turn your website into on-brand social content.",
+      "subtitle": "Our AI learns your brand from your website, then generates and publishes authentic posts across every major platform — automatically.",
+      "platforms": "One brand voice. All major platforms",
+      "watchDemo": "Watch 60-Second Demo"
+    },
+    "howItWorks": {
+      "badge": "Simple & Powerful",
+      "title": "How It Works",
+      "subtitle": "From setup to automation in three simple steps",
+      "step1": {
+        "title": "Publish Everywhere Automatically",
+        "description": "Link your social media accounts in seconds. Support for LinkedIn, X, Facebook, Threads, YouTube, Instagram, TikTok, and Pinterest—all in one place.",
+        "feature1": "One-click OAuth integration",
+        "feature2": "Secure & encrypted connections",
+        "feature3": "8+ platforms supported"
+      },
+      "step2": {
+        "title": "Sound Like Your Brand Instantly",
+        "description": "Simply provide your website URL. Our AI automatically extracts your brand identity, target audience, and knowledge base—no manual data entry required. Perfect for brands, agencies managing multiple clients, and startups running multiple SaaS products.",
+        "feature1": "Automatic brand identity extraction",
+        "feature2": "Target audience auto-detection",
+        "feature3": "Knowledge base from website content"
+      },
+      "step3": {
+        "title": "Daily Posts Without Writing",
+        "description": "Create campaigns with AI auto-generation. Our AI creates personalized posts based on your Brand DNA, schedules them automatically, and lets you review before publishing.",
+        "feature1": "AI auto-generation",
+        "feature2": "Review & approve workflow",
+        "feature3": "Smart scheduling & publishing"
+      }
+    },
+    "features": {
+      "badge": "Built for You",
+      "title": "Scale Your Social Media",
+      "subtitle": "Automatically extract brand DNA from websites. Manage multiple brands and SaaS products. Create authentic content at scale.",
+      "tabs": {
+        "brands": "For Brands",
+        "agencies": "For Agencies",
+        "saas": "For SaaS Founders"
+      },
+      "brands": {
+        "title": "Stay consistent without hiring a social team",
+        "description": "Automatically generate daily posts that sound exactly like your brand",
+        "timeSaved": "saved per week",
+        "consistency": "Brand Consistency",
+        "setupTime": "Setup Time",
+        "autoPosts": "Auto-Posts"
+      },
+      "agencies": {
+        "title": "Manage 10–50 clients without hiring more writers",
+        "description": "Auto-extract each client's brand DNA and scale your operations",
+        "timeSaved": "saved per client per week",
+        "brandsClients": "Brands/Clients",
+        "dnaExtraction": "Brand DNA Extraction",
+        "allClients": "All Clients"
+      },
+      "saas": {
+        "title": "Turn product docs & blog posts into daily content",
+        "description": "Manage social media for all your SaaS products from one dashboard",
+        "management": "management",
+        "oneDashboard": "One Dashboard",
+        "contentFromDocs": "Content from Docs",
+        "brandVoice": "Brand Voice"
+      },
+      "outcomes": {
+        "consistency": {
+          "title": "Consistency",
+          "item1": "Brand voice learning",
+          "item2": "Auto-extract Brand DNA",
+          "item3": "Platform-specific formatting"
+        },
+        "speed": {
+          "title": "Speed",
+          "item1": "5-minute setup",
+          "item2": "AI auto-generation",
+          "item3": "Smart scheduling"
+        },
+        "control": {
+          "title": "Control",
+          "item1": "Review & approval",
+          "item2": "Edit before publishing",
+          "item3": "Multi-brand workspaces"
+        }
+      },
+      "cta": "Start Using All Features Free"
+    },
+    "faq": {
+      "title": "Frequently Asked Questions",
+      "subtitle": "Everything you need to know about Antwork",
+      "questions": [
+        {
+          "question": "Will this actually sound like my brand?",
+          "answer": "Yes! Our AI learns your brand voice from your website—your mission, values, tone, and writing style. It then generates posts that match your authentic voice, not generic AI content. You can review and edit every post before it goes live to ensure it sounds exactly like you.",
+          "popular": true
+        },
+        {
+          "question": "Can I edit posts before they're published?",
+          "answer": "Absolutely! You have full control over your content. You can choose to auto-post or review every piece of content before it's published. Our review and approval workflow ensures you maintain complete control over your social media presence. Edit, approve, or reject any post with one click.",
+          "popular": true
+        },
+        {
+          "question": "What if my website isn't content-heavy?",
+          "answer": "No problem! Our AI works with any website—even simple landing pages. It extracts your brand identity, mission, and values from whatever content you have. You can also manually add brand information, and our AI will learn from your existing social posts if you connect accounts.",
+          "popular": true
+        },
+        {
+          "question": "Do I need to connect accounts immediately?",
+          "answer": "No! You can start by just entering your website URL. We'll extract your Brand DNA and show you sample posts. Connect your social accounts when you're ready to publish. You can even test the platform fully before connecting any accounts."
+        },
+        {
+          "question": "Is there a free trial?",
+          "answer": "Yes! All users get 7 days of free trial when signing up. During your trial, you can access all features including connecting multiple social accounts, automated scheduling, content calendar, and AI-generated content. No credit card required to start.",
+          "popular": true
+        },
+        {
+          "question": "Can I cancel my subscription anytime?",
+          "answer": "Yes! No long-term contracts or commitments. Cancel anytime from your account settings, and you'll retain access until the end of your billing period. We believe in flexibility and transparency.",
+          "popular": true
+        },
+        {
+          "question": "How does automatic Brand DNA extraction work?",
+          "answer": "Simply provide your website URL, and our AI automatically extracts your brand identity (mission, values, tone of voice), target audience demographics, and builds a knowledge base from your website content. No manual data entry required—perfect for brands, agencies managing multiple clients, and startups running multiple SaaS products."
+        },
+        {
+          "question": "Which social media platforms are supported?",
+          "answer": "Antwork supports 8+ major platforms including LinkedIn, X (Twitter), YouTube, Facebook, Threads, Instagram, TikTok, and Pinterest. All platforms can be managed from a single dashboard, making it easy to maintain a consistent presence across all your channels."
+        },
+        {
+          "question": "Is Antwork suitable for agencies managing multiple clients or startups running multiple SaaS products?",
+          "answer": "Absolutely! Antwork is built specifically for agencies and SaaS founders managing multiple products. You can manage unlimited brands in separate workspaces, automatically extract each brand's DNA from their website, and organize campaigns by brand. Perfect for scaling your agency's social media operations or managing social media for all your SaaS products from one platform."
+        }
+      ]
+    },
+    "websiteInputCta": {
+      "button": "Generate My First Posts",
+      "noSignup": "No signup required",
+      "takesSeconds": "Takes ~30 seconds",
+      "noCreditCard": "No credit card"
+    },
+    "productDemo": {
+      "badge": "See It In Action",
+      "title": "Built for Brands, Agencies & SaaS Founders",
+      "titleHighlight": "See It In Action",
+      "subtitle": "Watch how Antwork automatically extracts brand DNA and creates authentic content for your brand",
+      "tabs": {
+        "dashboard": {
+          "label": "Dashboard",
+          "description": "Unified view of all your social media accounts and campaigns",
+          "feature1": "Unified view of all platforms",
+          "feature2": "Real-time campaign status",
+          "feature3": "Quick access to all features"
+        },
+        "content": {
+          "label": "Brand DNA Extraction",
+          "description": "Automatically extract brand identity, target audience, and knowledge base from your website",
+          "feature1": "Automatic brand identity extraction",
+          "feature2": "Target audience auto-detection",
+          "feature3": "Knowledge base from website content",
+          "annotation1": "Brand voice detected automatically",
+          "annotation2": "Platform-specific formatting"
+        },
+        "scheduling": {
+          "label": "Scheduling",
+          "description": "Visual calendar for scheduling posts across all platforms",
+          "feature1": "Visual calendar interface",
+          "feature2": "Smart scheduling suggestions",
+          "feature3": "Bulk scheduling support"
+        },
+        "analytics": {
+          "label": "Analytics",
+          "description": "Track performance and engagement across all your platforms",
+          "feature1": "Performance tracking",
+          "feature2": "Engagement metrics",
+          "feature3": "Cross-platform insights"
+        }
+      },
+      "annotationMultiBrand": "Multi-brand switching",
+      "tryItFree": "Try It Free"
+    },
+    "comparison": {
+      "badge": "Why Choose Antwork",
+      "title": "Antwork vs.",
+      "titleHighlight": "The Competition",
+      "subtitle": "See how Antwork compares to manual posting and other social media tools",
+      "table": {
+        "header": {
+          "feature": "Feature",
+          "antwork": "Antwork",
+          "manual": "Manual Posting",
+          "otherTools": "Other Tools"
+        },
+        "quickComparison": "Quick Comparison",
+        "setupTime": "Setup Time",
+        "brandVoice": "Brand Voice",
+        "scaling": "Scaling",
+        "oneUrl": "1 URL",
+        "hoursDays": "Hours / Days",
+        "autoLearned": "Auto-learned",
+        "manual": "Manual",
+        "unlimited": "Unlimited",
+        "limited": "Limited",
+        "perSeat": "Per-seat"
+      },
+      "features": {
+        "aiContentGeneration": "AI-Powered Content Generation",
+        "autoExtractBrandDna": "Auto-Extract Brand DNA from Website",
+        "platformSupport": "8+ Platform Support",
+        "smartScheduling": "Smart Scheduling",
+        "reviewApproval": "Review & Approval Workflow",
+        "realTimeNews": "Real-Time News Integration",
+        "multiBrandManagement": "Multi-Brand Management",
+        "timeToFirstPost": "Time to First Post",
+        "autoAudienceDetection": "Automatic Target Audience Detection",
+        "knowledgeBase": "Knowledge Base from Website",
+        "limited": "Limited",
+        "threeToFivePlatforms": "3-5 platforms",
+        "extraCost": "Extra cost",
+        "fiveMinutes": "5 minutes",
+        "twoToThreeHours": "2-3 hours",
+        "thirtyToSixtyMinutes": "30-60 minutes"
+      },
+      "differentiators": {
+        "autoExtract": {
+          "title": "Auto-Extract Brand DNA",
+          "description": "Only Antwork automatically extracts brand identity, audience, and knowledge base from websites"
+        },
+        "multiBrand": {
+          "title": "Multi-Brand for Agencies & SaaS Founders",
+          "description": "Manage unlimited brands and SaaS products with automatic extraction for each"
+        },
+        "reviewApproval": {
+          "title": "Review & Approval",
+          "description": "Full control with flexible workflow options"
+        }
+      },
+      "cta": "See Why Antwork Wins"
+    },
+    "benefits": {
+      "badge": "The Antwork Advantage",
+      "title": "From Manual Work to Magic",
+      "subtitle": "See how Antwork transforms your social media workflow",
+      "items": [
+        {
+          "problem": "Stop manually setting up brand profiles",
+          "solution": "Auto-extract Brand DNA from website",
+          "before": "Hours of manual data entry",
+          "after": "Automatic extraction in minutes",
+          "outcome": "Setup new brands instantly"
+        },
+        {
+          "problem": "Stop guessing target audience",
+          "solution": "AI auto-detects from your website",
+          "before": "Manual research & guesswork",
+          "after": "Automatically extracted",
+          "outcome": "Accurate audience targeting"
+        },
+        {
+          "problem": "Stop inconsistent brand voice",
+          "solution": "Brand DNA ensures authenticity",
+          "before": "Generic AI content",
+          "after": "Authentic brand voice",
+          "outcome": "100% brand consistency"
+        },
+        {
+          "problem": "Stop managing multiple brands manually",
+          "solution": "Multi-brand workspaces for agencies & SaaS founders",
+          "before": "Separate tools per client/product",
+          "after": "One platform, unlimited brands",
+          "outcome": "Scale your agency or SaaS portfolio"
+        }
+      ]
+    },
+    "founder": {
+      "title": "Meet the Founder",
+      "subtitle": "Antwork is built by a cloud architect who bridges business and technology, bringing unique perspective to social media automation.",
+      "name": "Iker",
+      "role": "Founder & CEO",
+      "certifications": {
+        "googleCloud": {
+          "title": "Google Cloud Certified",
+          "description": "Professional Cloud Architect & Data Engineer"
+        },
+        "cloudArchitecture": {
+          "title": "Cloud Architecture",
+          "description": "Designing scalable, cost-efficient systems"
+        },
+        "devops": {
+          "title": "DevOps & Automation",
+          "description": "Streamlining development workflows"
+        },
+        "aiData": {
+          "title": "AI & Data Engineering",
+          "description": "Building intelligent data platforms"
+        }
+      },
+      "professionalBackground": "Professional Background",
+      "background": [
+        "Cloud Architect at T-Systems Iberia connecting business needs with technical solutions",
+        "Freelance Cloud Architect for startups building future-proof digital products",
+        "Software Engineer at Reprise Digital developing data pipelines and AI solutions",
+        "Co-Founder & CTO of Example Advisors building digital systems for advisory services"
+      ],
+      "quote": "I built Antwork to solve the biggest social media challenge: creating consistent, engaging content that resonates with your audience. Most businesses struggle not from lack of ideas, but from the time and effort required to maintain a strong social media presence. Antwork automates content creation, scheduling, and posting so you can focus on what matters most—your business."
+    },
+    "socialProof": {
+      "trustedBy": "Trusted by",
+      "trustedByHighlight": "1,000+",
+      "trustedBySuffix": "brands, agencies & SaaS founders",
+      "stats": [
+        {
+          "label": "Active Users",
+          "sublabel": null
+        },
+        {
+          "label": "Posts Created",
+          "sublabel": null
+        },
+        {
+          "label": "Saved per client per week",
+          "sublabel": "Agencies average"
+        }
+      ],
+      "trustBadges": [
+        {
+          "text": "Secure & Encrypted",
+          "description": "Enterprise-grade security"
+        },
+        {
+          "text": "GDPR Compliant",
+          "description": "Your data is protected"
+        },
+        {
+          "text": "Cancel Anytime",
+          "description": "No long-term contracts"
+        }
+      ]
+    },
+    "footer": {
+      "description": "AI-powered social media automation for creators and businesses. Post smarter, grow faster.",
+      "sections": {
+        "product": "Product",
+        "company": "Company",
+        "legal": "Legal"
+      },
+      "links": {
+        "features": "Features",
+        "pricing": "Pricing",
+        "howItWorks": "How It Works",
+        "testimonials": "Testimonials",
+        "aboutUs": "About Us",
+        "signIn": "Sign In",
+        "privacyPolicy": "Privacy Policy",
+        "termsOfService": "Terms of Service"
+      },
+      "bottom": {
+        "allRightsReserved": "All rights reserved.",
+        "madeWithLove": "Made with",
+        "forCreators": "for creators",
+        "partOf": "Part of"
+      }
+    },
+    "pricing": {
+      "badge": "Simple & Transparent",
+      "title": "Choose Your Plan",
+      "subtitle": "Start your 7-day free trial - you can cancel anytime!",
+      "buttons": {
+        "currentPlan": "Current Plan",
+        "choosePlan": "Choose Plan",
+        "choosePlanLower": "Choose plan",
+        "upgradeNow": "Upgrade Now",
+        "downgrade": "Downgrade",
+        "loading": "Loading..."
+      },
+      "trustIndicators": {
+        "secureAndPrivate": "Secure & Private",
+        "noSetupFees": "No setup fees",
+        "cancelAnytime": "Cancel anytime"
+      },
+      "planCard": {
+        "currentPlan": "CURRENT PLAN",
+        "popular": "POPULAR",
+        "perMonth": "/month"
+      },
+      "plans": {
+        "starter": {
+          "name": "Starter",
+          "description": "Best for solo creators building their online presence",
+          "features": {
+            "socialAccounts": "5 social accounts",
+            "workspace": "1 workspace",
+            "scheduledPosts": "50 scheduled posts",
+            "aiCredits": "200 AI credits/month",
+            "antworkAI": "AntworkAI"
+          }
+        },
+        "growth": {
+          "name": "Growth",
+          "description": "Perfect for startups and small brands scaling their reach",
+          "features": {
+            "socialAccounts": "15 social accounts",
+            "workspaces": "5 workspaces",
+            "scheduledPosts": "300 scheduled posts",
+            "aiCredits": "600 AI credits/month",
+            "antworkAI": "AntworkAI"
+          }
+        },
+        "business": {
+          "name": "Business",
+          "description": "Best for businesses and organizations",
+          "features": {
+            "socialAccounts": "100 social accounts",
+            "workspaces": "50 workspaces",
+            "scheduledPosts": "Unlimited scheduled posts",
+            "aiCredits": "3,000 AI credits/month",
+            "prioritySupport": "Priority support"
+          }
+        },
+        "agency": {
+          "name": "Agency",
+          "description": "Best for agencies with multiple clients",
+          "features": {
+            "socialAccounts": "500 social accounts",
+            "workspaces": "100 workspaces",
+            "scheduledPosts": "Unlimited scheduled posts",
+            "aiCredits": "8,000 AI credits/month",
+            "prioritySupport": "Priority support"
+          }
+        }
+      },
+      "comparison": {
+        "title": "All features",
+        "subtitle": "See what's included in each plan",
+        "sections": {
+          "socialAccounts": "Social accounts",
+          "content": "Content",
+          "ai": "AI",
+          "collaboration": "Collaboration",
+          "support": "Support"
+        },
+        "features": {
+          "allowedSocialAccounts": "Allowed social accounts",
+          "socialPlatforms": "Social platforms",
+          "scheduledPosts": "Scheduled posts",
+          "campaignGeneration": "Campaign generation",
+          "calendarView": "Calendar view",
+          "mediaUpload": "Media upload (images & videos)",
+          "mediaUploadShort": "Media upload",
+          "draftPosts": "Draft posts",
+          "aiPostGeneration": "AI post generation",
+          "autoGenerateCampaignPosts": "Auto-generate campaign posts",
+          "autoCampaignPosts": "Auto campaign posts",
+          "brandDnaIntegration": "Brand DNA integration",
+          "brandDna": "Brand DNA",
+          "contentVariety": "Content variety",
+          "aiCreditsPerMonth": "AI credits per month",
+          "aiCreditsMo": "AI credits/mo",
+          "workspaces": "Workspaces",
+          "teamMembers": "Team members",
+          "priority": "Priority"
+        },
+        "values": {
+          "all": "All",
+          "unlimited": "Unlimited",
+          "unlimitedSymbol": "∞",
+          "medium": "Medium",
+          "high": "High",
+          "highest": "Highest",
+          "perWorkspace": "/ workspace",
+          "perWorkspaceShort": "/ws",
+          "dash": "—"
+        },
+        "tooltip": {
+          "aiCredits": "1 AI credit ≈ 1 AI-generated post. Credits are based on actual token usage from our AI model.",
+          "aiCreditsShort": "1 credit ≈ 1 AI post"
+        }
+      }
+    }
+  },
+  "privacy": {
+    "title": "Privacy Policy",
+    "subtitle": "Your privacy is our priority. Learn how we protect your data.",
+    "lastUpdated": "Last updated",
+    "sections": {
+      "introduction": {
+        "title": "1. Introduction",
+        "content1": "Antwork (\"we,\" \"our,\" or \"us\") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our social media management platform.",
+        "content2": "By using Antwork, you agree to the collection and use of information in accordance with this policy."
+      },
+      "informationWeCollect": {
+        "title": "2. Information We Collect",
+        "personalInfo": {
+          "title": "2.1 Personal Information",
+          "items": [
+            "Name and email address",
+            "Profile information and preferences",
+            "Payment and billing information (processed securely through Stripe)",
+            "Account credentials and authentication data"
+          ]
+        },
+        "socialMediaInfo": {
+          "title": "2.2 Social Media Account Information",
+          "items": [
+            "Social media account credentials for LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Reddit, Threads, and TikTok",
+            "Access tokens for social media platforms (encrypted and securely stored)",
+            "Social media profile information (name, handle, profile images)",
+            "Content you create, schedule, or publish through our platform"
+          ]
+        },
+        "brandProfile": {
+          "title": "2.3 Brand Profile and Knowledge Base Data",
+          "items": [
+            "Brand identity information (brand name, tagline, mission, values, tone of voice)",
+            "Target audience demographics and psychographics",
+            "Content guidelines and brand preferences",
+            "Branding assets (logos, colors, fonts, typography)",
+            "Knowledge base content (products, case studies, metrics, recent news, content assets)",
+            "Campaign information and settings"
+          ]
+        },
+        "aiGenerated": {
+          "title": "2.4 AI-Generated Content and Usage Data",
+          "items": [
+            "AI-generated content created using our AI features",
+            "AI credit usage and token consumption data",
+            "Content generation requests and prompts",
+            "Campaign planning data and post scheduling information"
+          ]
+        },
+        "usageData": {
+          "title": "2.5 Usage Data",
+          "items": [
+            "Platform usage patterns and analytics",
+            "Device information and IP addresses",
+            "Browser type and version",
+            "Log files and error reports",
+            "Workspace and team collaboration data",
+            "Media uploads and storage usage"
+          ]
+        }
+      },
+      "howWeUse": {
+        "title": "3. How We Use Your Information",
+        "intro": "We use your information (Antwork account data, brand profiles, knowledge base) to:",
+        "items": [
+          {
+            "label": "Generate AI-powered content:",
+            "text": "Use your brand profile and knowledge base data to create personalized content for your campaigns"
+          },
+          {
+            "label": "Enable collaboration:",
+            "text": "Support workspace and team management features"
+          },
+          {
+            "label": "Communicate with you:",
+            "text": "Send service-related notifications, respond to support requests, and (with your consent) send marketing communications using only your Antwork account information"
+          },
+          {
+            "label": "Improve our platform:",
+            "text": "Analyze usage patterns to enhance features, ensure security, and prevent fraud"
+          }
+        ],
+        "socialMediaData": {
+          "title": "Social Media Connection Data - Application Functionality Only",
+          "important": "Important:",
+          "content1": "When you connect your social media accounts (LinkedIn, X/Twitter, YouTube, Facebook, Instagram, Pinterest, Reddit, Threads, TikTok) to Antwork, the data we receive from these platforms is used",
+          "exclusively": "exclusively and solely",
+          "content2": "for the application's core functionality:",
+          "items": [
+            "Publishing content to your connected accounts",
+            "Managing and scheduling posts",
+            "Providing analytics and performance insights (if applicable)",
+            "Displaying your account information within the application"
+          ],
+          "neverUsed": "This social media platform data is",
+          "never": "never",
+          "content3": "used for advertising, selling to data brokers, training AI models, marketing communications, or any purpose outside of our application's functionality."
+        }
+      },
+      "informationSharing": {
+        "title": "4. Information Sharing and Disclosure",
+        "intro": "We do not sell, trade, or rent your personal information to third parties. We may share your information only in the following circumstances:",
+        "serviceProviders": {
+          "title": "4.1 Service Providers",
+          "items": [
+            "Google Cloud Platform (hosting, infrastructure, and Cloud Tasks for scheduled publishing)",
+            "Firebase (authentication and database)",
+            "Google Gemini API (AI content generation)",
+            "Stripe (payment processing)",
+            "Social media platforms (LinkedIn, X, YouTube, Facebook, Instagram, Pinterest, Reddit, Threads, and TikTok APIs)"
+          ],
+          "note": "When we use third-party AI services, your brand profile data is sent to these services to generate personalized content. We ensure that data is processed securely and in accordance with our privacy commitments."
+        },
+        "legalRequirements": {
+          "title": "4.2 Legal Requirements",
+          "items": [
+            "Comply with legal obligations or court orders",
+            "Protect our rights, property, or safety",
+            "Prevent fraud or security threats"
+          ]
+        },
+        "businessTransfers": {
+          "title": "4.3 Business Transfers",
+          "content": "In the event of a merger, acquisition, or sale of assets, your information may be transferred as part of the transaction. However, social media platform data will only be transferred in compliance with the applicable platform's policies and user consent requirements."
+        }
+      },
+      "dataSecurity": {
+        "title": "5. Data Security",
+        "intro": "We implement appropriate technical and organizational measures to protect your personal information:",
+        "items": [
+          "Encryption of sensitive data in transit and at rest",
+          "Secure authentication and access controls",
+          "Regular security audits and monitoring",
+          "Compliance with industry security standards",
+          "Secure cloud infrastructure through Google Cloud Platform",
+          "Encrypted storage of OAuth tokens and social media credentials",
+          "Access controls for workspace and team collaboration features"
+        ]
+      },
+      "yourRights": {
+        "title": "6. Your Rights and Choices",
+        "intro": "You have the following rights regarding your personal information:",
+        "items": [
+          {
+            "label": "Access:",
+            "text": "Request a copy of your personal information, brand profile data, and usage statistics"
+          },
+          {
+            "label": "Correction:",
+            "text": "Update or correct inaccurate information, including brand profile and knowledge base data"
+          },
+          {
+            "label": "Deletion:",
+            "text": "Request deletion of your personal information, brand profile, and associated content"
+          },
+          {
+            "label": "Portability:",
+            "text": "Export your data in a portable format, including posts, campaigns, and brand information"
+          },
+          {
+            "label": "Opt-out:",
+            "text": "Unsubscribe from marketing communications"
+          },
+          {
+            "label": "Account Deletion:",
+            "text": "Delete your Antwork account and associated data, including workspaces, campaigns, and posts"
+          },
+          {
+            "label": "Disconnect Social Accounts:",
+            "text": "Remove social media account connections at any time through your account settings"
+          }
+        ],
+        "dataDeletion": {
+          "title": "6.1 Data Deletion Request",
+          "content1": "You have the right to request deletion of your social media account data stored in Antwork. We provide a dedicated",
+          "link": "Data Deletion Request page",
+          "content2": "that allows you to request deletion of your connected social media account data.",
+          "howToTitle": "How to Request Data Deletion:",
+          "steps": [
+            "Visit our Data Deletion Request page",
+            "Enter the email address associated with your Antwork account",
+            "Check your email inbox for a verification link",
+            "Click the verification link to confirm your deletion request",
+            "You will receive a confirmation code to track your request status"
+          ],
+          "whatGetsDeleted": {
+            "title": "What Gets Deleted:",
+            "items": [
+              "All stored social account connections (Facebook, Instagram, Threads, LinkedIn, X, YouTube, etc.)",
+              "Authentication tokens and access tokens",
+              "Any cached content from these platforms"
+            ],
+            "note": "Note:",
+            "noteContent": "Your AntWork account and other data (workspaces, posts, campaigns) will not be affected. Only social media account connections will be removed."
+          },
+          "processing": {
+            "title": "Request Processing:",
+            "items": [
+              "Deletion requests are reviewed manually by our team to prevent unintended deletions",
+              "Processing typically takes 24-48 hours after review",
+              "You will receive an email confirmation once deletion is complete",
+              "You can check the status of your request using your confirmation code at our Data Deletion Status page"
+            ]
+          }
+        },
+        "contact": "To exercise these rights or for other privacy-related requests, please contact us at",
+        "contactNote": "You can also manage many of these settings directly through your account dashboard."
+      },
+      "dataRetention": {
+        "title": "7. Data Retention",
+        "intro": "We retain your personal information for as long as necessary to:",
+        "items": [
+          "Provide our services to you",
+          "Comply with legal obligations",
+          "Resolve disputes and enforce agreements",
+          "Improve our services and user experience"
+        ],
+        "content1": "When you delete your account, we will delete your personal information, brand profile data, knowledge base content, campaigns, and scheduled posts within 30 days, except where retention is required by law. Published posts on social media platforms will remain on those platforms unless you delete them directly through the platform.",
+        "content2": "AI-generated content and usage statistics may be retained in aggregated, anonymized form for platform improvement purposes, but will not be associated with your personal information.",
+        "content3": "Social media platform data (including Google/YouTube user data) is never used for AI model training or improvement purposes."
+      },
+      "thirdPartyServices": {
+        "title": "8. Third-Party Services",
+        "intro": "Our platform integrates with third-party services. Please review their privacy policies:",
+        "services": [
+          {
+            "name": "LinkedIn:",
+            "link": "LinkedIn Privacy Policy"
+          },
+          {
+            "name": "X (Twitter):",
+            "link": "X Privacy Policy"
+          },
+          {
+            "name": "YouTube:",
+            "link": "Google Privacy Policy"
+          },
+          {
+            "name": "Facebook:",
+            "link": "Facebook Privacy Policy"
+          },
+          {
+            "name": "Instagram:",
+            "link": "Instagram Privacy Policy"
+          },
+          {
+            "name": "Pinterest:",
+            "link": "Pinterest Privacy Policy"
+          },
+          {
+            "name": "Reddit:",
+            "link": "Reddit Privacy Policy"
+          },
+          {
+            "name": "Threads:",
+            "link": "Threads Privacy Policy"
+          },
+          {
+            "name": "TikTok:",
+            "link": "TikTok Privacy Policy"
+          },
+          {
+            "name": "Google Cloud (Gemini API):",
+            "link": "Google Privacy Policy"
+          },
+          {
+            "name": "Stripe:",
+            "link": "Stripe Privacy Policy"
+          }
+        ],
+        "note": "When you use our AI content generation features, your brand profile data is processed by Google Gemini API. Please review Google's privacy policy to understand how they handle your data."
+      },
+      "internationalTransfers": {
+        "title": "9. International Data Transfers",
+        "intro": "Your information may be transferred to and processed in countries other than your own. We ensure appropriate safeguards are in place for such transfers, including:",
+        "items": [
+          "Standard contractual clauses",
+          "Adequacy decisions by relevant authorities",
+          "Certification schemes and codes of conduct"
+        ]
+      },
+      "childrenPrivacy": {
+        "title": "10. Children's Privacy",
+        "content": "Antwork is not intended for children under 13 years of age. We do not knowingly collect personal information from children under 13. If you are a parent or guardian and believe your child has provided us with personal information, please contact us immediately."
+      },
+      "changes": {
+        "title": "11. Changes to This Privacy Policy",
+        "intro": "We may update this Privacy Policy from time to time. We will notify you of any changes by:",
+        "items": [
+          "Posting the new Privacy Policy on this page",
+          "Sending you an email notification",
+          "Displaying a notice in our platform"
+        ],
+        "content": "Your continued use of Antwork after any changes constitutes acceptance of the updated Privacy Policy."
+      },
+      "legalEntity": {
+        "title": "12. Legal Entity Information",
+        "content": "Antwork is operated by:",
+        "companyName": "Company Name:",
+        "company": "POLYNODE TECHNOLOGIES, SL",
+        "address": "Registered Address:",
+        "addressLine1": "CL/GORDONIZ, 22 - 7",
+        "addressLine2": "48012 BILBAO (BIZKAIA), Spain",
+        "taxId": "Tax ID (CIF):",
+        "taxIdValue": "ESB75994186"
+      },
+      "contact": {
+        "title": "13. Contact Information",
+        "intro": "If you have any questions about this Privacy Policy or our data practices, please contact us:",
+        "contactTitle": "Contact Information",
+        "generalInquiries": "General Inquiries:",
+        "privacyConcerns": "Privacy Concerns:",
+        "support": "Support:"
+      },
+      "cta": {
+        "title": "Questions About Your Privacy?",
+        "subtitle": "We're here to help. Contact our team anytime.",
+        "button": "Contact Us"
+      },
+      "commitment": {
+        "text": "Privacy Commitment:",
+        "content": "This Privacy Policy is effective as of the date listed above and applies to all users of Antwork. We are committed to transparency and protecting your privacy rights under GDPR, CCPA, and other applicable regulations."
+      }
+    }
+  },
+  "terms": {
+    "title": "Terms of Service",
+    "subtitle": "Please read these terms carefully before using our service.",
+    "lastUpdated": "Last updated",
+    "sections": {
+      "acceptance": {
+        "title": "1. Acceptance of Terms",
+        "content1": "By accessing and using {appName} (\"the Service\"), you accept and agree to be bound by the terms and provision of this agreement. If you do not agree to these terms, please do not use our Service.",
+        "content2": "These Terms of Service apply to all visitors, users, and others who access or use the Service."
+      },
+      "useLicense": {
+        "title": "2. Use License",
+        "content1": "Permission is granted to temporarily use the Service for personal or commercial purposes, subject to these terms. Under this license you may not:",
+        "items": [
+          "Modify or copy the materials without authorization",
+          "Use the materials for any unlawful purpose",
+          "Attempt to decompile or reverse engineer any software contained in the Service",
+          "Remove any copyright or other proprietary notations from the materials",
+          "Transfer the materials to another person or mirror the materials on any other server",
+          "Use the Service to spam, harass, or violate the rights of others"
+        ],
+        "content2": "This license shall automatically terminate if you violate any of these restrictions."
+      },
+      "accountResponsibilities": {
+        "title": "3. Account Responsibilities",
+        "content": "When you create an account with us, you must provide information that is accurate, complete, and current at all times. Failure to do so constitutes a breach of the Terms, which may result in immediate termination of your account.",
+        "responsibleFor": "You are responsible for:",
+        "items": [
+          "Safeguarding your password and any other credentials used to access the Service",
+          "All activities that occur under your account and any workspaces you own or manage",
+          "Notifying us immediately of any unauthorized access or security breaches",
+          "Ensuring your use of connected social media accounts complies with their terms of service",
+          "Reviewing and approving AI-generated content before it is published",
+          "Ensuring all content you create, schedule, or publish complies with applicable laws and platform policies",
+          "Maintaining the accuracy of your brand profile and knowledge base information"
+        ]
+      },
+      "serviceUsage": {
+        "title": "4. Service Usage and Limitations",
+        "acceptableUse": {
+          "title": "Acceptable Use",
+          "content": "You agree to use the Service only for lawful purposes and in accordance with these Terms. You agree not to:",
+          "items": [
+            "Post or transmit any content that is illegal, harmful, threatening, abusive, harassing, defamatory, vulgar, obscene, or otherwise objectionable",
+            "Impersonate any person or entity, or falsely state or misrepresent your affiliation with a person or entity",
+            "Use automated systems to access the Service in a manner that sends more request messages than a human can reasonably produce",
+            "Interfere with or disrupt the Service or servers or networks connected to the Service"
+          ]
+        },
+        "usageLimits": {
+          "title": "Usage Limits",
+          "content1": "Your use of the Service may be subject to limitations based on your subscription plan, including but not limited to: number of social accounts, scheduled posts per month, AI credits per month, number of workspaces, storage limits, and API rate limits.",
+          "content2": "AI credits are consumed when you use AI-powered features such as content generation, campaign planning, and post optimization. Credits are calculated based on actual token usage from our AI models. Unused credits do not roll over to the next billing cycle unless otherwise specified."
+        }
+      },
+      "intellectualProperty": {
+        "title": "5. Intellectual Property",
+        "ourContent": {
+          "title": "Our Content",
+          "content": "The Service and its original content, features, and functionality are and will remain the exclusive property of {appName} and its licensors. The Service is protected by copyright, trademark, and other laws."
+        },
+        "yourContent": {
+          "title": "Your Content",
+          "content1": "You retain all rights to the content you create and publish through the Service. By using the Service, you grant us a limited license to use, store, and process your content solely for the purpose of providing the Service to you.",
+          "content2": "This includes content you create manually, AI-generated content created using our AI features, brand profile information, knowledge base data, campaign information, and any media you upload. You are solely responsible for ensuring you have the rights to use and publish all content through the Service."
+        },
+        "aiGenerated": {
+          "title": "AI-Generated Content",
+          "content1": "Our Service includes AI-powered content generation features. AI-generated content is provided as-is and may require your review and editing before publication. You are responsible for reviewing, approving, and ensuring the accuracy and appropriateness of all AI-generated content before it is published to your social media accounts.",
+          "content2": "We do not guarantee the accuracy, completeness, or suitability of AI-generated content. You acknowledge that AI-generated content may contain errors, inaccuracies, or may not align with your brand voice or requirements. You are solely responsible for any content published through the Service, whether manually created or AI-generated."
+        }
+      },
+      "disclaimers": {
+        "title": "6. Disclaimers and Limitations",
+        "serviceAvailability": {
+          "title": "Service Availability",
+          "content": "The Service is provided on an 'as is' and 'as available' basis. {appName} makes no warranties, expressed or implied, including without limitation, implied warranties of merchantability, fitness for a particular purpose, or non-infringement."
+        },
+        "limitationOfLiability": {
+          "title": "Limitation of Liability",
+          "content": "In no event shall {appName} or its suppliers be liable for any damages (including, without limitation, damages for loss of data or profit, or due to business interruption) arising out of the use or inability to use the Service, even if we have been notified of the possibility of such damage."
+        }
+      },
+      "payments": {
+        "title": "7. Payments and Subscriptions",
+        "billing": {
+          "title": "Billing",
+          "content1": "Certain features of the Service require payment. You agree to provide current, complete, and accurate purchase and account information. You agree to promptly update your account and payment information as needed.",
+          "content2": "Subscription plans include different limits for social accounts, scheduled posts, AI credits, and workspaces. Usage is tracked in real-time and displayed in your account dashboard. If you exceed your plan limits, certain features may be restricted until you upgrade your plan or your billing cycle renews."
+        },
+        "aiCredits": {
+          "title": "AI Credits",
+          "content": "AI credits are consumed when you use AI-powered features such as content generation and campaign planning. Credits are calculated based on actual token usage from our AI models. Unused credits do not roll over to the next billing cycle unless otherwise specified in your plan. Credits reset at the beginning of each billing cycle."
+        },
+        "cancellation": {
+          "title": "Cancellation and Refunds",
+          "content": "You may cancel your subscription at any time through your account settings. Refunds are handled on a case-by-case basis according to our refund policy. No refunds will be provided for partial subscription periods or unused AI credits."
+        }
+      },
+      "termination": {
+        "title": "8. Termination",
+        "content1": "We may terminate or suspend your account immediately, without prior notice or liability, for any reason whatsoever, including without limitation if you breach the Terms. Upon termination, your right to use the Service will immediately cease.",
+        "content2": "If you wish to terminate your account, you may simply discontinue using the Service or delete your account through your account settings."
+      },
+      "privacyPolicy": {
+        "title": "9. Privacy Policy",
+        "content": "Your privacy is important to us. Please review our",
+        "link": "Privacy Policy",
+        "content2": "which governs your use of the Service and explains how we collect, safeguard, and disclose information that results from your use of our Service."
+      },
+      "socialMediaIntegration": {
+        "title": "10. Social Media Platform Integration",
+        "content1": "Our Service integrates with multiple social media platforms including LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Reddit, Threads, and TikTok. By connecting your social media accounts, you authorize us to:",
+        "items": [
+          "Access your account information and profile data",
+          "Publish content on your behalf according to your scheduled posts",
+          "Manage your social media presence as directed by you"
+        ],
+        "content2": "You are responsible for ensuring your use of our Service complies with each platform's terms of service and community guidelines. We are not responsible for any actions taken by social media platforms that may affect your accounts or content."
+      },
+      "changes": {
+        "title": "11. Changes to Terms",
+        "content1": "We reserve the right, at our sole discretion, to modify or replace these Terms at any time. We will provide notice of any material changes by posting the new Terms on this page and updating the \"Last updated\" date.",
+        "content2": "Your continued use of the Service after any changes constitutes acceptance of the new Terms. If you do not agree to the new terms, please stop using the Service."
+      },
+      "legalEntity": {
+        "title": "12. Legal Entity Information",
+        "content": "Antwork is operated by:",
+        "companyName": "Company Name:",
+        "company": "POLYNODE TECHNOLOGIES, SL",
+        "address": "Registered Address:",
+        "addressLine1": "CL/GORDONIZ, 22 - 7",
+        "addressLine2": "48012 BILBAO (BIZKAIA), Spain",
+        "taxId": "Tax ID (CIF):",
+        "taxIdValue": "ESB75994186"
+      },
+      "contact": {
+        "title": "13. Contact Information",
+        "intro": "If you have any questions about these Terms of Service, please contact us:",
+        "getInTouch": "Get in Touch",
+        "email": "Email:",
+        "website": "Website:"
+      },
+      "cta": {
+        "title": "Questions About Our Terms?",
+        "subtitle": "We're here to clarify. Reach out to our team anytime.",
+        "button": "Contact Us"
+      },
+      "important": {
+        "text": "Important:",
+        "content": "These Terms of Service constitute a legally binding agreement between you and Antwork. By using our Service, you acknowledge that you have read, understood, and agree to be bound by these terms."
+      }
+    }
+  },
+  "login": {
+    "backToHome": "Back to Home",
+    "createAccount": "Create your account to get started",
+    "signIn": "Sign in to access your account",
+    "createAccountTitle": "Create Account",
+    "signInTitle": "Sign In",
+    "fullName": "Full Name",
+    "fullNamePlaceholder": "Enter your full name",
+    "email": "Email",
+    "emailPlaceholder": "Enter your email",
+    "password": "Password",
+    "forgotPassword": "Forgot password?",
+    "passwordPlaceholder": "Enter your password",
+    "confirmPassword": "Confirm Password",
+    "confirmPasswordPlaceholder": "Confirm your password",
+    "passwordsDoNotMatch": "Passwords do not match",
+    "createAccountButton": "Create Account",
+    "signInButton": "Sign In",
+    "orContinueWith": "Or continue with",
+    "continueWithGoogle": "Continue with Google",
+    "alreadyHaveAccount": "Already have an account?",
+    "dontHaveAccount": "Don't have an account?",
+    "signInLink": "Sign in",
+    "signUpLink": "Sign up",
+    "resetPassword": {
+      "title": "Reset Password",
+      "description": "Enter your email address and we'll send you a link to reset your password.",
+      "successDescription": "Check your email for a password reset link. If you don't see it, check your spam folder.",
+      "successMessage": "Password reset email sent successfully! Please check your inbox.",
+      "emailPlaceholder": "Enter your email",
+      "sendResetLink": "Send Reset Link",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "verifyEmail": {
+      "title": "Verify Your Email",
+      "sent": "Verification email sent! Please check your inbox and click the verification link.",
+      "content1": "We've sent a verification email to",
+      "content2": "Please check your inbox and click the verification link to continue.",
+      "didntReceive": "Didn't receive the email? Check your spam folder or click below to resend.",
+      "signOut": "Sign Out",
+      "resendEmail": "Resend Email",
+      "redirecting": "Redirecting..."
+    },
+    "errors": {
+      "userDisabled": "This account has been disabled.",
+      "invalidCredentials": "Invalid email or password.",
+      "emailAlreadyInUse": "An account with this email already exists.",
+      "weakPassword": "Password should be at least 6 characters.",
+      "invalidEmail": "Please enter a valid email address.",
+      "operationNotAllowed": "This sign-in method is not enabled.",
+      "popupClosed": "Sign-in popup was closed before completion.",
+      "popupBlocked": "Sign-in popup was blocked by the browser.",
+      "cancelledPopup": "Another authentication request is already in progress.",
+      "networkError": "Network error. Please check your internet connection.",
+      "tooManyRequests": "Too many failed attempts. Please try again later.",
+      "default": "An unexpected error occurred. Please try again.",
+      "passwordsDoNotMatch": "Passwords do not match",
+      "passwordTooShort": "Password should be at least 6 characters",
+      "emailRequired": "Please enter your email address",
+      "notAuthorized": "This email is not authorized for beta access. Please contact support if you believe this is an error.",
+      "failedToSendVerification": "Failed to send verification email. Please try again."
+    }
+  },
+  "dashboard": {
+    "quickStats": {
+      "title": "quick stats",
+      "subtitle": "Overview of your workspace metrics",
+      "timeRange": "Time range:",
+      "last7Days": "Last 7 days",
+      "last30Days": "Last 30 days",
+      "last90Days": "Last 90 days",
+      "lastYear": "Last year"
+    },
+    "scorecards": {
+      "posts": {
+        "label": "Posts",
+        "total": "Total posts",
+        "published": "Published:",
+        "scheduled": "Scheduled:"
+      },
+      "campaigns": {
+        "label": "Campaigns",
+        "total": "Total campaigns",
+        "running": "Running:",
+        "inReview": "In Review:"
+      },
+      "media": {
+        "label": "Media",
+        "total": "Total media",
+        "images": "Images:",
+        "videos": "Videos:"
+      },
+      "knowledgeBase": {
+        "label": "Knowledge Base",
+        "total": "Total entries",
+        "products": "Products:",
+        "caseStudies": "Case Studies:"
+      }
+    },
+    "publicationStatus": {
+      "title": "Publication Status",
+      "description": "Current status of all platform publications",
+      "tooltip": "Platform-level publication tracking. One post can appear multiple times if published to multiple platforms.",
+      "published": "Published",
+      "scheduled": "Scheduled",
+      "drafts": "Drafts",
+      "failed": "Failed"
+    },
+    "recentActivity": {
+      "title": "Recent Activity",
+      "description": "Activity in the selected time range",
+      "postsCreated": "Posts Created This Week",
+      "upcomingPublications": "Upcoming Publications"
+    },
+    "pendingActions": {
+      "title": "Pending Actions",
+      "description": "Workspace invitations & tasks",
+      "completeBrandProfile": "Complete Brand Profile",
+      "complete": "% complete"
+    },
+    "brandDna": {
+      "brandIdentity": "Brand Identity",
+      "targetAudience": "Target Audience",
+      "contentGuidelines": "Content Guidelines",
+      "forms": {
+        "targetAudience": {
+          "overview": {
+            "title": "Target Audience Overview",
+            "label": "Who are you speaking to?",
+            "placeholder": "Describe your target audience - who you're speaking to"
+          },
+          "demographics": {
+            "title": "Demographics",
+            "gender": {
+              "label": "Gender (if relevant)",
+              "placeholder": "Select gender",
+              "male": "Male",
+              "female": "Female",
+              "both": "Both"
+            },
+            "incomeLevel": {
+              "label": "Income Level",
+              "placeholder": "Select income level",
+              "under25k": "Under $25,000",
+              "25k50k": "$25,000 - $50,000",
+              "50k75k": "$50,000 - $75,000",
+              "75k100k": "$75,000 - $100,000",
+              "100k150k": "$100,000 - $150,000",
+              "150k200k": "$150,000 - $200,000",
+              "200kPlus": "$200,000+",
+              "varies": "Varies"
+            },
+            "businessType": {
+              "label": "Business Type",
+              "placeholder": "Select business type",
+              "b2c": "B2C (Business to Consumer)",
+              "b2b": "B2B (Business to Business)",
+              "b2b2c": "B2B2C (Business to Business to Consumer)",
+              "both": "Both B2C & B2B",
+              "neither": "Neither / N/A"
+            },
+            "ageRange": {
+              "label": "Age Range",
+              "placeholder": "Type and press Enter to add custom location...",
+              "allAges": "All ages",
+              "1824": "18-24",
+              "2534": "25-34",
+              "3544": "35-44",
+              "4554": "45-54",
+              "5564": "55-64",
+              "65Plus": "65+"
+            },
+            "location": {
+              "label": "Location",
+              "placeholder": "Type and press Enter to add custom location...",
+              "global": "Global",
+              "urban": "Urban",
+              "suburban": "Suburban",
+              "rural": "Rural",
+              "northAmerica": "North America",
+              "europe": "Europe",
+              "asia": "Asia",
+              "latinAmerica": "Latin America",
+              "africa": "Africa",
+              "oceania": "Oceania"
+            }
+          },
+          "digitalPresence": {
+            "title": "Digital Presence",
+            "label": "Where Do They Usually Hang Out?"
+          },
+          "painPoints": {
+            "title": "Pain Points & Goals",
+            "painPoints": {
+              "label": "Main Problems They Want Solved",
+              "placeholder": "Example: 'Our customers say: We waste 10 hours/week on manual data entry' or 'Small business owners struggle with cash flow management - they can't predict monthly expenses'"
+            },
+            "goals": {
+              "label": "Key Desires, Needs, or Aspirations",
+              "placeholder": "What are their goals, aspirations, and what do they want to achieve?"
+            },
+            "influencers": {
+              "label": "Influencers or Communities They Follow",
+              "optional": "Optional",
+              "placeholder": "e.g., industry leaders, niche communities, specific influencers"
+            }
+          },
+          "psychographics": {
+            "title": "Psychographics",
+            "interests": {
+              "label": "Interests & Hobbies",
+              "placeholder": "Type and press Enter..."
+            },
+            "lifestyle": {
+              "label": "Lifestyle",
+              "placeholder": "Type and press Enter..."
+            },
+            "buyingMotivations": {
+              "label": "Buying Motivations",
+              "placeholder": "Type and press Enter..."
+            },
+            "decisionStyle": {
+              "label": "Decision Style",
+              "placeholder": "Type and press Enter..."
+            },
+            "brandPerception": {
+              "label": "Brand Perception",
+              "placeholder": "Type and press Enter..."
+            }
+          }
+        },
+        "contentGuidelines": {
+          "toneAndVoice": {
+            "title": "Tone & Voice",
+            "description": "Define how your brand communicates",
+            "placeholder": "Type and press Enter to add a custom tone..."
+          },
+          "contentStructure": {
+            "title": "Content Structure",
+            "postStructure": {
+              "label": "Preferred Post Structure",
+              "placeholder": "Select post structures..."
+            },
+            "contentLength": {
+              "label": "Preferred Content Length",
+              "placeholder": "Select content length...",
+              "veryShort": "Very Short (1-2 sentences)",
+              "short": "Short (2-3 sentences)",
+              "medium": "Medium (1-2 paragraphs)",
+              "long": "Long (3+ paragraphs)",
+              "mix": "Mix"
+            }
+          },
+          "contentThemes": {
+            "title": "Content Themes",
+            "description": "Topics and themes your content focuses on",
+            "placeholder": "Type and press Enter to add a custom content theme..."
+          },
+          "contentFormats": {
+            "title": "Content Formats",
+            "label": "Preferred Content Formats",
+            "textOnly": "Text-only",
+            "textImage": "Text+Image",
+            "video": "Video",
+            "textImageDescription": "The image will relate to the post content, or the text will reference the image."
+          },
+          "guidelines": {
+            "title": "Content Guidelines",
+            "topicsToAvoid": {
+              "label": "Topics to Avoid",
+              "optional": "Optional",
+              "placeholder": "Sensitive topics, competitors, or subjects you prefer not to discuss"
+            },
+            "includeHashtags": {
+              "label": "Include Hashtags",
+              "placeholder": "Select...",
+              "always": "Always",
+              "sometimes": "Sometimes",
+              "never": "Never"
+            }
+          }
+        }
+      }
+    }
+  },
+  "settings": {
+    "title": "Account Settings",
+    "subtitle": "Manage your account, privacy, billing, and notification preferences",
+    "backToWorkspace": "Back to Workspace",
+    "account": {
+      "title": "Account Settings",
+      "description": "Manage your personal information and account details",
+      "basicInfo": {
+        "title": "Basic Information",
+        "firstName": "First Name",
+        "firstNamePlaceholder": "Enter your first name",
+        "lastName": "Last Name",
+        "lastNamePlaceholder": "Enter your last name",
+        "displayName": "Display Name",
+        "displayNamePlaceholder": "How you'd like to be displayed",
+        "email": "Email Address",
+        "emailCannotChange": "Email cannot be changed. Contact support if you need assistance."
+      },
+      "professionalInfo": {
+        "title": "Professional Information",
+        "company": "Company",
+        "companyPlaceholder": "Your company or organization",
+        "role": "Role/Title",
+        "rolePlaceholder": "Your job title or role"
+      },
+      "saveChanges": "Save Changes",
+      "savingChanges": "Saving Changes...",
+      "saveSuccess": "Profile updated successfully!",
+      "saveError": "Failed to update profile. Please try again."
+    },
+    "language": {
+      "title": "Language Preferences",
+      "description": "Choose your preferred language for the interface",
+      "label": "Language",
+      "help": "Your language preference will be saved and applied across all pages",
+      "saveSuccess": "Language updated successfully",
+      "saveError": "Failed to update language. Please try again."
+    },
+    "privacy": {
+      "title": "Privacy & Data",
+      "description": "Control your data, privacy settings, and account management",
+      "exportDescription": "Request a complete export of your account data, including posts, workspaces, campaigns, and settings.",
+      "exportTitle": "What's included in the export:",
+      "exportItems": {
+        "profile": "Your profile information and settings",
+        "workspaces": "All workspaces and campaigns",
+        "posts": "All posts and scheduled content",
+        "socialMedia": "Social media connection history",
+        "billing": "Billing and subscription data"
+      },
+      "requestExport": "Request Data Export"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "description": "Choose how you want to be notified about important updates",
+      "email": {
+        "title": "Email Notifications",
+        "comingSoon": "Email notification settings will be available soon. You'll be able to control:",
+        "items": {
+          "publishing": "Post publishing confirmations",
+          "performance": "Campaign performance updates",
+          "security": "Account security alerts",
+          "updates": "Product updates and announcements"
+        }
+      },
+      "push": {
+        "title": "Push Notifications",
+        "comingSoon": "Push notification settings will be available soon. You'll be able to control:",
+        "items": {
+          "publishing": "Real-time post publishing alerts",
+          "milestones": "Campaign milestone notifications",
+          "maintenance": "System maintenance alerts",
+          "features": "New feature announcements"
+        }
+      }
+    },
+    "deleteAccount": {
+      "title": "Delete Account",
+      "description": "Permanently delete your account and all associated data",
+      "warning": "Warning: This action cannot be undone",
+      "warningDescription": "This will permanently delete your account and remove all of your data from our servers. This includes all your workspaces, campaigns, posts, and settings. You will not be able to recover any of this information.",
+      "confirmTitle": "Delete Account",
+      "confirmQuestion": "Are you absolutely sure you want to delete your account?",
+      "confirmDescription": "This action will permanently:",
+      "confirmItems": {
+        "account": "Delete your account and all personal information",
+        "workspaces": "Remove all your workspaces, campaigns, and posts",
+        "subscription": "Cancel any active subscriptions",
+        "settings": "Delete all your settings and preferences"
+      },
+      "cannotUndone": "⚠️ This action cannot be undone",
+      "cancel": "Cancel",
+      "delete": "Delete Account",
+      "deleting": "Deleting Account...",
+      "deleteConfirm": "Yes, Delete My Account",
+      "deletingConfirm": "Deleting...",
+      "deleteSuccess": "Account deleted successfully",
+      "deleteError": "Failed to delete account. Please try again.",
+      "unableToDelete": "Unable to delete account. Please try again."
+    }
+  },
+  "usage": {
+    "title": "Usage & Quotas",
+    "subtitle": "Monitor your account usage and plan limits",
+    "back": "Back",
+    "plan": "Plan",
+    "status": "Status",
+    "failedToLoad": "Failed to load usage data. Please try again later.",
+    "socialAccounts": {
+      "title": "Social Accounts",
+      "description": "Connected social media accounts",
+      "accounts": "accounts",
+      "limitReached": "You've reached your social accounts limit. Upgrade to connect more accounts."
+    },
+    "scheduledPosts": {
+      "title": "Scheduled Posts",
+      "description": "Currently scheduled posts",
+      "posts": "posts",
+      "limitReached": "You've reached your scheduled posts limit. Upgrade for more capacity.",
+      "unlimited": "Unlimited scheduled posts on your plan"
+    },
+    "aiCredits": {
+      "title": "AI Credits",
+      "description": "Available AI generation credits",
+      "credits": "credits",
+      "used": "Used: {count} credits this billing cycle",
+      "overage": "Overage: {count} credits beyond your plan",
+      "estimatedCharge": "Estimated charge: €{amount} (€0.02 per credit)",
+      "exceeded": "You've exceeded your monthly allocation. Additional credits are being billed at €0.02 per credit.",
+      "exceededWithCharge": "You've exceeded your monthly allocation. Additional credits are being billed at €0.02 per credit. Estimated charge this cycle: €{amount}.",
+      "allUsed": "You've used all your AI credits. Upgrade for more credits or wait for next billing cycle.",
+      "runningLow": "You're running low on AI credits. Additional credits beyond your plan will be billed at €0.02 per credit."
+    },
+    "workspaces": {
+      "title": "Workspaces",
+      "description": "Active workspaces you own",
+      "workspaces": "workspaces",
+      "limitReached": "You've reached your workspace limit. Upgrade to create more workspaces."
+    },
+    "knowledgeBaseSyncs": {
+      "title": "Knowledge Base Syncs",
+      "description": "Website syncs this month",
+      "syncs": "syncs",
+      "perWorkspace": "{count} sync per workspace per month",
+      "perWorkspacePlural": "{count} syncs per workspace per month",
+      "workspacesCount": "({count} workspace)",
+      "workspacesCountPlural": "({count} workspaces)",
+      "allUsed": "You've used all your knowledge base syncs this month. Syncs reset monthly. Upgrade for more workspaces to get more syncs.",
+      "runningLow": "You're running low on knowledge base syncs. Syncs reset monthly."
+    },
+    "upgrade": {
+      "title": "Need More?",
+      "description": "Upgrade your plan to get higher limits and unlock more features",
+      "viewPlans": "View Plans"
+    },
+    "plans": {
+      "starter": "Starter",
+      "growth": "Growth",
+      "business": "Business",
+      "agency": "Agency",
+      "free": "Free"
+    }
+  },
+  "billing": {
+    "redirecting": "Redirecting...",
+    "signInRequired": "Please sign in to view billing information.",
+    "failedToOpen": "Failed to open billing portal"
+  },
+  "campaigns": {
+    "title": "Campaigns",
+    "subtitle": "Organize and manage your social media campaigns",
+    "createCampaign": "Create Campaign",
+    "noCampaigns": {
+      "title": "No campaigns yet",
+      "description": "Create your first campaign to organize and schedule your social media posts",
+      "completeBrandDna": "Complete your Brand DNA to create campaigns",
+      "incompleteSections": "Complete the following Brand DNA sections to create campaigns: {sections}"
+    },
+    "noMatches": {
+      "title": "No campaigns match your filters",
+      "description": "Try adjusting your search or filters to find what you're looking for"
+    },
+    "delete": {
+      "title": "Delete Campaign",
+      "confirm": "Are you sure you want to delete {name}?",
+      "description": "All associated posts will be permanently deleted. This action cannot be undone.",
+      "cancel": "Cancel",
+      "delete": "Delete Campaign",
+      "success": "Campaign deleted successfully!",
+      "successWithPosts": "Campaign and {count} associated posts deleted successfully!",
+      "error": "Failed to delete campaign"
+    },
+    "status": {
+      "all": "All",
+      "planning": "Planning",
+      "inReview": "In Review",
+      "scheduled": "Scheduled",
+      "running": "Running",
+      "published": "Published",
+      "paused": "Paused"
+    },
+    "table": {
+      "name": "Name",
+      "startDate": "Start Date",
+      "status": "Status",
+      "posts": "Posts",
+      "platforms": "Platforms",
+      "actions": "Actions",
+      "edit": "Edit",
+      "delete": "Delete",
+      "view": "View",
+      "refresh": "Refresh"
+    },
+    "modal": {
+      "title": "Create New Campaign",
+      "description": "Create a new campaign to organize your social media posts.",
+      "brandDnaWarning": {
+        "title": "Complete your Brand DNA to create campaigns",
+        "brandIdentity": "Brand Identity: {percent}% complete",
+        "targetAudience": "Target Audience: {percent}% complete",
+        "contentGuidelines": "Content Guidelines: {percent}% complete",
+        "completeButton": "Complete Brand DNA →"
+      },
+      "knowledgeBaseWarning": {
+        "title": "Knowledge Base is empty",
+        "description": "For more accurate, on-brand content that references your actual products, customers, and metrics, consider syncing your Knowledge Base. Brand DNA and Knowledge Base are equally important for creating relevant content.",
+        "syncButton": "Sync Knowledge Base →"
+      },
+      "loading": "Loading...",
+      "generatingPlan": "Generating campaign plan...",
+      "steps": {
+        "campaignDetails": "Campaign Details",
+        "targetAudience": "Target Audience",
+        "contentGuidelines": "Content Guidelines"
+      },
+      "step1": {
+        "campaignDetails": "Campaign Details",
+        "name": "Campaign Name",
+        "namePlaceholder": "Enter campaign name",
+        "nameCharacters": "{current}/{max} characters",
+        "goals": "Campaign Goals",
+        "quickAdd": "Quick add purposes:",
+        "goalsPlaceholder": "Or type a custom goal and press Enter to add...",
+        "goalsHelp": "Add multiple independent goals/purposes. Each will be distributed across different posts in your campaign. You can select predefined purposes above or type your own.",
+        "startDate": "Start Date",
+        "endDate": "End Date",
+        "selectStartDate": "Select start date",
+        "selectEndDate": "Select end date",
+        "postingFrequency": "Posting Frequency",
+        "selectFrequency": "Select...",
+        "postingFrequencyOptions": {
+          "multiplePerDay": "Multiple times per day",
+          "oncePerDay": "Once per day",
+          "threeToFivePerWeek": "3-5 times per week",
+          "twoToThreePerWeek": "2-3 times per week",
+          "oncePerWeek": "Once per week",
+          "fewPerMonth": "A few times per month",
+          "varies": "Varies"
+        },
+        "targetPlatforms": "Target Platforms",
+        "noAccounts": "No social media accounts connected.",
+        "connectAccounts": "Please connect accounts in your workspace settings first.",
+        "postsWillBeGenerated": "{count} {post} will be generated",
+        "posts": "post",
+        "postsPlural": "posts"
+      },
+      "step2": {
+        "note": "Note:",
+        "noteText": "Target audience is prepopulated from your Brand DNA. You can customize these values for this specific campaign without affecting your general Brand DNA configuration."
+      },
+      "step3": {
+        "note": "Note:",
+        "noteText": "Content guidelines are prepopulated from your Brand DNA. You can customize these values for this specific campaign without affecting your general Brand DNA configuration."
+      },
+      "navigation": {
+        "previous": "Previous",
+        "cancel": "Cancel",
+        "next": "Next",
+        "createCampaignPlan": "Create Campaign Plan",
+        "creating": "Creating..."
+      },
+      "errors": {
+        "completeRequiredFields": "Please complete all required fields before proceeding",
+        "completeTargetAudience": "Please complete all required target audience fields before proceeding",
+        "mustBeLoggedIn": "You must be logged in to create a campaign",
+        "completeBrandDna": "Please complete all Brand DNA sections before creating a campaign. Incomplete: {sections}",
+        "knowledgeBaseEmpty": "Knowledge Base is empty. For more accurate, on-brand content, consider syncing your Knowledge Base with products, customers, and metrics.",
+        "syncKnowledgeBase": "Sync Knowledge Base",
+        "fillRequiredFields": "Please fill in all required fields",
+        "selectAtLeastOneAccount": "Please select at least one social media account",
+        "selectDates": "Please select start and end dates",
+        "endDateAfterStart": "End date must be after start date",
+        "startDateTooFar": "Campaign start date cannot be more than 30 days from today",
+        "endDateTooFar": "Campaign end date cannot be more than 30 days from today",
+        "noValidPlatforms": "No valid platforms selected",
+        "failedToGeneratePlan": "Failed to generate plan. You can generate it manually from the plan page.",
+        "failedToCreate": "Failed to create campaign. Please try again."
+      },
+      "campaignGoals": {
+        "educate": "Educate",
+        "inspire": "Inspire",
+        "entertain": "Entertain",
+        "sell": "Sell",
+        "buildCommunity": "Build community",
+        "buildBrandAwareness": "Build brand awareness",
+        "generateLeads": "Generate leads",
+        "showcaseProducts": "Showcase products"
+      }
+    },
+    "plan": {
+      "title": "Campaign Plan",
+      "subtitle": "Review and approve your campaign plan",
+      "loading": "Loading plan...",
+      "generating": "Generating plan...",
+      "noPlan": "No plan available. Please generate a plan first.",
+      "backToCampaign": "Back to Campaign",
+      "approvePlan": "Approve Plan",
+      "generatePlan": "Generate Plan",
+      "regeneratePlan": "Regenerate Plan",
+      "saving": "Saving...",
+      "saved": "Saved",
+      "unsavedChanges": "You have unsaved changes",
+      "summary": "Summary",
+      "calendar": "Calendar",
+      "post": "Post",
+      "description": "Description",
+      "editDescription": "Edit Description",
+      "saveDescription": "Save Description",
+      "cancelEdit": "Cancel",
+      "posts": "Posts",
+      "accept": "Accept",
+      "discard": "Discard",
+      "clear": "Clear",
+      "bulkActions": {
+        "approve": "Approve Selected",
+        "discard": "Discard Selected",
+        "clear": "Clear Selection"
+      },
+      "bulkConfirm": {
+        "approve": "Are you sure you want to approve {count} {post}?",
+        "discard": "Are you sure you want to discard {count} {post}?",
+        "clear": "Are you sure you want to clear selection for {count} {post}?",
+        "post": "post",
+        "posts": "posts"
+      },
+      "errors": {
+        "failedToLoad": "Failed to load plan",
+        "failedToSave": "Failed to save plan",
+        "failedToGenerate": "Failed to generate plan",
+        "failedToApprove": "Failed to approve plan"
+      }
+    },
+    "review": {
+      "title": "Campaign Review",
+      "subtitle": "Review and approve posts for your campaign",
+      "loading": "Loading review...",
+      "generating": "Generating posts...",
+      "noPosts": "No posts to review",
+      "noPostsDescription": "There are no draft or scheduled posts for this campaign yet.",
+      "backToCampaign": "Back to Campaign",
+      "viewCampaign": "View Campaign",
+      "approve": "Approve",
+      "draft": "Save as Draft",
+      "discard": "Discard",
+      "clear": "Clear",
+      "finishReview": "Finish Review",
+      "finishingReview": "Finishing Review...",
+      "bulkActions": {
+        "approve": "Approve Selected",
+        "discard": "Discard Selected",
+        "clear": "Clear Selection"
+      },
+      "bulkConfirm": {
+        "approve": "Are you sure you want to approve {count} {post}?",
+        "discard": "Are you sure you want to discard {count} {post}?",
+        "clear": "Are you sure you want to clear selection for {count} {post}?",
+        "post": "post",
+        "posts": "posts"
+      },
+      "summary": "Summary",
+      "calendar": "Calendar",
+      "post": "Post",
+      "draftPosts": "Draft Posts",
+      "scheduledPosts": "Scheduled Posts",
+      "errors": {
+        "failedToLoad": "Failed to load review",
+        "failedToSave": "Failed to save review",
+        "failedToFinish": "Failed to finish review",
+        "waitForGeneration": "Please wait for post generation to complete before reviewing"
+      }
+    }
+  },
+  "posts": {
+    "title": "Posts",
+    "subtitle": "Manage all content pieces across {workspace}",
+    "createPost": "Create Post",
+    "createFirstPost": "Create First Post",
+    "noPosts": {
+      "title": "No posts yet",
+      "description": "Create your first post to get started with scheduling and publishing content"
+    },
+    "delete": {
+      "success": "Post deleted successfully",
+      "error": "Failed to delete post"
+    },
+    "pagination": {
+      "showing": "Showing {start} to {end} of {total} {post}",
+      "post": "post",
+      "posts": "posts",
+      "rowsPerPage": "Rows per page:"
+    },
+    "status": {
+      "all": "All",
+      "draft": "Draft",
+      "scheduled": "Scheduled",
+      "published": "Published",
+      "failed": "Failed"
+    }
+  },
+  "compose": {
+    "unsavedChanges": {
+      "title": "Unsaved Changes",
+      "description": "You have unsaved content. Would you like to save it as a draft before loading another draft?",
+      "cancel": "Cancel",
+      "discardAndLoad": "Discard & Load",
+      "saveAndLoad": "Save as Draft & Load",
+      "saving": "Saving..."
+    },
+    "toasts": {
+      "onlyDraftScheduledEditable": "Only draft and scheduled posts can be edited",
+      "postNotFound": "Post not found",
+      "failedToLoadPost": "Failed to load post",
+      "failedToLoadDrafts": "Failed to load drafts",
+      "postLoaded": "Post loaded",
+      "mustBeLoggedInToSave": "You must be logged in to save a draft",
+      "failedToUploadMedia": "Failed to upload media files. Please try again.",
+      "contentSavedAndDraftLoaded": "Content saved and draft loaded",
+      "failedToSaveDraft": "Failed to save draft",
+      "pleaseEnterContent": "Please enter some content before saving as draft",
+      "draftSavedSuccessfully": "Draft saved successfully",
+      "postScheduledSuccessfully": "Post scheduled successfully!",
+      "postPublishedSuccessfully": "Post published successfully!",
+      "mustBeLoggedInToPost": "You must be logged in to post",
+      "postTextRequired": "Post text is required for all social platforms",
+      "selectAtLeastOnePlatform": "Please select at least one platform",
+      "failedToPost": "Failed to post: {error}",
+      "mustBeLoggedInToSchedule": "You must be logged in to schedule",
+      "selectDateAndTime": "Please select a date and time",
+      "failedToSchedulePost": "Failed to schedule post: {error}"
+    },
+    "draftSelection": {
+      "title": "Load Draft",
+      "description": "Select a draft to load into the composer",
+      "noDraftsAvailable": "No drafts available",
+      "noContent": "No content",
+      "noDate": "No date",
+      "campaign": "Campaign"
+    },
+    "actions": {
+      "reviewDecision": "Review Decision",
+      "markedForApproval": "Marked for Approval",
+      "saveAsDraft": "Save as Draft",
+      "markedForDiscard": "Marked for Discard",
+      "clear": "Clear",
+      "discard": "Discard",
+      "approve": "Approve",
+      "publishPost": "Publish Post",
+      "publishReelShort": "Publish Reel/Short",
+      "loadDraft": "Load Draft",
+      "loading": "Loading...",
+      "saveDraft": "Save Draft",
+      "schedule": "Schedule",
+      "now": "Now",
+      "postNow": "Post Now"
+    },
+    "sidebar": {
+      "preview": "Preview",
+      "schedule": "Schedule",
+      "selectTargetPlatform": "Select a target platform",
+      "choosePlatformToPreview": "Choose at least one platform to see the preview",
+      "clickToScroll": "Click to scroll",
+      "clickAgainToLock": "Click again to lock",
+      "previewNotAvailable": "Preview not available for this platform"
+    },
+    "validation": {
+      "validated": "Validated",
+      "errorsFound": "{count} error{plural} found",
+      "errorsFoundSingular": "{count} error found",
+      "errorsFoundPlural": "{count} errors found",
+      "postTextRequired": "Post text is required",
+      "requiresMedia": "{platform} requires media to be attached",
+      "requiresVideo": "{platform} requires a video to be attached",
+      "requiresImageOrVideo": "{platform} requires an image or video to be attached",
+      "expandErrors": "Expand errors",
+      "collapseErrors": "Collapse errors",
+      "unknownPlatform": "Unknown Platform"
+    },
+    "editor": {
+      "postContent": {
+        "title": "Post Content",
+        "subtitle": "Write your post or use AI to generate content",
+        "placeholder": "Start writing your post here... Share your thoughts, ideas, or use AI assistance above to generate content.",
+        "refiningContent": "Refining content..."
+      },
+      "media": {
+        "title": "Media",
+        "subtitle": "Add images or videos to your post",
+        "addMedia": "Add Media"
+      },
+      "refinementPrompts": {
+        "moreEngaging": "Make this more engaging and professional...",
+        "friendlyCasual": "Rewrite with a friendly, casual tone...",
+        "concise": "Create a more concise version...",
+        "addDetails": "Add more details and context...",
+        "persuasive": "Make this more persuasive and action-oriented...",
+        "questionFormat": "Transform this into a question format...",
+        "addCTA": "Add a call-to-action at the end...",
+        "conversational": "Make it more conversational and relatable...",
+        "withEmojis": "Create a version with emojis...",
+        "youngerAudience": "Rewrite for a younger audience...",
+        "formalCorporate": "Make it more formal and corporate...",
+        "storytelling": "Add storytelling elements..."
+      }
+    }
+  },
+  "dataDeletion": {
+    "request": {
+      "title": "Request Data Deletion",
+      "subtitle": "Request deletion of your social media account data",
+      "whatWillBeDeleted": "What will be deleted?",
+      "whatWillBeDeletedItems": {
+        "connections": "All stored social account connections (Facebook, Instagram, Threads, LinkedIn, X, YouTube, etc.)",
+        "tokens": "Authentication tokens and access tokens",
+        "cached": "Any cached content from these platforms"
+      },
+      "note": "Note:",
+      "noteContent": "Your AntWork account and other data will not be affected. Only social media account connections will be removed.",
+      "emailLabel": "Email Address",
+      "emailPlaceholder": "Enter your email address",
+      "emailHelp": "Enter the email address associated with your AntWork account",
+      "submitButton": "Request Data Deletion",
+      "processing": "Processing...",
+      "importantTitle": "Important Information",
+      "importantItems": {
+        "permanent": "Data deletion is permanent and cannot be undone",
+        "manual": "Requests are reviewed manually to prevent unintended deletions",
+        "processing": "Processing typically takes 24-48 hours after review",
+        "confirmation": "You will receive an email confirmation once deletion is complete",
+        "reconnect": "If you wish to use our service again, you'll need to reconnect your accounts"
+      },
+      "returnToAntwork": "Return to AntWork",
+      "privacyPolicy": "Privacy Policy",
+      "verificationEmailSent": "Verification Email Sent",
+      "verificationEmailDescription": "Please check your email to verify your deletion request",
+      "nextSteps": "Next Steps",
+      "verificationEmailContent": "We've sent a verification email to {email}. Please check your inbox and click the verification link to confirm your deletion request.",
+      "securityNote": "Security Note:",
+      "securityNoteContent": "This verification step ensures that only you can request deletion of your data. The verification link will expire in 24 hours.",
+      "didntReceiveEmail": "Didn't receive the email?",
+      "didntReceiveEmailContent": "Check your spam folder or try submitting another request. If you didn't request this deletion, you can safely ignore the email.",
+      "submitAnotherRequest": "Submit Another Request",
+      "deletionRequestSubmitted": "Deletion Request Submitted",
+      "deletionRequestDescription": "Your request has been received and will be reviewed by our team",
+      "confirmationCode": "Confirmation Code",
+      "confirmationCodeHelp": "Save this code for your records. You can use it to check the status of your deletion request. Our team will review your request and process it manually to ensure accuracy. You will receive an email confirmation once the deletion is complete.",
+      "checkDeletionStatus": "Check Deletion Status",
+      "errors": {
+        "missingToken": "Verification token is missing. Please submit a new deletion request.",
+        "invalidToken": "Invalid verification token. Please submit a new deletion request.",
+        "alreadyVerified": "This verification link has already been used. Please submit a new deletion request.",
+        "tokenExpired": "Verification link has expired. Please submit a new deletion request.",
+        "verificationFailed": "Verification failed. Please try again.",
+        "verificationError": "An error occurred during verification.",
+        "emailRequired": "Please provide an email address",
+        "failedToSubmit": "Failed to submit deletion request",
+        "errorOccurred": "An error occurred"
+      }
+    },
+    "status": {
+      "title": "Data Deletion Request",
+      "invalidCode": "Invalid or missing confirmation code",
+      "invalidCodeDescription": "Please check the confirmation code provided in your deletion request.",
+      "errorLoadingStatus": "Error Loading Status",
+      "unableToFetch": "Unable to fetch deletion status",
+      "confirmationCode": "Confirmation Code",
+      "tryAgainLater": "Please try again later or contact support if the issue persists.",
+      "returnToAntwork": "Return to AntWork",
+      "status": {
+        "pending": {
+          "label": "Pending",
+          "title": "Data Deletion Request Received",
+          "description": "Your request is being processed"
+        },
+        "completed": {
+          "label": "Completed",
+          "title": "Data Deletion Completed",
+          "description": "Your data has been successfully deleted"
+        },
+        "failed": {
+          "label": "Failed",
+          "title": "Deletion Request Failed",
+          "description": "There was an error processing your request"
+        }
+      },
+      "requested": "Requested:",
+      "whatWasDeleted": "What was deleted:",
+      "whatWasDeletedItems": {
+        "allData": "All stored {platform} data",
+        "tokens": "Authentication tokens",
+        "connections": "Social account connections",
+        "cached": "Any cached content"
+      },
+      "processingError": "Processing Error",
+      "processingErrorContent": "There was an error processing your deletion request. Please contact support with your confirmation code for assistance.",
+      "processing": "Processing",
+      "processingContent": "Your data deletion request is being processed. This page will update automatically when the deletion is complete.",
+      "importantNote": "Important Note",
+      "importantNoteContent": "Data deletion is permanent and cannot be undone. If you wish to use our service again, you will need to reconnect your account.",
+      "saveCodeForRecords": "Save this code for your records"
+    }
+  }
+}

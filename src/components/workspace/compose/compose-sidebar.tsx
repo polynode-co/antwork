@@ -12,6 +12,7 @@ import { MobilePhoneFrame } from '@/components/posts/previews/platform-previews/
 import { usePreviewTheme } from '@/components/posts/previews/platform-previews/use-preview-theme'
 import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
+import { useTranslations } from 'next-intl'
 
 interface ComposeSidebarProps {
   mode: 'compose' | 'review'
@@ -124,6 +125,8 @@ export function ComposeSidebar({
   onDiscard,
   onClearDecision,
 }: ComposeSidebarProps) {
+  const t = useTranslations('compose.sidebar')
+  
   // State to track which preview is active (scrollable) - per account
   const [activePreviewIds, setActivePreviewIds] = useState<Set<string>>(new Set())
 
@@ -261,7 +264,7 @@ export function ComposeSidebar({
           onPlatformChange={() => {}}
         />
       default:
-        return <div className="p-4 text-center text-gray-500">Preview not available for this platform</div>
+        return <div className="p-4 text-center text-gray-500">{t('previewNotAvailable')}</div>
     }
   }
 
@@ -294,13 +297,13 @@ export function ComposeSidebar({
               value="preview" 
               className="flex-1 rounded-md px-4 py-2 text-sm font-medium transition-all data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 data-[state=inactive]:bg-transparent hover:text-gray-700"
             >
-              <span className="truncate">Preview</span>
+              <span className="truncate">{t('preview')}</span>
             </TabsTrigger>
             <TabsTrigger 
               value="schedule" 
               className="flex-1 rounded-md px-4 py-2 text-sm font-medium transition-all data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 data-[state=inactive]:bg-transparent hover:text-gray-700"
             >
-              <span className="truncate">Schedule</span>
+              <span className="truncate">{t('schedule')}</span>
             </TabsTrigger>
           </TabsList>
         </div>
@@ -311,8 +314,8 @@ export function ComposeSidebar({
               {selectedAccounts.length === 0 ? (
                 <div className="flex items-center justify-center h-full">
                   <div className="text-center px-6">
-                    <p className="text-gray-700 text-lg font-medium mb-2">Select a target platform</p>
-                    <p className="text-gray-400 text-sm">Choose at least one platform to see the preview</p>
+                    <p className="text-gray-700 text-lg font-medium mb-2">{t('selectTargetPlatform')}</p>
+                    <p className="text-gray-400 text-sm">{t('choosePlatformToPreview')}</p>
                   </div>
                 </div>
               ) : (
@@ -377,13 +380,13 @@ export function ComposeSidebar({
                                 {!isActive && (
                                   <div className="absolute inset-0 flex items-center justify-center bg-black/5 rounded-[3.5rem] opacity-0 hover:opacity-100 transition-opacity duration-200 z-10 pointer-events-none">
                                     <div className="bg-white/95 px-4 py-2 rounded-lg shadow-lg">
-                                      <p className="text-sm font-medium text-gray-900">Click to scroll</p>
+                                      <p className="text-sm font-medium text-gray-900">{t('clickToScroll')}</p>
                                     </div>
                                   </div>
                                 )}
                                 {isActive && (
                                   <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-palette-orange text-white px-3 py-1 rounded-full text-xs font-medium shadow-lg z-10">
-                                    Click again to lock
+                                    {t('clickAgainToLock')}
                                   </div>
                                 )}
                                 {account.platform === 'instagram' ? (

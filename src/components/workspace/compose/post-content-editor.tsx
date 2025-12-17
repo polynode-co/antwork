@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { Loader2, FileText, Sparkles } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 
 interface PostContentEditorProps {
@@ -19,13 +20,16 @@ export function PostContentEditor({
   content,
   onChange,
   maxLength = 3000,
-  placeholder = 'Post content...',
+  placeholder,
   isGenerating = false,
   refinementMode = 'text',
   onHeightChange,
   initialHeight,
 }: PostContentEditorProps) {
+  const t = useTranslations('compose.editor.postContent')
   const [isDraggingOver, setIsDraggingOver] = React.useState(false)
+  
+  const displayPlaceholder = placeholder || t('placeholder')
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
   const savedHeightRef = React.useRef<number | null>(initialHeight || null)
 
@@ -168,10 +172,10 @@ export function PostContentEditor({
           </div>
           <div className="flex flex-col">
             <label className="text-sm font-semibold text-palette-dark leading-tight">
-              Post Content
+              {t('title')}
             </label>
             <span className="text-xs text-palette-dark/60 font-normal">
-              Write your post or use AI to generate content
+              {t('subtitle')}
             </span>
           </div>
         </div>
@@ -208,7 +212,7 @@ export function PostContentEditor({
               "placeholder:text-gray-400 placeholder:font-normal placeholder:text-sm",
               isGenerating ? "text-gray-500" : "text-palette-dark"
             )}
-            placeholder={content.length === 0 ? "Start writing your post here... Share your thoughts, ideas, or use AI assistance above to generate content." : placeholder}
+            placeholder={content.length === 0 ? displayPlaceholder : placeholder || displayPlaceholder}
             style={{ 
               resize: isGenerating ? 'none' : 'vertical', 
               minHeight: '350px', 
@@ -224,7 +228,7 @@ export function PostContentEditor({
                   <Loader2 className="h-8 w-8 animate-spin text-palette-orange" />
                   <Sparkles className="h-4 w-4 absolute -top-1 -right-1 text-palette-orange animate-pulse" />
                 </div>
-                <p className="text-palette-dark text-sm font-medium">Refining content...</p>
+                <p className="text-palette-dark text-sm font-medium">{t('refiningContent')}</p>
               </div>
             </div>
           )}

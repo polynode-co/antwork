@@ -1,7 +1,7 @@
 'use client';
 
 import { useAuth } from '@/components/auth/auth-context';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/i18n/routing';
 import { useEffect } from 'react';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useSafePathname } from '@/hooks/use-safe-pathname';
@@ -23,12 +23,16 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
     // Don't redirect while loading or before pathname is available
     if (loading || pathname === null) return;
 
+    // Strip locale prefix from pathname (e.g., /en/login -> /login)
+    // Locale prefixes are always 2 characters: /en, /es, etc.
+    const pathnameWithoutLocale = pathname.replace(/^\/[a-z]{2}(\/|$)/, '/');
+
     // Allow access to public routes
     const publicRoutes = ['/', '/login', '/onboarding', '/pricing', '/privacy', '/terms', '/data-deletion-request', '/data-deletion-status'];
     // Allow any route starting with /onboarding (includes /onboarding/complete, etc.)
-    const isPublicRoute = (pathname && publicRoutes.includes(pathname)) || 
-                         pathname?.startsWith('/onboarding') || 
-                         pathname?.startsWith('/api/');
+    const isPublicRoute = (pathnameWithoutLocale && publicRoutes.includes(pathnameWithoutLocale)) || 
+                         pathnameWithoutLocale?.startsWith('/onboarding') || 
+                         pathnameWithoutLocale?.startsWith('/api/');
     
     if (isPublicRoute) return;
 
@@ -43,7 +47,7 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
     // Onboarding is considered complete once payment is set up
     if (user && userProfile && !userProfile.paymentMethodCollected) {
       // Only redirect if not already on an onboarding-related page
-      if (!pathname?.startsWith('/onboarding')) {
+      if (!pathnameWithoutLocale?.startsWith('/onboarding')) {
         router.push('/onboarding');
       }
     }

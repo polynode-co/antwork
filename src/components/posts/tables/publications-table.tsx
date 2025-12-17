@@ -45,6 +45,7 @@ import { canEditOrDeletePost, cn } from '@/lib/utils'
 import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
 import { useAuth } from '@/components/auth/auth-context'
 import { toast } from 'sonner'
+import { useTranslations } from 'next-intl'
 
 interface PublicationsTableProps {
   rows: PostPlatformRow[]
@@ -164,6 +165,7 @@ export function PublicationsTable({
   onPlatformFilterChange,
   onCampaignFilterChange
 }: PublicationsTableProps) {
+  const t = useTranslations('posts.table')
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
   const [isUnscheduling, setIsUnscheduling] = useState<string | null>(null)
   const { user } = useAuth()
@@ -246,7 +248,7 @@ export function PublicationsTable({
                 onClick={() => handleHeaderClick('status')}
               >
                 <div className="flex items-center justify-center gap-2">
-                  <span>Status</span>
+                  <span>{t('status')}</span>
                   {getSortIcon('status', sortBy, sortOrder)}
                 </div>
               </TableHead>
@@ -255,7 +257,7 @@ export function PublicationsTable({
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none px-2 py-1 rounded -mx-2 -my-1" onClick={() => handleHeaderClick('platform')}>
-                    <span>Platform/Account</span>
+                    <span>{t('platformAccount')}</span>
                     {getSortIcon('platform', sortBy, sortOrder)}
                   </div>
                   {onPlatformFilterChange && (
@@ -287,7 +289,7 @@ export function PublicationsTable({
                             platformFilter.length === 0 && "bg-palette-gold/10"
                           )}
                         >
-                          <span className="text-sm font-medium">All Platforms</span>
+                          <span className="text-sm font-medium">{t('allPlatforms')}</span>
                           {platformFilter.length === 0 && (
                             <Check className="h-4 w-4 text-palette-navy" />
                           )}
@@ -356,11 +358,11 @@ export function PublicationsTable({
                   {getSortIcon('date', sortBy, sortOrder)}
                 </div>
               </TableHead>
-              <TableHead className="w-[250px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">Content</TableHead>
-              <TableHead className="w-[120px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">Media</TableHead>
+              <TableHead className="w-[250px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">{t('content')}</TableHead>
+              <TableHead className="w-[120px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">{t('media')}</TableHead>
               <TableHead className="w-[150px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">
                 <div className="flex items-center justify-between">
-                  <span>Campaign</span>
+                  <span>{t('campaign')}</span>
                   {onCampaignFilterChange && campaigns.length > 0 && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
@@ -390,7 +392,7 @@ export function PublicationsTable({
                             campaignFilter.length === 0 && "bg-palette-gold/10"
                           )}
                         >
-                          <span className="text-sm font-medium">All Campaigns</span>
+                          <span className="text-sm font-medium">{t('allCampaigns')}</span>
                           {campaignFilter.length === 0 && (
                             <Check className="h-4 w-4 text-palette-navy" />
                           )}
@@ -426,7 +428,7 @@ export function PublicationsTable({
                   )}
                 </div>
               </TableHead>
-              <TableHead className="w-[200px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider text-right">Actions</TableHead>
+              <TableHead className="w-[200px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider text-right">{t('actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

@@ -4,8 +4,10 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import { useAuth } from '@/components/auth/auth-context';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/i18n/routing';
+import { useTranslations } from 'next-intl';
 import { Menu, X } from 'lucide-react';
+import { LanguageSwitcher } from '@/components/ui/language-switcher';
 
 interface HeaderProps {
   onSignIn?: () => void;
@@ -16,8 +18,8 @@ export function Header({
 }: HeaderProps) {
   const { user, logout } = useAuth();
   const router = useRouter();
+  const t = useTranslations('navigation');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const showSignIn = onSignIn;
   
   const handleLogoClick = () => {
     router.push('/');
@@ -41,8 +43,13 @@ export function Header({
         // Even if logout fails, redirect to home
         router.push('/');
       }
-    } else if (onSignIn) {
-      onSignIn();
+    } else {
+      // Always navigate to login if not logged in
+      if (onSignIn) {
+        onSignIn();
+      } else {
+        router.push('/login');
+      }
     }
     setMobileMenuOpen(false);
   };
@@ -87,23 +94,22 @@ export function Header({
           
           {/* Right: Desktop Navigation */}
           <div className="hidden md:flex items-center gap-4">
+            <LanguageSwitcher />
             <Button 
               variant="ghost" 
               onClick={() => router.push('/pricing')} 
               className="hover:bg-black/5 text-palette-navy"
             >
-              Pricing
+              {t('pricing')}
             </Button>
             {user && (
               <Button variant="ghost" onClick={handleHomeClick} className="hover:bg-black/5 text-palette-navy">
-                Dashboard
+                {t('dashboard')}
               </Button>
             )}
-            {showSignIn && (
-              <Button variant="ghost" onClick={handleAuthClick} className="hover:bg-black/5 text-palette-navy">
-                {user ? 'Sign Out' : 'Sign In'}
-              </Button>
-            )}
+            <Button variant="ghost" onClick={handleAuthClick} className="hover:bg-black/5 text-palette-navy">
+              {user ? t('signOut') : t('signIn')}
+            </Button>
           </div>
 
           {/* Right: Mobile Hamburger */}
@@ -123,6 +129,9 @@ export function Header({
         {/* Mobile Menu */}
         {mobileMenuOpen && (
           <div className="md:hidden mt-4 pb-4 border-t border-palette-gold/20 pt-4 space-y-2">
+            <div className="px-2 pb-2">
+              <LanguageSwitcher />
+            </div>
             <Button 
               variant="ghost" 
               onClick={() => {
@@ -131,7 +140,7 @@ export function Header({
               }} 
               className="w-full justify-start hover:bg-black/5 text-palette-navy"
             >
-              Pricing
+              {t('pricing')}
             </Button>
             {user && (
               <Button 
@@ -139,18 +148,16 @@ export function Header({
                 onClick={handleHomeClick} 
                 className="w-full justify-start hover:bg-black/5 text-palette-navy"
               >
-                Dashboard
+                {t('dashboard')}
               </Button>
             )}
-            {showSignIn && (
-              <Button 
-                variant="ghost" 
-                onClick={handleAuthClick} 
-                className="w-full justify-start hover:bg-black/5 text-palette-navy"
-              >
-                {user ? 'Sign Out' : 'Sign In'}
-              </Button>
-            )}
+            <Button 
+              variant="ghost" 
+              onClick={handleAuthClick} 
+              className="w-full justify-start hover:bg-black/5 text-palette-navy"
+            >
+              {user ? t('signOut') : t('signIn')}
+            </Button>
           </div>
         )}
       </div>

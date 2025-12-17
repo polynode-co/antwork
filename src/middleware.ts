@@ -1,8 +1,9 @@
-import { NextResponse, NextRequest } from 'next/server'
+import createMiddleware from 'next-intl/middleware'
+import { NextRequest, NextResponse } from 'next/server'
+import { routing } from './i18n/routing'
 
-// Public routes that don't require authentication or payment
+// Public routes that don't require authentication or payment (without locale prefix)
 const publicRoutes = [
-  '/',
   '/login',
   '/pricing',
   '/privacy',
@@ -17,20 +18,46 @@ const authOnlyRoutes = [
   '/onboarding',
 ]
 
+// Create the next-intl middleware
+const intlMiddleware = createMiddleware(routing)
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   
+  // Skip locale routing for static assets (images, fonts, etc.)
+  const staticFileExtensions = ['.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico', '.woff', '.woff2', '.ttf', '.eot']
+  const isStaticFile = staticFileExtensions.some(ext => pathname.toLowerCase().endsWith(ext))
+  
+  if (isStaticFile) {
+    // If static file is requested with locale prefix, rewrite to remove it
+    // e.g., /en/logo.svg -> /logo.svg
+    const pathWithoutLocale = pathname.replace(/^\/(en|es)\//, '/')
+    if (pathWithoutLocale !== pathname) {
+      const url = request.nextUrl.clone()
+      url.pathname = pathWithoutLocale
+      return NextResponse.rewrite(url)
+    }
+    // Static file without locale prefix - serve directly
+    return NextResponse.next()
+  }
+  
+  // Handle locale routing with next-intl
+  const response = intlMiddleware(request)
+  
   // Add Cross-Origin-Opener-Policy header to allow popups for Firebase Auth
-  const response = NextResponse.next()
   response.headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
 
-  // Allow public routes
-  if (publicRoutes.some(route => pathname === route)) {
+  // Check if this is a public route (without locale prefix - will be handled by next-intl)
+  // The locale prefix will be added by next-intl middleware
+  const pathWithoutLocale = pathname.replace(/^\/(en|es)/, '') || '/'
+  
+  // Allow public routes (next-intl will add locale prefix)
+  if (publicRoutes.some(route => pathWithoutLocale === route || pathWithoutLocale.startsWith(`${route}/`))) {
     return response
   }
 
   // Allow auth-only routes (onboarding and sub-routes)
-  if (authOnlyRoutes.some(route => pathname === route || pathname.startsWith(`${route}/`))) {
+  if (authOnlyRoutes.some(route => pathWithoutLocale === route || pathWithoutLocale.startsWith(`${route}/`))) {
     return response
   }
 
@@ -49,7 +76,11 @@ export const config = {
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
+     * - robots.txt, sitemap.xml, etc.
+     * 
+     * Note: We include static files in the matcher so we can rewrite
+     * locale-prefixed static file requests (e.g., /en/logo.svg -> /logo.svg)
      */
-    '/((?!api|_next/static|_next/image|favicon.ico).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.*).*)',
   ],
 }
