@@ -351,7 +351,7 @@ export function BusinessContextForm({
         <Button
           variant="outline"
           onClick={() => setSelectedType('product')}
-          className="h-auto p-4 justify-start"
+          className="h-auto p-4 justify-start border-gray-300"
         >
           <Package className="h-5 w-5 mr-3 text-blue-600" />
           <div className="text-left">
@@ -362,7 +362,7 @@ export function BusinessContextForm({
         <Button
           variant="outline"
           onClick={() => setSelectedType('caseStudy')}
-          className="h-auto p-4 justify-start"
+          className="h-auto p-4 justify-start border-gray-300"
         >
           <Award className="h-5 w-5 mr-3 text-green-600" />
           <div className="text-left">
@@ -373,7 +373,7 @@ export function BusinessContextForm({
         <Button
           variant="outline"
           onClick={() => setSelectedType('metric')}
-          className="h-auto p-4 justify-start"
+          className="h-auto p-4 justify-start border-gray-300"
         >
           <TrendingUp className="h-5 w-5 mr-3 text-purple-600" />
           <div className="text-left">
@@ -384,7 +384,7 @@ export function BusinessContextForm({
         <Button
           variant="outline"
           onClick={() => setSelectedType('news')}
-          className="h-auto p-4 justify-start"
+          className="h-auto p-4 justify-start border-gray-300"
         >
           <Newspaper className="h-5 w-5 mr-3 text-orange-600" />
           <div className="text-left">
@@ -395,7 +395,7 @@ export function BusinessContextForm({
         <Button
           variant="outline"
           onClick={() => setSelectedType('asset')}
-          className="h-auto p-4 justify-start"
+          className="h-auto p-4 justify-start border-gray-300"
         >
           <FileText className="h-5 w-5 mr-3 text-indigo-600" />
           <div className="text-left">
@@ -415,6 +415,7 @@ export function BusinessContextForm({
           value={productForm.name}
           onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
           placeholder="e.g., Enterprise CRM Platform"
+          className="border-gray-300 placeholder:text-gray-400"
         />
       </div>
       <div>
@@ -423,7 +424,7 @@ export function BusinessContextForm({
           value={productForm.description}
           onChange={(e) => setProductForm({ ...productForm, description: e.target.value })}
           placeholder="Brief description"
-          className="min-h-[80px]"
+          className="min-h-[80px] border-gray-300 placeholder:text-gray-400"
         />
       </div>
       <div>
@@ -432,6 +433,7 @@ export function BusinessContextForm({
           value={Array.isArray(productForm.keyFeatures) ? productForm.keyFeatures.join(', ') : productForm.keyFeatures || ''}
           onChange={(e) => setProductForm({ ...productForm, keyFeatures: e.target.value.split(',').map(f => f.trim()).filter(f => f) })}
           placeholder="e.g., Real-time analytics, AI-powered insights"
+          className="border-gray-300 placeholder:text-gray-400"
         />
       </div>
       <div>
@@ -440,6 +442,7 @@ export function BusinessContextForm({
           value={Array.isArray(productForm.benefits) ? productForm.benefits.join(', ') : productForm.benefits || ''}
           onChange={(e) => setProductForm({ ...productForm, benefits: e.target.value.split(',').map(b => b.trim()).filter(b => b) })}
           placeholder="e.g., Increases productivity by 40%"
+          className="border-gray-300 placeholder:text-gray-400"
         />
       </div>
       <div>
@@ -448,6 +451,7 @@ export function BusinessContextForm({
           value={productForm.pricing || ''}
           onChange={(e) => setProductForm({ ...productForm, pricing: e.target.value })}
           placeholder="e.g., Starting at $99/month"
+          className="border-gray-300 placeholder:text-gray-400"
         />
       </div>
     </div>
@@ -462,6 +466,7 @@ export function BusinessContextForm({
             value={caseStudyForm.customerName}
             onChange={(e) => setCaseStudyForm({ ...caseStudyForm, customerName: e.target.value })}
             placeholder="e.g., Acme Corp"
+            className="border-gray-300 placeholder:text-gray-400"
           />
         </div>
         <div>
@@ -470,6 +475,7 @@ export function BusinessContextForm({
             value={caseStudyForm.industry}
             onChange={(e) => setCaseStudyForm({ ...caseStudyForm, industry: e.target.value })}
             placeholder="e.g., SaaS, Healthcare"
+            className="border-gray-300 placeholder:text-gray-400"
           />
         </div>
       </div>
@@ -479,7 +485,7 @@ export function BusinessContextForm({
           value={caseStudyForm.problem}
           onChange={(e) => setCaseStudyForm({ ...caseStudyForm, problem: e.target.value })}
           placeholder="Describe the challenge"
-          className="min-h-[80px]"
+          className="min-h-[80px] border-gray-300 placeholder:text-gray-400"
         />
       </div>
       <div>
@@ -488,7 +494,7 @@ export function BusinessContextForm({
           value={caseStudyForm.solution}
           onChange={(e) => setCaseStudyForm({ ...caseStudyForm, solution: e.target.value })}
           placeholder="Describe your solution"
-          className="min-h-[80px]"
+          className="min-h-[80px] border-gray-300 placeholder:text-gray-400"
         />
       </div>
       <div>
@@ -497,7 +503,7 @@ export function BusinessContextForm({
           value={caseStudyForm.results}
           onChange={(e) => setCaseStudyForm({ ...caseStudyForm, results: e.target.value })}
           placeholder="e.g., Reduced costs by 40%, Increased revenue by 25%"
-          className="min-h-[80px]"
+          className="min-h-[80px] border-gray-300 placeholder:text-gray-400"
         />
       </div>
     </div>
@@ -510,6 +516,7 @@ export function BusinessContextForm({
         value={metricForm.description}
         onChange={(e) => setMetricForm({ description: e.target.value })}
         placeholder="e.g., 10,000+ customers, 40% cost reduction, 99.9% uptime"
+        className="border-gray-300 placeholder:text-gray-400"
       />
     </div>
   )
@@ -523,6 +530,7 @@ export function BusinessContextForm({
             type="date"
             value={newsForm.date}
             onChange={(e) => setNewsForm({ ...newsForm, date: e.target.value })}
+            className="border-gray-300 placeholder:text-gray-400"
           />
         </div>
         <div>
@@ -531,6 +539,7 @@ export function BusinessContextForm({
             value={newsForm.headline}
             onChange={(e) => setNewsForm({ ...newsForm, headline: e.target.value })}
             placeholder="e.g., Company raises $10M Series A"
+            className="border-gray-300 placeholder:text-gray-400"
           />
         </div>
       </div>
@@ -540,7 +549,7 @@ export function BusinessContextForm({
           value={newsForm.details}
           onChange={(e) => setNewsForm({ ...newsForm, details: e.target.value })}
           placeholder="Provide more context"
-          className="min-h-[80px]"
+          className="min-h-[80px] border-gray-300 placeholder:text-gray-400"
         />
       </div>
     </div>
@@ -555,7 +564,7 @@ export function BusinessContextForm({
             value={assetForm.type}
             onValueChange={(value) => setAssetForm({ ...assetForm, type: value as ContentAsset['type'] })}
           >
-            <SelectTrigger>
+            <SelectTrigger className="border-gray-300">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -574,6 +583,7 @@ export function BusinessContextForm({
             value={assetForm.title}
             onChange={(e) => setAssetForm({ ...assetForm, title: e.target.value })}
             placeholder="e.g., The Future of AI in Marketing"
+            className="border-gray-300 placeholder:text-gray-400"
           />
         </div>
       </div>
@@ -584,6 +594,7 @@ export function BusinessContextForm({
           value={assetForm.url || ''}
           onChange={(e) => setAssetForm({ ...assetForm, url: e.target.value })}
           placeholder="https://example.com/article"
+          className="border-gray-300 placeholder:text-gray-400"
         />
       </div>
       <div>
@@ -592,7 +603,7 @@ export function BusinessContextForm({
           value={assetForm.summary}
           onChange={(e) => setAssetForm({ ...assetForm, summary: e.target.value })}
           placeholder="Brief summary of key points"
-          className="min-h-[80px]"
+          className="min-h-[80px] border-gray-300 placeholder:text-gray-400"
         />
       </div>
     </div>
@@ -1583,15 +1594,23 @@ export function BusinessContextForm({
           </div>
           {selectedType && (
             <div className="flex justify-end gap-2 mt-6">
-              <Button variant="outline" onClick={() => {
-                setDialogOpen(false)
-                resetForms()
-                setSelectedType(null)
-                setEditingIndex(null)
-              }}>
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  setDialogOpen(false)
+                  resetForms()
+                  setSelectedType(null)
+                  setEditingIndex(null)
+                }}
+                className="bg-gray-100 border-gray-300 hover:bg-gray-200 text-gray-700"
+              >
                 Cancel
               </Button>
-              <Button onClick={validateAndSave} disabled={isSaving}>
+              <Button 
+                onClick={validateAndSave} 
+                disabled={isSaving}
+                className="bg-palette-navy hover:bg-palette-navy/90 text-white"
+              >
                 {isSaving ? 'Saving...' : editingIndex ? 'Update' : 'Save'}
               </Button>
             </div>
