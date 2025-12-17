@@ -316,7 +316,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
 
           <Button
             size="icon"
-            className="h-9 w-9 bg-palette-navy hover:bg-palette-navy/90 text-white rounded-full ml-1"
+            className="h-9 w-9 bg-palette-dark hover:bg-palette-dark/90 text-white rounded-full ml-1"
             title="Compose"
             onClick={() => {
               if (currentWorkspace) {

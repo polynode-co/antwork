@@ -461,7 +461,7 @@ export default function PostsPage() {
                             className={cn(
                               "cursor-pointer",
                               currentPage === page 
-                                ? "bg-palette-navy text-white border-0 shadow-sm hover:bg-palette-navy/90 font-semibold" 
+                                ? "bg-gray-200 text-gray-900 border-0 shadow-sm hover:bg-gray-300 font-semibold" 
                                 : "hover:bg-gray-100"
                             )}
                           >

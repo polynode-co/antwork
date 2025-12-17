@@ -2059,7 +2059,7 @@ export default function CampaignReviewPage() {
                 There are no draft or scheduled posts for this campaign yet.
               </p>
               <Button 
-                className="bg-palette-navy hover:bg-palette-navy/90 text-white"
+                className="bg-palette-dark hover:bg-palette-dark/90 text-white"
                 onClick={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
               >
                 View Campaign

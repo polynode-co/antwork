@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { FileText, Target, Layout, Palette, MessageSquare, Users } from 'lucide-react'
+import { FileText, Target, Layout, Palette, MessageSquare, Users, Image as ImageIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
@@ -1509,7 +1509,7 @@ export function ComposeCanvas({
     <div className="flex gap-24 items-stretch h-full overflow-hidden">
       {/* Left Column: Post Card */}
       <div className="flex-1 min-w-0 overflow-y-auto max-w-5xl">
-        <div className="space-y-4 px-0">
+        <div className="space-y-6 px-0">
           {/* Content Validation Bar - Show at top in both compose and review modes */}
           {(mode === 'compose' || mode === 'review') && (
             <ValidationBar
@@ -1574,7 +1574,7 @@ export function ComposeCanvas({
 
           <Card className="bg-white border-0 shadow-none">
             <CardContent className="p-0">
-              <div className="space-y-4">
+              <div className="space-y-6">
                 {/* Post Content */}
               {(() => {
                 const postId = post?.id || draftPost?.id || 'draft-preview'
@@ -1663,7 +1663,25 @@ export function ComposeCanvas({
                 const isGeneratingNewImage = isGeneratingImage && isImageRefinementMode && !selectedImageUrl
                 
                 return (
-                  <MediaCarousel
+                  <div className="flex flex-col gap-3">
+                    {/* Media Section Header */}
+                    <div className="flex items-center gap-2 px-1">
+                      <div className="flex items-center gap-2 text-palette-dark">
+                        <div className="p-1.5 rounded-md bg-palette-orange/10 border border-palette-orange/20">
+                          <ImageIcon className="h-4 w-4 text-palette-orange" />
+                        </div>
+                        <div className="flex flex-col">
+                          <label className="text-sm font-semibold text-palette-dark leading-tight">
+                            Media
+                          </label>
+                          <span className="text-xs text-palette-dark/60 font-normal">
+                            Add images or videos to your post
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <MediaCarousel
                     mediaUrls={keptMediaUrls}
                     newMediaFiles={[]}
                     onMediaUrlsChange={(urls) => {
@@ -1705,6 +1723,7 @@ export function ComposeCanvas({
                     isGeneratingImage={isRefiningImage || isGeneratingNewImage}
                     isGeneratingNewImage={isGeneratingNewImage}
                   />
+                  </div>
                 )
               })()}
               </div>

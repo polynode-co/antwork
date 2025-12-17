@@ -534,7 +534,7 @@ export default function WorkspaceCalendar() {
               size="sm"
               onClick={() => setGroupBy('campaign')}
               className={groupBy === 'campaign' 
-                ? 'bg-palette-navy text-white hover:bg-palette-navy/90 shadow-md font-semibold border-0' 
+                ? 'bg-gray-200 text-gray-900 hover:bg-gray-300 shadow-sm font-semibold border-0' 
                 : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 font-medium'}
             >
               Campaign
@@ -544,7 +544,7 @@ export default function WorkspaceCalendar() {
               size="sm"
               onClick={() => setGroupBy('platform')}
               className={groupBy === 'platform' 
-                ? 'bg-palette-navy text-white hover:bg-palette-navy/90 shadow-md font-semibold border-0' 
+                ? 'bg-gray-200 text-gray-900 hover:bg-gray-300 shadow-sm font-semibold border-0' 
                 : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 font-medium'}
             >
               Platform
@@ -558,7 +558,7 @@ export default function WorkspaceCalendar() {
               size="sm"
               onClick={() => setViewMode('month')}
               className={viewMode === 'month' 
-                ? 'bg-palette-navy text-white hover:bg-palette-navy/90 shadow-md font-semibold border-0' 
+                ? 'bg-gray-200 text-gray-900 hover:bg-gray-300 shadow-sm font-semibold border-0' 
                 : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 font-medium'}
             >
               Month
@@ -568,7 +568,7 @@ export default function WorkspaceCalendar() {
               size="sm"
               onClick={() => setViewMode('week')}
               className={viewMode === 'week' 
-                ? 'bg-palette-navy text-white hover:bg-palette-navy/90 shadow-md font-semibold border-0' 
+                ? 'bg-gray-200 text-gray-900 hover:bg-gray-300 shadow-sm font-semibold border-0' 
                 : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 font-medium'}
             >
               Week

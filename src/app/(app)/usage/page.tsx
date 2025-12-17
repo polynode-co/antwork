@@ -486,7 +486,7 @@ export default function UsagePage() {
               </div>
               <Button
                 onClick={() => router.push('/pricing')}
-                className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold px-8 py-6 text-lg"
+                className="bg-palette-dark hover:bg-palette-dark/90 text-white font-semibold px-8 py-6 text-lg"
               >
                 View Plans
               </Button>

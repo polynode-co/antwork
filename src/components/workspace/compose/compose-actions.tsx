@@ -550,29 +550,29 @@ export function ComposeActions({
         <div className="flex flex-col gap-4 w-full min-w-0">
           {/* Publish Mode Toggle */}
           {onPublishModeChange && (
-            <div className="flex items-center gap-1 border border-gray-300 rounded-md p-1 bg-white shadow-sm w-full min-w-0 -mr-1">
+            <div className="flex items-center gap-1 border border-gray-300 rounded-md p-1 bg-gray-100 w-full min-w-0 -mr-1">
               <Button
-                variant={publishMode === 'schedule' ? 'default' : 'ghost'}
+                variant="ghost"
                 size="sm"
                 onClick={() => onPublishModeChange('schedule')}
                 className={cn(
-                  "h-9 px-3 text-sm font-medium transition-all flex-1 min-w-0",
+                  "h-9 px-3 text-sm font-medium transition-all flex-1 min-w-0 rounded-md",
                   publishMode === 'schedule' 
-                    ? "bg-blue-600 hover:bg-blue-700 text-white shadow-sm" 
-                    : "text-gray-700 hover:bg-gray-50"
+                    ? "bg-white text-gray-900 font-semibold border border-gray-300 shadow-sm" 
+                    : "bg-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50"
                 )}
               >
                 <span className="truncate">Schedule</span>
               </Button>
               <Button
-                variant={publishMode === 'now' ? 'default' : 'ghost'}
+                variant="ghost"
                 size="sm"
                 onClick={() => onPublishModeChange('now')}
                 className={cn(
-                  "h-9 px-3 text-sm font-medium transition-all flex-1 min-w-0",
+                  "h-9 px-3 text-sm font-medium transition-all flex-1 min-w-0 rounded-md",
                   publishMode === 'now' 
-                    ? "bg-palette-navy hover:bg-palette-navy/90 text-white shadow-sm" 
-                    : "text-gray-700 hover:bg-gray-50"
+                    ? "bg-white text-gray-900 font-semibold border border-gray-300 shadow-sm" 
+                    : "bg-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50"
                 )}
               >
                 <span className="truncate">Now</span>
@@ -598,7 +598,7 @@ export function ComposeActions({
             <Button
               onClick={onSchedule}
               disabled={!scheduledDate || !scheduledTime || isSavingDraft || !isContentValid}
-              className="flex items-center justify-center gap-2 h-11 px-5 bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center justify-center gap-2 h-11 px-5 bg-black hover:bg-gray-900 text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Calendar className="h-4 w-4 flex-shrink-0" />
               <span className="truncate">Schedule</span>
@@ -610,7 +610,7 @@ export function ComposeActions({
             <Button
               onClick={onPostNow}
               disabled={isPosting || isSavingDraft || !isContentValid}
-              className="flex items-center justify-center gap-2 h-11 px-5 bg-palette-navy hover:bg-palette-navy/90 text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center justify-center gap-2 h-11 px-5 bg-black hover:bg-gray-900 text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isPosting ? (
                 <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />

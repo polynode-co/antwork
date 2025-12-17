@@ -277,7 +277,7 @@ function AuthForm() {
               {isSignUp && (
                 <div className="space-y-2">
                   <Label htmlFor="displayName" className="flex items-center gap-2 text-palette-navy font-medium">
-                    <User className="w-4 h-4 text-palette-gold" />
+                    <User className="w-4 h-4 text-palette-navy" />
                     Full Name
                   </Label>
                   <Input
@@ -288,14 +288,14 @@ function AuthForm() {
                     value={formData.displayName}
                     onChange={handleInputChange}
                     disabled={loading}
-                    className="border-gray-200 focus:border-palette-gold focus:ring-palette-gold/20 h-11 transition-colors"
+                    className="border-gray-200 focus:border-palette-navy focus:ring-palette-navy/20 h-11 transition-colors placeholder:text-gray-500"
                   />
                 </div>
               )}
 
               <div className="space-y-2">
                 <Label htmlFor="email" className="flex items-center gap-2 text-palette-navy font-medium">
-                  <Mail className="w-4 h-4 text-palette-gold" />
+                  <Mail className="w-4 h-4 text-palette-navy" />
                   Email
                 </Label>
                 <Input
@@ -308,14 +308,14 @@ function AuthForm() {
                   onChange={handleInputChange}
                   required
                   disabled={loading}
-                  className="border-gray-200 focus:border-palette-gold focus:ring-palette-gold/20 h-11 transition-colors"
+                  className="border-gray-200 focus:border-palette-navy focus:ring-palette-navy/20 h-11 transition-colors placeholder:text-gray-500"
                 />
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password" className="flex items-center gap-2 text-palette-navy font-medium">
-                    <Lock className="w-4 h-4 text-palette-gold" />
+                    <Lock className="w-4 h-4 text-palette-navy" />
                     Password
                   </Label>
                   {!isSignUp && (
@@ -324,7 +324,7 @@ function AuthForm() {
                       variant="link"
                       onClick={() => setShowPasswordReset(true)}
                       disabled={loading}
-                      className="p-0 h-auto text-sm text-palette-gold hover:text-palette-gold/80 font-medium"
+                      className="p-0 h-auto text-sm text-palette-navy hover:text-palette-navy/80 font-medium"
                     >
                       Forgot password?
                     </Button>
@@ -341,14 +341,14 @@ function AuthForm() {
                   required
                   disabled={loading}
                   minLength={6}
-                  className="border-gray-200 focus:border-palette-gold focus:ring-palette-gold/20 h-11 transition-colors"
+                  className="border-gray-200 focus:border-palette-navy focus:ring-palette-navy/20 h-11 transition-colors placeholder:text-gray-500"
                 />
               </div>
 
               {isSignUp && (
                 <div className="space-y-2">
                   <Label htmlFor="confirmPassword" className="flex items-center gap-2 text-palette-navy font-medium">
-                    <Lock className="w-4 h-4 text-palette-gold" />
+                    <Lock className="w-4 h-4 text-palette-navy" />
                     Confirm Password
                   </Label>
                   <Input
@@ -362,7 +362,7 @@ function AuthForm() {
                     required
                     disabled={loading}
                     minLength={6}
-                    className="border-gray-200 focus:border-palette-gold focus:ring-palette-gold/20 h-11 transition-colors"
+                    className="border-gray-200 focus:border-palette-navy focus:ring-palette-navy/20 h-11 transition-colors placeholder:text-gray-500"
                   />
                   {formData.password && formData.confirmPassword && 
                    formData.password !== formData.confirmPassword && (
@@ -375,7 +375,7 @@ function AuthForm() {
 
               <Button
                 type="submit"
-                className="w-full bg-palette-navy text-white hover:bg-palette-navy/90 font-semibold h-11 shadow-md hover:shadow-lg transition-all mt-6"
+                className="w-full bg-palette-dark text-white hover:bg-palette-dark/90 font-semibold h-11 shadow-md hover:shadow-lg transition-all mt-6"
                 disabled={loading || (isSignUp && formData.password !== formData.confirmPassword)}
               >
                 {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
@@ -430,7 +430,7 @@ function AuthForm() {
                 variant="link"
                 onClick={toggleMode}
                 disabled={loading}
-                className="p-0 h-auto text-palette-gold hover:text-palette-gold/80 font-semibold"
+                className="p-0 h-auto text-palette-navy hover:text-palette-navy/80 font-semibold"
               >
                 {isSignUp ? 'Sign in' : 'Sign up'}
               </Button>
@@ -458,7 +458,7 @@ function AuthForm() {
                 </Alert>
                 <Button
                   onClick={handleClosePasswordReset}
-                  className="w-full bg-palette-navy text-white hover:bg-palette-navy/90"
+                  className="w-full bg-palette-dark text-white hover:bg-palette-dark/90"
                 >
                   Close
                 </Button>
@@ -472,7 +472,7 @@ function AuthForm() {
                 )}
                 <div className="space-y-2">
                   <Label htmlFor="resetEmail" className="flex items-center gap-2 text-palette-navy font-medium">
-                    <Mail className="w-4 h-4 text-palette-gold" />
+                    <Mail className="w-4 h-4 text-palette-navy" />
                     Email
                   </Label>
                   <Input
@@ -486,7 +486,7 @@ function AuthForm() {
                     }}
                     required
                     disabled={resetLoading}
-                    className="border-gray-200 focus:border-palette-gold focus:ring-palette-gold/20 h-11"
+                    className="border-gray-200 focus:border-palette-navy focus:ring-palette-navy/20 h-11 placeholder:text-gray-500"
                   />
                 </div>
                 <div className="flex gap-3">

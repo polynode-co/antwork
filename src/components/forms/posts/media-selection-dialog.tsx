@@ -343,16 +343,16 @@ export function MediaSelectionDialog({
         </DialogHeader>
 
         <Tabs defaultValue="upload" className="flex-1 flex flex-col overflow-hidden">
-          <TabsList className="grid w-full grid-cols-2 gap-4 mb-6 bg-gray-100 p-1 rounded-lg">
+          <TabsList className="grid w-full grid-cols-2 gap-1 mb-6 bg-gray-100 p-1 rounded-lg border border-gray-300 !h-auto">
             <TabsTrigger 
               value="upload" 
-              className="text-sm font-medium data-[state=active]:bg-white data-[state=active]:text-palette-navy data-[state=active]:shadow-sm transition-all rounded-md py-2.5"
+              className="text-sm font-medium text-gray-600 data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 data-[state=inactive]:bg-transparent transition-all rounded-md py-2 px-4 !h-auto m-0"
             >
               Upload from Computer
             </TabsTrigger>
             <TabsTrigger 
               value="workspace" 
-              className="text-sm font-medium data-[state=active]:bg-white data-[state=active]:text-palette-navy data-[state=active]:shadow-sm transition-all rounded-md py-2.5"
+              className="text-sm font-medium text-gray-600 data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 data-[state=inactive]:bg-transparent transition-all rounded-md py-2 px-4 !h-auto m-0"
             >
               Select from Workspace
             </TabsTrigger>

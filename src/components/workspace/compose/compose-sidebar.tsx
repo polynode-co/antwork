@@ -1,12 +1,17 @@
 'use client'
 
-import React from 'react'
+import React, { useMemo, useState } from 'react'
+import Image from 'next/image'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import { MobilePreview } from '@/components/posts/previews/mobile-preview'
 import { ComposeActions } from './compose-actions'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { rebuildTextFromChunks } from '@/lib/text-refinement'
 import { TextSuggestions } from '@/lib/text-refinement'
+import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, RedditPreview, InstagramPreview, YouTubePreview, PinterestPreview, TikTokPreview } from '@/components/posts/previews/platform-previews'
+import { MobilePhoneFrame } from '@/components/posts/previews/platform-previews/mobile-phone-frame'
+import { usePreviewTheme } from '@/components/posts/previews/platform-previews/use-preview-theme'
+import { detectMediaTypeFromPath } from '@/lib/platforms/client'
+import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 
 interface ComposeSidebarProps {
   mode: 'compose' | 'review'
@@ -73,7 +78,6 @@ export function ComposeSidebar({
   currentMediaUrls,
   editPlatforms,
   socialAccounts,
-  selectedPlatformForView,
   previewTheme,
   onPreviewThemeChange,
   textSuggestions,
@@ -120,6 +124,9 @@ export function ComposeSidebar({
   onDiscard,
   onClearDecision,
 }: ComposeSidebarProps) {
+  // State to track which preview is active (scrollable) - per account
+  const [activePreviewIds, setActivePreviewIds] = useState<Set<string>>(new Set())
+
   // Build preview text from suggestions if available
   const postId = post?.id || draftPost?.id || 'draft-preview'
   const suggestions = textSuggestions.get(postId)
@@ -149,20 +156,149 @@ export function ComposeSidebar({
         }
       }
 
+  // Get all accounts for selected platforms
+  const selectedAccounts = useMemo(() => {
+    const accountMap = new Map<string, SocialAccount>()
+    
+    editPlatforms.forEach(platformOrId => {
+      // Check if it's an account ID
+      const accountById = socialAccounts.find(acc => acc.id === platformOrId && acc.isActive)
+      if (accountById) {
+        accountMap.set(accountById.id, accountById)
+      } else {
+        // Check if it's a platform name - get all accounts for that platform
+        const accountsForPlatform = socialAccounts.filter(acc => 
+          acc.platform.toLowerCase() === platformOrId.toLowerCase() && acc.isActive
+        )
+        accountsForPlatform.forEach(account => {
+          accountMap.set(account.id, account)
+        })
+      }
+    })
+    
+    return Array.from(accountMap.values())
+  }, [editPlatforms, socialAccounts])
+
+  // Build media types map
+  const mediaTypesMap = useMemo(() => {
+    const map = new Map<string, 'image' | 'video' | 'pdf' | 'other'>()
+    if (previewPost.content?.mediaUrls) {
+      previewPost.content.mediaUrls.forEach(url => {
+        if (url.startsWith('blob:')) {
+          return
+        }
+        
+        const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
+        const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+        
+        const detectedType = detectMediaTypeFromPath(path) || detectMediaTypeFromPath(url)
+        
+        let mediaType: 'image' | 'video' | 'pdf' | 'other' = 'other'
+        if (detectedType === 'video') {
+          mediaType = 'video'
+        } else if (detectedType === 'image' || detectedType === 'gif') {
+          mediaType = 'image'
+        } else if (detectedType === 'document' || path.toLowerCase().includes('.pdf') || url.toLowerCase().includes('.pdf')) {
+          mediaType = 'pdf'
+        } else {
+          const urlLower = url.toLowerCase()
+          const pathLower = path.toLowerCase()
+          
+          if (urlLower.includes('video/') || 
+              urlLower.includes('contenttype=video') || 
+              urlLower.includes('contenttype%3dvideo') ||
+              pathLower.includes('.mp4') ||
+              pathLower.includes('.mov') ||
+              pathLower.includes('.avi') ||
+              pathLower.includes('.webm') ||
+              pathLower.includes('.mkv')) {
+            mediaType = 'video'
+          } else if (urlLower.includes('image/') || urlLower.includes('contenttype=image') || urlLower.includes('contenttype%3dimage')) {
+            mediaType = 'image'
+          } else if (urlLower.includes('application/pdf') || urlLower.includes('contenttype=application/pdf') || urlLower.includes('contenttype%3dapplication%2fpdf')) {
+            mediaType = 'pdf'
+          }
+        }
+        
+        map.set(url, mediaType)
+      })
+    }
+    return map
+  }, [previewPost.content?.mediaUrls])
+
+  // Get platform icon for display
+  const getPlatformIconInfo = (platform: string) => {
+    const logoPath = getPlatformLogo(platform)
+    return { logoPath, displayName: getPlatformDisplayName(platform) }
+  }
+
+  // Render platform preview content with theme prop
+  const renderPlatformPreviewContent = (account: SocialAccount, theme: 'light' | 'dark') => {
+    switch (account.platform) {
+      case 'x':
+        return <XPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+      case 'linkedin':
+        return <LinkedInPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+      case 'facebook':
+        return <FacebookPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+      case 'threads':
+        return <ThreadsPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+      case 'reddit':
+        return <RedditPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+      case 'youtube':
+        return <YouTubePreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+      case 'pinterest':
+        return <PinterestPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+      case 'tiktok':
+        return <TikTokPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+      case 'instagram':
+        return <InstagramPreview 
+          post={previewPost} 
+          account={account} 
+          mediaTypes={mediaTypesMap}
+          theme={theme}
+          selectedAccounts={[]}
+          onPlatformChange={() => {}}
+        />
+      default:
+        return <div className="p-4 text-center text-gray-500">Preview not available for this platform</div>
+    }
+  }
+
+  // Component wrapper for each preview that manages its own theme and scroll lock
+  const PreviewWrapper = ({ 
+    account, 
+    onToggleScrollLock,
+    children 
+  }: { 
+    account: SocialAccount
+    onToggleScrollLock: () => void
+    children: (theme: 'light' | 'dark', toggleTheme: () => void) => React.ReactNode 
+  }) => {
+    const { theme, toggleTheme: internalToggleTheme } = usePreviewTheme(account.platform)
+    
+    const handleToggleTheme = () => {
+      // Toggle theme - this will cause the component to re-render with new theme
+      internalToggleTheme()
+    }
+    
+    return <>{children(theme, handleToggleTheme)}</>
+  }
+
   return (
     <div className="w-[448px] border-l border-gray-200 bg-white flex flex-col h-screen overflow-hidden fixed top-0 right-0">
       <Tabs defaultValue="schedule" className="flex flex-col h-full w-full overflow-hidden">
         <div className="border-b border-gray-200 px-6 pt-6 pb-4 flex-shrink-0 overflow-hidden">
-          <TabsList className="w-full bg-gray-50 border border-gray-200 rounded-lg p-1 flex h-11">
+          <TabsList className="w-full bg-gray-100 border border-gray-300 rounded-lg p-1 flex h-11">
             <TabsTrigger 
               value="preview" 
-              className="flex-1 rounded-md px-4 py-2 text-sm font-semibold transition-all data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-600 hover:text-gray-900"
+              className="flex-1 rounded-md px-4 py-2 text-sm font-medium transition-all data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 data-[state=inactive]:bg-transparent hover:text-gray-700"
             >
               <span className="truncate">Preview</span>
             </TabsTrigger>
             <TabsTrigger 
               value="schedule" 
-              className="flex-1 rounded-md px-4 py-2 text-sm font-semibold transition-all data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-600 hover:text-gray-900"
+              className="flex-1 rounded-md px-4 py-2 text-sm font-medium transition-all data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 data-[state=inactive]:bg-transparent hover:text-gray-700"
             >
               <span className="truncate">Schedule</span>
             </TabsTrigger>
@@ -171,19 +307,122 @@ export function ComposeSidebar({
         
         <TabsContent value="preview" className="flex-1 overflow-hidden m-0 mt-0 p-0">
           {displayPost && (
-            <div className="h-full overflow-y-auto overflow-x-hidden flex items-start justify-center pt-4 pb-4 pr-4">
-              <div className="flex-shrink-0 -ml-16">
-                <MobilePreview
-                  post={previewPost}
-                  socialAccounts={socialAccounts}
-                  selectedPlatformForView={selectedPlatformForView}
-                  theme={previewTheme}
-                  onThemeChange={onPreviewThemeChange}
-                  isVisible={true}
-                  onToggleVisibility={() => {}}
-                  hideCollapseButton={true}
-                />
-              </div>
+            <div className="h-full overflow-y-auto overflow-x-hidden px-4 py-8 pb-16">
+              {selectedAccounts.length === 0 ? (
+                <div className="flex items-center justify-center h-full">
+                  <div className="text-center px-6">
+                    <p className="text-gray-700 text-lg font-medium mb-2">Select a target platform</p>
+                    <p className="text-gray-400 text-sm">Choose at least one platform to see the preview</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-16">
+                  {selectedAccounts.map((account, index) => {
+                    const iconInfo = getPlatformIconInfo(account.platform)
+                    const displayName = account.accountName || iconInfo.displayName
+                    const isLast = index === selectedAccounts.length - 1
+                    const isActive = activePreviewIds.has(account.id)
+                    
+                    return (
+                      <PreviewWrapper 
+                        key={account.id} 
+                        account={account}
+                        onToggleScrollLock={() => setActivePreviewIds(prev => {
+                          const newSet = new Set(prev)
+                          if (newSet.has(account.id)) {
+                            newSet.delete(account.id)
+                          } else {
+                            newSet.add(account.id)
+                          }
+                          return newSet
+                        })}
+                      >
+                        {(theme, toggleTheme) => (
+                          <div className={`flex flex-col gap-5 ${isLast ? 'pb-8' : ''}`}>
+                            <div className="flex items-center gap-2 px-2">
+                              {iconInfo.logoPath ? (
+                                <div className="relative w-5 h-5 flex-shrink-0">
+                                  <Image
+                                    src={iconInfo.logoPath}
+                                    alt={account.platform}
+                                    width={20}
+                                    height={20}
+                                    className="object-contain w-full h-full"
+                                  />
+                                </div>
+                              ) : (
+                                <div className="w-5 h-5 flex items-center justify-center bg-gray-200 rounded text-xs font-semibold text-gray-600 flex-shrink-0">
+                                  {account.platform.charAt(0).toUpperCase()}
+                                </div>
+                              )}
+                              <span className="text-sm font-bold text-gray-900">
+                                {displayName}
+                              </span>
+                            </div>
+                            <div className="flex justify-center">
+                              <div 
+                                className={`relative transition-all duration-200 rounded-[3.5rem] ${
+                                  isActive ? 'ring-4 ring-palette-orange shadow-2xl' : 'cursor-pointer hover:shadow-xl'
+                                } ${!isActive ? 'no-scroll-preview' : ''}`}
+                                onClick={() => setActivePreviewIds(prev => {
+                                  const newSet = new Set(prev)
+                                  if (newSet.has(account.id)) {
+                                    newSet.delete(account.id)
+                                  } else {
+                                    newSet.add(account.id)
+                                  }
+                                  return newSet
+                                })}
+                              >
+                                {!isActive && (
+                                  <div className="absolute inset-0 flex items-center justify-center bg-black/5 rounded-[3.5rem] opacity-0 hover:opacity-100 transition-opacity duration-200 z-10 pointer-events-none">
+                                    <div className="bg-white/95 px-4 py-2 rounded-lg shadow-lg">
+                                      <p className="text-sm font-medium text-gray-900">Click to scroll</p>
+                                    </div>
+                                  </div>
+                                )}
+                                {isActive && (
+                                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-palette-orange text-white px-3 py-1 rounded-full text-xs font-medium shadow-lg z-10">
+                                    Click again to lock
+                                  </div>
+                                )}
+                                {account.platform === 'instagram' ? (
+                                  <div key={`${account.id}-${theme}`}>
+                                    <InstagramPreview
+                                      post={previewPost}
+                                      account={account}
+                                      mediaTypes={mediaTypesMap}
+                                      theme={theme}
+                                      selectedAccounts={[]}
+                                      onPlatformChange={() => {}}
+                                      toggleTheme={toggleTheme}
+                                    />
+                                  </div>
+                                ) : (
+                                  <div key={`${account.id}-${theme}`}>
+                                    <MobilePhoneFrame
+                                      currentAccount={account}
+                                      selectedAccounts={[]}
+                                      hideSidebar={true}
+                                      hideThemeToggle={false}
+                                      theme={theme}
+                                      toggleTheme={toggleTheme}
+                                      onPlatformChange={() => {}}
+                                      post={previewPost}
+                                    >
+                                      {renderPlatformPreviewContent(account, theme)}
+                                    </MobilePhoneFrame>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </PreviewWrapper>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           )}
         </TabsContent>

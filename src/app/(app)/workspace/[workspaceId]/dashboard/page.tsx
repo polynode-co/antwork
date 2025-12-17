@@ -38,6 +38,8 @@ import {
   calculateContentGuidelinesCompletion 
 } from '@/lib/brand-dna-completion'
 import { BrandDnaModal } from '@/components/forms/brand-dna/brand-dna-modal'
+import { CampaignsPostsChart } from '@/components/workspace/campaigns-posts-chart'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 // Module-level cache to prevent duplicate API calls across component remounts (React Strict Mode / HMR)
 const mediaFetchCache = new Map<string, { data: { count: number; images: number; videos: number }; timestamp: number }>()
@@ -90,6 +92,17 @@ export default function WorkspaceDashboard() {
   const workspaceId = params.workspaceId as string
   const [hasPendingInvitations, setHasPendingInvitations] = useState<boolean>(false)
   const [brandDnaModalOpen, setBrandDnaModalOpen] = useState(false)
+  const [dateRange, setDateRange] = useState<'7' | '30' | '90' | '365'>('30')
+
+  // Calculate date range based on selection
+  const dateRangeDates = useMemo(() => {
+    const today = new Date()
+    today.setHours(23, 59, 59, 999) // End of today
+    const daysAgo = new Date(today)
+    daysAgo.setDate(daysAgo.getDate() - parseInt(dateRange))
+    daysAgo.setHours(0, 0, 0, 0) // Start of that day
+    return { start: daysAgo, end: today }
+  }, [dateRange])
   
   // Knowledge Base data
   const [knowledgeBaseData, setKnowledgeBaseData] = useState<{
@@ -177,7 +190,7 @@ export default function WorkspaceDashboard() {
     return 'scheduled'
   }, [])
 
-  // Expand posts into rows (one per platform/account)
+  // Expand posts into rows (one per platform/account) - filtered by date range
   const expandedRows = useMemo(() => {
     const rows: Array<{
       post: ScheduledPost;
@@ -186,6 +199,12 @@ export default function WorkspaceDashboard() {
       platformStatus: 'success' | 'failed' | 'scheduled' | 'draft';
     }> = []
     workspacePosts.forEach(post => {
+      // Filter by date range
+      const postDate = new Date(post.scheduledFor)
+      if (postDate < dateRangeDates.start || postDate > dateRangeDates.end) {
+        return
+      }
+      
       const platformAccounts = getPostPlatformAccounts(post, allSocialAccounts)
       platformAccounts.forEach(({ platform, account }) => {
         const platformStatus = getPlatformStatus(post, platform)
@@ -198,7 +217,7 @@ export default function WorkspaceDashboard() {
       })
     })
     return rows
-  }, [workspacePosts, allSocialAccounts, getPlatformStatus])
+  }, [workspacePosts, allSocialAccounts, getPlatformStatus, dateRangeDates])
 
   // Get posts by status - counting platform-specific rows
   const publishedPosts = expandedRows.filter(row => row.platformStatus === 'success').length
@@ -210,19 +229,22 @@ export default function WorkspaceDashboard() {
 
   // Load logo from brand DNA (removed unused effect)
 
-  // Get upcoming posts (next 7 days)
-  const now = new Date()
-  const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
-  const upcomingPosts = workspacePosts.filter(post => 
-    post.scheduledFor > now && post.scheduledFor <= nextWeek
-  ).length
+  // Get upcoming posts (within date range, future only)
+  const upcomingPosts = useMemo(() => {
+    const now = new Date()
+    return workspacePosts.filter(post => {
+      const postDate = new Date(post.scheduledFor)
+      return postDate > now && postDate <= dateRangeDates.end
+    }).length
+  }, [workspacePosts, dateRangeDates])
 
-  // Get recent activity (posts created in last 7 days)
-  const recentActivity = workspacePosts.filter(post => {
-    const createdAt = new Date(post.createdAt)
-    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
-    return createdAt >= weekAgo
-  }).length
+  // Get recent activity (posts created within date range)
+  const recentActivity = useMemo(() => {
+    return workspacePosts.filter(post => {
+      const createdAt = new Date(post.createdAt)
+      return createdAt >= dateRangeDates.start && createdAt <= dateRangeDates.end
+    }).length
+  }, [workspacePosts, dateRangeDates])
 
   // Get icon from name (removed unused function)
 
@@ -477,16 +499,27 @@ export default function WorkspaceDashboard() {
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Scattered Ants Decoration - Hidden on mobile */}
         <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
-          <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-15 transform -rotate-12" />
-          <Image src="/logo.svg" alt="" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-15 transform rotate-45" />
-          <Image src="/logo.svg" alt="" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-25 transform rotate-12" />
-          <Image src="/logo.svg" alt="" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-15 transform -rotate-30" />
-          <Image src="/logo.svg" alt="" width={45} height={45} className="absolute bottom-[15%] right-[25%] opacity-15 transform rotate-20" />
-          <Image src="/logo.svg" alt="" width={28} height={28} className="absolute top-[60%] left-[25%] opacity-15 transform -rotate-15" />
-          <Image src="/logo.svg" alt="" width={32} height={32} className="absolute top-[15%] left-[8%] opacity-15 transform rotate-60" />
-          <Image src="/logo.svg" alt="" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-15 transform -rotate-25" />
-          <Image src="/logo.svg" alt="" width={36} height={36} className="absolute top-[70%] right-[30%] opacity-15 transform rotate-35" />
-          <Image src="/logo.svg" alt="" width={22} height={22} className="absolute bottom-[25%] left-[30%] opacity-15 transform -rotate-45" />
+          <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-35 transform -rotate-12" />
+          <Image src="/logo.svg" alt="" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-30 transform rotate-45" />
+          <Image src="/logo.svg" alt="" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-40 transform rotate-12" />
+          <Image src="/logo.svg" alt="" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-35 transform -rotate-30" />
+          <Image src="/logo.svg" alt="" width={45} height={45} className="absolute bottom-[15%] right-[25%] opacity-30 transform rotate-20" />
+          <Image src="/logo.svg" alt="" width={28} height={28} className="absolute top-[60%] left-[25%] opacity-35 transform -rotate-15" />
+          <Image src="/logo.svg" alt="" width={32} height={32} className="absolute top-[15%] left-[8%] opacity-30 transform rotate-60" />
+          <Image src="/logo.svg" alt="" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-35 transform -rotate-25" />
+          <Image src="/logo.svg" alt="" width={36} height={36} className="absolute top-[70%] right-[30%] opacity-30 transform rotate-35" />
+          <Image src="/logo.svg" alt="" width={22} height={22} className="absolute bottom-[25%] left-[30%] opacity-35 transform -rotate-45" />
+          {/* Additional ants for more visibility */}
+          <Image src="/logo.svg" alt="" width={42} height={42} className="absolute top-[5%] right-[10%] opacity-30 transform rotate-25" />
+          <Image src="/logo.svg" alt="" width={33} height={33} className="absolute top-[50%] left-[5%] opacity-35 transform -rotate-20" />
+          <Image src="/logo.svg" alt="" width={27} height={27} className="absolute bottom-[5%] left-[20%] opacity-30 transform rotate-50" />
+          <Image src="/logo.svg" alt="" width={39} height={39} className="absolute top-[35%] left-[35%] opacity-35 transform -rotate-40" />
+          <Image src="/logo.svg" alt="" width={31} height={31} className="absolute bottom-[50%] right-[35%] opacity-30 transform rotate-15" />
+          <Image src="/logo.svg" alt="" width={44} height={44} className="absolute top-[80%] left-[15%] opacity-35 transform -rotate-30" />
+          <Image src="/logo.svg" alt="" width={26} height={26} className="absolute bottom-[10%] right-[5%] opacity-30 transform rotate-45" />
+          <Image src="/logo.svg" alt="" width={37} height={37} className="absolute top-[45%] right-[40%] opacity-35 transform -rotate-55" />
+          <Image src="/logo.svg" alt="" width={29} height={29} className="absolute bottom-[60%] left-[40%] opacity-30 transform rotate-30" />
+          <Image src="/logo.svg" alt="" width={41} height={41} className="absolute top-[20%] left-[50%] opacity-35 transform -rotate-25" />
         </div>
 
       </div>
@@ -494,11 +527,29 @@ export default function WorkspaceDashboard() {
             <div className="max-w-[1600px] mx-auto space-y-4 sm:space-y-6 relative z-10">
               {/* Scorecards Section */}
               <div>
-                <div className="mb-3 sm:mb-4">
-                  <h2 className="text-base sm:text-lg font-semibold text-gray-900">
-                    {currentWorkspace?.name || "Workspace"}&apos;s quick stats
-                  </h2>
-                  <p className="text-xs sm:text-sm text-gray-500">Overview of your workspace metrics</p>
+                <div className="mb-3 sm:mb-4 flex items-center justify-between">
+                  <div>
+                    <h2 className="text-base sm:text-lg font-semibold text-gray-900">
+                      {currentWorkspace?.name || "Workspace"}&apos;s quick stats
+                    </h2>
+                    <p className="text-xs sm:text-sm text-gray-500">Overview of your workspace metrics</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="date-range" className="text-xs sm:text-sm text-gray-600 whitespace-nowrap">
+                      Time range:
+                    </label>
+                    <Select value={dateRange} onValueChange={(value: '7' | '30' | '90' | '365') => setDateRange(value)}>
+                      <SelectTrigger id="date-range" className="w-[120px]">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="7">Last 7 days</SelectItem>
+                        <SelectItem value="30">Last 30 days</SelectItem>
+                        <SelectItem value="90">Last 90 days</SelectItem>
+                        <SelectItem value="365">Last year</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
                 
                 {/* Other Scorecards */}
@@ -609,6 +660,15 @@ export default function WorkspaceDashboard() {
                 </div>
               </div>
 
+              {/* Activity Chart */}
+              <div className="mb-6">
+                <CampaignsPostsChart 
+                  posts={workspacePosts}
+                  socialAccounts={allSocialAccounts}
+                  dateRange={parseInt(dateRange)}
+                />
+              </div>
+
               {/* Activity Overview */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                 <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300">
@@ -671,7 +731,7 @@ export default function WorkspaceDashboard() {
                 <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300">
                   <CardHeader>
                     <CardTitle className="text-lg font-semibold text-gray-900">Recent Activity</CardTitle>
-                    <CardDescription>Activity in the last 7 days</CardDescription>
+                    <CardDescription>Activity in the selected time range</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="flex items-center justify-between">

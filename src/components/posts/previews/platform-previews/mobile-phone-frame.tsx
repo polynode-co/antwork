@@ -72,7 +72,10 @@ export function MobilePhoneFrame({
             <Button
               variant="ghost"
               size="icon"
-              onClick={toggleTheme}
+              onClick={(e) => {
+                e.stopPropagation()
+                toggleTheme()
+              }}
               className="h-8 w-8 rounded-lg bg-transparent border-0 shadow-none"
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             >

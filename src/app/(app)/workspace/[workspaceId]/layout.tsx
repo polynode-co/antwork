@@ -87,7 +87,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
             {/* Workspace Header - shown for all pages except compose, plan, and review */}
             {mounted && !isComposePage && !isPlanPage && !isReviewPage && <WorkspaceHeader showCampaignSidebar={shouldHideAppSidebar} />}
             
-            <div className={`flex flex-1 flex-col ${isFullWidthPage ? 'overflow-hidden h-screen' : 'overflow-auto'} w-full pb-16 md:pb-0`}>
+            <div className={`flex flex-1 flex-col ${isFullWidthPage ? 'overflow-hidden h-screen' : 'overflow-auto'} w-full pb-16 md:pb-0 bg-white`}>
               {isFullWidthPage ? (
                 children
               ) : (

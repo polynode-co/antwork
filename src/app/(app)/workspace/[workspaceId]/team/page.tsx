@@ -160,7 +160,7 @@ export default function TeamPage() {
           <TabsList className="bg-white border-gray-300 rounded-lg p-1 h-auto shadow-sm">
             <TabsTrigger 
               value="members" 
-              className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:font-semibold transition-all duration-200"
+              className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-gray-200 data-[state=active]:text-gray-900 data-[state=active]:font-semibold transition-all duration-200"
             >
               <Users className="h-4 w-4" />
               Members
@@ -168,7 +168,7 @@ export default function TeamPage() {
             {canManageTeam && (
               <TabsTrigger 
                 value="invitations" 
-                className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:font-semibold transition-all duration-200"
+                className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-gray-200 data-[state=active]:text-gray-900 data-[state=active]:font-semibold transition-all duration-200"
               >
                 <UserPlus className="h-4 w-4" />
                 Pending Invitations

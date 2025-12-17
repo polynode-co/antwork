@@ -770,7 +770,7 @@ export default function MediaPage() {
                                   className={cn(
                                     "cursor-pointer",
                                     currentPage === page 
-                                      ? "bg-palette-navy text-white border-0 shadow-sm hover:bg-palette-navy/90 font-semibold" 
+                                      ? "bg-gray-200 text-gray-900 border-0 shadow-sm hover:bg-gray-300 font-semibold" 
                                       : "hover:bg-gray-100"
                                   )}
                                 >
@@ -999,7 +999,7 @@ export default function MediaPage() {
               
               <Button
                 onClick={() => setViewDialogOpen(false)}
-                className="bg-palette-navy hover:bg-palette-navy/90"
+                className="bg-palette-orange hover:bg-palette-orange/90"
               >
                 Close
               </Button>

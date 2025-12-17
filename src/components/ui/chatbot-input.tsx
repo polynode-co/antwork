@@ -121,20 +121,22 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
         }} />
         <div
           className={cn(
-            "flex items-start gap-2 rounded-lg border border-gray-300 p-3",
-            isGenerating ? "bg-gray-200" : "bg-gray-100",
+            "flex items-start gap-3 rounded-xl border p-3 shadow-sm transition-all duration-200",
+            isGenerating ? "bg-gray-200 border-gray-300" : "bg-gray-100 border-gray-300 hover:border-palette-orange/40 hover:shadow-md",
             className
           )}
         >
           {/* Left side: Mode selector (Text/Image) */}
-        <div className="flex items-start gap-1 pt-1">
+        <div className="flex flex-col items-center gap-1.5 pt-1">
           <Button
             type="button"
             variant="ghost"
             size="icon"
             className={cn(
-              "h-8 w-8 rounded-full",
-              mode === 'text' ? "bg-purple-100 text-purple-700" : "text-gray-600"
+              "h-9 w-9 rounded-full transition-all duration-200",
+              mode === 'text' 
+                ? "bg-palette-orange/10 text-palette-orange hover:bg-palette-orange/20 ring-2 ring-palette-orange/20" 
+                : "text-gray-500 hover:bg-gray-200 hover:text-gray-700"
             )}
             onClick={() => onModeChange?.('text')}
             disabled={disabled || isGenerating}
@@ -147,8 +149,10 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
             variant="ghost"
             size="icon"
             className={cn(
-              "h-8 w-8 rounded-full",
-              mode === 'image' ? "bg-purple-100 text-purple-700" : "text-gray-600"
+              "h-9 w-9 rounded-full transition-all duration-200",
+              mode === 'image' 
+                ? "bg-palette-orange/10 text-palette-orange hover:bg-palette-orange/20 ring-2 ring-palette-orange/20" 
+                : "text-gray-500 hover:bg-gray-200 hover:text-gray-700"
             )}
             onClick={() => onModeChange?.('image')}
             disabled={disabled || isGenerating}
@@ -166,7 +170,7 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
               onChange={handleChange}
               placeholder={displayPlaceholder}
               className={cn(
-                "min-h-[80px] max-h-[200px] border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-gray-400 shadow-none resize-none",
+                "min-h-[80px] max-h-[200px] border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-gray-400 shadow-none resize-none text-sm",
                 isAnimating ? "chatbot-input-placeholder-animating" : "chatbot-input-placeholder-normal"
               )}
               onKeyDown={handleKeyDown}
@@ -182,11 +186,16 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
               type="button"
               variant="ghost"
               size="icon"
-              className="h-8 w-8 rounded-full bg-gray-200 hover:bg-gray-300 disabled:opacity-50"
+              className={cn(
+                "h-9 w-9 rounded-full transition-all duration-200",
+                inputValue.trim() && !isGenerating && !disabled
+                  ? "bg-palette-orange hover:bg-palette-orange/90 text-white shadow-md hover:shadow-lg"
+                  : "bg-gray-300 text-gray-500 cursor-not-allowed"
+              )}
               onClick={handleSend}
               disabled={!inputValue.trim() || isGenerating || disabled}
             >
-              <ArrowUp className="h-4 w-4 text-gray-700" />
+              <ArrowUp className="h-4 w-4" />
             </Button>
           </div>
         </div>

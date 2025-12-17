@@ -25,10 +25,14 @@ module.exports = {
   		},
   		colors: {
         palette: {
-          cream: '#f3e7d0', // User-provided background color
-          gold: '#FFC700', // A richer gold
-          navy: '#183b4e', // User-provided secondary blue
-          blue: '#3A86FF', // A vibrant blue
+          cream: '#f3e7d0', // Light Beige/Cream - primary background
+          'warm-beige': '#F5E7C6', // Warm Beige - secondary background/accent
+          orange: '#FF6D1F', // Vibrant Orange - accent/CTA color
+          dark: '#222222', // Dark Grey/Near-Black - text and dark elements
+          // Legacy aliases for backward compatibility
+          gold: '#FF6D1F', // Alias for orange
+          navy: '#222222', // Alias for dark
+          blue: '#FF6D1F', // Alias for orange (used as accent)
         },
   			border: 'hsl(var(--border))',
   			input: 'hsl(var(--input))',

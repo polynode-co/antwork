@@ -355,7 +355,7 @@ export default function CampaignsPage() {
                   <Button
                     onClick={() => setIsCreateModalOpen(true)}
                     disabled={!isCampaignCreationEnabled}
-                    className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold text-sm sm:text-base w-full sm:w-auto py-2.5 h-auto disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="bg-palette-dark hover:bg-palette-dark/90 text-white font-semibold text-sm sm:text-base w-full sm:w-auto py-2.5 h-auto disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Plus className="h-4 w-4 mr-2" />
                     <span>Create Campaign</span>

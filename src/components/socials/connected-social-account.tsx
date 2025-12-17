@@ -123,6 +123,9 @@ export function ConnectedSocialAccount({
     }
   };
 
+  // Determine if platform is selected (for grayscale styling)
+  const isSelected = borderColor || (selectable && selected);
+
   const content = (
     <>
       {/* Profile Picture with Platform Badge */}
@@ -163,13 +166,19 @@ export function ConnectedSocialAccount({
         {/* Platform Icon Badge */}
         <div
           className={cn(
-            `absolute -bottom-1 -right-1 rounded-full flex items-center justify-center border-2 border-white shadow-md`,
+            `absolute -bottom-1 -right-1 rounded-full flex items-center justify-center border-2 border-white shadow-md transition-all`,
             sizes.badge,
             platformIcon.isImage 
               ? (account.platform === 'youtube' || account.platform === 'reddit' || account.platform === 'pinterest')
-                ? 'bg-white p-0.5'
-                : `${platformIcon.color} p-0.5`
-              : `${platformIcon.color}`
+                ? isSelected 
+                  ? 'bg-white p-0.5' 
+                  : 'bg-gray-300 p-0.5'
+                : isSelected
+                  ? `${platformIcon.color} p-0.5`
+                  : 'bg-gray-400 p-0.5'
+              : isSelected
+                ? `${platformIcon.color}`
+                : 'bg-gray-400'
           )}
         >
           {platformIcon.isImage ? (
@@ -178,10 +187,18 @@ export function ConnectedSocialAccount({
               alt={account.platform}
               width={sizes.badgeImageSize}
               height={sizes.badgeImageSize}
-              className={`object-contain w-full h-full ${account.platform === 'tiktok' ? 'brightness-0 invert' : ''}`}
+              className={cn(
+                'object-contain w-full h-full',
+                account.platform === 'tiktok' ? 'brightness-0 invert' : '',
+                !isSelected && 'grayscale opacity-60'
+              )}
             />
           ) : (
-            <span className={cn('text-white font-bold', sizes.badgeText)}>
+            <span className={cn(
+              'font-bold',
+              sizes.badgeText,
+              isSelected ? 'text-white' : 'text-gray-600'
+            )}>
               {platformIcon.icon}
             </span>
           )}

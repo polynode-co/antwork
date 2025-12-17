@@ -480,7 +480,7 @@ export default function CampaignDetailsPage() {
                   onClick={() => {
                     router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
                   }}
-                  className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold"
+                  className="bg-palette-dark hover:bg-palette-dark/90 text-white font-semibold"
                 >
                   <Sparkles className="h-4 w-4 mr-2" />
                   Edit Plan
