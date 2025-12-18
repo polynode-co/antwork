@@ -208,6 +208,7 @@ export function PostsTableView({
 }: PostsTableViewProps) {
   const t = useTranslations('posts.table')
   const tStatus = useTranslations('posts.status')
+  const tToasts = useTranslations('toasts.common')
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
   const [isUnscheduling, setIsUnscheduling] = useState<string | null>(null)
   const { user } = useAuth()
@@ -215,7 +216,7 @@ export function PostsTableView({
   const handleUnschedule = async (e: React.MouseEvent, post: ScheduledPost) => {
     e.stopPropagation()
     if (!user?.uid) {
-      toast.error('You must be logged in to unschedule posts')
+      toast.error(tToasts('mustBeLoggedIn'))
       return
     }
 
@@ -234,7 +235,7 @@ export function PostsTableView({
 
       const data = await response.json()
       if (response.ok && data.success) {
-        toast.success('Post unscheduled successfully')
+        toast.success(tToasts('postUnscheduled'))
         if (onRefresh) {
           onRefresh()
         } else {
@@ -245,7 +246,7 @@ export function PostsTableView({
       }
     } catch (error) {
       console.error('Error unscheduling post:', error)
-      toast.error('Failed to unschedule post')
+      toast.error(tToasts('failedUnschedule'))
     } finally {
       setIsUnscheduling(null)
     }
@@ -270,7 +271,7 @@ export function PostsTableView({
         }
       }
     }
-    toast.error('No published URL available for this post')
+    toast.error(tToasts('noPublishedUrl'))
   }
 
   const hasPublishedUrl = (post: ScheduledPost, platformAccounts: Array<{ platform: string; account: SocialAccount | null }>): boolean => {

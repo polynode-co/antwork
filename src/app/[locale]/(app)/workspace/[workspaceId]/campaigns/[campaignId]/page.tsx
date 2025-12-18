@@ -815,8 +815,6 @@ export default function CampaignDetailsPage() {
           open={true}
           totalPosts={activeJob.total}
           currentCount={activeJob.completed}
-          title="Generating Campaign Posts"
-          message={`Creating ${activeJob.completed} of ${activeJob.total} post${activeJob.total === 1 ? '' : 's'}...`}
         />
       )}
     </>

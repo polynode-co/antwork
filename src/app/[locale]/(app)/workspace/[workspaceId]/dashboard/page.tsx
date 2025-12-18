@@ -94,7 +94,6 @@ export default function WorkspaceDashboard() {
   const [hasPendingInvitations, setHasPendingInvitations] = useState<boolean>(false)
   const [brandDnaModalOpen, setBrandDnaModalOpen] = useState(false)
   const [dateRange, setDateRange] = useState<'7' | '30' | '90' | '365'>('30')
-  const t = useTranslations('dashboard')
   const tQuickStats = useTranslations('dashboard.quickStats')
   const tScorecards = useTranslations('dashboard.scorecards')
   const tPublicationStatus = useTranslations('dashboard.publicationStatus')

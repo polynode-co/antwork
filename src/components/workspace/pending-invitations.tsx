@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import {
   Table,
   TableBody,
@@ -30,6 +31,12 @@ interface PendingInvitationsProps {
 }
 
 export function PendingInvitations({ workspaceId, refreshTrigger }: PendingInvitationsProps) {
+  const t = useTranslations('team.invitations');
+  const tTable = useTranslations('team.table');
+  const tRoles = useTranslations('team.roles');
+  const tEmpty = useTranslations('team.empty');
+  const tLoading = useTranslations('team.loadingMessages');
+  
   const [invitations, setInvitations] = useState<PendingInvitation[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -74,23 +81,23 @@ export function PendingInvitations({ workspaceId, refreshTrigger }: PendingInvit
     const diffMs = expires.getTime() - now.getTime();
     const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
 
-    if (diffDays < 0) return 'Expired';
-    if (diffDays === 0) return 'Expires today';
-    if (diffDays === 1) return 'Expires tomorrow';
-    return `Expires in ${diffDays} days`;
+    if (diffDays < 0) return t('expired');
+    if (diffDays === 0) return t('expiresToday');
+    if (diffDays === 1) return t('expiresTomorrow');
+    return t('expiresInDays', { count: diffDays });
   };
 
   if (loading) {
-    return <BrandedLoading variant="inline" message="Loading pending invitations..." size="sm" />;
+    return <BrandedLoading variant="inline" message={tLoading('invitations')} size="sm" />;
   }
 
   if (invitations.length === 0) {
     return (
       <div className="rounded-lg border border-gray-300 bg-white p-12 text-center shadow-sm">
         <Mail className="mx-auto h-16 w-16 text-gray-300 mb-4" />
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">No pending invitations</h3>
+        <h3 className="text-lg font-semibold text-gray-900 mb-2">{tEmpty('noInvitations')}</h3>
         <p className="text-sm text-gray-500">
-          All invitations have been accepted or declined.
+          {tEmpty('noInvitationsDescription')}
         </p>
       </div>
     );
@@ -101,10 +108,10 @@ export function PendingInvitations({ workspaceId, refreshTrigger }: PendingInvit
       <Table>
         <TableHeader>
           <TableRow className="border-gray-300 bg-gray-50/50 hover:bg-gray-50/50">
-            <TableHead className="font-semibold text-gray-900">Email</TableHead>
-            <TableHead className="font-semibold text-gray-900">Role</TableHead>
-            <TableHead className="font-semibold text-gray-900">Invited By</TableHead>
-            <TableHead className="font-semibold text-gray-900">Status</TableHead>
+            <TableHead className="font-semibold text-gray-900">{t('email')}</TableHead>
+            <TableHead className="font-semibold text-gray-900">{tTable('role')}</TableHead>
+            <TableHead className="font-semibold text-gray-900">{t('invitedBy')}</TableHead>
+            <TableHead className="font-semibold text-gray-900">{t('status')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -125,7 +132,7 @@ export function PendingInvitations({ workspaceId, refreshTrigger }: PendingInvit
                       : 'bg-gray-100 text-gray-700 border-gray-200'
                   }`}
                 >
-                  {invitation.role.charAt(0).toUpperCase() + invitation.role.slice(1)}
+                  {tRoles(invitation.role)}
                 </Badge>
               </TableCell>
               <TableCell className="py-4 text-sm text-gray-600">

@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Lock, Star, Zap, ArrowRight, TrendingUp, Users, Search, Building, Rocket } from 'lucide-react';
 import { useSubscription } from '@/hooks/use-subscription';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 interface StageAccessGateProps {
   children: React.ReactNode;
@@ -22,6 +23,7 @@ export function StageAccessGate({
 }: StageAccessGateProps) {
   const { canAccessStage } = useSubscription();
   const router = useRouter();
+  const t = useTranslations('subscription.stages');
 
   if (canAccessStage()) {
     return <>{children}</>;
@@ -39,87 +41,52 @@ export function StageAccessGate({
     switch (stage) {
       case 'demand-validation':
         return {
-          title: 'Demand Validation',
-          description: 'Validate market demand with data-driven research and customer interviews',
+          title: t('demandValidation.title'),
+          description: t('demandValidation.description'),
           icon: TrendingUp,
-          features: [
-            'Market research and validation',
-            'Customer interview planning',
-            'Demand testing strategies',
-            'Competitor analysis'
-          ]
+          features: t.raw('demandValidation.features') as string[]
         };
       case 'target-customer':
         return {
-          title: 'Target Customer Analysis',
-          description: 'Define and segment your ideal customer profiles',
+          title: t('targetCustomer.title'),
+          description: t('targetCustomer.description'),
           icon: Users,
-          features: [
-            'Customer persona creation',
-            'Market segmentation',
-            'Pain point analysis',
-            'Customer journey mapping'
-          ]
+          features: t.raw('targetCustomer.features') as string[]
         };
       case 'competitor-analysis':
         return {
-          title: 'Competitor Analysis',
-          description: 'Analyze competition and market positioning',
+          title: t('competitorAnalysis.title'),
+          description: t('competitorAnalysis.description'),
           icon: Search,
-          features: [
-            'Competitive landscape mapping',
-            'SWOT analysis',
-            'Market positioning',
-            'Competitive advantages'
-          ]
+          features: t.raw('competitorAnalysis.features') as string[]
         };
       case 'business-model':
         return {
-          title: 'Business Model Design',
-          description: 'Design your revenue model and business strategy',
+          title: t('businessModel.title'),
+          description: t('businessModel.description'),
           icon: Building,
-          features: [
-            'Revenue model design',
-            'Pricing strategy',
-            'Cost structure analysis',
-            'Value proposition design'
-          ]
+          features: t.raw('businessModel.features') as string[]
         };
       case 'mvp-planning':
         return {
-          title: 'MVP Planning',
-          description: 'Plan your minimum viable product features',
+          title: t('mvpPlanning.title'),
+          description: t('mvpPlanning.description'),
           icon: Rocket,
-          features: [
-            'Feature prioritization',
-            'MVP scope definition',
-            'Development roadmap',
-            'Success metrics'
-          ]
+          features: t.raw('mvpPlanning.features') as string[]
         };
       case 'go-to-market':
         return {
-          title: 'Go-to-Market Strategy',
-          description: 'Plan your launch and growth strategy',
+          title: t('goToMarket.title'),
+          description: t('goToMarket.description'),
           icon: Users,
-          features: [
-            'Launch strategy',
-            'Marketing channels',
-            'Growth tactics',
-            'Success metrics'
-          ]
+          features: t.raw('goToMarket.features') as string[]
         };
       default:
         return {
-          title: 'Premium Stage',
-          description: 'This stage requires a subscription to access',
+          title: t('default.title'),
+          description: t('default.description'),
           icon: Lock,
-          features: [
-            'Advanced features',
-            'Premium content',
-            'Expert guidance',
-            'Priority support'
-          ]
+          features: t.raw('default.features') as string[]
         };
     }
   };
@@ -160,10 +127,10 @@ export function StageAccessGate({
           <div className="text-center space-y-4">
             <div className="bg-gradient-to-r from-blue-50 to-purple-50 p-4 rounded-lg border border-blue-200">
               <h3 className="font-semibold text-blue-800 mb-2">
-                🚀 Ready to continue your journey?
+                {t('cta.readyToContinue')}
               </h3>
               <p className="text-blue-700 text-sm">
-                Upgrade to access {stageInfo.title} and all premium stages
+                {t('cta.upgradeToAccess', { title: stageInfo.title })}
               </p>
             </div>
             
@@ -178,7 +145,7 @@ export function StageAccessGate({
             </Button>
             
             <p className="text-sm text-gray-500">
-              Start with our Starter plan at $19/month
+              {t('cta.startStarterPlan')}
             </p>
           </div>
         </CardContent>

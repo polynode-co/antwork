@@ -12,6 +12,7 @@ import { useAuth } from '@/components/auth/auth-context'
 import { useParams } from 'next/navigation'
 import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import { useTranslations, useLocale } from 'next-intl'
 
 export default function WorkspaceCalendar() {
   const { 
@@ -21,6 +22,8 @@ export default function WorkspaceCalendar() {
   } = useWorkspace()
   const params = useParams()
   const workspaceId = params.workspaceId as string
+  const t = useTranslations('calendarPage')
+  const locale = useLocale()
   
   // Get workspace-specific data and exclude drafts (memoized to prevent infinite loops)
   const allWorkspacePosts = useMemo(() => {
@@ -68,7 +71,7 @@ export default function WorkspaceCalendar() {
   const availableGroups = useMemo(() => {
     if (groupBy === 'campaign') {
       const campaignIds = Array.from(new Set(allWorkspacePosts.map(p => p.campaignId).filter(Boolean)))
-      return campaignIds.map(id => ({ type: 'campaign' as const, id: id!, name: campaigns.find(c => c.id === id)?.name || 'Unknown Campaign' }))
+      return campaignIds.map(id => ({ type: 'campaign' as const, id: id!, name: campaigns.find(c => c.id === id)?.name || t('unknownCampaign') }))
     } else {
       // Group by platform
       const platformSet = new Set<string>()
@@ -77,15 +80,15 @@ export default function WorkspaceCalendar() {
         platforms.forEach(p => platformSet.add(p))
       })
       const platformNames: Record<string, string> = {
-        'x': 'X (Twitter)',
-        'linkedin': 'LinkedIn',
-        'facebook': 'Facebook',
-        'threads': 'Threads',
-        'youtube': 'YouTube',
-        'instagram': 'Instagram',
-        'reddit': 'Reddit',
-        'tiktok': 'TikTok',
-        'pinterest': 'Pinterest',
+        'x': t('platforms.x'),
+        'linkedin': t('platforms.linkedin'),
+        'facebook': t('platforms.facebook'),
+        'threads': t('platforms.threads'),
+        'youtube': t('platforms.youtube'),
+        'instagram': t('platforms.instagram'),
+        'reddit': t('platforms.reddit'),
+        'tiktok': t('platforms.tiktok'),
+        'pinterest': t('platforms.pinterest'),
       }
       return Array.from(platformSet).sort().map(platform => ({
         type: 'platform' as const,
@@ -93,7 +96,7 @@ export default function WorkspaceCalendar() {
         name: platformNames[platform] || platform
       }))
     }
-  }, [groupBy, allWorkspacePosts, campaigns, getPostPlatforms])
+  }, [groupBy, allWorkspacePosts, campaigns, getPostPlatforms, t])
 
   // Track group IDs for dependency tracking
   const groupIdsKey = useMemo(() => {
@@ -171,12 +174,30 @@ export default function WorkspaceCalendar() {
     setOptimisticUpdates({})
   }, [workspaceId])
 
-  const monthNames = useMemo(() => (
-    ['January', 'February', 'March', 'April', 'May', 'June', 
-     'July', 'August', 'September', 'October', 'November', 'December']
-  ), [])
+  const monthNames = useMemo(() => ([
+    t('months.january'),
+    t('months.february'),
+    t('months.march'),
+    t('months.april'),
+    t('months.may'),
+    t('months.june'),
+    t('months.july'),
+    t('months.august'),
+    t('months.september'),
+    t('months.october'),
+    t('months.november'),
+    t('months.december')
+  ]), [t])
 
-  const daysOfWeek = useMemo(() => (['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']), [])
+  const daysOfWeek = useMemo(() => ([
+    t('daysOfWeek.monday'),
+    t('daysOfWeek.tuesday'),
+    t('daysOfWeek.wednesday'),
+    t('daysOfWeek.thursday'),
+    t('daysOfWeek.friday'),
+    t('daysOfWeek.saturday'),
+    t('daysOfWeek.sunday')
+  ]), [t])
 
   // Color palette for groups (campaigns or platforms)
   const groupColors = useMemo(() => {
@@ -444,7 +465,7 @@ export default function WorkspaceCalendar() {
     }
 
     if (newDate <= new Date()) {
-      toast.error('Cannot reschedule to a past time.')
+      toast.error(t('toasts.cannotReschedulePast'))
       setDraggedPost(null)
       return
     }
@@ -465,7 +486,7 @@ export default function WorkspaceCalendar() {
         const data = await res.json().catch(() => ({}))
         throw new Error((data as { error?: string })?.error || 'Failed to update')
       }
-      toast.success('Post rescheduled')
+      toast.success(t('toasts.postRescheduled'))
       await refreshPosts()
       // Clear optimistic update after successful refresh
       setOptimisticUpdates(prev => {
@@ -474,7 +495,7 @@ export default function WorkspaceCalendar() {
         return newUpdates
       })
     } catch (err) {
-      toast.error((err as Error).message || 'Failed to reschedule')
+      toast.error((err as Error).message || t('toasts.failedToReschedule'))
       // Clear optimistic update on error
       setOptimisticUpdates(prev => {
         const newUpdates = { ...prev }
@@ -521,7 +542,7 @@ export default function WorkspaceCalendar() {
           {/* Week subtitle if in week view */}
           {viewMode === 'week' && (
             <p className="text-sm text-gray-500 font-medium">
-              Week of {getStartOfWeek(currentDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+              {t('weekOf')} {getStartOfWeek(currentDate).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', { month: 'short', day: 'numeric' })}
             </p>
           )}
         </div>
@@ -537,7 +558,7 @@ export default function WorkspaceCalendar() {
                 ? 'bg-gray-200 text-gray-900 hover:bg-gray-300 shadow-sm font-semibold border-0' 
                 : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 font-medium'}
             >
-              Campaign
+              {t('groupBy.campaign')}
             </Button>
             <Button
               variant={groupBy === 'platform' ? 'default' : 'ghost'}
@@ -547,7 +568,7 @@ export default function WorkspaceCalendar() {
                 ? 'bg-gray-200 text-gray-900 hover:bg-gray-300 shadow-sm font-semibold border-0' 
                 : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 font-medium'}
             >
-              Platform
+              {t('groupBy.platform')}
             </Button>
           </div>
           
@@ -561,7 +582,7 @@ export default function WorkspaceCalendar() {
                 ? 'bg-gray-200 text-gray-900 hover:bg-gray-300 shadow-sm font-semibold border-0' 
                 : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 font-medium'}
             >
-              Month
+              {t('viewModes.month')}
             </Button>
             <Button
               variant={viewMode === 'week' ? 'default' : 'ghost'}
@@ -571,7 +592,7 @@ export default function WorkspaceCalendar() {
                 ? 'bg-gray-200 text-gray-900 hover:bg-gray-300 shadow-sm font-semibold border-0' 
                 : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 font-medium'}
             >
-              Week
+              {t('viewModes.week')}
             </Button>
           </div>
         </div>
@@ -851,7 +872,7 @@ export default function WorkspaceCalendar() {
                                     setSelectedPostForPreview(post)
                                   }
                                 }}
-                                title={`${time} - ${campaign?.name || 'No Campaign'}`}
+                                title={`${time} - ${campaign?.name || t('noCampaign')}`}
                               />
                             </PostHoverPreviewWrapper>
                           )
@@ -878,7 +899,7 @@ export default function WorkspaceCalendar() {
                   key={group.id}
                   onClick={() => toggleGroupVisibility(group.id)}
                   className="flex items-center gap-1.5 cursor-pointer hover:opacity-70 transition-opacity"
-                  title={isVisible ? 'Click to hide' : 'Click to show'}
+                  title={isVisible ? t('clickToHide') : t('clickToShow')}
                 >
                   <div className={`h-2.5 w-2.5 rounded-full shadow ${color} ${isVisible ? '' : 'opacity-30'}`} />
                   <span className={`text-xs font-medium ${isVisible ? 'text-gray-700' : 'text-gray-400 line-through'}`}>
@@ -891,11 +912,11 @@ export default function WorkspaceCalendar() {
               <button
                 onClick={() => toggleGroupVisibility('no-campaign')}
                 className="flex items-center gap-1.5 cursor-pointer hover:opacity-70 transition-opacity"
-                title={visibleGroups.has('no-campaign') ? 'Click to hide' : 'Click to show'}
+                title={visibleGroups.has('no-campaign') ? t('clickToHide') : t('clickToShow')}
               >
                 <div className={`h-2.5 w-2.5 rounded-full shadow bg-gray-400 ${visibleGroups.has('no-campaign') ? '' : 'opacity-30'}`} />
                 <span className={`text-xs font-medium ${visibleGroups.has('no-campaign') ? 'text-gray-700' : 'text-gray-400 line-through'}`}>
-                  No Campaign
+                  {t('noCampaign')}
                 </span>
               </button>
             )}
@@ -903,11 +924,11 @@ export default function WorkspaceCalendar() {
               <button
                 onClick={() => toggleGroupVisibility('no-platform')}
                 className="flex items-center gap-1.5 cursor-pointer hover:opacity-70 transition-opacity"
-                title={visibleGroups.has('no-platform') ? 'Click to hide' : 'Click to show'}
+                title={visibleGroups.has('no-platform') ? t('clickToHide') : t('clickToShow')}
               >
                 <div className={`h-2.5 w-2.5 rounded-full shadow bg-gray-400 ${visibleGroups.has('no-platform') ? '' : 'opacity-30'}`} />
                 <span className={`text-xs font-medium ${visibleGroups.has('no-platform') ? 'text-gray-700' : 'text-gray-400 line-through'}`}>
-                  No Platform
+                  {t('noPlatform')}
                 </span>
               </button>
             )}
@@ -956,13 +977,13 @@ export default function WorkspaceCalendar() {
               await refreshPosts()
               setSelectedPostForPreview(null)
               setPostToDelete(null)
-              toast.success('Post deleted successfully')
+              toast.success(t('toasts.postDeleted'))
             } else {
-              toast.error('Failed to delete post')
+              toast.error(t('toasts.failedToDelete'))
             }
           } catch (error) {
             console.error('Error deleting post:', error)
-            toast.error('Failed to delete post')
+            toast.error(t('toasts.failedToDelete'))
           } finally {
             setIsDeleting(false)
             setShowDeleteConfirmation(false)

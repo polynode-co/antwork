@@ -38,14 +38,14 @@ export default async function DataDeletionStatusPage({ searchParams, params }: D
       <div className="min-h-screen bg-palette-cream flex items-center justify-center p-4">
         <Card className="w-full max-w-md bg-white">
           <CardHeader>
-            <CardTitle className="text-palette-navy">{t('title')}</CardTitle>
+            <CardTitle className="text-palette-navy">{String(t('title'))}</CardTitle>
             <CardDescription>
-              {t('invalidCode')}
+              {String(t('invalidCode'))}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <p className="text-palette-navy/70 text-sm">
-              {t('invalidCodeDescription')}
+              {String(t('invalidCodeDescription'))}
             </p>
           </CardContent>
         </Card>
@@ -60,11 +60,11 @@ export default async function DataDeletionStatusPage({ searchParams, params }: D
   try {
     deletionStatus = await FacebookDataDeletionService.getDeletionStatus(confirmationCode);
     if (!deletionStatus) {
-      error = t('unableToFetch');
+      error = String(t('unableToFetch'));
     }
   } catch (err) {
     console.error('Error fetching deletion status:', err);
-    error = t('unableToFetch');
+    error = String(t('unableToFetch'));
   }
 
   // Show error state
@@ -75,28 +75,28 @@ export default async function DataDeletionStatusPage({ searchParams, params }: D
           <CardHeader>
             <CardTitle className="text-palette-navy flex items-center gap-2">
               <AlertCircle className="w-5 h-5 text-red-600" />
-              {t('errorLoadingStatus')}
+              {String(t('errorLoadingStatus'))}
             </CardTitle>
             <CardDescription>
-              {error || t('unableToFetch')}
+              {error || String(t('unableToFetch'))}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <label className="text-sm font-medium text-palette-navy">{t('confirmationCode')}</label>
+              <label className="text-sm font-medium text-palette-navy">{String(t('confirmationCode'))}</label>
               <p className="text-sm text-palette-navy/70 font-mono bg-palette-cream/50 p-2 rounded border">
                 {confirmationCode}
               </p>
             </div>
             <p className="text-sm text-palette-navy/70">
-              {t('tryAgainLater')}
+              {String(t('tryAgainLater'))}
             </p>
             <div className="pt-2">
               <Link 
                 href="/" 
                 className="text-palette-gold hover:text-palette-gold/80 text-sm font-medium underline"
               >
-                {t('returnToAntwork')}
+                {String(t('returnToAntwork'))}
               </Link>
             </div>
           </CardContent>
@@ -110,23 +110,23 @@ export default async function DataDeletionStatusPage({ searchParams, params }: D
     pending: {
       badge: 'bg-yellow-100 text-yellow-800',
       icon: Loader2,
-      label: t('status.pending.label'),
-      title: t('status.pending.title'),
-      description: t('status.pending.description')
+      label: String(t('status.pending.label')),
+      title: String(t('status.pending.title')),
+      description: String(t('status.pending.description'))
     },
     completed: {
       badge: 'bg-green-100 text-green-800',
       icon: CheckCircle,
-      label: t('status.completed.label'),
-      title: t('status.completed.title'),
-      description: t('status.completed.description')
+      label: String(t('status.completed.label')),
+      title: String(t('status.completed.title')),
+      description: String(t('status.completed.description'))
     },
     failed: {
       badge: 'bg-red-100 text-red-800',
       icon: AlertCircle,
-      label: t('status.failed.label'),
-      title: t('status.failed.title'),
-      description: t('status.failed.description')
+      label: String(t('status.failed.label')),
+      title: String(t('status.failed.title')),
+      description: String(t('status.failed.description'))
     }
   };
 
@@ -197,7 +197,7 @@ export default async function DataDeletionStatusPage({ searchParams, params }: D
         <CardContent className="space-y-6">
           {/* Confirmation Code Section */}
           <div className="space-y-2">
-            <label className="text-sm font-semibold text-palette-navy">{t('confirmationCode')}</label>
+            <label className="text-sm font-semibold text-palette-navy">{String(t('confirmationCode'))}</label>
             <div className="relative">
               <div className="flex items-center gap-2 bg-white border border-gray-300 rounded-lg p-3 pr-12">
                 <code className="text-xs text-palette-navy/80 font-mono flex-1 break-all">
@@ -207,7 +207,7 @@ export default async function DataDeletionStatusPage({ searchParams, params }: D
               <CopyConfirmationCode code={confirmationCode} />
             </div>
             <p className="text-xs text-palette-navy/60">
-              {t('saveCodeForRecords')}
+              {String(t('saveCodeForRecords'))}
             </p>
           </div>
 
@@ -221,7 +221,7 @@ export default async function DataDeletionStatusPage({ searchParams, params }: D
               {config.label}
             </Badge>
             <div className="text-sm text-palette-navy/70">
-              <span className="font-medium">{t('requested')}</span>{' '}
+              <span className="font-medium">{String(t('requested'))}</span>{' '}
               <span>{requestedDate}</span>
               {requestedTime && <span className="text-palette-navy/60"> {locale === 'es' ? 'a las' : 'at'} {requestedTime}</span>}
             </div>
@@ -232,24 +232,24 @@ export default async function DataDeletionStatusPage({ searchParams, params }: D
             <div className="bg-green-50 border border-green-200 rounded-lg p-4 space-y-3">
               <h3 className="text-sm font-semibold text-green-900 flex items-center gap-2">
                 <CheckCircle className="w-4 h-4" />
-                {t('whatWasDeleted')}
+                {String(t('whatWasDeleted'))}
               </h3>
               <ul className="space-y-2 text-sm text-green-800">
                 <li className="flex items-start gap-2">
                   <span className="text-green-600 mt-1">•</span>
-                  <span>{t('whatWasDeletedItems.allData', { platform: platformName })}</span>
+                  <span>{String(t('whatWasDeletedItems.allData', { platform: platformName }))}</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-green-600 mt-1">•</span>
-                  <span>{t('whatWasDeletedItems.tokens')}</span>
+                  <span>{String(t('whatWasDeletedItems.tokens'))}</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-green-600 mt-1">•</span>
-                  <span>{t('whatWasDeletedItems.connections')}</span>
+                  <span>{String(t('whatWasDeletedItems.connections'))}</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-green-600 mt-1">•</span>
-                  <span>{t('whatWasDeletedItems.cached')}</span>
+                  <span>{String(t('whatWasDeletedItems.cached'))}</span>
                 </li>
               </ul>
             </div>
@@ -261,9 +261,9 @@ export default async function DataDeletionStatusPage({ searchParams, params }: D
               <div className="flex items-start gap-3">
                 <AlertCircle className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
                 <div className="flex-1">
-                  <p className="text-sm font-semibold text-red-900 mb-1">{t('processingError')}</p>
+                  <p className="text-sm font-semibold text-red-900 mb-1">{String(t('processingError'))}</p>
                   <p className="text-sm text-red-800">
-                    {t('processingErrorContent')}
+                    {String(t('processingErrorContent'))}
                   </p>
                 </div>
               </div>
@@ -276,9 +276,9 @@ export default async function DataDeletionStatusPage({ searchParams, params }: D
               <div className="flex items-start gap-3">
                 <Loader2 className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0 animate-spin" />
                 <div className="flex-1">
-                  <p className="text-sm font-semibold text-blue-900 mb-1">{t('processing')}</p>
+                  <p className="text-sm font-semibold text-blue-900 mb-1">{String(t('processing'))}</p>
                   <p className="text-sm text-blue-800">
-                    {t('processingContent')}
+                    {String(t('processingContent'))}
                   </p>
                 </div>
               </div>
@@ -290,9 +290,9 @@ export default async function DataDeletionStatusPage({ searchParams, params }: D
             <div className="flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
               <div className="flex-1">
-                <p className="text-sm font-semibold text-blue-900 mb-1">{t('importantNote')}</p>
+                <p className="text-sm font-semibold text-blue-900 mb-1">{String(t('importantNote'))}</p>
                 <p className="text-sm text-blue-800">
-                  {t('importantNoteContent')}
+                  {String(t('importantNoteContent'))}
                 </p>
               </div>
             </div>
@@ -306,7 +306,7 @@ export default async function DataDeletionStatusPage({ searchParams, params }: D
             >
               <Link href="/" className="flex items-center justify-center gap-2">
                 <ExternalLink className="w-4 h-4" />
-                {t('returnToAntwork')}
+                {String(t('returnToAntwork'))}
               </Link>
             </Button>
           </div>

@@ -51,7 +51,6 @@ function AuthForm() {
   const t = useTranslations('login');
   const tErrors = useTranslations('login.errors');
   const tResetPassword = useTranslations('login.resetPassword');
-  const tVerifyEmail = useTranslations('login.verifyEmail');
   const [isSignUp, setIsSignUp] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
@@ -163,7 +162,7 @@ function AuthForm() {
         setError(error.message);
       } else {
         const firebaseError = error as { code?: string };
-        const errorMessage = getAuthErrorMessage(firebaseError.code || 'unknown-error');
+        const errorMessage = getAuthErrorMessage(firebaseError.code || 'unknown-error', tErrors);
         setError(errorMessage);
       }
     } finally {
@@ -528,7 +527,6 @@ function AuthPageContent() {
   const [verificationSent, setVerificationSent] = useState(false);
   const [verificationError, setVerificationError] = useState<string | null>(null);
   const [sendingVerification, setSendingVerification] = useState(false);
-  const t = useTranslations('login');
   const tErrors = useTranslations('login.errors');
   const tVerifyEmail = useTranslations('login.verifyEmail');
 

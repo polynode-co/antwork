@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '@/components/auth/auth-context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,7 @@ import { FeedbackService } from '@/services/feedback-service';
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants';
 
 export default function SupportPage() {
+  const t = useTranslations('supportTicket');
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -28,7 +30,7 @@ export default function SupportPage() {
     e.preventDefault();
     
     if (!user?.uid || !user?.email) {
-      toast.error("You must be logged in to submit a support request.");
+      toast.error(t('toasts.mustBeLoggedIn'));
       return;
     }
 
@@ -36,7 +38,7 @@ export default function SupportPage() {
 
     try {
       await FeedbackService.submitSupportRequest(formData, user.uid, user.email);
-      toast.success('Support request sent. We\'ll get back to you soon.');
+      toast.success(t('toasts.submitSuccess'));
       
       // Reset form
       setFormData({
@@ -47,7 +49,7 @@ export default function SupportPage() {
       });
     } catch (error) {
       console.error('Error submitting support request:', error);
-      toast.error('Failed to submit support request. Please try again.');
+      toast.error(t('toasts.submitError'));
     } finally {
       setIsLoading(false);
     }
@@ -100,9 +102,9 @@ export default function SupportPage() {
                     <MessageSquare className="w-6 h-6 text-palette-navy relative z-10" />
                   </div>
                   <div>
-                    <CardTitle className="text-2xl font-bold text-palette-navy">Submit Support Ticket</CardTitle>
+                    <CardTitle className="text-2xl font-bold text-palette-navy">{t('title')}</CardTitle>
                     <CardDescription className="text-base mt-1 text-gray-600">
-                      Describe your issue and we&apos;ll help you resolve it
+                      {t('subtitle')}
                     </CardDescription>
                   </div>
                 </div>
@@ -112,14 +114,14 @@ export default function SupportPage() {
                   {/* Subject */}
                   <div className="space-y-2.5">
                     <Label htmlFor="subject" className="text-sm font-medium text-palette-navy">
-                      Subject <span className="text-red-500">*</span>
+                      {t('form.subject.label')} <span className="text-red-500">*</span>
                     </Label>
                     <Input
                       id="subject"
                       type="text"
                       value={formData.subject}
                       onChange={(e) => handleInputChange('subject', e.target.value)}
-                      placeholder="What do you need help with?"
+                      placeholder={t('form.subject.placeholder')}
                       maxLength={FORM_CONSTANTS.MAX_LENGTHS.SUBJECT}
                       required
                       className="h-11 border-gray-300 focus:border-palette-navy focus:ring-palette-navy/20 placeholder:text-gray-400 transition-all duration-200 hover:border-gray-400"
@@ -129,7 +131,7 @@ export default function SupportPage() {
                   {/* Category */}
                   <div className="space-y-2.5">
                     <Label htmlFor="category" className="text-sm font-medium text-palette-navy">
-                      Category <span className="text-red-500">*</span>
+                      {t('form.category.label')} <span className="text-red-500">*</span>
                     </Label>
                     <Select
                       value={formData.category}
@@ -137,14 +139,14 @@ export default function SupportPage() {
                       required
                     >
                       <SelectTrigger className="h-11 border-gray-300 focus:border-palette-navy focus:ring-palette-navy/20 placeholder:text-gray-400 transition-all duration-200 hover:border-gray-400">
-                        <SelectValue placeholder="Select category" />
+                        <SelectValue placeholder={t('form.category.placeholder')} />
                       </SelectTrigger>
                       <SelectContent className="bg-white border-gray-300 shadow-lg">
-                        <SelectItem value="account">Account</SelectItem>
-                        <SelectItem value="technical">Technical</SelectItem>
-                        <SelectItem value="features">Features</SelectItem>
-                        <SelectItem value="billing">Billing</SelectItem>
-                        <SelectItem value="general">General</SelectItem>
+                        <SelectItem value="account">{t('form.category.options.account')}</SelectItem>
+                        <SelectItem value="technical">{t('form.category.options.technical')}</SelectItem>
+                        <SelectItem value="features">{t('form.category.options.features')}</SelectItem>
+                        <SelectItem value="billing">{t('form.category.options.billing')}</SelectItem>
+                        <SelectItem value="general">{t('form.category.options.general')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -152,19 +154,19 @@ export default function SupportPage() {
                   {/* Priority */}
                   <div className="space-y-2.5">
                     <Label htmlFor="priority" className="text-sm font-medium text-palette-navy">
-                      Priority
+                      {t('form.priority.label')}
                     </Label>
                     <Select
                       value={formData.priority}
                       onValueChange={(value) => handleInputChange('priority', value)}
                     >
                       <SelectTrigger className="h-11 border-gray-300 focus:border-palette-navy focus:ring-palette-navy/20 placeholder:text-gray-400 transition-all duration-200 hover:border-gray-400">
-                        <SelectValue placeholder="Select priority" />
+                        <SelectValue placeholder={t('form.priority.placeholder')} />
                       </SelectTrigger>
                       <SelectContent className="bg-white border-gray-300 shadow-lg">
                         {FORM_CONSTANTS.PRIORITY_LEVELS.map((level) => (
                           <SelectItem key={level.value} value={level.value}>
-                            {level.label}
+                            {t(`form.priority.options.${level.value}`)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -174,20 +176,20 @@ export default function SupportPage() {
                   {/* Description */}
                   <div className="space-y-2.5">
                     <Label htmlFor="description" className="text-sm font-medium text-palette-navy">
-                      Description <span className="text-red-500">*</span>
+                      {t('form.description.label')} <span className="text-red-500">*</span>
                     </Label>
                     <Textarea
                       id="description"
                       value={formData.description}
                       onChange={(e) => handleInputChange('description', e.target.value)}
-                      placeholder="Please describe your issue in detail..."
+                      placeholder={t('form.description.placeholder')}
                       rows={6}
                       maxLength={1000}
                       required
                       className="border-gray-300 focus:border-palette-navy focus:ring-palette-navy/20 resize-none placeholder:text-gray-400 transition-all duration-200 hover:border-gray-400"
                     />
                     <p className="text-xs text-gray-500">
-                      {formData.description.length}/1000 characters
+                      {t('form.description.characterCount', { current: formData.description.length, max: 1000 })}
                     </p>
                   </div>
 
@@ -200,9 +202,9 @@ export default function SupportPage() {
                       {isLoading ? (
                         <span className="flex items-center gap-2">
                           <span className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                          Submitting...
+                          {t('toasts.submitting')}
                         </span>
-                      ) : 'Submit Support Request'}
+                      ) : t('form.submitButton')}
                     </Button>
                   </div>
                 </form>
@@ -219,12 +221,18 @@ export default function SupportPage() {
                   <div className="p-2 rounded-lg bg-gradient-to-br from-green-100 to-green-50">
                     <CheckCircle2 className="w-5 h-5 text-green-600" />
                   </div>
-                  <CardTitle className="text-lg font-semibold text-palette-navy">Response Time</CardTitle>
+                  <CardTitle className="text-lg font-semibold text-palette-navy">{t('responseTime.title')}</CardTitle>
                 </div>
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-gray-600 leading-relaxed">
-                  We typically respond to support tickets within <span className="font-semibold text-palette-navy">24-48 hours</span> during business days.
+                  {t('responseTime.description').split('**').map((part, index) => 
+                    index % 2 === 1 ? (
+                      <span key={index} className="font-semibold text-palette-navy">{part}</span>
+                    ) : (
+                      part
+                    )
+                  )}
                 </p>
               </CardContent>
             </Card>
@@ -236,26 +244,26 @@ export default function SupportPage() {
                   <div className="p-2 rounded-lg bg-gradient-to-br from-blue-100 to-purple-50">
                     <Lightbulb className="w-5 h-5 text-blue-600" />
                   </div>
-                  <CardTitle className="text-lg font-semibold text-palette-navy">Tips for Better Support</CardTitle>
+                  <CardTitle className="text-lg font-semibold text-palette-navy">{t('tips.title')}</CardTitle>
                 </div>
               </CardHeader>
               <CardContent>
                 <ul className="text-sm text-gray-600 space-y-3">
                   <li className="flex items-start gap-3">
                     <div className="mt-1 w-1.5 h-1.5 rounded-full bg-palette-navy flex-shrink-0" />
-                    <span>Be specific about your issue</span>
+                    <span>{t('tips.beSpecific')}</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <div className="mt-1 w-1.5 h-1.5 rounded-full bg-palette-navy flex-shrink-0" />
-                    <span>Include error messages if any</span>
+                    <span>{t('tips.includeErrors')}</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <div className="mt-1 w-1.5 h-1.5 rounded-full bg-palette-navy flex-shrink-0" />
-                    <span>Mention steps to reproduce the issue</span>
+                    <span>{t('tips.mentionSteps')}</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <div className="mt-1 w-1.5 h-1.5 rounded-full bg-palette-navy flex-shrink-0" />
-                    <span>Choose the correct category</span>
+                    <span>{t('tips.chooseCategory')}</span>
                   </li>
                 </ul>
               </CardContent>
@@ -268,26 +276,26 @@ export default function SupportPage() {
                   <div className="p-2 rounded-lg bg-gradient-to-br from-orange-100 to-pink-50">
                     <BookOpen className="w-5 h-5 text-orange-600" />
                   </div>
-                  <CardTitle className="text-lg font-semibold text-palette-navy">Common Categories</CardTitle>
+                  <CardTitle className="text-lg font-semibold text-palette-navy">{t('commonCategories.title')}</CardTitle>
                 </div>
               </CardHeader>
               <CardContent>
                 <ul className="text-sm text-gray-600 space-y-3">
                   <li className="flex items-start gap-3">
-                    <span className="font-semibold text-palette-navy min-w-[80px]">Account:</span>
-                    <span className="text-gray-600">Login, profile, settings</span>
+                    <span className="font-semibold text-palette-navy min-w-[80px]">{t('commonCategories.account.label')}</span>
+                    <span className="text-gray-600">{t('commonCategories.account.description')}</span>
                   </li>
                   <li className="flex items-start gap-3">
-                    <span className="font-semibold text-palette-navy min-w-[80px]">Technical:</span>
-                    <span className="text-gray-600">Bugs, errors, performance</span>
+                    <span className="font-semibold text-palette-navy min-w-[80px]">{t('commonCategories.technical.label')}</span>
+                    <span className="text-gray-600">{t('commonCategories.technical.description')}</span>
                   </li>
                   <li className="flex items-start gap-3">
-                    <span className="font-semibold text-palette-navy min-w-[80px]">Features:</span>
-                    <span className="text-gray-600">How-to, functionality questions</span>
+                    <span className="font-semibold text-palette-navy min-w-[80px]">{t('commonCategories.features.label')}</span>
+                    <span className="text-gray-600">{t('commonCategories.features.description')}</span>
                   </li>
                   <li className="flex items-start gap-3">
-                    <span className="font-semibold text-palette-navy min-w-[80px]">Billing:</span>
-                    <span className="text-gray-600">Payments, subscriptions, invoices</span>
+                    <span className="font-semibold text-palette-navy min-w-[80px]">{t('commonCategories.billing.label')}</span>
+                    <span className="text-gray-600">{t('commonCategories.billing.description')}</span>
                   </li>
                 </ul>
               </CardContent>

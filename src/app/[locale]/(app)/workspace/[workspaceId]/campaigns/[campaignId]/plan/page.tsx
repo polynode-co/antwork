@@ -54,7 +54,7 @@ import { BulkActionConfirmationDialog } from '@/components/ui/bulk-action-confir
 import { isMediaRequired, getRequiredMediaTypes, getPlatformSpecs } from '@/lib/platforms/common/media-specs'
 import { Calendar as CalendarComponent } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { useTranslations } from 'next-intl'
+import { useTranslations, useLocale } from 'next-intl'
 
 interface PlannedPost {
   scheduledFor: string
@@ -82,13 +82,15 @@ function ScheduleOverviewCalendar({
   plannedPosts, 
   campaigns, 
   campaignId, 
-  className = '' 
+  className = '',
+  locale = 'en'
 }: { 
   posts: ScheduledPost[]
   plannedPosts: PlannedPost[]
   campaigns: Campaign[]
   campaignId: string
   className?: string
+  locale?: string
 }) {
   const allPosts = React.useMemo(() => [
     ...posts.map(p => ({ ...p, isPlanned: false })),
@@ -136,7 +138,7 @@ function ScheduleOverviewCalendar({
   const isSameDay = (a: Date, y: number, m: number, d: number) => a.getFullYear() === y && a.getMonth() === m && a.getDate() === d
   const today = new Date()
 
-  const monthLabel = monthDate.toLocaleString('en-US', { month: 'long', year: 'numeric' })
+  const monthLabel = monthDate.toLocaleString(locale, { month: 'long', year: 'numeric' })
   const weeks: Array<Array<{ day?: number }>> = []
   let currentWeek: Array<{ day?: number }> = []
   for (let i = 0; i < firstWeekday; i++) currentWeek.push({})
@@ -307,10 +309,23 @@ const TONE_OPTIONS = [
 
 export default function CampaignPlanPage() {
   const params = useParams()
+  const locale = useLocale()
   const router = useRouter()
   const workspaceId = params.workspaceId as string
   const campaignId = params.campaignId as string
   const t = useTranslations('campaigns.plan')
+  const tSidebar = useTranslations('campaigns.plan.sidebar')
+  const tSummary = useTranslations('campaigns.plan.summary')
+  const tDescription = useTranslations('campaigns.plan.description')
+  const tCalendar = useTranslations('campaigns.plan.calendar')
+  const tToasts = useTranslations('campaigns.plan.toasts')
+  const tActions = useTranslations('campaigns.plan.actions')
+  const tPostLabels = useTranslations('campaigns.plan.postPreview.labels')
+  const tPostPlaceholders = useTranslations('campaigns.plan.postPreview.placeholders')
+  const tPostHashtags = useTranslations('campaigns.plan.postPreview.hashtags')
+  const tPostTooltips = useTranslations('campaigns.plan.postPreview.tooltips')
+  const tPostToasts = useTranslations('campaigns.plan.postPreview.toasts')
+  const tLoaders = useTranslations('loaders')
   
   const { campaigns, scheduledPosts, loading: workspaceLoading } = useWorkspace()
   const { user } = useAuth()
@@ -613,7 +628,7 @@ export default function CampaignPlanPage() {
               }
               setPlan(normalizedPlan)
               setSavedDescription(normalizedPlan.description)
-              toast.success('Campaign plan generated successfully')
+              toast.success(tToasts('planGenerated'))
             } else {
               const errorData = await generateResponse.json().catch(() => ({}))
               const errorMessage = errorData.error || errorData.message || 'Failed to generate plan'
@@ -639,7 +654,7 @@ export default function CampaignPlanPage() {
         }
       } catch (error) {
         console.error('Error loading plan:', error)
-        toast.error(error instanceof Error ? error.message : 'Failed to load campaign plan')
+        toast.error(error instanceof Error ? error.message : tToasts('loadError'))
         setLoading(false)
         // Reset flag on error so user can retry
         hasLoadedPlan.current = false
@@ -921,7 +936,7 @@ export default function CampaignPlanPage() {
         if (response.status === 403) {
           const errorData = await response.json().catch(() => ({}))
           if (errorData.error?.includes('already been approved')) {
-            toast.info('Plan is already approved and cannot be modified')
+            toast.info(tToasts('planAlreadyApproved'))
             return
           }
         }
@@ -938,10 +953,10 @@ export default function CampaignPlanPage() {
       })
       setIsSaved(true)
       
-      toast.success('Post discarded and removed')
+      toast.success(tToasts('postDiscarded'))
     } catch (error) {
       console.error('Error saving plan after discard:', error)
-      toast.error('Failed to save changes. Please try again.')
+      toast.error(tToasts('saveError'))
       // Revert the changes if save failed
       setPlan(plan)
       setPostDecisions(postDecisions)
@@ -963,12 +978,12 @@ export default function CampaignPlanPage() {
       .filter(index => !postDecisions.has(index))
     
     if (pendingPosts.length === 0) {
-      toast.info('No pending posts to approve')
+      toast.info(tToasts('noPendingToApprove'))
       return
     }
     
     setBulkActionDialog({ open: true, action: 'approve', count: pendingPosts.length })
-  }, [plan, postDecisions])
+  }, [plan, postDecisions, tToasts])
 
   const confirmApproveAll = () => {
     if (!plan) return
@@ -985,7 +1000,7 @@ export default function CampaignPlanPage() {
     
     setPostDecisions(newDecisions)
     
-    toast.success(`Approved ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'}`)
+    toast.success(pendingPosts.length === 1 ? tToasts('approved', { count: pendingPosts.length }) : tToasts('approvedPlural', { count: pendingPosts.length }))
     setBulkActionDialog({ open: false, action: 'approve', count: 0 })
     
     // Check validation using the updated decisions immediately (don't wait for state update)
@@ -1006,12 +1021,12 @@ export default function CampaignPlanPage() {
       .filter(index => !postDecisions.has(index))
     
     if (pendingPosts.length === 0) {
-      toast.info('No pending posts to discard')
+      toast.info(tToasts('noPendingToDiscard'))
       return
     }
     
     setBulkActionDialog({ open: true, action: 'discard', count: pendingPosts.length })
-  }, [plan, postDecisions])
+  }, [plan, postDecisions, tToasts])
 
   const confirmDiscardAll = async () => {
     if (!plan) return
@@ -1032,7 +1047,7 @@ export default function CampaignPlanPage() {
       setSelectedPostIndex(null)
     }
     
-    toast.success(`Marked ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'} as discarded`)
+    toast.success(pendingPosts.length === 1 ? tToasts('discarded', { count: pendingPosts.length }) : tToasts('discardedPlural', { count: pendingPosts.length }))
     setBulkActionDialog({ open: false, action: 'discard', count: 0 })
     
     // Redirect to summary view
@@ -1047,12 +1062,12 @@ export default function CampaignPlanPage() {
       .filter(index => postDecisions.has(index))
     
     if (postsWithDecisions.length === 0) {
-      toast.info('No posts to clear')
+      toast.info(tToasts('noPostsToClear'))
       return
     }
     
     setBulkActionDialog({ open: true, action: 'clear', count: postsWithDecisions.length })
-  }, [plan, postDecisions])
+  }, [plan, postDecisions, tToasts])
 
   const confirmClearAll = () => {
     if (!plan) return
@@ -1065,7 +1080,7 @@ export default function CampaignPlanPage() {
     const newDecisions = new Map<number, 'accept' | 'discard'>()
     setPostDecisions(newDecisions)
     
-    toast.success(`Cleared ${postsWithDecisions.length} ${postsWithDecisions.length === 1 ? 'post' : 'posts'}`)
+    toast.success(postsWithDecisions.length === 1 ? tToasts('cleared', { count: postsWithDecisions.length }) : tToasts('clearedPlural', { count: postsWithDecisions.length }))
     setBulkActionDialog({ open: false, action: 'clear', count: 0 })
   }
 
@@ -1147,7 +1162,7 @@ export default function CampaignPlanPage() {
             setSavedPostDecisions(new Map(postDecisions))
             setSavedDescription(plan.description)
             if (showToast) {
-              toast.info('Plan is already approved and cannot be modified')
+              toast.info(tToasts('planAlreadyApproved'))
             }
             return // Don't throw error, just return
           }
@@ -1178,12 +1193,12 @@ export default function CampaignPlanPage() {
       setIsSaved(true)
 
       if (showToast) {
-        toast.success('Plan saved successfully')
+        toast.success(tToasts('planSaved'))
       }
     } catch (error) {
       console.error('Error saving plan:', error)
       if (showToast) {
-        toast.error('Failed to save plan')
+        toast.error(tToasts('planSaveError'))
       }
       throw error
     } finally {
@@ -1449,7 +1464,7 @@ export default function CampaignPlanPage() {
         .filter(({ index }) => postDecisions.get(index) === 'accept')
       
       if (acceptedPosts.length === 0) {
-        toast.error('No posts to generate. Please accept at least one post.')
+        toast.error(tToasts('noPostsToGenerate'))
         setSaving(false)
         setGeneratingPosts(false)
         return
@@ -1734,13 +1749,13 @@ export default function CampaignPlanPage() {
       onPostSelect: handlePostSelect,
       onCalendarSelect: handleCalendarSelect,
       showCalendar: true,
-      title: 'Campaign Plan',
-      subtitle: `${campaign?.name || 'Campaign'} • ${plan?.posts?.length || 0} planned posts`,
+      title: tSidebar('title'),
+      subtitle: `${campaign?.name || 'Campaign'} • ${plan?.posts?.length === 1 ? t('plannedPosts', { count: plan?.posts?.length || 0 }) : t('plannedPostsPlural', { count: plan?.posts?.length || 0 })}`,
       showNavigation: true,
       currentView: currentView,
       onViewChange: handleViewChange,
       onBack: () => handleNavigation(`/workspace/${workspaceId}/campaigns/${campaignId}`),
-      backLabel: 'Back to Campaign',
+      backLabel: t('backToCampaign'),
       reviewDecisions: sidebarDecisions,
       onAddPost: addPost,
       onApproveAll: handleApproveAll,
@@ -1767,6 +1782,8 @@ export default function CampaignPlanPage() {
     handleCalendarSelect,
     handleViewChange,
     handleNavigation,
+    t,
+    tSidebar,
     addPost,
     handleApproveAll,
     handleDiscardAll,
@@ -1787,13 +1804,9 @@ export default function CampaignPlanPage() {
         <Card>
           <CardContent className="pt-6">
             <div className="text-center space-y-4">
-              <h2 className="text-2xl font-bold text-palette-navy">Plan Already Approved</h2>
+              <h2 className="text-2xl font-bold text-palette-navy">{t('planAlreadyApproved')}</h2>
               <p className="text-gray-600">
-                This campaign plan has already been approved and posts have been generated. 
-                You cannot modify the plan after approval.
-              </p>
-              <p className="text-gray-600">
-                If you need to create a new campaign plan, please create a new campaign.
+                {t('planAlreadyApprovedDescription')}
               </p>
               <Button
                 onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns?create=true`)}
@@ -1897,7 +1910,7 @@ export default function CampaignPlanPage() {
                       <Card className="bg-white border border-gray-300">
                         <CardContent className="p-6">
                           <div className="flex items-start justify-between mb-3">
-                            <p className="text-sm font-semibold text-gray-700">Structure</p>
+                            <p className="text-sm font-semibold text-gray-700">{tSummary('structure')}</p>
                             <div className="p-3 bg-purple-100 rounded-lg">
                               <Layout className="h-5 w-5 text-purple-600" />
                             </div>
@@ -1917,7 +1930,7 @@ export default function CampaignPlanPage() {
                       <Card className="bg-white border border-gray-300">
                         <CardContent className="p-6">
                           <div className="flex items-start justify-between mb-3">
-                            <p className="text-sm font-semibold text-gray-700">Theme</p>
+                            <p className="text-sm font-semibold text-gray-700">{tSummary('theme')}</p>
                             <div className="p-3 bg-pink-100 rounded-lg">
                               <Palette className="h-5 w-5 text-pink-600" />
                             </div>
@@ -1937,7 +1950,7 @@ export default function CampaignPlanPage() {
                       <Card className="bg-white border border-gray-300">
                         <CardContent className="p-6">
                           <div className="flex items-start justify-between mb-3">
-                            <p className="text-sm font-semibold text-gray-700">Purpose</p>
+                            <p className="text-sm font-semibold text-gray-700">{tSummary('purpose')}</p>
                             <div className="p-3 bg-green-100 rounded-lg">
                               <Target className="h-5 w-5 text-green-600" />
                             </div>
@@ -1957,7 +1970,7 @@ export default function CampaignPlanPage() {
                       <Card className="bg-white border border-gray-300">
                         <CardContent className="p-6">
                           <div className="flex items-start justify-between mb-3">
-                            <p className="text-sm font-semibold text-gray-700">Tone</p>
+                            <p className="text-sm font-semibold text-gray-700">{tSummary('tone')}</p>
                             <div className="p-3 bg-orange-100 rounded-lg">
                               <MessageSquare className="h-5 w-5 text-orange-600" />
                             </div>
@@ -1977,7 +1990,7 @@ export default function CampaignPlanPage() {
                       <Card className="bg-white border border-gray-300">
                         <CardContent className="p-6">
                           <div className="flex items-start justify-between mb-3">
-                            <p className="text-sm font-semibold text-gray-700">Platforms</p>
+                            <p className="text-sm font-semibold text-gray-700">{tSummary('platforms')}</p>
                             <div className="p-3 bg-cyan-100 rounded-lg">
                               <Users className="h-5 w-5 text-cyan-600" />
                             </div>
@@ -2026,7 +2039,7 @@ export default function CampaignPlanPage() {
                   <CardHeader className="pb-3 px-0">
                     <CardTitle className="flex items-center gap-2 text-lg font-semibold text-gray-700">
                       <Sparkles className="h-5 w-5 text-yellow-500" />
-                      Campaign Description
+                      {tDescription('title')}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="pt-0 px-0 pb-6">
@@ -2034,7 +2047,7 @@ export default function CampaignPlanPage() {
                       value={plan.description}
                       onChange={(e) => setPlan({ ...plan, description: e.target.value })}
                       className="w-full min-h-[120px] text-sm leading-relaxed resize-none border border-gray-300 bg-gray-100 focus:border-palette-gold focus:ring-palette-gold/20 focus:bg-gray-50 rounded-lg"
-                      placeholder="Describe your campaign and approach..."
+                      placeholder={tDescription('placeholder')}
                     />
                   </CardContent>
                 </Card>
@@ -2046,7 +2059,7 @@ export default function CampaignPlanPage() {
             <div className="pb-3">
               <h2 className="flex items-center gap-2 text-lg font-bold text-palette-navy">
                 <Calendar className="h-5 w-5 text-palette-navy" />
-                Calendar Overview
+                {tCalendar('title')}
               </h2>
             </div>
             <ScheduleOverviewCalendar
@@ -2055,6 +2068,7 @@ export default function CampaignPlanPage() {
               campaigns={campaigns.filter(c => c.workspaceId === workspaceId)}
               campaignId={campaignId}
               className=""
+              locale={locale}
             />
           </div>
 
@@ -2095,11 +2109,11 @@ export default function CampaignPlanPage() {
                               variant="outline"
                               className={`flex items-center gap-2 text-sm rounded-lg px-3 py-1.5 h-auto bg-white text-gray-700 border border-gray-200 shadow-sm hover:shadow-md transition-shadow ${isBlocked ? 'opacity-50 cursor-not-allowed' : ''}`}
                               disabled={isBlocked}
-                              title={isBlocked ? (isAccepted ? "Post is accepted - clear to edit" : "Post is discarded - clear to edit") : "Click to edit date"}
+                              title={isBlocked ? (isAccepted ? tPostTooltips('postAccepted') : tPostTooltips('postDiscarded')) : tPostTooltips('clickToEditDate')}
                             >
                               <Calendar className={`h-4 w-4 ${isAccepted ? 'text-gray-400' : 'text-gray-500'}`} />
                               <span className="font-medium">
-                                {new Date(post.scheduledFor).toLocaleDateString('en-US', { 
+                                {new Date(post.scheduledFor).toLocaleDateString(locale, { 
                                   weekday: 'short',
                                   month: 'short', 
                                   day: 'numeric',
@@ -2112,6 +2126,7 @@ export default function CampaignPlanPage() {
                             <CalendarComponent
                               mode="single"
                               selected={new Date(post.scheduledFor)}
+                              locale={locale as 'en' | 'es'}
                               onSelect={(date) => {
                                 if (date) {
                                   const currentTime = new Date(post.scheduledFor).toTimeString().slice(0, 5)
@@ -2150,7 +2165,7 @@ export default function CampaignPlanPage() {
                             >
                               <Clock className={`h-4 w-4 ${isAccepted ? 'text-gray-400' : 'text-gray-500'}`} />
                               <span className="font-medium">
-                                {new Date(post.scheduledFor).toLocaleTimeString('en-US', { 
+                                {new Date(post.scheduledFor).toLocaleTimeString(locale, { 
                                   hour: '2-digit', 
                                   minute: '2-digit' 
                                 })}
@@ -2163,7 +2178,7 @@ export default function CampaignPlanPage() {
                                 Array.from({ length: 4 }, (_, quarter) => {
                                   const minutes = quarter * 15
                                   const timeValue = `${hour.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`
-                                  const displayTime = new Date(`2000-01-01T${timeValue}`).toLocaleTimeString('en-US', { 
+                                  const displayTime = new Date(`2000-01-01T${timeValue}`).toLocaleTimeString(locale, { 
                                     hour: '2-digit', 
                                     minute: '2-digit',
                                     hour12: true
@@ -2213,7 +2228,7 @@ export default function CampaignPlanPage() {
                             const handleToggle = (accountId: string) => {
                               if (isBlocked || isDisabled) {
                                 if (isTextOnly && platformRequiresMedia) {
-                                  toast.warning(`${account.platform} requires media. Please select a format with media (Text+Image or Video) to use this platform.`)
+                                  toast.warning(tPostToasts('platformRequiresMedia', { platform: account.platform }))
                                 }
                                 return
                               }
@@ -2265,7 +2280,7 @@ export default function CampaignPlanPage() {
                               <div 
                                 key={account.id} 
                                 className={isDisabled ? "cursor-not-allowed opacity-50" : isBlocked ? "cursor-not-allowed" : "cursor-pointer"}
-                                title={isTextOnly && platformRequiresMedia ? `${account.platform} requires media. Select a format with media to use this platform.` : undefined}
+                                title={isTextOnly && platformRequiresMedia ? tPostTooltips('platformRequiresMedia', { platform: account.platform }) : undefined}
                               >
                                 <ConnectedSocialAccount
                                   account={account}
@@ -2290,7 +2305,7 @@ export default function CampaignPlanPage() {
                                 variant="ghost"
                                 onClick={() => handleClearDecision(index)}
                                 className="bg-gray-500 hover:bg-gray-600 h-8 w-8 rounded-lg transition-all"
-                                title="Clear accept"
+                                title={tPostTooltips('clearAccept')}
                               >
                                 <XCircle className="h-4 w-4 text-white" />
                               </Button>
@@ -2302,7 +2317,7 @@ export default function CampaignPlanPage() {
                                 variant="ghost"
                                 onClick={() => handleAcceptPost(index)}
                                 className="bg-green-500 hover:bg-green-600 h-8 w-8 rounded-lg transition-all"
-                                title="Accept post"
+                                title={tPostTooltips('acceptPost')}
                               >
                                 <CheckCircle2 className="h-4 w-4 text-white" />
                               </Button>
@@ -2311,7 +2326,7 @@ export default function CampaignPlanPage() {
                                 variant="ghost"
                                 onClick={() => handleClearDecision(index)}
                                 className="bg-red-500 hover:bg-red-600 h-8 w-8 rounded-lg transition-all"
-                                title="Clear discard"
+                                title={tPostTooltips('clearDiscard')}
                               >
                                 <XCircle className="h-4 w-4 text-white" />
                               </Button>
@@ -2323,7 +2338,7 @@ export default function CampaignPlanPage() {
                                 variant="ghost"
                                 onClick={() => handleDiscardPost(index)}
                                 className="bg-red-500 hover:bg-red-600 h-8 w-8 rounded-lg transition-all"
-                                title="Discard post"
+                                title={tPostTooltips('discardPost')}
                               >
                                 <XCircle className="h-4 w-4 text-white" />
                               </Button>
@@ -2332,7 +2347,7 @@ export default function CampaignPlanPage() {
                                 variant="ghost"
                                 onClick={() => handleAcceptPost(index)}
                                 className="bg-green-500 hover:bg-green-600 h-8 w-8 rounded-lg transition-all"
-                                title="Accept post"
+                                title={tPostTooltips('acceptPost')}
                               >
                                 <CheckCircle2 className="h-4 w-4 text-white" />
                               </Button>
@@ -2349,7 +2364,7 @@ export default function CampaignPlanPage() {
                           <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
                             <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
                               <Layout className="h-3.5 w-3.5" />
-                              Structure:
+                              {tPostLabels('structure')}
                             </span>
                             <Select
                               value={Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || ''}
@@ -2357,7 +2372,7 @@ export default function CampaignPlanPage() {
                               disabled={isBlocked}
                             >
                               <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                                <SelectValue placeholder="Select structure..." />
+                                <SelectValue placeholder={tPostPlaceholders('selectStructure')} />
                               </SelectTrigger>
                               <SelectContent>
                                 {availablePostStructures.map(structure => (
@@ -2371,7 +2386,7 @@ export default function CampaignPlanPage() {
                           <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
                             <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
                               <FileText className="h-3.5 w-3.5" />
-                              Format:
+                              {tPostLabels('format')}
                             </span>
                             <Select
                               value={Array.isArray(post.format) ? post.format[0] || '' : post.format || ''}
@@ -2392,9 +2407,9 @@ export default function CampaignPlanPage() {
                                   
                                   // If we removed platforms and there are none left, show a warning
                                   if (updatedPlatforms.length === 0 && post.platforms.length > 0) {
-                                    toast.warning('Some platforms require media and were removed. Please select a format with media or choose different platforms.')
+                                    toast.warning(tPostToasts('platformsRemovedMedia'))
                                   } else if (updatedPlatforms.length < post.platforms.length) {
-                                    toast.info(`${post.platforms.length - updatedPlatforms.length} platform(s) that require media were removed.`)
+                                    toast.info(tToasts('platformsRemoved', { count: post.platforms.length - updatedPlatforms.length }))
                                   }
                                   
                                   updatePost(index, { format: value, platforms: updatedPlatforms })
@@ -2405,7 +2420,7 @@ export default function CampaignPlanPage() {
                               disabled={isBlocked}
                             >
                               <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                                <SelectValue placeholder="Select format..." />
+                                <SelectValue placeholder={tPostPlaceholders('selectFormat')} />
                               </SelectTrigger>
                               <SelectContent>
                                 {CONTENT_FORMAT_OPTIONS.filter(option => !DISABLED_CONTENT_FORMATS.includes(option)).map((option) => (
@@ -2421,7 +2436,7 @@ export default function CampaignPlanPage() {
                           <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
                             <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
                               <Palette className="h-3.5 w-3.5" />
-                              Theme:
+                              {tPostLabels('theme')}
                             </span>
                             <Select
                               value={Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || ''}
@@ -2429,7 +2444,7 @@ export default function CampaignPlanPage() {
                               disabled={isBlocked}
                             >
                               <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                                <SelectValue placeholder="Select theme..." />
+                                <SelectValue placeholder={tPostPlaceholders('selectTheme')} />
                               </SelectTrigger>
                               <SelectContent>
                                 {availableThemes.map(theme => (
@@ -2443,7 +2458,7 @@ export default function CampaignPlanPage() {
                           <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
                             <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
                               <FileText className="h-3.5 w-3.5" />
-                              Length:
+                              {tPostLabels('length')}
                             </span>
                             <Select
                               value={post.length}
@@ -2468,7 +2483,7 @@ export default function CampaignPlanPage() {
                           <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
                             <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
                               <Target className="h-3.5 w-3.5" />
-                              Purpose:
+                              {tPostLabels('purpose')}
                             </span>
                             <Select
                               value={Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || ''}
@@ -2476,7 +2491,7 @@ export default function CampaignPlanPage() {
                               disabled={isBlocked}
                             >
                               <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                                <SelectValue placeholder="Select purpose..." />
+                                <SelectValue placeholder={tPostPlaceholders('selectPurpose')} />
                               </SelectTrigger>
                               <SelectContent>
                                 {availablePurposes.map(purpose => (
@@ -2490,7 +2505,7 @@ export default function CampaignPlanPage() {
                           <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
                             <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
                               <MessageSquare className="h-3.5 w-3.5" />
-                              Tone:
+                              {tPostLabels('tone')}
                             </span>
                             <Select
                               value={Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || ''}
@@ -2498,7 +2513,7 @@ export default function CampaignPlanPage() {
                               disabled={isBlocked}
                             >
                               <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                                <SelectValue placeholder="Select tone..." />
+                                <SelectValue placeholder={tPostPlaceholders('selectTone')} />
                               </SelectTrigger>
                               <SelectContent>
                                 {availableTones.map(tone => (
@@ -2512,7 +2527,7 @@ export default function CampaignPlanPage() {
                           <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
                             <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
                               <Users className="h-3.5 w-3.5" />
-                              Audience:
+                              {tPostLabels('audience')}
                             </span>
                             <Input
                               value={post.targetAudience.join(', ')}
@@ -2520,7 +2535,7 @@ export default function CampaignPlanPage() {
                                 const audiences = e.target.value.split(',').map(a => a.trim()).filter(a => a)
                                 updatePost(index, { targetAudience: audiences })
                               }}
-                              placeholder="Enter audience segments..."
+                              placeholder={tPostPlaceholders('enterAudience')}
                               className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500"
                               disabled={isBlocked}
                             />
@@ -2530,7 +2545,7 @@ export default function CampaignPlanPage() {
                           <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
                             <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
                               <Hash className="h-3.5 w-3.5" />
-                              Hashtags:
+                              {tPostLabels('hashtags')}
                             </span>
                             <Select
                               value={post.includeHashtags === true ? 'yes' : post.includeHashtags === false ? 'no' : ''}
@@ -2540,11 +2555,11 @@ export default function CampaignPlanPage() {
                               disabled={isBlocked}
                             >
                               <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                                <SelectValue placeholder="Select..." />
+                                <SelectValue placeholder={tPostPlaceholders('select')} />
                               </SelectTrigger>
                               <SelectContent>
-                                <SelectItem value="yes">Yes</SelectItem>
-                                <SelectItem value="no">No</SelectItem>
+                                <SelectItem value="yes">{tPostHashtags('yes')}</SelectItem>
+                                <SelectItem value="no">{tPostHashtags('no')}</SelectItem>
                               </SelectContent>
                             </Select>
                           </div>
@@ -2567,10 +2582,10 @@ export default function CampaignPlanPage() {
           title={
             !isPlanValid() 
               ? (getPlanValidationError() || "Please fill in all required fields for accepted posts")
-              : "Approve plan and generate posts"
+              : tActions('approvePlanTitle')
           }
         >
-          {saving ? 'Processing...' : `Approve Plan & Generate Posts (${plan.posts.filter((_, index) => postDecisions.get(index) === 'accept').length})`}
+          {saving ? tActions('processing') : `${tActions('approvePlan')} (${plan.posts.filter((_, index) => postDecisions.get(index) === 'accept').length})`}
         </FixedActionButton>
       )}
         </div>
@@ -2580,8 +2595,8 @@ export default function CampaignPlanPage() {
         open={generatingPlan}
         totalPosts={1}
         currentCount={0}
-        title="Generating Campaign Plan"
-        message="Creating your campaign strategy and post schedule..."
+        title={tLoaders('generatingCampaignPlan')}
+        message={tLoaders('generatingCampaignPlanMessage')}
       />
 
       {/* Generating Posts Modal */}
@@ -2589,7 +2604,7 @@ export default function CampaignPlanPage() {
         open={generatingPosts}
         totalPosts={plan?.posts?.length || 0}
         currentCount={generationProgress.current}
-        message={`Generating post ${generationProgress.current + 1} of ${generationProgress.total}...`}
+        message={tLoaders('generatingPost', { current: generationProgress.current + 1, total: generationProgress.total })}
       />
 
       {/* Unsaved Changes Warning Dialog */}

@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import { useTranslations, useLocale } from 'next-intl'
 import { useParams } from 'next/navigation'
 import Image from 'next/image'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -67,6 +68,18 @@ interface MediaFile {
 }
 
 export default function MediaPage() {
+  const locale = useLocale()
+  const t = useTranslations('media')
+  const tFilters = useTranslations('media.filters')
+  const tSort = useTranslations('media.sort')
+  const tPagination = useTranslations('media.pagination')
+  const tEmpty = useTranslations('media.empty')
+  const tUpload = useTranslations('media.upload')
+  const tDetails = useTranslations('media.details')
+  const tBadge = useTranslations('media.badge')
+  const tActions = useTranslations('media.actions')
+  const tToasts = useTranslations('media.toasts')
+  
   const params = useParams()
   const workspaceId = params.workspaceId as string
   
@@ -202,7 +215,7 @@ export default function MediaPage() {
       setMediaFiles(allFiles)
     } catch (error) {
       console.error('Error loading media files:', error)
-      toast.error('Failed to load media files')
+      toast.error(tToasts('loadError'))
     } finally {
       setLoading(false)
     }
@@ -276,12 +289,12 @@ export default function MediaPage() {
       const isValidSize = file.size <= 10 * 1024 * 1024 // 10MB
 
       if (!isImage && !isVideo) {
-        toast.error(`${file.name} is not a valid image or video file`)
+        toast.error(tToasts('invalidFile', { filename: file.name }))
         return false
       }
 
       if (!isValidSize) {
-        toast.error(`${file.name} exceeds 10MB size limit`)
+        toast.error(tToasts('fileTooLarge', { filename: file.name }))
         return false
       }
 
@@ -293,18 +306,18 @@ export default function MediaPage() {
 
   const handleUpload = async () => {
     if (!user?.uid) {
-      toast.error('You must be logged in to upload media')
+      toast.error(tToasts('mustBeLoggedIn'))
       return
     }
 
     if (selectedFiles.length === 0) {
-      toast.error('Please select files to upload')
+      toast.error(tToasts('selectFiles'))
       return
     }
 
     setUploading(true)
     try {
-      toast.info(`Uploading ${selectedFiles.length} file(s)...`)
+      toast.info(tToasts('uploading', { count: selectedFiles.length }))
       
       // Parse tags
       const tags = uploadTags
@@ -344,7 +357,7 @@ export default function MediaPage() {
       
       await Promise.all(uploadPromises)
       
-      toast.success('Media uploaded successfully!')
+      toast.success(tToasts('uploadSuccess'))
       setSelectedFiles([])
       setUploadTags('')
       setUploadDialogOpen(false)
@@ -353,7 +366,7 @@ export default function MediaPage() {
       await loadMediaFiles()
     } catch (error) {
       console.error('Error uploading media:', error)
-      toast.error('Failed to upload media files')
+      toast.error(tToasts('uploadError'))
     } finally {
       setUploading(false)
     }
@@ -361,7 +374,7 @@ export default function MediaPage() {
 
   const handleDelete = async (mediaFile: MediaFile) => {
     if (mediaFile.usedInPosts > 0) {
-      toast.error(`Cannot delete media used in ${mediaFile.usedInPosts} post(s)`)
+      toast.error(tToasts('cannotDelete', { count: mediaFile.usedInPosts }))
       return
     }
 
@@ -376,11 +389,11 @@ export default function MediaPage() {
         })
       }
       
-      toast.success('Media deleted successfully')
+      toast.success(tToasts('deleteSuccess'))
       await loadMediaFiles()
     } catch (error) {
       console.error('Error deleting media:', error)
-      toast.error('Failed to delete media')
+      toast.error(tToasts('deleteError'))
     }
   }
 
@@ -397,7 +410,7 @@ export default function MediaPage() {
 
   const handleDownload = async (mediaFile: MediaFile) => {
     try {
-      toast.info('Preparing download...')
+      toast.info(tToasts('downloadPreparing'))
       
       // Use server-side download proxy to force download
       const downloadUrl = `/api/workspace/${workspaceId}/media/download?mediaId=${encodeURIComponent(mediaFile.id)}`
@@ -428,10 +441,10 @@ export default function MediaPage() {
       }, 100)
       
       // Show success after download completes
-      toast.success('Download completed!')
+      toast.success(tToasts('downloadSuccess'))
     } catch (error) {
       console.error('Error downloading file:', error)
-      toast.error('Failed to download file')
+      toast.error(tToasts('downloadError'))
     }
   }
 
@@ -455,47 +468,49 @@ export default function MediaPage() {
       <div className="max-w-[1600px] mx-auto py-6 md:py-8">
         {/* Header */}
         <PageHeader
-          title="Media Library"
-          subtitle={`Manage media files for ${currentWorkspace.name}`}
+          title={t('title')}
+          subtitle={t('subtitle', { workspace: currentWorkspace.name })}
           icon={ImageIcon}
           action={
             <CorporateButton 
               onClick={() => setUploadDialogOpen(true)}
             >
               <Upload className="w-4 h-4 mr-2" />
-              Upload Media
+              {t('uploadMedia')}
             </CorporateButton>
           }
         />
 
         {/* Filters */}
         <FiltersSearch
-          searchPlaceholder="Search media by filename..."
+          searchPlaceholder={t('searchPlaceholder')}
           searchValue={searchQuery}
           onSearchChange={setSearchQuery}
           customFilters={[
             {
-              label: 'Type',
+              label: tFilters('type'),
+              allLabel: tFilters('allType'),
               options: [
-                { value: 'image', label: 'Image' },
-                { value: 'video', label: 'Video' },
-                { value: 'other', label: 'Other' },
+                { value: 'image', label: tFilters('image') },
+                { value: 'video', label: tFilters('video') },
+                { value: 'other', label: tFilters('other') },
               ],
               selected: typeFilter,
               onSelectionChange: setTypeFilter,
             },
             {
-              label: 'Tags',
+              label: tFilters('tags'),
+              allLabel: tFilters('allTags'),
               options: getAllTags().map(tag => ({ value: tag, label: tag })),
               selected: tagFilter,
               onSelectionChange: setTagFilter,
             },
           ]}
           sortOptions={[
-            { value: 'date-desc', label: 'Date (Newest)' },
-            { value: 'date-asc', label: 'Date (Oldest)' },
-            { value: 'name-asc', label: 'Name (A-Z)' },
-            { value: 'name-desc', label: 'Name (Z-A)' },
+            { value: 'date-desc', label: tSort('dateNewest') },
+            { value: 'date-asc', label: tSort('dateOldest') },
+            { value: 'name-asc', label: tSort('nameAZ') },
+            { value: 'name-desc', label: tSort('nameZA') },
           ]}
           sortValue={`${sortBy}-${sortOrder}`}
           onSortChange={(value) => {
@@ -505,12 +520,13 @@ export default function MediaPage() {
           }}
           hideSearchBar={true}
           hideTitle={true}
+          selectedLabel={t('selected')}
           className="mb-6"
         />
 
         {/* Media Grid */}
         {loading ? (
-          <BrandedLoading variant="inline" message="Loading media..." />
+          <BrandedLoading variant="inline" message={t('loading')} />
         ) : filteredMedia.length > 0 ? (
           <>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
@@ -597,7 +613,6 @@ export default function MediaPage() {
                             }}
                           >
                             <source src={videoUrl} type="video/mp4" />
-                            Your browser does not support the video tag.
                           </video>
                         );
                       })()
@@ -615,7 +630,7 @@ export default function MediaPage() {
                           e.stopPropagation()
                           handleDownload(file)
                         }}
-                        title="Download"
+                        title={tActions('titleDownload')}
                       >
                         <Download className="h-4 w-4" />
                       </Button>
@@ -628,7 +643,7 @@ export default function MediaPage() {
                             e.stopPropagation()
                             handleDelete(file)
                           }}
-                          title="Delete"
+                          title={tActions('titleDelete')}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -641,10 +656,10 @@ export default function MediaPage() {
                       {file.name}
                     </p>
                     <div className="flex items-center justify-between text-xs text-gray-500 mb-2">
-                      <span className="capitalize">{file.type}</span>
+                      <span className="capitalize">{file.type === 'image' ? tFilters('image') : file.type === 'video' ? tFilters('video') : tFilters('other')}</span>
                       {file.usedInPosts > 0 && (
                         <Badge variant="secondary" className="text-xs">
-                          Used in {file.usedInPosts}
+                          {tBadge('usedIn', { count: file.usedInPosts })}
                         </Badge>
                       )}
                     </div>
@@ -673,10 +688,10 @@ export default function MediaPage() {
               <div className="mt-6 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <div className="text-sm text-gray-700 font-medium whitespace-nowrap">
-                    Showing <span className="text-palette-navy font-semibold">{startIndex + 1}</span> to <span className="text-palette-navy font-semibold">{Math.min(endIndex, filteredMedia.length)}</span> of <span className="text-palette-navy font-semibold">{filteredMedia.length}</span> {filteredMedia.length === 1 ? 'item' : 'items'}
+                    {tPagination('showing')} <span className="text-palette-navy font-semibold">{startIndex + 1}</span> {tPagination('to')} <span className="text-palette-navy font-semibold">{Math.min(endIndex, filteredMedia.length)}</span> {tPagination('of')} <span className="text-palette-navy font-semibold">{filteredMedia.length}</span> {filteredMedia.length === 1 ? tPagination('item') : tPagination('items')}
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-gray-600 whitespace-nowrap">Items per page:</span>
+                    <span className="text-sm text-gray-600 whitespace-nowrap">{tPagination('itemsPerPage')}</span>
                     <Select value={itemsPerPage.toString()} onValueChange={(value) => setItemsPerPage(Number(value))}>
                       <SelectTrigger className="w-20 h-8 text-sm border-gray-300 hover:border-gray-400 transition-colors">
                         <SelectValue />
@@ -803,18 +818,18 @@ export default function MediaPage() {
             icon={ImageIcon}
             title={
               searchQuery || typeFilter.length > 0
-                ? 'No media matches your filters'
-                : 'No media files yet'
+                ? tEmpty('noMatches')
+                : tEmpty('noMedia')
             }
             description={
               searchQuery || typeFilter.length > 0
-                ? 'Try adjusting your filters or search terms to find what you\'re looking for'
-                : 'Upload your first media file to start adding images and videos to your posts'
+                ? tEmpty('noMatchesDescription')
+                : tEmpty('noMediaDescription')
             }
             action={
               !searchQuery && typeFilter.length === 0
                 ? {
-                    label: 'Upload First Media',
+                    label: tEmpty('uploadFirst'),
                     onClick: () => setUploadDialogOpen(true),
                     icon: Upload,
                   }
@@ -828,16 +843,16 @@ export default function MediaPage() {
       <Dialog open={uploadDialogOpen} onOpenChange={setUploadDialogOpen}>
         <DialogContent className="bg-white border-gray-300">
           <DialogHeader>
-            <DialogTitle className="text-palette-navy">Upload</DialogTitle>
+            <DialogTitle className="text-palette-navy">{tUpload('title')}</DialogTitle>
             <DialogDescription>
-              Upload images and videos to your media library (max 10MB per file)
+              {tUpload('description')}
             </DialogDescription>
           </DialogHeader>
           
           <div className="space-y-4 py-4">
             <div>
               <Label htmlFor="media-upload" className="text-palette-navy mb-2 block">
-                Select Files
+                {tUpload('selectFiles')}
               </Label>
               <Input
                 id="media-upload"
@@ -851,24 +866,24 @@ export default function MediaPage() {
 
             <div>
               <Label htmlFor="tags" className="text-palette-navy mb-2 block">
-                Tags (optional)
+                {tUpload('tags')}
               </Label>
               <Input
                 id="tags"
                 type="text"
                 value={uploadTags}
                 onChange={(e) => setUploadTags(e.target.value)}
-                placeholder="e.g., product, campaign, social"
+                placeholder={tUpload('tagsPlaceholder')}
                 className="border-gray-300"
               />
               <p className="text-xs text-gray-500 mt-1">
-                Separate multiple tags with commas
+                {tUpload('tagsHelp')}
               </p>
             </div>
 
             {selectedFiles.length > 0 && (
               <div className="space-y-2">
-                <Label className="text-palette-navy">Selected Files ({selectedFiles.length})</Label>
+                <Label className="text-palette-navy">{tUpload('selectedFiles', { count: selectedFiles.length })}</Label>
                 <div className="max-h-48 overflow-y-auto space-y-2">
                   {selectedFiles.map((file, index) => (
                     <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded border border-gray-200">
@@ -905,14 +920,14 @@ export default function MediaPage() {
               disabled={uploading}
               className="border-gray-300"
             >
-              Cancel
+              {tUpload('cancel')}
             </Button>
             <CorporateButton
               onClick={handleUpload}
               disabled={uploading || selectedFiles.length === 0}
               loading={uploading}
             >
-              {uploading ? 'Uploading...' : 'Upload Files'}
+              {uploading ? tUpload('uploading') : tUpload('uploadFiles')}
             </CorporateButton>
           </DialogFooter>
         </DialogContent>
@@ -923,33 +938,33 @@ export default function MediaPage() {
         <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
           <DialogContent className="bg-white border-gray-300 max-w-3xl">
             <DialogHeader>
-              <DialogTitle className="text-palette-navy">Media Details</DialogTitle>
+              <DialogTitle className="text-palette-navy">{tDetails('title')}</DialogTitle>
             </DialogHeader>
             
             <div className="space-y-4 py-4">
               {/* Details */}
               <div className="space-y-3">
                 <div>
-                  <Label className="text-sm text-gray-500">Filename</Label>
+                  <Label className="text-sm text-gray-500">{tDetails('filename')}</Label>
                   <p className="text-palette-navy font-medium">{selectedMedia.name}</p>
                 </div>
                 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label className="text-sm text-gray-500">Type</Label>
-                    <p className="text-palette-navy font-medium capitalize">{selectedMedia.type}</p>
+                    <Label className="text-sm text-gray-500">{tDetails('type')}</Label>
+                    <p className="text-palette-navy font-medium capitalize">{selectedMedia.type === 'image' ? tFilters('image') : selectedMedia.type === 'video' ? tFilters('video') : tFilters('other')}</p>
                   </div>
                   
                   <div>
-                    <Label className="text-sm text-gray-500">Used in Posts</Label>
-                    <p className="text-palette-navy font-medium">{selectedMedia.usedInPosts} post(s)</p>
+                    <Label className="text-sm text-gray-500">{tDetails('usedInPosts')}</Label>
+                    <p className="text-palette-navy font-medium">{selectedMedia.usedInPosts} {selectedMedia.usedInPosts === 1 ? tDetails('post') : tDetails('posts')}</p>
                   </div>
                 </div>
 
                 <div>
-                  <Label className="text-sm text-gray-500">Uploaded</Label>
+                  <Label className="text-sm text-gray-500">{tDetails('uploaded')}</Label>
                   <p className="text-palette-navy font-medium">
-                    {selectedMedia.uploadedAt.toLocaleDateString('en-US', { 
+                    {selectedMedia.uploadedAt.toLocaleDateString(locale, { 
                       weekday: 'long', 
                       year: 'numeric', 
                       month: 'long', 
@@ -960,7 +975,7 @@ export default function MediaPage() {
 
                 {selectedMedia.tags && selectedMedia.tags.length > 0 && (
                   <div>
-                    <Label className="text-sm text-gray-500">Tags</Label>
+                    <Label className="text-sm text-gray-500">{tDetails('tags')}</Label>
                     <div className="flex flex-wrap gap-2 mt-1">
                       {selectedMedia.tags.map((tag, idx) => (
                         <Badge key={idx} variant="outline" className="bg-blue-50 text-blue-700 border-blue-300">
@@ -980,7 +995,7 @@ export default function MediaPage() {
                 className="border-gray-300"
               >
                 <Download className="h-4 w-4 mr-2" />
-                Download
+                {tDetails('download')}
               </Button>
               
               {selectedMedia.usedInPosts === 0 && (
@@ -993,7 +1008,7 @@ export default function MediaPage() {
                   className="bg-red-600 hover:bg-red-700"
                 >
                   <Trash2 className="h-4 w-4 mr-2" />
-                  Delete
+                  {tDetails('delete')}
                 </Button>
               )}
               
@@ -1001,7 +1016,7 @@ export default function MediaPage() {
                 onClick={() => setViewDialogOpen(false)}
                 className="bg-palette-orange hover:bg-palette-orange/90"
               >
-                Close
+                {tDetails('close')}
               </Button>
             </DialogFooter>
           </DialogContent>

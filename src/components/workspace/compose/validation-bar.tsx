@@ -138,6 +138,13 @@ export function ValidationBar({
       if (textIsEmpty) {
         textValidation.valid = false
         textValidation.error = t('postTextRequired')
+      } else if (!textValidation.valid && textValidation.error) {
+        // Translate character limit errors
+        textValidation.error = t('characterLimitExceeded', {
+          platform: displayName,
+          maxLength: textValidation.maxLength,
+          characterCount: textValidation.characterCount
+        })
       }
       
       // Validate media
@@ -194,7 +201,7 @@ export function ValidationBar({
         overallValid,
       }
     })
-  }, [selectedPlatforms, socialAccounts, textToValidate, mediaUrls, platformTexts, hasImageMedia, hasVideoMedia])
+  }, [selectedPlatforms, socialAccounts, textToValidate, mediaUrls, platformTexts, hasImageMedia, hasVideoMedia, t])
 
   const allValid = validations.length > 0 ? validations.every(v => v.overallValid) : true
   

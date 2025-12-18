@@ -18,8 +18,13 @@ import {
   calculateContentGuidelinesCompletion 
 } from '@/lib/brand-dna-completion'
 import { BrandDnaModal } from '@/components/forms/brand-dna/brand-dna-modal'
+import { useTranslations } from 'next-intl'
 
 export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignSidebar?: boolean }) {
+  const t = useTranslations('common')
+  const tPendingActions = useTranslations('dashboard.pendingActions')
+  const tBrandDna = useTranslations('dashboard.brandDna')
+  const tTooltips = useTranslations('tooltips')
   const [searchQuery, setSearchQuery] = useState('')
   const [mounted, setMounted] = useState(false)
   const [pendingInvitations, setPendingInvitations] = useState<WorkspaceInvitation[]>([])
@@ -115,11 +120,12 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
 
   // Calculate incomplete brand DNA sections (same logic as dashboard)
   const incompleteBrandDnaSections = useMemo(() => {
-    const sections: Array<{ name: string; completion: number; icon: React.ReactNode }> = []
+    const sections: Array<{ name: string; nameKey: string; completion: number; icon: React.ReactNode }> = []
     
     if (brandDnaCompletion.brandIdentity < 100) {
       sections.push({
-        name: 'Brand Identity',
+        name: tBrandDna('brandIdentity'),
+        nameKey: 'brandIdentity',
         completion: brandDnaCompletion.brandIdentity,
         icon: <Building2 className="h-4 w-4 text-orange-600" />
       })
@@ -127,7 +133,8 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
     
     if (brandDnaCompletion.targetAudience < 100) {
       sections.push({
-        name: 'Target Audience',
+        name: tBrandDna('targetAudience'),
+        nameKey: 'targetAudience',
         completion: brandDnaCompletion.targetAudience,
         icon: <Target className="h-4 w-4 text-blue-600" />
       })
@@ -135,14 +142,15 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
     
     if (brandDnaCompletion.contentGuidelines < 100) {
       sections.push({
-        name: 'Content Guidelines',
+        name: tBrandDna('contentGuidelines'),
+        nameKey: 'contentGuidelines',
         completion: brandDnaCompletion.contentGuidelines,
         icon: <FileText className="h-4 w-4 text-purple-600" />
       })
     }
     
     return sections
-  }, [brandDnaCompletion])
+  }, [brandDnaCompletion, tBrandDna])
 
   // Calculate pending actions count (invitations + incomplete brand DNA sections)
   const pendingActionsCount = useMemo(() => {
@@ -184,7 +192,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <Input
               type="search"
-              placeholder="Search"
+              placeholder={t('search')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-4 h-9 border-0 focus:bg-white placeholder:text-gray-500"
@@ -229,7 +237,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                 variant="ghost"
                 size="icon"
                 className="h-9 w-9 text-gray-600 hover:text-gray-900 hover:bg-gray-100 relative"
-                title="Notifications"
+                title={tTooltips('notifications')}
               >
                 <Bell className="h-5 w-5" />
                 {pendingActionsCount > 0 && (
@@ -241,7 +249,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
             </PopoverTrigger>
             <PopoverContent className="w-80 p-0 bg-white border border-gray-300" align="end">
               <div className="p-4">
-                <h3 className="font-semibold text-sm mb-3">Pending Actions</h3>
+                <h3 className="font-semibold text-sm mb-3">{tPendingActions('title')}</h3>
                 <div className="space-y-2 max-h-[400px] overflow-y-auto">
                   {/* Pending Invitations */}
                   {pendingInvitations.length > 0 && (
@@ -257,9 +265,9 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                       <Mail className="h-4 w-4 text-gray-600" />
                       <div className="flex-1">
                         <div className="text-sm font-medium">
-                          {pendingInvitations.length} Pending {pendingInvitations.length === 1 ? 'Invitation' : 'Invitations'}
+                          {pendingInvitations.length} {pendingInvitations.length === 1 ? tPendingActions('pendingInvitation') : tPendingActions('pendingInvitations')}
                         </div>
-                        <div className="text-xs text-gray-500">Workspace invitations</div>
+                        <div className="text-xs text-gray-500">{tPendingActions('workspaceInvitations')}</div>
                       </div>
                     </button>
                   )}
@@ -269,7 +277,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                     <div className={`space-y-2 ${pendingInvitations.length > 0 ? 'pt-2 border-t border-gray-200' : ''}`}>
                       {incompleteBrandDnaSections.map((section) => (
                         <button
-                          key={section.name}
+                          key={section.nameKey}
                           onClick={() => {
                             setBrandDnaModalOpen(true)
                             setNotificationsOpen(false)
@@ -280,7 +288,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                             {section.icon}
                             <div>
                               <div className="text-sm font-medium text-gray-900">{section.name}</div>
-                              <div className="text-xs text-gray-500">{section.completion}% complete</div>
+                              <div className="text-xs text-gray-500">{section.completion} {tPendingActions('complete')}</div>
                             </div>
                           </div>
                           <ArrowRight className="h-4 w-4 text-gray-400 group-hover:text-gray-600 transition-colors" />
@@ -291,7 +299,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                   
                   {pendingActionsCount === 0 && (
                     <div className="text-sm text-gray-500 text-center py-4">
-                      No pending actions
+                      {tPendingActions('noPendingActions')}
                     </div>
                   )}
                 </div>

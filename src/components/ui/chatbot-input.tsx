@@ -36,6 +36,7 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
     ref
   ) => {
     const t = useTranslations('compose.editor.refinementPrompts')
+    const tTooltips = useTranslations('compose.editor.tooltips')
     const samplePrompts = React.useMemo(() => [
       t('moreEngaging'),
       t('friendlyCasual'),
@@ -141,7 +142,7 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
             )}
             onClick={() => onModeChange?.('text')}
             disabled={disabled || isGenerating}
-            title="Text mode"
+            title={tTooltips('textMode')}
           >
             <Type className="h-4 w-4" />
           </Button>
@@ -157,7 +158,7 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
             )}
             onClick={() => onModeChange?.('image')}
             disabled={disabled || isGenerating}
-            title="Image mode"
+            title={tTooltips('imageMode')}
           >
             <ImageIcon className="h-4 w-4" />
           </Button>

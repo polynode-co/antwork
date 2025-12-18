@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Calendar as CalendarComponent } from '@/components/ui/calendar'
+import { useTranslations, useLocale } from 'next-intl'
 
 interface DateTimePickerProps {
   date: string
@@ -25,6 +26,9 @@ export function DateTimePicker({
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   mode: _mode = 'review',
 }: DateTimePickerProps) {
+  const t = useTranslations('common')
+  const locale = useLocale()
+
   const handleDateSelect = (selectedDate: Date | undefined) => {
     if (selectedDate) {
       const year = selectedDate.getFullYear()
@@ -57,12 +61,12 @@ export function DateTimePicker({
           >
             <Calendar className="h-4 w-4 text-gray-700 flex-shrink-0" />
             <span className="truncate">
-              {date ? new Date(date + 'T00:00:00').toLocaleDateString('en-US', { 
+              {date ? new Date(date + 'T00:00:00').toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', { 
                 weekday: 'short',
                 month: 'short', 
                 day: 'numeric',
                 year: 'numeric'
-              }) : 'Select date'}
+              }) : t('selectDate')}
             </span>
           </Button>
         </PopoverTrigger>
@@ -71,6 +75,7 @@ export function DateTimePicker({
             mode="single"
             selected={date ? new Date(date + 'T00:00:00') : undefined}
             onSelect={handleDateSelect}
+            locale={locale as 'en' | 'es'}
             disabled={(date) => {
               const today = new Date()
               today.setHours(0, 0, 0, 0)
@@ -101,7 +106,7 @@ export function DateTimePicker({
             Array.from({ length: 4 }, (_, quarter) => {
               const minutes = quarter * 15
               const timeValue = `${hour.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`
-              const displayTime = new Date(`2000-01-01T${timeValue}`).toLocaleTimeString('en-US', { 
+              const displayTime = new Date(`2000-01-01T${timeValue}`).toLocaleTimeString(locale === 'es' ? 'es-ES' : 'en-US', { 
                 hour: '2-digit', 
                 minute: '2-digit',
                 hour12: true

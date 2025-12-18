@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import { useAuth } from '@/components/auth/auth-context';
@@ -16,6 +17,9 @@ import { getDocFromServer, getDoc, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
 export default function TeamPage() {
+  const t = useTranslations('team');
+  const tTabs = useTranslations('team.tabs');
+  
   const params = useParams();
   const workspaceId = params.workspaceId as string;
   const { user } = useAuth();
@@ -78,7 +82,7 @@ export default function TeamPage() {
   if (!currentWorkspace || !user) {
     return (
       <div className="flex items-center justify-center h-full">
-        <p className="text-sm text-gray-500">Loading...</p>
+        <p className="text-sm text-gray-500">{t('loading')}</p>
       </div>
     );
   }
@@ -139,10 +143,10 @@ export default function TeamPage() {
                 </div>
                 <div>
                   <h1 className="text-xl sm:text-2xl md:text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">
-                    Team Members
+                    {t('title')}
                   </h1>
                   <p className="text-gray-600 mt-1 text-sm sm:text-base">
-                    Manage team members and invitations for {currentWorkspace.name}
+                    {t('subtitle', { workspace: currentWorkspace.name })}
                   </p>
                 </div>
               </div>
@@ -163,7 +167,7 @@ export default function TeamPage() {
               className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-gray-200 data-[state=active]:text-gray-900 data-[state=active]:font-semibold transition-all duration-200"
             >
               <Users className="h-4 w-4" />
-              Members
+              {tTabs('members')}
             </TabsTrigger>
             {canManageTeam && (
               <TabsTrigger 
@@ -171,7 +175,7 @@ export default function TeamPage() {
                 className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-gray-200 data-[state=active]:text-gray-900 data-[state=active]:font-semibold transition-all duration-200"
               >
                 <UserPlus className="h-4 w-4" />
-                Pending Invitations
+                {tTabs('pendingInvitations')}
               </TabsTrigger>
             )}
           </TabsList>

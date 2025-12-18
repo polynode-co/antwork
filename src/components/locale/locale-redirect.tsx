@@ -44,3 +44,6 @@ export function LocaleRedirect() {
   // This component doesn't render anything
   return null
 }
+
+
+

@@ -173,7 +173,6 @@ export function CampaignsTableView({
   onRefresh,
   isRefreshing = false
 }: CampaignsTableViewProps) {
-  const t = useTranslations('campaigns')
   const tTable = useTranslations('campaigns.table')
   const tStatus = useTranslations('campaigns.status')
   

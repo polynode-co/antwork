@@ -435,7 +435,7 @@ export default function CampaignsPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>{t('delete.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t('delete.confirm', { name: deletingCampaign?.name })} 
+              {t('delete.confirm', { name: deletingCampaign?.name || '' })} 
               {' '}{t('delete.description')}
             </AlertDialogDescription>
           </AlertDialogHeader>

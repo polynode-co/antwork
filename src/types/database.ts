@@ -340,6 +340,8 @@ export interface Campaign {
     businessType?: string;
     // Platform settings
     platforms?: string[];
+    // Content generation language
+    language?: string; // Language code for AI content generation (e.g., 'en', 'es', 'fr')
   };
 }
 

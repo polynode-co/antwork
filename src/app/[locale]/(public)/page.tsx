@@ -50,8 +50,8 @@ export async function generateMetadata({
   
   return generatePageMetadata({
     locale,
-    title: t('hero.title'),
-    description: t('hero.subtitle'),
+    title: String(t('hero.title')),
+    description: String(t('hero.subtitle')),
     path: locale === 'en' ? '' : `/${locale}`,
     noIndex: isDev,
   })

@@ -33,6 +33,7 @@ import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
 import { useAuth } from '@/components/auth/auth-context'
 import { toast } from 'sonner'
 import { getPublishedUrl } from '../shared/table-utils'
+import { useTranslations } from 'next-intl'
 
 // Helper function to get platform status
 const getPlatformStatus = (post: ScheduledPost, platform: string): 'success' | 'failed' | null => {
@@ -186,6 +187,7 @@ export function PostsTable({
   showActions = true,
   title
 }: PostsTableProps) {
+  const tToasts = useTranslations('toasts.common')
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
   const [isUnscheduling, setIsUnscheduling] = useState<string | null>(null)
   const { user } = useAuth()
@@ -202,12 +204,12 @@ export function PostsTable({
   const handleUnschedule = async (e: React.MouseEvent, post: ScheduledPost) => {
     e.stopPropagation()
     if (!user?.uid) {
-      toast.error('You must be logged in to unschedule posts')
+      toast.error(tToasts('mustBeLoggedIn'))
       return
     }
 
     if (post.status !== 'scheduled') {
-      toast.error('Only scheduled posts can be unscheduled')
+      toast.error(tToasts('onlyScheduledCanUnscheduled'))
       return
     }
 
@@ -221,15 +223,15 @@ export function PostsTable({
 
       const data = await response.json()
       if (response.ok && data.success) {
-        toast.success('Post unscheduled successfully')
+        toast.success(tToasts('postUnscheduled'))
         // Refresh the page or trigger a refresh callback if available
         window.location.reload()
       } else {
-        toast.error(data.error || 'Failed to unschedule post')
+        toast.error(data.error || tToasts('failedUnschedule'))
       }
     } catch (error) {
       console.error('Error unscheduling post:', error)
-      toast.error('Failed to unschedule post')
+      toast.error(tToasts('failedUnschedule'))
     } finally {
       setIsUnscheduling(null)
     }
@@ -256,7 +258,7 @@ export function PostsTable({
         }
       }
     }
-    toast.error('No published URL available for this post')
+    toast.error(tToasts('noPublishedUrl'))
   }
 
   const hasPublishedUrl = (post: ScheduledPost): boolean => {

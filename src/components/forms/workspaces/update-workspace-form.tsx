@@ -22,6 +22,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { useTranslations } from 'next-intl'
 
 interface UpdateWorkspaceDialogProps {
   trigger: React.ReactNode
@@ -33,6 +34,7 @@ export function UpdateWorkspaceDialog({ trigger, workspace, onSuccess }: UpdateW
   const { user } = useAuth()
   const { refreshData, workspaces } = useWorkspace()
   const router = useRouter()
+  const tToasts = useTranslations('toasts.common')
   const [showDeleteDialog, setShowDeleteDialog] = React.useState(false)
   const [isDeleting, setIsDeleting] = React.useState(false)
 
@@ -61,7 +63,7 @@ export function UpdateWorkspaceDialog({ trigger, workspace, onSuccess }: UpdateW
       
       await DatabaseService.updateWorkspace(workspace.id, updateData)
       
-      toast.success('Workspace updated successfully!')
+      toast.success(tToasts('workspaceUpdated'))
       onSuccess?.()
     } catch (error) {
       console.error('Error updating workspace:', error)
@@ -71,7 +73,7 @@ export function UpdateWorkspaceDialog({ trigger, workspace, onSuccess }: UpdateW
 
   const handleDeleteWorkspace = async () => {
     if (!user?.uid) {
-      toast.error('You must be logged in to delete a workspace')
+      toast.error(tToasts('mustBeLoggedInToDeleteWorkspace'))
       return
     }
 
@@ -94,7 +96,7 @@ export function UpdateWorkspaceDialog({ trigger, workspace, onSuccess }: UpdateW
       // Refresh workspace data
       await refreshData()
       
-      toast.success('Workspace deleted successfully!')
+      toast.success(tToasts('workspaceDeleted'))
       
       // Find another workspace to redirect to
       const remainingWorkspaces = workspaces.filter(w => w.id !== workspace.id)
@@ -111,7 +113,7 @@ export function UpdateWorkspaceDialog({ trigger, workspace, onSuccess }: UpdateW
       onSuccess?.()
     } catch (error) {
       console.error('Error deleting workspace:', error)
-      toast.error('Failed to delete workspace. Please try again.')
+      toast.error(tToasts('failedDeleteWorkspace'))
     } finally {
       setIsDeleting(false)
       setShowDeleteDialog(false)

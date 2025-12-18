@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { FileText, Target, Layout, Palette, MessageSquare, Users, Image as ImageIcon } from 'lucide-react'
+import { FileText, Image as ImageIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
@@ -129,6 +129,7 @@ export function ComposeCanvas({
   onClearDecision,
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
+  const tToasts = useTranslations('toasts.common')
   
   // Use draftPost if provided, otherwise use selectedPostId to find post
   const post = draftPost || (selectedPostId ? reviewPosts.find(p => p.id === selectedPostId) : null)
@@ -843,7 +844,7 @@ export function ComposeCanvas({
             toast.success('Content generated successfully!')
           } catch (error) {
             console.error('Error applying generated content:', error)
-            toast.error('Failed to apply generated content')
+            toast.error(tToasts('failedApplyGenerated'))
           }
         } else {
           // Refining existing content - show as suggestions
@@ -1005,9 +1006,9 @@ export function ComposeCanvas({
           
           // Show success message for image refinement or generation
           if (refineImage) {
-            toast.success('Image refined successfully!')
+            toast.success(tToasts('imageRefined'))
           } else if (generateNewImage) {
-            toast.success('AI image generated and added to your post!')
+            toast.success(tToasts('aiImageGenerated'))
           }
 
           // Clean up blob URL if it exists
@@ -1067,7 +1068,7 @@ export function ComposeCanvas({
         await onDraftUpdate({
           content: { ...draftPost.content, text: finalText.trim() }
         })
-        toast.success('All changes applied successfully!')
+        toast.success(tToasts('allChangesApplied'))
       } catch (error) {
         console.error('Error updating draft:', error)
         toast.error('Failed to save changes')
@@ -1091,16 +1092,16 @@ export function ComposeCanvas({
 
         if (response.ok) {
           await refreshPosts()
-          toast.success('All changes applied successfully!')
+          toast.success(tToasts('allChangesApplied'))
         } else {
-          toast.error('Failed to apply changes')
+          toast.error(tToasts('failedApplyChanges'))
         }
       } catch (error) {
         console.error('Error applying changes:', error)
-        toast.error('Failed to apply changes')
+        toast.error(tToasts('failedApplyChanges'))
       }
     }
-  }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts])
+  }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, tToasts])
 
   // Handle discard all changes
   const handleDiscardAll = React.useCallback(async (postId: string) => {
@@ -1136,7 +1137,7 @@ export function ComposeCanvas({
         toast.success('All changes discarded')
       } catch (error) {
         console.error('Error updating draft:', error)
-        toast.error('Failed to discard changes')
+        toast.error(tToasts('failedDiscardChanges'))
       }
     } else if (mode === 'review') {
       // In review mode, save to post
@@ -1159,14 +1160,14 @@ export function ComposeCanvas({
           await refreshPosts()
           toast.success('All changes discarded')
         } else {
-          toast.error('Failed to discard changes')
+          toast.error(tToasts('failedDiscardChanges'))
         }
       } catch (error) {
         console.error('Error discarding changes:', error)
-        toast.error('Failed to discard changes')
+        toast.error(tToasts('failedDiscardChanges'))
       }
     }
-  }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts])
+  }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, tToasts])
 
   // Handle chunk discard
   const handleDiscardChunk = React.useCallback(async (postId: string, chunkId: string) => {
@@ -1401,7 +1402,7 @@ export function ComposeCanvas({
 
       if (response.ok) {
         await refreshPosts()
-        toast.success('Schedule updated')
+        toast.success(tToasts('scheduleUpdated'))
       } else {
         toast.error('Failed to update schedule')
       }
@@ -1523,56 +1524,6 @@ export function ComposeCanvas({
               platformTexts={displayPost?.platformTexts}
               onValidationChange={setIsContentValid}
             />
-          )}
-
-          {/* Planning Characteristics - Show in review mode */}
-          {mode === 'review' && displayPost && (displayPost.primaryPurpose || displayPost.postStructure || displayPost.theme || displayPost.toneOfVoice || (displayPost as ScheduledPost & { targetAudience?: string; length?: string }).targetAudience || (displayPost as ScheduledPost & { targetAudience?: string; length?: string }).length) && (
-            <Card className="bg-white border border-gray-300">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-2 mb-3">
-                  <FileText className="h-4 w-4 text-gray-600" />
-                  <p className="text-sm font-semibold text-gray-700">Planning Characteristics</p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {displayPost.primaryPurpose && (
-                    <span className="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-md text-xs font-medium border border-blue-200 flex items-center gap-1.5">
-                      <Target className="h-3 w-3" />
-                      {displayPost.primaryPurpose}
-                    </span>
-                  )}
-                  {displayPost.postStructure && (
-                    <span className="px-2.5 py-1 bg-purple-50 text-purple-700 rounded-md text-xs font-medium border border-purple-200 flex items-center gap-1.5">
-                      <Layout className="h-3 w-3" />
-                      {displayPost.postStructure}
-                    </span>
-                  )}
-                  {displayPost.theme && (
-                    <span className="px-2.5 py-1 bg-green-50 text-green-700 rounded-md text-xs font-medium border border-green-200 flex items-center gap-1.5">
-                      <Palette className="h-3 w-3" />
-                      {displayPost.theme}
-                    </span>
-                  )}
-                  {displayPost.toneOfVoice && (
-                    <span className="px-2.5 py-1 bg-orange-50 text-orange-700 rounded-md text-xs font-medium border border-orange-200 flex items-center gap-1.5">
-                      <MessageSquare className="h-3 w-3" />
-                      {displayPost.toneOfVoice}
-                    </span>
-                  )}
-                  {(displayPost as ScheduledPost & { targetAudience?: string; length?: string }).targetAudience && (
-                    <span className="px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-md text-xs font-medium border border-indigo-200 flex items-center gap-1.5">
-                      <Users className="h-3 w-3" />
-                      {(displayPost as ScheduledPost & { targetAudience?: string; length?: string }).targetAudience}
-                    </span>
-                  )}
-                  {(displayPost as ScheduledPost & { targetAudience?: string; length?: string }).length && (
-                    <span className="px-2.5 py-1 bg-gray-50 text-gray-700 rounded-md text-xs font-medium border border-gray-200 flex items-center gap-1.5">
-                      <FileText className="h-3 w-3" />
-                      {(displayPost as ScheduledPost & { targetAudience?: string; length?: string }).length}
-                    </span>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
           )}
 
           <Card className="bg-white border-0 shadow-none">
@@ -1990,7 +1941,7 @@ export function ComposeCanvas({
               toast.success(`Uploaded ${uploadedUrls.length} media file(s)`)
             } catch (error) {
               console.error('Error uploading media files:', error)
-              toast.error('Failed to upload media files. Please try again.')
+              toast.error(tToasts('failedUploadMedia'))
               // Don't add files if upload failed
               return
             }
@@ -2044,7 +1995,7 @@ export function ComposeCanvas({
           }}
           onDelete={async () => {
             if (!selectedPostForPreview) return
-            toast.info('Please delete posts from the posts page')
+            toast.info(tToasts('deletePostsFromPostsPage'))
           }}
         />
       )}

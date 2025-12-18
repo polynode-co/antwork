@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { useTranslations } from 'next-intl'
 import Image from 'next/image'
 
 interface CampaignGenerationOverlayProps {
@@ -13,11 +14,18 @@ interface CampaignGenerationOverlayProps {
 }
 
 export function CampaignGenerationOverlay({ open, totalPosts, currentCount, message, title, onCancel }: CampaignGenerationOverlayProps) {
+  const t = useTranslations('loaders')
+  
   if (!open) return null
 
   const safeTotal = Math.max(1, totalPosts || 1)
   const clampedCount = Math.min(Math.max(0, currentCount || 0), safeTotal)
   const progressPct = Math.round((clampedCount / safeTotal) * 100)
+  
+  const defaultTitle = title || t('generatingCampaignPosts')
+  const defaultMessage = message || (safeTotal === 1 
+    ? t('creatingPosts', { current: clampedCount, total: safeTotal })
+    : t('creatingPostsPlural', { current: clampedCount, total: safeTotal }))
 
   return (
     <div 
@@ -35,9 +43,9 @@ export function CampaignGenerationOverlay({ open, totalPosts, currentCount, mess
               </div>
             </div>
 
-            <h2 className="text-lg font-semibold text-palette-navy mb-2">{title || 'Generating Campaign Posts'}</h2>
+            <h2 className="text-lg font-semibold text-palette-navy mb-2">{defaultTitle}</h2>
             <p className="text-sm text-gray-600 mb-4">
-              {message || `Creating ${clampedCount} of ${safeTotal} post${safeTotal === 1 ? '' : 's'}...`}
+              {defaultMessage}
             </p>
 
             <div className="w-full">
@@ -59,7 +67,7 @@ export function CampaignGenerationOverlay({ open, totalPosts, currentCount, mess
                 onClick={onCancel}
                 className="mt-6 inline-flex items-center px-4 py-2 rounded-md bg-white text-gray-700 border border-gray-300 hover:bg-gray-50"
               >
-                Cancel
+                {t('cancel')}
               </button>
             )}
           </div>

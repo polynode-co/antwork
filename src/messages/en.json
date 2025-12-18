@@ -11,7 +11,14 @@
     "loading": "Loading...",
     "error": "Error",
     "success": "Success",
-    "popular": "Popular"
+    "popular": "Popular",
+    "selectDate": "Select date",
+    "search": "Search",
+    "searchPlaceholder": "Search...",
+    "submit": "Submit",
+    "characters": "characters",
+    "submitting": "Submitting...",
+    "of": "of"
   },
   "errors": {
     "missing_fields": "Missing required fields",
@@ -20,7 +27,22 @@
     "failed": "Failed",
     "brand_dna_not_found": "Brand DNA not found",
     "workspace_not_found": "Workspace not found",
-    "invalid_request": "Invalid request"
+    "invalid_request": "Invalid request",
+    "boundary": {
+      "configurationError": "Configuration Error",
+      "applicationError": "Application Error",
+      "envErrorDescription": "The application failed to start due to missing or invalid environment variables.",
+      "envErrorDescription2": "This is a build-time configuration issue that needs to be fixed in your deployment pipeline.",
+      "unexpectedError": "An unexpected error occurred. Please try refreshing the page.",
+      "unknownError": "Unknown error",
+      "howToFix": "How to fix:",
+      "fixStep1": "Check that all NEXT_PUBLIC_* variables are set in your Cloud Build trigger",
+      "fixStep2": "Verify that variables are passed as --build-arg in deploy-app.yaml",
+      "fixStep3": "Ensure variables are defined in Dockerfile as ARG and ENV",
+      "fixStep4": "Review Cloud Build logs for missing variable warnings",
+      "reloadPage": "Reload Page",
+      "viewBuildLogs": "View Build Logs"
+    }
   },
   "navigation": {
     "home": "Home",
@@ -1131,13 +1153,132 @@
       "title": "Pending Actions",
       "description": "Workspace invitations & tasks",
       "completeBrandProfile": "Complete Brand Profile",
-      "complete": "% complete"
+      "complete": "% complete",
+      "noPendingActions": "No pending actions",
+      "pendingInvitation": "Pending Invitation",
+      "pendingInvitations": "Pending Invitations",
+      "workspaceInvitations": "Workspace invitations"
+    },
+    "postsByPlatform": {
+      "title": "Posts by Platform",
+      "description": "Posts status (published, scheduled, failed) across social platforms over the last {dateRange} days",
+      "noPostsAvailable": "No posts available",
+      "platforms": {
+        "x": "X (Twitter)",
+        "linkedin": "LinkedIn",
+        "facebook": "Facebook",
+        "threads": "Threads",
+        "youtube": "YouTube",
+        "instagram": "Instagram",
+        "reddit": "Reddit",
+        "tiktok": "TikTok",
+        "pinterest": "Pinterest"
+      }
     },
     "brandDna": {
+      "title": "Brand DNA",
       "brandIdentity": "Brand Identity",
       "targetAudience": "Target Audience",
       "contentGuidelines": "Content Guidelines",
+      "overallProgress": "Overall Progress",
+      "complete": "% complete",
       "forms": {
+        "brandIdentity": {
+          "basicInformation": {
+            "title": "Basic Information",
+            "brandLogo": {
+              "label": "Brand Logo",
+              "alt": "Brand logo",
+              "uploadInstruction": "Upload your brand logo (square image, max 5MB)",
+              "removeButton": "Remove Logo"
+            },
+            "brandName": {
+              "label": "Brand Name",
+              "placeholder": "e.g., Acme Corp"
+            },
+            "brandType": {
+              "label": "Brand Type",
+              "placeholder": "Select type",
+              "personal": "Personal",
+              "business": "Business"
+            },
+            "industry": {
+              "label": "Industry",
+              "placeholder": "Select industry",
+              "otherPlaceholder": "Specify industry..."
+            },
+            "tagline": {
+              "label": "Tagline / Slogan",
+              "placeholder": "e.g., Innovation that inspires"
+            }
+          },
+          "colorPalette": {
+            "title": "Color Palette",
+            "colors": {
+              "primary": "Primary",
+              "secondary": "Secondary",
+              "accent": "Accent",
+              "background": "Background",
+              "textPrimary": "Text Primary",
+              "textSecondary": "Text Secondary"
+            },
+            "editColor": "Edit {color}",
+            "copyHex": "Copy hex"
+          },
+          "typography": {
+            "title": "Typography",
+            "primaryFont": {
+              "label": "Primary font"
+            },
+            "headingFont": {
+              "label": "Heading font"
+            },
+            "fontPlaceholder": "Type font name..."
+          },
+          "brandStory": {
+            "title": "Brand Story",
+            "missionStatement": {
+              "label": "Mission Statement",
+              "placeholder": "Describe your brand's purpose"
+            },
+            "whatMakesYouUnique": {
+              "label": "What Makes You Unique?",
+              "placeholder": "What sets you apart"
+            }
+          },
+          "brandPersonality": {
+            "title": "Brand Personality",
+            "tone": {
+              "label": "Tone",
+              "placeholder": "e.g., Professional, Casual, Friendly"
+            },
+            "energy": {
+              "label": "Energy",
+              "placeholder": "e.g., Energetic, Calm, Professional"
+            }
+          },
+          "coreValues": {
+            "title": "Core Values",
+            "customValuePlaceholder": "Type and press Enter to add custom value...",
+            "options": {
+              "innovation": "Innovation",
+              "integrity": "Integrity",
+              "sustainability": "Sustainability",
+              "customerfirst": "Customer-first",
+              "quality": "Quality",
+              "transparency": "Transparency",
+              "collaboration": "Collaboration",
+              "excellence": "Excellence",
+              "diversity": "Diversity",
+              "growth": "Growth"
+            }
+          },
+          "errors": {
+            "maxSelections": "Maximum of 5 selections allowed",
+            "copyHexFailed": "Failed to copy hex code",
+            "fileSizeTooLarge": "File size must be less than 5MB"
+          }
+        },
         "targetAudience": {
           "overview": {
             "title": "Target Audience Overview",
@@ -1248,13 +1389,37 @@
           "toneAndVoice": {
             "title": "Tone & Voice",
             "description": "Define how your brand communicates",
-            "placeholder": "Type and press Enter to add a custom tone..."
+            "placeholder": "Type and press Enter to add a custom tone...",
+            "options": {
+              "professional": "Professional",
+              "casual": "Casual",
+              "friendly": "Friendly",
+              "authoritative": "Authoritative",
+              "conversational": "Conversational",
+              "playful": "Playful",
+              "inspirational": "Inspirational",
+              "educational": "Educational",
+              "empathetic": "Empathetic",
+              "bold": "Bold"
+            }
           },
           "contentStructure": {
             "title": "Content Structure",
             "postStructure": {
               "label": "Preferred Post Structure",
-              "placeholder": "Select post structures..."
+              "placeholder": "Select post structures...",
+              "options": {
+                "hookValueCta": "Hook → Value → CTA",
+                "storyLessonInvite": "Story → Lesson → Invite",
+                "problemSolutionBenefit": "Problem → Solution → Benefit",
+                "questionInsightCta": "Question → Insight → Call to Action",
+                "factExplanationTakeaway": "Fact → Explanation → Takeaway",
+                "tipWhyItWorksCta": "Tip → Why it Works → CTA",
+                "quoteReflectionEngagement": "Quote → Reflection → Engagement",
+                "hookStoryCta": "Hook → Story → CTA",
+                "problemAgitationSolution": "Problem → Agitation → Solution (PAS)",
+                "beforeAfterBridge": "Before → After → Bridge (BAB)"
+              }
             },
             "contentLength": {
               "label": "Preferred Content Length",
@@ -1269,7 +1434,17 @@
           "contentThemes": {
             "title": "Content Themes",
             "description": "Topics and themes your content focuses on",
-            "placeholder": "Type and press Enter to add a custom content theme..."
+            "placeholder": "Type and press Enter to add a custom content theme...",
+            "options": {
+              "productEducation": "Product Education",
+              "industryInsights": "Industry Insights",
+              "customerStories": "Customer Stories",
+              "behindTheScenes": "Behind-the-scenes",
+              "tipsHowTos": "Tips & How-tos",
+              "companyNews": "Company News",
+              "caseStudies": "Case Studies",
+              "trendsAnalysis": "Trends & Analysis"
+            }
           },
           "contentFormats": {
             "title": "Content Formats",
@@ -1509,7 +1684,11 @@
       "edit": "Edit",
       "delete": "Delete",
       "view": "View",
-      "refresh": "Refresh"
+      "refresh": "Refresh",
+      "created": "Created",
+      "dateRange": "Date Range",
+      "frequency": "Frequency",
+      "allPlatforms": "All Platforms"
     },
     "modal": {
       "title": "Create New Campaign",
@@ -1562,7 +1741,9 @@
         "connectAccounts": "Please connect accounts in your workspace settings first.",
         "postsWillBeGenerated": "{count} {post} will be generated",
         "posts": "post",
-        "postsPlural": "posts"
+        "postsPlural": "posts",
+        "language": "Content Language",
+        "languageHelp": "Select the language in which AI-generated posts will be created. This determines the language of all campaign posts."
       },
       "step2": {
         "note": "Note:",
@@ -1620,10 +1801,7 @@
       "saving": "Saving...",
       "saved": "Saved",
       "unsavedChanges": "You have unsaved changes",
-      "summary": "Summary",
-      "calendar": "Calendar",
       "post": "Post",
-      "description": "Description",
       "editDescription": "Edit Description",
       "saveDescription": "Save Description",
       "cancelEdit": "Cancel",
@@ -1648,6 +1826,104 @@
         "failedToSave": "Failed to save plan",
         "failedToGenerate": "Failed to generate plan",
         "failedToApprove": "Failed to approve plan"
+      },
+      "plannedPosts": "{count} planned post",
+      "plannedPostsPlural": "{count} planned posts",
+      "planAlreadyApproved": "Plan Already Approved",
+      "planAlreadyApprovedDescription": "This campaign plan has already been approved and posts have been generated. You cannot modify it.",
+      "sidebar": {
+        "title": "Campaign Plan",
+        "summary": "Summary",
+        "calendarView": "Calendar View",
+        "posts": "Posts",
+        "addPost": "Add Post",
+        "approve": "Approve ({count})",
+        "discard": "Discard ({count})",
+        "clearAll": "Clear All ({count})",
+        "pendingReview": "Pending Review",
+        "totalPosts": "Total Posts",
+        "totalPublications": "Total Publications"
+      },
+      "summary": {
+        "structure": "Structure",
+        "theme": "Theme",
+        "purpose": "Purpose",
+        "tone": "Tone",
+        "platforms": "Platforms",
+        "format": "Format"
+      },
+      "description": {
+        "title": "Campaign Description",
+        "placeholder": "Describe your campaign and approach..."
+      },
+      "calendar": {
+        "title": "Calendar Overview"
+      },
+      "toasts": {
+        "planGenerated": "Campaign plan generated successfully",
+        "loadError": "Failed to load campaign plan",
+        "planAlreadyApproved": "Plan is already approved and cannot be modified",
+        "postDiscarded": "Post discarded and removed",
+        "saveError": "Failed to save changes. Please try again.",
+        "noPendingToApprove": "No pending posts to approve",
+        "approved": "Approved {count} post",
+        "approvedPlural": "Approved {count} posts",
+        "noPendingToDiscard": "No pending posts to discard",
+        "discarded": "Marked {count} post as discarded",
+        "discardedPlural": "Marked {count} posts as discarded",
+        "noPostsToClear": "No posts to clear",
+        "cleared": "Cleared {count} post",
+        "clearedPlural": "Cleared {count} posts",
+        "planSaved": "Plan saved successfully",
+        "planSaveError": "Failed to save plan",
+        "noPostsToGenerate": "No posts to generate. Please accept at least one post.",
+        "platformsRemoved": "{count} platform(s) that require media were removed."
+      },
+      "actions": {
+        "approvePlan": "Approve Plan & Generate Posts",
+        "processing": "Processing...",
+        "approvePlanTitle": "Approve plan and generate posts"
+      },
+      "postPreview": {
+        "title": "Posts ({count})",
+        "labels": {
+          "structure": "Structure:",
+          "format": "Format:",
+          "theme": "Theme:",
+          "length": "Length:",
+          "purpose": "Purpose:",
+          "tone": "Tone:",
+          "audience": "Audience:",
+          "hashtags": "Hashtags:"
+        },
+        "placeholders": {
+          "selectStructure": "Select structure...",
+          "selectFormat": "Select format...",
+          "selectTheme": "Select theme...",
+          "selectPurpose": "Select purpose...",
+          "selectTone": "Select tone...",
+          "select": "Select...",
+          "enterAudience": "Enter audience segments..."
+        },
+        "hashtags": {
+          "yes": "Yes",
+          "no": "No"
+        },
+        "tooltips": {
+          "postAccepted": "Post is accepted - clear to edit",
+          "postDiscarded": "Post is discarded - clear to edit",
+          "clickToEditDate": "Click to edit date",
+          "clickToEditTime": "Click to edit time",
+          "clearAccept": "Clear accept",
+          "acceptPost": "Accept post",
+          "clearDiscard": "Clear discard",
+          "discardPost": "Discard post",
+          "platformRequiresMedia": "{platform} requires media. Select a format with media to use this platform."
+        },
+        "toasts": {
+          "platformRequiresMedia": "{platform} requires media. Please select a format with media (Text+Image or Video) to use this platform.",
+          "platformsRemovedMedia": "Some platforms require media and were removed. Please select a format with media or choose different platforms."
+        }
       }
     },
     "review": {
@@ -1677,8 +1953,6 @@
         "post": "post",
         "posts": "posts"
       },
-      "summary": "Summary",
-      "calendar": "Calendar",
       "post": "Post",
       "draftPosts": "Draft Posts",
       "scheduledPosts": "Scheduled Posts",
@@ -1687,6 +1961,79 @@
         "failedToSave": "Failed to save review",
         "failedToFinish": "Failed to finish review",
         "waitForGeneration": "Please wait for post generation to complete before reviewing"
+      },
+      "summaryTitle": "Campaign Review Summary",
+      "overview": "Overview of all posts and review progress",
+      "posts": "{count} posts",
+      "sidebar": {
+        "title": "Review & Approve",
+        "summary": "Summary",
+        "calendarView": "Calendar View",
+        "posts": "Posts",
+        "addPost": "Add Post",
+        "approve": "Approve ({count})",
+        "discard": "Discard ({count})",
+        "clearAll": "Clear All ({count})",
+        "pendingReview": "Pending Review",
+        "totalPosts": "Total Posts",
+        "totalPublications": "Total Publications",
+        "approved": "Approved",
+        "discarded": "Discarded",
+        "markedAsDraft": "Marked as Draft"
+      },
+      "summary": {
+        "totalPosts": "Total Posts",
+        "approved": "Approved",
+        "pendingReview": "Pending Review",
+        "discarded": "Discarded",
+        "complete": "{percent}% complete",
+        "drafts": "{count} drafts",
+        "dateRange": "Date Range",
+        "days": "{count} day",
+        "daysPlural": "{count} days",
+        "avgPostsPerDay": "Avg {count} posts/day",
+        "noDatesScheduled": "No dates scheduled",
+        "mediaCoverage": "Media Coverage",
+        "withMedia": "with media",
+        "withoutMedia": "without media",
+        "percentWithMedia": "{percent}% of posts include media",
+        "totalPublications": "Total Publications",
+        "acrossPosts": "Across {count} post",
+        "acrossPostsPlural": "Across {count} posts",
+        "avgPlatformsPerPost": "Avg {count} platforms/post",
+        "platforms": "Platforms",
+        "noPlatformsAssigned": "No platforms assigned",
+        "avgCharacters": "Avg Characters",
+        "perPost": "per post",
+        "scheduled": "Scheduled",
+        "alreadyScheduled": "already scheduled"
+      },
+      "calendar": {
+        "title": "Calendar View"
+      },
+      "toasts": {
+        "postDiscarded": "Post marked as discarded",
+        "noPendingToApprove": "No pending posts to approve",
+        "approved": "Approved {count} post",
+        "approvedPlural": "Approved {count} posts",
+        "noPendingToDiscard": "No pending posts to discard",
+        "discarded": "Marked {count} post as discarded",
+        "discardedPlural": "Marked {count} posts as discarded",
+        "noPostsToClear": "No posts to clear",
+        "cleared": "Cleared {count} post",
+        "clearedPlural": "Cleared {count} posts",
+        "postAdded": "New post added",
+        "addPostError": "Failed to add post",
+        "noDecisions": "No review decisions to process",
+        "autoDiscarded": "Automatically discarded and removed {count} similar post",
+        "autoDiscardedPlural": "Automatically discarded and removed {count} similar posts",
+        "resolveAllPosts": "Please resolve all posts before finishing review. {count} post still needs a decision.",
+        "resolveAllPostsPlural": "Please resolve all posts before finishing review. {count} posts still need a decision.",
+        "missingMedia": "Cannot approve posts: {count} post missing required media. {error}",
+        "missingMediaPlural": "Cannot approve posts: {count} posts missing required media. {error}",
+        "reviewCompleted": "Review completed successfully",
+        "reviewError": "Failed to finish review",
+        "createPostError": "Failed to create post"
       }
     }
   },
@@ -1715,6 +2062,19 @@
       "scheduled": "Scheduled",
       "published": "Published",
       "failed": "Failed"
+    },
+    "table": {
+      "status": "Status",
+      "platforms": "Platforms",
+      "platformAccount": "Platform/Account",
+      "created": "Created",
+      "date": "Date",
+      "content": "Content",
+      "media": "Media",
+      "campaign": "Campaign",
+      "actions": "Actions",
+      "allPlatforms": "All Platforms",
+      "allCampaigns": "All Campaigns"
     }
   },
   "compose": {
@@ -1793,14 +2153,15 @@
       "requiresImageOrVideo": "{platform} requires an image or video to be attached",
       "expandErrors": "Expand errors",
       "collapseErrors": "Collapse errors",
-      "unknownPlatform": "Unknown Platform"
+      "unknownPlatform": "Unknown Platform",
+      "characterLimitExceeded": "{platform} posts must be at most {maxLength} characters long. Your post is {characterCount} characters."
     },
     "editor": {
       "postContent": {
         "title": "Post Content",
         "subtitle": "Write your post or use AI to generate content",
-        "placeholder": "Start writing your post here... Share your thoughts, ideas, or use AI assistance above to generate content.",
-        "refiningContent": "Refining content..."
+        "placeholder": "What would you like to share? Or use AI to generate content above.",
+        "refiningContent": "Generating content..."
       },
       "media": {
         "title": "Media",
@@ -1918,5 +2279,983 @@
       "importantNoteContent": "Data deletion is permanent and cannot be undone. If you wish to use our service again, you will need to reconnect your account.",
       "saveCodeForRecords": "Save this code for your records"
     }
+  },
+  "knowledgeBase": {
+    "title": "Knowledge Base",
+    "subtitle": "Manage your business context data used for AI content generation. Add products, customer stories, metrics, and more to ground your content in real business data.",
+    "websiteUrlRequired": "Website URL Required",
+    "websiteUrlRequiredDescription": "Add your website URL in Brand DNA settings to enable automatic syncing of knowledge base data.",
+    "sync": {
+      "button": "Sync from Website",
+      "syncing": "Syncing...",
+      "remaining": "{count} sync remaining this month",
+      "remainingPlural": "{count} syncs remaining this month",
+      "lastSynced": "Last synced:",
+      "limitReached": "Sync limit reached",
+      "usedThisMonth": "used this month"
+    },
+    "addEntry": "Add Entry",
+    "acceptAll": "Accept All",
+    "rejectAll": "Reject All",
+    "tabs": {
+      "all": "All",
+      "product": "Product/Service",
+      "caseStudy": "Case Study",
+      "metric": "Metric",
+      "news": "News",
+      "asset": "Content Asset"
+    },
+    "table": {
+      "objectType": "Object Type",
+      "title": "Title",
+      "description": "Description",
+      "additionalInfo": "Additional Info",
+      "dateAdded": "Date Added",
+      "actions": "Actions",
+      "noDescription": "No description",
+      "allTypes": "All Types"
+    },
+    "empty": {
+      "noEntries": "No entries yet",
+      "getStarted": "Get started by adding your first business context entry",
+      "noMatches": "No entries match your filters",
+      "tryAdjusting": "Try adjusting your filters to find what you're looking for"
+    },
+    "pagination": {
+      "showing": "Showing",
+      "to": "to",
+      "of": "of",
+      "entry": "entry",
+      "entries": "entries",
+      "rowsPerPage": "Rows per page:"
+    },
+    "dialog": {
+      "add": "Add",
+      "edit": "Edit",
+      "product": "Product/Service",
+      "caseStudy": "Customer Success Story",
+      "metric": "Metric",
+      "news": "News/Milestone",
+      "asset": "Content Asset",
+      "cancel": "Cancel",
+      "save": "Save",
+      "update": "Update",
+      "saving": "Saving...",
+      "chooseType": "Choose the type of entry you want to add"
+    },
+    "form": {
+      "product": {
+        "name": "Name *",
+        "description": "Description *",
+        "keyFeatures": "Key Features (comma-separated)",
+        "benefits": "Benefits (comma-separated)",
+        "pricing": "Pricing (optional)"
+      },
+      "caseStudy": {
+        "customerName": "Customer Name/Company *",
+        "industry": "Industry *",
+        "problem": "Problem They Faced *",
+        "solution": "How You Solved It *",
+        "results": "Results (with metrics) *"
+      },
+      "metric": {
+        "description": "Metric Description *"
+      },
+      "news": {
+        "date": "Date",
+        "headline": "Headline *",
+        "details": "Details *"
+      },
+      "asset": {
+        "type": "Type *",
+        "title": "Title *",
+        "url": "URL (optional)",
+        "summary": "Summary *"
+      }
+    },
+    "actions": {
+      "discard": "Discard",
+      "acceptAndAdd": "Accept and Add",
+      "editEntry": "Edit Entry",
+      "deleteEntry": "Delete Entry",
+      "deleteConfirm": "Are you sure you want to delete this entry?",
+      "deleteSuccess": "Entry deleted successfully",
+      "deleteError": "Failed to delete entry",
+      "saveSuccess": "Entry saved successfully",
+      "saveError": "Failed to save entry",
+      "acceptSuccess": "Accepted {count} item",
+      "acceptSuccessPlural": "Accepted {count} items",
+      "acceptError": "Failed to accept some items",
+      "rejectSuccess": "Rejected {count} item",
+      "rejectSuccessPlural": "Rejected {count} items",
+      "rejectError": "Failed to reject some items",
+      "addError": "Failed to add item",
+      "discardError": "Failed to discard item",
+      "fillRequiredFields": "Please fill in all required fields"
+    },
+    "syncMessages": {
+      "foundNewItems": "Found {count} new item. Review and accept them in the table below.",
+      "foundNewItemsPlural": "Found {count} new items. Review and accept them in the table below.",
+      "allItemsExist": "All items from your website already exist in your knowledge base",
+      "syncError": "Failed to sync knowledge base",
+      "websiteUrlRequired": "Website URL is required. Please add it in Brand DNA settings.",
+      "permissionDenied": "Permission denied: Unable to access knowledge base",
+      "saveSuccess": "Knowledge base saved successfully!",
+      "saveError": "Failed to save knowledge base"
+    },
+    "typeLabels": {
+      "product": "Product/Service",
+      "caseStudy": "Case Study",
+      "metric": "Metric",
+      "news": "News",
+      "asset": "Content Asset"
+    },
+    "typeDescriptions": {
+      "product": "Add a product or service offering",
+      "caseStudy": "Add a case study or customer story",
+      "metric": "Add a key metric or statistic",
+      "news": "Add company news or milestone",
+      "asset": "Add a blog post, video, or other content"
+    }
+  },
+  "mediaSelection": {
+    "title": "Add Media",
+    "description": "Upload new files or select from your workspace media",
+    "tabs": {
+      "uploadFromComputer": "Upload from Computer",
+      "selectFromWorkspace": "Select from Workspace"
+    },
+    "upload": {
+      "instruction": "Click to upload or drag and drop",
+      "fileTypes": "Images, videos, and PDFs",
+      "selectedFiles": "Selected Files:"
+    },
+    "workspace": {
+      "emptyState": {
+        "title": "No media files in your workspace",
+        "description": "Upload files to get started"
+      }
+    },
+    "preview": "Preview",
+    "addButton": "Add",
+    "previewDialog": {
+      "size": "Size",
+      "type": "Type",
+      "previewNotAvailable": "Preview not available for this file type",
+      "pdfPreviewNotAvailable": "PDF preview not available. File will be uploaded when you click Add."
+    },
+    "errors": {
+      "loadFailed": "Failed to load workspace media",
+      "svgNotAllowed": "{fileName}: SVG files are not allowed",
+      "webpNotAllowed": "{fileName}: WebP files are not allowed",
+      "fileNotValidForPlatforms": "{fileName}: File is not valid for selected platforms",
+      "noValidFilesForPlatforms": "None of the selected files are valid for the selected platforms. Please check file types, sizes, and dimensions.",
+      "noFilesSelected": "Please select at least one media file"
+    }
+  },
+  "media": {
+    "title": "Media Library",
+    "subtitle": "Manage media files for {workspace}",
+    "uploadMedia": "Upload Media",
+    "searchPlaceholder": "Search media by filename...",
+    "filters": {
+      "type": "Type",
+      "tags": "Tags",
+      "allType": "All Type",
+      "allTags": "All Tags",
+      "image": "Image",
+      "video": "Video",
+      "other": "Other"
+    },
+    "sort": {
+      "sortBy": "Sort By",
+      "dateNewest": "Date (Newest)",
+      "dateOldest": "Date (Oldest)",
+      "nameAZ": "Name (A-Z)",
+      "nameZA": "Name (Z-A)"
+    },
+    "selected": "selected",
+    "loading": "Loading media...",
+    "pagination": {
+      "showing": "Showing",
+      "to": "to",
+      "of": "of",
+      "item": "item",
+      "items": "items",
+      "itemsPerPage": "Items per page:"
+    },
+    "empty": {
+      "noMatches": "No media matches your filters",
+      "noMatchesDescription": "Try adjusting your filters or search terms to find what you're looking for",
+      "noMedia": "No media files yet",
+      "noMediaDescription": "Upload your first media file to start adding images and videos to your posts",
+      "uploadFirst": "Upload First Media"
+    },
+    "upload": {
+      "title": "Upload",
+      "description": "Upload images and videos to your media library (max 10MB per file)",
+      "selectFiles": "Select Files",
+      "tags": "Tags (optional)",
+      "tagsPlaceholder": "e.g., product, campaign, social",
+      "tagsHelp": "Separate multiple tags with commas",
+      "selectedFiles": "Selected Files ({count})",
+      "cancel": "Cancel",
+      "uploading": "Uploading...",
+      "uploadFiles": "Upload Files"
+    },
+    "details": {
+      "title": "Media Details",
+      "filename": "Filename",
+      "type": "Type",
+      "usedInPosts": "Used in Posts",
+      "post": "post",
+      "posts": "posts",
+      "uploaded": "Uploaded",
+      "tags": "Tags",
+      "download": "Download",
+      "delete": "Delete",
+      "close": "Close"
+    },
+    "badge": {
+      "usedIn": "Used in {count}"
+    },
+    "actions": {
+      "download": "Download",
+      "delete": "Delete",
+      "titleDownload": "Download",
+      "titleDelete": "Delete"
+    },
+    "toasts": {
+      "loadError": "Failed to load media files",
+      "uploadSuccess": "Media uploaded successfully!",
+      "uploadError": "Failed to upload media files",
+      "uploading": "Uploading {count} file(s)...",
+      "invalidFile": "{filename} is not a valid image or video file",
+      "fileTooLarge": "{filename} exceeds 10MB size limit",
+      "mustBeLoggedIn": "You must be logged in to upload media",
+      "selectFiles": "Please select files to upload",
+      "cannotDelete": "Cannot delete media used in {count} post(s)",
+      "deleteSuccess": "Media deleted successfully",
+      "deleteError": "Failed to delete media",
+      "downloadPreparing": "Preparing download...",
+      "downloadSuccess": "Download completed!",
+      "downloadError": "Failed to download file"
+    }
+  },
+  "socials": {
+    "title": "Social Connections",
+    "subtitle": "Connect and manage your social media accounts for {workspace}",
+    "connectAccounts": {
+      "title": "Connect Accounts",
+      "description": "Click on a platform to connect your account"
+    },
+    "connectedAccounts": {
+      "title": "Connected Accounts",
+      "summary": "{count} account connected",
+      "summaryPlural": "{count} accounts connected",
+      "moreAvailable": "{count} more available",
+      "limitReached": "Limit reached",
+      "empty": {
+        "title": "No social accounts connected yet",
+        "description": "Connect your social media accounts above to start managing and scheduling your content all in one place.",
+        "cta": "👆 Click any platform icon above to connect",
+        "willAppear": "Your connected accounts will appear here",
+        "available": "{count} account available on {plan} plan",
+        "availablePlural": "{count} accounts available on {plan} plan"
+      },
+      "noAccounts": "No accounts found"
+    },
+    "table": {
+      "account": "Account",
+      "username": "Username",
+      "accountType": "Account Type",
+      "connectionHealth": "Connection Health",
+      "connected": "Connected",
+      "lastSync": "Last Sync",
+      "connectionExpiration": "Connection Expiration",
+      "actions": "Actions"
+    },
+    "accountTypes": {
+      "personal": "Personal",
+      "organization": "Organization",
+      "page": "Page"
+    },
+    "healthStatus": {
+      "healthy": "Healthy",
+      "expiringSoon": "Expiring Soon",
+      "expired": "Expired",
+      "needsReconnection": "Needs Reconnection",
+      "unknown": "Unknown"
+    },
+    "actions": {
+      "refreshConnection": "Refresh Connection",
+      "reauthenticate": "Reauthenticate",
+      "disconnect": "Disconnect",
+      "upgradePlan": "Upgrade Plan"
+    },
+    "dialog": {
+      "disconnectTitle": "Disconnect Account",
+      "disconnectDescription": "Are you sure you want to disconnect {accountName}? This will remove the connection and you'll need to reconnect to use it again.",
+      "cancel": "Cancel"
+    },
+    "toasts": {
+      "loadError": "Failed to load social accounts",
+      "disconnectSuccess": "{accountName} disconnected successfully",
+      "disconnectError": "Failed to disconnect account",
+      "refreshLoading": "Refreshing {accountName}...",
+      "refreshSuccess": "{accountName} token refreshed successfully",
+      "refreshError": "Failed to refresh token",
+      "reauthLoading": "Initiating reauthentication for {accountName}...",
+      "reauthRedirecting": "Redirecting to {platform}...",
+      "reauthError": "Failed to reauthenticate",
+      "mustBeLoggedIn": "You must be logged in to connect social accounts",
+      "mustBeLoggedInRefresh": "You must be logged in to refresh accounts",
+      "mustBeLoggedInReauth": "You must be logged in to reauthenticate accounts",
+      "connected": {
+        "x": "X (Twitter) account connected successfully!",
+        "linkedin": "LinkedIn account connected successfully!",
+        "facebook": "Facebook account connected successfully!",
+        "threads": "Threads account connected successfully!",
+        "youtube": "YouTube account connected successfully!",
+        "instagram": "Instagram account connected successfully!",
+        "reddit": "Reddit account connected successfully!",
+        "tiktok": "TikTok account connected successfully!",
+        "pinterest": "Pinterest account connected successfully!",
+        "default": "Social account connected successfully!"
+      },
+      "connectionFailed": {
+        "x": "Failed to connect X (Twitter) account. Please try again.",
+        "linkedin": "Failed to connect LinkedIn account. Please try again.",
+        "facebook": "Failed to connect Facebook account. Please try again.",
+        "threads": "Failed to connect Threads account. Please try again.",
+        "youtube": "Failed to connect YouTube Shorts account. Please try again.",
+        "instagram": "Failed to connect Instagram account. Please try again.",
+        "reddit": "Failed to connect Reddit account. Please try again.",
+        "tiktok": "Failed to connect TikTok account. Please try again.",
+        "pinterest": "Failed to connect Pinterest account. Please try again.",
+        "default": "Failed to connect social account. Please try again."
+      },
+      "configMissing": {
+        "youtube": "YouTube Shorts configuration is missing. Please contact support.",
+        "tiktok": "TikTok configuration is missing. Please contact support.",
+        "pinterest": "Pinterest configuration is missing. Please contact support."
+      },
+      "errors": {
+        "facebookInvalidScope": "Facebook connection failed due to invalid permissions. Please contact support or check your Facebook app settings.",
+        "facebookUserDenied": "Facebook connection was cancelled. Please try again.",
+        "channelFetchFailed": "Failed to fetch YouTube Shorts channel information. Please try again.",
+        "noChannelFound": "No YouTube channel found. Please ensure you have a YouTube channel.",
+        "instagramInsufficientRole": "Instagram account needs to be added as a tester. Go to Meta App Dashboard → Roles → Instagram Testers and add your Instagram account.",
+        "noFacebookPages": "No Facebook pages found. You must be a PAGE ADMIN (not editor/moderator) to connect pages. Please check your page roles or grant page access in Facebook Settings → Business Integrations.",
+        "connectionFailed": "Failed to connect social account. Please try again.",
+        "tokenExchangeFailed": "Authentication failed. Please try connecting again.",
+        "profileFetchFailed": "Failed to fetch profile information. Please try again.",
+        "default": "An error occurred while connecting your account."
+      }
+    }
+  },
+  "team": {
+    "title": "Team Members",
+    "subtitle": "Manage team members and invitations for {workspace}",
+    "loading": "Loading...",
+    "tabs": {
+      "members": "Members",
+      "pendingInvitations": "Pending Invitations"
+    },
+    "table": {
+      "member": "Member",
+      "role": "Role",
+      "joined": "Joined",
+      "actions": "Actions",
+      "you": "You"
+    },
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "member": "Member"
+    },
+    "empty": {
+      "noMembers": "No team members",
+      "noMembersDescription": "Get started by inviting your first team member.",
+      "noInvitations": "No pending invitations",
+      "noInvitationsDescription": "All invitations have been accepted or declined."
+    },
+    "loadingMessages": {
+      "members": "Loading team members...",
+      "invitations": "Loading pending invitations..."
+    },
+    "invitations": {
+      "email": "Email",
+      "invitedBy": "Invited By",
+      "status": "Status",
+      "expired": "Expired",
+      "expiresToday": "Expires today",
+      "expiresTomorrow": "Expires tomorrow",
+      "expiresInDays": "Expires in {count} days",
+      "bannerTitle": "Workspace Invitation",
+      "invitedToJoin": "{inviter} invited you to join {workspace}",
+      "accept": "Accept",
+      "accepting": "Accepting...",
+      "dismiss": "Dismiss",
+      "joinedSuccess": "You have joined the workspace! Redirecting...",
+      "acceptError": "Failed to accept invitation"
+    },
+    "actions": {
+      "promoteToAdmin": "Promote to Admin",
+      "changeToMember": "Change to Member",
+      "leaveWorkspace": "Leave Workspace",
+      "removeMember": "Remove Member"
+    },
+    "dialog": {
+      "inviteButton": "Invite Member",
+      "inviteTitle": "Invite Team Member",
+      "inviteDescription": "Send an invitation to collaborate on this workspace. They'll receive an email with instructions.",
+      "emailLabel": "Email Address",
+      "emailPlaceholder": "colleague@example.com",
+      "roleLabel": "Role",
+      "roleDescriptionAdmin": "Admins can invite members and manage workspace settings",
+      "roleDescriptionMember": "Members can create and manage content",
+      "cancel": "Cancel",
+      "sending": "Sending...",
+      "sendInvitation": "Send Invitation",
+      "leaveTitle": "Leave Workspace",
+      "removeTitle": "Remove Team Member",
+      "leaveDescription": "Are you sure you want to leave this workspace? You will lose access to all campaigns and content.",
+      "removeDescription": "Are you sure you want to remove {memberName} from this workspace? They will lose access to all campaigns and content.",
+      "removing": "Removing...",
+      "leave": "Leave",
+      "remove": "Remove"
+    },
+    "toasts": {
+      "loadError": "Failed to load team members",
+      "inviteSuccess": "Invitation sent successfully",
+      "inviteError": "Failed to send invitation",
+      "emailRequired": "Please enter an email address",
+      "emailInvalid": "Please enter a valid email address",
+      "removeSuccess": "You have left the workspace",
+      "removeSuccessOther": "{memberName} has been removed from the workspace",
+      "removeError": "Failed to remove member",
+      "roleUpdateSuccess": "{memberName}'s role has been updated to {role}",
+      "roleUpdateError": "Failed to update role"
+    }
+  },
+  "loaders": {
+    "loading": "Loading...",
+    "generatingCampaignPosts": "Generating Campaign Posts",
+    "generatingCampaignPlan": "Generating Campaign Plan",
+    "generatingCampaignPlanMessage": "Creating your campaign strategy and post schedule...",
+    "creatingPosts": "Creating {current} of {total} post...",
+    "creatingPostsPlural": "Creating {current} of {total} posts...",
+    "generatingPost": "Generating post {current} of {total}...",
+    "pleaseWait": "Please wait until generation is complete before reviewing posts.",
+    "cancel": "Cancel"
+  },
+  "calendarPage": {
+    "months": {
+      "january": "January",
+      "february": "February",
+      "march": "March",
+      "april": "April",
+      "may": "May",
+      "june": "June",
+      "july": "July",
+      "august": "August",
+      "september": "September",
+      "october": "October",
+      "november": "November",
+      "december": "December"
+    },
+    "daysOfWeek": {
+      "monday": "Mon",
+      "tuesday": "Tue",
+      "wednesday": "Wed",
+      "thursday": "Thu",
+      "friday": "Fri",
+      "saturday": "Sat",
+      "sunday": "Sun"
+    },
+    "viewModes": {
+      "month": "Month",
+      "week": "Week"
+    },
+    "groupBy": {
+      "campaign": "Campaign",
+      "platform": "Platform"
+    },
+    "weekOf": "Week of",
+    "unknownCampaign": "Unknown Campaign",
+    "noCampaign": "No Campaign",
+    "noPlatform": "No Platform",
+    "clickToHide": "Click to hide",
+    "clickToShow": "Click to show",
+    "platforms": {
+      "x": "X (Twitter)",
+      "linkedin": "LinkedIn",
+      "facebook": "Facebook",
+      "threads": "Threads",
+      "youtube": "YouTube",
+      "instagram": "Instagram",
+      "reddit": "Reddit",
+      "tiktok": "TikTok",
+      "pinterest": "Pinterest"
+    },
+    "toasts": {
+      "cannotReschedulePast": "Cannot reschedule to a past time.",
+      "postRescheduled": "Post rescheduled",
+      "failedToReschedule": "Failed to reschedule",
+      "postDeleted": "Post deleted successfully",
+      "failedToDelete": "Failed to delete post"
+    }
+  },
+  "supportTicket": {
+    "title": "Submit Support Ticket",
+    "subtitle": "Describe your issue and we'll help you resolve it",
+    "form": {
+      "subject": {
+        "label": "Subject",
+        "placeholder": "What do you need help with?"
+      },
+      "category": {
+        "label": "Category",
+        "placeholder": "Select category",
+        "options": {
+          "account": "Account",
+          "technical": "Technical",
+          "features": "Features",
+          "billing": "Billing",
+          "general": "General"
+        }
+      },
+      "priority": {
+        "label": "Priority",
+        "placeholder": "Select priority",
+        "options": {
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High",
+          "urgent": "Urgent"
+        }
+      },
+      "description": {
+        "label": "Description",
+        "placeholder": "Please describe your issue in detail...",
+        "characterCount": "{current}/{max} characters"
+      },
+      "submitButton": "Submit Support Request"
+    },
+    "responseTime": {
+      "title": "Response Time",
+      "description": "We typically respond to support tickets within **24-48 hours** during business days."
+    },
+    "tips": {
+      "title": "Tips for Better Support",
+      "beSpecific": "Be specific about your issue",
+      "includeErrors": "Include error messages if any",
+      "mentionSteps": "Mention steps to reproduce the issue",
+      "chooseCategory": "Choose the correct category"
+    },
+    "commonCategories": {
+      "title": "Common Categories",
+      "account": {
+        "label": "Account:",
+        "description": "Login, profile, settings"
+      },
+      "technical": {
+        "label": "Technical:",
+        "description": "Bugs, errors, performance"
+      },
+      "features": {
+        "label": "Features:",
+        "description": "How-to, functionality questions"
+      },
+      "billing": {
+        "label": "Billing:",
+        "description": "Payments, subscriptions, invoices"
+      }
+    },
+    "toasts": {
+      "mustBeLoggedIn": "You must be logged in to submit a support request.",
+      "submitSuccess": "Support request sent. We'll get back to you soon.",
+      "submitError": "Failed to submit support request. Please try again.",
+      "submitting": "Submitting..."
+    }
+  },
+  "onboarding": {
+    "welcome": {
+      "title": "Welcome to Antwork! 👋",
+      "subtitle": "Let's get your account set up in just a few quick steps.",
+      "subtitleExtended": "Let's get your account set up in just a few quick steps. You can always go back and change your answers later.",
+      "mobileTitle": "Welcome! 👋"
+    },
+    "steps": {
+      "progress": "Progress",
+      "setupProgress": "Setup Progress",
+      "step1": {
+        "title": "Which type of brand would you like to start working?",
+        "description": "Select the type of brand you'd like to start with. You can add more brands later.",
+        "tooltip": "It is possible to have both types of brands afterwards."
+      },
+      "step2": {
+        "title": "Where did you hear about Antwork?",
+        "description": "Help us understand how you discovered us."
+      },
+      "step3": {
+        "title": "Add your website",
+        "description": "Help us personalize your experience.",
+        "optional": "Optional - You can skip this step if you don't have a website yet",
+        "placeholder": "example.com",
+        "validation": {
+          "invalidUrl": "Please enter a valid website URL (e.g., example.com or www.example.com)",
+          "invalidDomain": "Please enter a valid website URL with a domain and extension",
+          "looksGood": "Looks good! We'll use this to personalize your experience."
+        }
+      },
+      "step4": {
+        "title": "Add your social media accounts",
+        "description": "Click on a platform to connect your account",
+        "tip": "💡 Tip: You can connect up to 5 social accounts now. You can connect more later from your workspace settings depending on your plan.",
+        "connectedAccounts": "Connected Accounts",
+        "loadingAccounts": "Loading accounts..."
+      },
+      "step5": {
+        "title": "Pick a plan and start your trial",
+        "subtitle": "Start your free trial",
+        "description": "You'll get {days} days for free - you can cancel anytime!",
+        "buttonText": "Start free trial"
+      }
+    },
+    "brandTypes": {
+      "personal": "Personal",
+      "business": "Business"
+    },
+    "referralSources": {
+      "socialMedia": "Social Media",
+      "friend": "Friend or Colleague",
+      "advertisement": "Advertisement",
+      "google": "Google",
+      "largeLanguageModel": "Large Language Model",
+      "other": "Other"
+    },
+    "navigation": {
+      "back": "Back",
+      "skip": "Skip",
+      "continue": "Continue",
+      "creatingWorkspace": "Creating workspace..."
+    },
+    "payment": {
+      "title": "Payment details",
+      "loading": "Loading payment form...",
+      "failed": "Failed to initialize payment form.",
+      "tryAgain": "Try Again",
+      "summary": {
+        "title": "Try Antwork - {plan}",
+        "freeTrial": "{days} days for free",
+        "thenPrice": "Then €{amount} / month",
+        "subtotal": "Subtotal",
+        "totalAfterTrial": "Total after trial",
+        "totalDueToday": "Total due today",
+        "amount": "€{amount}"
+      }
+    },
+    "loading": {
+      "redirecting": "Redirecting...",
+      "extracting": "We're analyzing your website and extracting brand information. This may take a moment..."
+    },
+    "toasts": {
+      "mustSignIn": "Please sign in to continue",
+      "userNotAuthenticated": "User not authenticated",
+      "failedCreateWorkspace": "Failed to create workspace. Please try again.",
+      "failedCreateWorkspaceRefresh": "Failed to create workspace. Please refresh and try again.",
+      "failedCreateWorkspaceNoExtraction": "Failed to create workspace. Continuing without brand extraction.",
+      "failedExtractBrand": "Failed to extract brand information. You can fill it in manually later.",
+      "failedInitializePayment": "Failed to initialize payment. Please try again.",
+      "failedCompleteSetup": "Failed to complete setup. Please try again.",
+      "welcome": "Welcome to Antwork! 🎉",
+      "socialLimitReached": "You have reached the limit of 5 social accounts during onboarding. You can connect more accounts after completing setup from your workspace settings."
+    }
+  },
+  "onboardingSocials": {
+    "welcome": {
+      "title": "Welcome to Antwork! 👋",
+      "subtitle": "Let's get your account set up in just a few quick steps. You can always go back and change your answers later.",
+      "mobileTitle": "Welcome! 👋"
+    },
+    "platforms": {
+      "youtube": {
+        "accountLabel": "Channel",
+        "accountLabelPlural": "Channels",
+        "noAccountsTitle": "No Channels Found",
+        "noAccountsMessage": "We couldn't find any YouTube channels associated with your account.",
+        "selectAtLeastOne": "Please select at least one channel to connect",
+        "successMessage": "Successfully connected {count} YouTube channel{plural}"
+      },
+      "facebook": {
+        "accountLabel": "Page",
+        "accountLabelPlural": "Pages",
+        "noAccountsTitle": "No Pages Found",
+        "noAccountsMessage": "We couldn't find any Facebook pages associated with your account.",
+        "selectAtLeastOne": "Please select at least one page to connect",
+        "successMessage": "Successfully connected {count} Facebook page{plural}"
+      },
+      "linkedin": {
+        "accountLabel": "Account",
+        "accountLabelPlural": "Accounts",
+        "noAccountsTitle": "No Accounts Found",
+        "noAccountsMessage": "We couldn't find any LinkedIn accounts associated with your email.",
+        "selectAtLeastOne": "Please select at least one account to connect",
+        "successMessage": "Successfully connected {count} LinkedIn account{plural}"
+      }
+    },
+    "sections": {
+      "personalAccount": "Personal Account",
+      "businessAccounts": "Business Accounts ({count})",
+      "selectTitle": "Select {platform} {accountLabelPlural}",
+      "selectDescriptionLinkedIn": "Choose your personal profile and/or business pages to connect to your workspace. Already connected accounts will be shown below.",
+      "selectDescription": "Choose which {platform} {accountLabelPlural} you'd like to connect to your workspace. Already connected {accountLabelPlural} will be shown below."
+    },
+    "buttons": {
+      "cancel": "Cancel",
+      "connect": "Connect {count} {accountLabel}{plural}",
+      "connecting": "Connecting...",
+      "backToOnboarding": "Back to Onboarding",
+      "back": "Back"
+    },
+    "status": {
+      "connected": "Connected"
+    },
+    "loading": {
+      "loadingAccounts": "Loading {accountLabelPlural}...",
+      "redirecting": "Redirecting...",
+      "loadingSelection": "Loading account selection..."
+    },
+    "errors": {
+      "invalidPlatform": "Invalid platform",
+      "invalidSession": "Invalid session. Please try connecting again.",
+      "failedLoadAccounts": "Failed to load {accountLabelPlural}. Please try connecting again.",
+      "failedConnect": "Failed to connect accounts"
+    }
+  },
+  "onboardingTour": {
+    "previous": "Previous",
+    "next": "Next",
+    "finish": "Finish",
+    "skipTour": "Skip tour",
+    "stepProgress": "Step {current} of {total}"
+  },
+  "payment": {
+    "form": {
+      "loading": "Loading payment form...",
+      "stripeNotLoaded": "Stripe is not loaded. Please refresh the page.",
+      "formNotReady": "Payment form is not ready. Please wait...",
+      "stripeNotLoadedError": "Stripe is not loaded. Check browser console for errors.",
+      "processing": "Processing...",
+      "startTrial": "Start trial"
+    },
+    "checkout": {
+      "processing": "Processing...",
+      "mustSignIn": "Please sign in to subscribe",
+      "failedLoadStripe": "Failed to load Stripe",
+      "duplicateSubscription": "You already have an active {plan} subscription. Please manage your existing subscription instead.",
+      "noCheckoutSession": "No checkout session URL or ID received",
+      "checkoutFailed": "Checkout failed"
+    },
+    "errors": {
+      "failedSetup": "Failed to set up payment method",
+      "failedProcess": "Failed to process payment"
+    },
+    "success": {
+      "paymentMethodAdded": "Payment method added successfully!"
+    }
+  },
+  "toasts": {
+    "common": {
+      "contentGenerated": "Content generated successfully!",
+      "failedSaveChanges": "Failed to save changes",
+      "allChangesDiscarded": "All changes discarded",
+      "failedDiscardChanges": "Failed to discard changes",
+      "allChangesApplied": "All changes applied successfully!",
+      "failedApplyChanges": "Failed to apply changes",
+      "allChangesAccepted": "All changes accepted!",
+      "scheduleUpdated": "Schedule updated",
+      "failedUpdateSchedule": "Failed to update schedule",
+      "postUnscheduled": "Post unscheduled successfully",
+      "failedUnschedule": "Failed to unschedule post",
+      "mustBeLoggedIn": "You must be logged in to unschedule posts",
+      "onlyScheduledCanUnscheduled": "Only scheduled posts can be unscheduled",
+      "noPublishedUrl": "No published URL available for this post",
+      "contentCleared": "Content cleared",
+      "brandDnaNotLoaded": "Brand DNA not loaded",
+      "enterContentFirst": "Please enter some content first",
+      "enterPrompt": "Please enter a prompt",
+      "failedUploadMedia": "Failed to upload media files. Please try again.",
+      "uploadingMedia": "Uploading media files...",
+      "uploadingNewMedia": "Uploading new media files...",
+      "mediaRemoved": "Media removed",
+      "postUpdated": "Post updated successfully!",
+      "mustBeLoggedInToUpdate": "You must be logged in to update a post",
+      "postContentEmpty": "Post content cannot be empty",
+      "selectAtLeastOneAccount": "Please select at least one account",
+      "selectAtLeastOnePlatform": "Please select at least one platform",
+      "selectScheduledDateTime": "Please select a scheduled date and time",
+      "aiImageGenerated": "AI image generated and added to your post!",
+      "textRefined": "Text refined successfully!",
+      "imageRefined": "Image refined successfully!",
+      "textAndImageRefined": "Text and image refined successfully!",
+      "aiContentGenerated": "AI content generated successfully!",
+      "contentSuggestionsGenerated": "Content suggestions generated! Review and accept or reject changes.",
+      "failedApplyGenerated": "Failed to apply generated content",
+      "workspaceUpdated": "Workspace updated successfully!",
+      "failedUpdateWorkspace": "Failed to update workspace. Please try again.",
+      "workspaceDeleted": "Workspace deleted successfully!",
+      "failedDeleteWorkspace": "Failed to delete workspace. Please try again.",
+      "mustBeLoggedInToUpdateWorkspace": "You must be logged in to update a workspace",
+      "mustBeLoggedInToDeleteWorkspace": "You must be logged in to delete a workspace",
+      "mustBeLoggedInToCreateWorkspace": "You must be logged in to create a workspace",
+      "workspaceCreated": "Workspace created successfully!",
+      "failedCreateWorkspace": "Failed to create workspace. Please try again.",
+      "brandExtracted": "Brand information extracted successfully!",
+      "failedExtractBrand": "Failed to extract brand information. You can fill it in manually later.",
+      "websiteUrlRequired": "Website URL is required",
+      "confirmationCodeCopied": "Confirmation code copied to clipboard",
+      "failedCopyCode": "Failed to copy confirmation code",
+      "allPlatformsDeselected": "All platforms deselected. Please write some content first.",
+      "deletePostsFromPostsPage": "Please delete posts from the posts page"
+    }
+  },
+  "subscription": {
+    "stages": {
+      "demandValidation": {
+        "title": "Demand Validation",
+        "description": "Validate market demand with data-driven research and customer interviews",
+        "features": [
+          "Market research and validation",
+          "Customer interview planning",
+          "Demand testing strategies",
+          "Competitor analysis"
+        ]
+      },
+      "targetCustomer": {
+        "title": "Target Customer Analysis",
+        "description": "Define and segment your ideal customer profiles",
+        "features": [
+          "Customer persona creation",
+          "Market segmentation",
+          "Pain point analysis",
+          "Customer journey mapping"
+        ]
+      },
+      "competitorAnalysis": {
+        "title": "Competitor Analysis",
+        "description": "Analyze competition and market positioning",
+        "features": [
+          "Competitive landscape mapping",
+          "SWOT analysis",
+          "Market positioning",
+          "Competitive advantages"
+        ]
+      },
+      "businessModel": {
+        "title": "Business Model Design",
+        "description": "Design your revenue model and business strategy",
+        "features": [
+          "Revenue model design",
+          "Pricing strategy",
+          "Cost structure analysis",
+          "Value proposition design"
+        ]
+      },
+      "mvpPlanning": {
+        "title": "MVP Planning",
+        "description": "Plan your minimum viable product features",
+        "features": [
+          "Feature prioritization",
+          "MVP scope definition",
+          "Development roadmap",
+          "Success metrics"
+        ]
+      },
+      "goToMarket": {
+        "title": "Go-to-Market Strategy",
+        "description": "Plan your launch and growth strategy",
+        "features": [
+          "Launch strategy",
+          "Marketing channels",
+          "Growth tactics",
+          "Success metrics"
+        ]
+      },
+      "default": {
+        "title": "Premium Stage",
+        "description": "This stage requires a subscription to access",
+        "features": [
+          "Advanced features",
+          "Premium content",
+          "Expert guidance",
+          "Priority support"
+        ]
+      },
+      "cta": {
+        "readyToContinue": "🚀 Ready to continue your journey?",
+        "upgradeToAccess": "Upgrade to access {title} and all premium stages",
+        "upgradeNow": "Upgrade Now",
+        "startStarterPlan": "Start with our Starter plan at $19/month"
+      }
+    },
+    "gates": {
+      "maxWorkspaces": {
+        "title": "Multiple Workspaces",
+        "description": "Create unlimited workspaces to scale your business"
+      },
+      "hasAdvancedAnalytics": {
+        "title": "Advanced Analytics",
+        "description": "Get detailed insights and performance metrics"
+      },
+      "hasPrioritySupport": {
+        "title": "Priority Support",
+        "description": "Get faster responses and dedicated assistance"
+      },
+      "hasWhiteLabelReports": {
+        "title": "White Label Reports",
+        "description": "Customize reports with your branding"
+      },
+      "hasCustomIntegrations": {
+        "title": "Custom Integrations",
+        "description": "Connect with your favorite tools and services"
+      },
+      "default": {
+        "title": "Premium Feature",
+        "description": "This feature requires a Pro subscription"
+      },
+      "startFreeTrial": "Start your free trial to access this feature",
+      "upgradeToPro": "Upgrade to Pro to unlock this feature",
+      "startFreeTrialButton": "Start Free Trial",
+      "upgradeToProButton": "Upgrade to Pro"
+    }
+  },
+  "compose": {
+    "bulkActions": {
+      "approveAll": "Approve All Posts",
+      "clearAll": "Clear All Posts",
+      "discardAll": "Discard All Posts",
+      "confirmApprove": "Are you sure you want to approve all {count} pending {postText}?",
+      "confirmClear": "Are you sure you want to clear all {count} {postText}? This will remove their approval/discard status.",
+      "confirmDiscard": "Are you sure you want to mark all {count} pending {postText} as discarded?",
+      "cancel": "Cancel",
+      "approveAllButton": "Approve All",
+      "clearing": "Clearing...",
+      "discarding": "Discarding...",
+      "clearAllButton": "Clear All",
+      "discardAllButton": "Discard All",
+      "post": "post",
+      "posts": "posts"
+    }
+  },
+  "tooltips": {
+    "notifications": "Notifications",
+    "textMode": "Text mode",
+    "imageMode": "Image mode"
   }
 }
+
+
+

@@ -1,4 +1,7 @@
+'use client'
+
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
 interface BrandedLoadingProps {
@@ -9,11 +12,13 @@ interface BrandedLoadingProps {
 }
 
 export function BrandedLoading({ 
-  message = 'Loading...', 
+  message, 
   size = 'md',
   variant = 'fullscreen',
   className
 }: BrandedLoadingProps) {
+  const t = useTranslations('loaders');
+  const defaultMessage = message || t('loading');
   // Spinner size configurations
   const spinnerSizes = {
     sm: {
@@ -67,9 +72,9 @@ export function BrandedLoading({
   );
 
   // Text element (customizable)
-  const textElement = message && (
+  const textElement = defaultMessage && (
     <p className={cn('text-palette-navy font-medium', textSizeClasses[size])}>
-      {message}
+      {defaultMessage}
     </p>
   );
 

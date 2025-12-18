@@ -39,7 +39,7 @@ import { BulkActionConfirmationDialog } from '@/components/ui/bulk-action-confir
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
 import { useActiveCampaignJob } from '@/hooks/use-active-campaign-job'
 import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
-import { useTranslations } from 'next-intl'
+import { useTranslations, useLocale } from 'next-intl'
 
 // Types for text suggestions
 type TextChunkType = 'unchanged' | 'added' | 'removed'
@@ -85,7 +85,7 @@ function addSpacingBetweenChunks(prevText: string, nextText: string): string {
 
 
 // Small monthly calendar showing expected publish dates
-function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = '', onOpenPost }: { posts: ScheduledPost[]; campaigns: Campaign[]; campaignId: string; className?: string; onOpenPost: (post: ScheduledPost) => void }) {
+function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = '', onOpenPost, locale = 'en' }: { posts: ScheduledPost[]; campaigns: Campaign[]; campaignId: string; className?: string; onOpenPost: (post: ScheduledPost) => void; locale?: string }) {
   const firstDate = posts[0]?.scheduledFor ?? new Date()
   const [monthDate, setMonthDate] = React.useState(new Date(firstDate.getFullYear(), firstDate.getMonth(), 1))
 
@@ -127,7 +127,7 @@ function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = ''
   const isSameDay = (a: Date, y: number, m: number, d: number) => a.getFullYear() === y && a.getMonth() === m && a.getDate() === d
   const today = new Date()
 
-  const monthLabel = monthDate.toLocaleString('en-US', { month: 'long', year: 'numeric' })
+  const monthLabel = monthDate.toLocaleString(locale, { month: 'long', year: 'numeric' })
   const weeks: Array<Array<{ day?: number }>> = []
   let currentWeek: Array<{ day?: number }> = []
   for (let i = 0; i < firstWeekday; i++) currentWeek.push({})
@@ -245,7 +245,13 @@ export default function CampaignReviewPage() {
   const router = useRouter()
   const workspaceId = params.workspaceId as string
   const campaignId = params.campaignId as string
+  const locale = useLocale()
   const t = useTranslations('campaigns.review')
+  const tSidebar = useTranslations('campaigns.review.sidebar')
+  const tSummary = useTranslations('campaigns.review.summary')
+  const tCalendar = useTranslations('campaigns.review.calendar')
+  const tToasts = useTranslations('campaigns.review.toasts')
+  const tLoaders = useTranslations('loaders')
   
   const { campaigns, scheduledPosts, refreshPosts, refreshData, currentWorkspace, campaignsLoading } = useWorkspace()
   const { user } = useAuth()
@@ -1447,7 +1453,7 @@ export default function CampaignReviewPage() {
       setCurrentView('summary')
     }
     
-    toast.success('Post marked as discarded')
+    toast.success(tToasts('postDiscarded'))
   }
 
   const handleClearDecision = (postId: string) => {
@@ -1460,12 +1466,12 @@ export default function CampaignReviewPage() {
   const handleApproveAll = useCallback(() => {
     const pendingPosts = reviewPosts.filter(post => !reviewDecisions.has(post.id))
     if (pendingPosts.length === 0) {
-      toast.info('No pending posts to approve')
+      toast.info(tToasts('noPendingToApprove'))
       return
     }
     
     setBulkActionDialog({ open: true, action: 'approve', count: pendingPosts.length })
-  }, [reviewPosts, reviewDecisions])
+  }, [reviewPosts, reviewDecisions, tToasts])
 
   const confirmApproveAll = () => {
     const pendingPosts = reviewPosts.filter(post => !reviewDecisions.has(post.id))
@@ -1481,7 +1487,7 @@ export default function CampaignReviewPage() {
       setSelectedPostId(null)
     }
     
-    toast.success(`Approved ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'}`)
+    toast.success(pendingPosts.length === 1 ? tToasts('approved', { count: pendingPosts.length }) : tToasts('approvedPlural', { count: pendingPosts.length }))
     setBulkActionDialog({ open: false, action: 'approve', count: 0 })
     
     // Redirect to summary view
@@ -1491,12 +1497,12 @@ export default function CampaignReviewPage() {
   const handleDiscardAll = useCallback(() => {
     const pendingPosts = reviewPosts.filter(post => !reviewDecisions.has(post.id))
     if (pendingPosts.length === 0) {
-      toast.info('No pending posts to discard')
+      toast.info(tToasts('noPendingToDiscard'))
       return
     }
     
     setBulkActionDialog({ open: true, action: 'discard', count: pendingPosts.length })
-  }, [reviewPosts, reviewDecisions])
+  }, [reviewPosts, reviewDecisions, tToasts])
 
   const confirmDiscardAll = () => {
     const pendingPosts = reviewPosts.filter(post => !reviewDecisions.has(post.id))
@@ -1521,7 +1527,7 @@ export default function CampaignReviewPage() {
     })
     setReviewDecisions(newDecisions)
     
-    toast.success(`Marked ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'} as discarded`)
+    toast.success(pendingPosts.length === 1 ? tToasts('discarded', { count: pendingPosts.length }) : tToasts('discardedPlural', { count: pendingPosts.length }))
     setBulkActionDialog({ open: false, action: 'discard', count: 0 })
     
     // Redirect to summary view
@@ -1532,12 +1538,12 @@ export default function CampaignReviewPage() {
     const postsWithDecisions = reviewPosts.filter(post => reviewDecisions.has(post.id))
     
     if (postsWithDecisions.length === 0) {
-      toast.info('No posts to clear')
+      toast.info(tToasts('noPostsToClear'))
       return
     }
     
     setBulkActionDialog({ open: true, action: 'clear', count: postsWithDecisions.length })
-  }, [reviewPosts, reviewDecisions])
+  }, [reviewPosts, reviewDecisions, tToasts])
 
   const confirmClearAll = () => {
     const postsWithDecisions = reviewPosts.filter(post => reviewDecisions.has(post.id))
@@ -1551,7 +1557,7 @@ export default function CampaignReviewPage() {
       // Keep the post selected, just clear its decision
     }
     
-    toast.success(`Cleared ${postsWithDecisions.length} ${postsWithDecisions.length === 1 ? 'post' : 'posts'}`)
+    toast.success(postsWithDecisions.length === 1 ? tToasts('cleared', { count: postsWithDecisions.length }) : tToasts('clearedPlural', { count: postsWithDecisions.length }))
     setBulkActionDialog({ open: false, action: 'clear', count: 0 })
   }
 
@@ -1678,7 +1684,7 @@ export default function CampaignReviewPage() {
 
       if (!response.ok) {
         const errorData = await response.json()
-        toast.error(errorData.error || 'Failed to create post')
+        toast.error(errorData.error || tToasts('createPostError'))
         return
       }
 
@@ -1690,12 +1696,12 @@ export default function CampaignReviewPage() {
       // Select the newly created post
       setSelectedPostId(data.postId)
       
-      toast.success('New post added')
+      toast.success(tToasts('postAdded'))
     } catch (error) {
       console.error('Error adding post:', error)
-      toast.error('Failed to add post')
+      toast.error(tToasts('addPostError'))
     }
-  }, [user, campaign, reviewPosts, workspaceId, campaignId, setSelectedPostId, refreshPosts])
+  }, [user, campaign, reviewPosts, workspaceId, campaignId, setSelectedPostId, refreshPosts, tToasts])
 
 
 
@@ -1731,7 +1737,7 @@ export default function CampaignReviewPage() {
 
   const handleFinishReview = async () => {
     if (reviewDecisions.size === 0) {
-      toast.error('No review decisions to process')
+      toast.error(tToasts('noDecisions'))
       return
     }
 
@@ -1777,7 +1783,7 @@ export default function CampaignReviewPage() {
     if (deletePromises.length > 0) {
       await Promise.all(deletePromises)
       await refreshPosts()
-      toast.info(`Automatically discarded and removed ${autoDiscardedPosts.size} similar post${autoDiscardedPosts.size === 1 ? '' : 's'}`)
+      toast.info(autoDiscardedPosts.size === 1 ? tToasts('autoDiscarded', { count: autoDiscardedPosts.size }) : tToasts('autoDiscardedPlural', { count: autoDiscardedPosts.size }))
       
       // After auto-discarding, refresh the component state
       // The reviewPosts will be updated on next render, so we'll check again after a brief delay
@@ -1795,7 +1801,7 @@ export default function CampaignReviewPage() {
     )
 
     if (unresolvedPosts.length > 0) {
-      toast.error(`Please resolve all posts before finishing review. ${unresolvedPosts.length} post${unresolvedPosts.length === 1 ? '' : 's'} still need${unresolvedPosts.length === 1 ? 's' : ''} a decision.`)
+      toast.error(unresolvedPosts.length === 1 ? tToasts('resolveAllPosts', { count: unresolvedPosts.length }) : tToasts('resolveAllPostsPlural', { count: unresolvedPosts.length }))
       return
     }
 
@@ -1879,7 +1885,9 @@ export default function CampaignReviewPage() {
     // If there are media validation errors, show them and prevent approval
     if (mediaValidationErrors.length > 0) {
       toast.error(
-        `Cannot approve posts: ${mediaValidationErrors.length} post${mediaValidationErrors.length === 1 ? '' : 's'} missing required media. ${mediaValidationErrors[0]}`
+        mediaValidationErrors.length === 1 
+          ? tToasts('missingMedia', { count: mediaValidationErrors.length, error: mediaValidationErrors[0] })
+          : tToasts('missingMediaPlural', { count: mediaValidationErrors.length, error: mediaValidationErrors[0] })
       )
       return
     }
@@ -1926,16 +1934,16 @@ export default function CampaignReviewPage() {
         await refreshData()
         
         // Show success message
-        toast.success(data.message || 'Review completed successfully')
+        toast.success(data.message || tToasts('reviewCompleted'))
         
         // Redirect to campaign overview page
         router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)
       } else {
-        toast.error(data.error || 'Failed to finish review')
+        toast.error(data.error || tToasts('reviewError'))
       }
     } catch (error) {
       console.error('Error finishing review:', error)
-      toast.error('Failed to finish review')
+      toast.error(tToasts('reviewError'))
     } finally {
       setIsFinishingReview(false)
     }
@@ -1978,11 +1986,11 @@ export default function CampaignReviewPage() {
       onCalendarSelect: handleCalendarSelect,
       showCalendar: true,
       reviewDecisions: reviewDecisions,
-      title: 'Review & Approve',
-      subtitle: `${campaign?.name || 'Campaign'} • ${reviewPosts.length} posts`,
+      title: tSidebar('title'),
+      subtitle: `${campaign?.name || 'Campaign'} • ${t('posts', { count: reviewPosts.length })}`,
       totalDraftPosts: draftPosts.length,
       onBack: () => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`),
-      backLabel: 'Back to Campaign',
+      backLabel: t('backToCampaign'),
       onApproveAll: handleApproveAll,
       onDiscardAll: handleDiscardAll,
       onClearAll: handleClearAll,
@@ -2015,6 +2023,8 @@ export default function CampaignReviewPage() {
     handlePostSelect,
     handleCalendarSelect,
     handleViewChange,
+    t,
+    tSidebar,
   ])
 
   // Early returns - must come AFTER all hooks to prevent hook count mismatch
@@ -2081,8 +2091,10 @@ export default function CampaignReviewPage() {
           open={true}
           totalPosts={activeJob.total}
           currentCount={activeJob.completed}
-          title="Generating Campaign Posts"
-          message={`Creating ${activeJob.completed} of ${activeJob.total} post${activeJob.total === 1 ? '' : 's'}... Please wait until generation is complete before reviewing posts.`}
+          title={tLoaders('generatingCampaignPosts')}
+          message={`${activeJob.total === 1 
+            ? tLoaders('creatingPosts', { current: activeJob.completed, total: activeJob.total })
+            : tLoaders('creatingPostsPlural', { current: activeJob.completed, total: activeJob.total })} ${tLoaders('pleaseWait')}`}
         />
       </div>
     )
@@ -2099,10 +2111,10 @@ export default function CampaignReviewPage() {
             <div className="w-full max-w-6xl space-y-6">
               {/* Page Title */}
               <div className="mb-2">
-                <h1 className="text-3xl font-bold text-palette-navy">Campaign Review Summary</h1>
+                <h1 className="text-3xl font-bold text-palette-navy">{t('summaryTitle')}</h1>
                 <p className="text-gray-600 mt-1">
                   {campaign?.name && `${campaign.name} • `}
-                  Overview of all posts and review progress
+                  {t('overview')}
                 </p>
               </div>
               
@@ -2113,7 +2125,7 @@ export default function CampaignReviewPage() {
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-gray-600 mb-1">Total Posts</p>
+                        <p className="text-sm text-gray-600 mb-1">{tSummary('totalPosts')}</p>
                         <p className="text-3xl font-bold text-palette-navy">{summaryMetrics.totalPosts}</p>
                       </div>
                       <div className="p-3 bg-blue-100 rounded-lg">
@@ -2128,9 +2140,9 @@ export default function CampaignReviewPage() {
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-gray-600 mb-1">Approved</p>
+                        <p className="text-sm text-gray-600 mb-1">{tSummary('approved')}</p>
                         <p className="text-3xl font-bold text-green-600">{summaryMetrics.approvedPosts}</p>
-                        <p className="text-xs text-gray-500 mt-1">{summaryMetrics.completionRate}% complete</p>
+                        <p className="text-xs text-gray-500 mt-1">{tSummary('complete', { percent: summaryMetrics.completionRate })}</p>
                       </div>
                       <div className="p-3 bg-green-100 rounded-lg">
                         <CheckCircle2 className="h-6 w-6 text-green-600" />
@@ -2160,7 +2172,7 @@ export default function CampaignReviewPage() {
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-gray-600 mb-1">Discarded</p>
+                        <p className="text-sm text-gray-600 mb-1">{tSummary('discarded')}</p>
                         <p className="text-3xl font-bold text-red-600">{summaryMetrics.discardedPosts}</p>
                       </div>
                       <div className="p-3 bg-red-100 rounded-lg">
@@ -2179,19 +2191,19 @@ export default function CampaignReviewPage() {
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
                         <CalendarIcon className="h-5 w-5 text-gray-600" />
-                        <p className="text-sm font-semibold text-gray-700">Date Range</p>
+                        <p className="text-sm font-semibold text-gray-700">{tSummary('dateRange')}</p>
                       </div>
                     </div>
                     {summaryMetrics.dateRange.minDate && summaryMetrics.dateRange.maxDate ? (
                       <div>
                         <p className="text-lg font-bold text-palette-navy">
-                          {summaryMetrics.dateRange.minDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - {summaryMetrics.dateRange.maxDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                          {summaryMetrics.dateRange.minDate.toLocaleDateString(locale, { month: 'short', day: 'numeric' })} - {summaryMetrics.dateRange.maxDate.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' })}
                         </p>
-                        <p className="text-sm text-gray-500 mt-1">{summaryMetrics.dateRange.daysSpan} day{summaryMetrics.dateRange.daysSpan !== 1 ? 's' : ''}</p>
-                        <p className="text-xs text-gray-400 mt-2">Avg {summaryMetrics.avgPostsPerDay} posts/day</p>
+                        <p className="text-sm text-gray-500 mt-1">{summaryMetrics.dateRange.daysSpan === 1 ? tSummary('days', { count: summaryMetrics.dateRange.daysSpan }) : tSummary('daysPlural', { count: summaryMetrics.dateRange.daysSpan })}</p>
+                        <p className="text-xs text-gray-400 mt-2">{tSummary('avgPostsPerDay', { count: summaryMetrics.avgPostsPerDay })}</p>
                       </div>
                     ) : (
-                      <p className="text-sm text-gray-500">No dates scheduled</p>
+                      <p className="text-sm text-gray-500">{tSummary('noDatesScheduled')}</p>
                     )}
                   </CardContent>
                 </Card>
@@ -2208,16 +2220,16 @@ export default function CampaignReviewPage() {
                     <div className="space-y-2">
                       <div className="flex items-baseline gap-2">
                         <p className="text-3xl font-bold text-palette-navy">{summaryMetrics.postsWithMedia}</p>
-                        <p className="text-sm text-gray-500">with media</p>
+                        <p className="text-sm text-gray-500">{tSummary('withMedia')}</p>
                       </div>
                       <div className="flex items-baseline gap-2">
                         <p className="text-lg font-semibold text-gray-600">{summaryMetrics.postsWithoutMedia}</p>
-                        <p className="text-xs text-gray-500">without media</p>
+                        <p className="text-xs text-gray-500">{tSummary('withoutMedia')}</p>
                       </div>
                       <p className="text-xs text-gray-400 mt-1">
-                        {summaryMetrics.totalPosts > 0 
+                        {tSummary('percentWithMedia', { percent: summaryMetrics.totalPosts > 0 
                           ? Math.round((summaryMetrics.postsWithMedia / summaryMetrics.totalPosts) * 100) 
-                          : 0}% of posts include media
+                          : 0 })}
                       </p>
                     </div>
                   </CardContent>
@@ -2229,15 +2241,15 @@ export default function CampaignReviewPage() {
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
                         <Users className="h-5 w-5 text-gray-600" />
-                        <p className="text-sm font-semibold text-gray-700">Total Publications</p>
+                        <p className="text-sm font-semibold text-gray-700">{tSummary('totalPublications')}</p>
                       </div>
                     </div>
                     <p className="text-3xl font-bold text-palette-navy">{summaryMetrics.totalPublications}</p>
                     <p className="text-sm text-gray-500 mt-1">
-                      Across {summaryMetrics.totalPosts} post{summaryMetrics.totalPosts !== 1 ? 's' : ''}
+                      {summaryMetrics.totalPosts === 1 ? tSummary('acrossPosts', { count: summaryMetrics.totalPosts }) : tSummary('acrossPostsPlural', { count: summaryMetrics.totalPosts })}
                     </p>
                     <p className="text-xs text-gray-400 mt-2">
-                      Avg {summaryMetrics.totalPosts > 0 ? (summaryMetrics.totalPublications / summaryMetrics.totalPosts).toFixed(1) : '0'} platforms/post
+                      {tSummary('avgPlatformsPerPost', { count: summaryMetrics.totalPosts > 0 ? (summaryMetrics.totalPublications / summaryMetrics.totalPosts).toFixed(1) : '0' })}
                     </p>
                   </CardContent>
                 </Card>
@@ -2275,11 +2287,11 @@ export default function CampaignReviewPage() {
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
                         <FileText className="h-5 w-5 text-gray-600" />
-                        <p className="text-sm font-semibold text-gray-700">Avg Characters</p>
+                        <p className="text-sm font-semibold text-gray-700">{tSummary('avgCharacters')}</p>
                       </div>
                     </div>
                     <p className="text-3xl font-bold text-palette-navy">{summaryMetrics.avgCharactersPerPost.toLocaleString()}</p>
-                    <p className="text-xs text-gray-400 mt-2">per post</p>
+                    <p className="text-xs text-gray-400 mt-2">{tSummary('perPost')}</p>
                   </CardContent>
                 </Card>
 
@@ -2289,11 +2301,11 @@ export default function CampaignReviewPage() {
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
                         <Clock className="h-5 w-5 text-gray-600" />
-                        <p className="text-sm font-semibold text-gray-700">Scheduled</p>
+                        <p className="text-sm font-semibold text-gray-700">{tSummary('scheduled')}</p>
                       </div>
                     </div>
                     <p className="text-3xl font-bold text-blue-600">{summaryMetrics.scheduledPostsCount}</p>
-                    <p className="text-xs text-gray-400 mt-2">already scheduled</p>
+                    <p className="text-xs text-gray-400 mt-2">{tSummary('alreadyScheduled')}</p>
                   </CardContent>
                 </Card>
 
@@ -2342,7 +2354,7 @@ export default function CampaignReviewPage() {
                         <div>
                           <p className="text-sm text-gray-600 mb-1 font-medium">End Date</p>
                           <p className="text-base text-gray-700">
-                            {new Date(campaign.endDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                            {new Date(campaign.endDate).toLocaleDateString(locale, { month: 'long', day: 'numeric', year: 'numeric' })}
                           </p>
                         </div>
                       )}
@@ -2384,7 +2396,7 @@ export default function CampaignReviewPage() {
           <div className="mb-6 w-full">
             {/* Page Title */}
             <div className="mb-6">
-              <h1 className="text-3xl font-bold text-palette-navy">Calendar View</h1>
+              <h1 className="text-3xl font-bold text-palette-navy">{tCalendar('title')}</h1>
               <p className="text-gray-600 mt-1">
                 {campaign?.name && `${campaign.name} • `}
                 Schedule overview and post timeline
@@ -2395,6 +2407,7 @@ export default function CampaignReviewPage() {
               posts={scheduledPosts} 
               campaigns={campaigns}
               campaignId={campaignId}
+              locale={locale}
               onOpenPost={(p) => {
                 // Also select the post in sidebar
                 const postIndex = reviewPosts.findIndex(post => post.id === p.id)

@@ -74,7 +74,7 @@ export default function BillingPage() {
     };
 
     checkSubscriptionAndRedirect();
-  }, [user, router]);
+  }, [user, router, t]);
 
   // Show loading while redirecting
   return <BrandedLoading message={t('redirecting')} />;

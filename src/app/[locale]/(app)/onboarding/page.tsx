@@ -8,6 +8,7 @@ import { useEffect, useState, useCallback, useRef, Suspense } from 'react';
 import { UserProfileUpdate } from '@/types/user';
 import { DatabaseService } from '@/services/database-service';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Image from 'next/image';
@@ -52,20 +53,6 @@ import { getConfig } from '@/lib/config';
 const config = getConfig();
 const stripePromise = loadStripe(config.stripe.publishableKey);
 
-const BRAND_TYPE_OPTIONS = [
-  { id: 'personal', label: 'Personal', icon: UserCircle },
-  { id: 'business', label: 'Business', icon: Briefcase },
-];
-
-const REFERRAL_OPTIONS = [
-  { id: 'social-media', label: 'Social Media' },
-  { id: 'friend', label: 'Friend or Colleague' },
-  { id: 'advertisement', label: 'Advertisement' },
-  { id: 'google', label: 'Google' },
-  { id: 'large-language-model', label: 'Large Language Model' },
-  { id: 'other', label: 'Other' },
-];
-
 
 
 function OnboardingPageContent() {
@@ -74,6 +61,8 @@ function OnboardingPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isRecoveryMode = searchParams.get('recovery') === 'true';
+  const t = useTranslations('onboarding');
+  const tToasts = useTranslations('onboarding.toasts');
   const [currentStep, setCurrentStep] = useState(1);
   const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([1])); // Track visited steps, start with step 1
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
@@ -99,6 +88,21 @@ function OnboardingPageContent() {
 
   const totalSteps = 5;
 
+  // Translated options
+  const BRAND_TYPE_OPTIONS = [
+    { id: 'personal', label: t('brandTypes.personal'), icon: UserCircle },
+    { id: 'business', label: t('brandTypes.business'), icon: Briefcase },
+  ];
+
+  const REFERRAL_OPTIONS = [
+    { id: 'social-media', label: t('referralSources.socialMedia') },
+    { id: 'friend', label: t('referralSources.friend') },
+    { id: 'advertisement', label: t('referralSources.advertisement') },
+    { id: 'google', label: t('referralSources.google') },
+    { id: 'large-language-model', label: t('referralSources.largeLanguageModel') },
+    { id: 'other', label: t('referralSources.other') },
+  ];
+
   // Website URL validation
   const validateWebsite = (url: string): string | null => {
     if (!url || url.trim() === '') {
@@ -113,7 +117,7 @@ function OnboardingPageContent() {
     const domainPattern = /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)$/;
     
     if (!domainPattern.test(trimmedUrl)) {
-      return 'Please enter a valid website URL (e.g., example.com or www.example.com)';
+      return t('steps.step3.validation.invalidUrl');
     }
 
     // Additional check: must have at least a domain and TLD
@@ -121,7 +125,7 @@ function OnboardingPageContent() {
     const parts = urlWithoutProtocol.split('.');
     
     if (parts.length < 2 || parts[parts.length - 1].length < 2) {
-      return 'Please enter a valid website URL with a domain and extension';
+      return t('steps.step3.validation.invalidDomain');
     }
 
     return null;
@@ -611,7 +615,7 @@ function OnboardingPageContent() {
         console.log('[Onboarding] Brand DNA data saved successfully');
       } catch (error) {
         console.error('[Onboarding] Error creating workspace:', error);
-        toast.error('Failed to create workspace. Please try again.');
+        toast.error(tToasts('failedCreateWorkspace'));
         setIsCreatingWorkspace(false);
         return;
       } finally {
@@ -662,7 +666,7 @@ function OnboardingPageContent() {
 
   const handleStartTrial = async (plan: string) => {
     if (!user) {
-      toast.error('Please sign in to continue');
+      toast.error(tToasts('mustSignIn'));
       return;
     }
 
@@ -716,7 +720,7 @@ function OnboardingPageContent() {
       setShowPaymentModal(true);
     } catch (error) {
       console.error('Error initializing payment:', error);
-      toast.error('Failed to initialize payment. Please try again.');
+      toast.error(tToasts('failedInitializePayment'));
       setIsLoadingPayment(false);
     }
   };
@@ -813,7 +817,7 @@ function OnboardingPageContent() {
         console.log('[Brand Extraction] Workspace created:', targetWorkspaceId);
       } catch (error) {
         console.error('[Brand Extraction] Failed to create workspace:', error);
-        toast.error('Failed to create workspace. Continuing without brand extraction.');
+        toast.error(tToasts('failedCreateWorkspaceNoExtraction'));
         await handleComplete();
         return;
       }
@@ -1059,7 +1063,7 @@ function OnboardingPageContent() {
       window.location.href = `/workspace/${targetWorkspaceId}/dashboard`;
     } catch (error) {
       console.error('[Brand Extraction] Error:', error);
-      toast.error('Failed to extract brand information. You can fill it in manually later.');
+      toast.error(tToasts('failedExtractBrand'));
       // Close loading modal and continue with onboarding
       setShowExtractionLoading(false);
       await handleComplete();
@@ -1071,7 +1075,7 @@ function OnboardingPageContent() {
 
   const handleComplete = async () => {
     if (!user?.uid) {
-      toast.error('User not authenticated');
+      toast.error(tToasts('userNotAuthenticated'));
       return;
     }
 
@@ -1097,7 +1101,7 @@ function OnboardingPageContent() {
           setUserLocalStorage('onboarding_workspace_id', finalWorkspaceId);
         } catch (workspaceError) {
           console.error('[Onboarding] Failed to create workspace:', workspaceError);
-          toast.error('Failed to create workspace. Please try again.');
+          toast.error(tToasts('failedCreateWorkspace'));
           isCompletingOnboarding.current = false;
           return;
         }
@@ -1145,7 +1149,7 @@ function OnboardingPageContent() {
       
       if (verifyWorkspace.length === 0) {
         console.error('[Onboarding] CRITICAL: No workspace found after creation attempt!');
-        toast.error('Failed to create workspace. Please refresh and try again.');
+        toast.error(tToasts('failedCreateWorkspaceRefresh'));
         isCompletingOnboarding.current = false;
         return;
       }
@@ -1158,14 +1162,14 @@ function OnboardingPageContent() {
         removeUserLocalStorage('is_onboarding');
       }
       
-      toast.success('Welcome to Antwork! 🎉');
+      toast.success(tToasts('welcome'));
       
       console.log('[Onboarding] Redirecting to workspace dashboard...');
       // Use replace instead of push to avoid back button issues
       router.replace(`/workspace/${finalWorkspaceId}/dashboard`);
     } catch (error) {
       console.error('[Onboarding] Error during onboarding completion:', error);
-      toast.error('Failed to complete setup. Please try again.');
+      toast.error(tToasts('failedCompleteSetup'));
       isCompletingOnboarding.current = false;
     }
   };
@@ -1178,7 +1182,7 @@ function OnboardingPageContent() {
 
     // Check account limit during onboarding (5 accounts max)
     if (connectedAccounts.length >= 5) {
-      toast.error('You have reached the limit of 5 social accounts during onboarding. You can connect more accounts after completing setup from your workspace settings.');
+      toast.error(tToasts('socialLimitReached'));
       return;
     }
 
@@ -1220,7 +1224,7 @@ function OnboardingPageContent() {
         }
       } catch (error) {
         console.error('[Onboarding] Error creating workspace:', error);
-        toast.error('Failed to create workspace. Please try again.');
+        toast.error(tToasts('failedCreateWorkspace'));
         setIsCreatingWorkspace(false);
         return;
       } finally {
@@ -1277,15 +1281,15 @@ function OnboardingPageContent() {
 
 
   if (!user || userProfile?.onboardingCompleted) {
-    return <BrandedLoading message="Redirecting..." size="sm" />;
+    return <BrandedLoading message={t('loading.redirecting')} size="sm" />;
   }
 
   const steps = [
-    { number: 1, title: 'Which type of brand would you like to start working?'},
-    { number: 2, title: 'Where did you hear about Antwork?' },
-    { number: 3, title: 'Add your website' },
-    { number: 4, title: 'Add your social media accounts' },
-    { number: 5, title: 'Pick a plan and start your trial' },
+    { number: 1, title: t('steps.step1.title')},
+    { number: 2, title: t('steps.step2.title') },
+    { number: 3, title: t('steps.step3.title') },
+    { number: 4, title: t('steps.step4.title') },
+    { number: 5, title: t('steps.step5.title') },
   ];
 
   return (
@@ -1310,16 +1314,15 @@ function OnboardingPageContent() {
                 className="object-contain brightness-0 invert"
               />
             </div>
-            <h1 className="text-3xl font-bold mb-2">Welcome to Antwork! 👋</h1>
+            <h1 className="text-3xl font-bold mb-2">{t('welcome.title')}</h1>
             <p className="text-white/70 text-sm">
-              Let&apos;s get your account set up in just a few quick steps. 
-              You can always go back and change your answers later.
+              {t('welcome.subtitleExtended')}
             </p>
           </div>
 
           {/* Setup Progress */}
           <div className="mb-6">
-            <h3 className="text-sm font-semibold mb-4 text-white/90">Setup Progress</h3>
+            <h3 className="text-sm font-semibold mb-4 text-white/90">{t('steps.setupProgress')}</h3>
             <div className="space-y-3">
               {steps.map((step) => {
                 const isVisited = visitedSteps.has(step.number);
@@ -1371,7 +1374,7 @@ function OnboardingPageContent() {
           {/* Progress Bar */}
           <div className="mt-auto">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm text-white/70">Progress</span>
+              <span className="text-sm text-white/70">{t('steps.progress')}</span>
               <span className="text-sm font-semibold text-white">{currentStep} of {totalSteps}</span>
             </div>
             <div className="h-2 bg-white/10 rounded-full overflow-hidden">
@@ -1395,7 +1398,7 @@ function OnboardingPageContent() {
             className="object-contain brightness-0 invert"
           />
           <div className="flex-1">
-            <h1 className="text-lg font-bold">Welcome! 👋</h1>
+            <h1 className="text-lg font-bold">{t('welcome.mobileTitle')}</h1>
             <p className="text-xs text-white/70">
               Step {currentStep} of {totalSteps}
             </p>
@@ -1421,7 +1424,7 @@ function OnboardingPageContent() {
             {currentStep === 1 && (
               <div className="animate-in fade-in duration-300">
                 <div className="flex items-start gap-2 mb-3">
-                  <h2 className="text-2xl md:text-3xl font-bold text-palette-navy">Which type of brand would you like to start working?</h2>
+                  <h2 className="text-2xl md:text-3xl font-bold text-palette-navy">{t('steps.step1.title')}</h2>
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -1430,13 +1433,13 @@ function OnboardingPageContent() {
                         </button>
                       </TooltipTrigger>
                       <TooltipContent className="max-w-xs bg-palette-navy text-white">
-                        <p>It is possible to have both types of brands afterwards.</p>
+                        <p>{t('steps.step1.tooltip')}</p>
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
                 </div>
                 <p className="text-palette-navy/60 mb-6 md:mb-8 text-sm md:text-base">
-                  Select the type of brand you&apos;d like to start with. You can add more brands later.
+                  {t('steps.step1.description')}
                 </p>
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
@@ -1474,9 +1477,9 @@ function OnboardingPageContent() {
             {/* Step 2: Where did you hear about us? */}
             {currentStep === 2 && (
               <div className="animate-in fade-in duration-300">
-                <h2 className="text-2xl md:text-3xl font-bold text-palette-navy mb-3">Where did you hear about Antwork?</h2>
+                <h2 className="text-2xl md:text-3xl font-bold text-palette-navy mb-3">{t('steps.step2.title')}</h2>
                 <p className="text-palette-navy/60 mb-6 md:mb-8 text-sm md:text-base">
-                  Help us understand how you discovered us.
+                  {t('steps.step2.description')}
                 </p>
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
@@ -1513,9 +1516,9 @@ function OnboardingPageContent() {
             {/* Step 3: Website */}
             {currentStep === 3 && (
               <div className="animate-in fade-in duration-300">
-                <h2 className="text-2xl md:text-3xl font-bold text-palette-navy mb-3">Add your website</h2>
+                <h2 className="text-2xl md:text-3xl font-bold text-palette-navy mb-3">{t('steps.step3.title')}</h2>
                 <p className="text-palette-navy/60 mb-6 md:mb-8 text-sm md:text-base">
-                  Help us personalize your experience.
+                  {t('steps.step3.description')}
                 </p>
                 
                 <div className="space-y-4">
@@ -1547,7 +1550,7 @@ function OnboardingPageContent() {
                     <Input
                       id="website"
                       type="text"
-                      placeholder="example.com"
+                      placeholder={t('steps.step3.placeholder')}
                       value={formData.website}
                       onChange={(e) => {
                         const value = e.target.value;
@@ -1610,13 +1613,13 @@ function OnboardingPageContent() {
                         <CheckCircle2 className="w-5 h-5 text-green-600" />
                       </div>
                       <p className="text-sm text-green-700 leading-relaxed font-medium">
-                        Looks good! We&apos;ll use this to personalize your experience.
+                        {t('steps.step3.validation.looksGood')}
                       </p>
                     </div>
                   )}
                   {!formData.website && (
                     <p className="text-xs text-palette-navy/50 italic text-center">
-                      Optional - You can skip this step if you don&apos;t have a website yet
+                      {t('steps.step3.optional')}
                     </p>
                   )}
                 </div>
@@ -1628,13 +1631,13 @@ function OnboardingPageContent() {
               <div className="animate-in fade-in duration-300">
                 <div className="mb-4 md:mb-6 p-3 md:p-4 bg-white border border-gray-200 rounded-lg">
                   <p className="text-xs md:text-sm text-palette-navy">
-                    💡 <strong>Tip:</strong> You can connect up to 5 social accounts now. You can connect more later from your workspace settings depending on your plan.
+                    {t('steps.step4.tip')}
                   </p>
                 </div>
 
-                <h2 className="text-2xl md:text-3xl font-bold text-palette-navy mb-3">Connect your social accounts</h2>
+                <h2 className="text-2xl md:text-3xl font-bold text-palette-navy mb-3">{t('steps.step4.title')}</h2>
                 <p className="text-palette-navy/60 mb-6 md:mb-8 text-sm md:text-base">
-                  Click on a platform to connect your account
+                  {t('steps.step4.description')}
                 </p>
                 
                 {/* Social Icon Buttons */}
@@ -1691,10 +1694,10 @@ function OnboardingPageContent() {
 
                 {/* Connected Accounts */}
                 {loadingAccounts ? (
-                  <BrandedLoading variant="inline" message="Loading accounts..." size="sm" />
+                  <BrandedLoading variant="inline" message={t('steps.step4.loadingAccounts')} size="sm" />
                 ) : connectedAccounts.length > 0 ? (
                   <div>
-                    <h3 className="text-base md:text-lg font-semibold text-palette-navy mb-3 md:mb-4">Connected Accounts</h3>
+                    <h3 className="text-base md:text-lg font-semibold text-palette-navy mb-3 md:mb-4">{t('steps.step4.connectedAccounts')}</h3>
                     <div className="flex flex-wrap gap-6 sm:gap-8">
                       {connectedAccounts.map((account) => (
                         <div key={account.id} className="w-[120px] sm:w-[140px] flex-shrink-0">
@@ -1714,9 +1717,9 @@ function OnboardingPageContent() {
             {/* Step 5: Choose Plan */}
             {currentStep === 5 && (
               <div className="animate-in fade-in duration-300 mt-4 md:mt-20">
-                <h2 className="text-2xl md:text-3xl font-bold text-palette-navy mb-2">Start your free trial</h2>
+                <h2 className="text-2xl md:text-3xl font-bold text-palette-navy mb-2">{t('steps.step5.subtitle')}</h2>
                 <p className="text-palette-navy/60 mb-6 md:mb-8 text-sm md:text-base">
-                  You&apos;ll get <strong>7 days for free</strong> - you can cancel anytime!
+                  {t('steps.step5.description', { days: 7 })}
                 </p>
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 md:mb-8">
@@ -1727,7 +1730,7 @@ function OnboardingPageContent() {
                     price={PLANS.starter.price}
                     features={PLANS.starter.features}
                     isPopular={PLANS.starter.isPopular}
-                    buttonText="Start free trial"
+                    buttonText={t('steps.step5.buttonText')}
                     buttonOnClick={() => handleStartTrial('starter')}
                     isLoading={isLoadingPayment && selectedPlan === 'starter'}
                     disabled={isLoadingPayment}
@@ -1740,7 +1743,7 @@ function OnboardingPageContent() {
                     price={PLANS.growth.price}
                     features={PLANS.growth.features}
                     isPopular={PLANS.growth.isPopular}
-                    buttonText="Start free trial"
+                    buttonText={t('steps.step5.buttonText')}
                     buttonOnClick={() => handleStartTrial('growth')}
                     isLoading={isLoadingPayment && selectedPlan === 'growth'}
                     disabled={isLoadingPayment}
@@ -1753,7 +1756,7 @@ function OnboardingPageContent() {
                     price={PLANS.business.price}
                     features={PLANS.business.features}
                     isPopular={PLANS.business.isPopular}
-                    buttonText="Start free trial"
+                    buttonText={t('steps.step5.buttonText')}
                     buttonOnClick={() => handleStartTrial('business')}
                     isLoading={isLoadingPayment && selectedPlan === 'business'}
                     disabled={isLoadingPayment}
@@ -1766,7 +1769,7 @@ function OnboardingPageContent() {
                     price={PLANS.agency.price}
                     features={PLANS.agency.features}
                     isPopular={PLANS.agency.isPopular}
-                    buttonText="Start free trial"
+                    buttonText={t('steps.step5.buttonText')}
                     buttonOnClick={() => handleStartTrial('agency')}
                     isLoading={isLoadingPayment && selectedPlan === 'agency'}
                     disabled={isLoadingPayment}
@@ -1785,7 +1788,7 @@ function OnboardingPageContent() {
             <Dialog open={showPaymentModal} onOpenChange={setShowPaymentModal}>
               <DialogContent className="sm:max-w-7xl bg-white max-h-[90vh] overflow-y-auto" onInteractOutside={(e) => e.preventDefault()}>
                 <DialogHeader>
-                  <DialogTitle className="text-xl md:text-2xl font-bold text-palette-navy">Payment details</DialogTitle>
+                  <DialogTitle className="text-xl md:text-2xl font-bold text-palette-navy">{t('payment.title')}</DialogTitle>
                 </DialogHeader>
                 <div className="py-4 md:py-6">
                   <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-6 lg:gap-12">
@@ -1795,7 +1798,7 @@ function OnboardingPageContent() {
                         <div className="flex items-center justify-center py-8">
                           <div className="text-center">
                             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto mb-4"></div>
-                            <p className="text-gray-600">Loading payment form...</p>
+                            <p className="text-gray-600">{t('payment.loading')}</p>
                           </div>
                         </div>
                       ) : clientSecret ? (
@@ -1838,12 +1841,12 @@ function OnboardingPageContent() {
                         })()
                       ) : (
                         <div className="text-center py-8">
-                          <p className="text-red-600 mb-4">Failed to initialize payment form.</p>
+                          <p className="text-red-600 mb-4">{t('payment.failed')}</p>
                           <Button
                             onClick={() => handleStartTrial(selectedPlan)}
                             className="bg-green-500 text-white hover:bg-green-600"
                           >
-                            Try Again
+                            {t('payment.tryAgain')}
                           </Button>
                         </div>
                       )}
@@ -1878,33 +1881,33 @@ function OnboardingPageContent() {
 
                         <div className="bg-gradient-to-br from-palette-navy/5 to-palette-blue/5 rounded-2xl p-4 md:p-6">
                           <h3 className="text-xs md:text-sm font-medium text-gray-600 mb-2">
-                            Try Antwork - <span className="capitalize">{selectedPlan}</span>
+                            {t('payment.summary.title', { plan: selectedPlan })}
                           </h3>
                           <p className="text-3xl md:text-4xl font-bold text-palette-navy mb-2">
-                            7 days for free
+                            {t('payment.summary.freeTrial', { days: 7 })}
                           </p>
                           <p className="text-base md:text-lg text-gray-600">
-                            Then €{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'} / month
+                            {t('payment.summary.thenPrice', { amount: selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00' })}
                           </p>
                         </div>
 
                         <div className="space-y-3 md:space-y-4 bg-gray-50 rounded-xl p-4 md:p-5">
                           <div className="flex justify-between items-center">
-                            <span className="text-sm md:text-base text-gray-700 font-medium">Subtotal</span>
+                            <span className="text-sm md:text-base text-gray-700 font-medium">{t('payment.summary.subtotal')}</span>
                             <span className="font-bold text-base md:text-lg text-palette-navy">€{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'}</span>
                           </div>
                           
                           <div className="h-px bg-gray-200"></div>
                           
                           <div className="flex justify-between items-center">
-                            <span className="text-sm md:text-base text-gray-700 font-medium">Total after trial</span>
+                            <span className="text-sm md:text-base text-gray-700 font-medium">{t('payment.summary.totalAfterTrial')}</span>
                             <span className="font-bold text-base md:text-lg text-palette-navy">€{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'}</span>
                           </div>
                           
                           <div className="h-px bg-gray-200"></div>
                           
                           <div className="flex justify-between items-center">
-                            <span className="text-palette-navy font-bold text-base md:text-lg">Total due today</span>
+                            <span className="text-palette-navy font-bold text-base md:text-lg">{t('payment.summary.totalDueToday')}</span>
                             <span className="text-palette-navy font-bold text-xl md:text-2xl">€0.00</span>
                           </div>
                         </div>
@@ -1919,7 +1922,7 @@ function OnboardingPageContent() {
             {showExtractionLoading && (
               <BrandedLoading 
                 variant="overlay" 
-                message="We're analyzing your website and extracting brand information. This may take a moment..."
+                message={t('loading.extracting')}
                 size="md"
               />
             )}
@@ -1939,7 +1942,7 @@ function OnboardingPageContent() {
                   size="sm"
                 >
                   <ChevronLeft className="w-4 h-4" />
-                  <span className="hidden sm:inline">Back</span>
+                  <span className="hidden sm:inline">{t('navigation.back')}</span>
                 </Button>
               )}
             </div>
@@ -1952,7 +1955,7 @@ function OnboardingPageContent() {
                   className="text-palette-navy/60 hover:bg-gray-100 text-sm md:text-base"
                   size="sm"
                 >
-                  Skip
+                  {t('navigation.skip')}
                 </Button>
               )}
               
@@ -1964,7 +1967,7 @@ function OnboardingPageContent() {
                   className="bg-palette-navy text-white hover:bg-palette-navy/90 px-4 md:px-8 font-semibold disabled:opacity-50 disabled:cursor-not-allowed text-sm md:text-base"
                   size="sm"
                 >
-                  {isCreatingWorkspace ? 'Creating workspace...' : 'Continue'}
+                  {isCreatingWorkspace ? t('navigation.creatingWorkspace') : t('navigation.continue')}
                 </Button>
               )}
             </div>
@@ -1976,8 +1979,9 @@ function OnboardingPageContent() {
 }
 
 export default function OnboardingPage() {
+  const tCommon = useTranslations('common');
   return (
-    <Suspense fallback={<BrandedLoading message="Loading..." />}>
+    <Suspense fallback={<BrandedLoading message={tCommon('loading')} />}>
       <OnboardingPageContent />
     </Suspense>
   );

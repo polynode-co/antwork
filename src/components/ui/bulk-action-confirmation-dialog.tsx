@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { CheckCircle2, XCircle } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 interface BulkActionConfirmationDialogProps {
   open: boolean
@@ -30,6 +31,7 @@ export function BulkActionConfirmationDialog({
   count,
   isProcessing = false,
 }: BulkActionConfirmationDialogProps) {
+  const t = useTranslations('common')
   const handleConfirm = async (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
@@ -58,7 +60,7 @@ export function BulkActionConfirmationDialog({
             ) : (
               <XCircle className="h-5 w-5 text-red-600" />
             )}
-            {actionTextCapitalized} All Posts
+            {actionTextCapitalized}
           </AlertDialogTitle>
           <AlertDialogDescription className="text-sm text-gray-600 pt-2">
             {description}
@@ -69,7 +71,7 @@ export function BulkActionConfirmationDialog({
             disabled={isProcessing}
             className="border-gray-300 hover:bg-gray-50"
           >
-            Cancel
+            {t('cancel')}
           </AlertDialogCancel>
           <Button
             onClick={handleConfirm}
@@ -82,7 +84,10 @@ export function BulkActionConfirmationDialog({
                 : 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-600'
             }
           >
-            {isProcessing ? `${actionTextCapitalized}ing...` : `${actionTextCapitalized} All`}
+            {isProcessing 
+              ? (isApprove ? t('approveAllButton') + '..."' : isClear ? t('clearing') : t('discarding'))
+              : (isApprove ? t('approveAllButton') : isClear ? t('clearAllButton') : t('discardAllButton'))
+            }
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

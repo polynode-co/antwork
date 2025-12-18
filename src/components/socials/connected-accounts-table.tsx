@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { useTranslations, useLocale } from 'next-intl';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -61,59 +62,121 @@ const getPlatformIcon = (platform: string) => {
   }
 };
 
-const getTokenHealthBadge = (status?: string) => {
+const getTokenHealthBadge = (status?: string, tHealth?: ReturnType<typeof useTranslations<'socials.healthStatus'>>) => {
+  if (!tHealth) {
+    // Fallback for when translations aren't available
+    switch (status) {
+      case 'healthy':
+        return (
+          <Badge className="bg-green-100 text-green-700 border-green-200 hover:bg-green-100">
+            Healthy
+          </Badge>
+        );
+      case 'expiring_soon':
+        return (
+          <Badge className="bg-yellow-100 text-yellow-700 border-yellow-200 hover:bg-yellow-100">
+            Expiring Soon
+          </Badge>
+        );
+      case 'expired':
+        return (
+          <Badge className="bg-red-100 text-red-700 border-red-200 hover:bg-red-100">
+            Expired
+          </Badge>
+        );
+      case 'needs_reconnection':
+        return (
+          <Badge className="bg-orange-100 text-orange-700 border-orange-200 hover:bg-orange-100">
+            Needs Reconnection
+          </Badge>
+        );
+      default:
+        return (
+          <Badge variant="outline" className="bg-gray-50 text-gray-600 border-gray-200">
+            Unknown
+          </Badge>
+        );
+    }
+  }
+  
   switch (status) {
     case 'healthy':
       return (
         <Badge className="bg-green-100 text-green-700 border-green-200 hover:bg-green-100">
-          Healthy
+          {tHealth('healthy')}
         </Badge>
       );
     case 'expiring_soon':
       return (
         <Badge className="bg-yellow-100 text-yellow-700 border-yellow-200 hover:bg-yellow-100">
-          Expiring Soon
+          {tHealth('expiringSoon')}
         </Badge>
       );
     case 'expired':
       return (
         <Badge className="bg-red-100 text-red-700 border-red-200 hover:bg-red-100">
-          Expired
+          {tHealth('expired')}
         </Badge>
       );
     case 'needs_reconnection':
       return (
         <Badge className="bg-orange-100 text-orange-700 border-orange-200 hover:bg-orange-100">
-          Needs Reconnection
+          {tHealth('needsReconnection')}
         </Badge>
       );
     default:
       return (
         <Badge variant="outline" className="bg-gray-50 text-gray-600 border-gray-200">
-          Unknown
+          {tHealth('unknown')}
         </Badge>
       );
   }
 };
 
-const getAccountTypeBadge = (type?: string) => {
+const getAccountTypeBadge = (type?: string, tTypes?: ReturnType<typeof useTranslations<'socials.accountTypes'>>) => {
+  if (!tTypes) {
+    // Fallback for when translations aren't available
+    switch (type) {
+      case 'personal':
+        return (
+          <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">
+            Personal
+          </Badge>
+        );
+      case 'organization':
+        return (
+          <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">
+            Organization
+          </Badge>
+        );
+      case 'page':
+        return (
+          <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">
+            Page
+          </Badge>
+        );
+      default:
+        return null;
+    }
+  }
+  
   switch (type) {
     case 'personal':
       return (
         <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">
-          Personal
+          {tTypes('personal')}
         </Badge>
       );
     case 'organization':
       return (
         <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">
-          Organization
+          {tTypes('organization')}
         </Badge>
       );
     case 'page':
       return (
         <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">
-          Page
+          {tTypes('page')}
         </Badge>
       );
     default:
@@ -121,18 +184,18 @@ const getAccountTypeBadge = (type?: string) => {
   }
 };
 
-const formatDate = (date?: Date): string => {
+const formatDate = (date?: Date, locale?: string): string => {
   if (!date) return '—';
-  return date.toLocaleDateString('en-US', {
+  return date.toLocaleDateString(locale || 'en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
   });
 };
 
-const formatDateTime = (date?: Date): string => {
+const formatDateTime = (date?: Date, locale?: string): string => {
   if (!date) return '—';
-  return date.toLocaleString('en-US', {
+  return date.toLocaleString(locale || 'en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -168,6 +231,13 @@ export function ConnectedAccountsTable({
   onRefresh,
   onReauthenticate,
 }: ConnectedAccountsTableProps) {
+  const locale = useLocale();
+  const t = useTranslations('socials.table');
+  const tTypes = useTranslations('socials.accountTypes');
+  const tHealth = useTranslations('socials.healthStatus');
+  const tActions = useTranslations('socials.actions');
+  const tEmpty = useTranslations('socials.connectedAccounts');
+  
   const router = useRouter();
   const [sortBy, setSortBy] = useState<SortColumn>('connectedDate');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
@@ -234,7 +304,7 @@ export function ConnectedAccountsTable({
           <TableRow className="bg-gray-50 hover:bg-gray-50 border-b border-gray-200">
             <TableHead className="w-[120px]">
               <div className="flex items-center gap-2">
-                <span>Account</span>
+                <span>{t('account')}</span>
               </div>
             </TableHead>
             <TableHead>
@@ -245,13 +315,13 @@ export function ConnectedAccountsTable({
                 onClick={() => handleSort('name')}
               >
                 <div className="flex items-center gap-1">
-                  Username
+                  {t('username')}
                   {getSortIcon('name', sortBy, sortOrder)}
                 </div>
               </Button>
             </TableHead>
-            <TableHead className="hidden lg:table-cell">Account Type</TableHead>
-            <TableHead>Connection Health</TableHead>
+            <TableHead className="hidden lg:table-cell">{t('accountType')}</TableHead>
+            <TableHead>{t('connectionHealth')}</TableHead>
             <TableHead>
               <Button
                 variant="ghost"
@@ -260,7 +330,7 @@ export function ConnectedAccountsTable({
                 onClick={() => handleSort('connectedDate')}
               >
                 <div className="flex items-center gap-1">
-                  Connected
+                  {t('connected')}
                   {getSortIcon('connectedDate', sortBy, sortOrder)}
                 </div>
               </Button>
@@ -273,20 +343,20 @@ export function ConnectedAccountsTable({
                 onClick={() => handleSort('lastSync')}
               >
                 <div className="flex items-center gap-1">
-                  Last Sync
+                  {t('lastSync')}
                   {getSortIcon('lastSync', sortBy, sortOrder)}
                 </div>
               </Button>
             </TableHead>
-            <TableHead className="hidden xl:table-cell">Connection Expiration</TableHead>
-            <TableHead className="w-[80px] text-right">Actions</TableHead>
+            <TableHead className="hidden xl:table-cell">{t('connectionExpiration')}</TableHead>
+            <TableHead className="w-[80px] text-right">{t('actions')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {sortedAccounts.length === 0 ? (
             <TableRow>
               <TableCell colSpan={8} className="text-center py-8 text-gray-500">
-                No accounts found
+                {tEmpty('noAccounts')}
               </TableCell>
             </TableRow>
           ) : (
@@ -388,32 +458,32 @@ export function ConnectedAccountsTable({
 
                   {/* Account Type */}
                   <TableCell className="hidden lg:table-cell">
-                    {getAccountTypeBadge(account.accountType)}
+                    {getAccountTypeBadge(account.accountType, tTypes)}
                   </TableCell>
 
                   {/* Connection Health */}
                   <TableCell>
-                    {getTokenHealthBadge(account.tokenHealthStatus)}
+                    {getTokenHealthBadge(account.tokenHealthStatus, tHealth)}
                   </TableCell>
 
                   {/* Connected Date */}
                   <TableCell>
                     <div className="text-sm text-gray-600">
-                      {formatDate(account.connectedAt)}
+                      {formatDate(account.connectedAt, locale)}
                     </div>
                   </TableCell>
 
                   {/* Last Sync */}
                   <TableCell className="hidden lg:table-cell">
                     <div className="text-sm text-gray-600">
-                      {formatDateTime(account.lastSyncAt)}
+                      {formatDateTime(account.lastSyncAt, locale)}
                     </div>
                   </TableCell>
 
                   {/* Connection Expiration */}
                   <TableCell className="hidden xl:table-cell">
                     <div className="text-sm text-gray-600">
-                      {formatDateTime(account.expiresAt)}
+                      {formatDateTime(account.expiresAt, locale)}
                     </div>
                   </TableCell>
 
@@ -444,7 +514,7 @@ export function ConnectedAccountsTable({
                                 className="cursor-pointer"
                               >
                                 <RefreshCw className="w-4 h-4 mr-2" />
-                                Refresh Connection
+                                {tActions('refreshConnection')}
                               </DropdownMenuItem>
                             )}
                           {onReauthenticate && (
@@ -456,7 +526,7 @@ export function ConnectedAccountsTable({
                               className="cursor-pointer"
                             >
                               <KeyRound className="w-4 h-4 mr-2" />
-                              Reauthenticate
+                              {tActions('reauthenticate')}
                             </DropdownMenuItem>
                           )}
                           {onDisconnect && (
@@ -474,7 +544,7 @@ export function ConnectedAccountsTable({
                                 className="cursor-pointer text-red-600 focus:text-red-700 focus:bg-red-50"
                               >
                                 <Unlink className="w-4 h-4 mr-2" />
-                                Disconnect
+                                {tActions('disconnect')}
                               </DropdownMenuItem>
                             </>
                           )}
@@ -493,6 +563,9 @@ export function ConnectedAccountsTable({
     </div>
   );
 }
+
+
+
 
 
 

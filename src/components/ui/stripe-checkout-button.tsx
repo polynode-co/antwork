@@ -7,6 +7,7 @@ import { StripeService } from '@/services/stripe-service';
 import { loadStripe } from '@stripe/stripe-js';
 import { getConfig } from '@/lib/config';
 import { useAuth } from '@/components/auth/auth-context';
+import { useTranslations } from 'next-intl';
 
 interface StripeCheckoutButtonProps {
   priceId: string;
@@ -40,12 +41,13 @@ export function StripeCheckoutButton({
   const [isLoading, setIsLoading] = useState(false);
   const { user } = useAuth();
   const config = getConfig();
+  const t = useTranslations('payment.checkout');
 
   const handleCheckout = async () => {
     if (isLoading || disabled) return;
 
     if (!user?.uid) {
-      onError?.('Please sign in to subscribe');
+      onError?.(t('mustSignIn'));
       return;
     }
 
@@ -55,7 +57,7 @@ export function StripeCheckoutButton({
       // Initialize Stripe
       const stripe = await loadStripe(config.stripe.publishableKey);
       if (!stripe) {
-        throw new Error('Failed to load Stripe');
+        throw new Error(t('failedLoadStripe'));
       }
 
       // Create checkout session - use Firebase UID or passed customerId
@@ -75,7 +77,7 @@ export function StripeCheckoutButton({
 
       // Check if the response indicates a duplicate subscription
       if (response.error && response.existingSubscription) {
-        const errorMessage = `You already have an active ${response.existingSubscription.plan} subscription. Please manage your existing subscription instead.`;
+        const errorMessage = t('duplicateSubscription', { plan: response.existingSubscription.plan });
         onError?.(errorMessage);
         return;
       }
@@ -99,7 +101,7 @@ export function StripeCheckoutButton({
       // The success will be handled by the success_url parameter
     } catch (error) {
       console.error('Checkout error:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Checkout failed';
+      const errorMessage = error instanceof Error ? error.message : t('checkoutFailed');
       onError?.(errorMessage);
     } finally {
       setIsLoading(false);
@@ -117,7 +119,7 @@ export function StripeCheckoutButton({
       {isLoading ? (
         <>
           <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-          Processing...
+          {t('processing')}
         </>
       ) : (
         <>

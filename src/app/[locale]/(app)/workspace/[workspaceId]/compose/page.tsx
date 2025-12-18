@@ -30,7 +30,6 @@ export default function ComposePage() {
   const searchParams = useSearchParams()
   const workspaceId = params.workspaceId as string
   const { user } = useAuth()
-  const t = useTranslations('compose')
   const tToasts = useTranslations('compose.toasts')
   const tUnsaved = useTranslations('compose.unsavedChanges')
   
@@ -280,7 +279,7 @@ export default function ComposePage() {
     } finally {
       setIsLoadingDrafts(false)
     }
-  }, [workspaceId, workspacePosts])
+  }, [workspaceId, workspacePosts, tToasts])
 
   // Check if there's unsaved content
   const hasUnsavedContent = useCallback(() => {
@@ -376,7 +375,7 @@ export default function ComposePage() {
       console.error('Error loading post:', error)
       toast.error(tToasts('failedToLoadPost'))
     }
-  }, [setContent, setSelectedPlatforms, setSelectedCampaign, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, clearPersistedState, convertPlatformsToAccountIds])
+  }, [setContent, setSelectedPlatforms, setSelectedCampaign, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, clearPersistedState, convertPlatformsToAccountIds, tToasts])
 
   // Helper function to upload media files to Firebase Storage
   const uploadMediaFiles = useCallback(async (files: MediaFile[]): Promise<string[]> => {
@@ -522,7 +521,7 @@ export default function ComposePage() {
     } finally {
       setIsSaving(false)
     }
-  }, [pendingDraftToLoad, user?.uid, workspaceId, content, mediaFiles, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, draftId, uploadMediaFiles, clearPersistedState, performLoadDraft])
+  }, [pendingDraftToLoad, user?.uid, workspaceId, content, mediaFiles, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, draftId, uploadMediaFiles, clearPersistedState, performLoadDraft, tToasts])
 
   // Handle discard and load
   const handleDiscardAndLoadDraft = useCallback(async () => {

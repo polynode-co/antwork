@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from 'react';
+import { useTranslations, useLocale } from 'next-intl';
 import {
   Table,
   TableBody,
@@ -58,6 +59,15 @@ export function TeamMembersTable({
   currentUserRole,
   refreshTrigger,
 }: TeamMembersTableProps) {
+  const locale = useLocale();
+  const t = useTranslations('team.table');
+  const tRoles = useTranslations('team.roles');
+  const tEmpty = useTranslations('team.empty');
+  const tLoading = useTranslations('team.loadingMessages');
+  const tActions = useTranslations('team.actions');
+  const tDialog = useTranslations('team.dialog');
+  const tToasts = useTranslations('team.toasts');
+  
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [memberToRemove, setMemberToRemove] = useState<TeamMember | null>(null);
@@ -89,7 +99,7 @@ export function TeamMembersTable({
       setMembers(data.members);
     } catch (error) {
       console.error('Error fetching members:', error);
-      toast.error('Failed to load team members');
+      toast.error(tToasts('loadError'));
     } finally {
       setLoading(false);
     }
@@ -131,15 +141,15 @@ export function TeamMembersTable({
 
       toast.success(
         member.userId === currentUserId 
-          ? 'You have left the workspace' 
-          : `${member.displayName} has been removed from the workspace`
+          ? tToasts('removeSuccess')
+          : tToasts('removeSuccessOther', { memberName: member.displayName })
       );
 
       // Refresh the members list
       await fetchMembers();
     } catch (error) {
       console.error('Error removing member:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to remove member');
+      toast.error(error instanceof Error ? error.message : tToasts('removeError'));
     } finally {
       setRemoving(false);
       setMemberToRemove(null);
@@ -174,13 +184,13 @@ export function TeamMembersTable({
         throw new Error(data.error || 'Failed to update role');
       }
 
-      toast.success(`${member.displayName}'s role has been updated to ${newRole}`);
+      toast.success(tToasts('roleUpdateSuccess', { memberName: member.displayName, role: tRoles(newRole) }));
 
       // Refresh the members list
       await fetchMembers();
     } catch (error) {
       console.error('Error updating role:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to update role');
+      toast.error(error instanceof Error ? error.message : tToasts('roleUpdateError'));
     }
   };
 
@@ -225,16 +235,16 @@ export function TeamMembersTable({
   };
 
   if (loading) {
-    return <BrandedLoading variant="inline" message="Loading team members..." size="sm" />;
+    return <BrandedLoading variant="inline" message={tLoading('members')} size="sm" />;
   }
 
   if (members.length === 0) {
     return (
       <div className="rounded-lg border border-gray-300 bg-white p-12 text-center shadow-sm">
         <Users className="mx-auto h-16 w-16 text-gray-300 mb-4" />
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">No team members</h3>
+        <h3 className="text-lg font-semibold text-gray-900 mb-2">{tEmpty('noMembers')}</h3>
         <p className="text-sm text-gray-500">
-          Get started by inviting your first team member.
+          {tEmpty('noMembersDescription')}
         </p>
       </div>
     );
@@ -246,7 +256,7 @@ export function TeamMembersTable({
       if (isNaN(date.getTime())) {
         return 'N/A';
       }
-      return date.toLocaleDateString('en-US', { 
+      return date.toLocaleDateString(locale, { 
         year: 'numeric', 
         month: 'short', 
         day: 'numeric' 
@@ -262,9 +272,9 @@ export function TeamMembersTable({
         <Table>
           <TableHeader>
             <TableRow className="border-gray-300 bg-gray-50/50 hover:bg-gray-50/50">
-              <TableHead className="font-semibold text-gray-900">Member</TableHead>
-              <TableHead className="font-semibold text-gray-900">Role</TableHead>
-              <TableHead className="font-semibold text-gray-900">Joined</TableHead>
+              <TableHead className="font-semibold text-gray-900">{t('member')}</TableHead>
+              <TableHead className="font-semibold text-gray-900">{t('role')}</TableHead>
+              <TableHead className="font-semibold text-gray-900">{t('joined')}</TableHead>
               <TableHead className="w-[70px]"></TableHead>
             </TableRow>
           </TableHeader>
@@ -294,7 +304,7 @@ export function TeamMembersTable({
                         {member.displayName}
                         {member.userId === currentUserId && (
                           <span className="text-xs px-2 py-0.5 bg-palette-gold/20 text-palette-navy rounded-full font-medium">
-                            You
+                            {t('you')}
                           </span>
                         )}
                       </div>
@@ -314,7 +324,7 @@ export function TeamMembersTable({
                     }`}
                   >
                     {getRoleIcon(member.role)}
-                    {member.role.charAt(0).toUpperCase() + member.role.slice(1)}
+                    {tRoles(member.role)}
                   </Badge>
                 </TableCell>
                 <TableCell className="py-4 text-sm text-gray-600">
@@ -329,16 +339,16 @@ export function TeamMembersTable({
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="bg-white border-gray-300 shadow-lg">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuLabel>{t('actions')}</DropdownMenuLabel>
                         {canManageMember(member) && currentUserRole === 'owner' && (
                           <>
                             <DropdownMenuSeparator className="bg-gray-200" />
                             <DropdownMenuItem onClick={() => handleChangeRole(member, 'admin')}>
-                              Promote to Admin
+                              {tActions('promoteToAdmin')}
                             </DropdownMenuItem>
                             {member.role === 'admin' && (
                               <DropdownMenuItem onClick={() => handleChangeRole(member, 'member')}>
-                                Change to Member
+                                {tActions('changeToMember')}
                               </DropdownMenuItem>
                             )}
                           </>
@@ -351,7 +361,7 @@ export function TeamMembersTable({
                               className="text-red-600 focus:text-red-600 focus:bg-red-50"
                             >
                               <Trash2 className="mr-2 h-4 w-4" />
-                              {member.userId === currentUserId ? 'Leave Workspace' : 'Remove Member'}
+                              {member.userId === currentUserId ? tActions('leaveWorkspace') : tActions('removeMember')}
                             </DropdownMenuItem>
                           </>
                         )}
@@ -369,24 +379,24 @@ export function TeamMembersTable({
         <AlertDialogContent className="bg-white border-gray-300 shadow-xl">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-lg font-semibold text-gray-900">
-              {memberToRemove?.userId === currentUserId ? 'Leave Workspace' : 'Remove Team Member'}
+              {memberToRemove?.userId === currentUserId ? tDialog('leaveTitle') : tDialog('removeTitle')}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-gray-600">
               {memberToRemove?.userId === currentUserId
-                ? 'Are you sure you want to leave this workspace? You will lose access to all campaigns and content.'
-                : `Are you sure you want to remove ${memberToRemove?.displayName} from this workspace? They will lose access to all campaigns and content.`}
+                ? tDialog('leaveDescription')
+                : tDialog('removeDescription', { memberName: memberToRemove?.displayName || '' })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={removing} className="border-gray-300 hover:bg-gray-50">
-              Cancel
+              {tDialog('cancel')}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => memberToRemove && handleRemoveMember(memberToRemove)}
               disabled={removing}
               className="bg-red-600 hover:bg-red-700 text-white"
             >
-              {removing ? 'Removing...' : memberToRemove?.userId === currentUserId ? 'Leave' : 'Remove'}
+              {removing ? tDialog('removing') : memberToRemove?.userId === currentUserId ? tDialog('leave') : tDialog('remove')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

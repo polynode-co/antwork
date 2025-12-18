@@ -1,6 +1,5 @@
 // Utility for API route internationalization
 import { NextRequest } from 'next/server'
-import { getLocale } from '@/i18n/config'
 
 // Extract locale from request headers
 export function getLocaleFromRequest(request: NextRequest): string {
@@ -55,3 +54,6 @@ export function getTranslatedError(locale: string, key: string, defaultMessage?:
   const messages = errorMessages[locale as 'en' | 'es'] || errorMessages.en
   return messages[key] || defaultMessage || key
 }
+
+
+

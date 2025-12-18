@@ -14,6 +14,7 @@ import {
   validateImageDimensions,
   type MediaType,
 } from '@/lib/platforms/client'
+import { useTranslations } from 'next-intl'
 
 // Video thumbnail component for workspace media
 function VideoThumbnail({ url }: { url: string }) {
@@ -132,6 +133,8 @@ export function MediaSelectionDialog({
   existingMediaFiles,
   acceptTypes,
 }: MediaSelectionDialogProps) {
+  const t = useTranslations('mediaSelection')
+  const tCommon = useTranslations('common')
   const [workspaceMedia, setWorkspaceMedia] = useState<WorkspaceMediaItem[]>([])
   const [loadingMedia, setLoadingMedia] = useState(false)
   const [selectedWorkspaceItems, setSelectedWorkspaceItems] = useState<Set<string>>(new Set())
@@ -149,11 +152,11 @@ export function MediaSelectionDialog({
       }
     } catch (error) {
       console.error('Error loading workspace media:', error)
-      toast.error('Failed to load workspace media')
+      toast.error(t('errors.loadFailed'))
     } finally {
       setLoadingMedia(false)
     }
-  }, [workspaceId])
+  }, [workspaceId, t])
 
   // Load workspace media when dialog opens
   useEffect(() => {
@@ -252,11 +255,11 @@ export function MediaSelectionDialog({
       for (const file of uploadFiles) {
         // Reject SVG and WebP files
         if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
-          toast.error(`${file.name}: SVG files are not allowed`)
+          toast.error(t('errors.svgNotAllowed', { fileName: file.name }))
           continue
         }
         if (file.type === 'image/webp' || file.name.toLowerCase().endsWith('.webp')) {
-          toast.error(`${file.name}: WebP files are not allowed`)
+          toast.error(t('errors.webpNotAllowed', { fileName: file.name }))
           continue
         }
 
@@ -306,7 +309,7 @@ export function MediaSelectionDialog({
             type,
           })
         } else {
-          toast.error(`${file.name}: File is not valid for selected platforms`)
+          toast.error(t('errors.fileNotValidForPlatforms', { fileName: file.name }))
         }
       }
     }
@@ -320,9 +323,9 @@ export function MediaSelectionDialog({
     } else {
       // Provide more helpful error message
       if (uploadFiles.length > 0 && selectedPlatforms.length > 0) {
-        toast.error('None of the selected files are valid for the selected platforms. Please check file types, sizes, and dimensions.')
+        toast.error(t('errors.noValidFilesForPlatforms'))
       } else {
-        toast.error('Please select at least one media file')
+        toast.error(t('errors.noFilesSelected'))
       }
     }
   }
@@ -336,9 +339,9 @@ export function MediaSelectionDialog({
         style={{ maxWidth: '85vw', width: '85vw' }}
       >
         <DialogHeader className="pb-6">
-          <DialogTitle className="text-2xl font-bold">Add Media</DialogTitle>
+          <DialogTitle className="text-2xl font-bold">{t('title')}</DialogTitle>
           <DialogDescription className="text-base mt-2">
-            Upload new files or select from your workspace media
+            {t('description')}
           </DialogDescription>
         </DialogHeader>
 
@@ -348,13 +351,13 @@ export function MediaSelectionDialog({
               value="upload" 
               className="text-sm font-medium text-gray-600 data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 data-[state=inactive]:bg-transparent transition-all rounded-md py-2 px-4 !h-auto m-0"
             >
-              Upload from Computer
+              {t('tabs.uploadFromComputer')}
             </TabsTrigger>
             <TabsTrigger 
               value="workspace" 
               className="text-sm font-medium text-gray-600 data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 data-[state=inactive]:bg-transparent transition-all rounded-md py-2 px-4 !h-auto m-0"
             >
-              Select from Workspace
+              {t('tabs.selectFromWorkspace')}
             </TabsTrigger>
           </TabsList>
 
@@ -378,17 +381,17 @@ export function MediaSelectionDialog({
                     <Upload className="w-10 h-10 mx-auto text-gray-400 group-hover:text-palette-gold transition-colors" />
                   </div>
                   <p className="text-base font-semibold text-gray-800 mb-1">
-                    Click to upload or drag and drop
+                    {t('upload.instruction')}
                   </p>
                   <p className="text-sm text-gray-500">
-                    Images, videos, and PDFs
+                    {t('upload.fileTypes')}
                   </p>
                 </label>
               </div>
 
               {uploadFiles.length > 0 && (
                 <div className="space-y-4">
-                  <h4 className="text-base font-semibold text-gray-800">Selected Files:</h4>
+                  <h4 className="text-base font-semibold text-gray-800">{t('upload.selectedFiles')}</h4>
                   <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
                     {uploadFiles.map((file, index) => {
                       const previewUrl = URL.createObjectURL(file)
@@ -445,7 +448,7 @@ export function MediaSelectionDialog({
                               setPreviewUploadFile(file)
                             }}
                             className="absolute top-2 left-2 bg-black/60 hover:bg-black/80 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-all shadow-lg z-10"
-                            title="Preview"
+                            title={t('preview')}
                           >
                             <Eye className="w-4 h-4" />
                           </button>
@@ -480,8 +483,8 @@ export function MediaSelectionDialog({
                 <div className="inline-flex p-4 rounded-full bg-gray-100 mb-4">
                   <ImageIcon className="w-12 h-12 text-gray-400" />
                 </div>
-                <p className="text-base text-gray-600 font-medium">No media files in your workspace</p>
-                <p className="text-sm text-gray-500 mt-1">Upload files to get started</p>
+                <p className="text-base text-gray-600 font-medium">{t('workspace.emptyState.title')}</p>
+                <p className="text-sm text-gray-500 mt-1">{t('workspace.emptyState.description')}</p>
               </div>
             ) : (
               <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
@@ -523,7 +526,7 @@ export function MediaSelectionDialog({
                           setPreviewItem(item)
                         }}
                         className="absolute top-2 left-2 bg-black/60 hover:bg-black/80 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-all shadow-lg z-10"
-                        title="Preview"
+                        title={t('preview')}
                       >
                         <Eye className="w-4 h-4" />
                       </button>
@@ -551,14 +554,14 @@ export function MediaSelectionDialog({
             onClick={() => onOpenChange(false)} 
             className="px-6 py-2.5 border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all"
           >
-            Cancel
+            {tCommon('cancel')}
           </Button>
           <Button
             onClick={handleConfirm}
             disabled={!hasSelection}
             className="px-6 py-2.5 bg-palette-navy hover:bg-palette-navy/90 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm hover:shadow-md font-medium"
           >
-            Add {selectedWorkspaceItems.size + uploadFiles.length > 0 && `(${selectedWorkspaceItems.size + uploadFiles.length})`}
+            {t('addButton')} {selectedWorkspaceItems.size + uploadFiles.length > 0 && `(${selectedWorkspaceItems.size + uploadFiles.length})`}
           </Button>
         </div>
       </DialogContent>
@@ -582,6 +585,8 @@ export function MediaSelectionDialog({
 
 // Preview content component to handle video URL fetching
 function PreviewContent({ item, onClose }: { item: WorkspaceMediaItem; onClose: () => void }) {
+  const t = useTranslations('mediaSelection')
+  const tCommon = useTranslations('common')
   const [videoUrl, setVideoUrl] = useState<string>(item.url)
   const [isLoadingVideo, setIsLoadingVideo] = useState(false)
 
@@ -643,7 +648,7 @@ function PreviewContent({ item, onClose }: { item: WorkspaceMediaItem; onClose: 
           <div className="flex flex-col items-center justify-center p-12">
             <FileIcon className="w-16 h-16 text-gray-400 mb-4" />
             <p className="text-gray-600 font-medium">{item.name}</p>
-            <p className="text-sm text-gray-500 mt-2">Preview not available for this file type</p>
+            <p className="text-sm text-gray-500 mt-2">{t('previewDialog.previewNotAvailable')}</p>
           </div>
         )}
       </div>
@@ -651,14 +656,14 @@ function PreviewContent({ item, onClose }: { item: WorkspaceMediaItem; onClose: 
         <div className="flex justify-between items-center text-sm text-gray-600">
           <div>
             {item.size && (
-              <span>Size: {(item.size / 1024 / 1024).toFixed(2)} MB</span>
+              <span>{t('previewDialog.size')}: {(item.size / 1024 / 1024).toFixed(2)} MB</span>
             )}
           </div>
           <Button
             onClick={onClose}
             className="px-4 py-2"
           >
-            Close
+            {tCommon('close')}
           </Button>
         </div>
       </div>
@@ -668,6 +673,8 @@ function PreviewContent({ item, onClose }: { item: WorkspaceMediaItem; onClose: 
 
 // Preview content component for uploaded files
 function PreviewUploadFileContent({ file, onClose }: { file: File; onClose: () => void }) {
+  const t = useTranslations('mediaSelection')
+  const tCommon = useTranslations('common')
   // Create blob URL only once when file changes
   const previewUrl = useMemo(() => {
     return URL.createObjectURL(file)
@@ -717,29 +724,29 @@ function PreviewUploadFileContent({ file, onClose }: { file: File; onClose: () =
           <div className="flex flex-col items-center justify-center p-12">
             <FileIcon className="w-16 h-16 text-gray-400 mb-4" />
             <p className="text-gray-600 font-medium">{file.name}</p>
-            <p className="text-sm text-gray-500 mt-2">PDF preview not available. File will be uploaded when you click Add.</p>
+            <p className="text-sm text-gray-500 mt-2">{t('previewDialog.pdfPreviewNotAvailable')}</p>
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center p-12">
             <FileIcon className="w-16 h-16 text-gray-400 mb-4" />
             <p className="text-gray-600 font-medium">{file.name}</p>
-            <p className="text-sm text-gray-500 mt-2">Preview not available for this file type</p>
+            <p className="text-sm text-gray-500 mt-2">{t('previewDialog.previewNotAvailable')}</p>
           </div>
         )}
       </div>
       <div className="px-6 pb-6 pt-4 border-t border-gray-200">
         <div className="flex justify-between items-center text-sm text-gray-600">
           <div>
-            <span>Size: {(file.size / 1024 / 1024).toFixed(2)} MB</span>
+            <span>{t('previewDialog.size')}: {(file.size / 1024 / 1024).toFixed(2)} MB</span>
             {file.type && (
-              <span className="ml-4">Type: {file.type}</span>
+              <span className="ml-4">{t('previewDialog.type')}: {file.type}</span>
             )}
           </div>
           <Button
             onClick={onClose}
             className="px-4 py-2"
           >
-            Close
+            {tCommon('close')}
           </Button>
         </div>
       </div>

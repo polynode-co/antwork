@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScheduledPost, SocialAccount } from '@/types/database'
+import { useTranslations, useLocale } from 'next-intl'
 
 interface CampaignsPostsChartProps {
   posts: ScheduledPost[]
@@ -17,20 +18,9 @@ interface ChartDataPoint {
   [platform: string]: string | number // Dynamic platform keys
 }
 
-// Platform display names
-const platformLabels: Record<string, string> = {
-  x: 'X (Twitter)',
-  linkedin: 'LinkedIn',
-  facebook: 'Facebook',
-  threads: 'Threads',
-  youtube: 'YouTube',
-  instagram: 'Instagram',
-  reddit: 'Reddit',
-  tiktok: 'TikTok',
-  pinterest: 'Pinterest',
-}
-
 export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30 }: CampaignsPostsChartProps) {
+  const t = useTranslations('dashboard.postsByPlatform')
+  const locale = useLocale()
   // Extract unique platforms from posts
   const availablePlatforms = React.useMemo(() => {
     const platformSet = new Set<string>()
@@ -79,13 +69,13 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
     
     availablePlatforms.forEach((platform, index) => {
       config[platform] = {
-        label: platformLabels[platform] || platform,
+        label: t(`platforms.${platform}`) || platform,
         color: mutedColors[index % mutedColors.length],
       }
     })
     
     return config
-  }, [availablePlatforms])
+  }, [availablePlatforms, t])
 
   // State for visible platforms (all visible by default)
   const [visiblePlatforms, setVisiblePlatforms] = React.useState<Set<string>>(
@@ -280,12 +270,12 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
     return (
       <Card className="bg-white border border-gray-200">
         <CardHeader>
-          <CardTitle className="text-lg font-semibold text-gray-900">Posts by Platform</CardTitle>
-          <CardDescription>Posts status (published, scheduled, failed) across social platforms over the last {dateRange} days</CardDescription>
+          <CardTitle className="text-lg font-semibold text-gray-900">{t('title')}</CardTitle>
+          <CardDescription>{t('description', { dateRange })}</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-center h-[300px] text-gray-500">
-            <p>No posts available</p>
+            <p>{t('noPostsAvailable')}</p>
           </div>
         </CardContent>
       </Card>
@@ -296,8 +286,8 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
     <Card className="bg-white border border-gray-200 py-0">
       <CardHeader className="flex flex-col items-stretch border-b border-gray-300 !p-0 sm:flex-row">
         <div className="flex flex-1 flex-col justify-center gap-1 px-6 pt-4 pb-3 sm:!py-0">
-          <CardTitle className="text-lg font-semibold text-gray-900">Posts by Platform</CardTitle>
-          <CardDescription>Posts status (published, scheduled, failed) across social platforms over the last {dateRange} days</CardDescription>
+          <CardTitle className="text-lg font-semibold text-gray-900">{t('title')}</CardTitle>
+          <CardDescription>{t('description', { dateRange })}</CardDescription>
         </div>
         <div className="flex flex-wrap">
           {availablePlatforms.map((platform) => {
@@ -320,7 +310,7 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
                     className="h-2 w-2 rounded-full flex-shrink-0"
                     style={{ backgroundColor: chartConfig[platform]?.color || '#000000' }}
                   />
-                  {platformLabels[platform] || platform}
+                  {t(`platforms.${platform}`) || platform}
                 </span>
                 <span className={`text-lg leading-none font-bold sm:text-3xl ${isVisible ? 'text-gray-900' : 'text-gray-400'}`}>
                   {platformTotal.toLocaleString()}
@@ -387,7 +377,7 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
               tickLine={{ stroke: '#d1d5db', strokeWidth: 1 }}
               tickFormatter={(value) => {
                 const date = new Date(value)
-                return date.toLocaleDateString('en-US', {
+                return date.toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
                   month: 'short',
                   day: 'numeric',
                 })
@@ -399,7 +389,7 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
                 <ChartTooltipContent
                   className="w-[150px] !bg-white !border-gray-300"
                   labelFormatter={(value) => {
-                    return new Date(value).toLocaleDateString('en-US', {
+                    return new Date(value).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
                       month: 'short',
                       day: 'numeric',
                       year: 'numeric',

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '@/components/auth/auth-context';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -13,6 +14,7 @@ import { useRouter } from 'next/navigation';
 export function UserInvitationsBanner() {
   const { user } = useAuth();
   const router = useRouter();
+  const t = useTranslations('team.invitations');
   const [invitations, setInvitations] = useState<WorkspaceInvitation[]>([]);
   const [loading, setLoading] = useState(true);
   const [processingIds, setProcessingIds] = useState<Set<string>>(new Set());
@@ -78,10 +80,10 @@ export function UserInvitationsBanner() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to accept invitation');
+        throw new Error(data.error || t('acceptError'));
       }
 
-      toast.success('You have joined the workspace! Redirecting...');
+      toast.success(t('joinedSuccess'));
 
       // Remove from list
       setInvitations((prev) => prev.filter((inv) => inv.id !== invitationId));
@@ -92,7 +94,7 @@ export function UserInvitationsBanner() {
       }, 1000); // Small delay to show the success message
     } catch (error) {
       console.error('Error accepting invitation:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to accept invitation');
+      toast.error(error instanceof Error ? error.message : t('acceptError'));
     } finally {
       setProcessingIds((prev) => {
         const next = new Set(prev);
@@ -119,9 +121,9 @@ export function UserInvitationsBanner() {
               <Mail className="h-4 w-4 text-blue-600" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-900">Workspace Invitation</p>
+              <p className="text-sm font-medium text-gray-900">{t('bannerTitle')}</p>
               <p className="text-xs text-gray-600 mt-0.5">
-                {invitation.invitedByName} invited you to join <span className="font-medium">{invitation.workspaceName}</span>
+                {t('invitedToJoin', { inviter: invitation.invitedByName, workspace: invitation.workspaceName })}
               </p>
             </div>
           </div>
@@ -133,7 +135,7 @@ export function UserInvitationsBanner() {
               className="h-8 text-xs"
             >
               <Check className="mr-1 h-3 w-3" />
-              {processingIds.has(invitation.id) ? 'Accepting...' : 'Accept'}
+              {processingIds.has(invitation.id) ? t('accepting') : t('accept')}
             </Button>
             <Button
               size="sm"
@@ -146,7 +148,7 @@ export function UserInvitationsBanner() {
               className="border-gray-200 h-8 text-xs"
             >
               <X className="mr-1 h-3 w-3" />
-              Dismiss
+              {t('dismiss')}
             </Button>
           </div>
         </div>

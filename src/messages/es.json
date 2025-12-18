@@ -11,7 +11,14 @@
     "loading": "Cargando...",
     "error": "Error",
     "success": "Éxito",
-    "popular": "Popular"
+    "popular": "Popular",
+    "selectDate": "Seleccionar fecha",
+    "search": "Buscar",
+    "searchPlaceholder": "Buscar...",
+    "submit": "Enviar",
+    "characters": "caracteres",
+    "submitting": "Enviando...",
+    "of": "de"
   },
   "errors": {
     "missing_fields": "Faltan campos requeridos",
@@ -20,7 +27,22 @@
     "failed": "Falló",
     "brand_dna_not_found": "ADN de marca no encontrado",
     "workspace_not_found": "Espacio de trabajo no encontrado",
-    "invalid_request": "Solicitud inválida"
+    "invalid_request": "Solicitud inválida",
+    "boundary": {
+      "configurationError": "Error de Configuración",
+      "applicationError": "Error de Aplicación",
+      "envErrorDescription": "La aplicación falló al iniciar debido a variables de entorno faltantes o inválidas.",
+      "envErrorDescription2": "Este es un problema de configuración en tiempo de compilación que debe corregirse en tu pipeline de despliegue.",
+      "unexpectedError": "Ocurrió un error inesperado. Por favor intenta actualizar la página.",
+      "unknownError": "Error desconocido",
+      "howToFix": "Cómo solucionarlo:",
+      "fixStep1": "Verifica que todas las variables NEXT_PUBLIC_* estén configuradas en tu trigger de Cloud Build",
+      "fixStep2": "Verifica que las variables se pasen como --build-arg en deploy-app.yaml",
+      "fixStep3": "Asegúrate de que las variables estén definidas en Dockerfile como ARG y ENV",
+      "fixStep4": "Revisa los logs de Cloud Build para advertencias de variables faltantes",
+      "reloadPage": "Recargar Página",
+      "viewBuildLogs": "Ver Logs de Compilación"
+    }
   },
   "navigation": {
     "home": "Inicio",
@@ -1131,13 +1153,132 @@
       "title": "Acciones Pendientes",
       "description": "Invitaciones de espacio de trabajo y tareas",
       "completeBrandProfile": "Completar Perfil de Marca",
-      "complete": "% completo"
+      "complete": "% completo",
+      "noPendingActions": "No hay acciones pendientes",
+      "pendingInvitation": "Invitación Pendiente",
+      "pendingInvitations": "Invitaciones Pendientes",
+      "workspaceInvitations": "Invitaciones de espacio de trabajo"
+    },
+    "postsByPlatform": {
+      "title": "Posts por Plataforma",
+      "description": "Estado de posts (publicados, programados, fallidos) en plataformas sociales durante los últimos {dateRange} días",
+      "noPostsAvailable": "No hay posts disponibles",
+      "platforms": {
+        "x": "X (Twitter)",
+        "linkedin": "LinkedIn",
+        "facebook": "Facebook",
+        "threads": "Threads",
+        "youtube": "YouTube",
+        "instagram": "Instagram",
+        "reddit": "Reddit",
+        "tiktok": "TikTok",
+        "pinterest": "Pinterest"
+      }
     },
     "brandDna": {
+      "title": "ADN de la Marca",
       "brandIdentity": "Identidad de Marca",
       "targetAudience": "Audiencia Objetivo",
       "contentGuidelines": "Pautas de Contenido",
+      "overallProgress": "Progreso General",
+      "complete": "% completo",
       "forms": {
+        "brandIdentity": {
+          "basicInformation": {
+            "title": "Información Básica",
+            "brandLogo": {
+              "label": "Logotipo de la Marca",
+              "alt": "Logotipo de la marca",
+              "uploadInstruction": "Sube el logotipo de tu marca (imagen cuadrada, máx. 5MB)",
+              "removeButton": "Eliminar Logotipo"
+            },
+            "brandName": {
+              "label": "Nombre de la Marca",
+              "placeholder": "ej., Acme Corp"
+            },
+            "brandType": {
+              "label": "Tipo de Marca",
+              "placeholder": "Seleccionar tipo",
+              "personal": "Personal",
+              "business": "Negocio"
+            },
+            "industry": {
+              "label": "Industria",
+              "placeholder": "Seleccionar industria",
+              "otherPlaceholder": "Especificar industria..."
+            },
+            "tagline": {
+              "label": "Eslogan / Lema",
+              "placeholder": "ej., Innovación que inspira"
+            }
+          },
+          "colorPalette": {
+            "title": "Paleta de Colores",
+            "colors": {
+              "primary": "Primario",
+              "secondary": "Secundario",
+              "accent": "Acento",
+              "background": "Fondo",
+              "textPrimary": "Texto Primario",
+              "textSecondary": "Texto Secundario"
+            },
+            "editColor": "Editar {color}",
+            "copyHex": "Copiar código hexadecimal"
+          },
+          "typography": {
+            "title": "Tipografía",
+            "primaryFont": {
+              "label": "Fuente principal"
+            },
+            "headingFont": {
+              "label": "Fuente de encabezados"
+            },
+            "fontPlaceholder": "Escribe el nombre de la fuente..."
+          },
+          "brandStory": {
+            "title": "Historia de la Marca",
+            "missionStatement": {
+              "label": "Declaración de Misión",
+              "placeholder": "Describe el propósito de tu marca"
+            },
+            "whatMakesYouUnique": {
+              "label": "¿Qué Te Hace Único?",
+              "placeholder": "Qué te diferencia"
+            }
+          },
+          "brandPersonality": {
+            "title": "Personalidad de la Marca",
+            "tone": {
+              "label": "Tono",
+              "placeholder": "ej., Profesional, Casual, Amigable"
+            },
+            "energy": {
+              "label": "Energía",
+              "placeholder": "ej., Enérgico, Tranquilo, Profesional"
+            }
+          },
+          "coreValues": {
+            "title": "Valores Fundamentales",
+            "customValuePlaceholder": "Escribe y presiona Enter para agregar valor personalizado...",
+            "options": {
+              "innovation": "Innovación",
+              "integrity": "Integridad",
+              "sustainability": "Sostenibilidad",
+              "customerfirst": "Cliente primero",
+              "quality": "Calidad",
+              "transparency": "Transparencia",
+              "collaboration": "Colaboración",
+              "excellence": "Excelencia",
+              "diversity": "Diversidad",
+              "growth": "Crecimiento"
+            }
+          },
+          "errors": {
+            "maxSelections": "Se permiten máximo 5 selecciones",
+            "copyHexFailed": "Error al copiar código hexadecimal",
+            "fileSizeTooLarge": "El tamaño del archivo debe ser menor a 5MB"
+          }
+        },
         "targetAudience": {
           "overview": {
             "title": "Resumen de Audiencia Objetivo",
@@ -1248,13 +1389,37 @@
           "toneAndVoice": {
             "title": "Tono y Voz",
             "description": "Define cómo se comunica tu marca",
-            "placeholder": "Escribe y presiona Enter para agregar un tono personalizado..."
+            "placeholder": "Escribe y presiona Enter para agregar un tono personalizado...",
+            "options": {
+              "professional": "Profesional",
+              "casual": "Casual",
+              "friendly": "Amigable",
+              "authoritative": "Autoritario",
+              "conversational": "Conversacional",
+              "playful": "Juguetón",
+              "inspirational": "Inspirador",
+              "educational": "Educativo",
+              "empathetic": "Empático",
+              "bold": "Audaz"
+            }
           },
           "contentStructure": {
             "title": "Estructura de Contenido",
             "postStructure": {
               "label": "Estructura de Post Preferida",
-              "placeholder": "Seleccionar estructuras de posts..."
+              "placeholder": "Seleccionar estructuras de posts...",
+              "options": {
+                "hookValueCta": "Gancho → Valor → CTA",
+                "storyLessonInvite": "Historia → Lección → Invitación",
+                "problemSolutionBenefit": "Problema → Solución → Beneficio",
+                "questionInsightCta": "Pregunta → Perspectiva → Llamado a la Acción",
+                "factExplanationTakeaway": "Hecho → Explicación → Conclusión",
+                "tipWhyItWorksCta": "Consejo → Por Qué Funciona → CTA",
+                "quoteReflectionEngagement": "Cita → Reflexión → Participación",
+                "hookStoryCta": "Gancho → Historia → CTA",
+                "problemAgitationSolution": "Problema → Agitación → Solución (PAS)",
+                "beforeAfterBridge": "Antes → Después → Puente (BAB)"
+              }
             },
             "contentLength": {
               "label": "Longitud de Contenido Preferida",
@@ -1269,7 +1434,17 @@
           "contentThemes": {
             "title": "Temas de Contenido",
             "description": "Temas y temas en los que se enfoca tu contenido",
-            "placeholder": "Escribe y presiona Enter para agregar un tema de contenido personalizado..."
+            "placeholder": "Escribe y presiona Enter para agregar un tema de contenido personalizado...",
+            "options": {
+              "productEducation": "Educación de Producto",
+              "industryInsights": "Perspectivas de la Industria",
+              "customerStories": "Historias de Clientes",
+              "behindTheScenes": "Detrás de Escena",
+              "tipsHowTos": "Consejos y Cómo Hacer",
+              "companyNews": "Noticias de la Empresa",
+              "caseStudies": "Casos de Estudio",
+              "trendsAnalysis": "Tendencias y Análisis"
+            }
           },
           "contentFormats": {
             "title": "Formatos de Contenido",
@@ -1566,7 +1741,9 @@
         "connectAccounts": "Por favor conecta cuentas en la configuración de tu espacio de trabajo primero.",
         "postsWillBeGenerated": "Se generarán {count} {post}",
         "posts": "post",
-        "postsPlural": "posts"
+        "postsPlural": "posts",
+        "language": "Idioma del Contenido",
+        "languageHelp": "Selecciona el idioma en el que se crearán los posts generados por IA. Esto determina el idioma de todos los posts de la campaña."
       },
       "step2": {
         "note": "Nota:",
@@ -1624,10 +1801,7 @@
       "saving": "Guardando...",
       "saved": "Guardado",
       "unsavedChanges": "Tienes cambios sin guardar",
-      "summary": "Resumen",
-      "calendar": "Calendario",
       "post": "Post",
-      "description": "Descripción",
       "editDescription": "Editar Descripción",
       "saveDescription": "Guardar Descripción",
       "cancelEdit": "Cancelar",
@@ -1652,6 +1826,104 @@
         "failedToSave": "Error al guardar el plan",
         "failedToGenerate": "Error al generar el plan",
         "failedToApprove": "Error al aprobar el plan"
+      },
+      "plannedPosts": "{count} post planificado",
+      "plannedPostsPlural": "{count} posts planificados",
+      "planAlreadyApproved": "Plan Ya Aprobado",
+      "planAlreadyApprovedDescription": "Este plan de campaña ya ha sido aprobado y los posts han sido generados. No puedes modificarlo.",
+      "sidebar": {
+        "title": "Plan de Campaña",
+        "summary": "Resumen",
+        "calendarView": "Vista de Calendario",
+        "posts": "Posts",
+        "addPost": "Agregar Post",
+        "approve": "Aprobar ({count})",
+        "discard": "Descartar ({count})",
+        "clearAll": "Limpiar Todo ({count})",
+        "pendingReview": "Pendiente de Revisión",
+        "totalPosts": "Total de Posts",
+        "totalPublications": "Total de Publicaciones"
+      },
+      "summary": {
+        "structure": "Estructura",
+        "theme": "Tema",
+        "purpose": "Propósito",
+        "tone": "Tono",
+        "platforms": "Plataformas",
+        "format": "Formato"
+      },
+      "description": {
+        "title": "Descripción de la Campaña",
+        "placeholder": "Describe tu campaña y enfoque..."
+      },
+      "calendar": {
+        "title": "Vista General del Calendario"
+      },
+      "toasts": {
+        "planGenerated": "Plan de campaña generado exitosamente",
+        "loadError": "Error al cargar el plan de campaña",
+        "planAlreadyApproved": "El plan ya está aprobado y no se puede modificar",
+        "postDiscarded": "Post descartado y eliminado",
+        "saveError": "Error al guardar los cambios. Por favor intenta de nuevo.",
+        "noPendingToApprove": "No hay posts pendientes para aprobar",
+        "approved": "{count} post aprobado",
+        "approvedPlural": "{count} posts aprobados",
+        "noPendingToDiscard": "No hay posts pendientes para descartar",
+        "discarded": "{count} post marcado como descartado",
+        "discardedPlural": "{count} posts marcados como descartados",
+        "noPostsToClear": "No hay posts para limpiar",
+        "cleared": "{count} post limpiado",
+        "clearedPlural": "{count} posts limpiados",
+        "planSaved": "Plan guardado exitosamente",
+        "planSaveError": "Error al guardar el plan",
+        "noPostsToGenerate": "No hay posts para generar. Por favor acepta al menos un post.",
+        "platformsRemoved": "{count} plataforma(s) que requieren medios fueron eliminadas."
+      },
+      "actions": {
+        "approvePlan": "Aprobar Plan y Generar Posts",
+        "processing": "Procesando...",
+        "approvePlanTitle": "Aprobar plan y generar posts"
+      },
+      "postPreview": {
+        "title": "Posts ({count})",
+        "labels": {
+          "structure": "Estructura:",
+          "format": "Formato:",
+          "theme": "Tema:",
+          "length": "Longitud:",
+          "purpose": "Propósito:",
+          "tone": "Tono:",
+          "audience": "Audiencia:",
+          "hashtags": "Hashtags:"
+        },
+        "placeholders": {
+          "selectStructure": "Seleccionar estructura...",
+          "selectFormat": "Seleccionar formato...",
+          "selectTheme": "Seleccionar tema...",
+          "selectPurpose": "Seleccionar propósito...",
+          "selectTone": "Seleccionar tono...",
+          "select": "Seleccionar...",
+          "enterAudience": "Ingresar segmentos de audiencia..."
+        },
+        "hashtags": {
+          "yes": "Sí",
+          "no": "No"
+        },
+        "tooltips": {
+          "postAccepted": "Post aceptado - limpiar para editar",
+          "postDiscarded": "Post descartado - limpiar para editar",
+          "clickToEditDate": "Haz clic para editar la fecha",
+          "clickToEditTime": "Haz clic para editar la hora",
+          "clearAccept": "Limpiar aceptación",
+          "acceptPost": "Aceptar post",
+          "clearDiscard": "Limpiar descarte",
+          "discardPost": "Descartar post",
+          "platformRequiresMedia": "{platform} requiere medios. Selecciona un formato con medios para usar esta plataforma."
+        },
+        "toasts": {
+          "platformRequiresMedia": "{platform} requiere medios. Por favor selecciona un formato con medios (Texto+Imagen o Video) para usar esta plataforma.",
+          "platformsRemovedMedia": "Algunas plataformas requieren medios y fueron eliminadas. Por favor selecciona un formato con medios o elige diferentes plataformas."
+        }
       }
     },
     "review": {
@@ -1681,8 +1953,6 @@
         "post": "post",
         "posts": "posts"
       },
-      "summary": "Resumen",
-      "calendar": "Calendario",
       "post": "Post",
       "draftPosts": "Posts en Borrador",
       "scheduledPosts": "Posts Programadas",
@@ -1691,6 +1961,79 @@
         "failedToSave": "Error al guardar la revisión",
         "failedToFinish": "Error al finalizar la revisión",
         "waitForGeneration": "Por favor espera a que se complete la generación de posts antes de revisar"
+      },
+      "summaryTitle": "Resumen de Revisión de Campaña",
+      "overview": "Vista general de todos los posts y progreso de revisión",
+      "posts": "{count} posts",
+      "sidebar": {
+        "title": "Revisar y Aprobar",
+        "summary": "Resumen",
+        "calendarView": "Vista de Calendario",
+        "posts": "Posts",
+        "addPost": "Agregar Post",
+        "approve": "Aprobar ({count})",
+        "discard": "Descartar ({count})",
+        "clearAll": "Limpiar Todo ({count})",
+        "pendingReview": "Pendiente de Revisión",
+        "totalPosts": "Total de Posts",
+        "totalPublications": "Total de Publicaciones",
+        "approved": "Aprobado",
+        "discarded": "Descartado",
+        "markedAsDraft": "Marcado como Borrador"
+      },
+      "summary": {
+        "totalPosts": "Total de Posts",
+        "approved": "Aprobado",
+        "pendingReview": "Pendiente de Revisión",
+        "discarded": "Descartado",
+        "complete": "{percent}% completo",
+        "drafts": "{count} borradores",
+        "dateRange": "Rango de Fechas",
+        "days": "{count} día",
+        "daysPlural": "{count} días",
+        "avgPostsPerDay": "Promedio {count} posts/día",
+        "noDatesScheduled": "No hay fechas programadas",
+        "mediaCoverage": "Cobertura de Medios",
+        "withMedia": "con medios",
+        "withoutMedia": "sin medios",
+        "percentWithMedia": "{percent}% de los posts incluyen medios",
+        "totalPublications": "Total de Publicaciones",
+        "acrossPosts": "En {count} post",
+        "acrossPostsPlural": "En {count} posts",
+        "avgPlatformsPerPost": "Promedio {count} plataformas/post",
+        "platforms": "Plataformas",
+        "noPlatformsAssigned": "No hay plataformas asignadas",
+        "avgCharacters": "Promedio de Caracteres",
+        "perPost": "por post",
+        "scheduled": "Programado",
+        "alreadyScheduled": "ya programado"
+      },
+      "calendar": {
+        "title": "Vista de Calendario"
+      },
+      "toasts": {
+        "postDiscarded": "Post marcado como descartado",
+        "noPendingToApprove": "No hay posts pendientes para aprobar",
+        "approved": "{count} post aprobado",
+        "approvedPlural": "{count} posts aprobados",
+        "noPendingToDiscard": "No hay posts pendientes para descartar",
+        "discarded": "{count} post marcado como descartado",
+        "discardedPlural": "{count} posts marcados como descartados",
+        "noPostsToClear": "No hay posts para limpiar",
+        "cleared": "{count} post limpiado",
+        "clearedPlural": "{count} posts limpiados",
+        "postAdded": "Nuevo post agregado",
+        "addPostError": "Error al agregar el post",
+        "noDecisions": "No hay decisiones de revisión para procesar",
+        "autoDiscarded": "Descartado y eliminado automáticamente {count} post similar",
+        "autoDiscardedPlural": "Descartado y eliminado automáticamente {count} posts similares",
+        "resolveAllPosts": "Por favor resuelve todos los posts antes de finalizar la revisión. {count} post aún necesita una decisión.",
+        "resolveAllPostsPlural": "Por favor resuelve todos los posts antes de finalizar la revisión. {count} posts aún necesitan una decisión.",
+        "missingMedia": "No se pueden aprobar posts: {count} post falta medios requeridos. {error}",
+        "missingMediaPlural": "No se pueden aprobar posts: {count} posts faltan medios requeridos. {error}",
+        "reviewCompleted": "Revisión completada exitosamente",
+        "reviewError": "Error al finalizar la revisión",
+        "createPostError": "Error al crear el post"
       }
     }
   },
@@ -1810,14 +2153,15 @@
       "requiresImageOrVideo": "{platform} requiere que se adjunte una imagen o video",
       "expandErrors": "Expandir errores",
       "collapseErrors": "Contraer errores",
-      "unknownPlatform": "Plataforma Desconocida"
+      "unknownPlatform": "Plataforma Desconocida",
+      "characterLimitExceeded": "Los posts de {platform} deben tener como máximo {maxLength} caracteres. Tu post tiene {characterCount} caracteres."
     },
     "editor": {
       "postContent": {
         "title": "Contenido del post",
         "subtitle": "Escribe tu post o usa IA para generar contenido",
-        "placeholder": "Comienza a escribir tu post aquí... Comparte tus pensamientos, ideas o usa la asistencia de IA arriba para generar contenido.",
-        "refiningContent": "Refinando contenido..."
+        "placeholder": "¿Qué te gustaría compartir? O usa IA para generar contenido arriba.",
+        "refiningContent": "Generando contenido..."
       },
       "media": {
         "title": "Medios",
@@ -1838,6 +2182,22 @@
         "formalCorporate": "Hazlo más formal y corporativo...",
         "storytelling": "Añade elementos narrativos..."
       }
+    },
+    "bulkActions": {
+      "approveAll": "Aprobar Todas las Publicaciones",
+      "clearAll": "Limpiar Todas las Publicaciones",
+      "discardAll": "Descartar Todas las Publicaciones",
+      "confirmApprove": "¿Estás seguro de que quieres aprobar todas las {count} publicaciones pendientes?",
+      "confirmClear": "¿Estás seguro de que quieres limpiar todas las {count} {postText}? Esto eliminará su estado de aprobación/descartado.",
+      "confirmDiscard": "¿Estás seguro de que quieres marcar todas las {count} publicaciones pendientes como descartadas?",
+      "cancel": "Cancelar",
+      "approveAllButton": "Aprobar Todas",
+      "clearing": "Limpiando...",
+      "discarding": "Descartando...",
+      "clearAllButton": "Limpiar Todas",
+      "discardAllButton": "Descartar Todas",
+      "post": "publicación",
+      "posts": "publicaciones"
     }
   },
   "dataDeletion": {
@@ -1935,5 +2295,968 @@
       "importantNoteContent": "La eliminación de datos es permanente y no se puede deshacer. Si deseas usar nuestro servicio nuevamente, necesitarás reconectar tu cuenta.",
       "saveCodeForRecords": "Guarda este código para tus registros"
     }
+  },
+  "knowledgeBase": {
+    "title": "Base de Conocimiento",
+    "subtitle": "Gestiona los datos de contexto empresarial utilizados para la generación de contenido con IA. Agrega productos, historias de clientes, métricas y más para fundamentar tu contenido en datos empresariales reales.",
+    "websiteUrlRequired": "URL del Sitio Web Requerida",
+    "websiteUrlRequiredDescription": "Agrega la URL de tu sitio web en la configuración de ADN de Marca para habilitar la sincronización automática de datos de la base de conocimiento.",
+    "sync": {
+      "button": "Sincronizar desde Sitio Web",
+      "syncing": "Sincronizando...",
+      "remaining": "{count} sincronización restante este mes",
+      "remainingPlural": "{count} sincronizaciones restantes este mes",
+      "lastSynced": "Última sincronización:",
+      "limitReached": "Límite de sincronización alcanzado",
+      "usedThisMonth": "usadas este mes"
+    },
+    "addEntry": "Agregar Entrada",
+    "acceptAll": "Aceptar Todas",
+    "rejectAll": "Rechazar Todas",
+    "tabs": {
+      "all": "Todas",
+      "product": "Producto/Servicio",
+      "caseStudy": "Caso de Estudio",
+      "metric": "Métrica",
+      "news": "Noticias",
+      "asset": "Activo de Contenido"
+    },
+    "table": {
+      "objectType": "TIPO DE OBJETO",
+      "title": "TÍTULO",
+      "description": "DESCRIPCIÓN",
+      "additionalInfo": "INFORMACIÓN ADICIONAL",
+      "dateAdded": "FECHA AGREGADA",
+      "actions": "ACCIONES",
+      "noDescription": "Sin descripción",
+      "allTypes": "Todos los Tipos"
+    },
+    "empty": {
+      "noEntries": "Aún no hay entradas",
+      "getStarted": "Comienza agregando tu primera entrada de contexto empresarial",
+      "noMatches": "No hay entradas que coincidan con tus filtros",
+      "tryAdjusting": "Intenta ajustar tus filtros para encontrar lo que buscas"
+    },
+    "pagination": {
+      "showing": "Mostrando",
+      "to": "a",
+      "of": "de",
+      "entry": "entrada",
+      "entries": "entradas",
+      "rowsPerPage": "Filas por página:"
+    },
+    "dialog": {
+      "add": "Agregar",
+      "edit": "Editar",
+      "product": "Producto/Servicio",
+      "caseStudy": "Historia de Éxito del Cliente",
+      "metric": "Métrica",
+      "news": "Noticia/Hito",
+      "asset": "Activo de Contenido",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "update": "Actualizar",
+      "saving": "Guardando...",
+      "chooseType": "Elige el tipo de entrada que deseas agregar"
+    },
+    "form": {
+      "product": {
+        "name": "Nombre *",
+        "description": "Descripción *",
+        "keyFeatures": "Características Clave (separadas por comas)",
+        "benefits": "Beneficios (separados por comas)",
+        "pricing": "Precio (opcional)"
+      },
+      "caseStudy": {
+        "customerName": "Nombre del Cliente/Empresa *",
+        "industry": "Industria *",
+        "problem": "Problema que Enfrentaron *",
+        "solution": "Cómo lo Resolviste *",
+        "results": "Resultados (con métricas) *"
+      },
+      "metric": {
+        "description": "Descripción de la Métrica *"
+      },
+      "news": {
+        "date": "Fecha",
+        "headline": "Titular *",
+        "details": "Detalles *"
+      },
+      "asset": {
+        "type": "Tipo *",
+        "title": "Título *",
+        "url": "URL (opcional)",
+        "summary": "Resumen *"
+      }
+    },
+    "actions": {
+      "discard": "Descartar",
+      "acceptAndAdd": "Aceptar y Agregar",
+      "editEntry": "Editar Entrada",
+      "deleteEntry": "Eliminar Entrada",
+      "deleteConfirm": "¿Estás seguro de que quieres eliminar esta entrada?",
+      "deleteSuccess": "Entrada eliminada exitosamente",
+      "deleteError": "Error al eliminar la entrada",
+      "saveSuccess": "Entrada guardada exitosamente",
+      "saveError": "Error al guardar la entrada",
+      "acceptSuccess": "{count} entrada aceptada",
+      "acceptSuccessPlural": "{count} entradas aceptadas",
+      "acceptError": "Error al aceptar algunas entradas",
+      "rejectSuccess": "{count} entrada rechazada",
+      "rejectSuccessPlural": "{count} entradas rechazadas",
+      "rejectError": "Error al rechazar algunas entradas",
+      "addError": "Error al agregar la entrada",
+      "discardError": "Error al descartar la entrada",
+      "fillRequiredFields": "Por favor completa todos los campos requeridos"
+    },
+    "syncMessages": {
+      "foundNewItems": "Se encontró {count} nueva entrada. Revísala y acéptala en la tabla a continuación.",
+      "foundNewItemsPlural": "Se encontraron {count} nuevas entradas. Revísalas y acéptalas en la tabla a continuación.",
+      "allItemsExist": "Todas las entradas de tu sitio web ya existen en tu base de conocimiento",
+      "syncError": "Error al sincronizar la base de conocimiento",
+      "websiteUrlRequired": "Se requiere la URL del sitio web. Por favor agrégalo en la configuración de ADN de Marca.",
+      "permissionDenied": "Permiso denegado: No se puede acceder a la base de conocimiento",
+      "saveSuccess": "¡Base de conocimiento guardada exitosamente!",
+      "saveError": "Error al guardar la base de conocimiento"
+    },
+    "typeLabels": {
+      "product": "Producto/Servicio",
+      "caseStudy": "Caso de Estudio",
+      "metric": "Métrica",
+      "news": "Noticias",
+      "asset": "Activo de Contenido"
+    },
+    "typeDescriptions": {
+      "product": "Agregar un producto o servicio",
+      "caseStudy": "Agregar un caso de estudio o historia de cliente",
+      "metric": "Agregar una métrica o estadística clave",
+      "news": "Agregar noticias o hitos de la empresa",
+      "asset": "Agregar una publicación de blog, video u otro contenido"
+    }
+  },
+  "mediaSelection": {
+    "title": "Agregar Medios",
+    "description": "Sube archivos nuevos o selecciona de los medios de tu espacio de trabajo",
+    "tabs": {
+      "uploadFromComputer": "Subir desde la Computadora",
+      "selectFromWorkspace": "Seleccionar del Espacio de Trabajo"
+    },
+    "upload": {
+      "instruction": "Haz clic para subir o arrastra y suelta",
+      "fileTypes": "Imágenes, videos y PDFs",
+      "selectedFiles": "Archivos Seleccionados:"
+    },
+    "workspace": {
+      "emptyState": {
+        "title": "No hay archivos multimedia en tu espacio de trabajo",
+        "description": "Sube archivos para comenzar"
+      }
+    },
+    "preview": "Vista Previa",
+    "addButton": "Agregar",
+    "previewDialog": {
+      "size": "Tamaño",
+      "type": "Tipo",
+      "previewNotAvailable": "Vista previa no disponible para este tipo de archivo",
+      "pdfPreviewNotAvailable": "Vista previa de PDF no disponible. El archivo se subirá cuando hagas clic en Agregar."
+    },
+    "errors": {
+      "loadFailed": "Error al cargar medios del espacio de trabajo",
+      "svgNotAllowed": "{fileName}: Los archivos SVG no están permitidos",
+      "webpNotAllowed": "{fileName}: Los archivos WebP no están permitidos",
+      "fileNotValidForPlatforms": "{fileName}: El archivo no es válido para las plataformas seleccionadas",
+      "noValidFilesForPlatforms": "Ninguno de los archivos seleccionados es válido para las plataformas seleccionadas. Por favor verifica los tipos de archivo, tamaños y dimensiones.",
+      "noFilesSelected": "Por favor selecciona al menos un archivo multimedia"
+    }
+  },
+  "media": {
+    "title": "Biblioteca de Medios",
+    "subtitle": "Gestiona archivos multimedia para {workspace}",
+    "uploadMedia": "Subir Medios",
+    "searchPlaceholder": "Buscar medios por nombre de archivo...",
+    "filters": {
+      "type": "Tipo",
+      "tags": "Etiquetas",
+      "allType": "Todos los Tipos",
+      "allTags": "Todas las Etiquetas",
+      "image": "Imagen",
+      "video": "Video",
+      "other": "Otro"
+    },
+    "sort": {
+      "sortBy": "Ordenar Por",
+      "dateNewest": "Fecha (Más Reciente)",
+      "dateOldest": "Fecha (Más Antiguo)",
+      "nameAZ": "Nombre (A-Z)",
+      "nameZA": "Nombre (Z-A)"
+    },
+    "selected": "seleccionado",
+    "loading": "Cargando medios...",
+    "pagination": {
+      "showing": "Mostrando",
+      "to": "a",
+      "of": "de",
+      "item": "archivo",
+      "items": "archivos",
+      "itemsPerPage": "Archivos por página:"
+    },
+    "empty": {
+      "noMatches": "No hay medios que coincidan con tus filtros",
+      "noMatchesDescription": "Intenta ajustar tus filtros o términos de búsqueda para encontrar lo que buscas",
+      "noMedia": "Aún no hay archivos multimedia",
+      "noMediaDescription": "Sube tu primer archivo multimedia para comenzar a agregar imágenes y videos a tus posts",
+      "uploadFirst": "Subir Primer Medio"
+    },
+    "upload": {
+      "title": "Subir",
+      "description": "Sube imágenes y videos a tu biblioteca de medios (máx. 10MB por archivo)",
+      "selectFiles": "Seleccionar Archivos",
+      "tags": "Etiquetas (opcional)",
+      "tagsPlaceholder": "p. ej., producto, campaña, social",
+      "tagsHelp": "Separa múltiples etiquetas con comas",
+      "selectedFiles": "Archivos Seleccionados ({count})",
+      "cancel": "Cancelar",
+      "uploading": "Subiendo...",
+      "uploadFiles": "Subir Archivos"
+    },
+    "details": {
+      "title": "Detalles del Medio",
+      "filename": "Nombre de Archivo",
+      "type": "Tipo",
+      "usedInPosts": "Usado en Posts",
+      "post": "post",
+      "posts": "posts",
+      "uploaded": "Subido",
+      "tags": "Etiquetas",
+      "download": "Descargar",
+      "delete": "Eliminar",
+      "close": "Cerrar"
+    },
+    "badge": {
+      "usedIn": "Usado en {count}"
+    },
+    "actions": {
+      "download": "Descargar",
+      "delete": "Eliminar",
+      "titleDownload": "Descargar",
+      "titleDelete": "Eliminar"
+    },
+    "toasts": {
+      "loadError": "Error al cargar archivos multimedia",
+      "uploadSuccess": "¡Medios subidos exitosamente!",
+      "uploadError": "Error al subir archivos multimedia",
+      "uploading": "Subiendo {count} archivo(s)...",
+      "invalidFile": "{filename} no es un archivo de imagen o video válido",
+      "fileTooLarge": "{filename} excede el límite de tamaño de 10MB",
+      "mustBeLoggedIn": "Debes iniciar sesión para subir medios",
+      "selectFiles": "Por favor selecciona archivos para subir",
+      "cannotDelete": "No se puede eliminar medios usados en {count} post(s)",
+      "deleteSuccess": "Medio eliminado exitosamente",
+      "deleteError": "Error al eliminar el medio",
+      "downloadPreparing": "Preparando descarga...",
+      "downloadSuccess": "¡Descarga completada!",
+      "downloadError": "Error al descargar el archivo"
+    }
+  },
+  "socials": {
+    "title": "Conexiones Sociales",
+    "subtitle": "Conecta y gestiona tus cuentas de redes sociales para {workspace}",
+    "connectAccounts": {
+      "title": "Conectar Cuentas",
+      "description": "Haz clic en una plataforma para conectar tu cuenta"
+    },
+    "connectedAccounts": {
+      "title": "Cuentas Conectadas",
+      "summary": "{count} cuenta conectada",
+      "summaryPlural": "{count} cuentas conectadas",
+      "moreAvailable": "{count} más disponibles",
+      "limitReached": "Límite alcanzado",
+      "empty": {
+        "title": "Aún no hay cuentas sociales conectadas",
+        "description": "Conecta tus cuentas de redes sociales arriba para comenzar a gestionar y programar tu contenido en un solo lugar.",
+        "cta": "👆 Haz clic en cualquier icono de plataforma arriba para conectar",
+        "willAppear": "Tus cuentas conectadas aparecerán aquí",
+        "available": "{count} cuenta disponible en el plan {plan}",
+        "availablePlural": "{count} cuentas disponibles en el plan {plan}"
+      },
+      "noAccounts": "No se encontraron cuentas"
+    },
+    "table": {
+      "account": "Cuenta",
+      "username": "Nombre de Usuario",
+      "accountType": "Tipo de Cuenta",
+      "connectionHealth": "Estado de Conexión",
+      "connected": "Conectado",
+      "lastSync": "Última Sincronización",
+      "connectionExpiration": "Expiración de Conexión",
+      "actions": "Acciones"
+    },
+    "accountTypes": {
+      "personal": "Personal",
+      "organization": "Organización",
+      "page": "Página"
+    },
+    "healthStatus": {
+      "healthy": "Saludable",
+      "expiringSoon": "Expirando Pronto",
+      "expired": "Expirado",
+      "needsReconnection": "Requiere Reconexión",
+      "unknown": "Desconocido"
+    },
+    "actions": {
+      "refreshConnection": "Actualizar Conexión",
+      "reauthenticate": "Reautenticar",
+      "disconnect": "Desconectar",
+      "upgradePlan": "Actualizar Plan"
+    },
+    "dialog": {
+      "disconnectTitle": "Desconectar Cuenta",
+      "disconnectDescription": "¿Estás seguro de que deseas desconectar {accountName}? Esto eliminará la conexión y necesitarás volver a conectar para usarla nuevamente.",
+      "cancel": "Cancelar"
+    },
+    "toasts": {
+      "loadError": "Error al cargar cuentas sociales",
+      "disconnectSuccess": "{accountName} desconectada exitosamente",
+      "disconnectError": "Error al desconectar la cuenta",
+      "refreshLoading": "Actualizando {accountName}...",
+      "refreshSuccess": "Token de {accountName} actualizado exitosamente",
+      "refreshError": "Error al actualizar el token",
+      "reauthLoading": "Iniciando reautenticación para {accountName}...",
+      "reauthRedirecting": "Redirigiendo a {platform}...",
+      "reauthError": "Error al reautenticar",
+      "mustBeLoggedIn": "Debes iniciar sesión para conectar cuentas sociales",
+      "mustBeLoggedInRefresh": "Debes iniciar sesión para actualizar cuentas",
+      "mustBeLoggedInReauth": "Debes iniciar sesión para reautenticar cuentas",
+      "connected": {
+        "x": "¡Cuenta de X (Twitter) conectada exitosamente!",
+        "linkedin": "¡Cuenta de LinkedIn conectada exitosamente!",
+        "facebook": "¡Cuenta de Facebook conectada exitosamente!",
+        "threads": "¡Cuenta de Threads conectada exitosamente!",
+        "youtube": "¡Cuenta de YouTube conectada exitosamente!",
+        "instagram": "¡Cuenta de Instagram conectada exitosamente!",
+        "reddit": "¡Cuenta de Reddit conectada exitosamente!",
+        "tiktok": "¡Cuenta de TikTok conectada exitosamente!",
+        "pinterest": "¡Cuenta de Pinterest conectada exitosamente!",
+        "default": "¡Cuenta social conectada exitosamente!"
+      },
+      "connectionFailed": {
+        "x": "Error al conectar la cuenta de X (Twitter). Por favor intenta de nuevo.",
+        "linkedin": "Error al conectar la cuenta de LinkedIn. Por favor intenta de nuevo.",
+        "facebook": "Error al conectar la cuenta de Facebook. Por favor intenta de nuevo.",
+        "threads": "Error al conectar la cuenta de Threads. Por favor intenta de nuevo.",
+        "youtube": "Error al conectar la cuenta de YouTube Shorts. Por favor intenta de nuevo.",
+        "instagram": "Error al conectar la cuenta de Instagram. Por favor intenta de nuevo.",
+        "reddit": "Error al conectar la cuenta de Reddit. Por favor intenta de nuevo.",
+        "tiktok": "Error al conectar la cuenta de TikTok. Por favor intenta de nuevo.",
+        "pinterest": "Error al conectar la cuenta de Pinterest. Por favor intenta de nuevo.",
+        "default": "Error al conectar la cuenta social. Por favor intenta de nuevo."
+      },
+      "configMissing": {
+        "youtube": "Falta la configuración de YouTube Shorts. Por favor contacta al soporte.",
+        "tiktok": "Falta la configuración de TikTok. Por favor contacta al soporte.",
+        "pinterest": "Falta la configuración de Pinterest. Por favor contacta al soporte."
+      },
+      "errors": {
+        "facebookInvalidScope": "La conexión de Facebook falló debido a permisos inválidos. Por favor contacta al soporte o verifica la configuración de tu aplicación de Facebook.",
+        "facebookUserDenied": "La conexión de Facebook fue cancelada. Por favor intenta de nuevo.",
+        "channelFetchFailed": "Error al obtener información del canal de YouTube Shorts. Por favor intenta de nuevo.",
+        "noChannelFound": "No se encontró canal de YouTube. Por favor asegúrate de tener un canal de YouTube.",
+        "instagramInsufficientRole": "La cuenta de Instagram necesita ser agregada como tester. Ve a Meta App Dashboard → Roles → Instagram Testers y agrega tu cuenta de Instagram.",
+        "noFacebookPages": "No se encontraron páginas de Facebook. Debes ser ADMINISTRADOR DE PÁGINA (no editor/moderador) para conectar páginas. Por favor verifica tus roles de página o otorga acceso a la página en Configuración de Facebook → Integraciones Empresariales.",
+        "connectionFailed": "Error al conectar la cuenta social. Por favor intenta de nuevo.",
+        "tokenExchangeFailed": "Error de autenticación. Por favor intenta conectar de nuevo.",
+        "profileFetchFailed": "Error al obtener información del perfil. Por favor intenta de nuevo.",
+        "default": "Ocurrió un error al conectar tu cuenta."
+      }
+    }
+  },
+  "team": {
+    "title": "Miembros del Equipo",
+    "subtitle": "Gestiona miembros del equipo e invitaciones para {workspace}",
+    "loading": "Cargando...",
+    "tabs": {
+      "members": "Miembros",
+      "pendingInvitations": "Invitaciones Pendientes"
+    },
+    "table": {
+      "member": "Miembro",
+      "role": "Rol",
+      "joined": "Se Unió",
+      "actions": "Acciones",
+      "you": "Tú"
+    },
+    "roles": {
+      "owner": "Propietario",
+      "admin": "Administrador",
+      "member": "Miembro"
+    },
+    "empty": {
+      "noMembers": "No hay miembros del equipo",
+      "noMembersDescription": "Comienza invitando a tu primer miembro del equipo.",
+      "noInvitations": "No hay invitaciones pendientes",
+      "noInvitationsDescription": "Todas las invitaciones han sido aceptadas o rechazadas."
+    },
+    "loadingMessages": {
+      "members": "Cargando miembros del equipo...",
+      "invitations": "Cargando invitaciones pendientes..."
+    },
+    "invitations": {
+      "email": "Correo Electrónico",
+      "invitedBy": "Invitado Por",
+      "status": "Estado",
+      "expired": "Expirado",
+      "expiresToday": "Expira hoy",
+      "expiresTomorrow": "Expira mañana",
+      "expiresInDays": "Expira en {count} días",
+      "bannerTitle": "Invitación de Espacio de Trabajo",
+      "invitedToJoin": "{inviter} te invitó a unirte a {workspace}",
+      "accept": "Aceptar",
+      "accepting": "Aceptando...",
+      "dismiss": "Descartar",
+      "joinedSuccess": "¡Te has unido al espacio de trabajo! Redirigiendo...",
+      "acceptError": "Error al aceptar la invitación"
+    },
+    "actions": {
+      "promoteToAdmin": "Promover a Administrador",
+      "changeToMember": "Cambiar a Miembro",
+      "leaveWorkspace": "Dejar Espacio de Trabajo",
+      "removeMember": "Eliminar Miembro"
+    },
+    "dialog": {
+      "inviteButton": "Invitar Miembro",
+      "inviteTitle": "Invitar Miembro del Equipo",
+      "inviteDescription": "Envía una invitación para colaborar en este espacio de trabajo. Recibirán un correo electrónico con instrucciones.",
+      "emailLabel": "Dirección de Correo Electrónico",
+      "emailPlaceholder": "colega@ejemplo.com",
+      "roleLabel": "Rol",
+      "roleDescriptionAdmin": "Los administradores pueden invitar miembros y gestionar la configuración del espacio de trabajo",
+      "roleDescriptionMember": "Los miembros pueden crear y gestionar contenido",
+      "cancel": "Cancelar",
+      "sending": "Enviando...",
+      "sendInvitation": "Enviar Invitación",
+      "leaveTitle": "Dejar Espacio de Trabajo",
+      "removeTitle": "Eliminar Miembro del Equipo",
+      "leaveDescription": "¿Estás seguro de que deseas dejar este espacio de trabajo? Perderás acceso a todas las campañas y contenido.",
+      "removeDescription": "¿Estás seguro de que deseas eliminar a {memberName} de este espacio de trabajo? Perderá acceso a todas las campañas y contenido.",
+      "removing": "Eliminando...",
+      "leave": "Dejar",
+      "remove": "Eliminar"
+    },
+    "toasts": {
+      "loadError": "Error al cargar miembros del equipo",
+      "inviteSuccess": "Invitación enviada exitosamente",
+      "inviteError": "Error al enviar la invitación",
+      "emailRequired": "Por favor ingresa una dirección de correo electrónico",
+      "emailInvalid": "Por favor ingresa una dirección de correo electrónico válida",
+      "removeSuccess": "Has dejado el espacio de trabajo",
+      "removeSuccessOther": "{memberName} ha sido eliminado del espacio de trabajo",
+      "removeError": "Error al eliminar el miembro",
+      "roleUpdateSuccess": "El rol de {memberName} ha sido actualizado a {role}",
+      "roleUpdateError": "Error al actualizar el rol"
+    }
+  },
+  "loaders": {
+    "loading": "Cargando...",
+    "generatingCampaignPosts": "Generando Posts de Campaña",
+    "generatingCampaignPlan": "Generando Plan de Campaña",
+    "generatingCampaignPlanMessage": "Creando tu estrategia de campaña y programación de posts...",
+    "creatingPosts": "Creando {current} de {total} post...",
+    "creatingPostsPlural": "Creando {current} de {total} posts...",
+    "generatingPost": "Generando post {current} de {total}...",
+    "pleaseWait": "Por favor espera hasta que la generación se complete antes de revisar los posts.",
+    "cancel": "Cancelar"
+  },
+  "calendarPage": {
+    "months": {
+      "january": "Enero",
+      "february": "Febrero",
+      "march": "Marzo",
+      "april": "Abril",
+      "may": "Mayo",
+      "june": "Junio",
+      "july": "Julio",
+      "august": "Agosto",
+      "september": "Septiembre",
+      "october": "Octubre",
+      "november": "Noviembre",
+      "december": "Diciembre"
+    },
+    "daysOfWeek": {
+      "monday": "Lun",
+      "tuesday": "Mar",
+      "wednesday": "Mié",
+      "thursday": "Jue",
+      "friday": "Vie",
+      "saturday": "Sáb",
+      "sunday": "Dom"
+    },
+    "viewModes": {
+      "month": "Mes",
+      "week": "Semana"
+    },
+    "groupBy": {
+      "campaign": "Campaña",
+      "platform": "Plataforma"
+    },
+    "weekOf": "Semana del",
+    "unknownCampaign": "Campaña Desconocida",
+    "noCampaign": "Sin Campaña",
+    "noPlatform": "Sin Plataforma",
+    "clickToHide": "Clic para ocultar",
+    "clickToShow": "Clic para mostrar",
+    "platforms": {
+      "x": "X (Twitter)",
+      "linkedin": "LinkedIn",
+      "facebook": "Facebook",
+      "threads": "Threads",
+      "youtube": "YouTube",
+      "instagram": "Instagram",
+      "reddit": "Reddit",
+      "tiktok": "TikTok",
+      "pinterest": "Pinterest"
+    },
+    "toasts": {
+      "cannotReschedulePast": "No se puede reprogramar a una hora pasada.",
+      "postRescheduled": "Post reprogramado",
+      "failedToReschedule": "Error al reprogramar",
+      "postDeleted": "Post eliminado exitosamente",
+      "failedToDelete": "Error al eliminar post"
+    }
+  },
+  "supportTicket": {
+    "title": "Enviar Ticket de Soporte",
+    "subtitle": "Describe tu problema y te ayudaremos a resolverlo",
+    "form": {
+      "subject": {
+        "label": "Asunto",
+        "placeholder": "¿Con qué necesitas ayuda?"
+      },
+      "category": {
+        "label": "Categoría",
+        "placeholder": "Seleccionar categoría",
+        "options": {
+          "account": "Cuenta",
+          "technical": "Técnico",
+          "features": "Funcionalidades",
+          "billing": "Facturación",
+          "general": "General"
+        }
+      },
+      "priority": {
+        "label": "Prioridad",
+        "placeholder": "Seleccionar prioridad",
+        "options": {
+          "low": "Baja",
+          "medium": "Media",
+          "high": "Alta",
+          "urgent": "Urgente"
+        }
+      },
+      "description": {
+        "label": "Descripción",
+        "placeholder": "Por favor describe tu problema en detalle...",
+        "characterCount": "{current}/{max} caracteres"
+      },
+      "submitButton": "Enviar Solicitud de Soporte"
+    },
+    "responseTime": {
+      "title": "Tiempo de Respuesta",
+      "description": "Normalmente respondemos a los tickets de soporte en **24-48 horas** durante días laborables."
+    },
+    "tips": {
+      "title": "Consejos para Mejor Soporte",
+      "beSpecific": "Sé específico sobre tu problema",
+      "includeErrors": "Incluye mensajes de error si los hay",
+      "mentionSteps": "Menciona los pasos para reproducir el problema",
+      "chooseCategory": "Elige la categoría correcta"
+    },
+    "commonCategories": {
+      "title": "Categorías Comunes",
+      "account": {
+        "label": "Cuenta:",
+        "description": "Inicio de sesión, perfil, configuración"
+      },
+      "technical": {
+        "label": "Técnico:",
+        "description": "Errores, bugs, rendimiento"
+      },
+      "features": {
+        "label": "Funcionalidades:",
+        "description": "Cómo hacer, preguntas sobre funcionalidad"
+      },
+      "billing": {
+        "label": "Facturación:",
+        "description": "Pagos, suscripciones, facturas"
+      }
+    },
+    "toasts": {
+      "mustBeLoggedIn": "Debes iniciar sesión para enviar una solicitud de soporte.",
+      "submitSuccess": "Solicitud de soporte enviada. Te responderemos pronto.",
+      "submitError": "Error al enviar la solicitud de soporte. Por favor intenta de nuevo.",
+      "submitting": "Enviando..."
+    }
+  },
+  "onboarding": {
+    "welcome": {
+      "title": "¡Bienvenido a Antwork! 👋",
+      "subtitle": "Configuremos tu cuenta en solo unos pasos rápidos.",
+      "subtitleExtended": "Configuremos tu cuenta en solo unos pasos rápidos. Siempre puedes volver y cambiar tus respuestas más tarde.",
+      "mobileTitle": "¡Bienvenido! 👋"
+    },
+    "steps": {
+      "progress": "Progreso",
+      "setupProgress": "Progreso de Configuración",
+      "step1": {
+        "title": "¿Qué tipo de marca te gustaría empezar a trabajar?",
+        "description": "Selecciona el tipo de marca con la que te gustaría empezar. Puedes agregar más marcas más tarde.",
+        "tooltip": "Es posible tener ambos tipos de marcas después."
+      },
+      "step2": {
+        "title": "¿Dónde escuchaste sobre Antwork?",
+        "description": "Ayúdanos a entender cómo nos descubriste."
+      },
+      "step3": {
+        "title": "Agrega tu sitio web",
+        "description": "Ayúdanos a personalizar tu experiencia.",
+        "optional": "Opcional - Puedes omitir este paso si aún no tienes un sitio web",
+        "placeholder": "ejemplo.com",
+        "validation": {
+          "invalidUrl": "Por favor ingresa una URL válida de sitio web (ej., ejemplo.com o www.ejemplo.com)",
+          "invalidDomain": "Por favor ingresa una URL válida de sitio web con un dominio y extensión",
+          "looksGood": "¡Se ve bien! Usaremos esto para personalizar tu experiencia."
+        }
+      },
+      "step4": {
+        "title": "Agrega tus cuentas de redes sociales",
+        "description": "Haz clic en una plataforma para conectar tu cuenta",
+        "tip": "💡 Consejo: Puedes conectar hasta 5 cuentas sociales ahora. Puedes conectar más después desde la configuración de tu espacio de trabajo según tu plan.",
+        "connectedAccounts": "Cuentas Conectadas",
+        "loadingAccounts": "Cargando cuentas..."
+      },
+      "step5": {
+        "title": "Elige un plan y comienza tu prueba",
+        "subtitle": "Comienza tu prueba gratuita",
+        "description": "Obtendrás {days} días gratis - ¡puedes cancelar en cualquier momento!",
+        "buttonText": "Comenzar prueba gratuita"
+      }
+    },
+    "brandTypes": {
+      "personal": "Personal",
+      "business": "Empresa"
+    },
+    "referralSources": {
+      "socialMedia": "Redes Sociales",
+      "friend": "Amigo o Colega",
+      "advertisement": "Anuncio",
+      "google": "Google",
+      "largeLanguageModel": "Modelo de Lenguaje Grande",
+      "other": "Otro"
+    },
+    "navigation": {
+      "back": "Atrás",
+      "skip": "Omitir",
+      "continue": "Continuar",
+      "creatingWorkspace": "Creando espacio de trabajo..."
+    },
+    "payment": {
+      "title": "Detalles de pago",
+      "loading": "Cargando formulario de pago...",
+      "failed": "Error al inicializar el formulario de pago.",
+      "tryAgain": "Intentar de nuevo",
+      "summary": {
+        "title": "Prueba Antwork - {plan}",
+        "freeTrial": "{days} días gratis",
+        "thenPrice": "Luego €{amount} / mes",
+        "subtotal": "Subtotal",
+        "totalAfterTrial": "Total después de la prueba",
+        "totalDueToday": "Total a pagar hoy",
+        "amount": "€{amount}"
+      }
+    },
+    "loading": {
+      "redirecting": "Redirigiendo...",
+      "extracting": "Estamos analizando tu sitio web y extrayendo información de marca. Esto puede tomar un momento..."
+    },
+    "toasts": {
+      "mustSignIn": "Por favor inicia sesión para continuar",
+      "userNotAuthenticated": "Usuario no autenticado",
+      "failedCreateWorkspace": "Error al crear el espacio de trabajo. Por favor intenta de nuevo.",
+      "failedCreateWorkspaceRefresh": "Error al crear el espacio de trabajo. Por favor actualiza e intenta de nuevo.",
+      "failedCreateWorkspaceNoExtraction": "Error al crear el espacio de trabajo. Continuando sin extracción de marca.",
+      "failedExtractBrand": "Error al extraer información de marca. Puedes completarla manualmente más tarde.",
+      "failedInitializePayment": "Error al inicializar el pago. Por favor intenta de nuevo.",
+      "failedCompleteSetup": "Error al completar la configuración. Por favor intenta de nuevo.",
+      "welcome": "¡Bienvenido a Antwork! 🎉",
+      "socialLimitReached": "Has alcanzado el límite de 5 cuentas sociales durante la configuración. Puedes conectar más cuentas después de completar la configuración desde la configuración de tu espacio de trabajo."
+    }
+  },
+  "onboardingSocials": {
+    "welcome": {
+      "title": "¡Bienvenido a Antwork! 👋",
+      "subtitle": "Configuremos tu cuenta en solo unos pasos rápidos. Siempre puedes volver y cambiar tus respuestas más tarde.",
+      "mobileTitle": "¡Bienvenido! 👋"
+    },
+    "platforms": {
+      "youtube": {
+        "accountLabel": "Canal",
+        "accountLabelPlural": "Canales",
+        "noAccountsTitle": "No se Encontraron Canales",
+        "noAccountsMessage": "No pudimos encontrar ningún canal de YouTube asociado con tu cuenta.",
+        "selectAtLeastOne": "Por favor selecciona al menos un canal para conectar",
+        "successMessage": "Canal{plural} de YouTube conectado{plural} exitosamente",
+        "successMessageSingular": "Canal de YouTube conectado exitosamente",
+        "successMessagePlural": "{count} canales de YouTube conectados exitosamente"
+      },
+      "facebook": {
+        "accountLabel": "Página",
+        "accountLabelPlural": "Páginas",
+        "noAccountsTitle": "No se Encontraron Páginas",
+        "noAccountsMessage": "No pudimos encontrar ninguna página de Facebook asociada con tu cuenta.",
+        "selectAtLeastOne": "Por favor selecciona al menos una página para conectar",
+        "successMessage": "Página{plural} de Facebook conectada{plural} exitosamente",
+        "successMessageSingular": "Página de Facebook conectada exitosamente",
+        "successMessagePlural": "{count} páginas de Facebook conectadas exitosamente"
+      },
+      "linkedin": {
+        "accountLabel": "Cuenta",
+        "accountLabelPlural": "Cuentas",
+        "noAccountsTitle": "No se Encontraron Cuentas",
+        "noAccountsMessage": "No pudimos encontrar ninguna cuenta de LinkedIn asociada con tu correo electrónico.",
+        "selectAtLeastOne": "Por favor selecciona al menos una cuenta para conectar",
+        "successMessage": "Cuenta{plural} de LinkedIn conectada{plural} exitosamente",
+        "successMessageSingular": "Cuenta de LinkedIn conectada exitosamente",
+        "successMessagePlural": "{count} cuentas de LinkedIn conectadas exitosamente"
+      }
+    },
+    "sections": {
+      "personalAccount": "Cuenta Personal",
+      "businessAccounts": "Cuentas Empresariales ({count})",
+      "selectTitle": "Seleccionar {platform} {accountLabelPlural}",
+      "selectDescriptionLinkedIn": "Elige tu perfil personal y/o páginas empresariales para conectar a tu espacio de trabajo. Las cuentas ya conectadas se mostrarán a continuación.",
+      "selectDescription": "Elige qué {platform} {accountLabelPlural} te gustaría conectar a tu espacio de trabajo. Las {accountLabelPlural} ya conectadas se mostrarán a continuación."
+    },
+    "buttons": {
+      "cancel": "Cancelar",
+      "connect": "Conectar {count} {accountLabel}{plural}",
+      "connecting": "Conectando...",
+      "backToOnboarding": "Volver a Configuración",
+      "back": "Atrás"
+    },
+    "status": {
+      "connected": "Conectado"
+    },
+    "loading": {
+      "loadingAccounts": "Cargando {accountLabelPlural}...",
+      "redirecting": "Redirigiendo...",
+      "loadingSelection": "Cargando selección de cuenta..."
+    },
+    "errors": {
+      "invalidPlatform": "Plataforma inválida",
+      "invalidSession": "Sesión inválida. Por favor intenta conectar de nuevo.",
+      "failedLoadAccounts": "Error al cargar {accountLabelPlural}. Por favor intenta conectar de nuevo.",
+      "failedConnect": "Error al conectar cuentas"
+    }
+  },
+  "onboardingTour": {
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "finish": "Finalizar",
+    "skipTour": "Omitir tour",
+    "stepProgress": "Paso {current} de {total}"
+  },
+  "payment": {
+    "form": {
+      "loading": "Cargando formulario de pago...",
+      "stripeNotLoaded": "Stripe no está cargado. Por favor actualiza la página.",
+      "formNotReady": "El formulario de pago no está listo. Por favor espera...",
+      "stripeNotLoadedError": "Stripe no está cargado. Revisa la consola del navegador para errores.",
+      "processing": "Procesando...",
+      "startTrial": "Comenzar prueba"
+    },
+    "checkout": {
+      "processing": "Procesando...",
+      "mustSignIn": "Por favor inicia sesión para suscribirte",
+      "failedLoadStripe": "Error al cargar Stripe",
+      "duplicateSubscription": "Ya tienes una suscripción activa de {plan}. Por favor gestiona tu suscripción existente.",
+      "noCheckoutSession": "No se recibió URL o ID de sesión de checkout",
+      "checkoutFailed": "Error en el checkout"
+    },
+    "errors": {
+      "failedSetup": "Error al configurar el método de pago",
+      "failedProcess": "Error al procesar el pago"
+    },
+    "success": {
+      "paymentMethodAdded": "¡Método de pago agregado exitosamente!"
+    }
+  },
+  "toasts": {
+    "common": {
+      "contentGenerated": "¡Contenido generado exitosamente!",
+      "failedSaveChanges": "Error al guardar cambios",
+      "allChangesDiscarded": "Todos los cambios descartados",
+      "failedDiscardChanges": "Error al descartar cambios",
+      "allChangesApplied": "¡Todos los cambios aplicados exitosamente!",
+      "failedApplyChanges": "Error al aplicar cambios",
+      "allChangesAccepted": "¡Todos los cambios aceptados!",
+      "scheduleUpdated": "Programación actualizada",
+      "failedUpdateSchedule": "Error al actualizar la programación",
+      "postUnscheduled": "Publicación desprogramada exitosamente",
+      "failedUnschedule": "Error al desprogramar publicación",
+      "mustBeLoggedIn": "Debes iniciar sesión para desprogramar publicaciones",
+      "onlyScheduledCanUnscheduled": "Solo las publicaciones programadas pueden ser desprogramadas",
+      "noPublishedUrl": "No hay URL publicada disponible para esta publicación",
+      "contentCleared": "Contenido limpiado",
+      "brandDnaNotLoaded": "ADN de marca no cargado",
+      "enterContentFirst": "Por favor ingresa algo de contenido primero",
+      "enterPrompt": "Por favor ingresa un prompt",
+      "failedUploadMedia": "Error al subir archivos multimedia. Por favor intenta de nuevo.",
+      "uploadingMedia": "Subiendo archivos multimedia...",
+      "uploadingNewMedia": "Subiendo nuevos archivos multimedia...",
+      "mediaRemoved": "Multimedia eliminado",
+      "postUpdated": "¡Publicación actualizada exitosamente!",
+      "mustBeLoggedInToUpdate": "Debes iniciar sesión para actualizar una publicación",
+      "postContentEmpty": "El contenido de la publicación no puede estar vacío",
+      "selectAtLeastOneAccount": "Por favor selecciona al menos una cuenta",
+      "selectAtLeastOnePlatform": "Por favor selecciona al menos una plataforma",
+      "selectScheduledDateTime": "Por favor selecciona una fecha y hora programada",
+      "aiImageGenerated": "¡Imagen de IA generada y agregada a tu publicación!",
+      "textRefined": "¡Texto refinado exitosamente!",
+      "imageRefined": "¡Imagen refinada exitosamente!",
+      "textAndImageRefined": "¡Texto e imagen refinados exitosamente!",
+      "aiContentGenerated": "¡Contenido de IA generado exitosamente!",
+      "contentSuggestionsGenerated": "¡Sugerencias de contenido generadas! Revisa y acepta o rechaza los cambios.",
+      "failedApplyGenerated": "Error al aplicar contenido generado",
+      "workspaceUpdated": "¡Espacio de trabajo actualizado exitosamente!",
+      "failedUpdateWorkspace": "Error al actualizar el espacio de trabajo. Por favor intenta de nuevo.",
+      "workspaceDeleted": "¡Espacio de trabajo eliminado exitosamente!",
+      "failedDeleteWorkspace": "Error al eliminar el espacio de trabajo. Por favor intenta de nuevo.",
+      "mustBeLoggedInToUpdateWorkspace": "Debes iniciar sesión para actualizar un espacio de trabajo",
+      "mustBeLoggedInToDeleteWorkspace": "Debes iniciar sesión para eliminar un espacio de trabajo",
+      "mustBeLoggedInToCreateWorkspace": "Debes iniciar sesión para crear un espacio de trabajo",
+      "workspaceCreated": "¡Espacio de trabajo creado exitosamente!",
+      "failedCreateWorkspace": "Error al crear el espacio de trabajo. Por favor intenta de nuevo.",
+      "brandExtracted": "¡Información de marca extraída exitosamente!",
+      "failedExtractBrand": "Error al extraer información de marca. Puedes completarla manualmente más tarde.",
+      "websiteUrlRequired": "La URL del sitio web es requerida",
+      "confirmationCodeCopied": "Código de confirmación copiado al portapapeles",
+      "failedCopyCode": "Error al copiar código de confirmación",
+      "allPlatformsDeselected": "Todas las plataformas deseleccionadas. Por favor escribe algo de contenido primero.",
+      "deletePostsFromPostsPage": "Por favor elimina las publicaciones desde la página de publicaciones"
+    }
+  },
+  "subscription": {
+    "stages": {
+      "demandValidation": {
+        "title": "Validación de Demanda",
+        "description": "Valida la demanda del mercado con investigación basada en datos y entrevistas con clientes",
+        "features": [
+          "Investigación y validación de mercado",
+          "Planificación de entrevistas con clientes",
+          "Estrategias de prueba de demanda",
+          "Análisis de competidores"
+        ]
+      },
+      "targetCustomer": {
+        "title": "Análisis de Cliente Objetivo",
+        "description": "Define y segmenta tus perfiles de clientes ideales",
+        "features": [
+          "Creación de persona de cliente",
+          "Segmentación de mercado",
+          "Análisis de puntos de dolor",
+          "Mapeo del viaje del cliente"
+        ]
+      },
+      "competitorAnalysis": {
+        "title": "Análisis de Competidores",
+        "description": "Analiza la competencia y el posicionamiento del mercado",
+        "features": [
+          "Mapeo del panorama competitivo",
+          "Análisis FODA",
+          "Posicionamiento de mercado",
+          "Ventajas competitivas"
+        ]
+      },
+      "businessModel": {
+        "title": "Diseño de Modelo de Negocio",
+        "description": "Diseña tu modelo de ingresos y estrategia empresarial",
+        "features": [
+          "Diseño de modelo de ingresos",
+          "Estrategia de precios",
+          "Análisis de estructura de costos",
+          "Diseño de propuesta de valor"
+        ]
+      },
+      "mvpPlanning": {
+        "title": "Planificación MVP",
+        "description": "Planifica las características de tu producto mínimo viable",
+        "features": [
+          "Priorización de características",
+          "Definición del alcance MVP",
+          "Hoja de ruta de desarrollo",
+          "Métricas de éxito"
+        ]
+      },
+      "goToMarket": {
+        "title": "Estrategia de Lanzamiento al Mercado",
+        "description": "Planifica tu estrategia de lanzamiento y crecimiento",
+        "features": [
+          "Estrategia de lanzamiento",
+          "Canales de marketing",
+          "Tácticas de crecimiento",
+          "Métricas de éxito"
+        ]
+      },
+      "default": {
+        "title": "Etapa Premium",
+        "description": "Esta etapa requiere una suscripción para acceder",
+        "features": [
+          "Características avanzadas",
+          "Contenido premium",
+          "Orientación experta",
+          "Soporte prioritario"
+        ]
+      },
+      "cta": {
+        "readyToContinue": "🚀 ¿Listo para continuar tu viaje?",
+        "upgradeToAccess": "Actualiza para acceder a {title} y todas las etapas premium",
+        "upgradeNow": "Actualizar Ahora",
+        "startStarterPlan": "Comienza con nuestro plan Starter a $19/mes"
+      }
+    },
+    "gates": {
+      "maxWorkspaces": {
+        "title": "Múltiples Espacios de Trabajo",
+        "description": "Crea espacios de trabajo ilimitados para escalar tu negocio"
+      },
+      "hasAdvancedAnalytics": {
+        "title": "Análisis Avanzados",
+        "description": "Obtén información detallada y métricas de rendimiento"
+      },
+      "hasPrioritySupport": {
+        "title": "Soporte Prioritario",
+        "description": "Obtén respuestas más rápidas y asistencia dedicada"
+      },
+      "hasWhiteLabelReports": {
+        "title": "Informes de Marca Blanca",
+        "description": "Personaliza informes con tu marca"
+      },
+      "hasCustomIntegrations": {
+        "title": "Integraciones Personalizadas",
+        "description": "Conecta con tus herramientas y servicios favoritos"
+      },
+      "default": {
+        "title": "Característica Premium",
+        "description": "Esta característica requiere una suscripción Pro"
+      },
+      "startFreeTrial": "Comienza tu prueba gratuita para acceder a esta característica",
+      "upgradeToPro": "Actualiza a Pro para desbloquear esta característica",
+      "startFreeTrialButton": "Comenzar Prueba Gratuita",
+      "upgradeToProButton": "Actualizar a Pro"
+    }
+  },
+  "tooltips": {
+    "notifications": "Notificaciones",
+    "textMode": "Modo texto",
+    "imageMode": "Modo imagen"
   }
 }

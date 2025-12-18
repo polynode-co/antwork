@@ -11,44 +11,6 @@ import { MultiSelectChips } from './multi-select-chips'
 import { Megaphone, FileText, Lightbulb, Image as ImageIcon, AlertCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-// Constants
-const TONE_OPTIONS = [
-  'Professional', 'Casual', 'Friendly', 'Authoritative', 'Conversational',
-  'Playful', 'Inspirational', 'Educational', 'Empathetic', 'Bold'
-]
-
-const CONTENT_THEMES_OPTIONS = [
-  'Product Education', 'Industry Insights', 'Customer Stories', 'Behind-the-scenes',
-  'Tips & How-tos', 'Company News', 'Case Studies', 'Trends & Analysis'
-]
-
-const POST_STRUCTURE_OPTIONS = [
-  'Hook → Value → CTA',
-  'Story → Lesson → Invite',
-  'Problem → Solution → Benefit',
-  'Question → Insight → Call to Action',
-  'Fact → Explanation → Takeaway',
-  'Tip → Why it Works → CTA',
-  'Quote → Reflection → Engagement',
-  'Hook → Story → CTA',
-  'Problem → Agitation → Solution (PAS)',
-  'Before → After → Bridge (BAB)'
-]
-
-const CONTENT_FORMAT_OPTIONS = [
-  'Text-only',
-  'Text+Image',
-  'Video'
-]
-
-const CONTENT_LENGTH_OPTIONS = [
-  'Very Short (1-2 sentences)',
-  'Short (2-3 sentences)',
-  'Medium (1-2 paragraphs)',
-  'Long (3+ paragraphs)',
-  'Mix'
-]
-
 const MAX_CHIP_SELECTIONS = 5
 
 export interface ContentGuidelinesFormData {
@@ -72,6 +34,58 @@ export interface ContentGuidelinesFormProps {
 
 export function ContentGuidelinesForm({ data, onChange, showCampaignFields = false }: ContentGuidelinesFormProps) {
   const t = useTranslations('dashboard.brandDna.forms.contentGuidelines')
+  
+  // Translated options
+  const TONE_OPTIONS = [
+    t('toneAndVoice.options.professional'),
+    t('toneAndVoice.options.casual'),
+    t('toneAndVoice.options.friendly'),
+    t('toneAndVoice.options.authoritative'),
+    t('toneAndVoice.options.conversational'),
+    t('toneAndVoice.options.playful'),
+    t('toneAndVoice.options.inspirational'),
+    t('toneAndVoice.options.educational'),
+    t('toneAndVoice.options.empathetic'),
+    t('toneAndVoice.options.bold')
+  ]
+  
+  const CONTENT_THEMES_OPTIONS = [
+    t('contentThemes.options.productEducation'),
+    t('contentThemes.options.industryInsights'),
+    t('contentThemes.options.customerStories'),
+    t('contentThemes.options.behindTheScenes'),
+    t('contentThemes.options.tipsHowTos'),
+    t('contentThemes.options.companyNews'),
+    t('contentThemes.options.caseStudies'),
+    t('contentThemes.options.trendsAnalysis')
+  ]
+  
+  const POST_STRUCTURE_OPTIONS = [
+    t('contentStructure.postStructure.options.hookValueCta'),
+    t('contentStructure.postStructure.options.storyLessonInvite'),
+    t('contentStructure.postStructure.options.problemSolutionBenefit'),
+    t('contentStructure.postStructure.options.questionInsightCta'),
+    t('contentStructure.postStructure.options.factExplanationTakeaway'),
+    t('contentStructure.postStructure.options.tipWhyItWorksCta'),
+    t('contentStructure.postStructure.options.quoteReflectionEngagement'),
+    t('contentStructure.postStructure.options.hookStoryCta'),
+    t('contentStructure.postStructure.options.problemAgitationSolution'),
+    t('contentStructure.postStructure.options.beforeAfterBridge')
+  ]
+  
+  const CONTENT_FORMAT_OPTIONS = [
+    t('contentFormats.textOnly'),
+    t('contentFormats.textImage'),
+    t('contentFormats.video')
+  ]
+  
+  const CONTENT_LENGTH_OPTIONS = [
+    t('contentStructure.contentLength.veryShort'),
+    t('contentStructure.contentLength.short'),
+    t('contentStructure.contentLength.medium'),
+    t('contentStructure.contentLength.long'),
+    t('contentStructure.contentLength.mix')
+  ]
   
   // Input states for custom chip creation
   const [tonesInput, setTonesInput] = React.useState('')
@@ -198,15 +212,13 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
                 <SelectValue placeholder={t('contentStructure.contentLength.placeholder')} />
               </SelectTrigger>
               <SelectContent>
-                {CONTENT_LENGTH_OPTIONS.map((option) => {
-                  // Map English values to translation keys
-                  const translationKey = option === 'Very Short (1-2 sentences)' ? 'veryShort' :
-                                       option === 'Short (2-3 sentences)' ? 'short' :
-                                       option === 'Medium (1-2 paragraphs)' ? 'medium' :
-                                       option === 'Long (3+ paragraphs)' ? 'long' : 'mix'
+                {CONTENT_LENGTH_OPTIONS.map((option, index) => {
+                  // Map to English keys for storage (values are stored in English)
+                  const englishKeys = ['Very Short (1-2 sentences)', 'Short (2-3 sentences)', 'Medium (1-2 paragraphs)', 'Long (3+ paragraphs)', 'Mix']
+                  const englishValue = englishKeys[index]
                   return (
-                    <SelectItem key={option} value={option}>
-                      {t(`contentStructure.contentLength.${translationKey}`)}
+                    <SelectItem key={option} value={englishValue}>
+                      {option}
                     </SelectItem>
                   )
                 })}
@@ -272,7 +284,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
             onChange={handleContentFormatsChange}
             colorClass="bg-palette-navy"
             bypassLimitOptions={CONTENT_FORMAT_OPTIONS}
-            disabledOptions={['Video']}
+            disabledOptions={[t('contentFormats.video')]}
           />
           <p className="text-xs text-gray-500 mt-2">
             <strong>{t('contentFormats.textImage')}:</strong> {t('contentFormats.textImageDescription')}

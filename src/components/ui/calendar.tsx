@@ -7,12 +7,27 @@ import {
 } from "lucide-react"
 import { DayButton, getDefaultClassNames } from "react-day-picker"
 import { DayPicker } from "react-day-picker"
+import { enUS, es } from "date-fns/locale"
 
 import { cn } from "./utils"
 import { Button, buttonVariants } from "./button"
 
-export type CalendarProps = React.ComponentProps<typeof DayPicker> & {
+const localeMap = {
+  en: enUS,
+  es: es,
+} as const
+
+// Calendar props extend DayPicker but with custom locale handling
+// We use a more permissive type to handle react-day-picker's conditional types
+// Using ComponentProps to properly extract DayPicker props including conditional types
+type DayPickerProps = React.ComponentProps<typeof DayPicker>
+export type CalendarProps = {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
+  locale?: 'en' | 'es'
+} & Omit<DayPickerProps, 'locale' | 'buttonVariant'> & {
+  // Explicitly include conditional props that DayPicker supports based on mode
+  selected?: Date | undefined
+  onSelect?: ((date: Date | undefined) => void) | undefined
 }
 
 function Calendar({
@@ -23,21 +38,31 @@ function Calendar({
   buttonVariant = "ghost",
   formatters,
   components,
+  locale: localeProp,
   ...props
 }: CalendarProps) {
   const defaultClassNames = getDefaultClassNames()
-
+  const locale = localeProp ? localeMap[localeProp] : enUS
+  const localeString = localeProp || 'en'
+  
+  // Exclude our custom locale prop before spreading to DayPicker
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { locale: _, ...dayPickerProps } = props as CalendarProps & { locale?: unknown }
+  
   return (
     <DayPicker
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      {...(dayPickerProps as any)}
       showOutsideDays={showOutsideDays}
       className={cn(
         "bg-white rounded-md border p-3 group/calendar",
         className
       )}
       captionLayout={captionLayout}
+      locale={locale}
       formatters={{
         formatMonthDropdown: (date) =>
-          date.toLocaleString("default", { month: "short" }),
+          date.toLocaleString(localeString === "es" ? "es-ES" : "en-US", { month: "short" }),
         ...formatters,
       }}
       classNames={{

@@ -271,7 +271,8 @@ export function ComposeSidebar({
   // Component wrapper for each preview that manages its own theme and scroll lock
   const PreviewWrapper = ({ 
     account, 
-    onToggleScrollLock,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    onToggleScrollLock: _onToggleScrollLock,
     children 
   }: { 
     account: SocialAccount

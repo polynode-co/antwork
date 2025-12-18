@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 export interface TourStep {
   id: string;
@@ -21,6 +22,7 @@ interface GuidedTourProps {
 }
 
 export function GuidedTour({ steps, isActive, onComplete, onSkip }: GuidedTourProps) {
+  const t = useTranslations('onboarding.tour');
   const [currentStep, setCurrentStep] = useState(0);
   const [tooltipPosition, setTooltipPosition] = useState({ top: 0, left: 0 });
   const [tooltipStyle, setTooltipStyle] = useState<'top' | 'bottom' | 'left' | 'right'>('bottom');
@@ -259,7 +261,7 @@ export function GuidedTour({ steps, isActive, onComplete, onSkip }: GuidedTourPr
           {/* Progress and navigation */}
           <div className="flex items-center justify-between">
             <div className="text-xs text-gray-500">
-              Step {currentStep + 1} of {steps.length}
+              {t('stepProgress', { current: currentStep + 1, total: steps.length })}
             </div>
             <div className="flex gap-2">
               {currentStep > 0 && (
@@ -269,7 +271,7 @@ export function GuidedTour({ steps, isActive, onComplete, onSkip }: GuidedTourPr
                   onClick={handlePrevious}
                   className="bg-white border-gray-300 text-palette-navy hover:bg-gray-50"
                 >
-                  Previous
+                  {t('previous')}
                 </Button>
               )}
               <Button
@@ -277,7 +279,7 @@ export function GuidedTour({ steps, isActive, onComplete, onSkip }: GuidedTourPr
                 onClick={handleNext}
                 className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold"
               >
-                {currentStep === steps.length - 1 ? 'Finish' : 'Next'}
+                {currentStep === steps.length - 1 ? t('finish') : t('next')}
               </Button>
             </div>
           </div>
@@ -287,7 +289,7 @@ export function GuidedTour({ steps, isActive, onComplete, onSkip }: GuidedTourPr
             onClick={handleSkip}
             className="mt-3 text-xs text-gray-500 hover:text-gray-700 underline w-full text-center"
           >
-            Skip tour
+            {t('skipTour')}
           </button>
         </div>
 

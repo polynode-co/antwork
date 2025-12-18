@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useEffect } from 'react'
+import { useTranslations } from 'next-intl'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { DatabaseService } from '@/services/database-service'
@@ -12,6 +13,8 @@ import { PageHeader } from '@/components/ui/page-header'
 import { Globe, Database } from 'lucide-react'
 
 export default function KnowledgeBasePage() {
+  const t = useTranslations('knowledgeBase')
+  const tSyncMessages = useTranslations('syncMessages')
   const { currentWorkspace } = useWorkspace()
   const { user } = useAuth()
   const [isLoading, setIsLoading] = useState(true)
@@ -126,7 +129,7 @@ export default function KnowledgeBasePage() {
           console.error('Error loading knowledge base:', error)
           // Check if it's a permission error vs missing document
           if (error instanceof Error && error.message.includes('permission')) {
-            toast.error('Permission denied: Unable to access knowledge base')
+            toast.error(tSyncMessages('permissionDenied'))
           } else {
             // For other errors, show a warning but don't block the UI
             console.warn('Could not load knowledge base (will start with empty data):', error)
@@ -142,7 +145,7 @@ export default function KnowledgeBasePage() {
     }
 
     loadKnowledgeBase()
-  }, [currentWorkspace])
+  }, [currentWorkspace, tSyncMessages])
 
   // Save provisional items to Firestore
   const saveProvisionalItems = async (provisionalState: {
@@ -406,13 +409,15 @@ export default function KnowledgeBasePage() {
 
       const totalNew = newProducts.length + newCaseStudies.length + newMetrics.length + newNews.length + newAssets.length
       if (totalNew > 0) {
-        toast.success(`Found ${totalNew} new item${totalNew > 1 ? 's' : ''}. Review and accept them in the table below.`)
+        toast.success(totalNew === 1 
+          ? tSyncMessages('foundNewItems', { count: totalNew })
+          : tSyncMessages('foundNewItemsPlural', { count: totalNew }))
       } else {
-        toast.info('All items from your website already exist in your knowledge base')
+        toast.info(tSyncMessages('allItemsExist'))
       }
     } catch (error) {
       console.error('Error syncing knowledge base:', error)
-      toast.error(error instanceof Error ? error.message : 'Failed to sync knowledge base')
+      toast.error(error instanceof Error ? error.message : tSyncMessages('syncError'))
     } finally {
       setIsSyncing(false)
     }
@@ -680,7 +685,7 @@ export default function KnowledgeBasePage() {
       }
     } catch (error) {
       console.error('[Knowledge Base] Error accepting provisional item:', error)
-      toast.error('Failed to add item')
+      toast.error(t('actions.addError'))
     }
   }
 
@@ -728,7 +733,7 @@ export default function KnowledgeBasePage() {
       })
     } catch (error) {
       console.error('[Knowledge Base] Error discarding provisional item:', error)
-      toast.error('Failed to discard item')
+      toast.error(t('actions.discardError'))
     }
   }
 
@@ -771,10 +776,12 @@ export default function KnowledgeBasePage() {
         provisionalAssets: updatedProvisionalAssets,
       })
 
-      toast.success(`Rejected ${items.length} item${items.length > 1 ? 's' : ''}`)
+      toast.success(items.length === 1 
+        ? t('actions.rejectSuccess', { count: items.length })
+        : t('actions.rejectSuccessPlural', { count: items.length }))
     } catch (error) {
       console.error('[Knowledge Base] Error discarding all provisional items:', error)
-      toast.error('Failed to reject some items')
+      toast.error(t('actions.rejectError'))
     }
   }
 
@@ -921,10 +928,12 @@ export default function KnowledgeBasePage() {
         provisionalAssets: updatedProvisionalAssets,
       })
 
-      toast.success(`Accepted ${items.length} item${items.length > 1 ? 's' : ''}`)
+      toast.success(items.length === 1 
+        ? t('actions.acceptSuccess', { count: items.length })
+        : t('actions.acceptSuccessPlural', { count: items.length }))
     } catch (error) {
       console.error('[Knowledge Base] Error accepting all provisional items:', error)
-      toast.error('Failed to accept some items')
+      toast.error(t('actions.acceptError'))
     }
   }
 
@@ -1022,11 +1031,11 @@ export default function KnowledgeBasePage() {
       }
 
       if (!suppressToast) {
-        toast.success('Knowledge base saved successfully!')
+        toast.success(tSyncMessages('saveSuccess'))
       }
     } catch (error) {
       console.error('[Knowledge Base] Error saving knowledge base:', error)
-      toast.error('Failed to save knowledge base')
+      toast.error(tSyncMessages('saveError'))
       throw error
     } finally {
       setIsSaving(false)
@@ -1055,8 +1064,8 @@ export default function KnowledgeBasePage() {
       <div className="max-w-[1600px] mx-auto py-4 sm:py-6 md:py-8">
         {/* Header */}
         <PageHeader
-          title="Knowledge Base"
-          subtitle="Manage your business context data used for AI content generation. Add products, customer stories, metrics, and more to ground your content in real business data."
+          title={t('title')}
+          subtitle={t('subtitle')}
           icon={Database}
         />
 
@@ -1065,9 +1074,9 @@ export default function KnowledgeBasePage() {
             <div className="flex items-start gap-2">
               <Globe className="h-5 w-5 text-yellow-600 mt-0.5" />
               <div>
-                <p className="text-sm font-medium text-yellow-800">Website URL Required</p>
+                <p className="text-sm font-medium text-yellow-800">{t('websiteUrlRequired')}</p>
                 <p className="text-sm text-yellow-700 mt-1">
-                  Add your website URL in Brand DNA settings to enable automatic syncing of knowledge base data.
+                  {t('websiteUrlRequiredDescription')}
                 </p>
               </div>
             </div>

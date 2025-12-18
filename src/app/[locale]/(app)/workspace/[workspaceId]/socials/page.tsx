@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { Button } from '@/components/ui/button';
@@ -28,6 +29,18 @@ import { ConnectedAccountsTable } from '@/components/socials/connected-accounts-
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function SocialsPage() {
+  const t = useTranslations('socials');
+  const tConnect = useTranslations('socials.connectAccounts');
+  const tConnected = useTranslations('socials.connectedAccounts');
+  const tEmpty = useTranslations('socials.connectedAccounts.empty');
+  const tActions = useTranslations('socials.actions');
+  const tDialog = useTranslations('socials.dialog');
+  const tToasts = useTranslations('socials.toasts');
+  const tConnectedToasts = useTranslations('socials.toasts.connected');
+  const tFailedToasts = useTranslations('socials.toasts.connectionFailed');
+  const tConfigToasts = useTranslations('socials.toasts.configMissing');
+  const tErrorToasts = useTranslations('socials.toasts.errors');
+  
   const { currentWorkspace, loading } = useWorkspace();
   const { user } = useAuth();
   const { getCurrentPlan, getSubscriptionLimits, loading: subscriptionLoading } = useSubscription();
@@ -86,11 +99,11 @@ export default function SocialsPage() {
       setAccounts(accountsData);
     } catch (error) {
       console.error('Error loading social accounts:', error);
-      toast.error('Failed to load social accounts');
+      toast.error(tToasts('loadError'));
     } finally {
       setAccountsLoading(false);
     }
-  }, [user?.uid, currentWorkspace?.id]);
+  }, [user?.uid, currentWorkspace?.id, tToasts]);
 
   // Handle success and error messages from OAuth callbacks
   useEffect(() => {
@@ -114,34 +127,34 @@ export default function SocialsPage() {
       
       switch (success) {
         case 'x_connected':
-          toast.success('X (Twitter) account connected successfully!');
+          toast.success(tConnectedToasts('x'));
           break;
         case 'linkedin_connected':
-          toast.success('LinkedIn account connected successfully!');
+          toast.success(tConnectedToasts('linkedin'));
           break;
         case 'facebook_connected':
-          toast.success('Facebook account connected successfully!');
+          toast.success(tConnectedToasts('facebook'));
           break;
         case 'threads_connected':
-          toast.success('Threads account connected successfully!');
+          toast.success(tConnectedToasts('threads'));
           break;
         case 'youtube_connected':
-          toast.success('YouTube account connected successfully!');
+          toast.success(tConnectedToasts('youtube'));
           break;
         case 'instagram_connected':
-          toast.success('Instagram account connected successfully!');
+          toast.success(tConnectedToasts('instagram'));
           break;
         case 'reddit_connected':
-          toast.success('Reddit account connected successfully!');
+          toast.success(tConnectedToasts('reddit'));
           break;
         case 'tiktok_connected':
-          toast.success('TikTok account connected successfully!');
+          toast.success(tConnectedToasts('tiktok'));
           break;
         case 'pinterest_connected':
-          toast.success('Pinterest account connected successfully!');
+          toast.success(tConnectedToasts('pinterest'));
           break;
         default:
-          toast.success('Social account connected successfully!');
+          toast.success(tConnectedToasts('default'));
       }
       loadSocialAccounts();
     } else if (error) {
@@ -159,79 +172,73 @@ export default function SocialsPage() {
         // Handle specific error codes
         switch (error) {
           case 'x_auth_failed':
-            toast.error('Failed to connect X (Twitter) account. Please try again.');
+            toast.error(tFailedToasts('x'));
             break;
           case 'linkedin_auth_failed':
-            toast.error('Failed to connect LinkedIn account. Please try again.');
+            toast.error(tFailedToasts('linkedin'));
             break;
           case 'facebook_connection_failed':
           case 'facebook_auth_failed':
-            toast.error('Failed to connect Facebook account. Please try again.');
+            toast.error(tFailedToasts('facebook'));
             break;
           case 'facebook_invalid_scope':
-            toast.error('Facebook connection failed due to invalid permissions. Please contact support or check your Facebook app settings.');
+            toast.error(tErrorToasts('facebookInvalidScope'));
             break;
           case 'facebook_user_denied':
-            toast.error('Facebook connection was cancelled. Please try again.');
+            toast.error(tErrorToasts('facebookUserDenied'));
             break;
           case 'threads_auth_failed':
-            toast.error('Failed to connect Threads account. Please try again.');
+            toast.error(tFailedToasts('threads'));
             break;
           case 'youtube_auth_failed':
-            toast.error('Failed to connect YouTube Shorts account. Please try again.');
+            toast.error(tFailedToasts('youtube'));
             break;
           case 'youtube_config_missing':
-            toast.error('YouTube Shorts configuration is missing. Please contact support.');
+            toast.error(tConfigToasts('youtube'));
             break;
           case 'channel_fetch_failed':
-            toast.error('Failed to fetch YouTube Shorts channel information. Please try again.');
+            toast.error(tErrorToasts('channelFetchFailed'));
             break;
           case 'no_channel_found':
-            toast.error('No YouTube channel found. Please ensure you have a YouTube channel.');
+            toast.error(tErrorToasts('noChannelFound'));
             break;
           case 'reddit_auth_failed':
-            toast.error('Failed to connect Reddit account. Please try again.');
+            toast.error(tFailedToasts('reddit'));
             break;
           case 'tiktok_auth_failed':
-            toast.error('Failed to connect TikTok account. Please try again.');
+            toast.error(tFailedToasts('tiktok'));
             break;
           case 'tiktok_config_missing':
-            toast.error('TikTok configuration is missing. Please contact support.');
+            toast.error(tConfigToasts('tiktok'));
             break;
           case 'pinterest_auth_failed':
-            toast.error('Failed to connect Pinterest account. Please try again.');
+            toast.error(tFailedToasts('pinterest'));
             break;
           case 'pinterest_config_missing':
-            toast.error('Pinterest configuration is missing. Please contact support.');
+            toast.error(tConfigToasts('pinterest'));
             break;
           case 'instagram_auth_failed':
-            toast.error('Failed to connect Instagram account. Please try again.');
+            toast.error(tFailedToasts('instagram'));
             break;
           case 'instagram_insufficient_role':
-            toast.error(
-              'Instagram account needs to be added as a tester. Go to Meta App Dashboard → Roles → Instagram Testers and add your Instagram account.',
-              {
-                duration: 8000,
-              }
-            );
+            toast.error(tErrorToasts('instagramInsufficientRole'), {
+              duration: 8000,
+            });
             break;
           case 'no_facebook_pages':
-            toast.error(
-              'No Facebook pages found. You must be a PAGE ADMIN (not editor/moderator) to connect pages. Please check your page roles or grant page access in Facebook Settings → Business Integrations.',
-              {
-                duration: 12000,
-              }
-            );
+            toast.error(tErrorToasts('noFacebookPages'), {
+              duration: 12000,
+            });
             break;
           case 'connection_failed':
-            toast.error('Failed to connect social account. Please try again.');
+            toast.error(tErrorToasts('connectionFailed'));
             break;
           case 'token_exchange_failed':
-            toast.error('Authentication failed. Please try connecting again.');
+            toast.error(tErrorToasts('tokenExchangeFailed'));
             break;
           case 'profile_fetch_failed':
           case 'user_info_fetch_failed':
-            toast.error('Failed to fetch profile information. Please try again.');
+            toast.error(tErrorToasts('profileFetchFailed'));
             break;
           default:
             // If it's a long error message (likely from quota helpers), show it directly
@@ -240,14 +247,14 @@ export default function SocialsPage() {
                 duration: 5000,
               });
             } else {
-              toast.error('An error occurred while connecting your account.');
+              toast.error(tErrorToasts('default'));
             }
         }
       }
       // Clear the error parameter from URL immediately
       window.history.replaceState({}, '', window.location.pathname);
     }
-  }, [searchParams, loadSocialAccounts, currentWorkspace?.id, user?.uid]);
+  }, [searchParams, loadSocialAccounts, currentWorkspace?.id, user?.uid, tConnectedToasts, tFailedToasts, tConfigToasts, tErrorToasts]);
 
   useEffect(() => {
     if (currentWorkspace?.id && user?.uid) {
@@ -276,10 +283,10 @@ export default function SocialsPage() {
       // Remove from local state
       setAccounts(prev => prev.filter(acc => acc.id !== accountId));
 
-      toast.success(`${pendingDisconnect.accountName} disconnected successfully`);
+      toast.success(tToasts('disconnectSuccess', { accountName: pendingDisconnect.accountName }));
     } catch (error) {
       console.error('Error disconnecting account:', error);
-      toast.error('Failed to disconnect account');
+      toast.error(tToasts('disconnectError'));
     } finally {
       setDisconnectDialogOpen(false);
       setPendingDisconnect(null);
@@ -288,12 +295,12 @@ export default function SocialsPage() {
 
   const handleRefreshAccount = async (accountId: string, accountName: string) => {
     if (!user?.uid || !currentWorkspace?.id) {
-      toast.error('You must be logged in to refresh accounts');
+      toast.error(tToasts('mustBeLoggedInRefresh'));
       return;
     }
 
     try {
-      toast.loading(`Refreshing ${accountName}...`, { id: `refresh-${accountId}` });
+      toast.loading(tToasts('refreshLoading', { accountName }), { id: `refresh-${accountId}` });
       
       const response = await fetch(
         `/api/socials/${accountId}/refresh?workspaceId=${currentWorkspace.id}&userId=${user.uid}`,
@@ -303,28 +310,28 @@ export default function SocialsPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to refresh token');
+        throw new Error(data.error || tToasts('refreshError'));
       }
 
-      toast.success(`${accountName} token refreshed successfully`, { id: `refresh-${accountId}` });
+      toast.success(tToasts('refreshSuccess', { accountName }), { id: `refresh-${accountId}` });
       
       // Reload accounts to get updated data
       await loadSocialAccounts();
     } catch (error) {
       console.error('Error refreshing account:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Failed to refresh token';
+      const errorMessage = error instanceof Error ? error.message : tToasts('refreshError');
       toast.error(errorMessage, { id: `refresh-${accountId}` });
     }
   };
 
   const handleReauthenticateAccount = async (accountId: string, accountName: string, platform: string) => {
     if (!user?.uid || !currentWorkspace?.id) {
-      toast.error('You must be logged in to reauthenticate accounts');
+      toast.error(tToasts('mustBeLoggedInReauth'));
       return;
     }
 
     try {
-      toast.loading(`Initiating reauthentication for ${accountName}...`, { id: `reauth-${accountId}` });
+      toast.loading(tToasts('reauthLoading', { accountName }), { id: `reauth-${accountId}` });
       
       const response = await fetch(
         `/api/socials/${accountId}/reauthenticate?workspaceId=${currentWorkspace.id}&userId=${user.uid}`,
@@ -334,11 +341,11 @@ export default function SocialsPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to initiate reauthentication');
+        throw new Error(data.error || tToasts('reauthError'));
       }
 
       if (data.redirectUrl) {
-        toast.success(`Redirecting to ${platform}...`, { id: `reauth-${accountId}` });
+        toast.success(tToasts('reauthRedirecting', { platform }), { id: `reauth-${accountId}` });
         // Redirect to OAuth flow
         window.location.href = data.redirectUrl;
       } else {
@@ -346,7 +353,7 @@ export default function SocialsPage() {
       }
     } catch (error) {
       console.error('Error reauthenticating account:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Failed to reauthenticate';
+      const errorMessage = error instanceof Error ? error.message : tToasts('reauthError');
       toast.error(errorMessage, { id: `reauth-${accountId}` });
     }
   };
@@ -355,7 +362,7 @@ export default function SocialsPage() {
 
   const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest') => {
     if (!user?.uid) {
-      toast.error('You must be logged in to connect social accounts');
+      toast.error(tToasts('mustBeLoggedIn'));
       return;
     }
 
@@ -423,8 +430,8 @@ export default function SocialsPage() {
         {/* Header */}
         <div className="mb-8">
           <PageHeader
-            title="Social Connections"
-            subtitle={`Connect and manage your social media accounts for ${currentWorkspace.name}`}
+            title={t('title')}
+            subtitle={t('subtitle', { workspace: currentWorkspace.name })}
             icon={Share2}
           />
         </div>
@@ -432,9 +439,9 @@ export default function SocialsPage() {
         {/* Connect New Accounts Section */}
         <div className="mb-8">
           <div className="mb-4">
-            <h2 className="text-xl font-semibold text-palette-navy mb-1">Connect Accounts</h2>
+            <h2 className="text-xl font-semibold text-palette-navy mb-1">{tConnect('title')}</h2>
             <p className="text-gray-600 text-sm">
-              Click on a platform to connect your account
+              {tConnect('description')}
             </p>
           </div>
           <div className="flex items-center gap-4 flex-wrap">
@@ -498,7 +505,7 @@ export default function SocialsPage() {
           <div>
             <div className="mb-4">
               <div className="flex items-center justify-between mb-2 min-h-[36px]">
-                <h2 className="text-xl font-semibold text-palette-navy">Connected Accounts</h2>
+                <h2 className="text-xl font-semibold text-palette-navy">{tConnected('title')}</h2>
                 <div className="flex items-center gap-3 min-w-[120px] justify-end">
                   {subscriptionLoading ? (
                     <Skeleton className="h-8 w-[120px] rounded-lg bg-palette-gold/20" />
@@ -531,7 +538,7 @@ export default function SocialsPage() {
                           className="h-8 px-4 text-xs font-semibold bg-gradient-to-r from-palette-gold to-yellow-500 hover:from-palette-gold/90 hover:to-yellow-500/90 text-palette-navy shadow-md hover:shadow-lg transition-all duration-200 border-0"
                         >
                           <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-                          Upgrade Plan
+                          {tActions('upgradePlan')}
                           <ArrowUpRight className="ml-1.5 h-3.5 w-3.5" />
                         </Button>
                       )}
@@ -540,18 +547,18 @@ export default function SocialsPage() {
                 </div>
               </div>
               <p className="text-gray-600 text-sm">
-                {accounts.length} account{accounts.length !== 1 ? 's' : ''} connected
+                {accounts.length === 1 ? tConnected('summary', { count: accounts.length }) : tConnected('summaryPlural', { count: accounts.length })}
                 <span className="ml-2 inline-block min-h-[20px] align-middle">
                   {subscriptionLoading ? (
                     <Skeleton className="h-5 w-[140px] rounded bg-palette-gold/20" />
                   ) : maxSocialAccounts ? (
                     connectedCount >= maxSocialAccounts ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 text-xs font-medium">
-                        • Limit reached
+                        • {tConnected('limitReached')}
                       </span>
                     ) : (
                       <span className="text-gray-500 inline-block">
-                        • {maxSocialAccounts - connectedCount} more available
+                        • {tConnected('moreAvailable', { count: maxSocialAccounts - connectedCount })}
                       </span>
                     )
                   ) : null}
@@ -570,7 +577,7 @@ export default function SocialsPage() {
           <div>
             <div className="mb-4">
               <div className="flex items-center justify-between mb-1">
-                <h2 className="text-xl font-semibold text-palette-navy">Connected Accounts</h2>
+                <h2 className="text-xl font-semibold text-palette-navy">{tConnected('title')}</h2>
                 {!subscriptionLoading && maxSocialAccounts && (
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium text-gray-600">
@@ -583,10 +590,10 @@ export default function SocialsPage() {
                 )}
               </div>
               <p className="text-gray-600 text-sm">
-                Your connected accounts will appear here
+                {tEmpty('willAppear')}
                 {!subscriptionLoading && maxSocialAccounts && (
                   <span className="ml-2 text-gray-500">
-                    • {maxSocialAccounts} account{maxSocialAccounts !== 1 ? 's' : ''} available on {currentPlan} plan
+                    • {maxSocialAccounts === 1 ? tEmpty('available', { count: maxSocialAccounts, plan: currentPlan }) : tEmpty('availablePlural', { count: maxSocialAccounts, plan: currentPlan })}
                   </span>
                 )}
               </p>
@@ -614,10 +621,10 @@ export default function SocialsPage() {
                 {/* Text Content */}
                 <div className="text-center mb-8">
                   <h3 className="text-lg font-semibold text-palette-navy mb-2">
-                    No social accounts connected yet
+                    {tEmpty('title')}
                   </h3>
                   <p className="text-gray-600 text-sm max-w-md mx-auto">
-                    Connect your social media accounts above to start managing and scheduling your content all in one place.
+                    {tEmpty('description')}
                   </p>
                 </div>
 
@@ -653,7 +660,7 @@ export default function SocialsPage() {
                 {/* Call to Action */}
                 <div className="text-center mt-8">
                   <p className="text-sm text-palette-navy/70 mb-4">
-                    👆 Click any platform icon above to connect
+                    {tEmpty('cta')}
                   </p>
                 </div>
               </div>
@@ -666,21 +673,20 @@ export default function SocialsPage() {
         <AlertDialog open={disconnectDialogOpen} onOpenChange={setDisconnectDialogOpen}>
           <AlertDialogContent className="bg-white border-gray-300">
             <AlertDialogHeader>
-              <AlertDialogTitle className="text-palette-navy font-bold">Disconnect Account</AlertDialogTitle>
+              <AlertDialogTitle className="text-palette-navy font-bold">{tDialog('disconnectTitle')}</AlertDialogTitle>
               <AlertDialogDescription className="text-gray-600">
-                Are you sure you want to disconnect {pendingDisconnect?.accountName}? 
-                This will remove the connection and you&apos;ll need to reconnect to use it again.
+                {tDialog('disconnectDescription', { accountName: pendingDisconnect?.accountName || '' })}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel className="bg-white border-gray-300 text-gray-700 hover:bg-white/80">
-                Cancel
+                {tDialog('cancel')}
               </AlertDialogCancel>
               <AlertDialogAction 
                 onClick={confirmDisconnect} 
                 className="bg-red-600 hover:bg-red-700 text-white"
               >
-                Disconnect
+                {tActions('disconnect')}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

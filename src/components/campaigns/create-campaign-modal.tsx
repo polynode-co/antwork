@@ -38,7 +38,8 @@ import {
 import { TargetAudienceForm, TargetAudienceFormData } from '@/components/forms/brand-dna/target-audience-form'
 import { ContentGuidelinesForm, ContentGuidelinesFormData } from '@/components/forms/brand-dna/content-guidelines-form'
 import { ChipInput } from '@/components/ui/chip-input'
-import { useTranslations } from 'next-intl'
+import { useTranslations, useLocale } from 'next-intl'
+import { SUPPORTED_LANGUAGES, getLanguageByCode, getDefaultLanguage } from '@/lib/languages'
 
 // Content Guidelines options (matching brand DNA page) - kept for reference but not used in this component
 
@@ -51,6 +52,8 @@ interface CreateCampaignModalProps {
 export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateCampaignModalProps) {
   const { user } = useAuth()
   const t = useTranslations('campaigns.modal')
+  const tLoaders = useTranslations('loaders')
+  const locale = useLocale()
 
   // Step management
   const [currentStep, setCurrentStep] = React.useState(1)
@@ -107,6 +110,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     postingFrequency: '',
     campaignGoals: [] as string[], // Changed to array to support multiple independent purposes
     selectedPlatforms: [] as string[],
+    language: locale || 'en', // Default to current UI locale
   })
 
   // Step 2: Target Audience (prepopulated from brand DNA, editable)
@@ -474,13 +478,14 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         postingFrequency: '',
         campaignGoals: [],
         selectedPlatforms: [],
+        language: locale || 'en',
       })
       // Reset target audience and content guidelines will be repopulated from brand DNA when modal opens
       setIsSubmitting(false)
       setGenOpen(false)
       setIsGeneratingPlan(false)
     }
-  }, [open])
+  }, [open, locale])
 
   const handleCreateCampaign = async (e?: React.FormEvent) => {
     if (e) {
@@ -678,11 +683,12 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         return
       }
 
-      // Include platforms in initial campaign creation
+      // Include platforms and language in initial campaign creation
       const campaignSettings = {
         ...settings,
         platforms: platforms,
         optimizeByPlatform: false,
+        language: campaignDetails.language || locale || 'en', // Store language for content generation
       } as Campaign['settings']
 
       const campaignId = await DatabaseService.createCampaign(user.uid, {
@@ -827,7 +833,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                   </div>
                 </div>
                 <p className="text-palette-navy font-medium text-xl">
-                  {isGeneratingPlan ? "Generating campaign plan..." : "Loading..."}
+                  {isGeneratingPlan ? tLoaders('generatingCampaignPlan') : tLoaders('loading')}
                 </p>
               </div>
             </div>
@@ -970,6 +976,41 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                         </p>
                       </div>
 
+                      <div className="space-y-2 md:col-span-3">
+                        <Label htmlFor="language" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                          <FileText className="h-3.5 w-3.5 text-gray-600" />
+                          {t('step1.language')}
+                        </Label>
+                        <Select
+                          value={campaignDetails.language}
+                          onValueChange={(value) => setCampaignDetails({ ...campaignDetails, language: value })}
+                        >
+                          <SelectTrigger className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all h-10">
+                            <SelectValue>
+                              {(() => {
+                                const lang = getLanguageByCode(campaignDetails.language) || getDefaultLanguage()
+                                return `${lang.name}${lang.nativeName !== lang.name ? ` (${lang.nativeName})` : ''}`
+                              })()}
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectContent className="max-h-[300px]">
+                            {SUPPORTED_LANGUAGES.map((lang) => (
+                              <SelectItem key={lang.code} value={lang.code}>
+                                <div className="flex items-center justify-between w-full">
+                                  <span>{lang.name}</span>
+                                  {lang.nativeName !== lang.name && (
+                                    <span className="text-gray-500 ml-2">{lang.nativeName}</span>
+                                  )}
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-gray-500">
+                          {t('step1.languageHelp')}
+                        </p>
+                      </div>
+
                       <div className="space-y-2">
                         <Label htmlFor="startDate" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
                           <CalendarDays className="h-3.5 w-3.5 text-gray-600" />
@@ -984,7 +1025,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                             >
                               <Calendar className="h-4 w-4 mr-2 text-gray-600" />
                               {campaignDetails.startDate ? (
-                                new Date(campaignDetails.startDate + 'T00:00:00').toLocaleDateString('en-US', {
+                                new Date(campaignDetails.startDate + 'T00:00:00').toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
                                   weekday: 'short',
                                   month: 'short',
                                   day: 'numeric',
@@ -999,7 +1040,8 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                             <CalendarComponent
                               mode="single"
                               selected={campaignDetails.startDate ? new Date(campaignDetails.startDate + 'T00:00:00') : undefined}
-                              onSelect={(date) => {
+                              locale={locale as 'en' | 'es'}
+                              onSelect={(date: Date | undefined) => {
                                 if (date) {
                                   const year = date.getFullYear()
                                   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -1037,7 +1079,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                             >
                               <Calendar className="h-4 w-4 mr-2 text-gray-600" />
                               {campaignDetails.endDate ? (
-                                new Date(campaignDetails.endDate + 'T00:00:00').toLocaleDateString('en-US', {
+                                new Date(campaignDetails.endDate + 'T00:00:00').toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
                                   weekday: 'short',
                                   month: 'short',
                                   day: 'numeric',
@@ -1052,7 +1094,8 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                             <CalendarComponent
                               mode="single"
                               selected={campaignDetails.endDate ? new Date(campaignDetails.endDate + 'T00:00:00') : undefined}
-                              onSelect={(date) => {
+                              locale={locale as 'en' | 'es'}
+                              onSelect={(date: Date | undefined) => {
                                 if (date) {
                                   const year = date.getFullYear()
                                   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -1242,7 +1285,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         open={genOpen}
         totalPosts={genTotal}
         currentCount={genCount}
-        message="Generating campaign plan..."
+        message={tLoaders('generatingCampaignPlanMessage')}
       />
       
       {/* Brand DNA Modal */}

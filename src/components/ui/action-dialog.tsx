@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "./dialog";
 import { Button } from "./button";
 import { Input } from "./input";
@@ -57,13 +58,16 @@ export function ActionDialog({
   description,
   fields,
   onSubmit,
-  submitLabel = "Submit",
-  cancelLabel = "Cancel",
+  submitLabel,
+  cancelLabel,
   open,
   onOpenChange,
   className,
   footer
 }: ActionDialogProps) {
+  const t = useTranslations('common');
+  const defaultSubmitLabel = submitLabel || t('submit');
+  const defaultCancelLabel = cancelLabel || t('cancel');
   const [isOpen, setIsOpen] = React.useState(false);
   const [formData, setFormData] = React.useState<Record<string, string>>({});
   const [chipData, setChipData] = React.useState<Record<string, string[]>>({});
@@ -419,7 +423,7 @@ export function ActionDialog({
                 )}
                 {field.maxLength && field.type !== 'textarea' && (
                   <div className="text-xs text-palette-navy/60">
-                    {(formData[field.name] || '').length}/{field.maxLength} characters
+                    {(formData[field.name] || '').length}/{field.maxLength} {t('characters')}
                   </div>
                 )}
               </div>
@@ -439,7 +443,7 @@ export function ActionDialog({
               className="bg-white border-palette-navy/20 text-palette-navy hover:bg-white/80 px-6"
               disabled={isLoading}
             >
-              {cancelLabel}
+              {defaultCancelLabel}
             </Button>
             <Button 
               type="button"
@@ -450,10 +454,10 @@ export function ActionDialog({
                 {isLoading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Submitting...
+                    {t('submitting')}
                   </>
                 ) : (
-                  submitLabel
+                  defaultSubmitLabel
                 )}
               </Button>
             </>

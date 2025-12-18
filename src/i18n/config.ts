@@ -1,5 +1,5 @@
-import { notFound } from 'next/navigation'
-import { getRequestConfig } from 'next-intl/server'
+// Note: notFound and getRequestConfig are imported where needed
+// This file only contains configuration constants and utilities
 
 // Supported locales
 export const locales = ['en', 'es'] as const
@@ -35,3 +35,6 @@ export function getLocale(locale: string | undefined): Locale {
 
 // Note: The actual getRequestConfig is exported from request.ts
 // This file only contains configuration constants and utilities
+
+
+

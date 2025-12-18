@@ -4,12 +4,14 @@ import { useState } from 'react'
 import { Copy, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
+import { useTranslations } from 'next-intl'
 
 interface CopyConfirmationCodeProps {
   code: string
 }
 
 export function CopyConfirmationCode({ code }: CopyConfirmationCodeProps) {
+  const tToasts = useTranslations('toasts.common')
   const [copied, setCopied] = useState(false)
 
   const handleCopy = async () => {
@@ -20,7 +22,7 @@ export function CopyConfirmationCode({ code }: CopyConfirmationCodeProps) {
       setTimeout(() => setCopied(false), 2000)
     } catch (error) {
       console.error('Failed to copy:', error)
-      toast.error('Failed to copy confirmation code')
+      toast.error(tToasts('failedCopyCode'))
     }
   }
 

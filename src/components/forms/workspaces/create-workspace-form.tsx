@@ -19,6 +19,7 @@ import { doc, setDoc, Timestamp } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import type { BrandDNA, BrandIdentity, TargetAudience, ContentGuidelines } from '@/types/database'
 import { BrandedLoading } from '@/components/ui/branded-loading'
+import { useTranslations } from 'next-intl'
 
 interface CreateWorkspaceDialogProps {
   trigger: React.ReactNode
@@ -29,6 +30,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
   const { user } = useAuth()
   const { refreshData } = useWorkspace()
   const router = useRouter()
+  const tToasts = useTranslations('toasts.common')
   const [website, setWebsite] = React.useState('')
   const [noWebsite, setNoWebsite] = React.useState(false)
   const [isExtracting, setIsExtracting] = React.useState(false)
@@ -276,10 +278,10 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       const brandDnaRef = doc(db, 'brand_dna', workspaceId)
       await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true })
 
-      toast.success('Brand information extracted successfully!')
+      toast.success(tToasts('brandExtracted'))
     } catch (error) {
       console.error('Error extracting brand info:', error)
-      toast.error('Failed to extract brand information. You can fill it in manually later.')
+      toast.error(tToasts('failedExtractBrand'))
     } finally {
       setIsExtracting(false)
       setShowExtractionLoading(false)
@@ -289,7 +291,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleSubmit = async (_data: Record<string, string>) => {
     if (!user?.uid) {
-      toast.error('You must be logged in to create a workspace')
+      toast.error(tToasts('mustBeLoggedInToCreateWorkspace'))
       return
     }
 
@@ -385,7 +387,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       onSuccess?.()
     } catch (error) {
       console.error('Error creating workspace:', error)
-      toast.error('Failed to create workspace. Please try again.')
+      toast.error(tToasts('failedCreateWorkspace'))
     }
   }
 

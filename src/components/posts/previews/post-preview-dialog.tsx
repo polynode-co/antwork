@@ -53,6 +53,7 @@ import {
 import { MobilePhoneFrame } from '@/components/posts/previews/platform-previews/mobile-phone-frame'
 import { SocialAccount } from '@/types/database'
 import { DeletePostConfirmationDialog } from '../dialogs/delete-post-confirmation-dialog'
+import { useTranslations } from 'next-intl'
 
 interface PostPreviewDialogProps {
   post: ScheduledPost | null
@@ -76,6 +77,7 @@ export function PostPreviewDialog({
   const { user } = useAuth()
   const { currentWorkspace } = useWorkspace()
   const { socialAccounts } = useSocialAccounts()
+  const tToasts = useTranslations('toasts.common')
   const [userNames, setUserNames] = useState<Record<string, string>>({})
   const [loadingUsers, setLoadingUsers] = useState(false)
   
@@ -306,17 +308,17 @@ export function PostPreviewDialog({
 
   const handleSaveEdit = async () => {
     if (!user?.uid) {
-      toast.error('You must be logged in to update a post')
+      toast.error(tToasts('mustBeLoggedInToUpdate'))
       return
     }
 
     if (!editContent.trim()) {
-      toast.error('Post content cannot be empty')
+      toast.error(tToasts('postContentEmpty'))
       return
     }
 
     if (editPlatformAccounts.length === 0) {
-      toast.error('Please select at least one account')
+      toast.error(tToasts('selectAtLeastOneAccount'))
       return
     }
 
@@ -350,7 +352,7 @@ export function PostPreviewDialog({
           newMediaUrls = await Promise.all(uploadPromises)
         } catch (error) {
           console.error('Error uploading media files:', error)
-          toast.error('Failed to upload media files. Please try again.')
+          toast.error(tToasts('failedUploadMedia'))
           return
         }
       }
@@ -937,7 +939,7 @@ export function PostPreviewDialog({
                         className="absolute top-2 right-2 h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
                         onClick={() => {
                           setKeptMediaUrls(prev => prev.filter(u => u !== url))
-                          toast.info('Media removed')
+                          toast.info(tToasts('mediaRemoved'))
                         }}
                       >
                         <Trash2 className="w-4 h-4" />
