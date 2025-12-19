@@ -537,7 +537,7 @@ CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure
 
     // Generate content with Vertex AI
     const model = vertexAI.getGenerativeModel({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3-flash-preview',
     });
 
     // Use rate limiter + retry with truncated exponential backoff as per Google's recommendations

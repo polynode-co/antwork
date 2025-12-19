@@ -94,6 +94,7 @@ export interface FiltersSearchProps {
   sortOptions?: SortOption[]
   sortValue?: string
   onSortChange?: (value: string) => void
+  sortByLabel?: string // Optional label for "Sort By" (defaults to "Sort By")
   
   // Actions
   onClearFilters?: () => void
@@ -116,6 +117,7 @@ export function FiltersSearch({
   sortOptions,
   sortValue,
   onSortChange,
+  sortByLabel,
   onClearFilters,
   showClearButton = true,
   className,
@@ -373,7 +375,7 @@ export function FiltersSearch({
             <div className="space-y-2">
               <Label className="text-sm font-semibold text-palette-navy flex items-center gap-1.5">
                 <div className="w-1 h-4 bg-gradient-to-b from-palette-gold to-palette-gold/50 rounded-full" />
-                Sort By
+                {sortByLabel || 'Sort By'}
               </Label>
               <Select value={sortValue} onValueChange={onSortChange}>
                 <SelectTrigger

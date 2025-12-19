@@ -11,7 +11,7 @@ export interface TokenUsage {
   totalTokens: number;        // Total tokens (prompt + output)
   creditsUsed: number;        // AI credits deducted (based on TOKENS_PER_CREDIT)
   generatedAt?: Date;         // When this generation occurred
-  modelVersion?: string;      // AI model used (e.g., "gemini-2.5-flash")
+  modelVersion?: string;      // AI model used (e.g., "gemini-3-flash-preview")
 }
 
 /**

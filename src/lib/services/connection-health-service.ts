@@ -89,9 +89,10 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
       }
       
       case 'threads': {
-        // Get user profile
+        // Get user profile - use /me endpoint with fields parameter (same as callback)
+        const fields = 'id,username';
         const response = await fetch(
-          `https://graph.threads.net/v1.0/${account.accountId}?access_token=${account.accessToken}`,
+          `https://graph.threads.net/v1.0/me?fields=${fields}&access_token=${account.accessToken}`,
         );
         return response.ok;
       }
@@ -173,16 +174,7 @@ export async function checkAccountHealth(account: SocialAccount): Promise<Health
     return result;
   }
   
-  // Validate token with API call
-  const isValid = await validateTokenWithAPI(account);
-  
-  if (!isValid) {
-    result.error = 'Token validation failed';
-    result.tokenHealthStatus = 'expired';
-    return result;
-  }
-  
-  // Check expiration - required field
+  // Check expiration first - required field
   if (!account.expiresAt) {
     result.tokenHealthStatus = 'needs_reconnection';
     result.error = 'Token expiration date is missing';
@@ -193,9 +185,47 @@ export async function checkAccountHealth(account: SocialAccount): Promise<Health
     ? account.expiresAt 
     : (account.expiresAt as { toDate: () => Date }).toDate();
   
-  const daysUntilExpiry = (expiresAt.getTime() - Date.now()) / (24 * 60 * 60 * 1000);
+  const now = new Date();
+  const daysUntilExpiry = (expiresAt.getTime() - now.getTime()) / (24 * 60 * 60 * 1000);
   
-  if (expiresAt <= new Date()) {
+  // Check if token has actually expired based on expiration date
+  const isActuallyExpired = expiresAt <= now;
+  
+  // Validate token with API call
+  const isValid = await validateTokenWithAPI(account);
+  
+  // If API validation fails, check expiration date to determine correct status
+  if (!isValid) {
+    result.error = 'Token validation failed';
+    
+    // If token is actually expired (past expiration date), mark as expired
+    if (isActuallyExpired) {
+      result.tokenHealthStatus = 'expired';
+      return result;
+    }
+    
+    // If expiration date is in the future but API validation failed,
+    // this could be a temporary API issue or token revocation
+    // For platforms that can't refresh tokens (like Threads), mark as needs_reconnection
+    // For other platforms, mark based on expiration date
+    if (account.platform === 'threads' || account.platform === 'instagram') {
+      // These platforms can't refresh tokens, so API failure likely means reconnection needed
+      result.tokenHealthStatus = 'needs_reconnection';
+      return result;
+    }
+    
+    // For other platforms, determine status based on expiration date
+    if (daysUntilExpiry <= 7) {
+      result.tokenHealthStatus = 'expiring_soon';
+    } else {
+      result.tokenHealthStatus = 'healthy';
+    }
+    // Still mark as unhealthy since API validation failed
+    return result;
+  }
+  
+  // API validation passed - determine status based on expiration date
+  if (isActuallyExpired) {
     result.tokenHealthStatus = 'expired';
     result.error = 'Token has expired';
     return result;

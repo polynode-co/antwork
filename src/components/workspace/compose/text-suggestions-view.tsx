@@ -13,6 +13,7 @@ interface TextSuggestionsViewProps {
   onDiscardAll?: () => void
   hasPendingChanges: boolean
   minHeight?: number
+  onHeightChange?: (height: number) => void
 }
 
 export function TextSuggestionsView({
@@ -23,7 +24,63 @@ export function TextSuggestionsView({
   onDiscardAll,
   hasPendingChanges,
   minHeight = 350,
+  onHeightChange,
 }: TextSuggestionsViewProps) {
+  const [currentHeight, setCurrentHeight] = React.useState(minHeight)
+  const [isResizing, setIsResizing] = React.useState(false)
+  const containerRef = React.useRef<HTMLDivElement>(null)
+  const resizeHandleRef = React.useRef<HTMLDivElement>(null)
+  const currentHeightRef = React.useRef(currentHeight)
+
+  // Update current height when minHeight prop changes
+  React.useEffect(() => {
+    setCurrentHeight(minHeight)
+    currentHeightRef.current = minHeight
+  }, [minHeight])
+
+  // Sync ref with state
+  React.useEffect(() => {
+    currentHeightRef.current = currentHeight
+  }, [currentHeight])
+
+  // Handle resize drag
+  React.useEffect(() => {
+    if (!isResizing) return
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!containerRef.current) return
+
+      const containerRect = containerRef.current.getBoundingClientRect()
+      const newHeight = e.clientY - containerRect.top
+      const minAllowedHeight = 200
+      const maxAllowedHeight = 1000
+      const constrainedHeight = Math.max(minAllowedHeight, Math.min(maxAllowedHeight, newHeight))
+      
+      setCurrentHeight(constrainedHeight)
+      currentHeightRef.current = constrainedHeight
+    }
+
+    const handleMouseUp = () => {
+      setIsResizing(false)
+      if (onHeightChange) {
+        onHeightChange(currentHeightRef.current)
+      }
+    }
+
+    document.addEventListener('mousemove', handleMouseMove)
+    document.addEventListener('mouseup', handleMouseUp)
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove)
+      document.removeEventListener('mouseup', handleMouseUp)
+    }
+  }, [isResizing, onHeightChange])
+
+  const handleResizeStart = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setIsResizing(true)
+  }
   // Group chunks into sections for better display
   const sections: Array<{
     type: 'unchanged' | 'change'
@@ -56,8 +113,12 @@ export function TextSuggestionsView({
   }
 
   return (
-    <div className="flex flex-col" style={{ minHeight: `${minHeight}px`, maxHeight: `${minHeight}px` }}>
-      <div className="post-textarea-scrollbar flex-1 overflow-y-auto pr-6 py-2 relative">
+    <div 
+      ref={containerRef}
+      className="flex flex-col relative pb-6" 
+      style={{ minHeight: `${currentHeight}px`, maxHeight: `${currentHeight}px` }}
+    >
+      <div className="post-textarea-scrollbar flex-1 overflow-y-auto pr-6 py-2 relative" style={{ minHeight: 0 }}>
         <div className="text-palette-navy text-base md:text-sm leading-relaxed relative z-0">
           {sections.map((section, sectionIdx) => {
             if (section.type === 'unchanged') {
@@ -169,6 +230,7 @@ export function TextSuggestionsView({
           })}
         </div>
       </div>
+      
       {/* Reserve space for buttons to prevent height changes */}
       <div className="mt-2 flex gap-2 h-[36px]">
         {hasPendingChanges && (
@@ -192,6 +254,26 @@ export function TextSuggestionsView({
           </>
         )}
       </div>
+      
+      {/* Resize Handle - positioned at bottom of container */}
+      {onHeightChange && (
+        <div
+          ref={resizeHandleRef}
+          onMouseDown={handleResizeStart}
+          className={`
+            absolute bottom-0 left-0 right-0 h-6 cursor-ns-resize 
+            bg-gray-200 hover:bg-gray-300 active:bg-gray-400 
+            transition-colors flex items-center justify-center group select-none
+            border-t-2 border-gray-400
+          `}
+          style={{ zIndex: 30, userSelect: 'none', WebkitUserSelect: 'none' }}
+          title="⬍ Drag to resize height ⬍"
+        >
+          <div className="flex items-center gap-1 pointer-events-none">
+            <span className="text-xs text-gray-600 font-medium">⬍⬍⬍</span>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
