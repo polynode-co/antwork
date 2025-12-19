@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { useTranslations } from 'next-intl'
+import { useSidebar } from '@/components/ui/sidebar'
 
 export default function ComposePage() {
   const params = useParams()
@@ -35,6 +36,8 @@ export default function ComposePage() {
   
   const { campaigns, currentWorkspace, refreshPosts, scheduledPosts } = useWorkspace()
   const { socialAccounts } = useSocialAccounts()
+  const { state: sidebarState } = useSidebar()
+  const isSidebarCollapsed = sidebarState === 'collapsed'
 
   // Get workspace-specific campaigns
   const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
@@ -1148,7 +1151,11 @@ export default function ComposePage() {
   return (
     <div className="flex-1 flex flex-col bg-white overflow-hidden">
       <div className="flex-1 overflow-hidden relative">
-        <div className="w-full h-full py-3 sm:py-4 md:py-6 lg:py-8 pl-4 sm:pl-6 md:pl-8 ml-8 xl:ml-12 2xl:ml-16 overflow-hidden">
+        <div className={`w-full h-full py-3 sm:py-4 md:py-6 lg:py-8 pl-4 sm:pl-6 md:pl-8 overflow-hidden transition-all duration-200 ${
+          isSidebarCollapsed 
+            ? 'ml-4 xl:ml-6 2xl:ml-8' 
+            : 'ml-8 xl:ml-12 2xl:ml-16'
+        }`}>
           <ComposeCanvas
               workspaceId={workspaceId}
               campaignId={selectedCampaignId}

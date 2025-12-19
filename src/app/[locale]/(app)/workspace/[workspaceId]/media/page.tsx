@@ -513,6 +513,7 @@ export default function MediaPage() {
             { value: 'name-desc', label: tSort('nameZA') },
           ]}
           sortValue={`${sortBy}-${sortOrder}`}
+          sortByLabel={tSort('sortBy')}
           onSortChange={(value) => {
             const [field, order] = value.split('-')
             setSortBy(field as 'date' | 'name' | 'size')

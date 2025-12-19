@@ -668,7 +668,7 @@ export async function POST(
 
     // Generate plan using Vertex AI (same as posts/generate route)
     const model = vertexAI.getGenerativeModel({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3-flash-preview',
     });
 
     const prompt = `You are a social media campaign strategist. Create a detailed campaign plan for ${brandContext.brandName}.

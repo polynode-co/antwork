@@ -22,7 +22,7 @@ let cachedModel: ReturnType<typeof vertexAI.getGenerativeModel> | null = null
 function getVertexAIModel() {
   if (!cachedModel) {
     cachedModel = vertexAI.getGenerativeModel({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3-flash-preview',
     })
   }
   return cachedModel

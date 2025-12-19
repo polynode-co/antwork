@@ -5,6 +5,7 @@ import { FileText, Image as ImageIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
+import { useSidebar } from '@/components/ui/sidebar'
 import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
 import { PostPreviewDialog } from '@/components/posts/previews/post-preview-dialog'
 import { MediaFile } from '@/components/ui/media-upload'
@@ -130,6 +131,8 @@ export function ComposeCanvas({
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
+  const { state: sidebarState } = useSidebar()
+  const isSidebarCollapsed = sidebarState === 'collapsed'
   
   // Use draftPost if provided, otherwise use selectedPostId to find post
   const post = draftPost || (selectedPostId ? reviewPosts.find(p => p.id === selectedPostId) : null)
@@ -1510,9 +1513,13 @@ export function ComposeCanvas({
   }
 
   return (
-    <div className="flex gap-24 items-stretch h-full overflow-hidden">
+    <div className="flex items-stretch h-full overflow-hidden mr-[448px]">
       {/* Left Column: Post Card */}
-      <div className="flex-1 min-w-0 overflow-y-auto max-w-5xl">
+      <div className={`flex-1 min-w-0 overflow-y-auto transition-all duration-200 ${
+        isSidebarCollapsed 
+          ? 'max-w-5xl xl:max-w-6xl 2xl:max-w-7xl pr-12' 
+          : 'max-w-4xl xl:max-w-5xl 2xl:max-w-6xl pr-24'
+      }`}>
         <div className="space-y-6 px-0">
           {/* Content Validation Bar - Show at top in both compose and review modes */}
           {(mode === 'compose' || mode === 'review') && (
@@ -1534,8 +1541,7 @@ export function ComposeCanvas({
                 const postId = post?.id || draftPost?.id || 'draft-preview'
                 const isGenerating = isGeneratingAI.get(postId) || false
                 const refinementMode = refinementModes.get(postId) || 'text'
-                const hasExistingText = editContent.trim().length > 0
-                const isRefiningText = isGenerating && hasExistingText && refinementMode === 'text'
+                const isRefiningText = isGenerating && refinementMode === 'text'
                 const isRefiningImage = isGenerating && refinementMode === 'image'
                 const suggestions = textSuggestions.get(postId)
                 const hasPending = hasPendingChanges(suggestions)
@@ -1544,7 +1550,7 @@ export function ComposeCanvas({
                 if (suggestions && suggestions.chunks.length > 0) {
                   const savedHeight = textareaHeightRef.current.get(postId) || 350
                   return (
-                    <div className="border border-gray-300 bg-gray-100 rounded-lg p-4 pr-0 relative">
+                    <div className="border border-gray-300 bg-gray-100 rounded-lg p-4 pr-0 pb-0 relative overflow-visible">
                       <TextSuggestionsView
                         suggestions={suggestions}
                         onAcceptChunk={(chunkId) => handleAcceptChunk(postId, chunkId)}
@@ -1553,6 +1559,9 @@ export function ComposeCanvas({
                         onDiscardAll={hasPending ? () => handleDiscardAll(postId) : undefined}
                         hasPendingChanges={hasPending}
                         minHeight={savedHeight}
+                        onHeightChange={(height) => {
+                          textareaHeightRef.current.set(postId, height)
+                        }}
                       />
                     </div>
                   )
