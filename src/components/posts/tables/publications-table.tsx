@@ -46,6 +46,7 @@ import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
 import { useAuth } from '@/components/auth/auth-context'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
+import { translatePlatformError } from '@/lib/error-translations'
 
 interface PublicationsTableProps {
   rows: PostPlatformRow[]
@@ -64,78 +65,6 @@ interface PublicationsTableProps {
   campaignFilter?: string[]
   onPlatformFilterChange?: (selected: string[]) => void
   onCampaignFilterChange?: (selected: string[]) => void
-}
-
-const getStatusIcon = (row: PostPlatformRow) => {
-  const { post, platformStatus, platform } = row
-  
-  if (platformStatus === 'success') {
-    return (
-      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-green-100 group-hover:bg-green-200 transition-colors">
-        <CheckCircle2 className="h-5 w-5 text-green-600" />
-      </div>
-    )
-  }
-  
-  if (platformStatus === 'failed') {
-    // Extract error details from platformStatus
-    const platformStatusObj = post.platformStatus?.[platform as keyof typeof post.platformStatus]
-    let errorMessage = 'Failed to publish'
-    let actionableAdvice = ''
-    
-    if (typeof platformStatusObj === 'object' && platformStatusObj !== null && 'status' in platformStatusObj && platformStatusObj.status === 'failed') {
-      const errorDetails = platformStatusObj as PlatformError
-      errorMessage = errorDetails.errorMessage || 'Failed to publish'
-      actionableAdvice = errorDetails.actionableAdvice || ''
-    } else if (platformStatusObj === 'failed') {
-      // Handle string 'failed' status - use default message
-      errorMessage = 'Failed to publish'
-      actionableAdvice = ''
-    }
-    
-    const tooltipContent = actionableAdvice 
-      ? `${errorMessage}\n\n${actionableAdvice}`
-      : errorMessage
-    
-    return (
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-red-100 group-hover:bg-red-200 transition-colors cursor-help">
-              <X className="h-5 w-5 text-red-600" />
-            </div>
-          </TooltipTrigger>
-          <TooltipContent 
-            side="right" 
-            className="max-w-xs bg-gray-900 text-white border-gray-700"
-          >
-            <div className="whitespace-pre-line text-xs">
-              {tooltipContent}
-            </div>
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    )
-  }
-  
-  if (platformStatus === 'draft') {
-    return (
-      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gray-100 group-hover:bg-gray-200 transition-colors">
-        <FileText className="h-5 w-5 text-gray-600" />
-      </div>
-    )
-  }
-  
-  if (platformStatus === 'scheduled') {
-    return (
-      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 group-hover:bg-blue-200 transition-colors">
-        <Clock className="h-5 w-5 text-blue-600" />
-      </div>
-    )
-  }
-  
-  // For pending - show nothing or a neutral icon
-  return <div className="h-8 w-8" />
 }
 
 const getSortIcon = (column: 'date' | 'status' | 'platform', sortBy: 'date' | 'status' | 'platform' | 'created', sortOrder: 'asc' | 'desc') => {
@@ -167,9 +96,82 @@ export function PublicationsTable({
 }: PublicationsTableProps) {
   const t = useTranslations('posts.table')
   const tToasts = useTranslations('toasts.common')
+  const tErrors = useTranslations('posts.errors')
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
   const [isUnscheduling, setIsUnscheduling] = useState<string | null>(null)
   const { user } = useAuth()
+
+  const getStatusIcon = (row: PostPlatformRow) => {
+    const { post, platformStatus, platform } = row
+    
+    if (platformStatus === 'success') {
+      return (
+        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-green-100 group-hover:bg-green-200 transition-colors">
+          <CheckCircle2 className="h-5 w-5 text-green-600" />
+        </div>
+      )
+    }
+    
+    if (platformStatus === 'failed') {
+      // Extract error details from platformStatus
+      const platformStatusObj = post.platformStatus?.[platform as keyof typeof post.platformStatus]
+      let errorMessage = tErrors('failedToPublish')
+      let actionableAdvice = ''
+      
+      if (typeof platformStatusObj === 'object' && platformStatusObj !== null && 'status' in platformStatusObj && platformStatusObj.status === 'failed') {
+        const errorDetails = translatePlatformError(platformStatusObj as PlatformError, tErrors)
+        errorMessage = errorDetails.errorMessage || tErrors('failedToPublish')
+        actionableAdvice = errorDetails.actionableAdvice || ''
+      } else if (platformStatusObj === 'failed') {
+        // Handle string 'failed' status - use default message
+        errorMessage = tErrors('failedToPublish')
+        actionableAdvice = ''
+      }
+      
+      const tooltipContent = actionableAdvice 
+        ? `${errorMessage}\n\n${actionableAdvice}`
+        : errorMessage
+      
+      return (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-red-100 group-hover:bg-red-200 transition-colors cursor-help">
+                <X className="h-5 w-5 text-red-600" />
+              </div>
+            </TooltipTrigger>
+            <TooltipContent 
+              side="right" 
+              className="max-w-xs bg-gray-900 text-white border-gray-700"
+            >
+              <div className="whitespace-pre-line text-xs">
+                {tooltipContent}
+              </div>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )
+    }
+    
+    if (platformStatus === 'draft') {
+      return (
+        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gray-100 group-hover:bg-gray-200 transition-colors">
+          <FileText className="h-5 w-5 text-gray-600" />
+        </div>
+      )
+    }
+    
+    if (platformStatus === 'scheduled') {
+      return (
+        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 group-hover:bg-blue-200 transition-colors">
+          <Clock className="h-5 w-5 text-blue-600" />
+        </div>
+      )
+    }
+    
+    // For pending - show nothing or a neutral icon
+    return <div className="h-8 w-8" />
+  }
 
   const handleUnschedule = async (e: React.MouseEvent, post: ScheduledPost) => {
     e.stopPropagation()

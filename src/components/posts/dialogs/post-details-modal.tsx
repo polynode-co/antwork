@@ -3,7 +3,8 @@
 import React, { useState } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
-import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
+import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
+import { ScheduledPost, Campaign, SocialAccount, PlatformError } from '@/types/database'
 import { 
   Calendar, 
   Clock, 
@@ -13,13 +14,26 @@ import {
   XCircle,
   AlertCircle,
   Clock as ClockIcon,
-  ExternalLink
+  ExternalLink,
+  ChevronDown,
+  Lightbulb,
+  Target
 } from 'lucide-react'
 import { getPostPlatformAccounts, getPlatformStatus, getPublishedUrl } from '@/components/posts/shared/table-utils'
 import { POST_STATUS_COLORS, type PostStatus } from '@/lib/status-constants'
 import { getImageUrl } from '@/lib/image-utils'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { MediaPreviewDialog } from './media-preview-dialog'
+import { DeletePostConfirmationDialog } from './delete-post-confirmation-dialog'
+import { canEditOrDeletePost } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Edit, Trash2 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { useParams } from 'next/navigation'
+import { toast } from 'sonner'
+import { useAuth } from '@/components/auth/auth-context'
+import { useTranslations } from 'next-intl'
+import { translatePlatformError } from '@/lib/error-translations'
 
 interface PostDetailsModalProps {
   post: ScheduledPost | null
@@ -27,6 +41,7 @@ interface PostDetailsModalProps {
   socialAccounts?: SocialAccount[]
   open: boolean
   onOpenChange: (open: boolean) => void
+  onUpdate?: () => void | Promise<void>
 }
 
 export function PostDetailsModal({ 
@@ -34,9 +49,68 @@ export function PostDetailsModal({
   campaign, 
   socialAccounts = [],
   open, 
-  onOpenChange
+  onOpenChange,
+  onUpdate
 }: PostDetailsModalProps) {
+  const router = useRouter()
+  const params = useParams()
+  const workspaceId = params.workspaceId as string
+  const { user } = useAuth()
+  const t = useTranslations('posts.errors')
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
+  const [expandedErrors, setExpandedErrors] = useState<Set<number>>(new Set())
+  const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
+  
+  const toggleError = (index: number) => {
+    setExpandedErrors(prev => {
+      const updated = new Set(prev)
+      if (updated.has(index)) {
+        updated.delete(index)
+      } else {
+        updated.add(index)
+      }
+      return updated
+    })
+  }
+
+  const canEdit = post ? canEditOrDeletePost(post) : false
+
+  const handleEdit = () => {
+    if (!post || !canEdit) return
+    onOpenChange(false)
+    router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)
+  }
+
+  const handleDelete = async () => {
+    if (!post || !user?.uid) return
+
+    setIsDeleting(true)
+    try {
+      const response = await fetch('/api/posts/delete', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ postId: post.id, userId: user.uid })
+      })
+      
+      if (response.ok) {
+        toast.success('Post deleted successfully')
+        onOpenChange(false)
+        if (onUpdate) {
+          await onUpdate()
+        }
+      } else {
+        const data = await response.json().catch(() => ({}))
+        toast.error((data as { error?: string })?.error || 'Failed to delete post')
+      }
+    } catch (error) {
+      console.error('Error deleting post:', error)
+      toast.error('Failed to delete post')
+    } finally {
+      setIsDeleting(false)
+      setShowDeleteConfirmation(false)
+    }
+  }
 
   if (!post) return null
 
@@ -104,34 +178,117 @@ export function PostDetailsModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="!max-w-4xl sm:!max-w-4xl w-[90vw] max-h-[90vh] overflow-y-auto bg-gradient-to-br from-white to-gray-50 border-gray-300 p-0">
-        <DialogHeader className="px-6 pt-6 pb-3 border-b border-gray-200 bg-white/80 backdrop-blur">
-          <div className="flex items-center justify-between">
-            <DialogTitle className="text-xl font-bold text-palette-navy flex items-center gap-3">
-              <FileText className="h-5 w-5 text-palette-navy" />
-              Post Details
-            </DialogTitle>
-            <Badge 
-              variant="outline" 
-              className={`${POST_STATUS_COLORS[post.status as PostStatus]?.full || POST_STATUS_COLORS.draft.full}`}
-            >
-              <span className="flex items-center gap-1.5">
-                {getStatusIcon(post.status)}
-                <span className="capitalize text-xs font-semibold">{post.status}</span>
-              </span>
-            </Badge>
+      <DialogContent className="!max-w-4xl sm:!max-w-4xl w-[90vw] max-h-[90vh] overflow-y-auto bg-gradient-to-br from-white to-gray-50 border-gray-300 p-0 [&>*]:overflow-visible [&>button]:z-50">
+        <DialogHeader className="px-6 pt-6 pb-4 border-b border-gray-200 bg-gradient-to-r from-white via-gray-50/50 to-white backdrop-blur-sm relative pr-8">
+          <div className="flex flex-col gap-3">
+            <div className="flex items-start justify-between gap-4">
+              <DialogTitle className="text-2xl font-bold text-palette-navy flex items-center gap-3">
+                <div className="p-2 bg-palette-navy/10 rounded-lg">
+                  <FileText className="h-5 w-5 text-palette-navy" />
+                </div>
+                <span>Post Details</span>
+              </DialogTitle>
+              {canEdit && (
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleEdit}
+                    className="gap-2 border-gray-300 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700"
+                  >
+                    <Edit className="h-4 w-4" />
+                    Edit
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowDeleteConfirmation(true)}
+                    className="gap-2 border-red-300 text-red-700 hover:bg-red-50 hover:border-red-400"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Delete
+                  </Button>
+                </div>
+              )}
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <Badge 
+                variant="outline" 
+                className={`${POST_STATUS_COLORS[post.status as PostStatus]?.full || POST_STATUS_COLORS.draft.full} shadow-sm px-3 py-1.5`}
+              >
+                <span className="flex items-center gap-2">
+                  {getStatusIcon(post.status)}
+                  <span className="capitalize text-xs font-bold">{post.status}</span>
+                </span>
+              </Badge>
+              {campaign && (
+                <Badge variant="outline" className="text-xs px-3 py-1.5 bg-purple-50 text-purple-700 border-purple-200 font-semibold shadow-sm">
+                  {campaign.name}
+                </Badge>
+              )}
+            </div>
           </div>
-          {campaign && (
-            <Badge variant="outline" className="text-xs px-2.5 py-0.5 bg-purple-50 text-purple-700 border-purple-200 w-fit mt-2">
-              {campaign.name}
-            </Badge>
-          )}
         </DialogHeader>
 
         <div className="px-6 py-4 space-y-4">
+          {/* Schedule & Metadata Grid */}
+          <div className="grid grid-cols-2 gap-4">
+            {/* Schedule Section */}
+            <div className="bg-white rounded-lg p-4 shadow-sm">
+              <div className="flex items-center gap-2 mb-2">
+                <Calendar className="h-4 w-4 text-blue-600" />
+                <h3 className="text-sm font-semibold text-palette-navy">Schedule</h3>
+              </div>
+              <div className="space-y-1.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-700 font-medium flex items-center gap-1">
+                    <Calendar className="h-3 w-3 text-blue-500" />
+                    Date:
+                  </span>
+                  <span className="text-gray-900 font-semibold">{scheduledDate}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-700 font-medium flex items-center gap-1">
+                    <Clock className="h-3 w-3 text-blue-500" />
+                    Time:
+                  </span>
+                  <span className="text-gray-900 font-semibold">{scheduledTime}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Metadata Section */}
+            <div className="bg-white rounded-lg p-4 shadow-sm">
+              <div className="flex items-center gap-2 mb-2">
+                <FileText className="h-4 w-4 text-purple-600" />
+                <h3 className="text-sm font-semibold text-palette-navy">Metadata</h3>
+              </div>
+              <div className="space-y-1 text-xs">
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-600">Created:</span>
+                  <span className="text-gray-800 text-right">{createdDate}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-600">Updated:</span>
+                  <span className="text-gray-800 text-right">{updatedDate}</span>
+                </div>
+                {publishedDate && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-600">Published:</span>
+                    <span className="text-gray-800 text-right">{publishedDate}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
           {/* Content Section */}
           <div className="bg-white rounded-lg p-4 shadow-sm border border-gray-200">
-            <p className="text-gray-800 text-sm leading-relaxed whitespace-pre-wrap">{post.content.text}</p>
+            <div className="flex items-center gap-2 mb-3">
+              <FileText className="h-4 w-4 text-green-600" />
+              <h3 className="text-sm font-semibold text-palette-navy">Content</h3>
+            </div>
+            <p className="text-gray-800 text-sm leading-relaxed whitespace-pre-wrap break-words overflow-wrap-anywhere">{post.content.text}</p>
             
             {(post.content.hashtags && post.content.hashtags.length > 0) || (post.content.mentions && post.content.mentions.length > 0) ? (
               <div className="mt-3 flex flex-wrap gap-1.5">
@@ -153,7 +310,7 @@ export function PostDetailsModal({
           {post.content.mediaUrls && post.content.mediaUrls.length > 0 && (
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <ImageIcon className="h-4 w-4 text-palette-navy" />
+                <ImageIcon className="h-4 w-4 text-amber-600" />
                 <h3 className="text-sm font-semibold text-palette-navy">Media ({post.content.mediaUrls.length})</h3>
               </div>
               <div className="grid grid-cols-3 gap-3">
@@ -172,7 +329,7 @@ export function PostDetailsModal({
                   return (
                     <div 
                       key={idx} 
-                      className="relative aspect-video rounded-lg overflow-hidden border border-gray-200 bg-gray-50 shadow-sm hover:shadow-md transition-shadow cursor-pointer"
+                      className="relative min-h-[200px] rounded-lg overflow-hidden border border-gray-200 bg-gray-50 shadow-sm hover:shadow-md transition-shadow cursor-pointer flex items-center justify-center"
                       onClick={(e) => handleMediaClick(e, post.content.mediaUrls || [], idx)}
                     >
                       {isImage ? (
@@ -181,7 +338,7 @@ export function PostDetailsModal({
                         <img
                           src={imageUrl}
                           alt={`Media ${idx + 1}`}
-                          className="w-full h-full object-cover"
+                          className="w-full h-auto max-h-[400px] object-contain"
                           onError={(e) => {
                             const target = e.target as HTMLImageElement
                             target.style.display = 'none'
@@ -199,10 +356,10 @@ export function PostDetailsModal({
                         <video
                           src={url}
                           controls
-                          className="w-full h-full object-cover"
+                          className="w-full h-auto max-h-[400px] object-contain"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                        <div className="w-full min-h-[200px] flex items-center justify-center bg-gray-100">
                           <span className="text-gray-400 text-xs">Media {idx + 1}</span>
                         </div>
                       )}
@@ -213,59 +370,13 @@ export function PostDetailsModal({
             </div>
           )}
 
-          {/* Schedule & Platforms Grid */}
-          <div className="grid grid-cols-2 gap-4">
-            {/* Schedule Section */}
-            <div className="bg-white rounded-lg p-3 shadow-sm border border-gray-200">
-              <div className="flex items-center gap-2 mb-2">
-                <h3 className="text-sm font-semibold text-palette-navy">Schedule</h3>
-              </div>
-              <div className="space-y-1.5 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-gray-700 font-medium flex items-center gap-1">
-                    <Calendar className="h-3 w-3" />
-                    Date:
-                  </span>
-                  <span className="text-gray-900 font-semibold">{scheduledDate}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-gray-700 font-medium flex items-center gap-1">
-                    <Clock className="h-3 w-3" />
-                    Time:
-                  </span>
-                  <span className="text-gray-900 font-semibold">{scheduledTime}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Metadata Section */}
-            <div className="bg-white rounded-lg p-3 shadow-sm border border-gray-200">
-              <h3 className="text-sm font-semibold text-palette-navy mb-2">Metadata</h3>
-              <div className="space-y-1 text-xs">
-                <div className="flex justify-between items-center">
-                  <span className="text-gray-600">Created:</span>
-                  <span className="text-gray-800 text-right">{createdDate}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-gray-600">Updated:</span>
-                  <span className="text-gray-800 text-right">{updatedDate}</span>
-                </div>
-                {publishedDate && (
-                  <div className="flex justify-between items-center">
-                    <span className="text-gray-600">Published:</span>
-                    <span className="text-gray-800 text-right">{publishedDate}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
           {/* Platforms Section */}
           <div>
-            <div className="flex items-center gap-2 mb-2">
+            <div className="flex items-center gap-2 mb-4">
+              <Target className="h-4 w-4 text-indigo-600" />
               <h3 className="text-sm font-semibold text-palette-navy">Platforms ({platformAccounts.length})</h3>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-3">
               {platformAccounts.length > 0 ? (
                 platformAccounts.map(({ platform, account }, idx) => {
                   const platformStatus = getPlatformStatus(post, platform)
@@ -273,122 +384,175 @@ export function PostDetailsModal({
                   const publishedUrl = getPublishedUrl(post, platform, account)
                   const platformLogo = getPlatformLogo(platform)
                   const platformDisplayName = getPlatformDisplayName(platform)
+                  
+                  // Extract error details if platform failed
+                  const platformStatusValue = post.platformStatus?.[platform as keyof typeof post.platformStatus]
+                  let errorDetails: (Omit<PlatformError, 'actionableAdvice'> & { actionableAdvice?: string }) | null = null
+                  if (platformStatus === 'failed') {
+                    if (typeof platformStatusValue === 'object' && platformStatusValue !== null && 'status' in platformStatusValue && platformStatusValue.status === 'failed') {
+                      errorDetails = translatePlatformError(platformStatusValue as PlatformError, t)
+                    }
+                  }
+
+                  const hasError = !!errorDetails
+                  const isErrorExpanded = expandedErrors.has(idx)
 
                   return (
-                    <div 
-                      key={idx} 
-                      className="flex items-center justify-between p-2.5 bg-white hover:bg-gray-50 rounded-lg border border-gray-200 shadow-sm transition-colors"
-                    >
-                      <div className="flex items-center gap-3">
-                        {/* Platform Avatar with Logo */}
-                        <div className="relative w-9 h-9 rounded-full bg-white border-2 border-gray-200 shadow-sm overflow-hidden flex items-center justify-center">
-                          {account?.profileImageUrl ? (
-                            // Show account profile picture if available
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={account.profileImageUrl}
-                              alt={account.accountName || account.accountHandle || platformDisplayName}
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                // Fallback to platform logo if profile pic fails
-                                const target = e.target as HTMLImageElement
-                                if (platformLogo) {
-                                  target.src = platformLogo
-                                  target.className = "w-5 h-5 object-contain"
-                                }
-                              }}
-                            />
-                          ) : platformLogo ? (
-                            // Show platform logo if no profile picture
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={platformLogo}
-                              alt={platformDisplayName}
-                              className="w-5 h-5 object-contain"
-                            />
-                          ) : (
-                            <span className="text-xs font-semibold text-gray-600">
-                              {platform.charAt(0).toUpperCase()}
-                            </span>
-                          )}
+                    <div key={idx} className="group">
+                      <div 
+                        className={`flex items-center justify-between p-4 bg-white rounded-xl border-2 transition-all duration-200 ${
+                          platformStatus === 'success' 
+                            ? 'border-green-200 hover:border-green-300 hover:shadow-md shadow-sm' 
+                            : platformStatus === 'failed'
+                            ? 'border-red-200 hover:border-red-300 hover:shadow-md shadow-sm'
+                            : 'border-gray-200 hover:border-gray-300 hover:shadow-md shadow-sm'
+                        }`}
+                      >
+                        <div className="flex items-center gap-4 flex-1">
+                          {/* Platform Avatar with Logo */}
+                          <div className={`relative w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center shadow-md ${
+                            platformStatus === 'success' 
+                              ? 'ring-2 ring-green-200 bg-green-50' 
+                              : platformStatus === 'failed'
+                              ? 'ring-2 ring-red-200 bg-red-50'
+                              : 'ring-2 ring-gray-200 bg-gray-50'
+                          }`}>
+                            {account?.profileImageUrl ? (
+                              // Show account profile picture if available
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={account.profileImageUrl}
+                                alt={account.accountName || account.accountHandle || platformDisplayName}
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  // Fallback to platform logo if profile pic fails
+                                  const target = e.target as HTMLImageElement
+                                  if (platformLogo) {
+                                    target.src = platformLogo
+                                    target.className = "w-6 h-6 object-contain"
+                                  }
+                                }}
+                              />
+                            ) : platformLogo ? (
+                              // Show platform logo if no profile picture
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={platformLogo}
+                                alt={platformDisplayName}
+                                className="w-6 h-6 object-contain"
+                              />
+                            ) : (
+                              <span className="text-sm font-bold text-gray-600">
+                                {platform.charAt(0).toUpperCase()}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-bold text-gray-900 truncate">{platformDisplayName}</p>
+                            {account && (
+                              <p className="text-xs text-gray-500 mt-0.5 truncate">@{account.accountHandle || account.accountName}</p>
+                            )}
+                          </div>
                         </div>
-                        <div>
-                          <p className="text-sm font-semibold text-gray-900">{platformDisplayName}</p>
-                          {account && (
-                            <p className="text-xs text-gray-600">@{account.accountHandle || account.accountName}</p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Badge 
-                          variant="outline" 
-                          className={`${statusColors.full} text-xs px-2 py-0.5 font-semibold`}
-                        >
-                          <span className="flex items-center gap-1">
-                            {getStatusIcon(platformStatus)}
-                            <span className="capitalize">{platformStatus}</span>
-                          </span>
-                        </Badge>
-                        {publishedUrl && (
-                          <a
-                            href={publishedUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-blue-600 hover:text-blue-800 transition-colors"
+                        <div className="flex items-center gap-3">
+                          <Badge 
+                            variant="outline" 
+                            className={`${statusColors.full} text-xs px-3 py-1.5 font-semibold shadow-sm ${
+                              platformStatus === 'success' 
+                                ? 'bg-green-50 border-green-300 text-green-700' 
+                                : platformStatus === 'failed'
+                                ? 'bg-red-50 border-red-300 text-red-700'
+                                : ''
+                            }`}
                           >
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </a>
-                        )}
+                            <span className="flex items-center gap-1.5">
+                              {getStatusIcon(platformStatus)}
+                              <span className="capitalize font-bold">{platformStatus}</span>
+                            </span>
+                          </Badge>
+                          {publishedUrl && (
+                            <a
+                              href={publishedUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors"
+                              title="View published post"
+                            >
+                              <ExternalLink className="h-4 w-4" />
+                            </a>
+                          )}
+                          {hasError && (
+                            <button
+                              onClick={() => toggleError(idx)}
+                              className={`p-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-lg transition-all ${
+                                isErrorExpanded ? 'bg-red-50' : ''
+                              }`}
+                              title={isErrorExpanded ? t('hideErrorDetails') : t('showErrorDetails')}
+                            >
+                              <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${isErrorExpanded ? 'rotate-180' : ''}`} />
+                            </button>
+                          )}
+                        </div>
                       </div>
+                      
+                      {/* Error Details - Collapsible */}
+                      {hasError && errorDetails && (
+                        <Collapsible open={isErrorExpanded} onOpenChange={() => toggleError(idx)}>
+                          <CollapsibleContent>
+                            <div className="mt-2 ml-16 mr-4 p-4 bg-gradient-to-br from-red-50 to-red-100/50 border-2 border-red-200 rounded-xl shadow-sm">
+                              <div className="space-y-3">
+                                {/* Error Message */}
+                                <div className="flex items-start gap-3">
+                                  <div className="p-1.5 bg-red-200 rounded-lg flex-shrink-0">
+                                    <AlertCircle className="h-4 w-4 text-red-700" />
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-xs font-bold text-red-900 mb-1.5 flex items-center gap-2">
+                                      <span>{t('errorDetails')}</span>
+                                      {errorDetails.statusCode && (
+                                        <Badge variant="outline" className="bg-red-200 border-red-300 text-red-800 text-[10px] px-1.5 py-0">
+                                          {errorDetails.statusCode}
+                                        </Badge>
+                                      )}
+                                    </p>
+                                    <p className="text-xs text-red-800 leading-relaxed whitespace-pre-wrap break-words">
+                                      {errorDetails.errorMessage}
+                                    </p>
+                                  </div>
+                                </div>
+                                
+                                {/* Actionable Advice */}
+                                {errorDetails.actionableAdvice && (
+                                  <div className="pt-3 border-t border-red-300">
+                                    <div className="flex items-start gap-3">
+                                      <div className="p-1.5 bg-amber-200 rounded-lg flex-shrink-0">
+                                        <Lightbulb className="h-4 w-4 text-amber-700" />
+                                      </div>
+                                      <div className="flex-1 min-w-0">
+                                        <p className="text-xs font-bold text-amber-900 mb-1.5">{t('whatYouCanDo')}</p>
+                                        <p className="text-xs text-amber-800 leading-relaxed whitespace-pre-wrap break-words">
+                                          {errorDetails.actionableAdvice}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </CollapsibleContent>
+                        </Collapsible>
+                      )}
                     </div>
                   )
                 })
               ) : (
-                <p className="text-xs text-gray-500 text-center py-4 bg-gray-50 rounded-lg">No platforms assigned</p>
+                <div className="text-center py-8 bg-gray-50 rounded-xl border-2 border-dashed border-gray-300">
+                  <p className="text-sm text-gray-500 font-medium">No platforms assigned</p>
+                </div>
               )}
             </div>
           </div>
 
-          {/* Error Message */}
-          {post.errorMessage && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg shadow-sm">
-              <p className="text-xs text-red-800 font-semibold mb-1">Error</p>
-              <p className="text-xs text-red-700">{post.errorMessage}</p>
-            </div>
-          )}
-
-          {/* Planning Details */}
-          {(post.primaryPurpose || post.postStructure || post.theme || post.toneOfVoice) && (
-            <div className="bg-white rounded-lg p-3 shadow-sm border border-gray-200">
-              <h3 className="text-sm font-semibold text-palette-navy mb-2">Planning Details</h3>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
-                {post.primaryPurpose && (
-                  <>
-                    <span className="text-gray-600">Purpose:</span>
-                    <span className="text-gray-800">{post.primaryPurpose}</span>
-                  </>
-                )}
-                {post.postStructure && (
-                  <>
-                    <span className="text-gray-600">Structure:</span>
-                    <span className="text-gray-800">{post.postStructure}</span>
-                  </>
-                )}
-                {post.theme && (
-                  <>
-                    <span className="text-gray-600">Theme:</span>
-                    <span className="text-gray-800">{post.theme}</span>
-                  </>
-                )}
-                {post.toneOfVoice && (
-                  <>
-                    <span className="text-gray-600">Tone:</span>
-                    <span className="text-gray-800">{post.toneOfVoice}</span>
-                  </>
-                )}
-              </div>
-            </div>
-          )}
         </div>
       </DialogContent>
 
@@ -401,6 +565,14 @@ export function PostDetailsModal({
           onOpenChange={(open) => !open && setPreviewMedia(null)}
         />
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <DeletePostConfirmationDialog
+        open={showDeleteConfirmation}
+        onOpenChange={setShowDeleteConfirmation}
+        onConfirm={handleDelete}
+        isDeleting={isDeleting}
+      />
     </Dialog>
   )
 }

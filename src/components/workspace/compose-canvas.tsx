@@ -2028,6 +2028,8 @@ export function ComposeCanvas({
               onHideDraftSelection()
             }
           }}
+          campaigns={_campaigns}
+          socialAccounts={socialAccounts}
         />
       )}
 

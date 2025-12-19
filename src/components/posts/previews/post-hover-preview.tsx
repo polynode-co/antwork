@@ -7,6 +7,7 @@ import Image from 'next/image'
 import { Calendar, Clock, Target, FileText } from 'lucide-react'
 import { getImageUrl } from '@/lib/image-utils'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import { detectMediaTypeFromPath } from '@/lib/platforms/common/media-specs'
 
 interface PostHoverPreviewProps {
   post: ScheduledPost
@@ -85,26 +86,67 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
     const scrollX = window.scrollX || window.pageXOffset
     const scrollY = window.scrollY || window.pageYOffset
     
-    // Position below the element by default, adjust if too close to bottom
-    let top = rect.bottom + scrollY + 8
+    const previewWidth = 320 // Approximate width of preview
+    const previewHeight = 400 // Approximate height
+    const padding = 16 // Increased padding to ensure dot stays visible
+    
+    // Calculate dot position in document coordinates
+    const dotTop = rect.top + scrollY
+    const dotBottom = rect.bottom + scrollY
+    const dotHeight = rect.height
+    
+    // Calculate viewport boundaries in document coordinates
+    const viewportTop = scrollY
+    const viewportBottom = scrollY + window.innerHeight
+    
+    let top: number
     let left = rect.left + scrollX + rect.width / 2
     
+    // Try below first (preferred)
+    const topIfBelow = dotBottom + padding
+    const bottomIfBelow = topIfBelow + previewHeight
+    const fitsBelow = bottomIfBelow <= viewportBottom
+    
+    // Try above
+    const topIfAbove = dotTop - previewHeight - padding
+    const fitsAbove = topIfAbove >= viewportTop
+    
+    if (fitsBelow) {
+      // Plenty of space below - use it
+      top = topIfBelow
+    } else if (fitsAbove) {
+      // Doesn't fit below but fits above
+      top = topIfAbove
+    } else {
+      // Doesn't fit cleanly in either direction
+      // Check which direction has more space
+      const spaceBelow = viewportBottom - dotBottom
+      const spaceAbove = dotTop - viewportTop
+      
+      if (spaceBelow >= spaceAbove) {
+        // More space below - position below the dot
+        top = dotBottom + padding
+      } else {
+        // More space above - position above the dot
+        // Make sure it doesn't cover the dot
+        top = Math.min(dotTop - padding - dotHeight, viewportTop + 8)
+      }
+    }
+    
+    // Absolute failsafe: ensure no overlap with dot
+    if (top < dotBottom && top + previewHeight > dotTop) {
+      // Would overlap - force below
+      top = dotBottom + padding
+    }
+    
     // Check if preview would go off screen to the right
-    const previewWidth = 320 // Approximate width of preview
     if (left + previewWidth > window.innerWidth + scrollX) {
       left = rect.right + scrollX - previewWidth
     }
     
     // Check if preview would go off screen to the left
     if (left < scrollX) {
-      left = scrollX + 8
-    }
-    
-    // Check if preview would go off screen to the bottom
-    const previewHeight = 400 // Approximate height
-    if (top + previewHeight > window.innerHeight + scrollY) {
-      // Show above instead
-      top = rect.top + scrollY - previewHeight - 8
+      left = scrollX + padding
     }
     
     setPosition({ top, left })
@@ -145,7 +187,7 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
       
       {isVisible && (
         <div
-          className="fixed z-50 pointer-events-auto"
+          className="fixed z-[100] pointer-events-auto"
           style={{
             top: `${position.top}px`,
             left: `${position.left}px`,
@@ -245,12 +287,27 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
                   post.content.mediaUrls!.length === 1 ? '' : 'grid grid-cols-2 gap-0.5'
                 }`}>
                   {post.content.mediaUrls!.slice(0, 4).map((url, index) => {
-                    // Determine media type from URL
-                    const urlLower = url.toLowerCase()
-                    const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(urlLower)
-                    const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(urlLower)
+                    // Extract path from Firebase Storage URL or use URL directly
+                    // Firebase Storage URLs have format: .../o/path%2Fto%2Ffile.png?alt=media&token=...
+                    // Proxy URLs have format: /api/image/proxy?url=... (encoded Firebase Storage URL)
+                    let path = url
                     
-                    // Use proxy endpoint for Firebase Storage URLs
+                    // Check if it's a proxy URL - extract the original URL first
+                    if (url.startsWith('/api/image/proxy?url=')) {
+                      const decodedUrl = decodeURIComponent(url.split('url=')[1] || '')
+                      path = decodedUrl
+                    }
+                    
+                    // Extract path from Firebase Storage URL
+                    const pathMatch = path.match(/\/o\/(.+?)(\?|$)/) || path.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
+                    const extractedPath = pathMatch ? decodeURIComponent(pathMatch[1]) : path
+                    
+                    // Use centralized media type detection
+                    const mediaType = detectMediaTypeFromPath(extractedPath) || detectMediaTypeFromPath(url)
+                    const isVideo = mediaType === 'video'
+                    const isImage = mediaType === 'image' || mediaType === 'gif'
+                    
+                    // Use proxy endpoint for Firebase Storage URLs (for images)
                     const imageUrl = isImage ? getImageUrl(url) || url : url
                     
                     return (
@@ -329,12 +386,58 @@ export function PostHoverPreviewWrapper({
     const scrollX = window.scrollX || window.pageXOffset
     const scrollY = window.scrollY || window.pageYOffset
     
-    // Position below the element by default, adjust if too close to bottom
-    let top = rect.bottom + scrollY + 8
-    let left = rect.left + scrollX + rect.width / 2
-    
     const previewWidth = 320
     const previewHeight = 400
+    const padding = 16 // Increased padding to ensure dot stays visible
+    
+    // Calculate dot position in document coordinates
+    const dotTop = rect.top + scrollY
+    const dotBottom = rect.bottom + scrollY
+    const dotHeight = rect.height
+    
+    // Calculate viewport boundaries in document coordinates
+    const viewportTop = scrollY
+    const viewportBottom = scrollY + window.innerHeight
+    
+    let top: number
+    let left = rect.left + scrollX + rect.width / 2
+    
+    // Try below first (preferred)
+    const topIfBelow = dotBottom + padding
+    const bottomIfBelow = topIfBelow + previewHeight
+    const fitsBelow = bottomIfBelow <= viewportBottom
+    
+    // Try above
+    const topIfAbove = dotTop - previewHeight - padding
+    const fitsAbove = topIfAbove >= viewportTop
+    
+    if (fitsBelow) {
+      // Plenty of space below - use it
+      top = topIfBelow
+    } else if (fitsAbove) {
+      // Doesn't fit below but fits above
+      top = topIfAbove
+    } else {
+      // Doesn't fit cleanly in either direction
+      // Check which direction has more space
+      const spaceBelow = viewportBottom - dotBottom
+      const spaceAbove = dotTop - viewportTop
+      
+      if (spaceBelow >= spaceAbove) {
+        // More space below - position below the dot
+        top = dotBottom + padding
+      } else {
+        // More space above - position above the dot
+        // Make sure it doesn't cover the dot
+        top = Math.min(dotTop - padding - dotHeight, viewportTop + 8)
+      }
+    }
+    
+    // Absolute failsafe: ensure no overlap with dot
+    if (top < dotBottom && top + previewHeight > dotTop) {
+      // Would overlap - force below
+      top = dotBottom + padding
+    }
     
     // Check if preview would go off screen to the right
     if (left + previewWidth / 2 > window.innerWidth + scrollX) {
@@ -350,21 +453,6 @@ export function PostHoverPreviewWrapper({
       if (left + previewWidth / 2 > window.innerWidth + scrollX) {
         left = window.innerWidth + scrollX - previewWidth / 2
       }
-    }
-    
-    // Check if preview would go off screen to the bottom
-    if (top + previewHeight > window.innerHeight + scrollY) {
-      // Show above instead
-      top = rect.top + scrollY - previewHeight - 8
-      // If still off screen at top, show below anyway
-      if (top < scrollY) {
-        top = rect.bottom + scrollY + 8
-      }
-    }
-    
-    // Ensure top is not negative
-    if (top < scrollY + 8) {
-      top = scrollY + 8
     }
     
     setPosition({ top, left })
@@ -403,7 +491,7 @@ export function PostHoverPreviewWrapper({
       
       {isVisible && (
         <div
-          className="fixed z-50 pointer-events-auto"
+          className="fixed z-[100] pointer-events-auto"
           style={{
             top: `${position.top}px`,
             left: `${position.left}px`,
@@ -503,12 +591,27 @@ export function PostHoverPreviewWrapper({
                   post.content.mediaUrls!.length === 1 ? '' : 'grid grid-cols-2 gap-0.5'
                 }`}>
                   {post.content.mediaUrls!.slice(0, 4).map((url, index) => {
-                    // Determine media type from URL
-                    const urlLower = url.toLowerCase()
-                    const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(urlLower)
-                    const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(urlLower)
+                    // Extract path from Firebase Storage URL or use URL directly
+                    // Firebase Storage URLs have format: .../o/path%2Fto%2Ffile.png?alt=media&token=...
+                    // Proxy URLs have format: /api/image/proxy?url=... (encoded Firebase Storage URL)
+                    let path = url
                     
-                    // Use proxy endpoint for Firebase Storage URLs
+                    // Check if it's a proxy URL - extract the original URL first
+                    if (url.startsWith('/api/image/proxy?url=')) {
+                      const decodedUrl = decodeURIComponent(url.split('url=')[1] || '')
+                      path = decodedUrl
+                    }
+                    
+                    // Extract path from Firebase Storage URL
+                    const pathMatch = path.match(/\/o\/(.+?)(\?|$)/) || path.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
+                    const extractedPath = pathMatch ? decodeURIComponent(pathMatch[1]) : path
+                    
+                    // Use centralized media type detection
+                    const mediaType = detectMediaTypeFromPath(extractedPath) || detectMediaTypeFromPath(url)
+                    const isVideo = mediaType === 'video'
+                    const isImage = mediaType === 'image' || mediaType === 'gif'
+                    
+                    // Use proxy endpoint for Firebase Storage URLs (for images)
                     const imageUrl = isImage ? getImageUrl(url) || url : url
                     
                     return (

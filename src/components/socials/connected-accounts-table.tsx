@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowUp, ArrowDown, ArrowUpDown, MoreVertical, RefreshCw, KeyRound, Unlink } from 'lucide-react';
 import type { SocialAccount } from '@/types/database';
 import { cn } from '@/lib/utils';
+import { getImageUrl } from '@/lib/image-utils';
 
 interface ConnectedAccountsTableProps {
   accounts: SocialAccount[];
@@ -367,8 +368,15 @@ export function ConnectedAccountsTable({
                 onReauthenticate ||
                 onDisconnect;
 
-              // For TikTok, use unoptimized images to avoid 403 errors from Next.js Image Optimization
-              const shouldUseUnoptimized = account.platform === 'tiktok';
+              // For TikTok and Instagram, use regular img tag to bypass Next.js optimization
+              // These platforms' CDN URLs sometimes have CORS/authentication issues
+              const shouldUseUnoptimized = account.platform === 'tiktok' || account.platform === 'instagram';
+              // Use getImageUrl for Firebase Storage URLs, but keep original URLs for external CDNs
+              const profileImageUrl = account.profileImageUrl 
+                ? (account.profileImageUrl.includes('firebasestorage.googleapis.com') 
+                    ? getImageUrl(account.profileImageUrl) 
+                    : account.profileImageUrl)
+                : null;
 
               return (
                 <TableRow
@@ -381,14 +389,17 @@ export function ConnectedAccountsTable({
                     <div className="flex items-center gap-3">
                       <div className="relative">
                         <Avatar className="w-10 h-10 border-2 border-gray-200">
-                          {account.profileImageUrl ? (
+                          {profileImageUrl ? (
                             shouldUseUnoptimized ? (
-                              // For TikTok, use regular img tag to bypass Next.js optimization
+                              // For TikTok and Instagram, use regular img tag to bypass Next.js optimization
+                              // This allows the browser to handle CORS/authentication directly
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
-                                src={account.profileImageUrl}
+                                src={profileImageUrl}
                                 alt={account.accountName}
                                 className="w-full h-full object-cover rounded-full"
+                                crossOrigin="anonymous"
+                                referrerPolicy="no-referrer"
                                 onError={(e) => {
                                   // Hide the image on error, fallback will show
                                   const target = e.target as HTMLImageElement;
@@ -397,7 +408,7 @@ export function ConnectedAccountsTable({
                               />
                             ) : (
                               <Image
-                                src={account.profileImageUrl}
+                                src={profileImageUrl}
                                 alt={account.accountName}
                                 fill
                                 sizes="40px"

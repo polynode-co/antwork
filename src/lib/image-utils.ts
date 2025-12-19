@@ -5,7 +5,7 @@
 
 /**
  * Get proper image URL - use proxy for Firebase Storage URLs
- * This ensures Firebase Storage images can be displayed without authentication errors
+ * For external URLs (Instagram/TikTok), return original URL - let browser handle it with proper error handling
  * 
  * @param url - The image URL (can be Firebase Storage URL or external URL)
  * @returns The URL to use for the image (proxied if Firebase Storage, original otherwise)
@@ -19,6 +19,9 @@ export function getImageUrl(url: string | undefined | null): string | undefined 
     return `/api/image/proxy?url=${encodeURIComponent(url)}`
   }
   
+  // For external URLs (Instagram, TikTok, etc.), return original URL
+  // The browser will handle CORS/authentication, and components can use error handling
+  // to show fallback if needed
   return url
 }
 

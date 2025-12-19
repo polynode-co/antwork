@@ -2076,6 +2076,29 @@
       "actions": "Acciones",
       "allPlatforms": "Todas las Plataformas",
       "allCampaigns": "Todas las Campañas"
+    },
+    "errors": {
+      "errorDetails": "Detalles del Error",
+      "whatYouCanDo": "Lo que puedes hacer:",
+      "failedToPublish": "Error al publicar",
+      "noActiveAccounts": "No se encontraron cuentas activas de {platform} para el espacio de trabajo. Por favor, conecta una cuenta de {platform} primero.",
+      "reconnectAccount": "Por favor, vuelve a conectar tu cuenta de {platform} en Configuración > Conexiones Sociales.",
+      "tokenExpired": "El token de acceso de Threads ha expirado o ha sido revocado. Por favor, vuelve a conectar tu cuenta de Threads en Configuración > Conexiones Sociales.",
+      "contactSupport": "Por favor, contacta con soporte si este problema persiste.",
+      "showErrorDetails": "Mostrar detalles del error",
+      "hideErrorDetails": "Ocultar detalles del error",
+      "facebookSessionInvalidated": "Tu sesión de Facebook ha sido invalidada. Esto puede ocurrir si cambiaste tu contraseña o Facebook cambió la sesión por razones de seguridad.",
+      "facebookTokenInvalid": "Tu token de acceso de Facebook es inválido o ha expirado. Por favor, vuelve a conectar tu cuenta de Facebook.",
+      "apiError": "Error de API de {platform} ({statusCode}). Por favor, intenta de nuevo o contacta con soporte si el problema persiste.",
+      "contentRequirements": "El contenido de tu publicación no cumple con los requisitos de {platform}. Por favor, revisa y ajusta tu contenido.",
+      "lengthRequirements": "El contenido de tu publicación no cumple con los requisitos de longitud de {platform}. Por favor, ajusta tu contenido.",
+      "tokenExpiredReconnect": "Tu token de acceso de {platform} ha expirado. Por favor, vuelve a conectar tu cuenta de {platform} en Configuración > Conexiones Sociales.",
+      "authenticationFailed": "La autenticación falló para {platform}. Por favor, vuelve a conectar tu cuenta de {platform} en Configuración > Conexiones Sociales.",
+      "rateLimit": "{platform} está limitando temporalmente las solicitudes debido al alto uso. Por favor, espera unos minutos e intenta de nuevo.",
+      "duplicateContent": "Este contenido parece ser un duplicado. La plataforma puede haber publicado contenido similar recientemente.",
+      "mediaFormatIssue": "Hay un problema con tus archivos multimedia. Por favor, verifica que tus archivos multimedia estén en un formato compatible y dentro de los límites de tamaño.",
+      "serverError": "Los servidores de {platform} están experimentando problemas. Por favor, intenta de nuevo en unos minutos. Si el problema persiste, contacta con soporte.",
+      "connectionIssue": "Problema de conexión con {platform}. Por favor, verifica tu conexión a internet e intenta de nuevo."
     }
   },
   "compose": {
@@ -2795,6 +2818,10 @@
       "month": "Mes",
       "week": "Semana"
     },
+    "aggregationMode": {
+      "aggregated": "Agregado",
+      "publications": "Publicaciones"
+    },
     "groupBy": {
       "campaign": "Campaña",
       "platform": "Plataforma"
@@ -2815,6 +2842,23 @@
       "reddit": "Reddit",
       "tiktok": "TikTok",
       "pinterest": "Pinterest"
+    },
+    "status": {
+      "scheduled": "Programado",
+      "published": "Publicado",
+      "failed": "Fallido"
+    },
+    "statusFilter": {
+      "scheduled": "Mostrar/ocultar publicaciones programadas",
+      "published": "Mostrar/ocultar publicaciones publicadas",
+      "failed": "Mostrar/ocultar publicaciones fallidas"
+    },
+    "legend": {
+      "campaigns": "Campañas",
+      "platforms": "Plataformas",
+      "status": "Estado",
+      "dotColorExplanation": "El color del punto representa la campaña/plataforma. El color del anillo indica el estado.",
+      "borderColorExplanation": "El color del borde indica el estado de publicación."
     },
     "toasts": {
       "cannotReschedulePast": "No se puede reprogramar a una hora pasada.",

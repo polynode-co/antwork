@@ -2076,6 +2076,29 @@
       "actions": "Actions",
       "allPlatforms": "All Platforms",
       "allCampaigns": "All Campaigns"
+    },
+    "errors": {
+      "errorDetails": "Error Details",
+      "whatYouCanDo": "What you can do:",
+      "failedToPublish": "Failed to publish",
+      "noActiveAccounts": "No active {platform} accounts found for workspace. Please connect a {platform} account first.",
+      "reconnectAccount": "Please reconnect your {platform} account in Settings > Social Connections.",
+      "tokenExpired": "Threads access token has expired or been revoked. Please reconnect your Threads account in Settings > Social Connections.",
+      "contactSupport": "Please contact support if this issue persists.",
+      "showErrorDetails": "Show error details",
+      "hideErrorDetails": "Hide error details",
+      "facebookSessionInvalidated": "Your Facebook session has been invalidated. This can happen if you changed your password or Facebook changed the session for security reasons.",
+      "facebookTokenInvalid": "Your Facebook access token is invalid or has expired. Please reconnect your Facebook account.",
+      "apiError": "{platform} API error ({statusCode}). Please try again or contact support if the issue persists.",
+      "contentRequirements": "Your post content doesn't meet {platform}'s requirements. Please review and adjust your content.",
+      "lengthRequirements": "Your post content doesn't meet {platform}'s length requirements. Please adjust your content.",
+      "tokenExpiredReconnect": "Your {platform} access token has expired. Please reconnect your {platform} account in Settings > Social Connections.",
+      "authenticationFailed": "Authentication failed for {platform}. Please reconnect your {platform} account in Settings > Social Connections.",
+      "rateLimit": "{platform} is temporarily limiting requests due to high usage. Please wait a few minutes and try again.",
+      "duplicateContent": "This content appears to be a duplicate. The platform may have already posted similar content recently.",
+      "mediaFormatIssue": "There's an issue with your media files. Please check that your media files are in a supported format and within size limits.",
+      "serverError": "{platform}'s servers are experiencing issues. Please try again in a few minutes. If the problem persists, contact support.",
+      "connectionIssue": "Connection issue with {platform}. Please check your internet connection and try again."
     }
   },
   "compose": {
@@ -2779,6 +2802,10 @@
       "month": "Month",
       "week": "Week"
     },
+    "aggregationMode": {
+      "aggregated": "Aggregated",
+      "publications": "Publications"
+    },
     "groupBy": {
       "campaign": "Campaign",
       "platform": "Platform"
@@ -2806,6 +2833,23 @@
       "failedToReschedule": "Failed to reschedule",
       "postDeleted": "Post deleted successfully",
       "failedToDelete": "Failed to delete post"
+    },
+    "status": {
+      "scheduled": "Scheduled",
+      "published": "Published",
+      "failed": "Failed"
+    },
+    "statusFilter": {
+      "scheduled": "Show/hide scheduled posts",
+      "published": "Show/hide published posts",
+      "failed": "Show/hide failed posts"
+    },
+    "legend": {
+      "campaigns": "Campaigns",
+      "platforms": "Platforms",
+      "status": "Status",
+      "dotColorExplanation": "Dot color represents the campaign/platform. Ring color indicates status.",
+      "borderColorExplanation": "Border color indicates publication status."
     }
   },
   "supportTicket": {
