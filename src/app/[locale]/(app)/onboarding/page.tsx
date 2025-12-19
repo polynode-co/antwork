@@ -1293,9 +1293,9 @@ function OnboardingPageContent() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-palette-cream">
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#222222]">
       {/* Left Sidebar - Navy Blue with Progress - Hidden on Mobile */}
-      <div className="hidden md:flex w-[400px] bg-palette-navy text-white p-8 flex-col relative overflow-hidden">
+      <div className="hidden md:flex w-[400px] bg-palette-navy text-white p-8 flex-col relative overflow-hidden border-r border-palette-cream/10">
         {/* Decorative background pattern */}
         <div className="absolute inset-0 opacity-5">
           <div className="absolute top-0 left-0 w-64 h-64 bg-palette-gold rounded-full -translate-x-1/2 -translate-y-1/2"></div>
@@ -1415,7 +1415,7 @@ function OnboardingPageContent() {
         </div>
       </div>
 
-      {/* Right Content Area - White */}
+      {/* Right Content Area */}
       <div className="flex-1 flex flex-col">
         {/* Main Content */}
         <div className="flex-1 flex items-center justify-center px-4 sm:px-6 md:px-12 pb-12 pt-6 md:pt-12">
@@ -1424,11 +1424,11 @@ function OnboardingPageContent() {
             {currentStep === 1 && (
               <div className="animate-in fade-in duration-300">
                 <div className="flex items-start gap-2 mb-3">
-                  <h2 className="text-2xl md:text-3xl font-bold text-palette-navy">{t('steps.step1.title')}</h2>
+                  <h2 className="text-2xl md:text-3xl font-bold text-palette-cream">{t('steps.step1.title')}</h2>
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <button className="mt-1.5 text-palette-navy/60 hover:text-palette-navy transition-colors">
+                        <button className="mt-1.5 text-palette-cream/60 hover:text-palette-cream transition-colors">
                           <Info className="w-5 h-5" />
                         </button>
                       </TooltipTrigger>
@@ -1438,7 +1438,7 @@ function OnboardingPageContent() {
                     </Tooltip>
                   </TooltipProvider>
                 </div>
-                <p className="text-palette-navy/60 mb-6 md:mb-8 text-sm md:text-base">
+                <p className="text-palette-cream/70 mb-6 md:mb-8 text-sm md:text-base">
                   {t('steps.step1.description')}
                 </p>
                 
@@ -1455,15 +1455,15 @@ function OnboardingPageContent() {
                           isSelected && isTransitioning
                             ? 'animate-flash-gold'
                             : isSelected
-                            ? 'border-palette-gold bg-palette-gold/5'
-                            : 'border-gray-200 hover:border-gray-300 bg-white'
+                            ? 'border-palette-orange bg-palette-orange/10'
+                            : 'border-palette-cream/10 hover:border-palette-cream/20 bg-[#2a2a2a]'
                         } ${isTransitioning ? 'pointer-events-none' : ''}`}
                       >
                         <Icon className={`w-5 h-5 flex-shrink-0 ${
-                          isSelected ? 'text-palette-navy' : 'text-gray-400'
+                          isSelected ? 'text-palette-orange' : 'text-palette-cream/60'
                         }`} />
                         <span className={`font-medium text-sm md:text-base ${
-                          isSelected ? 'text-palette-navy' : 'text-gray-700'
+                          isSelected ? 'text-palette-cream' : 'text-palette-cream/80'
                         }`}>
                           {option.label}
                         </span>
@@ -1477,8 +1477,8 @@ function OnboardingPageContent() {
             {/* Step 2: Where did you hear about us? */}
             {currentStep === 2 && (
               <div className="animate-in fade-in duration-300">
-                <h2 className="text-2xl md:text-3xl font-bold text-palette-navy mb-3">{t('steps.step2.title')}</h2>
-                <p className="text-palette-navy/60 mb-6 md:mb-8 text-sm md:text-base">
+                <h2 className="text-2xl md:text-3xl font-bold text-palette-cream mb-3">{t('steps.step2.title')}</h2>
+                <p className="text-palette-cream/70 mb-6 md:mb-8 text-sm md:text-base">
                   {t('steps.step2.description')}
                 </p>
                 
@@ -1494,15 +1494,15 @@ function OnboardingPageContent() {
                           isSelected && isTransitioning
                             ? 'animate-flash-gold'
                             : isSelected
-                            ? 'border-palette-gold bg-palette-gold/5'
-                            : 'border-gray-200 hover:border-gray-300 bg-white'
+                            ? 'border-palette-orange bg-palette-orange/10'
+                            : 'border-palette-cream/10 hover:border-palette-cream/20 bg-[#2a2a2a]'
                         } ${isTransitioning ? 'pointer-events-none' : ''}`}
                       >
                         <Radio className={`w-5 h-5 flex-shrink-0 ${
-                          isSelected ? 'text-palette-navy' : 'text-gray-400'
+                          isSelected ? 'text-palette-orange' : 'text-palette-cream/60'
                         }`} />
                         <span className={`font-medium text-sm md:text-base ${
-                          isSelected ? 'text-palette-navy' : 'text-gray-700'
+                          isSelected ? 'text-palette-cream' : 'text-palette-cream/80'
                         }`}>
                           {option.label}
                         </span>
@@ -1516,8 +1516,8 @@ function OnboardingPageContent() {
             {/* Step 3: Website */}
             {currentStep === 3 && (
               <div className="animate-in fade-in duration-300">
-                <h2 className="text-2xl md:text-3xl font-bold text-palette-navy mb-3">{t('steps.step3.title')}</h2>
-                <p className="text-palette-navy/60 mb-6 md:mb-8 text-sm md:text-base">
+                <h2 className="text-2xl md:text-3xl font-bold text-palette-cream mb-3">{t('steps.step3.title')}</h2>
+                <p className="text-palette-cream/70 mb-6 md:mb-8 text-sm md:text-base">
                   {t('steps.step3.description')}
                 </p>
                 
@@ -1529,7 +1529,7 @@ function OnboardingPageContent() {
                         ? 'text-red-500' 
                         : !websiteError && formData.website
                         ? 'text-green-500'
-                        : 'text-gray-400 group-hover:text-palette-gold'
+                        : 'text-palette-cream/60 group-hover:text-palette-gold'
                     }`}>
                       <Globe className="w-5 h-5" />
                     </div>
@@ -1541,7 +1541,7 @@ function OnboardingPageContent() {
                           ? 'text-red-400' 
                           : !websiteError && formData.website
                           ? 'text-green-500'
-                          : 'text-gray-400'
+                          : 'text-palette-cream/60'
                       }`}>
                         https://
                       </span>
@@ -1567,16 +1567,16 @@ function OnboardingPageContent() {
                         const error = validateWebsite(e.target.value);
                         setWebsiteError(error);
                       }}
-                      className={`bg-white border-2 transition-all duration-200 h-14 pl-24 pr-14 text-base rounded-xl shadow-sm hover:shadow-md focus:shadow-lg overflow-hidden ${
+                      className={`bg-[#2a2a2a] border-2 border-palette-cream/10 transition-all duration-200 h-14 pl-24 pr-14 text-base rounded-xl shadow-sm hover:shadow-md focus:shadow-lg overflow-hidden ${
                         websiteError 
-                          ? 'border-red-300 focus:border-red-400 focus:ring-2 focus:ring-red-400/20' 
+                          ? 'border-red-500/50 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' 
                           : !websiteError && formData.website
-                          ? 'border-green-300 focus:border-green-400 focus:ring-2 focus:ring-green-400/20 shadow-green-50'
-                          : 'border-gray-300 focus:border-palette-gold focus:ring-2 focus:ring-palette-gold/20 hover:border-palette-gold/50'
+                          ? 'border-green-500/50 focus:border-green-500 focus:ring-2 focus:ring-green-500/20'
+                          : 'focus:border-palette-orange focus:ring-2 focus:ring-palette-orange/20 hover:border-palette-orange/50'
                       } ${
                         formData.website 
-                          ? 'font-semibold text-palette-navy' 
-                          : 'font-normal text-gray-600 placeholder:text-gray-400'
+                          ? 'font-semibold text-palette-cream' 
+                          : 'font-normal text-palette-cream/70 placeholder:text-palette-cream/40'
                       }`}
                     />
                     
@@ -1618,7 +1618,7 @@ function OnboardingPageContent() {
                     </div>
                   )}
                   {!formData.website && (
-                    <p className="text-xs text-palette-navy/50 italic text-center">
+                    <p className="text-xs text-palette-cream/50 italic text-center">
                       {t('steps.step3.optional')}
                     </p>
                   )}
@@ -1629,14 +1629,14 @@ function OnboardingPageContent() {
             {/* Step 4: Social Media Accounts */}
             {currentStep === 4 && (
               <div className="animate-in fade-in duration-300">
-                <div className="mb-4 md:mb-6 p-3 md:p-4 bg-white border border-gray-200 rounded-lg">
-                  <p className="text-xs md:text-sm text-palette-navy">
+                <div className="mb-4 md:mb-6 p-3 md:p-4 bg-[#2a2a2a] border border-palette-cream/10 rounded-lg">
+                  <p className="text-xs md:text-sm text-palette-cream/80">
                     {t('steps.step4.tip')}
                   </p>
                 </div>
 
-                <h2 className="text-2xl md:text-3xl font-bold text-palette-navy mb-3">{t('steps.step4.title')}</h2>
-                <p className="text-palette-navy/60 mb-6 md:mb-8 text-sm md:text-base">
+                <h2 className="text-2xl md:text-3xl font-bold text-palette-cream mb-3">{t('steps.step4.title')}</h2>
+                <p className="text-palette-cream/70 mb-6 md:mb-8 text-sm md:text-base">
                   {t('steps.step4.description')}
                 </p>
                 
@@ -1697,7 +1697,7 @@ function OnboardingPageContent() {
                   <BrandedLoading variant="inline" message={t('steps.step4.loadingAccounts')} size="sm" />
                 ) : connectedAccounts.length > 0 ? (
                   <div>
-                    <h3 className="text-base md:text-lg font-semibold text-palette-navy mb-3 md:mb-4">{t('steps.step4.connectedAccounts')}</h3>
+                    <h3 className="text-base md:text-lg font-semibold text-palette-cream mb-3 md:mb-4">{t('steps.step4.connectedAccounts')}</h3>
                     <div className="flex flex-wrap gap-6 sm:gap-8">
                       {connectedAccounts.map((account) => (
                         <div key={account.id} className="w-[120px] sm:w-[140px] flex-shrink-0">
@@ -1717,8 +1717,8 @@ function OnboardingPageContent() {
             {/* Step 5: Choose Plan */}
             {currentStep === 5 && (
               <div className="animate-in fade-in duration-300 mt-4 md:mt-20">
-                <h2 className="text-2xl md:text-3xl font-bold text-palette-navy mb-2">{t('steps.step5.subtitle')}</h2>
-                <p className="text-palette-navy/60 mb-6 md:mb-8 text-sm md:text-base">
+                <h2 className="text-2xl md:text-3xl font-bold text-palette-cream mb-2">{t('steps.step5.subtitle')}</h2>
+                <p className="text-palette-cream/70 mb-6 md:mb-8 text-sm md:text-base">
                   {t('steps.step5.description', { days: 7 })}
                 </p>
                 
@@ -1931,14 +1931,14 @@ function OnboardingPageContent() {
         </div>
 
         {/* Footer Navigation */}
-        <div className="border-t border-gray-200 bg-palette-cream px-4 sm:px-6 md:px-12 py-4 md:py-6">
+        <div className="border-t border-palette-cream/10 bg-[#222222] px-4 sm:px-6 md:px-12 py-4 md:py-6">
           <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
             <div>
               {currentStep > 1 && (
                 <Button
                   variant="ghost"
                   onClick={handleBack}
-                  className="text-palette-navy hover:bg-gray-100 gap-2 text-sm md:text-base"
+                  className="text-palette-cream hover:bg-palette-cream/10 hover:text-palette-cream gap-2 text-sm md:text-base"
                   size="sm"
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -1952,7 +1952,7 @@ function OnboardingPageContent() {
                 <Button
                   variant="ghost"
                   onClick={handleSkip}
-                  className="text-palette-navy/60 hover:bg-gray-100 text-sm md:text-base"
+                  className="text-palette-cream/60 hover:bg-palette-cream/10 hover:text-palette-cream/80 text-sm md:text-base"
                   size="sm"
                 >
                   {t('navigation.skip')}

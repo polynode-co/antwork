@@ -454,6 +454,7 @@
         "noSetupFees": "No setup fees",
         "cancelAnytime": "Cancel anytime"
       },
+      "viewDetailedComparison": "View detailed pricing comparison",
       "planCard": {
         "currentPlan": "CURRENT PLAN",
         "popular": "POPULAR",
@@ -3256,6 +3257,7 @@
     "imageMode": "Image mode"
   }
 }
+
 
 
 

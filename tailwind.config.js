@@ -107,16 +107,16 @@ module.exports = {
   					height: '0'
   				}
   			},
-  			'flash-gold': {
-  				'0%, 100%': {
-  					backgroundColor: 'rgba(255, 199, 0, 0.3)',
-  					borderColor: '#FFC700'
-  				},
-  				'50%': {
-  					backgroundColor: '#FFC700',
-  					borderColor: '#FFC700'
-  				}
-  			}
+			'flash-gold': {
+				'0%, 100%': {
+					backgroundColor: 'rgba(255, 109, 31, 0.3)',
+					borderColor: '#FF6D1F'
+				},
+				'50%': {
+					backgroundColor: '#FF6D1F',
+					borderColor: '#FF6D1F'
+				}
+			}
   		},
   		animation: {
   			'accordion-down': 'accordion-down 0.2s ease-out',

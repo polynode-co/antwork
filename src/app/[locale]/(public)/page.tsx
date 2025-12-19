@@ -10,7 +10,6 @@ import { StructuredData } from '@/components/seo/structured-data';
 import { organizationStructuredData, softwareApplicationStructuredData, faqStructuredData } from '@/lib/seo';
 import FounderSection from '@/components/landing/founder-section';
 import ProductDemoSection from '@/components/landing/product-demo-section';
-import SocialProofSection from '@/components/landing/social-proof-section';
 import BenefitsSection from '@/components/landing/benefits-section';
 import ComparisonSection from '@/components/landing/comparison-section';
 import WebsiteInputCta from '@/components/landing/website-input-cta';
@@ -18,6 +17,7 @@ import { FAQAccordion } from '@/components/landing/faq-accordion';
 import { ScrollToDemoButton } from '@/components/landing/scroll-to-demo-button';
 import { CTAButton } from '@/components/landing/cta-button';
 import { FeaturesTabs } from '@/components/landing/features-tabs';
+import { PricingSection } from '@/components/landing/pricing-section';
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
@@ -78,7 +78,7 @@ export default async function LandingPage({
 
   return (
     <main>
-      <div className="relative bg-palette-cream">
+      <div className="relative bg-[#222222]">
         <Header />
         
         <Hero
@@ -86,20 +86,20 @@ export default async function LandingPage({
             <div className="flex flex-col space-y-4 md:space-y-6" id="hero">
               {/* Scattered Ants Decoration - Hidden on mobile */}
               <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
-                <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-20 transform -rotate-12" />
-                <Image src="/logo.svg" alt="" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-15 transform rotate-45" />
-                <Image src="/logo.svg" alt="" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-25 transform rotate-12" />
-                <Image src="/logo.svg" alt="" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-20 transform -rotate-30" />
-                <Image src="/logo.svg" alt="" width={45} height={45} className="absolute bottom-[15%] right-[25%] opacity-15 transform rotate-20" />
-                <Image src="/logo.svg" alt="" width={28} height={28} className="absolute top-[60%] left-[25%] opacity-20 transform -rotate-15" />
-                <Image src="/logo.svg" alt="" width={32} height={32} className="absolute top-[15%] left-[8%] opacity-15 transform rotate-60" />
-                <Image src="/logo.svg" alt="" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-25 transform -rotate-25" />
+                <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-10 transform -rotate-12 brightness-0 invert" />
+                <Image src="/logo.svg" alt="" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-8 transform rotate-45 brightness-0 invert" />
+                <Image src="/logo.svg" alt="" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-12 transform rotate-12 brightness-0 invert" />
+                <Image src="/logo.svg" alt="" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-10 transform -rotate-30 brightness-0 invert" />
+                <Image src="/logo.svg" alt="" width={45} height={45} className="absolute bottom-[15%] right-[25%] opacity-8 transform rotate-20 brightness-0 invert" />
+                <Image src="/logo.svg" alt="" width={28} height={28} className="absolute top-[60%] left-[25%] opacity-10 transform -rotate-15 brightness-0 invert" />
+                <Image src="/logo.svg" alt="" width={32} height={32} className="absolute top-[15%] left-[8%] opacity-8 transform rotate-60 brightness-0 invert" />
+                <Image src="/logo.svg" alt="" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-12 transform -rotate-25 brightness-0 invert" />
               </div>
               
-              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-black leading-tight animate-fadeIn relative z-10 px-4 max-w-4xl mx-auto">
+              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-palette-cream leading-tight animate-fadeIn relative z-10 px-4 max-w-4xl mx-auto">
                 {t('hero.title')}
               </h1>
-              <p className="text-base sm:text-lg md:text-2xl text-black/70 max-w-2xl mx-auto leading-relaxed font-medium relative z-10 px-4 mt-3 md:mt-4">
+              <p className="text-base sm:text-lg md:text-2xl text-palette-cream/70 max-w-2xl mx-auto leading-relaxed font-medium relative z-10 px-4 mt-3 md:mt-4">
                 {t('hero.subtitle')}
               </p>
             </div>
@@ -110,7 +110,7 @@ export default async function LandingPage({
           <div className="flex flex-col items-center gap-2 md:gap-3 mt-1 md:mt-2">
             {/* Social Media Platform Icons - De-emphasized */}
             <div className="flex flex-col items-center gap-2 md:gap-3 mb-4 md:mb-6">
-              <p className="text-palette-navy/70 font-normal text-xs md:text-sm tracking-wide">{t('hero.platforms')}</p>
+              <p className="text-palette-cream/70 font-normal text-xs md:text-sm tracking-wide">{t('hero.platforms')}</p>
               <div className="flex flex-wrap justify-center gap-3 md:gap-4">
                 {[
                   { name: "LinkedIn", logo: "/linkedin-logo.svg" },
@@ -129,10 +129,11 @@ export default async function LandingPage({
                         alt={platform.name} 
                         width={40} 
                         height={40} 
-                        className="object-contain w-full h-full transition-all duration-200" 
+                        className="object-contain w-full h-full transition-all duration-200 brightness-0 invert opacity-70" 
+                        style={{ aspectRatio: 'auto' }}
                       />
                     </div>
-                    <span className="text-xs font-normal text-palette-navy/70 transition-colors duration-200">
+                    <span className="text-xs font-normal text-palette-cream/70 transition-colors duration-200">
                       {platform.name}
                     </span>
                   </div>
@@ -152,11 +153,8 @@ export default async function LandingPage({
       {/* Product Demo Section */}
       <ProductDemoSection />
 
-      {/* Social Proof Section */}
-      <SocialProofSection />
-
       {/* How It Works Section */}
-      <section id="how-it-works" className="py-24 md:py-32 bg-palette-cream relative overflow-hidden">
+      <section id="how-it-works" className="py-24 md:py-32 bg-[#222222] relative overflow-hidden">
         {/* Enhanced Background decoration */}
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute top-20 left-10 w-72 h-72 bg-palette-blue/10 rounded-full blur-3xl animate-pulse"></div>
@@ -167,14 +165,14 @@ export default async function LandingPage({
         <Container>
           <div className="text-center mb-16 md:mb-24 max-w-3xl mx-auto relative z-10">
             <div className="inline-block mb-4 animate-fade-in-up">
-              <span className="bg-gradient-to-r from-palette-blue/20 to-palette-blue/10 text-palette-navy px-5 py-2.5 rounded-full text-sm font-semibold border border-palette-blue/30 shadow-sm">
+              <span className="bg-[#ff6d1f]/10 text-palette-cream px-5 py-2.5 rounded-full text-sm font-semibold border border-[#ff6d1f]/20 shadow-sm">
                 {t('howItWorks.badge')}
               </span>
             </div>
-            <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-black mb-6 leading-tight animate-fade-in-up">
+            <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-palette-cream mb-6 leading-tight animate-fade-in-up">
               {t('howItWorks.title')}
             </h2>
-            <p className="text-lg md:text-xl text-palette-navy/70 animate-fade-in-up">
+            <p className="text-lg md:text-xl text-palette-cream/70 animate-fade-in-up">
               {(() => {
                 const subtitle = t('howItWorks.subtitle');
                 const parts = subtitle.split('three simple steps');
@@ -182,7 +180,7 @@ export default async function LandingPage({
                   return (
                     <>
                       {parts[0]}
-                      <span className="text-black font-bold">three simple steps</span>
+                      <span className="text-[#ff6d1f] font-bold">three simple steps</span>
                       {parts[1]}
                     </>
                   );
@@ -219,7 +217,7 @@ export default async function LandingPage({
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-6">
                 {/* Step 1 */}
                 <div className="group relative animate-fade-in-up">
-                  <div className="bg-white border-2 border-palette-blue/20 rounded-3xl p-8 md:p-10 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:border-palette-blue/40 relative overflow-hidden">
+                  <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-3xl p-8 md:p-10 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:border-palette-cream/20 relative overflow-hidden">
                     <div className="absolute inset-0 bg-gradient-to-br from-palette-blue/0 via-palette-blue/0 to-palette-blue/0 group-hover:from-palette-blue/5 group-hover:via-palette-blue/0 group-hover:to-palette-navy/5 transition-all duration-500 pointer-events-none"></div>
                     
                     <div className="relative mb-6 z-10">
@@ -237,25 +235,25 @@ export default async function LandingPage({
                       </div>
                     </div>
                     
-                    <h3 className="text-2xl md:text-3xl font-bold text-palette-navy mb-4 text-center z-10 relative">
+                    <h3 className="text-2xl md:text-3xl font-bold text-palette-cream mb-4 text-center z-10 relative">
                       {t('howItWorks.step1.title')}
                     </h3>
                     
-                    <p className="text-palette-navy/70 leading-relaxed text-center mb-6 text-base md:text-lg z-10 relative">
+                    <p className="text-palette-cream/70 leading-relaxed text-center mb-6 text-base md:text-lg z-10 relative">
                       {t('howItWorks.step1.description')}
                     </p>
 
                     <div className="space-y-3 z-10 relative">
-                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-navy/80 group/item hover:text-palette-navy transition-colors">
-                        <div className="w-2 h-2 bg-palette-navy rounded-full group-hover/item:scale-150 transition-transform"></div>
+                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
+                        <div className="w-2 h-2 bg-palette-cream rounded-full group-hover/item:scale-150 transition-transform"></div>
                         <span>{t('howItWorks.step1.feature1')}</span>
                       </div>
-                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-navy/80 group/item hover:text-palette-navy transition-colors">
-                        <div className="w-2 h-2 bg-palette-navy rounded-full group-hover/item:scale-150 transition-transform"></div>
+                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
+                        <div className="w-2 h-2 bg-palette-cream rounded-full group-hover/item:scale-150 transition-transform"></div>
                         <span>{t('howItWorks.step1.feature2')}</span>
                       </div>
-                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-navy/80 group/item hover:text-palette-navy transition-colors">
-                        <div className="w-2 h-2 bg-palette-navy rounded-full group-hover/item:scale-150 transition-transform"></div>
+                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
+                        <div className="w-2 h-2 bg-palette-cream rounded-full group-hover/item:scale-150 transition-transform"></div>
                         <span>{t('howItWorks.step1.feature3')}</span>
                       </div>
                     </div>
@@ -264,7 +262,7 @@ export default async function LandingPage({
 
                 {/* Step 2 */}
                 <div className="group relative lg:mt-12 animate-fade-in-up delay-200" style={{ animationDelay: '0.2s' }}>
-                  <div className="bg-white border-2 border-palette-blue/20 rounded-3xl p-8 md:p-10 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:border-palette-blue/40 relative overflow-hidden">
+                  <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-3xl p-8 md:p-10 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:border-palette-cream/20 relative overflow-hidden">
                     <div className="absolute inset-0 bg-gradient-to-br from-palette-blue/0 via-palette-blue/0 to-palette-blue/0 group-hover:from-palette-blue/5 group-hover:via-palette-blue/5 group-hover:to-palette-blue/5 transition-all duration-500 pointer-events-none"></div>
                     
                     <div className="relative mb-6 z-10">
@@ -282,25 +280,25 @@ export default async function LandingPage({
                       </div>
                     </div>
                     
-                    <h3 className="text-2xl md:text-3xl font-bold text-palette-navy mb-4 text-center z-10 relative">
+                    <h3 className="text-2xl md:text-3xl font-bold text-palette-cream mb-4 text-center z-10 relative">
                       {t('howItWorks.step2.title')}
                     </h3>
                     
-                    <p className="text-palette-navy/70 leading-relaxed text-center mb-6 text-base md:text-lg z-10 relative">
+                    <p className="text-palette-cream/70 leading-relaxed text-center mb-6 text-base md:text-lg z-10 relative">
                       {t('howItWorks.step2.description')}
                     </p>
 
                     <div className="space-y-3 z-10 relative">
-                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-navy/80 group/item hover:text-palette-navy transition-colors">
-                        <div className="w-2 h-2 bg-palette-navy rounded-full group-hover/item:scale-150 transition-transform"></div>
+                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
+                        <div className="w-2 h-2 bg-palette-cream rounded-full group-hover/item:scale-150 transition-transform"></div>
                         <span>{t('howItWorks.step2.feature1')}</span>
                       </div>
-                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-navy/80 group/item hover:text-palette-navy transition-colors">
-                        <div className="w-2 h-2 bg-palette-navy rounded-full group-hover/item:scale-150 transition-transform"></div>
+                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
+                        <div className="w-2 h-2 bg-palette-cream rounded-full group-hover/item:scale-150 transition-transform"></div>
                         <span>{t('howItWorks.step2.feature2')}</span>
                       </div>
-                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-navy/80 group/item hover:text-palette-navy transition-colors">
-                        <div className="w-2 h-2 bg-palette-navy rounded-full group-hover/item:scale-150 transition-transform"></div>
+                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
+                        <div className="w-2 h-2 bg-palette-cream rounded-full group-hover/item:scale-150 transition-transform"></div>
                         <span>{t('howItWorks.step2.feature3')}</span>
                       </div>
                     </div>
@@ -309,7 +307,7 @@ export default async function LandingPage({
 
                 {/* Step 3 */}
                 <div className="group relative animate-fade-in-up delay-400" style={{ animationDelay: '0.4s' }}>
-                  <div className="bg-white border-2 border-palette-blue/20 rounded-3xl p-8 md:p-10 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:border-palette-blue/40 relative overflow-hidden">
+                  <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-3xl p-8 md:p-10 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:border-palette-cream/20 relative overflow-hidden">
                     <div className="absolute inset-0 bg-gradient-to-br from-palette-navy/0 via-palette-blue/0 to-palette-navy/0 group-hover:from-palette-navy/5 group-hover:via-palette-blue/5 group-hover:to-palette-navy/5 transition-all duration-500 pointer-events-none"></div>
                     
                     <div className="relative mb-6 z-10">
@@ -327,25 +325,25 @@ export default async function LandingPage({
                       </div>
                     </div>
                     
-                    <h3 className="text-2xl md:text-3xl font-bold text-palette-navy mb-4 text-center z-10 relative">
+                    <h3 className="text-2xl md:text-3xl font-bold text-palette-cream mb-4 text-center z-10 relative">
                       {t('howItWorks.step3.title')}
                     </h3>
                     
-                    <p className="text-palette-navy/70 leading-relaxed text-center mb-6 text-base md:text-lg z-10 relative">
+                    <p className="text-palette-cream/70 leading-relaxed text-center mb-6 text-base md:text-lg z-10 relative">
                       {t('howItWorks.step3.description')}
                     </p>
 
                     <div className="space-y-3 z-10 relative">
-                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-navy/80 group/item hover:text-palette-navy transition-colors">
-                        <div className="w-2 h-2 bg-palette-navy rounded-full group-hover/item:scale-150 transition-transform"></div>
+                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
+                        <div className="w-2 h-2 bg-palette-cream rounded-full group-hover/item:scale-150 transition-transform"></div>
                         <span>{t('howItWorks.step3.feature1')}</span>
                       </div>
-                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-navy/80 group/item hover:text-palette-navy transition-colors">
-                        <div className="w-2 h-2 bg-palette-navy rounded-full group-hover/item:scale-150 transition-transform"></div>
+                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
+                        <div className="w-2 h-2 bg-palette-cream rounded-full group-hover/item:scale-150 transition-transform"></div>
                         <span>{t('howItWorks.step3.feature2')}</span>
                       </div>
-                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-navy/80 group/item hover:text-palette-navy transition-colors">
-                        <div className="w-2 h-2 bg-palette-navy rounded-full group-hover/item:scale-150 transition-transform"></div>
+                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
+                        <div className="w-2 h-2 bg-palette-cream rounded-full group-hover/item:scale-150 transition-transform"></div>
                         <span>{t('howItWorks.step3.feature3')}</span>
                       </div>
                     </div>
@@ -358,7 +356,7 @@ export default async function LandingPage({
       </section>
 
       {/* Features Section - Audience Segmented */}
-      <section id="features" className="py-24 md:py-32 bg-palette-cream relative overflow-hidden">
+      <section id="features" className="py-24 md:py-32 bg-[#222222] relative overflow-hidden">
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute top-20 left-10 w-72 h-72 bg-palette-blue/10 rounded-full blur-3xl animate-pulse"></div>
           <div className="absolute bottom-20 right-10 w-96 h-96 bg-palette-blue/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
@@ -368,14 +366,14 @@ export default async function LandingPage({
         <Container>
           <div className="text-center mb-16 md:mb-20 max-w-3xl mx-auto relative z-10">
             <div className="inline-block mb-4 animate-fade-in-up">
-              <span className="bg-gradient-to-r from-palette-blue/20 to-palette-blue/10 text-palette-navy px-5 py-2.5 rounded-full text-sm font-semibold border border-palette-blue/30 shadow-sm">
+              <span className="bg-[#ff6d1f]/10 text-palette-cream px-5 py-2.5 rounded-full text-sm font-semibold border border-[#ff6d1f]/20 shadow-sm">
                 {t('features.badge')}
               </span>
             </div>
-            <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-palette-navy mb-6 leading-tight animate-fade-in-up">
+            <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-palette-cream mb-6 leading-tight animate-fade-in-up">
               {t('features.title')}
             </h2>
-            <p className="text-lg md:text-xl text-palette-navy/70 animate-fade-in-up">
+            <p className="text-lg md:text-xl text-palette-cream/70 animate-fade-in-up">
               {t('features.subtitle')}
             </p>
           </div>
@@ -386,9 +384,9 @@ export default async function LandingPage({
             {/* Outcome Clusters */}
             <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-8">
               {/* Consistency Cluster */}
-              <div className="bg-white rounded-2xl p-8 border-2 border-palette-blue/20 shadow-lg">
-                <h3 className="text-2xl font-bold text-palette-navy mb-4 text-center">{t('features.outcomes.consistency.title')}</h3>
-                <ul className="space-y-3 text-palette-navy/70">
+              <div className="bg-[#2a2a2a] rounded-2xl p-8 border border-palette-cream/10 shadow-lg">
+                <h3 className="text-2xl font-bold text-palette-cream mb-4 text-center">{t('features.outcomes.consistency.title')}</h3>
+                <ul className="space-y-3 text-palette-cream/70">
                   <li className="flex items-center gap-2">
                     <div className="w-2 h-2 bg-palette-orange rounded-full"></div>
                     <span>{t('features.outcomes.consistency.item1')}</span>
@@ -405,9 +403,9 @@ export default async function LandingPage({
               </div>
 
               {/* Speed Cluster */}
-              <div className="bg-white rounded-2xl p-8 border-2 border-palette-blue/20 shadow-lg">
-                <h3 className="text-2xl font-bold text-palette-navy mb-4 text-center">{t('features.outcomes.speed.title')}</h3>
-                <ul className="space-y-3 text-palette-navy/70">
+              <div className="bg-[#2a2a2a] rounded-2xl p-8 border border-palette-cream/10 shadow-lg">
+                <h3 className="text-2xl font-bold text-palette-cream mb-4 text-center">{t('features.outcomes.speed.title')}</h3>
+                <ul className="space-y-3 text-palette-cream/70">
                   <li className="flex items-center gap-2">
                     <div className="w-2 h-2 bg-palette-orange rounded-full"></div>
                     <span>{t('features.outcomes.speed.item1')}</span>
@@ -424,9 +422,9 @@ export default async function LandingPage({
               </div>
 
               {/* Control Cluster */}
-              <div className="bg-white rounded-2xl p-8 border-2 border-palette-blue/20 shadow-lg">
-                <h3 className="text-2xl font-bold text-palette-navy mb-4 text-center">{t('features.outcomes.control.title')}</h3>
-                <ul className="space-y-3 text-palette-navy/70">
+              <div className="bg-[#2a2a2a] rounded-2xl p-8 border border-palette-cream/10 shadow-lg">
+                <h3 className="text-2xl font-bold text-palette-cream mb-4 text-center">{t('features.outcomes.control.title')}</h3>
+                <ul className="space-y-3 text-palette-cream/70">
                   <li className="flex items-center gap-2">
                     <div className="w-2 h-2 bg-palette-orange rounded-full"></div>
                     <span>{t('features.outcomes.control.item1')}</span>
@@ -455,14 +453,17 @@ export default async function LandingPage({
       {/* Comparison Section */}
       <ComparisonSection />
 
+      {/* Pricing Section */}
+      <PricingSection />
+
       {/* FAQ Section */}
-      <section id="faq" className="py-20 bg-palette-cream relative">
+      <section id="faq" className="py-20 bg-[#222222] relative">
         <Container>
           <div className="text-center mb-16 max-w-3xl mx-auto">
-            <h2 className="text-4xl md:text-5xl font-extrabold text-palette-navy mb-4">
+            <h2 className="text-4xl md:text-5xl font-extrabold text-palette-cream mb-4">
               {tFAQ('title')}
             </h2>
-            <p className="mt-4 text-lg text-palette-navy/70">
+            <p className="mt-4 text-lg text-palette-cream/70">
               {tFAQ('subtitle')}
             </p>
           </div>

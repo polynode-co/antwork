@@ -42,20 +42,20 @@ export function LanguageSwitcher() {
         <Button
           variant="ghost"
           size="sm"
-          className="hover:bg-black/5 text-palette-navy"
+          className="hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
         >
           <Globe className="h-4 w-4 mr-2" />
           <span className="hidden sm:inline">{currentLocaleConfig?.label || locale.toUpperCase()}</span>
           <span className="sm:hidden">{currentLocaleConfig?.flag || locale.toUpperCase()}</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="bg-white border-gray-200">
+      <DropdownMenuContent align="end" className="bg-[#2a2a2a] border-palette-cream/10">
         {Object.entries(localeConfig).map(([loc, config]) => (
           <DropdownMenuItem
             key={loc}
             onClick={() => switchLocale(loc)}
-            className={`cursor-pointer ${
-              locale === loc ? 'bg-palette-blue/10 font-semibold' : ''
+            className={`cursor-pointer text-palette-cream hover:text-palette-cream focus:text-palette-cream ${
+              locale === loc ? 'bg-[#ff6d1f]/10 font-semibold' : ''
             }`}
           >
             <span className="mr-2">{config.flag}</span>
@@ -66,6 +66,7 @@ export function LanguageSwitcher() {
     </DropdownMenu>
   )
 }
+
 
 
 

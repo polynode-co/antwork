@@ -180,7 +180,7 @@ export default function DataDeletionRequestPage() {
               <div className="space-y-2">
                 <Button
                   variant="outline"
-                  className="w-full"
+                  className="w-full hover:text-foreground"
                   onClick={() => {
                     setConfirmationCode(null)
                     setEmail('')
@@ -192,7 +192,7 @@ export default function DataDeletionRequestPage() {
                 </Button>
                 <Button
                   variant="outline"
-                  className="w-full"
+                  className="w-full hover:text-foreground"
                   asChild
                 >
                   <Link href="/">
@@ -249,7 +249,7 @@ export default function DataDeletionRequestPage() {
               </Button>
               <Button
                 variant="outline"
-                className="w-full"
+                className="w-full hover:text-foreground"
                 onClick={() => {
                   setConfirmationCode(null)
                   setEmail('')

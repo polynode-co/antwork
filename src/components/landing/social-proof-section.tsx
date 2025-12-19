@@ -64,7 +64,7 @@ export default function SocialProofSection() {
 
 
   return (
-    <section className="py-20 md:py-28 bg-palette-cream relative overflow-hidden">
+    <section className="py-20 md:py-28 bg-[#222222] relative overflow-hidden">
       {/* Background decoration */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-10 left-10 w-64 h-64 bg-palette-blue/10 rounded-full blur-3xl"></div>
@@ -76,8 +76,8 @@ export default function SocialProofSection() {
         <div className="text-center mb-12">
           <div className="inline-flex items-center gap-3 bg-white/80 backdrop-blur-sm border-2 border-palette-blue/30 rounded-full px-6 py-3 shadow-lg">
             <Users className="w-5 h-5 text-palette-blue" />
-            <span className="text-palette-navy font-bold text-lg">
-              {t('trustedBy')} <span className="text-palette-blue">{t('trustedByHighlight')}</span> {t('trustedBySuffix')}
+            <span className="text-palette-cream font-bold text-lg">
+              {t('trustedBy')} <span className="text-[#ff6d1f]">{t('trustedByHighlight')}</span> {t('trustedBySuffix')}
             </span>
           </div>
         </div>
@@ -86,26 +86,22 @@ export default function SocialProofSection() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16 max-w-4xl mx-auto">
           {stats.map((stat, index) => {
             const Icon = stat.icon;
-            const colorClasses = {
-              'palette-blue': 'bg-palette-blue/10 text-palette-blue',
-              'palette-navy': 'bg-palette-navy/10 text-palette-navy'
-            };
             return (
               <div
                 key={index}
-                className="bg-white border-2 border-palette-blue/20 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 text-center"
+                className="bg-[#2a2a2a] border border-palette-cream/10 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 text-center"
               >
-                <div className={`w-16 h-16 mx-auto mb-4 rounded-2xl ${colorClasses[stat.color as keyof typeof colorClasses]} flex items-center justify-center`}>
+                <div className={`w-16 h-16 mx-auto mb-4 rounded-2xl bg-[#ff6d1f]/10 text-[#ff6d1f] flex items-center justify-center`}>
                   <Icon className="w-8 h-8" />
                 </div>
-                <div className="text-3xl md:text-4xl font-black text-palette-navy mb-2">
+                <div className="text-3xl md:text-4xl font-black text-palette-cream mb-2">
                   {stat.value}
                 </div>
-                <div className="text-palette-navy/70 font-medium">
+                <div className="text-palette-cream/70 font-medium">
                   {stat.label}
                 </div>
                 {stat.sublabel && (
-                  <div className="text-xs text-palette-navy/50 mt-1">
+                  <div className="text-xs text-palette-cream/50 mt-1">
                     {stat.sublabel}
                   </div>
                 )}
@@ -121,15 +117,15 @@ export default function SocialProofSection() {
             return (
               <div
                 key={index}
-                className="bg-white border-2 border-palette-blue/20 rounded-2xl p-6 shadow-md hover:shadow-lg transition-all duration-300 text-center"
+                className="bg-[#2a2a2a] border border-palette-cream/10 rounded-2xl p-6 shadow-md hover:shadow-lg transition-all duration-300 text-center"
               >
-                <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-palette-blue/10 flex items-center justify-center">
-                  <Icon className="w-7 h-7 text-palette-blue" />
+                <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-[#ff6d1f]/10 flex items-center justify-center">
+                  <Icon className="w-7 h-7 text-[#ff6d1f]" />
                 </div>
-                <h4 className="text-lg font-bold text-palette-navy mb-2">
+                <h4 className="text-lg font-bold text-palette-cream mb-2">
                   {badge.text}
                 </h4>
-                <p className="text-sm text-palette-navy/70">
+                <p className="text-sm text-palette-cream/70">
                   {badge.description}
                 </p>
               </div>

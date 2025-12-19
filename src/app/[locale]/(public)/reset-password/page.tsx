@@ -266,7 +266,7 @@ function ResetPasswordPageContent() {
               variant="outline"
               onClick={() => router.push('/login')}
               disabled={resetting}
-              className="w-full border-gray-200"
+              className="w-full border-gray-200 hover:text-foreground"
             >
               Back to Login
             </Button>

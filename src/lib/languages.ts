@@ -108,3 +108,4 @@ export function getLanguageByCode(code: string): Language | undefined {
 export function getDefaultLanguage(): Language {
   return SUPPORTED_LANGUAGES[0]
 }
+

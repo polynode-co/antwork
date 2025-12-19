@@ -25,23 +25,23 @@ export interface PlanCardProps {
 const planConfig = {
   starter: {
     icon: Star,
-    iconBgColor: 'bg-pink-100',
-    iconColor: 'text-pink-600',
+    iconBgColor: 'bg-[#ff6d1f]/20',
+    iconColor: 'text-[#ff6d1f]',
   },
   growth: {
     icon: Rocket,
-    iconBgColor: 'bg-red-100',
-    iconColor: 'text-red-600',
+    iconBgColor: 'bg-[#ff6d1f]/20',
+    iconColor: 'text-[#ff6d1f]',
   },
   business: {
     icon: Building2,
     iconBgColor: 'bg-white',
-    iconColor: 'text-palette-blue',
+    iconColor: 'text-[#ff6d1f]',
   },
   agency: {
     icon: Network,
-    iconBgColor: 'bg-green-100',
-    iconColor: 'text-green-600',
+    iconBgColor: 'bg-[#ff6d1f]/20',
+    iconColor: 'text-[#ff6d1f]',
   },
 };
 
@@ -68,29 +68,33 @@ export function PlanCard({
   const isOnboarding = variant === 'onboarding';
 
   // Determine colors based on plan and variant
-  const textColor = isBusiness ? 'text-white' : 'text-palette-navy';
-  const descriptionColor = isBusiness ? 'text-white/80' : 'text-gray-500';
-  const priceColor = isBusiness ? 'text-white' : 'text-palette-navy';
-  const priceSubColor = isBusiness ? 'text-white/70' : 'text-gray-500';
-  const featuresTextColor = isBusiness ? 'text-white/90' : 'text-gray-600';
-  const checkColor = isBusiness ? 'text-white' : 'text-palette-gold';
-  const buttonBg = isBusiness ? 'bg-white text-palette-blue hover:bg-white/90 font-semibold' : 'bg-palette-navy text-white hover:bg-palette-navy/90';
+  const textColor = isBusiness ? 'text-white' : 'text-palette-cream';
+  const descriptionColor = isBusiness ? 'text-white/80' : 'text-palette-cream/70';
+  const priceColor = isBusiness ? 'text-white' : 'text-palette-cream';
+  const priceSubColor = isBusiness ? 'text-white/70' : 'text-palette-cream/70';
+  const featuresTextColor = isBusiness ? 'text-white/90' : 'text-palette-cream/80';
+  const checkColor = isBusiness ? 'text-white' : 'text-[#ff6d1f]';
+  const buttonBg = isPopular 
+    ? 'bg-[#222222] text-[#f3e7d0] hover:bg-[#222222]/90 font-semibold' 
+    : isBusiness 
+      ? 'bg-white text-[#ff6d1f] hover:bg-white/90 font-semibold' 
+      : 'bg-[#ff6d1f] text-white hover:bg-[#ff6d1f]/90';
   
   const cardClasses = isBusiness
-    ? 'relative border-2 shadow-xl transition-all duration-300 border-palette-blue bg-palette-blue flex flex-col'
-    : 'relative border-2 shadow-lg hover:shadow-xl transition-all duration-300 border-gray-200 bg-white flex flex-col';
+    ? 'relative border-2 shadow-xl transition-all duration-300 border-[#ff6d1f] bg-[#ff6d1f] flex flex-col'
+    : 'relative border-2 shadow-lg hover:shadow-xl transition-all duration-300 border-palette-cream/10 bg-[#2a2a2a] flex flex-col';
 
   if (isOnboarding) {
     // Onboarding variant uses plain div structure
     return (
-      <div className={`p-6 rounded-xl border-2 transition-all ${isBusiness ? 'border-palette-blue bg-palette-blue' : 'bg-white border-gray-200'} flex flex-col ${isBusiness ? 'relative' : ''} relative`}>
+      <div className={`p-6 rounded-xl border-2 transition-all ${isBusiness ? 'border-[#ff6d1f] bg-[#ff6d1f]' : 'bg-[#2a2a2a] border-palette-cream/10'} flex flex-col ${isBusiness ? 'relative' : ''} relative`}>
         {isCurrentPlan && (
           <div className="absolute -top-3 right-4 bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md z-10">
             {t('currentPlan')}
           </div>
         )}
         {!isCurrentPlan && isPopular && (
-          <div className="absolute -top-3 right-4 bg-palette-gold text-palette-navy text-xs font-bold px-3 py-1 rounded-full">
+          <div className="absolute -top-3 right-4 bg-[#222222] text-white text-xs font-bold px-3 py-1 rounded-full">
             {t('popular')}
           </div>
         )}
@@ -138,7 +142,7 @@ export function PlanCard({
         </div>
       )}
       {!isCurrentPlan && isPopular && (
-        <div className="absolute -top-3 right-4 bg-palette-gold text-palette-navy text-xs font-bold px-3 py-1 rounded-full">
+        <div className="absolute -top-3 right-4 bg-[#222222] text-white text-xs font-bold px-3 py-1 rounded-full">
           {t('popular')}
         </div>
       )}

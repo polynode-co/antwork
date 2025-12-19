@@ -19,7 +19,7 @@ export function ScrollToDemoButton() {
       <Button
         onClick={handleClick}
         variant="ghost"
-        className="text-palette-navy/70 hover:text-palette-navy font-medium text-sm md:text-base underline underline-offset-4 decoration-palette-navy/30 hover:decoration-palette-navy transition-colors"
+        className="text-palette-cream/70 hover:text-palette-cream font-medium text-sm md:text-base underline underline-offset-4 decoration-palette-cream/30 hover:decoration-palette-cream transition-colors"
       >
         {t('hero.watchDemo')}
         <svg className="w-4 h-4 ml-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -29,6 +29,7 @@ export function ScrollToDemoButton() {
     </div>
   );
 }
+
 
 
 

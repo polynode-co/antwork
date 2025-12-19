@@ -25,26 +25,26 @@ export function FAQAccordion({ faqs }: FAQAccordionProps) {
           key={index} 
           data-faq-card
           data-faq-open={openFAQ === index ? 'true' : 'false'}
-          className={`bg-white border ${faq.popular ? 'border-palette-blue/40 shadow-md' : 'border-palette-blue/20 shadow-sm'} hover:shadow-lg transition-all duration-200`}
+          className={`bg-[#2a2a2a] border ${faq.popular ? 'border-[#ff6d1f]/40 shadow-md' : 'border-palette-cream/10 shadow-sm'} hover:shadow-lg transition-all duration-200`}
         >
           <CardHeader 
-            className="cursor-pointer hover:bg-palette-blue/5 transition-colors duration-200"
+            className="cursor-pointer hover:bg-[#ff6d1f]/10 transition-colors duration-200"
             onClick={() => setOpenFAQ(openFAQ === index ? null : index)}
           >
-            <CardTitle className="text-xl font-bold text-palette-navy flex items-center justify-between">
+            <CardTitle className="text-xl font-bold text-palette-cream flex items-center justify-between">
               <div className="flex items-start gap-3 flex-1">
-                <span className="text-palette-blue shrink-0">Q.</span>
+                <span className="text-[#ff6d1f] shrink-0">Q.</span>
                 <div className="flex items-center gap-2 flex-1">
                   <span>{faq.question}</span>
                   {faq.popular && (
-                    <span className="bg-palette-blue/20 text-palette-navy px-2 py-0.5 rounded-full text-xs font-semibold">
+                    <span className="bg-[#ff6d1f]/20 text-palette-cream px-2 py-0.5 rounded-full text-xs font-semibold">
                       {tCommon('popular')}
                     </span>
                   )}
                 </div>
               </div>
               <svg 
-                className={`w-5 h-5 text-palette-blue transition-transform duration-200 flex-shrink-0 ${openFAQ === index ? 'rotate-180' : ''}`}
+                className={`w-5 h-5 text-[#ff6d1f] transition-transform duration-200 flex-shrink-0 ${openFAQ === index ? 'rotate-180' : ''}`}
                 fill="none" 
                 stroke="currentColor" 
                 viewBox="0 0 24 24"
@@ -55,7 +55,7 @@ export function FAQAccordion({ faqs }: FAQAccordionProps) {
           </CardHeader>
           {openFAQ === index && (
             <CardContent className="pt-0">
-              <p className="text-palette-navy/70 leading-relaxed pl-8">
+              <p className="text-palette-cream/70 leading-relaxed pl-8">
                 {faq.answer}
               </p>
             </CardContent>
@@ -65,6 +65,7 @@ export function FAQAccordion({ faqs }: FAQAccordionProps) {
     </div>
   );
 }
+
 
 
 

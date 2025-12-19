@@ -37,12 +37,12 @@ export default function WebsiteInputCta() {
               placeholder="website.com"
               value={websiteUrl}
               onChange={(e) => setWebsiteUrl(e.target.value)}
-              className="w-full h-14 md:h-16 text-base md:text-lg border-2 border-palette-orange/30 focus:border-palette-orange/60 rounded-xl px-4 md:px-6 bg-white shadow-lg placeholder:text-palette-navy/50"
+              className="w-full h-14 md:h-16 text-base md:text-lg border-2 border-[#ff6d1f]/30 focus:border-[#ff6d1f]/60 rounded-xl px-4 md:px-6 bg-white shadow-lg placeholder:text-gray-500"
             />
             <Button
               type="submit"
               size="lg"
-              className="w-full bg-palette-orange/90 hover:bg-palette-orange/85 text-white font-bold px-8 md:px-14 h-14 md:h-16 text-base md:text-lg shadow-[0_8px_20px_-5px_rgba(255,109,31,0.25),0_3px_10px_rgba(255,109,31,0.15)] hover:shadow-[0_12px_30px_-8px_rgba(255,109,31,0.3),0_5px_15px_rgba(255,109,31,0.2)] hover:scale-[1.02] transition-all duration-300 rounded-xl py-3 md:py-4"
+              className="w-full bg-[#ff6d1f] hover:bg-[#ff6d1f]/90 text-white font-bold px-8 md:px-14 h-14 md:h-16 text-base md:text-lg shadow-[0_8px_20px_-5px_rgba(255,109,31,0.25),0_3px_10px_rgba(255,109,31,0.15)] hover:shadow-[0_12px_30px_-8px_rgba(255,109,31,0.3),0_5px_15px_rgba(255,109,31,0.2)] hover:scale-[1.02] transition-all duration-300 rounded-xl py-3 md:py-4"
             >
               {t('button')}
               <svg className="w-5 h-5 ml-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -52,21 +52,21 @@ export default function WebsiteInputCta() {
           </div>
         </div>
         {/* Reassurance text - spans below both input and button */}
-        <div className="mt-4 md:mt-5 flex flex-wrap items-center justify-center gap-3 text-xs md:text-sm text-palette-navy/70">
+        <div className="mt-4 md:mt-5 flex flex-wrap items-center justify-center gap-3 text-xs md:text-sm text-palette-cream/70">
           <span className="flex items-center gap-1">
-            <svg className="w-3 h-3 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-3 h-3 text-[#ff6d1f]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
             {t('noSignup')}
           </span>
           <span className="flex items-center gap-1">
-            <svg className="w-3 h-3 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-3 h-3 text-[#ff6d1f]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
             {t('takesSeconds')}
           </span>
           <span className="flex items-center gap-1">
-            <svg className="w-3 h-3 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-3 h-3 text-[#ff6d1f]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
             {t('noCreditCard')}
@@ -76,6 +76,7 @@ export default function WebsiteInputCta() {
     </div>
   );
 }
+
 
 
 

@@ -130,11 +130,11 @@ export default function ProductPhases() {
   const [activePhase, setActivePhase] = useState(0);
 
   return (
-    <section className="w-full bg-palette-cream py-16">
+    <section className="w-full bg-[#222222] py-16">
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold mb-4 text-palette-navy">From Idea to Profitable Product</h2>
-          <p className="text-palette-navy/80">Launchpad guides you through each phase to build products people will actually pay for</p>
+          <h2 className="text-3xl font-bold mb-4 text-palette-cream">From Idea to Profitable Product</h2>
+          <p className="text-palette-cream/80">Launchpad guides you through each phase to build products people will actually pay for</p>
         </div>
 
         {/* Phase Timeline */}
@@ -146,8 +146,8 @@ export default function ProductPhases() {
                 className={`
                   relative w-16 h-16 rounded-full flex items-center justify-center transition-all duration-300
                   ${activePhase === index 
-                    ? 'text-white bg-gradient-to-r ' + phase.color + ' shadow-lg scale-110' 
-                    : 'text-palette-navy hover:text-palette-gold bg-white/50 border border-palette-gold/20 hover:scale-105'}
+                    ? 'text-white bg-gradient-to-r ' + phase.color + ' shadow-lg scale-110'
+                    : 'text-palette-cream hover:text-[#ff6d1f] bg-[#2a2a2a] border border-[#ff6d1f]/20 hover:scale-105'}
                 `}
                 aria-label={`Select ${phase.title} phase`}
               >
@@ -160,11 +160,11 @@ export default function ProductPhases() {
                   />
                 )}
               </button>
-              <p className="text-xs font-medium text-palette-navy mt-2 text-center">
+              <p className="text-xs font-medium text-palette-cream mt-2 text-center">
                 {phase.title}
               </p>
               {index < phases.length - 1 && (
-                <div className="hidden md:block absolute top-8 left-[calc(100%-10px)] w-[calc(100%+20px)] h-0.5 bg-gradient-to-r from-palette-gold/40 to-palette-gold/40 z-0"></div>
+                <div className="hidden md:block absolute top-8 left-[calc(100%-10px)] w-[calc(100%+20px)] h-0.5 bg-gradient-to-r from-[#ff6d1f]/40 to-[#ff6d1f]/40 z-0"></div>
               )}
             </div>
           ))}
@@ -178,15 +178,15 @@ export default function ProductPhases() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.3 }}
-            className="bg-white rounded-2xl p-8 shadow-md border border-palette-gold/20"
+            className="bg-[#2a2a2a] rounded-2xl p-8 shadow-md border border-palette-cream/10"
           >
             <div className="flex items-center gap-4 mb-6">
               <div className={`p-3 rounded-lg bg-gradient-to-r ${phases[activePhase].color} text-2xl flex items-center justify-center`}>
                 {phases[activePhase].icon}
               </div>
               <div>
-                <h3 className="text-2xl font-bold mb-1 text-palette-navy">{phases[activePhase].title}</h3>
-                <p className="text-palette-navy/70">{phases[activePhase].description}</p>
+                <h3 className="text-2xl font-bold mb-1 text-palette-cream">{phases[activePhase].title}</h3>
+                <p className="text-palette-cream/70">{phases[activePhase].description}</p>
               </div>
             </div>
 
@@ -200,7 +200,7 @@ export default function ProductPhases() {
                   className="flex items-center gap-3"
                 >
                   <div className={`w-2 h-2 rounded-full bg-gradient-to-r ${phases[activePhase].color}`} />
-                  <span className="text-palette-navy/80">{detail}</span>
+                  <span className="text-palette-cream/80">{detail}</span>
                 </motion.div>
               ))}
             </div>
