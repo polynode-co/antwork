@@ -54,6 +54,7 @@ import { MobilePhoneFrame } from '@/components/posts/previews/platform-previews/
 import { SocialAccount } from '@/types/database'
 import { DeletePostConfirmationDialog } from '../dialogs/delete-post-confirmation-dialog'
 import { useTranslations } from 'next-intl'
+import { translatePlatformError } from '@/lib/error-translations'
 
 interface PostPreviewDialogProps {
   post: ScheduledPost | null
@@ -78,6 +79,7 @@ export function PostPreviewDialog({
   const { currentWorkspace } = useWorkspace()
   const { socialAccounts } = useSocialAccounts()
   const tToasts = useTranslations('toasts.common')
+  const tErrors = useTranslations('posts.errors')
   const [userNames, setUserNames] = useState<Record<string, string>>({})
   const [loadingUsers, setLoadingUsers] = useState(false)
   
@@ -983,7 +985,8 @@ export function PostPreviewDialog({
                         const isObjectError = typeof status === 'object' && status !== null && 'status' in status && status.status === 'failed'
                         const isObjectSuccess = typeof status === 'object' && status !== null && 'status' in status && status.status === 'success'
                         const isSuccess = isStringSuccess || isObjectSuccess
-                        const errorDetails = isObjectError ? status as PlatformError : null
+                        const rawErrorDetails = isObjectError ? status as PlatformError : null
+                        const errorDetails = rawErrorDetails ? translatePlatformError(rawErrorDetails, tErrors) : null
                         const successDetails = isObjectSuccess ? status as PlatformSuccess : null
                         
                         return (

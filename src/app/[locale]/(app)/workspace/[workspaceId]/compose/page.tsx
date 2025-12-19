@@ -272,7 +272,6 @@ export default function ComposePage() {
       
       const filteredDrafts = allDrafts
         .filter(draft => !clearedDrafts.includes(draft.id))
-        .slice(0, 10) // Limit to 10 most recent
       
       console.log('Filtered drafts:', filteredDrafts.length, filteredDrafts)
       setAvailableDrafts(filteredDrafts)
@@ -1178,7 +1177,7 @@ export default function ComposePage() {
               isLoadingDrafts={isLoadingDrafts}
               onLoadDraft={loadDraft}
               onShowDraftSelection={async () => {
-                await loadAvailableDrafts(false)
+                await loadAvailableDrafts(true)
                 setShowDraftSelection(true)
               }}
               onHideDraftSelection={() => {
@@ -1204,20 +1203,20 @@ export default function ComposePage() {
 
       {/* Unsaved Changes Confirmation Dialog */}
       <AlertDialog open={showUnsavedChangesDialog} onOpenChange={setShowUnsavedChangesDialog}>
-        <AlertDialogContent className="bg-white border border-gray-300">
+        <AlertDialogContent className="bg-white border-2 border-palette-navy/20 max-w-xl w-[calc(100%-2rem)] sm:max-w-xl">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy">
-              <Save className="h-5 w-5 text-amber-600" />
-              {tUnsaved('title')}
+              <Save className="h-5 w-5 text-palette-navy flex-shrink-0" />
+              <span>{tUnsaved('title')}</span>
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-sm text-gray-600 pt-2">
+            <AlertDialogDescription className="text-sm text-palette-navy/70 pt-2">
               {tUnsaved('description')}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
+          <AlertDialogFooter className="flex-col sm:flex-row gap-2 sm:gap-2 sm:justify-end">
             <AlertDialogCancel 
               disabled={isSaving}
-              className="border-gray-300 hover:bg-gray-50"
+              className="border-palette-navy/20 hover:bg-gray-50 w-full sm:w-auto order-3 sm:order-1"
               onClick={() => {
                 setShowUnsavedChangesDialog(false)
                 setPendingDraftToLoad(null)
@@ -1229,14 +1228,14 @@ export default function ComposePage() {
               onClick={handleDiscardAndLoadDraft}
               disabled={isSaving}
               variant="outline"
-              className="border-gray-300 hover:bg-gray-50"
+              className="border-palette-navy/20 hover:bg-gray-50 w-full sm:w-auto order-2 whitespace-normal sm:whitespace-nowrap"
             >
               {tUnsaved('discardAndLoad')}
             </Button>
             <Button
               onClick={handleSaveAndLoadDraft}
               disabled={isSaving}
-              className="bg-amber-600 text-white hover:bg-amber-700 focus:ring-amber-600"
+              className="bg-palette-navy text-white hover:bg-palette-navy/90 w-full sm:w-auto order-1 sm:order-3 whitespace-normal sm:whitespace-nowrap"
             >
               {isSaving ? tUnsaved('saving') : tUnsaved('saveAndLoad')}
             </Button>

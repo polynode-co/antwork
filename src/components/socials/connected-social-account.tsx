@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Check, MoreVertical, RefreshCw, KeyRound, Unlink } from 'lucide-react';
 import type { SocialAccount } from '@/types/database';
 import { cn } from '@/lib/utils';
+import { getImageUrl } from '@/lib/image-utils';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -150,14 +151,34 @@ export function ConnectedSocialAccount({
           onClick={selectable && !disabled ? handleClick : undefined}
         >
           {account.profileImageUrl ? (
-            <Image
-              src={account.profileImageUrl}
-              alt={account.accountName}
-              fill
-              sizes="(max-width: 768px) 64px, 80px"
-              className="object-cover"
-              quality={95}
-            />
+            (account.platform === 'tiktok' || account.platform === 'instagram') ? (
+              // For TikTok and Instagram, use regular img tag to bypass Next.js optimization
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={account.profileImageUrl}
+                alt={account.accountName}
+                className="w-full h-full object-cover rounded-full"
+                crossOrigin="anonymous"
+                referrerPolicy="no-referrer"
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  target.style.display = 'none';
+                }}
+              />
+            ) : (
+              <Image
+                src={getImageUrl(account.profileImageUrl) || account.profileImageUrl}
+                alt={account.accountName}
+                fill
+                sizes="(max-width: 768px) 64px, 80px"
+                className="object-cover"
+                quality={95}
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  target.style.display = 'none';
+                }}
+              />
+            )
           ) : null}
           <AvatarFallback className="bg-gradient-to-br from-gray-400 to-gray-600 text-white font-bold">
             {getIcon(account.accountName)}

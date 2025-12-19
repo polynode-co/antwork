@@ -84,8 +84,8 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
             <AppSidebar variant="inset" />
           )}
           <SidebarInset className="bg-white">
-            {/* Workspace Header - shown for all pages except compose, plan, and review */}
-            {mounted && !isComposePage && !isPlanPage && !isReviewPage && <WorkspaceHeader showCampaignSidebar={shouldHideAppSidebar} />}
+            {/* Workspace Header - shown for all pages except compose, calendar, plan, and review */}
+            {mounted && !isComposePage && !isCalendarPage && !isPlanPage && !isReviewPage && <WorkspaceHeader showCampaignSidebar={shouldHideAppSidebar} />}
             
             <div className={`flex flex-1 flex-col ${isFullWidthPage ? 'overflow-hidden h-screen' : 'overflow-auto'} w-full pb-16 md:pb-0 bg-white`}>
               {isFullWidthPage ? (

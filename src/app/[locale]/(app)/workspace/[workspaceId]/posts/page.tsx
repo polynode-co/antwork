@@ -541,6 +541,9 @@ export default function PostsPage() {
           socialAccounts={socialAccounts}
           open={!!selectedPostForDetails}
           onOpenChange={(open) => !open && setSelectedPostForDetails(null)}
+          onUpdate={async () => {
+            await refreshPosts()
+          }}
         />
       )}
 

@@ -66,6 +66,7 @@ interface PostsTableViewProps {
   onEditPost: (post: ScheduledPost) => void
   onDeletePost: (post: ScheduledPost) => void
   hideCardWrapper?: boolean
+  hideActions?: boolean
   onRowClick?: (post: ScheduledPost) => void
   platformFilter?: string[]
   campaignFilter?: string[]
@@ -195,6 +196,7 @@ export function PostsTableView({
   onEditPost,
   onDeletePost,
   hideCardWrapper = false,
+  hideActions = false,
   onRowClick,
   platformFilter = [],
   campaignFilter = [],
@@ -569,7 +571,9 @@ export function PostsTableView({
                   )}
                 </div>
               </TableHead>
-              <TableHead className="w-[200px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider text-right">{t('actions')}</TableHead>
+              {!hideActions && (
+                <TableHead className="w-[200px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider text-right">{t('actions')}</TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -606,19 +610,21 @@ export function PostsTableView({
                   <TableCell className="px-5 py-2.5">
                     <Skeleton className="h-6 w-24 rounded-full" />
                   </TableCell>
-                  <TableCell className="px-5 py-2.5">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <Skeleton className="h-8 w-8 rounded-md" />
-                      <Skeleton className="h-8 w-8 rounded-md" />
-                      <Skeleton className="h-8 w-8 rounded-md" />
-                    </div>
-                  </TableCell>
+                  {!hideActions && (
+                    <TableCell className="px-5 py-2.5">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Skeleton className="h-8 w-8 rounded-md" />
+                        <Skeleton className="h-8 w-8 rounded-md" />
+                        <Skeleton className="h-8 w-8 rounded-md" />
+                      </div>
+                    </TableCell>
+                  )}
                 </TableRow>
               ))
             ) : rows.length === 0 ? (
               // Empty state when no rows match filters
               <TableRow>
-                <TableCell colSpan={8} className="px-5 py-12 text-center">
+                <TableCell colSpan={hideActions ? 7 : 8} className="px-5 py-12 text-center">
                   <div className="flex flex-col items-center justify-center gap-2">
                     <FileText className="h-12 w-12 text-gray-300" />
                     <p className="text-sm font-medium text-gray-700">No posts match your filters</p>
@@ -798,142 +804,144 @@ export function PostsTableView({
                         <span className="text-sm text-gray-400">—</span>
                       )}
                     </TableCell>
-                    <TableCell className="px-5 py-2.5" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-end gap-1.5">
-                        {/* Post Preview */}
-                        {platformAccounts.length > 0 && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-blue-50 hover:text-blue-600 rounded-md"
-                            onClick={(e) => {
-                              // Always pass all platform accounts so the preview dialog can handle
-                              // account switching, especially when there are multiple accounts from the same platform
-                              const previewRow: PostPlatformRow & { platformAccounts?: Array<{ platform: string; account: SocialAccount | null }> } = {
-                                post,
-                                platform: firstPlatform?.platform || 'multiple',
-                                account: firstPlatform?.account || null,
-                                platformStatus: firstPlatform ? getPlatformStatus(post, firstPlatform.platform) : 'draft',
-                                platformAccounts: platformAccounts // Pass all platform accounts for selector
-                              }
-                              onPreviewClick(previewRow, e)
-                            }}
-                            title="Preview Post"
-                          >
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                        )}
-
-                        {/* View Published Post - for published posts */}
-                        {post.status === 'published' && hasPublishedUrl(post, platformAccounts) && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-green-50 hover:text-green-600 rounded-md"
-                                onClick={(e) => handleViewPublished(e, post, platformAccounts)}
-                                title="View Published Post"
-                              >
-                                <ExternalLink className="h-4 w-4" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>View Published Post</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        )}
-
-                        {/* Unschedule - for scheduled posts */}
-                        {post.status === 'scheduled' && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-orange-50 hover:text-orange-600 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
-                                onClick={(e) => handleUnschedule(e, post)}
-                                disabled={isUnscheduling === post.id}
-                                title="Unschedule Post"
-                              >
-                                <X className="h-4 w-4" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>{isUnscheduling === post.id ? 'Unscheduling...' : 'Unschedule Post'}</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        )}
-
-                        {/* Retry - for failed posts */}
-                        {post.status === 'failed' && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-blue-50 hover:text-blue-600 rounded-md"
-                                onClick={(e) => handleRetry(e, post)}
-                                title="Retry/Edit Post"
-                              >
-                                <RotateCw className="h-4 w-4" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Retry/Edit Post</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        )}
-
-                        {/* Edit Post */}
-                        <Tooltip>
-                          <TooltipTrigger asChild>
+                    {!hideActions && (
+                      <TableCell className="px-5 py-2.5" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-1.5">
+                          {/* Post Preview */}
+                          {platformAccounts.length > 0 && (
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-purple-50 hover:text-purple-600 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
+                              className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-blue-50 hover:text-blue-600 rounded-md"
                               onClick={(e) => {
-                                e.stopPropagation()
-                                if (canEditOrDeletePost(post)) {
-                                  onEditPost(post)
+                                // Always pass all platform accounts so the preview dialog can handle
+                                // account switching, especially when there are multiple accounts from the same platform
+                                const previewRow: PostPlatformRow & { platformAccounts?: Array<{ platform: string; account: SocialAccount | null }> } = {
+                                  post,
+                                  platform: firstPlatform?.platform || 'multiple',
+                                  account: firstPlatform?.account || null,
+                                  platformStatus: firstPlatform ? getPlatformStatus(post, firstPlatform.platform) : 'draft',
+                                  platformAccounts: platformAccounts // Pass all platform accounts for selector
                                 }
+                                onPreviewClick(previewRow, e)
                               }}
-                              disabled={!canEditOrDeletePost(post)}
-                              title={canEditOrDeletePost(post) ? "Edit Post" : "Cannot edit published posts"}
+                              title="Preview Post"
                             >
-                              <Edit className="h-4 w-4" />
+                              <Eye className="h-4 w-4" />
                             </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p>{canEditOrDeletePost(post) ? "Edit Post" : "Cannot edit published posts"}</p>
-                          </TooltipContent>
-                        </Tooltip>
+                          )}
 
-                        {/* Delete Post */}
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50 hover:text-red-600 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                if (canEditOrDeletePost(post)) {
-                                  onDeletePost(post)
-                                }
-                              }}
-                              disabled={!canEditOrDeletePost(post)}
-                              title={canEditOrDeletePost(post) ? "Delete Post" : "Cannot delete published posts"}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p>{canEditOrDeletePost(post) ? "Delete Post" : "Cannot delete published posts"}</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </div>
-                    </TableCell>
+                          {/* View Published Post - for published posts */}
+                          {post.status === 'published' && hasPublishedUrl(post, platformAccounts) && (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-green-50 hover:text-green-600 rounded-md"
+                                  onClick={(e) => handleViewPublished(e, post, platformAccounts)}
+                                  title="View Published Post"
+                                >
+                                  <ExternalLink className="h-4 w-4" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>View Published Post</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          )}
+
+                          {/* Unschedule - for scheduled posts */}
+                          {post.status === 'scheduled' && (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-orange-50 hover:text-orange-600 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
+                                  onClick={(e) => handleUnschedule(e, post)}
+                                  disabled={isUnscheduling === post.id}
+                                  title="Unschedule Post"
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>{isUnscheduling === post.id ? 'Unscheduling...' : 'Unschedule Post'}</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          )}
+
+                          {/* Retry - for failed posts */}
+                          {post.status === 'failed' && (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-blue-50 hover:text-blue-600 rounded-md"
+                                  onClick={(e) => handleRetry(e, post)}
+                                  title="Retry/Edit Post"
+                                >
+                                  <RotateCw className="h-4 w-4" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>Retry/Edit Post</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          )}
+
+                          {/* Edit Post */}
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-purple-50 hover:text-purple-600 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  if (canEditOrDeletePost(post)) {
+                                    onEditPost(post)
+                                  }
+                                }}
+                                disabled={!canEditOrDeletePost(post)}
+                                title={canEditOrDeletePost(post) ? "Edit Post" : "Cannot edit published posts"}
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>{canEditOrDeletePost(post) ? "Edit Post" : "Cannot edit published posts"}</p>
+                            </TooltipContent>
+                          </Tooltip>
+
+                          {/* Delete Post */}
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50 hover:text-red-600 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  if (canEditOrDeletePost(post)) {
+                                    onDeletePost(post)
+                                  }
+                                }}
+                                disabled={!canEditOrDeletePost(post)}
+                                title={canEditOrDeletePost(post) ? "Delete Post" : "Cannot delete published posts"}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>{canEditOrDeletePost(post) ? "Delete Post" : "Cannot delete published posts"}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </div>
+                      </TableCell>
+                    )}
                   </TableRow>
                 )
               })
