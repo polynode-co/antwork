@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { toast } from 'sonner'
@@ -131,6 +132,8 @@ export function SimpleComposeForm({
 }: SimpleComposeFormProps) {
   const { user } = useAuth()
   const { currentWorkspace } = useWorkspace()
+  const t = useTranslations('compose.editor.postContent')
+  const tToasts = useTranslations('toasts.common')
   
   // State for draft selection sorting
   const [draftSortBy, setDraftSortBy] = useState<'date' | 'status' | 'platform' | 'created'>('date')
@@ -314,12 +317,12 @@ export function SimpleComposeForm({
     }
     
     if (showToast) {
-      toast.success('Content cleared')
+      toast.success(tToasts('contentCleared'))
     }
     // Reset saved state since we cleared everything
     setLastSavedState(null)
     setIsExplicitlySaved(false)
-  }, [mediaFiles, setContent, setMediaFiles, draftId, onDeleteDraft, onResetDraftId, isExplicitlySaved])
+  }, [mediaFiles, setContent, setMediaFiles, draftId, onDeleteDraft, onResetDraftId, isExplicitlySaved, tToasts])
   
   // Media preview dialog state
   const [previewDialogOpen, setPreviewDialogOpen] = useState(false)
@@ -493,12 +496,12 @@ export function SimpleComposeForm({
   // Generate image from existing post content
   const generateImageFromContent = async () => {
     if (!currentWorkspace || !brandDna?.brandIdentity?.brandName) {
-      toast.error('Brand DNA not loaded')
+      toast.error(tToasts('brandDnaNotLoaded'))
       return
     }
 
     if (!content.trim()) {
-      toast.error('Please enter some content first')
+      toast.error(tToasts('enterContentFirst'))
       return
     }
 
@@ -527,7 +530,7 @@ export function SimpleComposeForm({
         try {
           const newMediaFile = processBase64Image(result.image.base64Data, result.image.mimeType || 'image/png')
           setMediaFiles([...mediaFiles, newMediaFile])
-          toast.success('AI image generated and added to your post!')
+          toast.success(tToasts('aiImageGenerated'))
         } catch (imageError) {
           console.error('Error processing generated image:', imageError)
           toast.error(`Failed to process generated image: ${imageError instanceof Error ? imageError.message : 'Unknown error'}`)
@@ -716,12 +719,12 @@ export function SimpleComposeForm({
 
   const handleAIPrompt = async () => {
     if (!currentWorkspace || !brandDna?.brandIdentity?.brandName) {
-      toast.error('Brand DNA not loaded')
+      toast.error(tToasts('brandDnaNotLoaded'))
       return
     }
 
     if (!aiPrompt.trim()) {
-      toast.error('Please enter a prompt')
+      toast.error(tToasts('enterPrompt'))
       return
     }
 
@@ -796,7 +799,7 @@ export function SimpleComposeForm({
           if (refinementMode === 'both') {
             // Don't show success toast yet, wait for image refinement
           } else {
-            toast.success('Text refined successfully!')
+            toast.success(tToasts('textRefined'))
           }
         } else {
           throw new Error('No content generated')
@@ -875,7 +878,7 @@ export function SimpleComposeForm({
             }
             setMediaFiles(updatedMediaFiles)
             setRefiningImageIndex(null)
-            toast.success('Image refined successfully!')
+            toast.success(tToasts('imageRefined'))
           } catch (imageError) {
             console.error('Error processing refined image:', imageError)
             setRefiningImageIndex(null)
@@ -999,14 +1002,14 @@ export function SimpleComposeForm({
         if (result.success && result.content) {
           setContent(result.content)
           setAiPrompt('')
-          toast.success('AI content generated successfully!')
+          toast.success(tToasts('aiContentGenerated'))
           
           // Handle generated image if present
           if (result.image?.base64Data) {
             try {
               const newMediaFile = processBase64Image(result.image.base64Data, result.image.mimeType || 'image/png')
               setMediaFiles([...mediaFiles, newMediaFile])
-              toast.success('AI image generated and added to your post!')
+              toast.success(tToasts('aiImageGenerated'))
             } catch (imageError) {
               console.error('Error processing generated image:', imageError)
               toast.error(`Failed to process generated image: ${imageError instanceof Error ? imageError.message : 'Unknown error'}`)
@@ -1039,7 +1042,7 @@ export function SimpleComposeForm({
     }
 
     if (!currentWorkspace) {
-      toast.error('No workspace selected')
+      toast.error(tToasts('noWorkspaceSelected'))
       return
     }
 
@@ -1056,7 +1059,7 @@ export function SimpleComposeForm({
     }
 
     if (currentPlatforms.length === 0) {
-      toast.error('Please select at least one platform')
+      toast.error(tToasts('selectAtLeastOnePlatform'))
       return
     }
 
@@ -1119,7 +1122,7 @@ export function SimpleComposeForm({
         scheduledDateTime.setMinutes(scheduledDateTime.getMinutes() + 1)
       } else {
         if (!currentScheduledDate || !currentScheduledTime) {
-          toast.error('Please select a scheduled date and time')
+          toast.error(tToasts('selectScheduledDateTime'))
           setIsSubmitting(false)
           return
         }
@@ -1139,7 +1142,7 @@ export function SimpleComposeForm({
 
         if (filesNeedingUpload.length > 0) {
           try {
-            toast.info('Uploading media files...')
+            toast.info(tToasts('uploadingMedia'))
             const uploadPromises = filesNeedingUpload.map(async (mediaFile) => {
               return await StorageService.uploadPostMedia(user.uid, mediaFile.file)
             })
@@ -1153,7 +1156,7 @@ export function SimpleComposeForm({
             mediaUrls = [...existingUrls, ...newUrls]
           } catch (error) {
             console.error('Error uploading media files:', error)
-            toast.error('Failed to upload media files. Please try again.')
+            toast.error(tToasts('failedUploadMedia'))
             setIsSubmitting(false)
             return
           }
@@ -1216,7 +1219,7 @@ export function SimpleComposeForm({
     } finally {
       setIsSubmitting(false)
     }
-  }, [user?.uid, currentWorkspace, campaigns, mediaFiles, socialAccounts, onSuccess, setContent, setMediaFiles, setScheduledDate, setScheduledTime, setSelectedCampaign, setSelectedPlatforms])
+  }, [user?.uid, currentWorkspace, campaigns, mediaFiles, socialAccounts, onSuccess, setContent, setMediaFiles, setScheduledDate, setScheduledTime, setSelectedCampaign, setSelectedPlatforms, tToasts])
 
   // Expose publish handler to parent - use refs to avoid infinite loops
   const onPublishReadyRef = useRef(onPublishReady)
@@ -1402,7 +1405,7 @@ export function SimpleComposeForm({
             <div ref={textareaContainerRef} className="relative flex-1 min-h-0 flex flex-col">
           <Textarea
             ref={textareaRef}
-            placeholder={isGenerating ? "" : "What would you like to share? Or use AI to generate content above."}
+            placeholder={isGenerating ? "" : t('placeholder')}
             value={content}
             onChange={(e) => {
               setContent(e.target.value)
@@ -1426,7 +1429,7 @@ export function SimpleComposeForm({
             <div className="absolute inset-0 bg-gray-200/80 backdrop-blur-sm rounded-lg flex items-center justify-center z-10 pointer-events-none">
               <div className="flex flex-col items-center gap-3">
                 <Loader2 className="h-8 w-8 animate-spin text-gray-600" />
-                <p className="text-gray-600 text-sm font-medium">Generating content...</p>
+                <p className="text-gray-600 text-sm font-medium">{t('refiningContent')}</p>
               </div>
             </div>
           )}

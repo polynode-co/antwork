@@ -43,7 +43,8 @@ async function generateAIContent(
     toneOfVoice?: string;
     targetAudience?: string;
     length?: string;
-  }>
+  }>,
+  language?: string // Language code for content generation (e.g., 'en', 'es', 'fr')
 ): Promise<{ content: string; imageUrl?: string; tokenUsage: { creditsUsed: number } }> {
   try {
     // For server-to-server API calls within Next.js, always use localhost
@@ -75,6 +76,7 @@ async function generateAIContent(
         includeHashtags: includeHashtags || campaign.settings?.includeHashtags,
         format: ['Text-only'], // Always generate text first
         previouslyGeneratedPosts: previouslyGeneratedPosts || [], // Pass previously generated posts
+        language: language || campaign.settings?.language || 'en', // Pass language for content generation
       }),
     });
 
@@ -878,7 +880,8 @@ export async function POST(
       userId, // Pass userId for credit tracking
       planDetails,
       includeHashtags,
-      previouslyGeneratedPosts // Pass previously generated posts for uniqueness
+      previouslyGeneratedPosts, // Pass previously generated posts for uniqueness
+      campaign.settings?.language || 'en' // Pass language from campaign settings
     );
 
     // Create the post in Firestore as DRAFT
@@ -990,5 +993,9 @@ export async function POST(
     );
   }
 }
+
+
+
+
 
 

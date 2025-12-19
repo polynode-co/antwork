@@ -1,7 +1,8 @@
 'use client'
 
 import React from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loader2, FileText, Sparkles } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 
 interface PostContentEditorProps {
@@ -19,13 +20,16 @@ export function PostContentEditor({
   content,
   onChange,
   maxLength = 3000,
-  placeholder = 'Post content...',
+  placeholder,
   isGenerating = false,
   refinementMode = 'text',
   onHeightChange,
   initialHeight,
 }: PostContentEditorProps) {
+  const t = useTranslations('compose.editor.postContent')
   const [isDraggingOver, setIsDraggingOver] = React.useState(false)
+  
+  const displayPlaceholder = placeholder || t('placeholder')
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
   const savedHeightRef = React.useRef<number | null>(initialHeight || null)
 
@@ -159,53 +163,94 @@ export function PostContentEditor({
   }
 
   return (
-    <div className={cn(
-      "rounded-lg border border-gray-300 pt-4 px-4 pb-2 pr-6 relative overflow-visible",
-      isGenerating ? "bg-gray-200" : "bg-gray-100",
-      isDraggingOver && refinementMode === 'text' && !isGenerating ? "ring-2 ring-purple-500 ring-offset-2" : ""
-    )}>
-      <textarea
-        ref={textareaRef}
-        value={content}
-        onChange={(e) => {
-          const newValue = e.target.value
-          if (newValue.length <= maxLength) {
-            onChange(newValue)
-          }
-        }}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-        maxLength={maxLength}
-        disabled={isGenerating}
-        className={cn(
-          "post-textarea-scrollbar border-0 bg-transparent whitespace-pre-wrap min-h-[350px] max-h-[800px] overflow-y-auto p-0 pr-2 pb-3 focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed w-full rounded-md",
-          "text-sm leading-relaxed tracking-wide font-normal",
-          "placeholder:text-gray-400 placeholder:font-normal",
-          isGenerating ? "text-gray-400" : "text-gray-900"
-        )}
-        placeholder={placeholder}
-        style={{ 
-          resize: isGenerating ? 'none' : 'vertical', 
-          minHeight: '350px', 
-          maxHeight: '800px'
-        }}
-      />
-      {isGenerating && (
-        <div className="absolute inset-0 bg-gray-200/80 backdrop-blur-sm rounded-lg flex items-center justify-center z-10">
-          <div className="flex flex-col items-center gap-3">
-            <Loader2 className="h-8 w-8 animate-spin text-gray-600" />
-            <p className="text-gray-600 text-sm font-medium">Refining content...</p>
+    <div className="flex flex-col gap-3">
+      {/* Header with label and icon */}
+      <div className="flex items-center gap-2 px-1">
+        <div className="flex items-center gap-2 text-palette-dark">
+          <div className="p-1.5 rounded-md bg-palette-orange/10 border border-palette-orange/20">
+            <FileText className="h-4 w-4 text-palette-orange" />
+          </div>
+          <div className="flex flex-col">
+            <label className="text-sm font-semibold text-palette-dark leading-tight">
+              {t('title')}
+            </label>
+            <span className="text-xs text-palette-dark/60 font-normal">
+              {t('subtitle')}
+            </span>
           </div>
         </div>
-      )}
+      </div>
+
+      {/* Textarea Container */}
       <div className={cn(
-        "absolute bottom-[6px] right-[50px] text-sm px-1 z-20 pointer-events-none flex items-center h-4",
-        isGenerating ? "text-gray-600 bg-gray-200" : "text-gray-600 bg-gray-100"
+        "rounded-lg border shadow-sm transition-all duration-200 relative overflow-visible",
+        isGenerating 
+          ? "border-palette-orange/30 bg-gray-200" 
+          : "border-gray-300 bg-gray-100 hover:border-palette-orange/40 hover:shadow-md",
+        isDraggingOver && refinementMode === 'text' && !isGenerating 
+          ? "ring-2 ring-palette-orange ring-offset-2 border-palette-orange/60 shadow-lg" 
+          : ""
       )}>
-        <span className={content.length > maxLength ? 'text-red-600' : ''}>
-          {content.length} / {maxLength}
-        </span>
+        <div className="pt-4 px-4 pb-2 pr-6 relative">
+          <textarea
+            ref={textareaRef}
+            value={content}
+            onChange={(e) => {
+              const newValue = e.target.value
+              if (newValue.length <= maxLength) {
+                onChange(newValue)
+              }
+            }}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            maxLength={maxLength}
+            disabled={isGenerating}
+            className={cn(
+              "post-textarea-scrollbar border-0 bg-transparent whitespace-pre-wrap min-h-[350px] max-h-[800px] overflow-y-auto p-0 pr-2 pb-3 focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed w-full rounded-md",
+              "text-base leading-relaxed tracking-wide font-normal",
+              "placeholder:text-gray-400 placeholder:font-normal placeholder:text-sm",
+              isGenerating ? "text-gray-500" : "text-palette-dark"
+            )}
+            placeholder={content.length === 0 ? displayPlaceholder : placeholder || displayPlaceholder}
+            style={{ 
+              resize: isGenerating ? 'none' : 'vertical', 
+              minHeight: '350px', 
+              maxHeight: '800px'
+            }}
+          />
+          
+          {/* Loading Overlay */}
+          {isGenerating && (
+            <div className="absolute inset-0 bg-gray-200/80 backdrop-blur-sm rounded-lg flex items-center justify-center z-10">
+              <div className="flex flex-col items-center gap-3">
+                <div className="relative">
+                  <Loader2 className="h-8 w-8 animate-spin text-palette-orange" />
+                  <Sparkles className="h-4 w-4 absolute -top-1 -right-1 text-palette-orange animate-pulse" />
+                </div>
+                <p className="text-palette-dark text-sm font-medium">{t('refiningContent')}</p>
+              </div>
+            </div>
+          )}
+          
+          {/* Character Count */}
+          <div className={cn(
+            "absolute bottom-[6px] right-[50px] text-xs px-2 py-1 rounded-md z-20 pointer-events-none flex items-center gap-1.5",
+            isGenerating 
+              ? "text-gray-600 bg-gray-200" 
+              : "text-gray-600 bg-gray-100 border border-gray-200/50"
+          )}>
+            <span className={cn(
+              "font-medium tabular-nums",
+              content.length > maxLength * 0.9 ? 'text-palette-orange' : '',
+              content.length > maxLength ? 'text-red-600 font-semibold' : ''
+            )}>
+              {content.length}
+            </span>
+            <span className="text-gray-400">/</span>
+            <span className="text-gray-400">{maxLength}</span>
+          </div>
+        </div>
       </div>
     </div>
   )

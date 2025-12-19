@@ -69,10 +69,10 @@ export function EmptyState({
         {/* Icon */}
         <div className="relative mb-6">
           {/* Glow effect */}
-          <div className="absolute inset-0 bg-gradient-to-br from-blue-400/20 via-blue-400/10 to-transparent rounded-full blur-xl scale-150 animate-pulse" />
+          <div className="absolute inset-0 bg-gradient-to-br from-orange-400/20 via-orange-400/10 to-transparent rounded-full blur-xl scale-150 animate-pulse" />
           
           {/* Icon container */}
-          <div className="relative w-20 h-20 bg-gradient-to-br from-blue-500 via-blue-500/80 to-blue-600 rounded-full flex items-center justify-center shadow-lg ring-4 ring-blue-400/20">
+          <div className="relative w-20 h-20 bg-gradient-to-br from-orange-500 via-orange-500/80 to-orange-600 rounded-full flex items-center justify-center shadow-lg ring-4 ring-orange-400/20">
             {Icon ? (
               <Icon className="w-10 h-10 text-white" strokeWidth={2} />
             ) : iconSrc ? (
@@ -89,9 +89,9 @@ export function EmptyState({
           {/* Orbiting dots */}
           {variant === 'default' && (
             <>
-              <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-blue-500 rounded-full animate-ping" />
-              <div className="absolute top-1/2 -right-1 -translate-y-1/2 w-1.5 h-1.5 bg-blue-400 rounded-full animate-pulse delay-75" />
-              <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-purple-400 rounded-full animate-pulse delay-150" />
+              <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-orange-500 rounded-full animate-ping" />
+              <div className="absolute top-1/2 -right-1 -translate-y-1/2 w-1.5 h-1.5 bg-orange-400 rounded-full animate-pulse delay-75" />
+              <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-orange-400 rounded-full animate-pulse delay-150" />
             </>
           )}
         </div>
@@ -119,7 +119,7 @@ export function EmptyState({
 
         {/* Decorative ornament */}
         {variant === 'default' && (
-          <div className="mt-8 w-24 h-1 bg-gradient-to-r from-transparent via-blue-500 to-transparent rounded-full opacity-60" />
+          <div className="mt-8 w-24 h-1 bg-gradient-to-r from-transparent via-orange-500 to-transparent rounded-full opacity-60" />
         )}
       </div>
     </div>

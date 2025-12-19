@@ -11,6 +11,7 @@ import {
   detectMediaTypeFromPath 
 } from '@/lib/platforms/client'
 import { cn } from '@/lib/utils'
+import { useTranslations } from 'next-intl'
 
 interface ValidationBarProps {
   text?: string // Legacy prop name
@@ -46,6 +47,8 @@ export function ValidationBar({
   onValidationChange,
   className,
 }: ValidationBarProps) {
+  const t = useTranslations('compose.validation')
+  
   // Use content if provided, otherwise fall back to text
   const textToValidate = content ?? text ?? ''
   // Helper to check if image media is present
@@ -109,7 +112,7 @@ export function ValidationBar({
         return {
           platformId,
           platformName: 'unknown',
-          displayName: 'Unknown Platform',
+          displayName: t('unknownPlatform'),
           textValid: true,
           textCount: 0,
           textMax: 0,
@@ -134,7 +137,14 @@ export function ValidationBar({
       // Override validation if text is empty - all platforms require text
       if (textIsEmpty) {
         textValidation.valid = false
-        textValidation.error = 'Post text is required'
+        textValidation.error = t('postTextRequired')
+      } else if (!textValidation.valid && textValidation.error) {
+        // Translate character limit errors
+        textValidation.error = t('characterLimitExceeded', {
+          platform: displayName,
+          maxLength: textValidation.maxLength,
+          characterCount: textValidation.characterCount
+        })
       }
       
       // Validate media
@@ -148,7 +158,7 @@ export function ValidationBar({
           // Platform requires some media but we don't know which type
           if (mediaUrls.length === 0) {
             mediaValid = false
-            mediaError = `${displayName} requires media to be attached`
+            mediaError = t('requiresMedia', { platform: displayName })
           }
         } else {
           // Check specific media type requirements
@@ -158,19 +168,19 @@ export function ValidationBar({
             // Platform requires video only (TikTok, YouTube)
             if (!hasVideo) {
               mediaValid = false
-              mediaError = `${displayName} requires a video to be attached`
+              mediaError = t('requiresVideo', { platform: displayName })
             }
           } else if (requiredTypes.includes('image')) {
             // Platform requires image (Pinterest, Instagram) - can be satisfied by image OR video
             if (!hasImage && !hasVideo) {
               mediaValid = false
-              mediaError = `${displayName} requires an image or video to be attached`
+              mediaError = t('requiresImageOrVideo', { platform: displayName })
             }
           } else {
             // Platform requires some media type we don't recognize
             if (mediaUrls.length === 0) {
               mediaValid = false
-              mediaError = `${displayName} requires media to be attached`
+              mediaError = t('requiresMedia', { platform: displayName })
             }
           }
         }
@@ -191,7 +201,7 @@ export function ValidationBar({
         overallValid,
       }
     })
-  }, [selectedPlatforms, socialAccounts, textToValidate, mediaUrls, platformTexts, hasImageMedia, hasVideoMedia])
+  }, [selectedPlatforms, socialAccounts, textToValidate, mediaUrls, platformTexts, hasImageMedia, hasVideoMedia, t])
 
   const allValid = validations.length > 0 ? validations.every(v => v.overallValid) : true
   
@@ -222,15 +232,15 @@ export function ValidationBar({
   }
   
   // Determine bar color based on validation status
-  let barColor = 'bg-gray-50 border-gray-200'
+  let barColor = 'bg-green-50/50 border-green-200/60'
   let iconColor = 'text-green-600'
-  let textColor = 'text-gray-700'
+  let textColor = 'text-green-800'
   let Icon = CheckCircle2
   
   if (!allValid) {
-    barColor = 'bg-red-50 border-red-200'
+    barColor = 'bg-red-50/70 border-red-200/60'
     iconColor = 'text-red-600'
-    textColor = 'text-red-900'
+    textColor = 'text-red-800'
     Icon = XCircle
   }
   
@@ -239,29 +249,37 @@ export function ValidationBar({
 
   return (
     <div className={cn(
-      "border rounded-lg overflow-hidden",
+      "border rounded-xl overflow-hidden shadow-sm backdrop-blur-sm transition-all duration-200",
       barColor,
       className
     )}>
       {/* Always visible single line - fixed height */}
       <div 
         className={cn(
-          "flex items-center gap-2 px-3 py-2 h-[36px] box-border",
-          hasExpandableContent && "cursor-pointer hover:opacity-80"
+          "flex items-center gap-3 px-4 py-2.5 h-[42px] box-border",
+          hasExpandableContent && "cursor-pointer hover:bg-white/30"
         )}
         onClick={() => hasExpandableContent && setIsExpanded(!isExpanded)}
       >
-        <Icon className={cn("h-4 w-4 flex-shrink-0", iconColor)} />
+        <div className={cn(
+          "rounded-full p-1 flex-shrink-0",
+          allValid ? "bg-green-100/80" : "bg-red-100/80"
+        )}>
+          <Icon className={cn("h-4 w-4", iconColor)} />
+        </div>
         <div className="flex-1 min-w-0">
           {allValid ? (
-            <p className={cn("text-xs font-medium", textColor)}>Validated</p>
+            <p className={cn("text-sm font-semibold", textColor)}>{t('validated')}</p>
           ) : hasSingleError ? (
-            <p className={cn("text-xs font-medium truncate", textColor)} title={errors[0]}>
+            <p className={cn("text-sm font-medium truncate", textColor)} title={errors[0]}>
               {errors[0]}
             </p>
           ) : (
-            <p className={cn("text-xs font-medium", textColor)}>
-              {errors.length} error{errors.length > 1 ? 's' : ''} found
+            <p className={cn("text-sm font-medium", textColor)}>
+              {errors.length === 1 
+                ? t('errorsFoundSingular', { count: errors.length })
+                : t('errorsFoundPlural', { count: errors.length })
+              }
             </p>
           )}
         </div>
@@ -272,12 +290,16 @@ export function ValidationBar({
               e.stopPropagation()
               setIsExpanded(!isExpanded)
             }}
-            className="flex-shrink-0"
+            className={cn(
+              "flex-shrink-0 rounded-md p-1 hover:bg-white/40 transition-colors",
+              iconColor
+            )}
+            aria-label={isExpanded ? t('collapseErrors') : t('expandErrors')}
           >
             {isExpanded ? (
-              <ChevronUp className={cn("h-3.5 w-3.5", iconColor)} />
+              <ChevronUp className="h-4 w-4" />
             ) : (
-              <ChevronDown className={cn("h-3.5 w-3.5", iconColor)} />
+              <ChevronDown className="h-4 w-4" />
             )}
           </button>
         )}
@@ -285,12 +307,15 @@ export function ValidationBar({
       
       {/* Expandable details - show when multiple errors */}
       {isExpanded && hasExpandableContent && (
-        <div className="px-3 pb-2 pt-0 border-t border-current/20">
-          <div className="space-y-1.5 pt-2">
+        <div className="px-4 pb-3 pt-0 border-t border-current/10 bg-white/20">
+          <div className="space-y-2 pt-3">
             {errors.map((error, index) => (
-              <p key={index} className={cn("text-xs font-medium", textColor)}>
-                {error}
-              </p>
+              <div key={index} className="flex items-start gap-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-current mt-1.5 flex-shrink-0" />
+                <p className={cn("text-sm font-medium", textColor)}>
+                  {error}
+                </p>
+              </div>
             ))}
           </div>
         </div>

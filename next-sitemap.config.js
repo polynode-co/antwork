@@ -11,9 +11,27 @@ module.exports = {
     '/temp/*',
     '/draft/*',
     '/test/*',
+    '/en/billing',
+    '/es/billing',
+    '/en/home',
+    '/es/home',
+    '/en/onboarding',
+    '/es/onboarding',
+    '/en/onboarding/*',
+    '/es/onboarding/*',
+    '/en/settings',
+    '/es/settings',
+    '/en/settings/*',
+    '/es/settings/*',
+    '/en/workspace/*',
+    '/es/workspace/*',
+    '/en/data-deletion-status',
+    '/es/data-deletion-status',
+    // Also exclude non-locale paths (will be redirected)
     '/billing',
     '/home',
     '/onboarding',
+    '/onboarding/*',
     '/settings',
     '/settings/*',
     '/workspace/*',
@@ -113,8 +131,10 @@ module.exports = {
     priority: 0.7,
     sitemapSize: 5000,
   }),
-  // Transform function to add environment-specific metadata
+  // Transform function to add environment-specific metadata and hreflang
   transform: async (config, path) => {
+    const baseUrl = process.env.SITE_URL || 'https://antwork.io';
+    
     // For dev and stg environments: add noindex meta
     if (process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg') {
       return {
@@ -122,17 +142,30 @@ module.exports = {
         changefreq: 'never',
         priority: 0.0,
         lastmod: new Date().toISOString(),
-        // Add noindex directive for dev/stg
         noindex: true,
       };
     }
     
-    // For production: normal sitemap entries
+    // Extract locale from path (e.g., /en/... or /es/...)
+    const localeMatch = path.match(/^\/(en|es)(\/|$)/);
+    const locale = localeMatch ? localeMatch[1] : null;
+    const pathWithoutLocale = locale ? path.replace(`/${locale}`, '') : path;
+    
+    // Build hreflang alternates
+    const alternates = {
+      languages: {
+        'en': `${baseUrl}${pathWithoutLocale === '/' ? '' : pathWithoutLocale}`,
+        'es': `${baseUrl}/es${pathWithoutLocale === '/' ? '' : pathWithoutLocale}`,
+      }
+    };
+    
+    // For production: normal sitemap entries with hreflang
     return {
       loc: path,
       changefreq: config.changefreq || 'weekly',
       priority: config.priority || 0.7,
       lastmod: new Date().toISOString(),
+      alternates: alternates,
     };
   },
 };

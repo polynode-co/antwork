@@ -5,6 +5,7 @@ import { useSubscription } from '@/hooks/use-subscription';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Lock, Star, Zap } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 interface SubscriptionGateProps {
   children: React.ReactNode;
@@ -22,6 +23,7 @@ export function SubscriptionGate({
   className 
 }: SubscriptionGateProps) {
   const { hasAccess, isActive } = useSubscription();
+  const t = useTranslations('subscription.gates');
 
   if (hasAccess(feature)) {
     return <>{children}</>;
@@ -39,38 +41,38 @@ export function SubscriptionGate({
     switch (feature) {
       case 'maxWorkspaces':
         return {
-          title: 'Multiple Workspaces',
-          description: 'Create unlimited workspaces to scale your business',
+          title: t('maxWorkspaces.title'),
+          description: t('maxWorkspaces.description'),
           icon: Star,
         };
       case 'hasAdvancedAnalytics':
         return {
-          title: 'Advanced Analytics',
-          description: 'Get detailed insights and performance metrics',
+          title: t('hasAdvancedAnalytics.title'),
+          description: t('hasAdvancedAnalytics.description'),
           icon: Zap,
         };
       case 'hasPrioritySupport':
         return {
-          title: 'Priority Support',
-          description: 'Get faster responses and dedicated assistance',
+          title: t('hasPrioritySupport.title'),
+          description: t('hasPrioritySupport.description'),
           icon: Star,
         };
       case 'hasWhiteLabelReports':
         return {
-          title: 'White Label Reports',
-          description: 'Customize reports with your branding',
+          title: t('hasWhiteLabelReports.title'),
+          description: t('hasWhiteLabelReports.description'),
           icon: Zap,
         };
       case 'hasCustomIntegrations':
         return {
-          title: 'Custom Integrations',
-          description: 'Connect with your favorite tools and services',
+          title: t('hasCustomIntegrations.title'),
+          description: t('hasCustomIntegrations.description'),
           icon: Zap,
         };
       default:
         return {
-          title: 'Premium Feature',
-          description: 'This feature requires a Pro subscription',
+          title: t('default.title'),
+          description: t('default.description'),
           icon: Lock,
         };
     }
@@ -92,19 +94,19 @@ export function SubscriptionGate({
         {!isActive() ? (
           <div className="space-y-3">
             <p className="text-sm text-gray-500">
-              Start your free trial to access this feature
+              {t('startFreeTrial')}
             </p>
             <Button onClick={() => window.location.href = '/#pricing'}>
-              Start Free Trial
+              {t('startFreeTrialButton')}
             </Button>
           </div>
         ) : (
           <div className="space-y-3">
             <p className="text-sm text-gray-500">
-              Upgrade to Pro to unlock this feature
+              {t('upgradeToPro')}
             </p>
             <Button onClick={() => window.location.href = '/#pricing'}>
-              Upgrade to Pro
+              {t('upgradeToProButton')}
             </Button>
           </div>
         )}

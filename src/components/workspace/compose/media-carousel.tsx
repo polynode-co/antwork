@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { useTranslations } from 'next-intl'
 import { Upload, Loader2 } from 'lucide-react'
 import {
   DndContext,
@@ -59,6 +60,7 @@ export function MediaCarousel({
   isGeneratingImage = false,
   isGeneratingNewImage = false,
 }: MediaCarouselProps) {
+  const t = useTranslations('compose.editor.media')
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
@@ -280,9 +282,10 @@ export function MediaCarousel({
           
           <button
             onClick={onAddMedia}
-            className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 hover:border-purple-400 hover:bg-purple-50 flex items-center justify-center transition-colors flex-shrink-0"
+            className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50/50 hover:border-palette-orange hover:bg-palette-orange/5 flex flex-col items-center justify-center gap-1 transition-all duration-200 flex-shrink-0 group"
           >
-            <Upload className="w-6 h-6 text-gray-400" />
+            <Upload className="w-6 h-6 text-gray-400 group-hover:text-palette-orange transition-colors" />
+            <span className="text-[10px] text-gray-500 group-hover:text-palette-orange font-medium transition-colors">{t('addMedia')}</span>
           </button>
         </div>
       </SortableContext>

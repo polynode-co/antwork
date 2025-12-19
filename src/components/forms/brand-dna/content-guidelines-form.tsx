@@ -9,44 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { MultiSelect } from '@/components/ui/multi-select'
 import { MultiSelectChips } from './multi-select-chips'
 import { Megaphone, FileText, Lightbulb, Image as ImageIcon, AlertCircle } from 'lucide-react'
-
-// Constants
-const TONE_OPTIONS = [
-  'Professional', 'Casual', 'Friendly', 'Authoritative', 'Conversational',
-  'Playful', 'Inspirational', 'Educational', 'Empathetic', 'Bold'
-]
-
-const CONTENT_THEMES_OPTIONS = [
-  'Product Education', 'Industry Insights', 'Customer Stories', 'Behind-the-scenes',
-  'Tips & How-tos', 'Company News', 'Case Studies', 'Trends & Analysis'
-]
-
-const POST_STRUCTURE_OPTIONS = [
-  'Hook → Value → CTA',
-  'Story → Lesson → Invite',
-  'Problem → Solution → Benefit',
-  'Question → Insight → Call to Action',
-  'Fact → Explanation → Takeaway',
-  'Tip → Why it Works → CTA',
-  'Quote → Reflection → Engagement',
-  'Hook → Story → CTA',
-  'Problem → Agitation → Solution (PAS)',
-  'Before → After → Bridge (BAB)'
-]
-
-const CONTENT_FORMAT_OPTIONS = [
-  'Text-only',
-  'Text+Image',
-  'Video'
-]
-
-const CONTENT_LENGTH_OPTIONS = [
-  'Very Short (1-2 sentences)',
-  'Short (2-3 sentences)',
-  'Medium (1-2 paragraphs)',
-  'Long (3+ paragraphs)',
-  'Mix'
-]
+import { useTranslations } from 'next-intl'
 
 const MAX_CHIP_SELECTIONS = 5
 
@@ -70,6 +33,60 @@ export interface ContentGuidelinesFormProps {
 }
 
 export function ContentGuidelinesForm({ data, onChange, showCampaignFields = false }: ContentGuidelinesFormProps) {
+  const t = useTranslations('dashboard.brandDna.forms.contentGuidelines')
+  
+  // Translated options
+  const TONE_OPTIONS = [
+    t('toneAndVoice.options.professional'),
+    t('toneAndVoice.options.casual'),
+    t('toneAndVoice.options.friendly'),
+    t('toneAndVoice.options.authoritative'),
+    t('toneAndVoice.options.conversational'),
+    t('toneAndVoice.options.playful'),
+    t('toneAndVoice.options.inspirational'),
+    t('toneAndVoice.options.educational'),
+    t('toneAndVoice.options.empathetic'),
+    t('toneAndVoice.options.bold')
+  ]
+  
+  const CONTENT_THEMES_OPTIONS = [
+    t('contentThemes.options.productEducation'),
+    t('contentThemes.options.industryInsights'),
+    t('contentThemes.options.customerStories'),
+    t('contentThemes.options.behindTheScenes'),
+    t('contentThemes.options.tipsHowTos'),
+    t('contentThemes.options.companyNews'),
+    t('contentThemes.options.caseStudies'),
+    t('contentThemes.options.trendsAnalysis')
+  ]
+  
+  const POST_STRUCTURE_OPTIONS = [
+    t('contentStructure.postStructure.options.hookValueCta'),
+    t('contentStructure.postStructure.options.storyLessonInvite'),
+    t('contentStructure.postStructure.options.problemSolutionBenefit'),
+    t('contentStructure.postStructure.options.questionInsightCta'),
+    t('contentStructure.postStructure.options.factExplanationTakeaway'),
+    t('contentStructure.postStructure.options.tipWhyItWorksCta'),
+    t('contentStructure.postStructure.options.quoteReflectionEngagement'),
+    t('contentStructure.postStructure.options.hookStoryCta'),
+    t('contentStructure.postStructure.options.problemAgitationSolution'),
+    t('contentStructure.postStructure.options.beforeAfterBridge')
+  ]
+  
+  const CONTENT_FORMAT_OPTIONS = [
+    t('contentFormats.textOnly'),
+    t('contentFormats.textImage'),
+    t('contentFormats.video')
+  ]
+  
+  const CONTENT_LENGTH_OPTIONS = [
+    t('contentStructure.contentLength.veryShort'),
+    t('contentStructure.contentLength.short'),
+    t('contentStructure.contentLength.medium'),
+    t('contentStructure.contentLength.long'),
+    t('contentStructure.contentLength.mix')
+  ]
+  
   // Input states for custom chip creation
   const [tonesInput, setTonesInput] = React.useState('')
   const [contentThemesInput, setContentThemesInput] = React.useState('')
@@ -129,10 +146,10 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
           </div>
           <div className="flex-1">
             <h3 className="text-lg font-semibold text-palette-navy flex items-center gap-2">
-              Tone & Voice
+              {t('toneAndVoice.title')}
               <span className="text-red-500 font-semibold">*</span>
             </h3>
-            <p className="text-xs text-gray-500 mt-1">Define how your brand communicates</p>
+            <p className="text-xs text-gray-500 mt-1">{t('toneAndVoice.description')}</p>
           </div>
           <Badge variant="outline" className="text-sm font-medium border-gray-300 bg-gray-50">
             {data.toneOfVoice.length} / {MAX_CHIP_SELECTIONS}
@@ -150,7 +167,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
               value={tonesInput}
               onChange={(e) => setTonesInput(e.target.value)}
               onKeyDown={handleAddToneChip}
-              placeholder="Type and press Enter to add a custom tone..."
+              placeholder={t('toneAndVoice.placeholder')}
               className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 placeholder:text-gray-400 transition-all h-10"
             />
           </div>
@@ -163,20 +180,20 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
           <div className="p-2 bg-gradient-to-br from-green-50 to-green-100 rounded-lg">
             <FileText className="h-5 w-5 text-green-600" />
           </div>
-          <h3 className="text-lg font-semibold text-palette-navy">Content Structure</h3>
+          <h3 className="text-lg font-semibold text-palette-navy">{t('contentStructure.title')}</h3>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Preferred Post Structure */}
           <div className="space-y-3">
             <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-              Preferred Post Structure
+              {t('contentStructure.postStructure.label')}
               <span className="text-red-500 font-semibold">*</span>
             </Label>
             <MultiSelect
               options={POST_STRUCTURE_OPTIONS}
               value={data.postStructure}
               onChange={handlePostStructureChange}
-              placeholder="Select post structures..."
+              placeholder={t('contentStructure.postStructure.placeholder')}
               className="w-full"
             />
           </div>
@@ -184,7 +201,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
           {/* Preferred Content Length */}
           <div className="space-y-3">
             <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-              Preferred Content Length
+              {t('contentStructure.contentLength.label')}
               <span className="text-red-500 font-semibold">*</span>
             </Label>
             <Select
@@ -192,14 +209,19 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
               onValueChange={(value) => updateData({ contentLength: value })}
             >
               <SelectTrigger className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 h-11 transition-all">
-                <SelectValue placeholder="Select content length..." />
+                <SelectValue placeholder={t('contentStructure.contentLength.placeholder')} />
               </SelectTrigger>
               <SelectContent>
-                {CONTENT_LENGTH_OPTIONS.map((option) => (
-                  <SelectItem key={option} value={option}>
-                    {option}
-                  </SelectItem>
-                ))}
+                {CONTENT_LENGTH_OPTIONS.map((option, index) => {
+                  // Map to English keys for storage (values are stored in English)
+                  const englishKeys = ['Very Short (1-2 sentences)', 'Short (2-3 sentences)', 'Medium (1-2 paragraphs)', 'Long (3+ paragraphs)', 'Mix']
+                  const englishValue = englishKeys[index]
+                  return (
+                    <SelectItem key={option} value={englishValue}>
+                      {option}
+                    </SelectItem>
+                  )
+                })}
               </SelectContent>
             </Select>
           </div>
@@ -214,10 +236,10 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
           </div>
           <div className="flex-1">
             <h3 className="text-lg font-semibold text-palette-navy flex items-center gap-2">
-              Content Themes
+              {t('contentThemes.title')}
               <span className="text-red-500 font-semibold">*</span>
             </h3>
-            <p className="text-xs text-gray-500 mt-1">Topics and themes your content focuses on</p>
+            <p className="text-xs text-gray-500 mt-1">{t('contentThemes.description')}</p>
           </div>
           <Badge variant="outline" className="text-sm font-medium border-gray-300 bg-gray-50">
             {data.contentThemes.length} / {MAX_CHIP_SELECTIONS}
@@ -236,7 +258,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
               value={contentThemesInput}
               onChange={(e) => setContentThemesInput(e.target.value)}
               onKeyDown={handleAddContentThemeChip}
-              placeholder="Type and press Enter to add a custom content theme..."
+              placeholder={t('contentThemes.placeholder')}
               className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 placeholder:text-gray-400 transition-all h-10"
             />
           </div>
@@ -249,11 +271,11 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
           <div className="p-2 bg-gradient-to-br from-yellow-50 to-yellow-100 rounded-lg">
             <ImageIcon className="h-5 w-5 text-yellow-600" />
           </div>
-          <h3 className="text-lg font-semibold text-palette-navy">Content Formats</h3>
+          <h3 className="text-lg font-semibold text-palette-navy">{t('contentFormats.title')}</h3>
         </div>
         <div className="space-y-3">
           <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-            Preferred Content Formats
+            {t('contentFormats.label')}
             <span className="text-red-500 font-semibold">*</span>
           </Label>
           <MultiSelectChips
@@ -262,10 +284,10 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
             onChange={handleContentFormatsChange}
             colorClass="bg-palette-navy"
             bypassLimitOptions={CONTENT_FORMAT_OPTIONS}
-            disabledOptions={['Video']}
+            disabledOptions={[t('contentFormats.video')]}
           />
           <p className="text-xs text-gray-500 mt-2">
-            <strong>Text+Image:</strong> The image will relate to the post content, or the text will reference the image.
+            <strong>{t('contentFormats.textImage')}:</strong> {t('contentFormats.textImageDescription')}
           </p>
         </div>
       </div>
@@ -276,22 +298,22 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
           <div className="p-2 bg-gradient-to-br from-red-50 to-red-100 rounded-lg">
             <AlertCircle className="h-5 w-5 text-red-600" />
           </div>
-          <h3 className="text-lg font-semibold text-palette-navy">Content Guidelines</h3>
+          <h3 className="text-lg font-semibold text-palette-navy">{t('guidelines.title')}</h3>
         </div>
         <div className="space-y-6">
           {/* Topics to Avoid */}
           <div className="space-y-3">
             <Label htmlFor="doNotMention" className="text-sm font-semibold text-gray-700 flex items-center justify-between">
-              Topics to Avoid
+              {t('guidelines.topicsToAvoid.label')}
               <Badge variant="outline" className="text-xs bg-gray-50 text-gray-500 border-gray-200 font-normal">
-                Optional
+                {t('guidelines.topicsToAvoid.optional')}
               </Badge>
             </Label>
             <Textarea
               id="doNotMention"
               value={data.doNotMention}
               onChange={(e) => updateData({ doNotMention: e.target.value })}
-              placeholder="Sensitive topics, competitors, or subjects you prefer not to discuss"
+              placeholder={t('guidelines.topicsToAvoid.placeholder')}
               className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y"
             />
           </div>
@@ -301,7 +323,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
             <div className="pt-6 border-t border-gray-100">
               <div className="space-y-3">
                 <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                  Include Hashtags
+                  {t('guidelines.includeHashtags.label')}
                   <span className="text-red-500 font-semibold">*</span>
                 </Label>
                 <Select
@@ -309,12 +331,12 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
                   onValueChange={(value) => updateData({ includeHashtags: value })}
                 >
                   <SelectTrigger className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 h-11 transition-all">
-                    <SelectValue placeholder="Select..." />
+                    <SelectValue placeholder={t('guidelines.includeHashtags.placeholder')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="always">Always</SelectItem>
-                    <SelectItem value="sometimes">Sometimes</SelectItem>
-                    <SelectItem value="never">Never</SelectItem>
+                    <SelectItem value="always">{t('guidelines.includeHashtags.always')}</SelectItem>
+                    <SelectItem value="sometimes">{t('guidelines.includeHashtags.sometimes')}</SelectItem>
+                    <SelectItem value="never">{t('guidelines.includeHashtags.never')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

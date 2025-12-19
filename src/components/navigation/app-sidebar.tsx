@@ -1,9 +1,10 @@
 "use client"
 
 import * as React from "react"
-import { useRouter } from "next/navigation"
+import { useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
 import { useState, useEffect } from "react"
+import { useTranslations } from "next-intl"
 import {
   ChevronDown,
   ChevronsLeft,
@@ -56,6 +57,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { state, toggleSidebar } = useSidebar()
   const router = useRouter()
   const pathname = useSafePathname()
+  const t = useTranslations('navigation')
   const { 
     currentWorkspace, 
     workspaces, 
@@ -208,7 +210,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     </DropdownMenuTrigger>
                   </TooltipTrigger>
                   <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>{currentWorkspace?.name || 'Select workspace'}</p>
+                    <p>{currentWorkspace?.name || t('selectWorkspace')}</p>
                   </TooltipContent>
                 </Tooltip>
               ) : (
@@ -227,7 +229,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     </Avatar>
                     <div className="flex-1 text-left min-w-0">
                       <div className="font-semibold text-sidebar-foreground truncate">
-                        {currentWorkspace?.name || 'Select workspace'}
+                        {currentWorkspace?.name || t('selectWorkspace')}
                       </div>
                     </div>
                     <ChevronDown className="h-4 w-4 text-sidebar-foreground/60" />
@@ -237,9 +239,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               <DropdownMenuContent align="start" className="w-64 bg-white border-gray-300">
                 <div className="p-2 space-y-2">
                   {loading ? (
-                    <div className="text-center py-4 text-sm text-muted-foreground">Loading...</div>
+                    <div className="text-center py-4 text-sm text-muted-foreground">{t('loading')}</div>
                   ) : workspaces.length === 0 ? (
-                    <div className="text-center py-4 text-sm text-muted-foreground">No workspaces yet</div>
+                    <div className="text-center py-4 text-sm text-muted-foreground">{t('noWorkspaces')}</div>
                   ) : (
                     workspaces.map((workspace) => (
                       <div key={workspace.id} className="flex items-center justify-between py-1 min-w-0 group">
@@ -283,7 +285,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     trigger={
                       <button className="w-full flex items-center gap-2 py-2 px-2 cursor-pointer hover:bg-black/5 rounded text-muted-foreground hover:text-sidebar-foreground">
                         <Plus className="h-4 w-4" />
-                        <span className="text-base font-medium">Create workspace</span>
+                        <span className="text-base font-medium">{t('createWorkspace')}</span>
                       </button>
                     }
                   />
@@ -296,7 +298,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <button
             onClick={toggleSidebar}
             className="absolute -right-4 top-1/2 -translate-y-1/2 h-6 w-6 flex items-center justify-center rounded-full bg-white border border-gray-300 shadow-sm hover:shadow-md transition-all text-sidebar-foreground/60 hover:text-sidebar-foreground z-50"
-            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={isCollapsed ? t('expandSidebar') : t('collapseSidebar')}
           >
             {isCollapsed ? (
               <ChevronsRight className="h-3.5 w-3.5" />
@@ -311,7 +313,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         {/* Overview Section */}
         {currentWorkspace && (
           <div className="mb-6">
-            {!isCollapsed && <h3 className="text-base font-semibold text-sidebar-foreground mb-3">Overview</h3>}
+            {!isCollapsed && <h3 className="text-base font-semibold text-sidebar-foreground mb-3">{t('overview')}</h3>}
             <div className="space-y-1">
               {/* Dashboard */}
               {isCollapsed ? (
@@ -321,7 +323,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/dashboard`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
                         pathname?.includes('/dashboard') 
-                          ? 'bg-black/10 text-sidebar-foreground' 
+                          ? 'bg-black/10 text-sidebar-foreground font-semibold' 
                           : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                       }`}
                     >
@@ -329,7 +331,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>Dashboard</p>
+                    <p>{t('dashboard')}</p>
                   </TooltipContent>
                 </Tooltip>
               ) : (
@@ -337,12 +339,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/dashboard`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
                     pathname?.includes('/dashboard') 
-                      ? 'bg-black/10 text-sidebar-foreground' 
+                      ? 'bg-black/10 text-sidebar-foreground font-semibold' 
                       : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                   }`}
                 >
                   <LayoutDashboard className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-base font-medium">Dashboard</span>
+                  <span className="text-base font-medium">{t('dashboard')}</span>
                 </button>
               )}
 
@@ -355,7 +357,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/knowledge-base`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
                         pathname?.includes('/knowledge-base') 
-                          ? 'bg-black/10 text-sidebar-foreground' 
+                          ? 'bg-black/10 text-sidebar-foreground font-semibold' 
                           : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                       }`}
                     >
@@ -363,7 +365,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>Knowledge Base</p>
+                    <p>{t('knowledgeBase')}</p>
                   </TooltipContent>
                 </Tooltip>
               ) : (
@@ -371,12 +373,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/knowledge-base`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
                     pathname?.includes('/knowledge-base') 
-                      ? 'bg-black/10 text-sidebar-foreground' 
+                      ? 'bg-black/10 text-sidebar-foreground font-semibold' 
                       : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                   }`}
                 >
                   <Database className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-base font-medium">Knowledge Base</span>
+                  <span className="text-base font-medium">{t('knowledgeBase')}</span>
                 </button>
               )}
             </div>
@@ -387,7 +389,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         {/* Content Section */}
         {currentWorkspace && (
           <div className="mb-6">
-            {!isCollapsed && <h3 className="text-base font-semibold text-sidebar-foreground mb-3">Content</h3>}
+            {!isCollapsed && <h3 className="text-base font-semibold text-sidebar-foreground mb-3">{t('content')}</h3>}
             <div className="space-y-1">
               {/* Compose View */}
               {isCollapsed ? (
@@ -397,7 +399,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/compose`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
                         pathname?.includes('/compose') 
-                          ? 'bg-black/10 text-sidebar-foreground' 
+                          ? 'bg-black/10 text-sidebar-foreground font-semibold' 
                           : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                       }`}
                     >
@@ -405,7 +407,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>Compose</p>
+                    <p>{t('compose')}</p>
                   </TooltipContent>
                 </Tooltip>
               ) : (
@@ -413,12 +415,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/compose`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
                     pathname?.includes('/compose') 
-                      ? 'bg-black/10 text-sidebar-foreground' 
+                      ? 'bg-black/10 text-sidebar-foreground font-semibold' 
                       : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                   }`}
                 >
                   <PenTool className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-base font-medium">Compose</span>
+                  <span className="text-base font-medium">{t('compose')}</span>
                 </button>
               )}
 
@@ -430,7 +432,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/calendar`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
                         pathname?.includes('/calendar') 
-                          ? 'bg-black/10 text-sidebar-foreground' 
+                          ? 'bg-black/10 text-sidebar-foreground font-semibold' 
                           : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                       }`}
                     >
@@ -438,7 +440,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>Calendar</p>
+                    <p>{t('calendar')}</p>
                   </TooltipContent>
                 </Tooltip>
               ) : (
@@ -446,12 +448,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/calendar`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
                     pathname?.includes('/calendar') 
-                      ? 'bg-black/10 text-sidebar-foreground' 
+                      ? 'bg-black/10 text-sidebar-foreground font-semibold' 
                       : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                   }`}
                 >
                   <Calendar className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-base font-medium">Calendar</span>
+                  <span className="text-base font-medium">{t('calendar')}</span>
                 </button>
               )}
 
@@ -464,7 +466,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/campaigns`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
                         pathname?.endsWith('/campaigns') 
-                          ? 'bg-black/10 text-sidebar-foreground' 
+                          ? 'bg-black/10 text-sidebar-foreground font-semibold' 
                           : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                       }`}
                     >
@@ -472,7 +474,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>Campaigns</p>
+                    <p>{t('campaigns')}</p>
                   </TooltipContent>
                 </Tooltip>
               ) : (
@@ -481,12 +483,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/campaigns`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
                     pathname?.endsWith('/campaigns') 
-                      ? 'bg-black/10 text-sidebar-foreground' 
+                      ? 'bg-black/10 text-sidebar-foreground font-semibold' 
                       : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                   }`}
                 >
                   <Megaphone className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-base font-medium">Campaigns</span>
+                  <span className="text-base font-medium">{t('campaigns')}</span>
                 </button>
               )}
 
@@ -498,7 +500,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/posts`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
                         pathname?.includes('/posts') 
-                          ? 'bg-black/10 text-sidebar-foreground' 
+                          ? 'bg-black/10 text-sidebar-foreground font-semibold' 
                           : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                       }`}
                     >
@@ -506,8 +508,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy max-w-xs">
-                    <p>Posts</p>
-                    <p className="text-xs text-gray-300 mt-1">Manage posts and publications</p>
+                    <p>{t('posts')}</p>
                   </TooltipContent>
                 </Tooltip>
               ) : (
@@ -515,12 +516,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/posts`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
                     pathname?.includes('/posts') 
-                      ? 'bg-black/10 text-sidebar-foreground' 
+                      ? 'bg-black/10 text-sidebar-foreground font-semibold' 
                       : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                   }`}
                 >
                   <FileText className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-base font-medium">Posts</span>
+                  <span className="text-base font-medium">{t('posts')}</span>
                 </button>
               )}
 
@@ -532,7 +533,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/media`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
                         pathname?.includes('/media') 
-                          ? 'bg-black/10 text-sidebar-foreground' 
+                          ? 'bg-black/10 text-sidebar-foreground font-semibold' 
                           : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                       }`}
                     >
@@ -540,7 +541,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>Media</p>
+                    <p>{t('media')}</p>
                   </TooltipContent>
                 </Tooltip>
               ) : (
@@ -548,12 +549,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/media`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
                     pathname?.includes('/media') 
-                      ? 'bg-black/10 text-sidebar-foreground' 
+                      ? 'bg-black/10 text-sidebar-foreground font-semibold' 
                       : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                   }`}
                 >
                   <ImageIcon className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-base font-medium">Media</span>
+                  <span className="text-base font-medium">{t('media')}</span>
                 </button>
               )}
             </div>
@@ -563,7 +564,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         {/* Configuration Section */}
         {currentWorkspace && (
           <div className="mb-6">
-            {!isCollapsed && <h3 className="text-base font-semibold text-sidebar-foreground mb-3">Configuration</h3>}
+            {!isCollapsed && <h3 className="text-base font-semibold text-sidebar-foreground mb-3">{t('configuration')}</h3>}
             <div className="space-y-1">
               {/* Socials */}
               {isCollapsed ? (
@@ -574,7 +575,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/socials`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
                         pathname?.includes('/socials') 
-                          ? 'bg-black/10 text-sidebar-foreground' 
+                          ? 'bg-black/10 text-sidebar-foreground font-semibold' 
                           : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                       }`}
                     >
@@ -582,21 +583,21 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>Socials</p>
+                    <p>{t('socials')}</p>
                   </TooltipContent>
                 </Tooltip>
               ) : (
-                <button 
+                <button
                   data-tour="social-connections"
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/socials`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
                     pathname?.includes('/socials') 
-                      ? 'bg-black/10 text-sidebar-foreground' 
+                      ? 'bg-black/10 text-sidebar-foreground font-semibold' 
                       : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                   }`}
                 >
                   <Share2 className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-base font-medium">Socials</span>
+                  <span className="text-base font-medium">{t('socials')}</span>
                 </button>
               )}
 
@@ -604,11 +605,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               {isCollapsed ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button 
+                    <button
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/team`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
                         pathname?.includes('/team') 
-                          ? 'bg-black/10 text-sidebar-foreground' 
+                          ? 'bg-black/10 text-sidebar-foreground font-semibold' 
                           : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                       }`}
                     >
@@ -616,20 +617,20 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>Team</p>
+                    <p>{t('team')}</p>
                   </TooltipContent>
                 </Tooltip>
               ) : (
-                <button 
+                <button
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/team`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
                     pathname?.includes('/team') 
-                      ? 'bg-black/10 text-sidebar-foreground' 
+                      ? 'bg-black/10 text-sidebar-foreground font-semibold' 
                       : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                   }`}
                 >
                   <Users className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-base font-medium">Team</span>
+                  <span className="text-base font-medium">{t('team')}</span>
                 </button>
               )}
             </div>

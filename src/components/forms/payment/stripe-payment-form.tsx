@@ -5,6 +5,7 @@ import { useStripe, useElements, PaymentElement } from '@stripe/react-stripe-js'
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
+import { useTranslations } from 'next-intl';
 
 interface StripePaymentFormProps {
   selectedPlan: string;
@@ -16,6 +17,7 @@ export function StripePaymentForm({ selectedPlan, onSuccess }: StripePaymentForm
   const stripe = useStripe();
   const elements = useElements();
   const { user } = useAuth();
+  const t = useTranslations('payment');
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentElementError, setPaymentElementError] = useState<string | null>(null);
 
@@ -59,7 +61,7 @@ export function StripePaymentForm({ selectedPlan, onSuccess }: StripePaymentForm
 
       if (error) {
         console.error('Payment setup error:', error);
-        toast.error(error.message || 'Failed to set up payment method');
+        toast.error(error.message || t('errors.failedSetup'));
         setIsProcessing(false);
         return;
       }
@@ -86,12 +88,12 @@ export function StripePaymentForm({ selectedPlan, onSuccess }: StripePaymentForm
           throw new Error(data.error || 'Failed to confirm payment');
         }
 
-        toast.success('Payment method added successfully!');
+        toast.success(t('success.paymentMethodAdded'));
         onSuccess();
       }
     } catch (error) {
       console.error('Error processing payment:', error);
-      toast.error('Failed to process payment');
+        toast.error(t('errors.failedProcess'));
       setIsProcessing(false);
     }
   };
@@ -101,12 +103,12 @@ export function StripePaymentForm({ selectedPlan, onSuccess }: StripePaymentForm
       <div className="space-y-4">
         <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
           <p className="text-sm text-yellow-800">
-            {paymentElementError || 'Loading payment form...'}
+            {paymentElementError || t('form.loading')}
           </p>
         </div>
         {!stripe && (
           <p className="text-xs text-gray-500">
-            Stripe is not loaded. Check browser console for errors.
+            {t('form.stripeNotLoadedError')}
           </p>
         )}
       </div>
@@ -154,7 +156,7 @@ export function StripePaymentForm({ selectedPlan, onSuccess }: StripePaymentForm
         disabled={!stripe || isProcessing}
         className="w-full bg-green-500 text-white hover:bg-green-600 h-12 text-base font-semibold rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        {isProcessing ? 'Processing...' : 'Start trial'}
+        {isProcessing ? t('form.processing') : t('form.startTrial')}
       </Button>
     </form>
   );

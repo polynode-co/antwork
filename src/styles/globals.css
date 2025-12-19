@@ -7,49 +7,53 @@
 :root {
   --font-size: 14px;
   /* Palette colors */
-  --palette-cream: #f3e7d0;
-  --palette-gold: #FFC700;
-  --palette-navy: #183b4e;
-  --palette-blue: #3A86FF;
+  --palette-cream: #FAF3E1;
+  --palette-warm-beige: #F5E7C6;
+  --palette-orange: #FF6D1F;
+  --palette-dark: #222222;
+  /* Legacy aliases for backward compatibility */
+  --palette-gold: #FF6D1F;
+  --palette-navy: #222222;
+  --palette-blue: #FF6D1F;
   
   /* Theme colors using palette */
-  --background: #f3e7d0; /* palette-cream */
-  --foreground: #183b4e; /* palette-navy */
+  --background: #FAF3E1; /* palette-cream */
+  --foreground: #222222; /* palette-dark */
   --card: #ffffff;
-  --card-foreground: #183b4e; /* palette-navy */
+  --card-foreground: #222222; /* palette-dark */
   --popover: #ffffff;
-  --popover-foreground: #183b4e; /* palette-navy */
-  --primary: #FFC700; /* palette-gold */
-  --primary-foreground: #183b4e; /* palette-navy */
-  --secondary: #3A86FF; /* palette-blue */
-  --secondary-foreground: #ffffff;
-  --muted: #e8dcc3; /* lighter cream */
-  --muted-foreground: #183b4e; /* palette-navy */
-  --accent: #FFC700; /* palette-gold */
-  --accent-foreground: #183b4e; /* palette-navy */
+  --popover-foreground: #222222; /* palette-dark */
+  --primary: #FF6D1F; /* palette-orange */
+  --primary-foreground: #ffffff; /* white for contrast */
+  --secondary: #F5E7C6; /* palette-warm-beige */
+  --secondary-foreground: #222222; /* palette-dark */
+  --muted: #F5E7C6; /* warm-beige */
+  --muted-foreground: #222222; /* palette-dark */
+  --accent: #FF6D1F; /* palette-orange */
+  --accent-foreground: #ffffff; /* white for contrast */
   --destructive: #d4183d;
   --destructive-foreground: #ffffff;
-  --border: rgba(24, 59, 78, 0.2); /* palette-navy with transparency */
+  --border: rgba(34, 34, 34, 0.2); /* palette-dark with transparency */
   --input: transparent;
   --input-background: #ffffff;
   --switch-background: #cbced4;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --ring: #FFC700; /* palette-gold */
-  --chart-1: #FFC700; /* palette-gold */
-  --chart-2: #3A86FF; /* palette-blue */
-  --chart-3: #183b4e; /* palette-navy */
+  --ring: #FF6D1F; /* palette-orange */
+  --chart-1: #FF6D1F; /* palette-orange */
+  --chart-2: #F5E7C6; /* palette-warm-beige */
+  --chart-3: #222222; /* palette-dark */
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
   --radius: 0.625rem;
   --sidebar: #ffffff; /* white */
-  --sidebar-foreground: #183b4e; /* palette-navy */
-  --sidebar-primary: #FFC700; /* palette-gold */
-  --sidebar-primary-foreground: #183b4e; /* palette-navy */
-  --sidebar-accent: #f5f5f5; /* light gray */
-  --sidebar-accent-foreground: #183b4e; /* palette-navy */
-  --sidebar-border: rgba(24, 59, 78, 0.15); /* palette-navy with transparency */
-  --sidebar-ring: #FFC700; /* palette-gold */
+  --sidebar-foreground: #222222; /* palette-dark */
+  --sidebar-primary: #FF6D1F; /* palette-orange */
+  --sidebar-primary-foreground: #ffffff; /* white for contrast */
+  --sidebar-accent: #F5E7C6; /* warm-beige */
+  --sidebar-accent-foreground: #222222; /* palette-dark */
+  --sidebar-border: rgba(34, 34, 34, 0.15); /* palette-dark with transparency */
+  --sidebar-ring: #FF6D1F; /* palette-orange */
 }
 
 .dark {
@@ -144,40 +148,40 @@
     @apply bg-background text-foreground;
   }
   :root {
-    /* Using palette colors - cream: #f3e7d0, gold: #FFC700, navy: #183b4e, blue: #3A86FF */
-    --background: 39 58% 89%; /* palette-cream */
-    --foreground: 200 45% 20%; /* palette-navy */
+    /* Using palette colors - cream: #FAF3E1, warm-beige: #F5E7C6, orange: #FF6D1F, dark: #222222 */
+    --background: 45 67% 94%; /* palette-cream */
+    --foreground: 0 0% 13%; /* palette-dark */
     --card: 0 0% 100%;
-    --card-foreground: 200 45% 20%; /* palette-navy */
+    --card-foreground: 0 0% 13%; /* palette-dark */
     --popover: 0 0% 100%;
-    --popover-foreground: 200 45% 20%; /* palette-navy */
-    --primary: 48 100% 50%; /* palette-gold */
-    --primary-foreground: 200 45% 20%; /* palette-navy */
-    --secondary: 216 100% 61%; /* palette-blue */
-    --secondary-foreground: 0 0% 100%;
-    --muted: 39 48% 82%; /* lighter cream */
-    --muted-foreground: 200 45% 20%; /* palette-navy */
-    --accent: 48 100% 50%; /* palette-gold */
-    --accent-foreground: 200 45% 20%; /* palette-navy */
+    --popover-foreground: 0 0% 13%; /* palette-dark */
+    --primary: 18 100% 56%; /* palette-orange */
+    --primary-foreground: 0 0% 100%; /* white for contrast */
+    --secondary: 45 60% 88%; /* palette-warm-beige */
+    --secondary-foreground: 0 0% 13%; /* palette-dark */
+    --muted: 45 60% 88%; /* warm-beige */
+    --muted-foreground: 0 0% 13%; /* palette-dark */
+    --accent: 18 100% 56%; /* palette-orange */
+    --accent-foreground: 0 0% 100%; /* white for contrast */
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 200 45% 20% / 0.2; /* palette-navy with transparency */
+    --border: 0 0% 13% / 0.2; /* palette-dark with transparency */
     --input: 0 0% 100%;
-    --ring: 48 100% 50%; /* palette-gold */
-    --chart-1: 48 100% 50%; /* palette-gold */
-    --chart-2: 216 100% 61%; /* palette-blue */
-    --chart-3: 200 45% 20%; /* palette-navy */
+    --ring: 18 100% 56%; /* palette-orange */
+    --chart-1: 18 100% 56%; /* palette-orange */
+    --chart-2: 45 60% 88%; /* palette-warm-beige */
+    --chart-3: 0 0% 13%; /* palette-dark */
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
     --radius: 0.5rem;
     --sidebar-background: 0 0% 100%; /* white */
-    --sidebar-foreground: 200 45% 20%; /* palette-navy */
-    --sidebar-primary: 48 100% 50%; /* palette-gold */
-    --sidebar-primary-foreground: 200 45% 20%; /* palette-navy */
-    --sidebar-accent: 0 0% 96%; /* light gray */
-    --sidebar-accent-foreground: 200 45% 20%; /* palette-navy */
-    --sidebar-border: 200 45% 20% / 0.15; /* palette-navy with transparency */
-    --sidebar-ring: 48 100% 50%; /* palette-gold */
+    --sidebar-foreground: 0 0% 13%; /* palette-dark */
+    --sidebar-primary: 18 100% 56%; /* palette-orange */
+    --sidebar-primary-foreground: 0 0% 100%; /* white for contrast */
+    --sidebar-accent: 45 60% 88%; /* warm-beige */
+    --sidebar-accent-foreground: 0 0% 13%; /* palette-dark */
+    --sidebar-border: 0 0% 13% / 0.15; /* palette-dark with transparency */
+    --sidebar-ring: 18 100% 56%; /* palette-orange */
   }
   .dark {
     --background: 0 0% 3.9%;
@@ -469,10 +473,21 @@ html {
     display: none; /* Chrome, Safari, Opera */
   }
 
+  /* Prevent scrolling within compose sidebar previews */
+  .no-scroll-preview .overflow-y-auto {
+    overflow: hidden !important;
+    pointer-events: none;
+  }
+  
+  .no-scroll-preview button,
+  .no-scroll-preview [role="button"] {
+    pointer-events: auto;
+  }
+
   /* Thin scrollbar integrated with background */
   .scrollbar-thin {
     scrollbar-width: thin; /* Firefox */
-    scrollbar-color: rgba(24, 59, 78, 0.2) #f3e7d0; /* Firefox: thumb (navy with opacity) and track (cream) */
+    scrollbar-color: rgba(34, 34, 34, 0.2) #FAF3E1; /* Firefox: thumb (dark with opacity) and track (cream) */
   }
 
   .scrollbar-thin::-webkit-scrollbar {
@@ -481,18 +496,18 @@ html {
   }
 
   .scrollbar-thin::-webkit-scrollbar-track {
-    background: #f3e7d0 !important; /* palette-cream */
+    background: #FAF3E1 !important; /* palette-cream */
     border-radius: 1px;
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: rgba(24, 59, 78, 0.2) !important; /* palette-navy with 20% opacity */
+    background: rgba(34, 34, 34, 0.2) !important; /* palette-dark with 20% opacity */
     border-radius: 1px;
     min-height: 2px; /* Ensure minimum height */
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-    background: rgba(24, 59, 78, 0.3) !important; /* palette-navy with 30% opacity on hover */
+    background: rgba(34, 34, 34, 0.3) !important; /* palette-dark with 30% opacity on hover */
   }
 
   /* Hide date/time picker icons */
@@ -522,5 +537,35 @@ html {
 
   .animate-slide-up {
     animation: slideUp 0.3s ease-out;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .animate-fadeIn {
+    animation: fadeIn 1s ease-out;
+  }
+
+  /* Smooth scroll behavior */
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Intersection Observer animation helper */
+  .fade-in-on-scroll {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+  }
+
+  .fade-in-on-scroll.visible {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

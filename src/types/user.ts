@@ -30,6 +30,9 @@ export interface UserProfile {
   // Workspace tracking
   lastWorkspaceId?: string; // ID of the last workspace the user was in
   
+  // Language preference
+  preferredLocale?: string; // User's preferred language (e.g., 'en', 'es')
+  
   // Metadata
   createdAt?: Date;
   updatedAt?: Date;

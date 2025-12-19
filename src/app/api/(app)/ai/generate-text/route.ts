@@ -8,6 +8,7 @@ import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { retryWithBackoff } from '@/lib/utils/retry';
 import { textGenerationLimiter } from '@/lib/utils/rate-limiter';
+import { getLocaleFromRequest, getTranslatedError } from '@/lib/api-i18n';
 
 const adminDb = getAdminDb();
 
@@ -251,12 +252,16 @@ export async function POST(request: NextRequest) {
       refinementPrompt,
       userPrompt, // User's direct prompt - takes highest priority
       previouslyGeneratedPosts, // Previously generated posts for uniqueness
+      language, // Language code for content generation (e.g., 'en', 'es', 'fr')
     } = body;
 
+    // Extract locale from request
+    const locale = getLocaleFromRequest(request)
+    
     // Validate required fields
     if (!workspaceId || !brandName) {
       return NextResponse.json(
-        { error: 'Missing required fields: workspaceId and brandName are required' },
+        { error: getTranslatedError(locale, 'missing_fields') + ': workspaceId and brandName are required' },
         { status: 400 }
       );
     }
@@ -270,7 +275,7 @@ export async function POST(request: NextRequest) {
 
     if (brandDnaQuery.empty) {
       return NextResponse.json(
-        { error: 'Brand DNA not found' },
+        { error: getTranslatedError(locale, 'brand_dna_not_found') },
         { status: 404 }
       );
     }
@@ -280,8 +285,9 @@ export async function POST(request: NextRequest) {
     // Validate Brand DNA completeness
     const brandDnaValidationError = validateBrandDNA(brandDna);
     if (brandDnaValidationError) {
+      const locale = getLocaleFromRequest(request)
       return NextResponse.json(
-        { error: brandDnaValidationError },
+        { error: getTranslatedError(locale, 'invalid_request', brandDnaValidationError) },
         { status: 400 }
       );
     }
@@ -522,6 +528,8 @@ ${includeHashtags === 'always' ? 'INCLUDE HASHTAGS: Yes, add relevant hashtags\n
 
 ${primaryUserRequest ? '' : 'Create an engaging social media post that aligns with the brand voice and guidelines. Make it authentic, valuable, and appropriate for the target audience. Use ONLY the information provided in Brand DNA and Knowledge Base sections above. Before using any value, verify it exists in the provided sections above. Check BOTH Brand DNA and Knowledge Base sections.'}
 
+${language && language !== 'en' ? `CRITICAL LANGUAGE REQUIREMENT: Generate the post content entirely in the language with code "${language}". All text, including hashtags if included, must be in this language. Do NOT mix languages.` : ''}
+
 CRITICAL: Output ONLY the post text content as plain text. Do NOT include any markdown formatting (no asterisks *, no bold **text**, no headers #, no bullet points with *, no code blocks). Do NOT include any explanations, headers, labels, or formatting like "Here's a social media post" or "**Post Copy:**" or "**Image/Video Suggestion:**". Return ONLY plain text that can be directly used in the social media post. Use regular line breaks for paragraphs, but no markdown syntax whatsoever.
 
 CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure the post has a proper ending with complete sentences. The post must be fully formed and complete.`;
@@ -692,9 +700,10 @@ Complete the post:`;
 
   } catch (error) {
     console.error('Error generating post:', error);
+    const locale = getLocaleFromRequest(request)
     return NextResponse.json(
       { 
-        error: 'Failed to generate post',
+        error: getTranslatedError(locale, 'failed', 'Failed to generate post'),
         details: error instanceof Error ? error.message : 'Unknown error'
       },
       { status: 500 }

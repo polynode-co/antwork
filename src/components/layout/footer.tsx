@@ -1,7 +1,10 @@
+"use client";
+
 import React from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
+import { Link } from '@/i18n/routing';
 import { Linkedin, Mail } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 interface FooterProps {
   className?: string;
@@ -18,6 +21,7 @@ const Logo = ({ name, icon, className }: { name: string, icon: React.ReactNode, 
 
 export function Footer({ className }: FooterProps) {
   const currentYear = new Date().getFullYear();
+  const t = useTranslations('landing.footer');
 
   return (
     <footer className={`bg-palette-navy border-t border-palette-gold/20 text-palette-cream ${className || ''}`}>
@@ -40,7 +44,7 @@ export function Footer({ className }: FooterProps) {
               }
             />
             <p className="text-palette-cream/70 text-sm leading-relaxed">
-              AI-powered social media automation for creators and businesses. Post smarter, grow faster.
+              {t('description')}
             </p>
             {/* Social Links */}
             <div className="flex space-x-4 pt-2">
@@ -66,7 +70,7 @@ export function Footer({ className }: FooterProps) {
           {/* Product Links */}
           <div>
             <h3 className="font-semibold text-palette-gold text-sm uppercase tracking-wider mb-4">
-              Product
+              {t('sections.product')}
             </h3>
             <ul className="space-y-3">
               <li>
@@ -74,7 +78,7 @@ export function Footer({ className }: FooterProps) {
                   href="/#features" 
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
-                  Features
+                  {t('links.features')}
                 </Link>
               </li>
               <li>
@@ -82,7 +86,7 @@ export function Footer({ className }: FooterProps) {
                   href="/pricing" 
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
-                  Pricing
+                  {t('links.pricing')}
                 </Link>
               </li>
               <li>
@@ -90,7 +94,7 @@ export function Footer({ className }: FooterProps) {
                   href="/#how-it-works" 
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
-                  How It Works
+                  {t('links.howItWorks')}
                 </Link>
               </li>
               <li>
@@ -98,7 +102,7 @@ export function Footer({ className }: FooterProps) {
                   href="/#testimonials" 
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
-                  Testimonials
+                  {t('links.testimonials')}
                 </Link>
               </li>
             </ul>
@@ -107,7 +111,7 @@ export function Footer({ className }: FooterProps) {
           {/* Company Links */}
           <div>
             <h3 className="font-semibold text-palette-gold text-sm uppercase tracking-wider mb-4">
-              Company
+              {t('sections.company')}
             </h3>
             <ul className="space-y-3">
               <li>
@@ -115,7 +119,7 @@ export function Footer({ className }: FooterProps) {
                   href="/#about" 
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
-                  About Us
+                  {t('links.aboutUs')}
                 </Link>
               </li>
               <li>
@@ -123,7 +127,7 @@ export function Footer({ className }: FooterProps) {
                   href="/login" 
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
-                  Sign In
+                  {t('links.signIn')}
                 </Link>
               </li>
             </ul>
@@ -132,7 +136,7 @@ export function Footer({ className }: FooterProps) {
           {/* Legal Links */}
           <div>
             <h3 className="font-semibold text-palette-gold text-sm uppercase tracking-wider mb-4">
-              Legal
+              {t('sections.legal')}
             </h3>
             <ul className="space-y-3">
               <li>
@@ -140,7 +144,7 @@ export function Footer({ className }: FooterProps) {
                   href="/privacy" 
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
-                  Privacy Policy
+                  {t('links.privacyPolicy')}
                 </Link>
               </li>
               <li>
@@ -148,7 +152,7 @@ export function Footer({ className }: FooterProps) {
                   href="/terms" 
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
-                  Terms of Service
+                  {t('links.termsOfService')}
                 </Link>
               </li>
             </ul>
@@ -159,15 +163,15 @@ export function Footer({ className }: FooterProps) {
         <div className="py-6 border-t border-palette-cream/10">
           <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
             <p className="text-palette-cream/60 text-sm">
-              © {currentYear} {process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}. All rights reserved.
+              © {currentYear} {process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}. {t('bottom.allRightsReserved')}
             </p>
             <div className="flex items-center space-x-6 text-sm">
               <span className="text-palette-cream/60">
-                Made with <span className="text-palette-gold">♥</span> for creators
+                {t('bottom.madeWithLove')} <span className="text-palette-gold">♥</span> {t('bottom.forCreators')}
               </span>
               <div className="flex items-center space-x-2">
                 <span className="text-palette-cream/60 text-sm">
-                  Part of
+                  {t('bottom.partOf')}
                 </span>
                 <a 
                   href="https://polynode.co" 

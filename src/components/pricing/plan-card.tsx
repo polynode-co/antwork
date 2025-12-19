@@ -4,6 +4,7 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Check, Star, Rocket, Building2, Network } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 export interface PlanCardProps {
   planId: 'starter' | 'growth' | 'business' | 'agency';
@@ -24,23 +25,23 @@ export interface PlanCardProps {
 const planConfig = {
   starter: {
     icon: Star,
-    iconBgColor: 'bg-pink-100',
-    iconColor: 'text-pink-600',
+    iconBgColor: 'bg-[#ff6d1f]/20',
+    iconColor: 'text-[#ff6d1f]',
   },
   growth: {
     icon: Rocket,
-    iconBgColor: 'bg-red-100',
-    iconColor: 'text-red-600',
+    iconBgColor: 'bg-[#ff6d1f]/20',
+    iconColor: 'text-[#ff6d1f]',
   },
   business: {
     icon: Building2,
     iconBgColor: 'bg-white',
-    iconColor: 'text-palette-blue',
+    iconColor: 'text-[#ff6d1f]',
   },
   agency: {
     icon: Network,
-    iconBgColor: 'bg-green-100',
-    iconColor: 'text-green-600',
+    iconBgColor: 'bg-[#ff6d1f]/20',
+    iconColor: 'text-[#ff6d1f]',
   },
 };
 
@@ -59,36 +60,42 @@ export function PlanCard({
   isCurrentPlan = false,
   customButton,
 }: PlanCardProps) {
+  const t = useTranslations('landing.pricing.planCard');
+  const tButtons = useTranslations('landing.pricing.buttons');
   const config = planConfig[planId];
   const Icon = config.icon;
   const isBusiness = planId === 'business';
   const isOnboarding = variant === 'onboarding';
 
   // Determine colors based on plan and variant
-  const textColor = isBusiness ? 'text-white' : 'text-palette-navy';
-  const descriptionColor = isBusiness ? 'text-white/80' : 'text-gray-500';
-  const priceColor = isBusiness ? 'text-white' : 'text-palette-navy';
-  const priceSubColor = isBusiness ? 'text-white/70' : 'text-gray-500';
-  const featuresTextColor = isBusiness ? 'text-white/90' : 'text-gray-600';
-  const checkColor = isBusiness ? 'text-white' : 'text-palette-gold';
-  const buttonBg = isBusiness ? 'bg-white text-palette-blue hover:bg-white/90 font-semibold' : 'bg-palette-navy text-white hover:bg-palette-navy/90';
+  const textColor = isBusiness ? 'text-white' : 'text-palette-cream';
+  const descriptionColor = isBusiness ? 'text-white/80' : 'text-palette-cream/70';
+  const priceColor = isBusiness ? 'text-white' : 'text-palette-cream';
+  const priceSubColor = isBusiness ? 'text-white/70' : 'text-palette-cream/70';
+  const featuresTextColor = isBusiness ? 'text-white/90' : 'text-palette-cream/80';
+  const checkColor = isBusiness ? 'text-white' : 'text-[#ff6d1f]';
+  const buttonBg = isPopular 
+    ? 'bg-[#222222] text-[#f3e7d0] hover:bg-[#222222]/90 font-semibold' 
+    : isBusiness 
+      ? 'bg-white text-[#ff6d1f] hover:bg-white/90 font-semibold' 
+      : 'bg-[#ff6d1f] text-white hover:bg-[#ff6d1f]/90';
   
   const cardClasses = isBusiness
-    ? 'relative border-2 shadow-xl transition-all duration-300 border-palette-blue bg-palette-blue flex flex-col'
-    : 'relative border-2 shadow-lg hover:shadow-xl transition-all duration-300 border-gray-200 bg-white flex flex-col';
+    ? 'relative border-2 shadow-xl transition-all duration-300 border-[#ff6d1f] bg-[#ff6d1f] flex flex-col'
+    : 'relative border-2 shadow-lg hover:shadow-xl transition-all duration-300 border-palette-cream/10 bg-[#2a2a2a] flex flex-col';
 
   if (isOnboarding) {
     // Onboarding variant uses plain div structure
     return (
-      <div className={`p-6 rounded-xl border-2 transition-all ${isBusiness ? 'border-palette-blue bg-palette-blue' : 'bg-white border-gray-200'} flex flex-col ${isBusiness ? 'relative' : ''} relative`}>
+      <div className={`p-6 rounded-xl border-2 transition-all ${isBusiness ? 'border-[#ff6d1f] bg-[#ff6d1f]' : 'bg-[#2a2a2a] border-palette-cream/10'} flex flex-col ${isBusiness ? 'relative' : ''} relative`}>
         {isCurrentPlan && (
           <div className="absolute -top-3 right-4 bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md z-10">
-            CURRENT PLAN
+            {t('currentPlan')}
           </div>
         )}
         {!isCurrentPlan && isPopular && (
-          <div className="absolute -top-3 right-4 bg-palette-gold text-palette-navy text-xs font-bold px-3 py-1 rounded-full">
-            POPULAR
+          <div className="absolute -top-3 right-4 bg-[#222222] text-white text-xs font-bold px-3 py-1 rounded-full">
+            {t('popular')}
           </div>
         )}
         <div className="flex items-center gap-3 mb-4">
@@ -101,7 +108,7 @@ export function PlanCard({
           </div>
         </div>
         <div className={`text-3xl font-bold mb-4 ${priceColor}`}>
-          {price} <span className={`text-sm font-normal ${priceSubColor}`}>/month</span>
+          {price} <span className={`text-sm font-normal ${priceSubColor}`}>{t('perMonth')}</span>
         </div>
         <ul className={`space-y-2 text-sm ${featuresTextColor} mb-6`}>
           {features.map((feature, index) => (
@@ -119,7 +126,7 @@ export function PlanCard({
             disabled={disabled || isLoading}
             className={`w-full ${buttonBg} mt-auto ${disabled || isLoading ? 'disabled:opacity-50' : ''}`}
           >
-            {isLoading ? 'Loading...' : buttonText}
+            {isLoading ? tButtons('loading') : buttonText}
           </Button>
         )}
       </div>
@@ -131,12 +138,12 @@ export function PlanCard({
     <Card className={cardClasses}>
       {isCurrentPlan && (
         <div className="absolute -top-3 right-4 bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
-          CURRENT PLAN
+          {t('currentPlan')}
         </div>
       )}
       {!isCurrentPlan && isPopular && (
-        <div className="absolute -top-3 right-4 bg-palette-gold text-palette-navy text-xs font-bold px-3 py-1 rounded-full">
-          POPULAR
+        <div className="absolute -top-3 right-4 bg-[#222222] text-white text-xs font-bold px-3 py-1 rounded-full">
+          {t('popular')}
         </div>
       )}
       <CardHeader className="pb-4">
@@ -150,7 +157,7 @@ export function PlanCard({
           </div>
         </div>
         <div className={`text-3xl font-bold mb-4 ${priceColor}`}>
-          {price} <span className={`text-sm font-normal ${priceSubColor}`}>/month</span>
+          {price} <span className={`text-sm font-normal ${priceSubColor}`}>{t('perMonth')}</span>
         </div>
       </CardHeader>
       <CardContent className="flex-1 flex flex-col">

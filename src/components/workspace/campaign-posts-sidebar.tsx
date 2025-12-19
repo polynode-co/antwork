@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { useTranslations, useLocale } from 'next-intl'
 import { Calendar, CheckCircle2, XCircle, FileText, CheckCheck, ArrowLeft, Sparkles, Plus, RotateCcw } from 'lucide-react'
 import { ScheduledPost } from '@/types/database'
 import { Button } from '@/components/ui/button'
@@ -68,6 +69,10 @@ export function CampaignPostsSidebar({
   onAddPost,
   totalPublications,
 }: CampaignPostsSidebarProps) {
+  const locale = useLocale()
+  // Determine which translation namespace to use based on title
+  const isPlanPage = title === 'Campaign Plan' || title?.includes('Plan')
+  const tSidebar = useTranslations(isPlanPage ? 'campaigns.plan.sidebar' : 'campaigns.review.sidebar')
   const sortedPosts = [...posts].sort((a, b) => {
     // Check if posts are planned posts (have IDs like "planned-0", "planned-1", etc.)
     const aIsPlanned = typeof a.id === 'string' && a.id.startsWith('planned-')
@@ -93,7 +98,7 @@ export function CampaignPostsSidebar({
   }
 
   const formatPostDate = (date: Date) => {
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
     })
@@ -168,7 +173,7 @@ export function CampaignPostsSidebar({
               className="w-full bg-gray-500 text-white hover:bg-gray-600 font-semibold shadow-sm hover:shadow-md transition-all"
             >
               <Plus className="h-4 w-4 mr-2" />
-              Add Post
+              {tSidebar('addPost')}
             </Button>
           </div>
         )}
@@ -184,7 +189,7 @@ export function CampaignPostsSidebar({
                 className="flex-1 min-w-0 bg-green-600 hover:bg-green-700 text-white text-xs h-9 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center px-2"
               >
                 <CheckCircle2 className="h-3.5 w-3.5 mr-1.5 flex-shrink-0" />
-                <span className="truncate">Approve ({pendingPostsCount})</span>
+                <span className="truncate">{tSidebar('approve', { count: pendingPostsCount })}</span>
               </Button>
               <Button
                 onClick={onDiscardAll}
@@ -194,7 +199,7 @@ export function CampaignPostsSidebar({
                 className="flex-1 min-w-0 bg-red-600 hover:bg-red-700 text-white text-xs h-9 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center px-2"
               >
                 <XCircle className="h-3.5 w-3.5 mr-1.5 flex-shrink-0" />
-                <span className="truncate">Discard ({pendingPostsCount})</span>
+                <span className="truncate">{tSidebar('discard', { count: pendingPostsCount })}</span>
               </Button>
             </div>
             {onClearAll && (
@@ -205,7 +210,7 @@ export function CampaignPostsSidebar({
                 className="w-full bg-gray-600 hover:bg-gray-700 text-white text-sm h-9 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <RotateCcw className="h-4 w-4 mr-2" />
-                Clear All ({postsWithDecisionsCount})
+                {tSidebar('clearAll', { count: postsWithDecisionsCount })}
               </Button>
             )}
           </div>
@@ -236,7 +241,7 @@ export function CampaignPostsSidebar({
                     ? 'text-palette-navy' 
                     : 'text-gray-700'
                 }`}>
-                  Summary
+                  {tSidebar('summary')}
                 </div>
               </div>
             </div>
@@ -263,7 +268,7 @@ export function CampaignPostsSidebar({
                       ? 'text-palette-navy' 
                       : 'text-gray-700'
                   }`}>
-                    Calendar View
+                    {tSidebar('calendarView')}
                   </div>
                 </div>
               </div>
@@ -293,7 +298,7 @@ export function CampaignPostsSidebar({
                     ? 'text-palette-navy' 
                     : 'text-gray-700'
                 }`}>
-                  Calendar View
+                  {tSidebar('calendarView')}
                 </div>
               </div>
             </div>
@@ -303,7 +308,7 @@ export function CampaignPostsSidebar({
 
         {/* Posts List */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 sidebar-scrollbar">
-          <h3 className="text-sm font-semibold mb-4 text-palette-navy">Posts</h3>
+          <h3 className="text-sm font-semibold mb-4 text-palette-navy">{tSidebar('posts')}</h3>
           <div className="space-y-2 pb-4">
             {/* Post Entries */}
             {sortedPosts.map((post, index) => {
@@ -375,21 +380,21 @@ export function CampaignPostsSidebar({
                 <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4 text-green-600" />
-                    <span className="text-gray-600">Approved</span>
+                    <span className="text-gray-600">{tSidebar('approved')}</span>
                   </div>
                   <span className="font-semibold text-palette-navy">{approvedCount}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2">
                     <XCircle className="h-4 w-4 text-red-600" />
-                    <span className="text-gray-600">Discarded</span>
+                    <span className="text-gray-600">{tSidebar('discarded')}</span>
                   </div>
                   <span className="font-semibold text-palette-navy">{discardedCount}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2">
                     <FileText className="h-4 w-4 text-blue-600" />
-                    <span className="text-gray-600">Marked as Draft</span>
+                    <span className="text-gray-600">{tSidebar('markedAsDraft')}</span>
                   </div>
                   <span className="font-semibold text-palette-navy">{draftCount}</span>
                 </div>
@@ -397,16 +402,16 @@ export function CampaignPostsSidebar({
             )
           })()}
           <div className="flex items-center justify-between text-sm mb-2">
-            <span className="text-gray-600">Pending Review</span>
+            <span className="text-gray-600">{tSidebar('pendingReview')}</span>
             <span className="font-semibold text-palette-navy">{Math.max(0, totalDraftPosts - reviewDecisions.size)}</span>
           </div>
           <div className="flex items-center justify-between text-sm">
-            <span className="text-gray-600">Total Posts</span>
+            <span className="text-gray-600">{tSidebar('totalPosts')}</span>
             <span className="font-semibold text-palette-navy">{posts.length}</span>
           </div>
           {totalPublications !== undefined && (
             <div className="flex items-center justify-between text-sm mt-2">
-              <span className="text-gray-600">Total Publications</span>
+              <span className="text-gray-600">{tSidebar('totalPublications')}</span>
               <span className="font-semibold text-palette-navy">{totalPublications}</span>
             </div>
           )}

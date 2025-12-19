@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useMemo, useEffect } from 'react'
+import { useTranslations, useLocale } from 'next-intl'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
@@ -161,6 +162,19 @@ export function BusinessContextForm({
   onPageChange,
   onRowsPerPageChange,
 }: BusinessContextFormProps) {
+  const locale = useLocale()
+  const t = useTranslations('knowledgeBase')
+  const tSync = useTranslations('knowledgeBase.sync')
+  const tTabs = useTranslations('knowledgeBase.tabs')
+  const tTable = useTranslations('knowledgeBase.table')
+  const tEmpty = useTranslations('knowledgeBase.empty')
+  const tPagination = useTranslations('knowledgeBase.pagination')
+  const tDialog = useTranslations('knowledgeBase.dialog')
+  const tForm = useTranslations('knowledgeBase.form')
+  const tActions = useTranslations('knowledgeBase.actions')
+  const tTypeLabels = useTranslations('knowledgeBase.typeLabels')
+  const tTypeDescriptions = useTranslations('knowledgeBase.typeDescriptions')
+  
   const [dialogOpen, setDialogOpen] = useState(false)
   const [selectedType, setSelectedType] = useState<EntryType | null>(null)
   const [editingIndex, setEditingIndex] = useState<{ type: EntryType; index: number } | null>(null)
@@ -230,27 +244,27 @@ export function BusinessContextForm({
     let isValid = true
     if (selectedType === 'product') {
       if (!productForm.name || !productForm.description) {
-        toast.error('Please fill in Name and Description')
+        toast.error(`Please fill in ${tForm('product.name')} and ${tForm('product.description')}`)
         isValid = false
       }
     } else if (selectedType === 'caseStudy') {
       if (!caseStudyForm.customerName || !caseStudyForm.industry || !caseStudyForm.problem || !caseStudyForm.solution || !caseStudyForm.results) {
-        toast.error('Please fill in all required fields')
+        toast.error(tActions('fillRequiredFields'))
         isValid = false
       }
     } else if (selectedType === 'metric') {
       if (!metricForm.description) {
-        toast.error('Please enter a metric description')
+        toast.error(`Please enter ${tForm('metric.description').toLowerCase()}`)
         isValid = false
       }
     } else if (selectedType === 'news') {
       if (!newsForm.headline || !newsForm.details) {
-        toast.error('Please fill in Headline and Details')
+        toast.error(`Please fill in ${tForm('news.headline')} and ${tForm('news.details')}`)
         isValid = false
       }
     } else if (selectedType === 'asset') {
       if (!assetForm.title || !assetForm.summary) {
-        toast.error('Please fill in Title and Summary')
+        toast.error(`Please fill in ${tForm('asset.title')} and ${tForm('asset.summary')}`)
         isValid = false
       }
     }
@@ -307,20 +321,20 @@ export function BusinessContextForm({
         await onSave()
       }
 
-      toast.success(`${editingIndex ? 'Updated' : 'Added'} ${selectedType === 'product' ? 'product' : selectedType === 'caseStudy' ? 'case study' : selectedType === 'metric' ? 'metric' : selectedType === 'news' ? 'news item' : 'asset'} successfully!`)
+      toast.success(editingIndex ? tActions('saveSuccess') : tActions('saveSuccess'))
       setDialogOpen(false)
       resetForms()
       setSelectedType(null)
       setEditingIndex(null)
     } catch {
-      toast.error('Failed to save entry')
+      toast.error(tActions('saveError'))
     } finally {
       setIsSaving(false)
     }
   }
 
   const handleDelete = async (type: EntryType, index: number) => {
-    if (!confirm('Are you sure you want to delete this entry?')) return
+    if (!confirm(tActions('deleteConfirm'))) return
 
     try {
       if (type === 'product') {
@@ -338,15 +352,15 @@ export function BusinessContextForm({
       if (onSave) {
         await onSave(true) // Suppress toast on delete
       }
-      toast.success('Entry deleted successfully')
+      toast.success(tActions('deleteSuccess'))
     } catch {
-      toast.error('Failed to delete entry')
+      toast.error(tActions('deleteError'))
     }
   }
 
   const renderTypeSelection = () => (
     <div className="space-y-4">
-      <DialogDescription>Choose the type of entry you want to add</DialogDescription>
+      <DialogDescription>{tDialog('chooseType')}</DialogDescription>
       <div className="grid grid-cols-1 gap-3">
         <Button
           variant="outline"
@@ -355,8 +369,8 @@ export function BusinessContextForm({
         >
           <Package className="h-5 w-5 mr-3 text-blue-600" />
           <div className="text-left">
-            <div className="font-semibold">Product/Service</div>
-            <div className="text-xs text-gray-500">Add a product or service offering</div>
+            <div className="font-semibold">{tTabs('product')}</div>
+            <div className="text-xs text-gray-500">{tTypeDescriptions('product')}</div>
           </div>
         </Button>
         <Button
@@ -366,8 +380,8 @@ export function BusinessContextForm({
         >
           <Award className="h-5 w-5 mr-3 text-green-600" />
           <div className="text-left">
-            <div className="font-semibold">Customer Success Story</div>
-            <div className="text-xs text-gray-500">Add a case study or customer story</div>
+            <div className="font-semibold">{tDialog('caseStudy')}</div>
+            <div className="text-xs text-gray-500">{tTypeDescriptions('caseStudy')}</div>
           </div>
         </Button>
         <Button
@@ -377,8 +391,8 @@ export function BusinessContextForm({
         >
           <TrendingUp className="h-5 w-5 mr-3 text-purple-600" />
           <div className="text-left">
-            <div className="font-semibold">Metric/Statistic</div>
-            <div className="text-xs text-gray-500">Add a key metric or statistic</div>
+            <div className="font-semibold">{tTabs('metric')}</div>
+            <div className="text-xs text-gray-500">{tTypeDescriptions('metric')}</div>
           </div>
         </Button>
         <Button
@@ -388,8 +402,8 @@ export function BusinessContextForm({
         >
           <Newspaper className="h-5 w-5 mr-3 text-orange-600" />
           <div className="text-left">
-            <div className="font-semibold">News/Milestone</div>
-            <div className="text-xs text-gray-500">Add company news or milestone</div>
+            <div className="font-semibold">{tDialog('news')}</div>
+            <div className="text-xs text-gray-500">{tTypeDescriptions('news')}</div>
           </div>
         </Button>
         <Button
@@ -399,8 +413,8 @@ export function BusinessContextForm({
         >
           <FileText className="h-5 w-5 mr-3 text-indigo-600" />
           <div className="text-left">
-            <div className="font-semibold">Content Asset</div>
-            <div className="text-xs text-gray-500">Add a blog post, video, or other content</div>
+            <div className="font-semibold">{tTabs('asset')}</div>
+            <div className="text-xs text-gray-500">{tTypeDescriptions('asset')}</div>
           </div>
         </Button>
       </div>
@@ -410,7 +424,7 @@ export function BusinessContextForm({
   const renderProductForm = () => (
     <div className="space-y-4">
       <div>
-        <Label>Name *</Label>
+        <Label>{tForm('product.name')}</Label>
         <Input
           value={productForm.name}
           onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
@@ -419,7 +433,7 @@ export function BusinessContextForm({
         />
       </div>
       <div>
-        <Label>Description *</Label>
+        <Label>{tForm('product.description')}</Label>
         <Textarea
           value={productForm.description}
           onChange={(e) => setProductForm({ ...productForm, description: e.target.value })}
@@ -428,7 +442,7 @@ export function BusinessContextForm({
         />
       </div>
       <div>
-        <Label>Key Features (comma-separated)</Label>
+        <Label>{tForm('product.keyFeatures')}</Label>
         <Input
           value={Array.isArray(productForm.keyFeatures) ? productForm.keyFeatures.join(', ') : productForm.keyFeatures || ''}
           onChange={(e) => setProductForm({ ...productForm, keyFeatures: e.target.value.split(',').map(f => f.trim()).filter(f => f) })}
@@ -437,7 +451,7 @@ export function BusinessContextForm({
         />
       </div>
       <div>
-        <Label>Benefits (comma-separated)</Label>
+        <Label>{tForm('product.benefits')}</Label>
         <Input
           value={Array.isArray(productForm.benefits) ? productForm.benefits.join(', ') : productForm.benefits || ''}
           onChange={(e) => setProductForm({ ...productForm, benefits: e.target.value.split(',').map(b => b.trim()).filter(b => b) })}
@@ -446,7 +460,7 @@ export function BusinessContextForm({
         />
       </div>
       <div>
-        <Label>Pricing (optional)</Label>
+        <Label>{tForm('product.pricing')}</Label>
         <Input
           value={productForm.pricing || ''}
           onChange={(e) => setProductForm({ ...productForm, pricing: e.target.value })}
@@ -461,7 +475,7 @@ export function BusinessContextForm({
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label>Customer Name/Company *</Label>
+          <Label>{tForm('caseStudy.customerName')}</Label>
           <Input
             value={caseStudyForm.customerName}
             onChange={(e) => setCaseStudyForm({ ...caseStudyForm, customerName: e.target.value })}
@@ -470,7 +484,7 @@ export function BusinessContextForm({
           />
         </div>
         <div>
-          <Label>Industry *</Label>
+          <Label>{tForm('caseStudy.industry')}</Label>
           <Input
             value={caseStudyForm.industry}
             onChange={(e) => setCaseStudyForm({ ...caseStudyForm, industry: e.target.value })}
@@ -480,7 +494,7 @@ export function BusinessContextForm({
         </div>
       </div>
       <div>
-        <Label>Problem They Faced *</Label>
+        <Label>{tForm('caseStudy.problem')}</Label>
         <Textarea
           value={caseStudyForm.problem}
           onChange={(e) => setCaseStudyForm({ ...caseStudyForm, problem: e.target.value })}
@@ -489,7 +503,7 @@ export function BusinessContextForm({
         />
       </div>
       <div>
-        <Label>How You Solved It *</Label>
+        <Label>{tForm('caseStudy.solution')}</Label>
         <Textarea
           value={caseStudyForm.solution}
           onChange={(e) => setCaseStudyForm({ ...caseStudyForm, solution: e.target.value })}
@@ -498,7 +512,7 @@ export function BusinessContextForm({
         />
       </div>
       <div>
-        <Label>Results (with metrics) *</Label>
+        <Label>{tForm('caseStudy.results')}</Label>
         <Textarea
           value={caseStudyForm.results}
           onChange={(e) => setCaseStudyForm({ ...caseStudyForm, results: e.target.value })}
@@ -511,7 +525,7 @@ export function BusinessContextForm({
 
   const renderMetricForm = () => (
     <div>
-      <Label>Metric Description *</Label>
+      <Label>{tForm('metric.description')}</Label>
       <Input
         value={metricForm.description}
         onChange={(e) => setMetricForm({ description: e.target.value })}
@@ -525,7 +539,7 @@ export function BusinessContextForm({
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label>Date</Label>
+          <Label>{tForm('news.date')}</Label>
           <Input
             type="date"
             value={newsForm.date}
@@ -534,7 +548,7 @@ export function BusinessContextForm({
           />
         </div>
         <div>
-          <Label>Headline *</Label>
+          <Label>{tForm('news.headline')}</Label>
           <Input
             value={newsForm.headline}
             onChange={(e) => setNewsForm({ ...newsForm, headline: e.target.value })}
@@ -544,7 +558,7 @@ export function BusinessContextForm({
         </div>
       </div>
       <div>
-        <Label>Details *</Label>
+        <Label>{tForm('news.details')}</Label>
         <Textarea
           value={newsForm.details}
           onChange={(e) => setNewsForm({ ...newsForm, details: e.target.value })}
@@ -559,7 +573,7 @@ export function BusinessContextForm({
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label>Type *</Label>
+          <Label>{tForm('asset.type')}</Label>
           <Select
             value={assetForm.type}
             onValueChange={(value) => setAssetForm({ ...assetForm, type: value as ContentAsset['type'] })}
@@ -578,7 +592,7 @@ export function BusinessContextForm({
           </Select>
         </div>
         <div>
-          <Label>Title *</Label>
+          <Label>{tForm('asset.title')}</Label>
           <Input
             value={assetForm.title}
             onChange={(e) => setAssetForm({ ...assetForm, title: e.target.value })}
@@ -588,7 +602,7 @@ export function BusinessContextForm({
         </div>
       </div>
       <div>
-        <Label>URL (optional)</Label>
+        <Label>{tForm('asset.url')}</Label>
         <Input
           type="url"
           value={assetForm.url || ''}
@@ -598,7 +612,7 @@ export function BusinessContextForm({
         />
       </div>
       <div>
-        <Label>Summary *</Label>
+        <Label>{tForm('asset.summary')}</Label>
         <Textarea
           value={assetForm.summary}
           onChange={(e) => setAssetForm({ ...assetForm, summary: e.target.value })}
@@ -960,7 +974,7 @@ export function BusinessContextForm({
       )
     } catch (error) {
       console.error('Error accepting all provisional items:', error)
-      toast.error('Failed to accept some items')
+      toast.error(tActions('acceptError'))
     }
   }
 
@@ -982,7 +996,7 @@ export function BusinessContextForm({
       )
     } catch (error) {
       console.error('Error rejecting all provisional items:', error)
-      toast.error('Failed to reject some items')
+      toast.error(tActions('rejectError'))
     }
   }
 
@@ -990,7 +1004,7 @@ export function BusinessContextForm({
   const formatDateAdded = (dateAdded?: Date | string) => {
     if (!dateAdded) return '-'
     const date = typeof dateAdded === 'string' ? new Date(dateAdded) : dateAdded
-    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+    return date.toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' })
   }
 
   const handleSortChange = (column: SortColumn) => {
@@ -1030,15 +1044,15 @@ export function BusinessContextForm({
   const getTypeLabel = (type: EntryType): string => {
     switch (type) {
       case 'product':
-        return 'Product/Service'
+        return tTypeLabels('product')
       case 'caseStudy':
-        return 'Case Study'
+        return tTypeLabels('caseStudy')
       case 'metric':
-        return 'Metric'
+        return tTypeLabels('metric')
       case 'news':
-        return 'News'
+        return tTypeLabels('news')
       case 'asset':
-        return 'Content Asset'
+        return tTypeLabels('asset')
       default:
         return ''
     }
@@ -1055,26 +1069,28 @@ export function BusinessContextForm({
               disabled={isSyncing || (syncQuota ? !syncQuota.canSync : false)}
               className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               title={syncQuota && !syncQuota.canSync 
-                ? `Sync limit reached. You've used ${syncQuota.used} of ${syncQuota.limit} sync${syncQuota.limit === 1 ? '' : 's'} this month.` 
+                ? `${tSync('limitReached')}. ${tSync('usedThisMonth')}: ${syncQuota.used}/${syncQuota.limit}` 
                 : undefined}
             >
               <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
-              {isSyncing ? 'Syncing...' : 'Sync from Website'}
+              {isSyncing ? tSync('syncing') : tSync('button')}
             </Button>
             {syncQuota && (
               <div className="text-xs text-gray-500">
                 {syncQuota.canSync ? (
                   <span>
-                    {syncQuota.remaining} sync{syncQuota.remaining === 1 ? '' : 's'} remaining this month
+                    {syncQuota.remaining === 1 
+                      ? tSync('remaining', { count: syncQuota.remaining })
+                      : tSync('remainingPlural', { count: syncQuota.remaining })}
                     {syncQuota.lastSyncAt && (
                       <span className="ml-2">
-                        • Last synced: {new Date(syncQuota.lastSyncAt).toLocaleDateString()}
+                        • {tSync('lastSynced')} {new Date(syncQuota.lastSyncAt).toLocaleDateString(locale)}
                       </span>
                     )}
                   </span>
                 ) : (
                   <span className="text-orange-600">
-                    Sync limit reached ({syncQuota.used}/{syncQuota.limit} used this month)
+                    {tSync('limitReached')} ({syncQuota.used}/{syncQuota.limit} {tSync('usedThisMonth')})
                   </span>
                 )}
               </div>
@@ -1089,7 +1105,7 @@ export function BusinessContextForm({
                 className="bg-green-600 hover:bg-green-700 text-white font-semibold gap-2"
               >
                 <Check className="h-4 w-4" />
-                Accept All ({provisionalEntriesCount})
+                {t('acceptAll')} ({provisionalEntriesCount})
               </Button>
               <Button 
                 onClick={handleRejectAllProvisional}
@@ -1097,7 +1113,7 @@ export function BusinessContextForm({
                 className="border-red-300 text-red-600 hover:bg-red-50 font-semibold gap-2"
               >
                 <X className="h-4 w-4" />
-                Reject All ({provisionalEntriesCount})
+                {t('rejectAll')} ({provisionalEntriesCount})
               </Button>
             </>
           )}
@@ -1106,7 +1122,7 @@ export function BusinessContextForm({
             className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold gap-2"
           >
             <Plus className="h-4 w-4" />
-            Add Entry
+            {t('addEntry')}
           </Button>
         </div>
       </div>
@@ -1127,7 +1143,7 @@ export function BusinessContextForm({
                             value="all" 
                             className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
                           >
-                            All ({contentTypeStats.all})
+                            {tTabs('all')} ({contentTypeStats.all})
                           </TabsTrigger>
                           <TabsTrigger 
                             value="product" 
@@ -1135,7 +1151,7 @@ export function BusinessContextForm({
                           >
                             <div className="flex items-center gap-2">
                               {getTypeIcon('product')}
-                              <span>Product/Service ({contentTypeStats.product})</span>
+                              <span>{tTabs('product')} ({contentTypeStats.product})</span>
                             </div>
                           </TabsTrigger>
                           <TabsTrigger 
@@ -1144,7 +1160,7 @@ export function BusinessContextForm({
                           >
                             <div className="flex items-center gap-2">
                               {getTypeIcon('caseStudy')}
-                              <span>Case Study ({contentTypeStats.caseStudy})</span>
+                              <span>{tTabs('caseStudy')} ({contentTypeStats.caseStudy})</span>
                             </div>
                           </TabsTrigger>
                           <TabsTrigger 
@@ -1153,7 +1169,7 @@ export function BusinessContextForm({
                           >
                             <div className="flex items-center gap-2">
                               {getTypeIcon('metric')}
-                              <span>Metric ({contentTypeStats.metric})</span>
+                              <span>{tTabs('metric')} ({contentTypeStats.metric})</span>
                             </div>
                           </TabsTrigger>
                           <TabsTrigger 
@@ -1162,7 +1178,7 @@ export function BusinessContextForm({
                           >
                             <div className="flex items-center gap-2">
                               {getTypeIcon('news')}
-                              <span>News ({contentTypeStats.news})</span>
+                              <span>{tTabs('news')} ({contentTypeStats.news})</span>
                             </div>
                           </TabsTrigger>
                           <TabsTrigger 
@@ -1171,7 +1187,7 @@ export function BusinessContextForm({
                           >
                             <div className="flex items-center gap-2">
                               {getTypeIcon('asset')}
-                              <span>Content Asset ({contentTypeStats.asset})</span>
+                              <span>{tTabs('asset')} ({contentTypeStats.asset})</span>
                             </div>
                           </TabsTrigger>
                         </TabsList>
@@ -1191,7 +1207,7 @@ export function BusinessContextForm({
                     >
                       <div className="flex items-center justify-between w-full">
                         <div className="flex items-center gap-2 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none px-2 py-1 rounded -mx-2 -my-1" onClick={() => handleSortChange('type')}>
-                          <span>Object Type</span>
+                          <span>{tTable('objectType')}</span>
                           {getSortIcon('type')}
                         </div>
                         {onTypeFilterChange && (
@@ -1223,17 +1239,17 @@ export function BusinessContextForm({
                                   typeFilter.length === 0 && "bg-palette-gold/10"
                                 )}
                               >
-                                <span className="text-sm font-medium">All Types</span>
+                                <span className="text-sm font-medium">{tTable('allTypes')}</span>
                                 {typeFilter.length === 0 && (
                                   <Check className="h-4 w-4 text-palette-navy" />
                                 )}
                               </DropdownMenuItem>
                               {[
-                                { value: 'product', label: 'Product/Service' },
-                                { value: 'caseStudy', label: 'Case Study' },
-                                { value: 'metric', label: 'Metric' },
-                                { value: 'news', label: 'News' },
-                                { value: 'asset', label: 'Content Asset' },
+                                { value: 'product', label: tTabs('product') },
+                                { value: 'caseStudy', label: tTabs('caseStudy') },
+                                { value: 'metric', label: tTabs('metric') },
+                                { value: 'news', label: tTabs('news') },
+                                { value: 'asset', label: tTabs('asset') },
                               ].map((option) => {
                                 const isSelected = typeFilter.includes(option.value)
                                 return (
@@ -1270,17 +1286,17 @@ export function BusinessContextForm({
                       onClick={() => handleSortChange('title')}
                     >
                       <div className="flex items-center gap-2">
-                        <span>Title</span>
+                        <span>{tTable('title')}</span>
                         {getSortIcon('title')}
                       </div>
                     </TableHead>
-                    <TableHead className="px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">Description</TableHead>
+                    <TableHead className="px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">{tTable('description')}</TableHead>
                     <TableHead 
                       className="w-[200px] px-5 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
                       onClick={() => handleSortChange('date')}
                     >
                       <div className="flex items-center gap-2">
-                        <span>Additional Info</span>
+                        <span>{tTable('additionalInfo')}</span>
                         {getSortIcon('date')}
                       </div>
                     </TableHead>
@@ -1289,11 +1305,11 @@ export function BusinessContextForm({
                       onClick={() => handleSortChange('date')}
                     >
                       <div className="flex items-center gap-2">
-                        <span>Date Added</span>
+                        <span>{tTable('dateAdded')}</span>
                         {getSortIcon('date')}
                       </div>
                     </TableHead>
-                    <TableHead className="w-[150px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider text-right">Actions</TableHead>
+                    <TableHead className="w-[150px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider text-right">{tTable('actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1319,7 +1335,7 @@ export function BusinessContextForm({
                         <TableCell className="px-5 py-2.5">
                           <div className="text-sm text-gray-700 line-clamp-2 max-w-[400px]">
                             {getDescription(entry) || (
-                              <span className="text-gray-400 italic">No description</span>
+                              <span className="text-gray-400 italic">{tTable('noDescription')}</span>
                             )}
                           </div>
                         </TableCell>
@@ -1348,7 +1364,7 @@ export function BusinessContextForm({
                                       onDiscardProvisional(entry.type, entry.provisionalId)
                                     }
                                   }}
-                                  title="Discard"
+                                  title={tActions('discard')}
                                 >
                                   <X className="h-5 w-5" />
                                 </Button>
@@ -1362,7 +1378,7 @@ export function BusinessContextForm({
                                       onAcceptProvisional(entry.type, entry.provisionalId)
                                     }
                                   }}
-                                  title="Accept and Add"
+                                  title={tActions('acceptAndAdd')}
                                 >
                                   <Check className="h-5 w-5" />
                                 </Button>
@@ -1379,7 +1395,7 @@ export function BusinessContextForm({
                                       e.stopPropagation()
                                       handleOpenEditDialog(entry.type, entry.originalIndex)
                                     }}
-                                    title="Edit Entry"
+                                    title={tActions('editEntry')}
                                   >
                                     <Edit className="h-4 w-4" />
                                   </Button>
@@ -1393,7 +1409,7 @@ export function BusinessContextForm({
                                       e.stopPropagation()
                                       handleDelete(entry.type, entry.originalIndex)
                                     }}
-                                    title="Delete Entry"
+                                    title={tActions('deleteEntry')}
                                   >
                                     <Trash2 className="h-4 w-4" />
                                   </Button>
@@ -1409,8 +1425,8 @@ export function BusinessContextForm({
                       <TableCell colSpan={6} className="px-5 py-12 text-center">
                         <div className="flex flex-col items-center justify-center gap-2">
                           <Package className="h-12 w-12 text-gray-300" />
-                          <p className="text-sm font-medium text-gray-700">No entries match your filters</p>
-                          <p className="text-xs text-gray-500">Try adjusting your filters to find what you&apos;re looking for</p>
+                          <p className="text-sm font-medium text-gray-700">{tEmpty('noMatches')}</p>
+                          <p className="text-xs text-gray-500">{tEmpty('tryAdjusting')}</p>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -1425,11 +1441,11 @@ export function BusinessContextForm({
             <div className="mt-6 flex items-center justify-between gap-4">
               <div className="flex items-center gap-4">
                 <div className="text-sm text-gray-700 font-medium whitespace-nowrap">
-                  Showing <span className="text-palette-navy font-semibold">{startIndex + 1}</span> to <span className="text-palette-navy font-semibold">{Math.min(endIndex, sortedEntries.length)}</span> of <span className="text-palette-navy font-semibold">{sortedEntries.length}</span> {sortedEntries.length === 1 ? 'entry' : 'entries'}
+                  {tPagination('showing')} <span className="text-palette-navy font-semibold">{startIndex + 1}</span> {tPagination('to')} <span className="text-palette-navy font-semibold">{Math.min(endIndex, sortedEntries.length)}</span> {tPagination('of')} <span className="text-palette-navy font-semibold">{sortedEntries.length}</span> {sortedEntries.length === 1 ? tPagination('entry') : tPagination('entries')}
                 </div>
                 {onRowsPerPageChange && (
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-gray-600 whitespace-nowrap">Rows per page:</span>
+                    <span className="text-sm text-gray-600 whitespace-nowrap">{tPagination('rowsPerPage')}</span>
                     <Select value={rowsPerPage.toString()} onValueChange={(value) => onRowsPerPageChange(Number(value))}>
                       <SelectTrigger className="w-20 h-8 text-sm border-gray-300 hover:border-gray-400 transition-colors">
                         <SelectValue />
@@ -1556,11 +1572,11 @@ export function BusinessContextForm({
         /* Empty State */
         <div className="bg-white border border-gray-200 rounded-xl p-12 text-center">
           <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-700 mb-2">No entries yet</h3>
-          <p className="text-gray-500 mb-4">Get started by adding your first business context entry</p>
+          <h3 className="text-lg font-semibold text-gray-700 mb-2">{tEmpty('noEntries')}</h3>
+          <p className="text-gray-500 mb-4">{tEmpty('getStarted')}</p>
           <Button onClick={handleOpenAddDialog}>
             <Plus className="h-4 w-4 mr-2" />
-            Add Entry
+            {t('addEntry')}
           </Button>
         </div>
       )}
@@ -1582,10 +1598,10 @@ export function BusinessContextForm({
                       <ArrowLeft className="h-4 w-4" />
                     </Button>
                   )}
-                  {editingIndex ? 'Edit' : 'Add'} {selectedType === 'product' ? 'Product/Service' : selectedType === 'caseStudy' ? 'Customer Success Story' : selectedType === 'metric' ? 'Metric' : selectedType === 'news' ? 'News/Milestone' : selectedType === 'asset' ? 'Content Asset' : 'Entry'}
+                  {editingIndex ? tDialog('edit') : tDialog('add')} {selectedType === 'product' ? tDialog('product') : selectedType === 'caseStudy' ? tDialog('caseStudy') : selectedType === 'metric' ? tDialog('metric') : selectedType === 'news' ? tDialog('news') : selectedType === 'asset' ? tDialog('asset') : t('addEntry')}
                 </div>
               ) : (
-                'Add Entry'
+                t('addEntry')
               )}
             </DialogTitle>
           </DialogHeader>
@@ -1604,14 +1620,14 @@ export function BusinessContextForm({
                 }}
                 className="bg-gray-100 border-gray-300 hover:bg-gray-200 text-gray-700"
               >
-                Cancel
+                {tDialog('cancel')}
               </Button>
               <Button 
                 onClick={validateAndSave} 
                 disabled={isSaving}
                 className="bg-palette-navy hover:bg-palette-navy/90 text-white"
               >
-                {isSaving ? 'Saving...' : editingIndex ? 'Update' : 'Save'}
+                {isSaving ? tDialog('saving') : editingIndex ? tDialog('update') : tDialog('save')}
               </Button>
             </div>
           )}

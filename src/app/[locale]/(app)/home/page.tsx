@@ -1,0 +1,185 @@
+'use client'
+
+import { useEffect, useState, Suspense } from 'react';
+import { useRouter } from '@/i18n/routing';
+import { useSearchParams } from 'next/navigation';
+import { useAuth } from '@/components/auth/auth-context';
+import { useWorkspace } from '@/contexts/workspace-context';
+import { BrandedLoading } from '@/components/ui/branded-loading';
+import { toast } from 'sonner';
+
+/**
+ * /home is a redirect-only route that always navigates users to their workspace.
+ * This ensures users always have a specific context and improves deep linking, bookmarking, and performance.
+ */
+function HomeRedirectContent() {
+  const [mounted, setMounted] = useState(false);
+  const [hasRedirected, setHasRedirected] = useState(false);
+  const { loading: authLoading, userProfile, user } = useAuth();
+  const { 
+    currentWorkspace, 
+    workspaces, 
+    setCurrentWorkspace,
+    loading: workspaceLoading 
+  } = useWorkspace();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mounted || authLoading || workspaceLoading || hasRedirected) return;
+
+    const handleRedirect = async () => {
+      // Handle OAuth callback messages first
+      const success = searchParams.get('success');
+      const error = searchParams.get('error');
+      const message = searchParams.get('message');
+      const workspaceId = searchParams.get('workspaceId');
+      const showTour = searchParams.get('showTour');
+
+      if (success) {
+        let successMessage = 'Connection successful!';
+        if (success === 'subscription_upgraded' || success === 'subscription_created') {
+          successMessage = 'Subscription upgraded successfully! Your plan has been updated. 🎉';
+        } else if (success === 'linkedin_connected') {
+          successMessage = 'LinkedIn account connected successfully!';
+        } else if (success === 'x_connected') {
+          successMessage = 'X (Twitter) account connected successfully!';
+        } else if (success === 'facebook_connected') {
+          successMessage = 'Facebook account connected successfully!';
+        } else if (success === 'threads_connected') {
+          successMessage = 'Threads account connected successfully!';
+        } else if (success === 'youtube_connected') {
+          successMessage = 'YouTube account connected successfully!';
+        } else if (success === 'instagram_connected') {
+          successMessage = 'Instagram account connected successfully!';
+        } else if (success === 'reddit_connected') {
+          successMessage = 'Reddit account connected successfully!';
+        } else if (success === 'tiktok_connected') {
+          successMessage = 'TikTok account connected successfully!';
+        } else if (success === 'pinterest_connected') {
+          successMessage = 'Pinterest account connected successfully!';
+        }
+        toast.success(successMessage);
+
+        // If we have a workspaceId from OAuth, switch to that workspace
+        if (workspaceId) {
+          const workspace = workspaces.find(w => w.id === workspaceId);
+          if (workspace && workspace.id !== currentWorkspace?.id) {
+            await setCurrentWorkspace(workspace);
+          }
+        }
+      } else if (error) {
+        let errorMessage = 'Connection failed. Please try again.';
+        if (error === 'linkedin_auth_failed') {
+          errorMessage = `LinkedIn authentication failed${message ? `: ${message}` : '.'}`;
+        } else if (error === 'x_auth_failed') {
+          errorMessage = `X (Twitter) authentication failed${message ? `: ${message}` : '.'}`;
+        } else if (error === 'token_exchange_failed') {
+          errorMessage = 'Failed to exchange authorization token. Please try again.';
+        } else if (error === 'profile_fetch_failed') {
+          errorMessage = 'Failed to fetch profile information. Please try again.';
+        } else if (error === 'connection_failed') {
+          errorMessage = 'Connection failed. Please try again.';
+        } else if (error === 'facebook_invalid_scope') {
+          errorMessage = 'Facebook connection failed due to invalid permissions. Please contact support or check your Facebook app settings.';
+        } else if (error === 'facebook_user_denied') {
+          errorMessage = 'Facebook connection was cancelled. Please try again.';
+        } else if (error === 'missing_parameters') {
+          errorMessage = 'Missing required parameters. Please try again.';
+        }
+        toast.error(errorMessage);
+
+        // If we have a workspaceId from OAuth error, switch to that workspace
+        if (workspaceId) {
+          const workspace = workspaces.find(w => w.id === workspaceId);
+          if (workspace && workspace.id !== currentWorkspace?.id) {
+            await setCurrentWorkspace(workspace);
+          }
+        }
+      }
+
+      // Determine target workspace
+      // Priority: 1) lastWorkspaceId from profile, 2) currentWorkspace, 3) first available
+      let targetWorkspace = currentWorkspace;
+
+      // Try to use the last workspace the user was in
+      if (userProfile?.lastWorkspaceId && workspaces.length > 0) {
+        const lastWorkspace = workspaces.find(w => w.id === userProfile.lastWorkspaceId);
+        if (lastWorkspace) {
+          targetWorkspace = lastWorkspace;
+        }
+      }
+
+      // If still no workspace, use the first available
+      if (!targetWorkspace && workspaces.length > 0) {
+        targetWorkspace = workspaces[0];
+      }
+
+      // Set the target workspace if we found one
+      if (targetWorkspace && targetWorkspace.id !== currentWorkspace?.id) {
+        await setCurrentWorkspace(targetWorkspace);
+      }
+
+      // Mark as redirected to prevent re-running
+      setHasRedirected(true);
+
+      // Redirect to workspace dashboard
+      if (targetWorkspace) {
+        // Preserve showTour parameter if present
+        const redirectUrl = `/workspace/${targetWorkspace.id}/dashboard`;
+        const finalUrl = showTour === 'true' ? `${redirectUrl}?showTour=true` : redirectUrl;
+        router.replace(finalUrl);
+      } else {
+        // No workspaces at all
+        console.error('[Home] No workspaces found!', { 
+          authLoading, 
+          workspaceLoading, 
+          onboardingCompleted: userProfile?.onboardingCompleted,
+          workspacesCount: workspaces.length 
+        });
+        
+        // Only redirect to onboarding if onboarding is not already completed
+        // This prevents redirect loops during onboarding completion
+        if (userProfile?.onboardingCompleted) {
+          // Onboarding is completed but no workspaces found - this shouldn't normally happen
+          // This is a recovery scenario - force them back to onboarding to create a workspace
+          console.error('[Home] CRITICAL: Onboarding completed but no workspace exists. Redirecting back to onboarding.');
+          toast.error('No workspace found. Please complete setup again.');
+          
+          // Clear onboarding flags to allow re-running (both old and user-scoped keys)
+          if (user?.uid) {
+            localStorage.removeItem(`onboarding_workspace_id_${user.uid}`);
+            localStorage.removeItem(`is_onboarding_${user.uid}`);
+          }
+          // Also clear old non-scoped keys for backward compatibility
+          localStorage.removeItem('onboarding_workspace_id');
+          localStorage.removeItem('is_onboarding');
+          
+          // Add recovery flag to skip the onboarding completed redirect
+          router.replace('/onboarding?recovery=true');
+        } else {
+          router.replace('/onboarding');
+        }
+      }
+    };
+
+    handleRedirect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted, authLoading, workspaceLoading, hasRedirected]);
+
+  // Show loading state while redirecting
+  return <BrandedLoading message="Loading your dashboard..." />;
+}
+
+export default function HomeRedirect() {
+  return (
+    <Suspense fallback={<BrandedLoading message="Loading your dashboard..." />}>
+      <HomeRedirectContent />
+    </Suspense>
+  );
+}
+

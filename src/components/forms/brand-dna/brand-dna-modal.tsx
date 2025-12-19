@@ -23,6 +23,7 @@ import {
 } from '@/lib/brand-dna-completion'
 import { cn } from '@/components/ui/utils'
 import { toast } from 'sonner'
+import { useTranslations } from 'next-intl'
 
 interface BrandDnaModalProps {
   open: boolean
@@ -33,6 +34,7 @@ interface BrandDnaModalProps {
 export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaModalProps) {
   const { currentWorkspace, refreshData } = useWorkspace()
   const { user } = useAuth()
+  const t = useTranslations('dashboard.brandDna')
   
   const [currentStep, setCurrentStep] = useState(initialStep)
   const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([1]))
@@ -118,26 +120,26 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
   const steps: StepperStep[] = useMemo(() => [
     {
       number: 1,
-      title: 'Brand Identity',
-      description: `${completion.brandIdentity}% complete`,
+      title: t('brandIdentity'),
+      description: `${completion.brandIdentity}${t('complete')}`,
       icon: <Heart className="w-4 h-4" />,
       isComplete: completion.brandIdentity === 100
     },
     {
       number: 2,
-      title: 'Target Audience',
-      description: `${completion.targetAudience}% complete`,
+      title: t('targetAudience'),
+      description: `${completion.targetAudience}${t('complete')}`,
       icon: <Users className="w-4 h-4" />,
       isComplete: completion.targetAudience === 100
     },
     {
       number: 3,
-      title: 'Content Guidelines',
-      description: `${completion.contentGuidelines}% complete`,
+      title: t('contentGuidelines'),
+      description: `${completion.contentGuidelines}${t('complete')}`,
       icon: <FileText className="w-4 h-4" />,
       isComplete: completion.contentGuidelines === 100
     }
-  ], [completion])
+  ], [completion, t])
 
   const handleStepClick = (stepNumber: number) => {
     // Allow navigation to any step at any time
@@ -390,7 +392,7 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
         <DialogHeader className="px-6 pt-6 pb-4 border-b border-gray-200">
           <div className="flex items-center gap-6">
             <DialogTitle className="text-2xl font-bold text-palette-navy flex-shrink-0">
-              Brand DNA
+              {t('title')}
             </DialogTitle>
             
             {/* Spacer to align with sidebar width */}
@@ -456,7 +458,7 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
             {/* Progress Bar */}
             <div className="mt-auto pt-6 border-t border-gray-200">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-600">Overall Progress</span>
+                <span className="text-sm text-gray-600">{t('overallProgress')}</span>
                 <span className="text-sm font-semibold text-palette-navy">
                   {Math.round((completion.brandIdentity + completion.targetAudience + completion.contentGuidelines) / 3)}%
                 </span>

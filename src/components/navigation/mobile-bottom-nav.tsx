@@ -141,7 +141,7 @@ export function MobileBottomNav() {
                 'flex flex-col items-center justify-center flex-1 h-full transition-colors',
                 'min-w-0 px-1',
                 active
-                  ? 'text-palette-navy'
+                  ? 'text-gray-900'
                   : 'text-gray-500'
               )}
               aria-label={item.label}
@@ -150,7 +150,7 @@ export function MobileBottomNav() {
                 className={cn(
                   'flex items-center justify-center w-10 h-10 rounded-lg transition-all',
                   active
-                    ? 'bg-palette-navy/10'
+                    ? 'bg-gray-100'
                     : 'hover:bg-gray-100'
                 )}
               >
@@ -164,7 +164,7 @@ export function MobileBottomNav() {
               <span
                 className={cn(
                   'text-xs mt-0.5 font-medium truncate w-full text-center',
-                  active ? 'text-palette-navy' : 'text-gray-500'
+                  active ? 'text-gray-900 font-medium' : 'text-gray-500'
                 )}
               >
                 {item.label}
@@ -180,7 +180,7 @@ export function MobileBottomNav() {
               className={cn(
                 'flex flex-col items-center justify-center flex-1 h-full transition-colors',
                 'min-w-0 px-1',
-                'text-gray-500 hover:text-palette-navy'
+                'text-gray-500 hover:text-gray-900'
               )}
               aria-label="User menu"
             >
@@ -191,8 +191,8 @@ export function MobileBottomNav() {
                     <AvatarFallback className="rounded-lg text-xs">{getInitials(displayName)}</AvatarFallback>
                   </Avatar>
                 ) : (
-                  <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-palette-navy/10">
-                    <User className="w-4 h-4 text-palette-navy" />
+                  <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100">
+                    <User className="w-4 h-4 text-gray-900" />
                   </div>
                 )}
               </div>

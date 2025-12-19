@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useTranslations } from 'next-intl'
 import { ArrowUp, Image as ImageIcon, Type } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Textarea } from "@/components/ui/textarea"
@@ -18,21 +19,6 @@ export interface ChatbotInputProps
   disabled?: boolean
 }
 
-const SAMPLE_PROMPTS = [
-  "Make this more engaging and professional...",
-  "Rewrite with a friendly, casual tone...",
-  "Create a more concise version...",
-  "Add more details and context...",
-  "Make this more persuasive and action-oriented...",
-  "Transform this into a question format...",
-  "Add a call-to-action at the end...",
-  "Make it more conversational and relatable...",
-  "Create a version with emojis...",
-  "Rewrite for a younger audience...",
-  "Make it more formal and corporate...",
-  "Add storytelling elements...",
-]
-
 const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
   (
     {
@@ -49,6 +35,22 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
     },
     ref
   ) => {
+    const t = useTranslations('compose.editor.refinementPrompts')
+    const tTooltips = useTranslations('compose.editor.tooltips')
+    const samplePrompts = React.useMemo(() => [
+      t('moreEngaging'),
+      t('friendlyCasual'),
+      t('concise'),
+      t('addDetails'),
+      t('persuasive'),
+      t('questionFormat'),
+      t('addCTA'),
+      t('conversational'),
+      t('withEmojis'),
+      t('youngerAudience'),
+      t('formalCorporate'),
+      t('storytelling'),
+    ], [t])
     const [inputValue, setInputValue] = React.useState(value)
     const [currentPromptIndex, setCurrentPromptIndex] = React.useState(0)
     const [isAnimating, setIsAnimating] = React.useState(false)
@@ -66,7 +68,7 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
       const interval = setInterval(() => {
         setIsAnimating(true)
         setTimeout(() => {
-          setCurrentPromptIndex((prev) => (prev + 1) % SAMPLE_PROMPTS.length)
+          setCurrentPromptIndex((prev) => (prev + 1) % samplePrompts.length)
           setTimeout(() => {
             setIsAnimating(false)
           }, 50)
@@ -74,9 +76,9 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
       }, 3000) // Change prompt every 3 seconds
 
       return () => clearInterval(interval)
-    }, [inputValue, disabled, isGenerating])
+    }, [inputValue, disabled, isGenerating, samplePrompts.length])
 
-    const displayPlaceholder = placeholder || SAMPLE_PROMPTS[currentPromptIndex]
+    const displayPlaceholder = placeholder || samplePrompts[currentPromptIndex]
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
       if (e.key === "Enter" && !e.shiftKey) {
@@ -121,24 +123,26 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
         }} />
         <div
           className={cn(
-            "flex items-start gap-2 rounded-lg border border-gray-300 p-3",
-            isGenerating ? "bg-gray-200" : "bg-gray-100",
+            "flex items-start gap-3 rounded-xl border p-3 shadow-sm transition-all duration-200",
+            isGenerating ? "bg-gray-200 border-gray-300" : "bg-gray-100 border-gray-300 hover:border-palette-orange/40 hover:shadow-md",
             className
           )}
         >
           {/* Left side: Mode selector (Text/Image) */}
-        <div className="flex items-start gap-1 pt-1">
+        <div className="flex flex-col items-center gap-1.5 pt-1">
           <Button
             type="button"
             variant="ghost"
             size="icon"
             className={cn(
-              "h-8 w-8 rounded-full",
-              mode === 'text' ? "bg-purple-100 text-purple-700" : "text-gray-600"
+              "h-9 w-9 rounded-full transition-all duration-200",
+              mode === 'text' 
+                ? "bg-palette-orange/10 text-palette-orange hover:bg-palette-orange/20 ring-2 ring-palette-orange/20" 
+                : "text-gray-500 hover:bg-gray-200 hover:text-gray-700"
             )}
             onClick={() => onModeChange?.('text')}
             disabled={disabled || isGenerating}
-            title="Text mode"
+            title={tTooltips('textMode')}
           >
             <Type className="h-4 w-4" />
           </Button>
@@ -147,12 +151,14 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
             variant="ghost"
             size="icon"
             className={cn(
-              "h-8 w-8 rounded-full",
-              mode === 'image' ? "bg-purple-100 text-purple-700" : "text-gray-600"
+              "h-9 w-9 rounded-full transition-all duration-200",
+              mode === 'image' 
+                ? "bg-palette-orange/10 text-palette-orange hover:bg-palette-orange/20 ring-2 ring-palette-orange/20" 
+                : "text-gray-500 hover:bg-gray-200 hover:text-gray-700"
             )}
             onClick={() => onModeChange?.('image')}
             disabled={disabled || isGenerating}
-            title="Image mode"
+            title={tTooltips('imageMode')}
           >
             <ImageIcon className="h-4 w-4" />
           </Button>
@@ -166,7 +172,7 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
               onChange={handleChange}
               placeholder={displayPlaceholder}
               className={cn(
-                "min-h-[80px] max-h-[200px] border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-gray-400 shadow-none resize-none",
+                "min-h-[80px] max-h-[200px] border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-gray-400 shadow-none resize-none text-sm",
                 isAnimating ? "chatbot-input-placeholder-animating" : "chatbot-input-placeholder-normal"
               )}
               onKeyDown={handleKeyDown}
@@ -182,11 +188,16 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
               type="button"
               variant="ghost"
               size="icon"
-              className="h-8 w-8 rounded-full bg-gray-200 hover:bg-gray-300 disabled:opacity-50"
+              className={cn(
+                "h-9 w-9 rounded-full transition-all duration-200",
+                inputValue.trim() && !isGenerating && !disabled
+                  ? "bg-palette-orange hover:bg-palette-orange/90 text-white shadow-md hover:shadow-lg"
+                  : "bg-gray-300 text-gray-500 cursor-not-allowed"
+              )}
               onClick={handleSend}
               disabled={!inputValue.trim() || isGenerating || disabled}
             >
-              <ArrowUp className="h-4 w-4 text-gray-700" />
+              <ArrowUp className="h-4 w-4" />
             </Button>
           </div>
         </div>

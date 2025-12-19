@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { Search, Filter, X, Check, Clock, FileText, CheckCircle2, AlertCircle, PlayCircle, Pause, Lightbulb, Eye } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { useTranslations } from 'next-intl'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -83,6 +84,7 @@ export interface FiltersSearchProps {
   }
   customFilters?: Array<{
     label: string
+    allLabel?: string // Optional custom label for "All" state (e.g., "All Type" instead of "All Type")
     options: FilterOption[]
     selected: string[]
     onSelectionChange: (selected: string[]) => void
@@ -100,10 +102,11 @@ export interface FiltersSearchProps {
   hideCardWrapper?: boolean
   hideSearchBar?: boolean
   hideTitle?: boolean
+  selectedLabel?: string // Optional label for "X selected" text (defaults to "selected")
 }
 
 export function FiltersSearch({
-  searchPlaceholder = 'Search...',
+  searchPlaceholder,
   searchValue,
   onSearchChange,
   statusFilter,
@@ -119,7 +122,10 @@ export function FiltersSearch({
   hideCardWrapper = false,
   hideSearchBar = false,
   hideTitle = false,
+  selectedLabel = 'selected',
 }: FiltersSearchProps) {
+  const t = useTranslations('common')
+  const defaultSearchPlaceholder = searchPlaceholder || t('searchPlaceholder')
   const hasActiveFilters = 
     (statusFilter?.selected.length ?? 0) > 0 ||
     (platformFilter?.selected.length ?? 0) > 0 ||
@@ -143,6 +149,7 @@ export function FiltersSearch({
     ...customFilters,
   ].filter(Boolean) as Array<{
     label: string
+    allLabel?: string
     options: FilterOption[]
     selected: string[]
     onSelectionChange: (selected: string[]) => void
@@ -157,7 +164,7 @@ export function FiltersSearch({
           <div className="relative">
             <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 text-palette-navy/50 group-hover:text-palette-navy transition-colors" />
             <Input
-              placeholder={searchPlaceholder}
+              placeholder={defaultSearchPlaceholder}
               value={searchValue}
               onChange={(e) => onSearchChange(e.target.value)}
               className={cn(
@@ -193,8 +200,8 @@ export function FiltersSearch({
                   >
                     <span className="truncate text-sm">
                       {filter.selected.length === 0
-                        ? `All ${filter.label}`
-                        : `${filter.selected.length} selected`}
+                        ? (filter.allLabel || `All ${filter.label}`)
+                        : `${filter.selected.length} ${selectedLabel}`}
                     </span>
                     <svg
                       className="ml-2 h-4 w-4 shrink-0 opacity-50"

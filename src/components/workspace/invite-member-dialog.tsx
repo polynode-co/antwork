@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -31,6 +32,10 @@ interface InviteMemberDialogProps {
 }
 
 export function InviteMemberDialog({ workspaceId, onInviteSent }: InviteMemberDialogProps) {
+  const t = useTranslations('team.dialog');
+  const tToasts = useTranslations('team.toasts');
+  const tRoles = useTranslations('team.roles');
+  
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<WorkspaceRole>('member');
@@ -40,14 +45,14 @@ export function InviteMemberDialog({ workspaceId, onInviteSent }: InviteMemberDi
     e.preventDefault();
 
     if (!email.trim()) {
-      toast.error('Please enter an email address');
+      toast.error(tToasts('emailRequired'));
       return;
     }
 
     // Validate email format
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      toast.error('Please enter a valid email address');
+      toast.error(tToasts('emailInvalid'));
       return;
     }
 
@@ -78,10 +83,10 @@ export function InviteMemberDialog({ workspaceId, onInviteSent }: InviteMemberDi
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to send invitation');
+        throw new Error(data.error || tToasts('inviteError'));
       }
 
-      toast.success('Invitation sent successfully');
+      toast.success(tToasts('inviteSuccess'));
 
       setEmail('');
       setRole('member');
@@ -89,7 +94,7 @@ export function InviteMemberDialog({ workspaceId, onInviteSent }: InviteMemberDi
       onInviteSent?.();
     } catch (error) {
       console.error('Error sending invitation:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to send invitation');
+      toast.error(error instanceof Error ? error.message : tToasts('inviteError'));
     } finally {
       setLoading(false);
     }
@@ -100,24 +105,24 @@ export function InviteMemberDialog({ workspaceId, onInviteSent }: InviteMemberDi
       <DialogTrigger asChild>
         <CorporateButton>
           <Plus className="h-4 w-4 mr-2" />
-          Invite Member
+          {t('inviteButton')}
         </CorporateButton>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px] bg-white border-gray-200">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Invite Team Member</DialogTitle>
+            <DialogTitle>{t('inviteTitle')}</DialogTitle>
             <DialogDescription>
-              Send an invitation to collaborate on this workspace. They&apos;ll receive an email with instructions.
+              {t('inviteDescription')}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="email">Email Address</Label>
+              <Label htmlFor="email">{t('emailLabel')}</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="colleague@example.com"
+                placeholder={t('emailPlaceholder')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={loading}
@@ -125,7 +130,7 @@ export function InviteMemberDialog({ workspaceId, onInviteSent }: InviteMemberDi
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="role">Role</Label>
+              <Label htmlFor="role">{t('roleLabel')}</Label>
               <Select
                 value={role}
                 onValueChange={(value) => setRole(value as WorkspaceRole)}
@@ -135,14 +140,14 @@ export function InviteMemberDialog({ workspaceId, onInviteSent }: InviteMemberDi
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-white border-gray-200">
-                  <SelectItem value="member">Member</SelectItem>
-                  <SelectItem value="admin">Admin</SelectItem>
+                  <SelectItem value="member">{tRoles('member')}</SelectItem>
+                  <SelectItem value="admin">{tRoles('admin')}</SelectItem>
                 </SelectContent>
               </Select>
               <p className="text-xs text-gray-500">
                 {role === 'admin'
-                  ? 'Admins can invite members and manage workspace settings'
-                  : 'Members can create and manage content'}
+                  ? t('roleDescriptionAdmin')
+                  : t('roleDescriptionMember')}
               </p>
             </div>
           </div>
@@ -154,14 +159,14 @@ export function InviteMemberDialog({ workspaceId, onInviteSent }: InviteMemberDi
               disabled={loading}
               className="border-gray-200"
             >
-              Cancel
+              {t('cancel')}
             </Button>
             <Button 
               type="submit" 
               disabled={loading}
               className="bg-palette-navy hover:bg-palette-navy/90 text-white"
             >
-              {loading ? 'Sending...' : 'Send Invitation'}
+              {loading ? t('sending') : t('sendInvitation')}
             </Button>
           </DialogFooter>
         </form>
