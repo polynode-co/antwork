@@ -16,6 +16,8 @@ import Image from 'next/image';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, doc, setDoc, getDoc, Timestamp } from 'firebase/firestore';
 import type { SocialAccount, BrandDNA, BrandIdentity, TargetAudience } from '@/types/database';
+import { BrandExtractionFlow } from '@/components/forms/brand-extraction/brand-extraction-flow';
+import type { ExtractedBrandData } from '@/components/forms/brand-extraction/brand-extraction-review';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import { StripePaymentForm } from '@/components/forms/payment/stripe-payment-form';
@@ -87,6 +89,8 @@ function OnboardingPageContent() {
   const [showExtractionLoading, setShowExtractionLoading] = useState(false);
   const [websiteError, setWebsiteError] = useState<string | null>(null);
   const websiteValidationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [extractedBrandData, setExtractedBrandData] = useState<ExtractedBrandData | null>(null);
+  const [extractionJobId, setExtractionJobId] = useState<string | null>(null);
 
   const totalSteps = 5;
 
@@ -779,6 +783,114 @@ function OnboardingPageContent() {
     }
   };
 
+  const handleSaveReviewedBrandData = async (reviewedData: ExtractedBrandData) => {
+    if (!workspaceId || !user) {
+      console.error('[Brand Extraction] Missing workspace ID or user');
+      return;
+    }
+
+    try {
+      console.log('[Brand Extraction] Saving reviewed brand data...');
+
+      const brandDnaData: Partial<BrandDNA> = {
+        workspaceId,
+        updatedAt: Timestamp.now().toDate(),
+      };
+
+      // Build Brand Identity from reviewed data
+      const brandIdentity: Partial<BrandIdentity> = {};
+
+      if (formData.website) {
+        brandIdentity.website = normalizeWebsiteUrl(formData.website);
+      }
+
+      if (reviewedData.branding) {
+        brandIdentity.branding = reviewedData.branding;
+      }
+
+      if (reviewedData.brandData) {
+        const brandData = reviewedData.brandData;
+        if (brandData.brandName) brandIdentity.brandName = brandData.brandName;
+        if (brandData.brandType) brandIdentity.brandType = brandData.brandType;
+        if (brandData.industry) brandIdentity.industry = brandData.industry;
+        if (brandData.tagline) brandIdentity.tagline = brandData.tagline;
+        if (brandData.mission) brandIdentity.mission = brandData.mission;
+        if (brandData.values) brandIdentity.values = brandData.values;
+        if (brandData.competitiveDifferentiators) {
+          brandIdentity.competitiveDifferentiators = brandData.competitiveDifferentiators;
+        }
+        if (brandData.tone) brandIdentity.tone = brandData.tone;
+        if (brandData.energy) brandIdentity.energy = brandData.energy;
+      }
+
+      if (Object.keys(brandIdentity).length > 0) {
+        brandDnaData.brandIdentity = brandIdentity;
+      }
+
+      // Build Target Audience from reviewed data
+      if (reviewedData.targetAudience) {
+        const audienceData = reviewedData.targetAudience;
+        const targetAudienceFields: Partial<TargetAudience> = {};
+
+        if (audienceData.demographics) {
+          const demo = audienceData.demographics;
+          if (demo.ageRange) targetAudienceFields.ageRange = [demo.ageRange];
+          if (demo.gender) targetAudienceFields.gender = demo.gender;
+          if (demo.location) targetAudienceFields.location = [demo.location];
+          if (demo.occupation) targetAudienceFields.occupation = demo.occupation;
+          if (demo.incomeLevel) targetAudienceFields.incomeLevel = demo.incomeLevel;
+        }
+
+        if (audienceData.psychographics) {
+          const psycho = audienceData.psychographics;
+          if (psycho.interests) targetAudienceFields.interests = psycho.interests;
+          if (psycho.lifestyle) targetAudienceFields.lifestyle = [psycho.lifestyle];
+          if (psycho.painPoints) {
+            targetAudienceFields.painPoints = psycho.painPoints.join('\n');
+          }
+        }
+
+        if (audienceData.goals) {
+          targetAudienceFields.goals = audienceData.goals.join('\n');
+        }
+
+        if (Object.keys(targetAudienceFields).length > 0) {
+          brandDnaData.targetAudience = targetAudienceFields;
+        }
+      }
+
+      // Update workspace name
+      let workspaceName = 'My Workspace';
+      if (reviewedData.brandData?.brandName) {
+        workspaceName = reviewedData.brandData.brandName;
+      }
+
+      await DatabaseService.updateWorkspace(workspaceId, {
+        name: workspaceName,
+        ...(reviewedData.branding?.logo ? { logoUrl: reviewedData.branding.logo } : {}),
+      });
+
+      // Save brand DNA
+      const brandDnaRef = doc(db, 'brand_dna', workspaceId);
+      await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true });
+
+      console.log('[Brand Extraction] Brand DNA saved successfully');
+
+      // Refresh workspace data
+      await refreshData();
+
+      // Clear extraction state
+      setExtractedBrandData(null);
+      setExtractionJobId(null);
+
+      // Continue with onboarding
+      await handleComplete();
+    } catch (error) {
+      console.error('[Brand Extraction] Error saving reviewed brand data:', error);
+      toast.error('Failed to save brand information');
+    }
+  };
+
   const handleExtractBrandInfo = async (website?: string) => {
     // Use provided website or fallback to formData
     let websiteToExtract = website || formData.website?.trim();
@@ -825,19 +937,21 @@ function OnboardingPageContent() {
       }
     }
 
-    // Show branded loading modal during extraction
-    console.log('[Brand Extraction] Showing loading modal and starting extraction');
-    setShowExtractionLoading(true);
+    // Show full-screen loader during extraction
+    console.log('[Brand Extraction] Starting extraction with loader');
     setIsExtracting(true);
 
     try {
       // Add background job for tracking
       const jobId = addJob({
+        type: 'brand-extraction',
         title: 'Extracting brand information',
-        description: 'Extracting brand information (3 tasks running in parallel)...',
+        description: 'Extracting logo and colors...',
         status: 'running',
         progress: 10,
+        workspaceId: targetWorkspaceId,
       });
+      setExtractionJobId(jobId);
 
       const token = await user.getIdToken();
       
@@ -904,7 +1018,7 @@ function OnboardingPageContent() {
       ]);
 
       updateJob(jobId, { 
-        description: 'Processing extracted brand data...',
+        description: 'Analyzing brand personality...',
         progress: 75 
       });
 
@@ -1014,235 +1128,62 @@ function OnboardingPageContent() {
         brandData: brandData?.brandData || null,
         targetAudienceData: targetAudienceData?.targetAudienceData || null,
       };
-      
-      // Save extracted brand data directly to brand DNA with three blocks
+
+      // Generate AI insights
+      updateJob(jobId, { 
+        description: 'Generating insights...',
+        progress: 85 
+      });
+
+      let insights = null;
       try {
-        const brandDnaData: Partial<BrandDNA> = {
-          workspaceId: targetWorkspaceId,
-          updatedAt: Timestamp.now().toDate(),
-        };
-        
-        // Build Brand Identity block
-        const brandIdentity: Partial<BrandIdentity> = {};
-        
-        if (websiteToExtract) {
-          // Normalize website URL to remove https:// prefix for storage
-          brandIdentity.website = normalizeWebsiteUrl(websiteToExtract);
-        }
-        
-        // Save branding information from Firecrawl
-        if (extractedData.branding) {
-          brandIdentity.branding = extractedData.branding;
-        }
-        
-        // Save structured brand data from Firecrawl to brandIdentity
-        if (extractedData.brandData) {
-          const brandData = extractedData.brandData;
-          
-          if (brandData.brandName) brandIdentity.brandName = brandData.brandName;
-          if (brandData.brandType) brandIdentity.brandType = brandData.brandType as 'personal' | 'business';
-          if (brandData.industry) brandIdentity.industry = brandData.industry;
-          if (brandData.tagline) brandIdentity.tagline = brandData.tagline;
-          if (brandData.mission) brandIdentity.mission = brandData.mission;
-          if (brandData.values && Array.isArray(brandData.values)) {
-            // Keep as array for BrandDNA
-            brandIdentity.values = brandData.values;
-          }
-          if (brandData.competitiveDifferentiators) {
-            brandIdentity.competitiveDifferentiators = brandData.competitiveDifferentiators;
-          }
-          // Add personality fields from branding scrape
-          if (brandData.tone) brandIdentity.tone = brandData.tone;
-          if (brandData.energy) brandIdentity.energy = brandData.energy;
-        }
-        
-        // Only add brandIdentity if it has data
-        if (Object.keys(brandIdentity).length > 0) {
-          brandDnaData.brandIdentity = brandIdentity;
-        }
-        
-        // Build Content Guidelines block (include toneOfVoice from brandData as array)
-        if (extractedData.brandData?.toneOfVoice) {
-          // Convert toneOfVoice string to array (comma-separated values)
-          const toneOfVoiceArray = typeof extractedData.brandData.toneOfVoice === 'string'
-            ? extractedData.brandData.toneOfVoice.split(',').map((t: string) => t.trim()).filter((t: string) => t)
-            : Array.isArray(extractedData.brandData.toneOfVoice)
-            ? extractedData.brandData.toneOfVoice
-            : [];
-          
-          if (toneOfVoiceArray.length > 0) {
-            brandDnaData.contentGuidelines = {
-              toneOfVoice: toneOfVoiceArray
-            };
-          }
-        }
-        
-        // Build Target Audience block
-        if (extractedData.targetAudienceData) {
-          const audienceData = extractedData.targetAudienceData;
-          
-          // Convert target audience data to structured format (individual fields)
-          const targetAudienceFields: Partial<TargetAudience> = {};
-          
-          // Text-based first question: target audience
-          if (audienceData.targetAudience && typeof audienceData.targetAudience === 'string' && audienceData.targetAudience.trim().length > 0) {
-            targetAudienceFields.targetAudience = audienceData.targetAudience;
-          }
-          
-          // Demographics - only include if not empty
-          if (audienceData.ageRange && Array.isArray(audienceData.ageRange) && audienceData.ageRange.length > 0) {
-            targetAudienceFields.ageRange = audienceData.ageRange;
-          }
-          if (audienceData.gender) {
-            targetAudienceFields.gender = audienceData.gender;
-          }
-          if (audienceData.location && Array.isArray(audienceData.location) && audienceData.location.length > 0) {
-            targetAudienceFields.location = audienceData.location;
-          }
-          if (audienceData.incomeLevel) {
-            targetAudienceFields.incomeLevel = audienceData.incomeLevel;
-          }
-          if (audienceData.businessType) {
-            targetAudienceFields.businessType = audienceData.businessType;
-          }
-          
-          // Psychographics
-          if (audienceData.interests && Array.isArray(audienceData.interests) && audienceData.interests.length > 0) {
-            targetAudienceFields.interests = audienceData.interests;
-          }
-          if (audienceData.lifestyle && Array.isArray(audienceData.lifestyle) && audienceData.lifestyle.length > 0) {
-            targetAudienceFields.lifestyle = audienceData.lifestyle;
-          }
-          
-          // Pain Points & Goals
-          if (audienceData.painPoints && typeof audienceData.painPoints === 'string' && audienceData.painPoints.trim().length > 0) {
-            targetAudienceFields.painPoints = audienceData.painPoints;
-          }
-          if (audienceData.goals && typeof audienceData.goals === 'string' && audienceData.goals.trim().length > 0) {
-            targetAudienceFields.goals = audienceData.goals;
-          }
-          
-          // Behavior & Habits
-          if (audienceData.buyingMotivations && Array.isArray(audienceData.buyingMotivations) && audienceData.buyingMotivations.length > 0) {
-            targetAudienceFields.buyingMotivations = audienceData.buyingMotivations;
-          }
-          if (audienceData.decisionStyle && Array.isArray(audienceData.decisionStyle) && audienceData.decisionStyle.length > 0) {
-            targetAudienceFields.decisionStyle = audienceData.decisionStyle;
-          }
-          
-          // Digital Behavior
-          if (audienceData.favoritePlatforms && Array.isArray(audienceData.favoritePlatforms) && audienceData.favoritePlatforms.length > 0) {
-            targetAudienceFields.favoritePlatforms = audienceData.favoritePlatforms;
-          }
-          if (audienceData.influencers && typeof audienceData.influencers === 'string' && audienceData.influencers.trim().length > 0) {
-            targetAudienceFields.influencers = audienceData.influencers;
-          }
-          
-          // Brand Relationship
-          if (audienceData.brandPerception && Array.isArray(audienceData.brandPerception) && audienceData.brandPerception.length > 0) {
-            targetAudienceFields.brandPerception = audienceData.brandPerception;
-          }
-          
-          // Only save if we have at least some data
-          if (Object.keys(targetAudienceFields).length > 0) {
-            brandDnaData.targetAudience = targetAudienceFields;
-            console.log('[Brand Extraction] Target audience data saved:', {
-              ageRangeCount: targetAudienceFields.ageRange?.length || 0,
-              locationCount: targetAudienceFields.location?.length || 0,
-              interestsCount: targetAudienceFields.interests?.length || 0,
-              hasPainPoints: !!targetAudienceFields.painPoints,
-              hasGoals: !!targetAudienceFields.goals,
-              platformsCount: targetAudienceFields.favoritePlatforms?.length || 0,
-              hasGender: !!targetAudienceFields.gender,
-              hasIncomeLevel: !!targetAudienceFields.incomeLevel,
-              hasBusinessType: !!targetAudienceFields.businessType,
-            });
-          } else {
-            console.warn('[Brand Extraction] No target audience data to save (all fields empty)');
-          }
-        }
-        
-        // Update workspace name with extracted brand name (or website URL as fallback)
-        let workspaceName = 'My Workspace';
-        
-        // Use extracted brand name if available
-        if (extractedData.brandData?.brandName) {
-          workspaceName = extractedData.brandData.brandName;
-        } else if (websiteToExtract) {
-          try {
-            // Extract domain from website URL as fallback
-            let urlString = websiteToExtract.trim();
-            if (!urlString.startsWith('http://') && !urlString.startsWith('https://')) {
-              urlString = `https://${urlString}`;
-            }
-            const url = new URL(urlString);
-            workspaceName = url.hostname.replace(/^www\./, ''); // Remove www. prefix
-          } catch (error) {
-            console.warn('[Brand Extraction] Failed to parse website URL for workspace name:', error);
-            // Keep default "My Workspace" if URL parsing fails
-          }
-        }
-        
-        // Update workspace with name and logo from branding
-        await DatabaseService.updateWorkspace(targetWorkspaceId, {
-          name: workspaceName,
-          ...(extractedData.branding?.logo ? { logoUrl: extractedData.branding.logo } : {})
+        const insightsResponse = await fetch('/api/ai/brand/generate-insights', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            branding: extractedData.branding,
+            brandData: extractedData.brandData,
+            targetAudience: extractedData.targetAudienceData,
+          }),
         });
-        
-        // Save brand DNA
-        const brandDnaRef = doc(db, 'brand_dna', targetWorkspaceId);
-        await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true });
-        
-        console.log('[Brand Extraction] Brand DNA saved successfully');
-        console.log('[Brand Extraction] Workspace name updated to:', workspaceName);
-        console.log('[Brand Extraction] Branding data saved:', {
-          hasLogo: !!extractedData.branding?.logo,
-          hasColors: !!extractedData.branding?.colors,
-          fontCount: extractedData.branding?.fonts?.length || 0,
-        });
-        console.log('[Brand Extraction] Structured brand data saved:', {
-          brandName: brandIdentity.brandName,
-          brandType: brandIdentity.brandType,
-          industry: brandIdentity.industry,
-          tagline: brandIdentity.tagline,
-          hasMission: !!brandIdentity.mission,
-          valuesCount: brandIdentity.values?.length || 0,
-          hasTargetAudience: !!brandDnaData.targetAudience,
-          toneOfVoice: brandDnaData.contentGuidelines?.toneOfVoice,
-          hasDifferentiators: !!brandIdentity.competitiveDifferentiators,
-        });
-        
-        // Refresh workspace data to update name and logo
-        await refreshData();
-        
-        // Mark job as complete with success count
-        const finalSuccessMessage = successCount === totalCount
-          ? 'Brand information extracted successfully!'
-          : `${successCount} of ${totalCount} extractions completed`;
-        
-        updateJob(jobId, { 
-          status: 'completed', 
-          description: finalSuccessMessage,
-          progress: 100 
-        });
-      } catch (saveError) {
-        console.error('[Brand Extraction] Error saving brand profile:', saveError);
-        // Continue anyway - user can edit later
-        updateJob(jobId, { 
-          status: 'completed', 
-          description: 'Brand information extracted (save warning)',
-          progress: 100 
-        });
+
+        if (insightsResponse.ok) {
+          const insightsResult = await insightsResponse.json();
+          insights = insightsResult.insights;
+          console.log('[Brand Extraction] AI insights generated successfully');
+        } else {
+          console.warn('[Brand Extraction] Failed to generate AI insights, continuing without them');
+        }
+      } catch (insightsError) {
+        console.warn('[Brand Extraction] Error generating AI insights:', insightsError);
+        // Continue without insights
       }
-      
-      // Close loading modal and redirect to brand profile page
-      setShowExtractionLoading(false);
-      
-      // Mark that we're completing onboarding to prevent redirects
-      isCompletingOnboarding.current = true;
-      
-      // Redirect to dashboard with query param to open brand DNA modal
-      window.location.href = `/workspace/${targetWorkspaceId}/dashboard?openBrandDna=true`;
+
+      // Prepare data for review flow
+      const reviewData: ExtractedBrandData = {
+        branding: extractedData.branding,
+        brandData: extractedData.brandData,
+        targetAudience: extractedData.targetAudienceData,
+        insights: insights || undefined,
+      };
+
+      setExtractedBrandData(reviewData);
+
+      // Mark job as complete
+      updateJob(jobId, { 
+        status: 'completed', 
+        description: 'Brand extraction complete!',
+        progress: 100 
+      });
+
+      // Stop extraction state to trigger review flow
+      setIsExtracting(false);
+
+      // Don't save or redirect yet - let the review flow handle it
+      return;
     } catch (error) {
       console.error('[Brand Extraction] Error:', error);
       const errorMessage = error instanceof Error ? error.message : 'Failed to extract brand information';
@@ -2159,6 +2100,17 @@ function OnboardingPageContent() {
           </div>
         </div>
       </div>
+
+      {/* Brand Extraction Flow - Full-screen loader + review */}
+      {(isExtracting || extractedBrandData) && (
+        <BrandExtractionFlow
+          jobId={extractionJobId || undefined}
+          extractedData={extractedBrandData}
+          isExtracting={isExtracting}
+          onSave={handleSaveReviewedBrandData}
+          onSkip={handleComplete}
+        />
+      )}
     </div>
   );
 }

@@ -148,6 +148,7 @@ interface BrandIdentityStepProps {
   onExtractFromWebsite?: () => void
   websiteError?: string | null
   isExtracting?: boolean
+  disableAutosave?: boolean
 }
 
 export function BrandIdentityStep({ 
@@ -156,7 +157,8 @@ export function BrandIdentityStep({
   onWebsiteChange,
   onExtractFromWebsite,
   websiteError,
-  isExtracting
+  isExtracting,
+  disableAutosave = false
 }: BrandIdentityStepProps) {
   const { currentWorkspace, refreshData } = useWorkspace()
   const t = useTranslations('dashboard.brandDna.forms.brandIdentity')
@@ -413,6 +415,9 @@ export function BrandIdentityStep({
 
   // Debounced autosave
   useEffect(() => {
+    // Skip autosave if disabled (e.g., during review mode)
+    if (disableAutosave) return
+    
     // Skip autosave on initial mount
     if (isInitialMount.current) return
     
@@ -433,7 +438,7 @@ export function BrandIdentityStep({
         clearTimeout(saveTimeoutRef.current)
       }
     }
-  }, [brandDna.brandIdentity, selectedValues, logoPreview, selectedFile, shouldDeleteLogo, saveData])
+  }, [brandDna.brandIdentity, selectedValues, logoPreview, selectedFile, shouldDeleteLogo, saveData, disableAutosave])
 
   const updateBrandIdentity = (field: keyof BrandIdentity, value: BrandIdentity[keyof BrandIdentity]) => {
     const updatedBrandDna: BrandDNA = {

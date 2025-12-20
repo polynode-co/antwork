@@ -118,14 +118,12 @@ export default async function LandingPage({
                   { name: "YouTube", logo: "/youtube-logo.svg" },
                   { name: "Facebook", logo: "/facebook-logo.svg" },
                   { name: "Threads", logo: "/threads-logo.webp" },
-                  { name: "Instagram", logo: "/instagram-logo.png" },
+                  { name: "Instagram", logo: "/instagram-logo.svg" },
                   { name: "TikTok", logo: "/tiktok-logo.svg" },
                   { name: "Pinterest", logo: "/pinterest-logo.svg" },
                 ].map((platform, index) => {
-                  // Threads and Instagram use PNG/WebP which need special handling for filters
+                  // Threads uses WebP which needs special handling for filters
                   const isThreads = platform.name === "Threads"
-                  const isInstagram = platform.name === "Instagram"
-                  const isRasterImage = isThreads || isInstagram
                   
                   return (
                     <div key={index} className="group flex flex-col items-center gap-1">
@@ -141,20 +139,6 @@ export default async function LandingPage({
                             style={{ 
                               aspectRatio: 'auto',
                               filter: 'invert(1) opacity(0.7)'
-                            }}
-                            unoptimized
-                          />
-                        ) : isInstagram ? (
-                          // Instagram: saturate(0) removes colors without affecting transparency, then invert to white
-                          <Image 
-                            src={platform.logo} 
-                            alt={platform.name} 
-                            width={40} 
-                            height={40} 
-                            className="object-contain w-full h-full transition-all duration-200"
-                            style={{ 
-                              aspectRatio: 'auto',
-                              filter: 'saturate(0) invert(1) opacity(0.7)'
                             }}
                             unoptimized
                           />

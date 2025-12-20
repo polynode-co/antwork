@@ -15,6 +15,7 @@ interface BrandDnaFormContentProps {
   onExtractFromWebsite?: () => void
   websiteError?: string | null
   isExtracting?: boolean
+  disableAutosave?: boolean
 }
 
 export function BrandDnaFormContent({
@@ -25,7 +26,8 @@ export function BrandDnaFormContent({
   onWebsiteChange,
   onExtractFromWebsite,
   websiteError,
-  isExtracting
+  isExtracting,
+  disableAutosave = false
 }: BrandDnaFormContentProps) {
   // Parse target audience data
   const targetAudienceFormData: TargetAudienceFormData = {
@@ -122,6 +124,7 @@ export function BrandDnaFormContent({
           onExtractFromWebsite={onExtractFromWebsite}
           websiteError={websiteError}
           isExtracting={isExtracting}
+          disableAutosave={disableAutosave}
         />
       )
     case 2:
@@ -145,6 +148,7 @@ export function BrandDnaFormContent({
       return null
   }
 }
+
 
 
 

@@ -15,8 +15,8 @@ service firebase.storage {
     
     // Workspace logos - only workspace members can upload/update
     match /workspaces/{workspaceId}/logo/{fileName} {
-      // Allow read for authenticated users (for displaying logos)
-      allow read: if isAuthenticated();
+      // Allow public read for logos (brand assets meant to be displayed)
+      allow read: if true;
       
       // Allow write only for workspace members
       // Note: In production, you should verify workspace membership via Firestore
@@ -28,8 +28,9 @@ service firebase.storage {
     
     // Workspace media files - only workspace members can upload/delete
     match /workspaces/{workspaceId}/media/{fileName} {
-      // Allow read for authenticated users
-      allow read: if isAuthenticated();
+      // Allow public read for media files (logos, brand assets)
+      // This allows Next.js Image optimization and public display
+      allow read: if true;
       
       // Allow write for workspace members
       allow write: if isAuthenticated();

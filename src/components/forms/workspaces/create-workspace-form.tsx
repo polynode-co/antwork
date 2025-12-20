@@ -5,7 +5,6 @@ import { ActionDialog, FormField } from '@/components/ui/action-dialog'
 import { DatabaseService } from '@/services/database-service'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { useBackgroundJobs } from '@/contexts/background-jobs-context'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
@@ -15,9 +14,6 @@ import Image from 'next/image'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
-import { doc, setDoc, Timestamp } from 'firebase/firestore'
-import { db } from '@/lib/firebase'
-import type { BrandDNA, BrandIdentity, TargetAudience, ContentGuidelines } from '@/types/database'
 import { useTranslations } from 'next-intl'
 
 interface CreateWorkspaceDialogProps {
@@ -28,7 +24,6 @@ interface CreateWorkspaceDialogProps {
 export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDialogProps) {
   const { user } = useAuth()
   const { refreshData } = useWorkspace()
-  const { addJob, updateJob } = useBackgroundJobs()
   const router = useRouter()
   const tToasts = useTranslations('toasts.common')
   const [website, setWebsite] = React.useState('')
@@ -113,372 +108,6 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
 
   const fields: FormField[] = []
 
-  const extractBrandInfo = async (websiteUrl: string, workspaceId: string) => {
-    if (!user?.uid) return
-
-    // Create background job
-    const jobId = addJob({
-      type: 'brand-extraction',
-      title: 'Extracting brand information',
-      description: `Analyzing ${websiteUrl}`,
-      status: 'pending',
-      workspaceId,
-    })
-
-    try {
-      updateJob(jobId, { 
-        status: 'running', 
-        description: 'Extracting brand information (3 tasks running in parallel)...',
-        progress: 10 
-      })
-      const token = await user.getIdToken()
-      
-      // Track completion count for progress updates
-      let completedCount = 0
-      const totalCount = 3
-      
-      // Call all three brand extraction endpoints in parallel with progress tracking
-      const [brandingResponse, brandDataResponse, targetAudienceResponse] = await Promise.allSettled([
-        fetch('/api/ai/brand/extract/branding', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            website: websiteUrl,
-            workspaceId,
-          }),
-        }).then(res => {
-          completedCount++
-          updateJob(jobId, { 
-            description: `Extracting brand information (${completedCount}/${totalCount} completed)...`,
-            progress: 10 + (completedCount / totalCount) * 60 
-          })
-          return res
-        }),
-        fetch('/api/ai/brand/extract/brand-data', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            website: websiteUrl,
-            workspaceId,
-          }),
-        }).then(res => {
-          completedCount++
-          updateJob(jobId, { 
-            description: `Extracting brand information (${completedCount}/${totalCount} completed)...`,
-            progress: 10 + (completedCount / totalCount) * 60 
-          })
-          return res
-        }),
-        fetch('/api/ai/brand/extract/target-audience', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            website: websiteUrl,
-            workspaceId,
-          }),
-        }).then(res => {
-          completedCount++
-          updateJob(jobId, { 
-            description: `Extracting brand information (${completedCount}/${totalCount} completed)...`,
-            progress: 10 + (completedCount / totalCount) * 60 
-          })
-          return res
-        }),
-      ])
-
-      updateJob(jobId, { 
-        description: 'Processing extracted brand data...',
-        progress: 75 
-      })
-
-      // Process branding response
-      let brandingData = null
-      let brandingError = null
-      if (brandingResponse.status === 'fulfilled' && brandingResponse.value.ok) {
-        const brandingResult = await brandingResponse.value.json()
-        brandingData = brandingResult.data
-      } else {
-        console.warn('[Brand Extraction] Branding extraction failed or returned error')
-        if (brandingResponse.status === 'rejected') {
-          brandingError = brandingResponse.reason
-        } else if (brandingResponse.status === 'fulfilled' && !brandingResponse.value.ok) {
-          try {
-            const errorData = await brandingResponse.value.json()
-            brandingError = errorData
-          } catch {
-            brandingError = { error: 'Branding extraction failed' }
-          }
-        }
-      }
-
-      // Process brand-data response
-      let brandData = null
-      let brandDataError = null
-      if (brandDataResponse.status === 'fulfilled' && brandDataResponse.value.ok) {
-        const brandDataResult = await brandDataResponse.value.json()
-        brandData = brandDataResult.data
-      } else {
-        console.warn('[Brand Extraction] Brand data extraction failed or returned error')
-        if (brandDataResponse.status === 'rejected') {
-          brandDataError = brandDataResponse.reason
-        } else if (brandDataResponse.status === 'fulfilled' && !brandDataResponse.value.ok) {
-          try {
-            const errorData = await brandDataResponse.value.json()
-            brandDataError = errorData
-          } catch {
-            brandDataError = { error: 'Brand data extraction failed' }
-          }
-        }
-      }
-
-      // Process target-audience response
-      let targetAudienceData = null
-      let targetAudienceError = null
-      if (targetAudienceResponse.status === 'fulfilled' && targetAudienceResponse.value.ok) {
-        const targetAudienceResult = await targetAudienceResponse.value.json()
-        targetAudienceData = targetAudienceResult.data
-      } else {
-        console.warn('[Brand Extraction] Target audience extraction failed or returned error')
-        if (targetAudienceResponse.status === 'rejected') {
-          targetAudienceError = targetAudienceResponse.reason
-        } else if (targetAudienceResponse.status === 'fulfilled' && !targetAudienceResponse.value.ok) {
-          try {
-            const errorData = await targetAudienceResponse.value.json()
-            targetAudienceError = errorData
-          } catch {
-            targetAudienceError = { error: 'Target audience extraction failed' }
-          }
-        }
-      }
-
-      // Count successes and failures
-      const successCount = [brandingData, brandData, targetAudienceData].filter(Boolean).length
-
-      // Show warnings for partial success
-      if (successCount > 0 && successCount < totalCount) {
-        const failedParts = []
-        if (brandingError) failedParts.push('visual branding')
-        if (brandDataError) failedParts.push('brand details')
-        if (targetAudienceError) failedParts.push('target audience')
-        
-        toast.warning(`${successCount} of ${totalCount} extractions succeeded. ${failedParts.join(', ')} could not be extracted.`, {
-          duration: 5000,
-        })
-      }
-
-      // Ensure we have at least some data
-      if (!brandingData && !brandData && !targetAudienceData) {
-        const errorMessage = brandingError?.error || brandDataError?.error || targetAudienceError?.error || 'Failed to extract brand information'
-        const errorDetails = brandingError?.details || brandDataError?.details || targetAudienceError?.details
-        const errorSuggestion = brandingError?.suggestion || brandDataError?.suggestion || targetAudienceError?.suggestion
-        
-        const fullErrorMessage = errorSuggestion 
-          ? `${errorMessage}. ${errorSuggestion}`
-          : errorDetails
-            ? `${errorMessage}. ${errorDetails}`
-            : errorMessage
-        
-        updateJob(jobId, { 
-          status: 'failed', 
-          error: fullErrorMessage,
-          progress: 100 
-        })
-        throw new Error(fullErrorMessage)
-      }
-
-      updateJob(jobId, { 
-        description: 'Saving brand information...',
-        progress: 85 
-      })
-
-      // Combine extracted data
-      const extractedData = {
-        branding: brandingData?.branding || null,
-        brandData: brandData?.brandData || null,
-        targetAudienceData: targetAudienceData?.targetAudienceData || null,
-      }
-
-      // Build brand DNA from extracted data
-      const brandDnaData: Partial<BrandDNA> = {
-        workspaceId,
-        updatedAt: Timestamp.now().toDate(),
-      }
-
-      // Build Brand Identity block
-      // Normalize website URL to remove https:// prefix for storage
-      const normalizedWebsiteForStorage = normalizeWebsiteUrl(websiteUrl)
-      const brandIdentity: Partial<BrandIdentity> = {
-        website: normalizedWebsiteForStorage,
-      }
-
-      if (extractedData.branding) {
-        brandIdentity.branding = extractedData.branding
-      }
-
-      if (extractedData.brandData) {
-        const brandData = extractedData.brandData
-        if (brandData.brandName) brandIdentity.brandName = brandData.brandName
-        if (brandData.brandType) brandIdentity.brandType = brandData.brandType as 'personal' | 'business'
-        if (brandData.industry) brandIdentity.industry = brandData.industry
-        if (brandData.tagline) brandIdentity.tagline = brandData.tagline
-        if (brandData.mission) brandIdentity.mission = brandData.mission
-        if (brandData.values && Array.isArray(brandData.values)) {
-          brandIdentity.values = brandData.values
-        }
-        if (brandData.competitiveDifferentiators) {
-          brandIdentity.competitiveDifferentiators = brandData.competitiveDifferentiators
-        }
-        if (brandData.tone) brandIdentity.tone = brandData.tone
-        if (brandData.energy) brandIdentity.energy = brandData.energy
-      }
-
-      if (Object.keys(brandIdentity).length > 0) {
-        brandDnaData.brandIdentity = brandIdentity
-      }
-
-      // Build Content Guidelines block
-      if (extractedData.brandData?.toneOfVoice) {
-        const toneOfVoiceArray = typeof extractedData.brandData.toneOfVoice === 'string'
-          ? extractedData.brandData.toneOfVoice.split(',').map((t: string) => t.trim()).filter((t: string) => t)
-          : Array.isArray(extractedData.brandData.toneOfVoice)
-          ? extractedData.brandData.toneOfVoice
-          : []
-
-        if (toneOfVoiceArray.length > 0) {
-          brandDnaData.contentGuidelines = {
-            toneOfVoice: toneOfVoiceArray
-          } as ContentGuidelines
-        }
-      }
-
-      // Build Target Audience block
-      if (extractedData.targetAudienceData) {
-        const audienceData = extractedData.targetAudienceData
-        const targetAudienceFields: Partial<TargetAudience> = {}
-
-        if (audienceData.targetAudience && typeof audienceData.targetAudience === 'string' && audienceData.targetAudience.trim().length > 0) {
-          targetAudienceFields.targetAudience = audienceData.targetAudience
-        }
-
-        if (audienceData.ageRange && Array.isArray(audienceData.ageRange) && audienceData.ageRange.length > 0) {
-          targetAudienceFields.ageRange = audienceData.ageRange
-        }
-        if (audienceData.gender) targetAudienceFields.gender = audienceData.gender
-        if (audienceData.location && Array.isArray(audienceData.location) && audienceData.location.length > 0) {
-          targetAudienceFields.location = audienceData.location
-        }
-        if (audienceData.incomeLevel) targetAudienceFields.incomeLevel = audienceData.incomeLevel
-        if (audienceData.businessType) targetAudienceFields.businessType = audienceData.businessType
-        if (audienceData.interests && Array.isArray(audienceData.interests) && audienceData.interests.length > 0) {
-          targetAudienceFields.interests = audienceData.interests
-        }
-        if (audienceData.lifestyle && Array.isArray(audienceData.lifestyle) && audienceData.lifestyle.length > 0) {
-          targetAudienceFields.lifestyle = audienceData.lifestyle
-        }
-        if (audienceData.painPoints && typeof audienceData.painPoints === 'string' && audienceData.painPoints.trim().length > 0) {
-          targetAudienceFields.painPoints = audienceData.painPoints
-        }
-        if (audienceData.goals && typeof audienceData.goals === 'string' && audienceData.goals.trim().length > 0) {
-          targetAudienceFields.goals = audienceData.goals
-        }
-        if (audienceData.buyingMotivations && Array.isArray(audienceData.buyingMotivations) && audienceData.buyingMotivations.length > 0) {
-          targetAudienceFields.buyingMotivations = audienceData.buyingMotivations
-        }
-        if (audienceData.decisionStyle && Array.isArray(audienceData.decisionStyle) && audienceData.decisionStyle.length > 0) {
-          targetAudienceFields.decisionStyle = audienceData.decisionStyle
-        }
-        if (audienceData.favoritePlatforms && Array.isArray(audienceData.favoritePlatforms) && audienceData.favoritePlatforms.length > 0) {
-          targetAudienceFields.favoritePlatforms = audienceData.favoritePlatforms
-        }
-        if (audienceData.influencers && typeof audienceData.influencers === 'string' && audienceData.influencers.trim().length > 0) {
-          targetAudienceFields.influencers = audienceData.influencers
-        }
-        if (audienceData.brandPerception && Array.isArray(audienceData.brandPerception) && audienceData.brandPerception.length > 0) {
-          targetAudienceFields.brandPerception = audienceData.brandPerception
-        }
-
-        if (Object.keys(targetAudienceFields).length > 0) {
-          brandDnaData.targetAudience = targetAudienceFields
-        }
-      }
-
-      // Get current workspace name
-      const workspaceDoc = await DatabaseService.getWorkspace(workspaceId)
-      let workspaceName = workspaceDoc?.name || 'My Workspace'
-      
-      // Update workspace name with extracted brand name
-      if (extractedData.brandData?.brandName) {
-        workspaceName = extractedData.brandData.brandName
-      } else if (websiteUrl) {
-        try {
-          let urlString = websiteUrl.trim()
-          if (!urlString.startsWith('http://') && !urlString.startsWith('https://')) {
-            urlString = `https://${urlString}`
-          }
-          const url = new URL(urlString)
-          workspaceName = url.hostname.replace(/^www\./, '')
-        } catch {
-          // Keep original name if URL parsing fails
-        }
-      }
-
-      updateJob(jobId, { progress: 80 })
-      
-      // Update workspace with name and logo
-      await DatabaseService.updateWorkspace(workspaceId, {
-        name: workspaceName,
-        ...(extractedData.branding?.logo ? { logoUrl: extractedData.branding.logo } : {})
-      })
-
-      // Save brand DNA
-      const brandDnaRef = doc(db, 'brand_dna', workspaceId)
-      await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true })
-      
-      console.log('[Brand Extraction] Brand DNA saved:', brandDnaData)
-
-      updateJob(jobId, { progress: 100 })
-      
-      // Ensure workspace data is refreshed
-      await refreshData()
-      
-      // Mark job as completed with redirect to brand DNA page
-      updateJob(jobId, { 
-        status: 'completed',
-        title: 'Brand extraction completed',
-        description: successCount === totalCount 
-          ? 'Brand DNA updated successfully' 
-          : `${successCount} of ${totalCount} extractions completed`,
-        workspaceId,
-        redirectTo: `/workspace/${workspaceId}/brand-dna`
-      })
-
-      // Show success toast when extraction completes
-      toast.success('Brand information extracted successfully!', {
-        description: 'Your brand DNA has been updated with the extracted information.',
-        duration: 5000,
-      })
-    } catch (error) {
-      console.error('Error extracting brand info:', error)
-      const errorMessage = error instanceof Error ? error.message : 'Failed to extract brand information'
-      updateJob(jobId, { 
-        status: 'failed', 
-        error: errorMessage,
-        progress: 100 
-      })
-      // Error toast is shown by the caller
-      throw error
-    }
-  }
-
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleSubmit = async (_data: Record<string, string>) => {
     if (!user?.uid) {
@@ -544,46 +173,32 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
         name: finalWorkspaceName
       })
       
-      // Close dialog before starting extraction (if website provided)
-      if (!noWebsite && website.trim() && dialogCloseRef.current) {
-        dialogCloseRef.current(false)
-        // Small delay to allow dialog to close
-        await new Promise(resolve => setTimeout(resolve, 100))
-      }
-      
-      // Refresh data to include the new workspace BEFORE extraction/navigation
-      await refreshData()
-      
-      // Add a small delay to ensure workspace data is fully loaded in context
-      await new Promise(resolve => setTimeout(resolve, 300))
-      
-      // Extract brand info if website is provided (run in background, don't block)
+      // Redirect to setup page if website is provided (for brand extraction)
       if (!noWebsite && website.trim()) {
+        // Close dialog
+        if (dialogCloseRef.current) {
+          dialogCloseRef.current(false)
+        }
+        
+        // Refresh data in background (non-blocking)
+        refreshData().catch(console.error)
         // Normalize URL (remove https:// prefix) and add it back for API call
         const normalizedUrl = normalizeWebsiteUrl(website.trim())
         const urlString = normalizedUrl.startsWith('http://') || normalizedUrl.startsWith('https://')
           ? normalizedUrl
           : `https://${normalizedUrl}`
         
-        // Show toast notification that extraction is starting in background
-        toast.info('Brand extraction started in the background. Your workspace is ready to use!', {
-          duration: 5000,
-        })
+        // Reset form state before redirecting
+        setWebsite('')
+        setNoWebsite(false)
+        setWorkspaceName('')
+        setWebsiteError(null)
         
-        // Navigate to dashboard (no blocking, extraction happens in background)
-        router.push(`/workspace/${workspaceId}/dashboard`)
+        // Redirect to setup page with website parameter
+        router.push(`/workspace/${workspaceId}/setup?website=${encodeURIComponent(urlString)}`)
         
-        // Start extraction in background (fire and forget)
-        extractBrandInfo(urlString, workspaceId).catch((error) => {
-          console.error('[Brand Extraction] Background extraction error:', error)
-          // Show error toast if extraction fails
-          toast.error(tToasts('failedExtractBrand'), {
-            description: 'You can manually fill in the brand information in Brand DNA settings.',
-            duration: 8000,
-          })
-        })
-        
-        return // Exit early - navigation already happened
+        onSuccess?.()
+        return // Exit early - setup page will handle extraction and navigation
       }
       
       // Reset form state
@@ -603,6 +218,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       toast.error(tToasts('failedCreateWorkspace'))
     }
   }
+
 
   const handleDialogOpenChange = (open: boolean) => {
     if (!open) {

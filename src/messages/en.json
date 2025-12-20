@@ -2951,6 +2951,61 @@
       "submitting": "Submitting..."
     }
   },
+  "brandExtraction": {
+    "loader": {
+      "heading": "Discovering Your Brand Identity",
+      "task1": "Extracting logo and colors",
+      "task2": "Analyzing brand personality",
+      "task3": "Identifying target audience",
+      "timeEstimate": "This usually takes 30-60 seconds"
+    },
+    "review": {
+      "title": "Your Brand Identity",
+      "step1": {
+        "title": "Visual Identity",
+        "description": "Logo, colors & fonts"
+      },
+      "step2": {
+        "title": "Brand Profile",
+        "description": "Name, mission & values"
+      },
+      "step3": {
+        "title": "Target Audience",
+        "description": "Demographics & insights"
+      },
+      "aiInsights": "AI Insights",
+      "logoSection": "Brand Logo",
+      "noLogoExtracted": "No logo extracted",
+      "colorPalette": "Color Palette",
+      "typography": "Typography",
+      "noFontsExtracted": "No fonts extracted",
+      "brandName": "Brand Name",
+      "industry": "Industry",
+      "tagline": "Tagline",
+      "missionStatement": "Mission Statement",
+      "tone": "Tone",
+      "energy": "Energy",
+      "coreValues": "Core Values",
+      "addValue": "Add Value",
+      "removeValue": "Remove",
+      "competitiveDifferentiators": "Competitive Differentiators",
+      "demographics": "Demographics",
+      "ageRange": "Age Range",
+      "gender": "Gender",
+      "location": "Location",
+      "occupation": "Occupation",
+      "psychographics": "Psychographics",
+      "lifestyle": "Lifestyle",
+      "interests": "Interests (comma-separated)",
+      "painPoints": "Pain Points (comma-separated)",
+      "goalsMotivations": "Goals & Motivations",
+      "skipManual": "Skip & Enter Manually",
+      "back": "Back",
+      "next": "Next",
+      "saveContinue": "Save & Continue",
+      "saving": "Saving..."
+    }
+  },
   "onboarding": {
     "welcome": {
       "title": "Welcome to Antwork! 👋",
