@@ -34,6 +34,19 @@ export async function GET(request: NextRequest) {
       );
     }
     
+    // Validate required session data
+    if (!sessionData?.workspaceId || !sessionData?.userId) {
+      console.error('Missing workspaceId or userId in session:', {
+        sessionId,
+        hasWorkspaceId: !!sessionData?.workspaceId,
+        hasUserId: !!sessionData?.userId,
+      });
+      return NextResponse.json(
+        { error: 'Invalid session data: missing workspaceId or userId' },
+        { status: 400 }
+      );
+    }
+    
     // Check if session has expired
     if (sessionData?.expiresAtTimestamp) {
       const expiresAt = sessionData.expiresAtTimestamp.toDate();
@@ -48,15 +61,23 @@ export async function GET(request: NextRequest) {
     }
 
     // Get already connected accounts
-    const connectedAccountsQuery = await adminDb
-      .collection('social_accounts')
-      .where('workspaceId', '==', sessionData?.workspaceId)
-      .where('ownerId', '==', sessionData?.userId)
-      .where('platform', '==', 'youtube')
-      .where('isActive', '==', true)
-      .get();
-
-    const connectedAccountIds = connectedAccountsQuery.docs.map(doc => doc.data().accountId);
+    // Only query if workspaceId and userId are present
+    let connectedAccountIds: (string | number)[] = [];
+    try {
+      const connectedAccountsQuery = await adminDb
+        .collection('social_accounts')
+        .where('workspaceId', '==', sessionData.workspaceId)
+        .where('ownerId', '==', sessionData.userId)
+        .where('platform', '==', 'youtube')
+        .where('isActive', '==', true)
+        .get();
+      
+      connectedAccountIds = connectedAccountsQuery.docs.map(doc => doc.data().accountId);
+    } catch (queryError) {
+      console.error('Error querying connected accounts:', queryError);
+      // Continue with empty array - this is not a fatal error
+      // The user can still select accounts even if we can't check existing ones
+    }
 
     return NextResponse.json({
       accounts: sessionData?.accounts || [],

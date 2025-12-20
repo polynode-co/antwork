@@ -1211,6 +1211,9 @@
             "tagline": {
               "label": "Eslogan / Lema",
               "placeholder": "ej., Innovación que inspira"
+            },
+            "website": {
+              "label": "URL del Sitio Web"
             }
           },
           "colorPalette": {
@@ -1271,7 +1274,10 @@
               "collaboration": "Colaboración",
               "excellence": "Excelencia",
               "diversity": "Diversidad",
-              "growth": "Crecimiento"
+              "growth": "Crecimiento",
+              "automation": "Automatización",
+              "usercentric": "Centrado en el usuario",
+              "efficiency": "Eficiencia"
             }
           },
           "errors": {
@@ -2205,6 +2211,10 @@
         "youngerAudience": "Reescribir para una audiencia más joven...",
         "formalCorporate": "Hazlo más formal y corporativo...",
         "storytelling": "Añade elementos narrativos..."
+      },
+      "tooltips": {
+        "textMode": "Modo texto",
+        "imageMode": "Modo imagen"
       }
     },
     "bulkActions": {
@@ -3182,6 +3192,8 @@
       "failedCreateWorkspace": "Error al crear el espacio de trabajo. Por favor intenta de nuevo.",
       "brandExtracted": "¡Información de marca extraída exitosamente!",
       "failedExtractBrand": "Error al extraer información de marca. Puedes completarla manualmente más tarde.",
+      "partialExtractionBranding": "No se pudo extraer parte de la información de marca. El branding visual (logo, colores) puede estar incompleto.",
+      "partialExtractionBrandData": "No se pudo extraer parte de la información de marca. Los detalles de la marca (nombre, misión, valores) pueden estar incompletos.",
       "websiteUrlRequired": "La URL del sitio web es requerida",
       "confirmationCodeCopied": "Código de confirmación copiado al portapapeles",
       "failedCopyCode": "Error al copiar código de confirmación",

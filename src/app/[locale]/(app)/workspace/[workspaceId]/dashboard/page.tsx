@@ -1,13 +1,13 @@
 'use client'
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import Image from 'next/image'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { UserInvitationsBanner } from '@/components/workspace/user-invitations-banner'
-import { useParams } from 'next/navigation'
+import { useParams, useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { BrandDNA, SocialAccount, ScheduledPost } from '@/types/database'
 import { collection, query, where, getDocs } from 'firebase/firestore'
@@ -37,7 +37,6 @@ import {
   calculateTargetAudienceCompletion, 
   calculateContentGuidelinesCompletion 
 } from '@/lib/brand-dna-completion'
-import { BrandDnaModal } from '@/components/forms/brand-dna/brand-dna-modal'
 import { CampaignsPostsChart } from '@/components/workspace/campaigns-posts-chart'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useTranslations } from 'next-intl'
@@ -90,9 +89,25 @@ export default function WorkspaceDashboard() {
   const { user } = useAuth()
   const { socialAccounts: allSocialAccounts } = useSocialAccounts()
   const params = useParams()
+  const searchParams = useSearchParams()
+  const router = useRouter()
   const workspaceId = params.workspaceId as string
   const [hasPendingInvitations, setHasPendingInvitations] = useState<boolean>(false)
-  const [brandDnaModalOpen, setBrandDnaModalOpen] = useState(false)
+  const isHandlingQueryParam = useRef(false)
+  
+  // Check for query param to redirect to brand DNA page after extraction
+  useEffect(() => {
+    if (!currentWorkspace || isHandlingQueryParam.current) return
+
+    const shouldOpen = searchParams.get('openBrandDna') === 'true'
+
+    if (shouldOpen) {
+      isHandlingQueryParam.current = true
+      
+      // Redirect to brand DNA page
+      router.push(`/workspace/${workspaceId}/brand-dna`)
+    }
+  }, [currentWorkspace, searchParams, workspaceId, router])
   const [dateRange, setDateRange] = useState<'7' | '30' | '90' | '365'>('30')
   const tQuickStats = useTranslations('dashboard.quickStats')
   const tScorecards = useTranslations('dashboard.scorecards')
@@ -782,7 +797,7 @@ export default function WorkspaceDashboard() {
                           return (
                             <button
                               key={section.name}
-                              onClick={() => setBrandDnaModalOpen(true)}
+                              onClick={() => router.push(`/workspace/${workspaceId}/brand-dna`)}
                               className="flex items-center justify-between p-3 rounded-lg border border-gray-200 hover:bg-gray-50 hover:border-gray-300 transition-colors group w-full text-left"
                             >
                               <div className="flex items-center gap-3">
@@ -804,13 +819,6 @@ export default function WorkspaceDashboard() {
             </div>
       </div>
 
-      {/* Brand DNA Modal */}
-      {currentWorkspace && (
-        <BrandDnaModal
-          open={brandDnaModalOpen}
-          onOpenChange={setBrandDnaModalOpen}
-        />
-      )}
     </>
   )
 }

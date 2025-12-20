@@ -1,11 +1,11 @@
 "use client"
 
 import React from 'react'
-import { createPortal } from 'react-dom'
 import { ActionDialog, FormField } from '@/components/ui/action-dialog'
 import { DatabaseService } from '@/services/database-service'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { useBackgroundJobs } from '@/contexts/background-jobs-context'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
@@ -18,7 +18,6 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { doc, setDoc, Timestamp } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import type { BrandDNA, BrandIdentity, TargetAudience, ContentGuidelines } from '@/types/database'
-import { BrandedLoading } from '@/components/ui/branded-loading'
 import { useTranslations } from 'next-intl'
 
 interface CreateWorkspaceDialogProps {
@@ -29,23 +28,19 @@ interface CreateWorkspaceDialogProps {
 export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDialogProps) {
   const { user } = useAuth()
   const { refreshData } = useWorkspace()
+  const { addJob, updateJob } = useBackgroundJobs()
   const router = useRouter()
   const tToasts = useTranslations('toasts.common')
   const [website, setWebsite] = React.useState('')
   const [noWebsite, setNoWebsite] = React.useState(false)
-  const [isExtracting, setIsExtracting] = React.useState(false)
-  const [showExtractionLoading, setShowExtractionLoading] = React.useState(false)
   const [workspaceName, setWorkspaceName] = React.useState('')
   const [websiteError, setWebsiteError] = React.useState<string | null>(null)
   const dialogCloseRef = React.useRef<((open: boolean) => void) | null>(null)
   const websiteValidationTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
-  const [mounted, setMounted] = React.useState(false)
 
-  // Ensure component is mounted before using portal
+  // Cleanup timeout on unmount
   React.useEffect(() => {
-    setMounted(true)
     return () => {
-      // Cleanup timeout on unmount
       if (websiteValidationTimeoutRef.current) {
         clearTimeout(websiteValidationTimeoutRef.current)
       }
@@ -121,30 +116,196 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
   const extractBrandInfo = async (websiteUrl: string, workspaceId: string) => {
     if (!user?.uid) return
 
+    // Create background job
+    const jobId = addJob({
+      type: 'brand-extraction',
+      title: 'Extracting brand information',
+      description: `Analyzing ${websiteUrl}`,
+      status: 'pending',
+      workspaceId,
+    })
+
     try {
-      // Show branded loading modal during extraction (same as onboarding)
-      setShowExtractionLoading(true)
-      setIsExtracting(true)
+      updateJob(jobId, { 
+        status: 'running', 
+        description: 'Extracting brand information (3 tasks running in parallel)...',
+        progress: 10 
+      })
       const token = await user.getIdToken()
-      const response = await fetch('/api/ai/brand/extract', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          website: websiteUrl,
-          workspaceId,
+      
+      // Track completion count for progress updates
+      let completedCount = 0
+      const totalCount = 3
+      
+      // Call all three brand extraction endpoints in parallel with progress tracking
+      const [brandingResponse, brandDataResponse, targetAudienceResponse] = await Promise.allSettled([
+        fetch('/api/ai/brand/extract/branding', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            website: websiteUrl,
+            workspaceId,
+          }),
+        }).then(res => {
+          completedCount++
+          updateJob(jobId, { 
+            description: `Extracting brand information (${completedCount}/${totalCount} completed)...`,
+            progress: 10 + (completedCount / totalCount) * 60 
+          })
+          return res
         }),
+        fetch('/api/ai/brand/extract/brand-data', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            website: websiteUrl,
+            workspaceId,
+          }),
+        }).then(res => {
+          completedCount++
+          updateJob(jobId, { 
+            description: `Extracting brand information (${completedCount}/${totalCount} completed)...`,
+            progress: 10 + (completedCount / totalCount) * 60 
+          })
+          return res
+        }),
+        fetch('/api/ai/brand/extract/target-audience', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            website: websiteUrl,
+            workspaceId,
+          }),
+        }).then(res => {
+          completedCount++
+          updateJob(jobId, { 
+            description: `Extracting brand information (${completedCount}/${totalCount} completed)...`,
+            progress: 10 + (completedCount / totalCount) * 60 
+          })
+          return res
+        }),
+      ])
+
+      updateJob(jobId, { 
+        description: 'Processing extracted brand data...',
+        progress: 75 
       })
 
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to extract brand information')
+      // Process branding response
+      let brandingData = null
+      let brandingError = null
+      if (brandingResponse.status === 'fulfilled' && brandingResponse.value.ok) {
+        const brandingResult = await brandingResponse.value.json()
+        brandingData = brandingResult.data
+      } else {
+        console.warn('[Brand Extraction] Branding extraction failed or returned error')
+        if (brandingResponse.status === 'rejected') {
+          brandingError = brandingResponse.reason
+        } else if (brandingResponse.status === 'fulfilled' && !brandingResponse.value.ok) {
+          try {
+            const errorData = await brandingResponse.value.json()
+            brandingError = errorData
+          } catch {
+            brandingError = { error: 'Branding extraction failed' }
+          }
+        }
       }
 
-      const result = await response.json()
-      const extractedData = result.data
+      // Process brand-data response
+      let brandData = null
+      let brandDataError = null
+      if (brandDataResponse.status === 'fulfilled' && brandDataResponse.value.ok) {
+        const brandDataResult = await brandDataResponse.value.json()
+        brandData = brandDataResult.data
+      } else {
+        console.warn('[Brand Extraction] Brand data extraction failed or returned error')
+        if (brandDataResponse.status === 'rejected') {
+          brandDataError = brandDataResponse.reason
+        } else if (brandDataResponse.status === 'fulfilled' && !brandDataResponse.value.ok) {
+          try {
+            const errorData = await brandDataResponse.value.json()
+            brandDataError = errorData
+          } catch {
+            brandDataError = { error: 'Brand data extraction failed' }
+          }
+        }
+      }
+
+      // Process target-audience response
+      let targetAudienceData = null
+      let targetAudienceError = null
+      if (targetAudienceResponse.status === 'fulfilled' && targetAudienceResponse.value.ok) {
+        const targetAudienceResult = await targetAudienceResponse.value.json()
+        targetAudienceData = targetAudienceResult.data
+      } else {
+        console.warn('[Brand Extraction] Target audience extraction failed or returned error')
+        if (targetAudienceResponse.status === 'rejected') {
+          targetAudienceError = targetAudienceResponse.reason
+        } else if (targetAudienceResponse.status === 'fulfilled' && !targetAudienceResponse.value.ok) {
+          try {
+            const errorData = await targetAudienceResponse.value.json()
+            targetAudienceError = errorData
+          } catch {
+            targetAudienceError = { error: 'Target audience extraction failed' }
+          }
+        }
+      }
+
+      // Count successes and failures
+      const successCount = [brandingData, brandData, targetAudienceData].filter(Boolean).length
+
+      // Show warnings for partial success
+      if (successCount > 0 && successCount < totalCount) {
+        const failedParts = []
+        if (brandingError) failedParts.push('visual branding')
+        if (brandDataError) failedParts.push('brand details')
+        if (targetAudienceError) failedParts.push('target audience')
+        
+        toast.warning(`${successCount} of ${totalCount} extractions succeeded. ${failedParts.join(', ')} could not be extracted.`, {
+          duration: 5000,
+        })
+      }
+
+      // Ensure we have at least some data
+      if (!brandingData && !brandData && !targetAudienceData) {
+        const errorMessage = brandingError?.error || brandDataError?.error || targetAudienceError?.error || 'Failed to extract brand information'
+        const errorDetails = brandingError?.details || brandDataError?.details || targetAudienceError?.details
+        const errorSuggestion = brandingError?.suggestion || brandDataError?.suggestion || targetAudienceError?.suggestion
+        
+        const fullErrorMessage = errorSuggestion 
+          ? `${errorMessage}. ${errorSuggestion}`
+          : errorDetails
+            ? `${errorMessage}. ${errorDetails}`
+            : errorMessage
+        
+        updateJob(jobId, { 
+          status: 'failed', 
+          error: fullErrorMessage,
+          progress: 100 
+        })
+        throw new Error(fullErrorMessage)
+      }
+
+      updateJob(jobId, { 
+        description: 'Saving brand information...',
+        progress: 85 
+      })
+
+      // Combine extracted data
+      const extractedData = {
+        branding: brandingData?.branding || null,
+        brandData: brandData?.brandData || null,
+        targetAudienceData: targetAudienceData?.targetAudienceData || null,
+      }
 
       // Build brand DNA from extracted data
       const brandDnaData: Partial<BrandDNA> = {
@@ -153,8 +314,10 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       }
 
       // Build Brand Identity block
+      // Normalize website URL to remove https:// prefix for storage
+      const normalizedWebsiteForStorage = normalizeWebsiteUrl(websiteUrl)
       const brandIdentity: Partial<BrandIdentity> = {
-        website: websiteUrl,
+        website: normalizedWebsiteForStorage,
       }
 
       if (extractedData.branding) {
@@ -268,6 +431,8 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
         }
       }
 
+      updateJob(jobId, { progress: 80 })
+      
       // Update workspace with name and logo
       await DatabaseService.updateWorkspace(workspaceId, {
         name: workspaceName,
@@ -277,14 +442,40 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       // Save brand DNA
       const brandDnaRef = doc(db, 'brand_dna', workspaceId)
       await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true })
+      
+      console.log('[Brand Extraction] Brand DNA saved:', brandDnaData)
 
-      toast.success(tToasts('brandExtracted'))
+      updateJob(jobId, { progress: 100 })
+      
+      // Ensure workspace data is refreshed
+      await refreshData()
+      
+      // Mark job as completed with redirect to brand DNA page
+      updateJob(jobId, { 
+        status: 'completed',
+        title: 'Brand extraction completed',
+        description: successCount === totalCount 
+          ? 'Brand DNA updated successfully' 
+          : `${successCount} of ${totalCount} extractions completed`,
+        workspaceId,
+        redirectTo: `/workspace/${workspaceId}/brand-dna`
+      })
+
+      // Show success toast when extraction completes
+      toast.success('Brand information extracted successfully!', {
+        description: 'Your brand DNA has been updated with the extracted information.',
+        duration: 5000,
+      })
     } catch (error) {
       console.error('Error extracting brand info:', error)
-      toast.error(tToasts('failedExtractBrand'))
-    } finally {
-      setIsExtracting(false)
-      setShowExtractionLoading(false)
+      const errorMessage = error instanceof Error ? error.message : 'Failed to extract brand information'
+      updateJob(jobId, { 
+        status: 'failed', 
+        error: errorMessage,
+        progress: 100 
+      })
+      // Error toast is shown by the caller
+      throw error
     }
   }
 
@@ -360,18 +551,40 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
         await new Promise(resolve => setTimeout(resolve, 100))
       }
       
-      // Extract brand info if website is provided
+      // Refresh data to include the new workspace BEFORE extraction/navigation
+      await refreshData()
+      
+      // Add a small delay to ensure workspace data is fully loaded in context
+      await new Promise(resolve => setTimeout(resolve, 300))
+      
+      // Extract brand info if website is provided (run in background, don't block)
       if (!noWebsite && website.trim()) {
         // Normalize URL (remove https:// prefix) and add it back for API call
         const normalizedUrl = normalizeWebsiteUrl(website.trim())
         const urlString = normalizedUrl.startsWith('http://') || normalizedUrl.startsWith('https://')
           ? normalizedUrl
           : `https://${normalizedUrl}`
-        await extractBrandInfo(urlString, workspaceId)
+        
+        // Show toast notification that extraction is starting in background
+        toast.info('Brand extraction started in the background. Your workspace is ready to use!', {
+          duration: 5000,
+        })
+        
+        // Navigate to dashboard (no blocking, extraction happens in background)
+        router.push(`/workspace/${workspaceId}/dashboard`)
+        
+        // Start extraction in background (fire and forget)
+        extractBrandInfo(urlString, workspaceId).catch((error) => {
+          console.error('[Brand Extraction] Background extraction error:', error)
+          // Show error toast if extraction fails
+          toast.error(tToasts('failedExtractBrand'), {
+            description: 'You can manually fill in the brand information in Brand DNA settings.',
+            duration: 8000,
+          })
+        })
+        
+        return // Exit early - navigation already happened
       }
-      
-      // Refresh data to include the new workspace
-      await refreshData()
       
       // Reset form state
       setWebsite('')
@@ -381,7 +594,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       
       toast.success('Workspace created successfully!')
       
-      // Redirect to dashboard
+      // Redirect to dashboard (only if no extraction happened)
       router.push(`/workspace/${workspaceId}/dashboard`)
       
       onSuccess?.()
@@ -398,7 +611,6 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       setNoWebsite(false)
       setWorkspaceName('')
       setWebsiteError(null)
-      setIsExtracting(false)
     }
   }
 
@@ -470,7 +682,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                       const error = validateWebsite(e.target.value)
                       setWebsiteError(error)
                     }}
-                    disabled={noWebsite || isLoading || isExtracting}
+                    disabled={noWebsite || isLoading}
                     className={`bg-white border-2 transition-all duration-200 h-12 pl-24 pr-12 text-base rounded-lg shadow-sm hover:shadow-md focus:shadow-lg ${
                       websiteError 
                         ? 'border-red-300 focus:border-red-400 focus:ring-2 focus:ring-red-400/20' 
@@ -514,7 +726,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                     id="no-website"
                     checked={noWebsite}
                     onCheckedChange={handleNoWebsiteChange}
-                    disabled={isLoading || isExtracting}
+                    disabled={isLoading}
                     className="border-gray-300"
                   />
                   <Label
@@ -529,12 +741,6 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                     <Sparkles className="w-3 h-3" />
                     Brand information will be automatically extracted from your website
                   </p>
-                )}
-                {isExtracting && (
-                  <div className="flex items-center gap-2 text-sm text-palette-navy/70">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Extracting brand information...
-                  </div>
                 )}
               </div>
             </div>
@@ -556,7 +762,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                       setWorkspaceName(newValue)
                     }}
                     maxLength={FORM_CONSTANTS.MAX_LENGTHS.WORKSPACE_NAME}
-                    disabled={isLoading || isExtracting}
+                    disabled={isLoading}
                     className="bg-white border-gray-300 focus:border-palette-navy/40 focus:ring-2 focus:ring-palette-navy/20 placeholder:text-gray-400"
                   />
                   <p className="text-xs text-palette-navy/60">
@@ -573,7 +779,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                 variant="outline" 
                 onClick={() => setDialogOpen(false)} 
                 className="bg-white border-gray-300 text-palette-navy hover:bg-gray-50 px-6 shadow-sm"
-                disabled={isLoading || isExtracting}
+                disabled={isLoading}
               >
                 Cancel
               </Button>
@@ -581,12 +787,12 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                 type="button"
                 onClick={submit} 
                 className="bg-palette-navy text-white hover:bg-palette-navy/90 gap-2 px-6 shadow-sm"
-                disabled={isLoading || isExtracting || (noWebsite && !workspaceName.trim())}
+                disabled={isLoading || (noWebsite && !workspaceName.trim())}
               >
-                {isLoading || isExtracting ? (
+                {isLoading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    {isExtracting ? 'Extracting...' : 'Creating...'}
+                    Creating...
                   </>
                 ) : (
                   <>
@@ -606,17 +812,6 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
         )
         }}
       />
-
-      {/* Brand Extraction Loading Modal */}
-      {mounted && showExtractionLoading ? createPortal(
-        <BrandedLoading 
-          variant="overlay" 
-          message="We're analyzing your website and extracting brand information. This may take a moment..."
-          size="md"
-          className="z-[99999]"
-        />,
-        document.body
-      ) : null}
     </>
   )
 }

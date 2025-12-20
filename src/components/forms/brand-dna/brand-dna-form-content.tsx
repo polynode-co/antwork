@@ -11,13 +11,21 @@ interface BrandDnaFormContentProps {
   currentStep: number
   onDataChange: (updatedBrandDna: BrandDNA) => void
   workspaceId: string
+  onWebsiteChange?: (value: string) => void
+  onExtractFromWebsite?: () => void
+  websiteError?: string | null
+  isExtracting?: boolean
 }
 
 export function BrandDnaFormContent({
   brandDna,
   currentStep,
   onDataChange,
-  workspaceId
+  workspaceId,
+  onWebsiteChange,
+  onExtractFromWebsite,
+  websiteError,
+  isExtracting
 }: BrandDnaFormContentProps) {
   // Parse target audience data
   const targetAudienceFormData: TargetAudienceFormData = {
@@ -110,6 +118,10 @@ export function BrandDnaFormContent({
           brandDna={brandDna}
           onDataChange={handleBrandIdentityChange}
           workspaceId={workspaceId}
+          onWebsiteChange={onWebsiteChange}
+          onExtractFromWebsite={onExtractFromWebsite}
+          websiteError={websiteError}
+          isExtracting={isExtracting}
         />
       )
     case 2:
@@ -133,6 +145,8 @@ export function BrandDnaFormContent({
       return null
   }
 }
+
+
 
 
 

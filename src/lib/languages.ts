@@ -109,3 +109,5 @@ export function getDefaultLanguage(): Language {
   return SUPPORTED_LANGUAGES[0]
 }
 
+
+

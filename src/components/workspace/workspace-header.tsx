@@ -17,7 +17,6 @@ import {
   calculateTargetAudienceCompletion, 
   calculateContentGuidelinesCompletion 
 } from '@/lib/brand-dna-completion'
-import { BrandDnaModal } from '@/components/forms/brand-dna/brand-dna-modal'
 import { useTranslations } from 'next-intl'
 
 export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignSidebar?: boolean }) {
@@ -29,7 +28,6 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
   const [mounted, setMounted] = useState(false)
   const [pendingInvitations, setPendingInvitations] = useState<WorkspaceInvitation[]>([])
   const [notificationsOpen, setNotificationsOpen] = useState(false)
-  const [brandDnaModalOpen, setBrandDnaModalOpen] = useState(false)
   const [brandDnaCompletion, setBrandDnaCompletion] = useState<{
     brandIdentity: number
     targetAudience: number
@@ -279,7 +277,9 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                         <button
                           key={section.nameKey}
                           onClick={() => {
-                            setBrandDnaModalOpen(true)
+                            if (currentWorkspace) {
+                              router.push(`/workspace/${currentWorkspace.id}/brand-dna`)
+                            }
                             setNotificationsOpen(false)
                           }}
                           className="w-full flex items-center justify-between p-2 rounded-md hover:bg-gray-100 text-left group"
@@ -312,7 +312,11 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
             size="icon"
             className="h-9 w-9 text-gray-600 hover:text-gray-900 hover:bg-gray-100 relative"
             title="Brand DNA"
-            onClick={() => setBrandDnaModalOpen(true)}
+            onClick={() => {
+              if (currentWorkspace) {
+                router.push(`/workspace/${currentWorkspace.id}/brand-dna`)
+              }
+            }}
           >
             <Dna className="h-5 w-5" />
             {(brandDnaCompletion.brandIdentity < 100 || 
@@ -337,13 +341,6 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
         </div>
       </div>
 
-      {/* Brand DNA Modal */}
-      {currentWorkspace && (
-        <BrandDnaModal
-          open={brandDnaModalOpen}
-          onOpenChange={setBrandDnaModalOpen}
-        />
-      )}
     </header>
   )
 }

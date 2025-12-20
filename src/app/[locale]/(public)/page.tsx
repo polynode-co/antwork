@@ -121,23 +121,60 @@ export default async function LandingPage({
                   { name: "Instagram", logo: "/instagram-logo.png" },
                   { name: "TikTok", logo: "/tiktok-logo.svg" },
                   { name: "Pinterest", logo: "/pinterest-logo.svg" },
-                ].map((platform, index) => (
-                  <div key={index} className="group flex flex-col items-center gap-1">
-                    <div className="w-10 h-10 md:w-12 md:h-12 flex items-center justify-center group-hover:scale-110 transition-all duration-200">
-                      <Image 
-                        src={platform.logo} 
-                        alt={platform.name} 
-                        width={40} 
-                        height={40} 
-                        className="object-contain w-full h-full transition-all duration-200 brightness-0 invert opacity-70" 
-                        style={{ aspectRatio: 'auto' }}
-                      />
+                ].map((platform, index) => {
+                  // Threads and Instagram use PNG/WebP which need special handling for filters
+                  const isThreads = platform.name === "Threads"
+                  const isInstagram = platform.name === "Instagram"
+                  const isRasterImage = isThreads || isInstagram
+                  
+                  return (
+                    <div key={index} className="group flex flex-col items-center gap-1">
+                      <div className="w-10 h-10 md:w-12 md:h-12 flex items-center justify-center group-hover:scale-110 transition-all duration-200 relative">
+                        {isThreads ? (
+                          // Threads: invert colors to make white
+                          <Image 
+                            src={platform.logo} 
+                            alt={platform.name} 
+                            width={40} 
+                            height={40} 
+                            className="object-contain w-full h-full transition-all duration-200"
+                            style={{ 
+                              aspectRatio: 'auto',
+                              filter: 'invert(1) opacity(0.7)'
+                            }}
+                            unoptimized
+                          />
+                        ) : isInstagram ? (
+                          // Instagram: saturate(0) removes colors without affecting transparency, then invert to white
+                          <Image 
+                            src={platform.logo} 
+                            alt={platform.name} 
+                            width={40} 
+                            height={40} 
+                            className="object-contain w-full h-full transition-all duration-200"
+                            style={{ 
+                              aspectRatio: 'auto',
+                              filter: 'saturate(0) invert(1) opacity(0.7)'
+                            }}
+                            unoptimized
+                          />
+                        ) : (
+                          <Image 
+                            src={platform.logo} 
+                            alt={platform.name} 
+                            width={40} 
+                            height={40} 
+                            className="object-contain w-full h-full transition-all duration-200 brightness-0 invert opacity-70"
+                            style={{ aspectRatio: 'auto' }}
+                          />
+                        )}
+                      </div>
+                      <span className="text-xs font-normal text-palette-cream/70 transition-colors duration-200">
+                        {platform.name}
+                      </span>
                     </div>
-                    <span className="text-xs font-normal text-palette-cream/70 transition-colors duration-200">
-                      {platform.name}
-                    </span>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             </div>
 

@@ -465,3 +465,42 @@ export interface WorkspaceHierarchy {
   workspace: Workspace;
   campaigns: CampaignWithPosts[];
 }
+
+export interface KnowledgeBaseSyncJob {
+  id: string
+  workspaceId: string
+  website: string
+  status: 'pending' | 'processing' | 'completed' | 'failed'
+  createdAt: Date | { toDate: () => Date } | { seconds: number; nanoseconds: number }
+  updatedAt?: Date | { toDate: () => Date } | { seconds: number; nanoseconds: number }
+  completedAt?: Date | { toDate: () => Date } | { seconds: number; nanoseconds: number }
+  error?: string
+  result?: {
+    products: number
+    caseStudies: number
+    metrics: number
+    news: number
+    assets: number
+    totalNew: number
+  }
+}
+
+export interface BrandExtractionJob {
+  id: string
+  workspaceId: string
+  website: string
+  status: 'pending' | 'processing' | 'completed' | 'failed'
+  extractedData?: {
+    branding?: unknown
+    brandData?: unknown
+    targetAudience?: unknown
+  }
+  errors?: {
+    branding?: string
+    brandData?: string
+    targetAudience?: string
+  }
+  createdAt: Date | { toDate: () => Date } | { seconds: number; nanoseconds: number }
+  updatedAt?: Date | { toDate: () => Date } | { seconds: number; nanoseconds: number }
+  completedAt?: Date | { toDate: () => Date } | { seconds: number; nanoseconds: number }
+}

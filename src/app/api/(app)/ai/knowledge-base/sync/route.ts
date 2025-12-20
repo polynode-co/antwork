@@ -102,7 +102,7 @@ function isSameDomain(url1: string, url2: string): boolean {
 /**
  * Extract knowledge base data from website using Firecrawl
  */
-async function extractKnowledgeBaseData(websiteUrl: string) {
+export async function extractKnowledgeBaseData(websiteUrl: string) {
   try {
     const normalizedUrl = normalizeUrl(websiteUrl)
     const firecrawl = getFirecrawl()
@@ -771,7 +771,7 @@ Return each metric as a complete, readable statement that provides full context.
 /**
  * Fetch existing products from the knowledge_base collection
  */
-async function getExistingProducts(workspaceId: string): Promise<ProductService[]> {
+export async function getExistingProducts(workspaceId: string): Promise<ProductService[]> {
   try {
     const kbDoc = await adminDb
       .collection('knowledge_base')
@@ -903,7 +903,7 @@ Keep reasoning SHORT (max 5 words). Return ONLY JSON array.`
 /**
  * Deduplicate extracted products against existing products using batched LLM calls
  */
-async function deduplicateProducts(
+export async function deduplicateProducts(
   newProducts: ProductService[],
   existingProducts: ProductService[]
 ): Promise<ProductService[]> {
@@ -1056,6 +1056,8 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
+
 
 
 
