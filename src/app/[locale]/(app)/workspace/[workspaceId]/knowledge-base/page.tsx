@@ -19,7 +19,7 @@ export default function KnowledgeBasePage() {
   const tSyncMessages = useTranslations('knowledgeBase.syncMessages')
   const { currentWorkspace } = useWorkspace()
   const { user } = useAuth()
-  const { addJob } = useBackgroundJobs()
+  const { addJob, updateJob, jobs } = useBackgroundJobs()
   const { activeJob: activeSyncJob } = useActiveSyncJob(currentWorkspace?.id || null)
   const [isLoading, setIsLoading] = useState(true)
   const [, setIsSaving] = useState(false)
@@ -57,6 +57,10 @@ export default function KnowledgeBasePage() {
 
   // Check for active sync job and update syncing state
   useEffect(() => {
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'knowledge-base/page.tsx:59',message:'Active sync job changed',data:{hasJob:!!activeSyncJob,jobId:activeSyncJob?.id,jobStatus:activeSyncJob?.status},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A,C'})}).catch(()=>{});
+    // #endregion
+    
     if (activeSyncJob && (activeSyncJob.status === 'pending' || activeSyncJob.status === 'processing')) {
       setIsSyncing(true)
     } else {
@@ -69,6 +73,10 @@ export default function KnowledgeBasePage() {
 
   // Listen for sync job completion and refresh data
   useEffect(() => {
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'knowledge-base/page.tsx:71',message:'Job completion effect triggered',data:{hasJob:!!activeSyncJob,jobId:activeSyncJob?.id,jobStatus:activeSyncJob?.status,alreadyProcessed:activeSyncJob?processedJobIdsRef.current.has(activeSyncJob.id):null},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+    // #endregion
+    
     if (!activeSyncJob) return
 
     // Skip if we've already processed this job
@@ -77,28 +85,61 @@ export default function KnowledgeBasePage() {
     }
 
     if (activeSyncJob.status === 'completed') {
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'knowledge-base/page.tsx:83',message:'Job completed, starting refresh',data:{jobId:activeSyncJob.id},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+      // #endregion
+      
       // Mark as processed
       processedJobIdsRef.current.add(activeSyncJob.id)
 
-      // Update background job context
-      const backgroundJob = Array.from(document.querySelectorAll('[data-background-job]')).find(
-        el => el.getAttribute('data-background-job')?.includes('knowledge-base-sync')
+      // Update background job context - find the running knowledge-base-sync job for this workspace
+      const runningBgJob = jobs.find(
+        job => job.type === 'knowledge-base-sync' && 
+               job.workspaceId === currentWorkspace?.id && 
+               (job.status === 'running' || job.status === 'pending')
       )
-      if (backgroundJob) {
-        // Job will be updated by the background jobs tracker
+      
+      if (runningBgJob) {
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'knowledge-base/page.tsx:96',message:'Updating background job to completed',data:{bgJobId:runningBgJob.id,firestoreJobId:activeSyncJob.id},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
+        // #endregion
+        
+        updateJob(runningBgJob.id, { status: 'completed' })
       }
 
       // Job completed - refresh knowledge base data
       const refreshData = async () => {
-        if (!currentWorkspace) return
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'knowledge-base/page.tsx:104',message:'refreshData called',data:{hasWorkspace:!!currentWorkspace,workspaceId:currentWorkspace?.id},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C,E'})}).catch(()=>{});
+        // #endregion
+        
+        if (!currentWorkspace) {
+          // #region agent log
+          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'knowledge-base/page.tsx:116',message:'No currentWorkspace, returning early',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
+          // #endregion
+          return
+        }
 
         try {
+          // #region agent log
+          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'knowledge-base/page.tsx:123',message:'About to call DatabaseService.getDoc',data:{path:`knowledge_base/${currentWorkspace.id}`},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
+          // #endregion
+          
           const kbDoc = await DatabaseService.getDoc(
             `knowledge_base/${currentWorkspace.id}`
           )
           
+          // #region agent log
+          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'knowledge-base/page.tsx:131',message:'KB document fetched',data:{exists:kbDoc.exists(),docId:kbDoc.id},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B,E'})}).catch(()=>{});
+          // #endregion
+          
           if (kbDoc.exists()) {
             const kb = kbDoc.data() as KnowledgeBase
+            
+            // #region agent log
+            fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'knowledge-base/page.tsx:118',message:'KB data extracted',data:{provisionalProductsCount:kb.provisionalProducts?.length||0,provisionalCaseStudiesCount:kb.provisionalCaseStudies?.length||0,provisionalMetricsCount:kb.provisionalMetrics?.length||0,provisionalNewsCount:kb.provisionalNews?.length||0,provisionalAssetsCount:kb.provisionalAssets?.length||0},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B,C'})}).catch(()=>{});
+            // #endregion
+            
             setProducts(Array.isArray(kb.products) ? kb.products : [])
             setCaseStudies(Array.isArray(kb.caseStudies) ? kb.caseStudies : [])
             setMetrics(Array.isArray(kb.metrics) ? kb.metrics : [])
@@ -111,17 +152,11 @@ export default function KnowledgeBasePage() {
             setProvisionalNews(Array.isArray(kb.provisionalNews) ? kb.provisionalNews : [])
             setProvisionalAssets(Array.isArray(kb.provisionalAssets) ? kb.provisionalAssets : [])
 
-            // Show success message
-            if (activeSyncJob.result) {
-              const totalNew = activeSyncJob.result.totalNew
-              if (totalNew > 0) {
-                toast.success(totalNew === 1 
-                  ? tSyncMessages('foundNewItems', { count: totalNew })
-                  : tSyncMessages('foundNewItemsPlural', { count: totalNew }))
-              } else {
-                toast.info(tSyncMessages('allItemsExist'))
-              }
-            }
+            // #region agent log
+            fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'knowledge-base/page.tsx:155',message:'Data refresh completed',data:{totalNew:activeSyncJob.result?.totalNew,provisionalProductsCount:kb.provisionalProducts?.length||0,provisionalCaseStudiesCount:kb.provisionalCaseStudies?.length||0},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+            // #endregion
+            
+            // Note: No toast notifications - the background job component handles UI feedback
           }
 
           // Refresh sync quota
@@ -143,10 +178,17 @@ export default function KnowledgeBasePage() {
             }
           }
         } catch (error) {
+          // #region agent log
+          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'knowledge-base/page.tsx:178',message:'Error in refreshData',data:{error:error instanceof Error?error.message:String(error),stack:error instanceof Error?error.stack:undefined},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
+          // #endregion
           console.error('Error refreshing knowledge base after sync:', error)
         }
       }
 
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'knowledge-base/page.tsx:186',message:'About to call refreshData',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+      // #endregion
+      
       refreshData()
     } else if (activeSyncJob.status === 'failed') {
       // Mark as processed
@@ -155,7 +197,7 @@ export default function KnowledgeBasePage() {
       // Show error message
       toast.error(activeSyncJob.error || tSyncMessages('syncError'))
     }
-  }, [activeSyncJob, currentWorkspace, user, tSyncMessages])
+  }, [activeSyncJob, currentWorkspace, user, tSyncMessages, jobs, updateJob])
 
   // Load sync quota
   useEffect(() => {
@@ -387,16 +429,24 @@ export default function KnowledgeBasePage() {
         throw new Error(errorMessage)
       }
 
-      await response.json()
+      const responseData = await response.json()
+
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'knowledge-base/page.tsx:415',message:'Sync API response received',data:{jobId:responseData.jobId,success:responseData.success},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
+      // #endregion
 
       // Add background job to context for UI tracking
-      addJob({
+      const bgJobId = addJob({
         type: 'knowledge-base-sync',
         title: 'Syncing Knowledge Base',
         description: `Syncing from ${websiteUrl}`,
         workspaceId: currentWorkspace.id,
         redirectTo: `/workspace/${currentWorkspace.id}/knowledge-base`,
       })
+
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'knowledge-base/page.tsx:426',message:'Background job added to context',data:{bgJobId,firestoreJobId:responseData.jobId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
+      // #endregion
 
       toast.success('Sync started in background. You can continue working while it completes.')
     } catch (error) {
