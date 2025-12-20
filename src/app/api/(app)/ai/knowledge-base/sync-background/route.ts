@@ -205,14 +205,28 @@ async function processSyncJob(
     }))
 
     // Merge with existing provisional items
-    await kbRef.set({
+    const dataToWrite = {
       ...existingKb,
+      workspaceId, // Ensure workspaceId is always set for security rules
       provisionalProducts: [...provisionalProducts, ...existingProvisionalProducts],
       provisionalCaseStudies: [...provisionalCaseStudies, ...existingProvisionalCaseStudies],
       provisionalMetrics: [...provisionalMetrics, ...existingProvisionalMetrics],
       provisionalNews: [...provisionalNews, ...existingProvisionalNews],
       provisionalAssets: [...provisionalAssets, ...existingProvisionalAssets],
-    }, { merge: true })
+    }
+    
+    console.log(`[Knowledge Base Sync] Writing provisional data to Firestore:`, {
+      provisionalProductsCount: dataToWrite.provisionalProducts.length,
+      provisionalCaseStudiesCount: dataToWrite.provisionalCaseStudies.length,
+      provisionalMetricsCount: dataToWrite.provisionalMetrics.length,
+      provisionalNewsCount: dataToWrite.provisionalNews.length,
+      provisionalAssetsCount: dataToWrite.provisionalAssets.length,
+      workspaceId
+    })
+    
+    await kbRef.set(dataToWrite, { merge: true })
+    
+    console.log(`[Knowledge Base Sync] Successfully wrote provisional data to knowledge_base/${workspaceId}`)
 
     // Record successful sync quota
     try {
@@ -223,6 +237,8 @@ async function processSyncJob(
     }
 
     // Update job status to completed
+    console.log(`[Knowledge Base Sync] Updating job ${jobId} status to completed with result:`, result)
+    
     await jobRef.update({
       status: 'completed',
       result,
@@ -230,7 +246,7 @@ async function processSyncJob(
       completedAt: Timestamp.now(),
     })
 
-    console.log(`[Knowledge Base Sync] Background job ${jobId} completed successfully`)
+    console.log(`[Knowledge Base Sync] Background job ${jobId} completed successfully - status updated to 'completed'`)
   } catch (error) {
     console.error(`[Knowledge Base Sync] Background job ${jobId} failed:`, error)
     
