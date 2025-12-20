@@ -2951,6 +2951,61 @@
       "submitting": "Enviando..."
     }
   },
+  "brandExtraction": {
+    "loader": {
+      "heading": "Descubriendo Tu Identidad de Marca",
+      "task1": "Extrayendo logo y colores",
+      "task2": "Analizando personalidad de marca",
+      "task3": "Identificando audiencia objetivo",
+      "timeEstimate": "Esto generalmente toma 30-60 segundos"
+    },
+    "review": {
+      "title": "Tu Identidad de Marca",
+      "step1": {
+        "title": "Identidad Visual",
+        "description": "Logo, colores y fuentes"
+      },
+      "step2": {
+        "title": "Perfil de Marca",
+        "description": "Nombre, misión y valores"
+      },
+      "step3": {
+        "title": "Audiencia Objetivo",
+        "description": "Demografía e insights"
+      },
+      "aiInsights": "Insights de IA",
+      "logoSection": "Logo de Marca",
+      "noLogoExtracted": "No se extrajo logo",
+      "colorPalette": "Paleta de Colores",
+      "typography": "Tipografía",
+      "noFontsExtracted": "No se extrajeron fuentes",
+      "brandName": "Nombre de Marca",
+      "industry": "Industria",
+      "tagline": "Eslogan",
+      "missionStatement": "Declaración de Misión",
+      "tone": "Tono",
+      "energy": "Energía",
+      "coreValues": "Valores Fundamentales",
+      "addValue": "Agregar Valor",
+      "removeValue": "Eliminar",
+      "competitiveDifferentiators": "Diferenciadores Competitivos",
+      "demographics": "Demografía",
+      "ageRange": "Rango de Edad",
+      "gender": "Género",
+      "location": "Ubicación",
+      "occupation": "Ocupación",
+      "psychographics": "Psicografía",
+      "lifestyle": "Estilo de Vida",
+      "interests": "Intereses (separados por comas)",
+      "painPoints": "Puntos de Dolor (separados por comas)",
+      "goalsMotivations": "Objetivos y Motivaciones",
+      "skipManual": "Omitir e Ingresar Manualmente",
+      "back": "Atrás",
+      "next": "Siguiente",
+      "saveContinue": "Guardar y Continuar",
+      "saving": "Guardando..."
+    }
+  },
   "onboarding": {
     "welcome": {
       "title": "¡Bienvenido a Antwork! 👋",

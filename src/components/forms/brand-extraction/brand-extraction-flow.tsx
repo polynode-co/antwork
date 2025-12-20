@@ -11,7 +11,6 @@ interface BrandExtractionFlowProps {
   progress?: number
   message?: string
   workspaceId: string
-  websiteUrl?: string
   onSave: (data: ExtractedBrandData) => void | Promise<void>
   className?: string
 }
@@ -23,13 +22,11 @@ interface BrandExtractionFlowProps {
  * 3. Handles the fade-out/slide-in animation
  */
 export function BrandExtractionFlow({
-  jobId,
   extractedData,
   isExtracting,
   progress,
   message,
   workspaceId,
-  websiteUrl,
   onSave,
   className,
 }: BrandExtractionFlowProps) {
@@ -89,7 +86,6 @@ export function BrandExtractionFlow({
         <BrandExtractionReviewV2
           extractedData={extractedData}
           workspaceId={workspaceId}
-          websiteUrl={websiteUrl}
           onSave={onSave}
           isSliding={isReviewSliding}
         />

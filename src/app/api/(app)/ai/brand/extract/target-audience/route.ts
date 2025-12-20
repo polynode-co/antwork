@@ -470,7 +470,6 @@ Be specific and infer from the product/service offering who would most benefit f
           urls: [normalizedUrl],
           prompt: targetAudiencePrompt,
           schema: targetAudienceExtractSchema,
-          maxAge: 172800000, // 2 days - leverage Firecrawl cache for faster, more reliable extractions
         }),
         90000, // 90 seconds overall timeout (slowest - complex schema)
         'Target audience extraction'
@@ -562,7 +561,7 @@ Be specific and infer from the product/service offering who would most benefit f
                 
                 // Fix and filter platform names before validation
                 if (Array.isArray(cleanedData.favoritePlatforms)) {
-                  cleanedData.favoritePlatforms = (cleanedData.favoritePlatforms as string[])
+                  const filteredPlatforms = (cleanedData.favoritePlatforms as string[])
                     .map(platform => {
                       // Fix X -> Twitter/X
                       if (platform === 'X' || platform === 'x') return 'Twitter/X';
@@ -575,8 +574,10 @@ Be specific and infer from the product/service offering who would most benefit f
                     });
                   
                   // Remove the field if no valid platforms remain
-                  if (cleanedData.favoritePlatforms.length === 0) {
+                  if (filteredPlatforms.length === 0) {
                     delete cleanedData.favoritePlatforms;
+                  } else {
+                    cleanedData.favoritePlatforms = filteredPlatforms;
                   }
                 }
                 
@@ -683,7 +684,6 @@ export async function POST(request: NextRequest) {
       return authResult;
     }
 
-    const { userId } = authResult;
     const body = await request.json();
     const { website, workspaceId } = body;
 
@@ -716,7 +716,7 @@ export async function POST(request: NextRequest) {
     try {
       normalizedWebsite = normalizeUrl(website);
       new URL(normalizedWebsite);
-    } catch (error) {
+    } catch {
       console.error('[Brand Extraction] Invalid URL format:', website);
       return NextResponse.json(
         { error: 'Invalid website URL format. Please provide a valid URL (e.g., https://example.com).' },

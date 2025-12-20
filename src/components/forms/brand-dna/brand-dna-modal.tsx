@@ -9,10 +9,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
 import { Stepper, type StepperStep } from '@/components/ui/stepper'
-import { Heart, Users, FileText, Loader2, Sparkles } from 'lucide-react'
+import { Heart, Users, FileText, Loader2 } from 'lucide-react'
 import { BrandDNA, BrandIdentity, TargetAudience } from '@/types/database'
 import { DatabaseService } from '@/services/database-service'
 import { BrandDnaFormContent } from './brand-dna-form-content'

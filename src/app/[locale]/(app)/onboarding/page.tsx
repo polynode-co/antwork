@@ -15,9 +15,9 @@ import { Input } from '@/components/ui/input';
 import Image from 'next/image';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, doc, setDoc, getDoc, Timestamp } from 'firebase/firestore';
-import type { SocialAccount, BrandDNA, BrandIdentity, TargetAudience } from '@/types/database';
+import type { SocialAccount, BrandDNA, BrandIdentity, TargetAudience, BrandExtraction } from '@/types/database';
 import { BrandExtractionFlow } from '@/components/forms/brand-extraction/brand-extraction-flow';
-import type { ExtractedBrandData } from '@/components/forms/brand-extraction/brand-extraction-review';
+import type { ExtractedBrandData } from '@/components/forms/brand-extraction/brand-extraction-review-v2';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import { StripePaymentForm } from '@/components/forms/payment/stripe-payment-form';
@@ -832,26 +832,51 @@ function OnboardingPageContent() {
         const audienceData = reviewedData.targetAudience;
         const targetAudienceFields: Partial<TargetAudience> = {};
 
-        if (audienceData.demographics) {
-          const demo = audienceData.demographics;
-          if (demo.ageRange) targetAudienceFields.ageRange = [demo.ageRange];
-          if (demo.gender) targetAudienceFields.gender = demo.gender;
-          if (demo.location) targetAudienceFields.location = [demo.location];
-          if (demo.occupation) targetAudienceFields.occupation = demo.occupation;
-          if (demo.incomeLevel) targetAudienceFields.incomeLevel = demo.incomeLevel;
+        // Handle flat structure from ExtractedBrandData
+        if (audienceData.targetAudience) {
+          targetAudienceFields.targetAudience = audienceData.targetAudience;
         }
-
-        if (audienceData.psychographics) {
-          const psycho = audienceData.psychographics;
-          if (psycho.interests) targetAudienceFields.interests = psycho.interests;
-          if (psycho.lifestyle) targetAudienceFields.lifestyle = [psycho.lifestyle];
-          if (psycho.painPoints) {
-            targetAudienceFields.painPoints = psycho.painPoints.join('\n');
-          }
+        if (audienceData.ageRange) {
+          targetAudienceFields.ageRange = audienceData.ageRange;
         }
-
+        if (audienceData.gender) {
+          targetAudienceFields.gender = audienceData.gender;
+        }
+        if (audienceData.location) {
+          targetAudienceFields.location = audienceData.location;
+        }
+        if (audienceData.incomeLevel) {
+          targetAudienceFields.incomeLevel = audienceData.incomeLevel;
+        }
+        if (audienceData.businessType) {
+          targetAudienceFields.businessType = audienceData.businessType;
+        }
+        if (audienceData.interests) {
+          targetAudienceFields.interests = audienceData.interests;
+        }
+        if (audienceData.lifestyle) {
+          targetAudienceFields.lifestyle = audienceData.lifestyle;
+        }
+        if (audienceData.painPoints) {
+          targetAudienceFields.painPoints = audienceData.painPoints;
+        }
         if (audienceData.goals) {
-          targetAudienceFields.goals = audienceData.goals.join('\n');
+          targetAudienceFields.goals = audienceData.goals;
+        }
+        if (audienceData.influencers) {
+          targetAudienceFields.influencers = audienceData.influencers;
+        }
+        if (audienceData.buyingMotivations) {
+          targetAudienceFields.buyingMotivations = audienceData.buyingMotivations;
+        }
+        if (audienceData.decisionStyle) {
+          targetAudienceFields.decisionStyle = audienceData.decisionStyle;
+        }
+        if (audienceData.favoritePlatforms) {
+          targetAudienceFields.favoritePlatforms = audienceData.favoritePlatforms;
+        }
+        if (audienceData.brandPerception) {
+          targetAudienceFields.brandPerception = audienceData.brandPerception;
         }
 
         if (Object.keys(targetAudienceFields).length > 0) {
@@ -942,267 +967,138 @@ function OnboardingPageContent() {
     setIsExtracting(true);
 
     try {
-      // Add background job for tracking
+      const token = await user.getIdToken();
+      
+      // Use trigger-extraction API which handles Firestore progress tracking
+      const triggerResponse = await fetch(`/api/workspace/${targetWorkspaceId}/trigger-extraction`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+          website: websiteToExtract.startsWith('http://') || websiteToExtract.startsWith('https://')
+            ? websiteToExtract
+            : `https://${websiteToExtract}`
+        }),
+      });
+
+      if (!triggerResponse.ok) {
+        throw new Error('Failed to trigger extraction');
+      }
+
+      const triggerResult = await triggerResponse.json();
+      console.log('[Brand Extraction] Extraction triggered:', triggerResult);
+
+      // Now listen to Firestore for progress updates
+      const { doc, onSnapshot } = await import('firebase/firestore');
+      const { db } = await import('@/lib/firebase');
+      const extractionRef = doc(db, 'brand_extractions', targetWorkspaceId);
+      
+      // Add background job for UI tracking
       const jobId = addJob({
         type: 'brand-extraction',
         title: 'Extracting brand information',
-        description: 'Extracting logo and colors...',
-        status: 'running',
+        description: 'Starting...',
         progress: 10,
         workspaceId: targetWorkspaceId,
       });
       setExtractionJobId(jobId);
 
-      const token = await user.getIdToken();
-      
-      // Track completion count for progress updates
-      let completedCount = 0;
-      const totalCount = 3;
-      
-      // Call all three brand extraction endpoints in parallel with progress tracking
-      const [brandingResponse, brandDataResponse, targetAudienceResponse] = await Promise.allSettled([
-        fetch('/api/ai/brand/extract/branding', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
+      return new Promise((resolve, reject) => {
+        const unsubscribe = onSnapshot(
+          extractionRef,
+          (docSnapshot) => {
+            if (!docSnapshot.exists()) {
+              return;
+            }
+
+            const extractionData = docSnapshot.data();
+            console.log('[Brand Extraction] Firestore update:', extractionData);
+
+            // Update background job with Firestore progress
+            if (extractionData.progress !== undefined) {
+              updateJob(jobId, {
+                progress: extractionData.progress,
+                description: extractionData.message || 'Extracting...',
+              });
+            }
+
+            if (extractionData.status === 'completed') {
+              unsubscribe();
+              console.log('[Brand Extraction] Extraction completed');
+              resolve(extractionData.data);
+            } else if (extractionData.status === 'failed') {
+              unsubscribe();
+              console.error('[Brand Extraction] Extraction failed:', extractionData.error);
+              reject(new Error(extractionData.error || 'Extraction failed'));
+            }
           },
-          body: JSON.stringify({
-            website: websiteToExtract,
-            workspaceId: targetWorkspaceId,
-          }),
-        }).then(res => {
-          completedCount++;
-          updateJob(jobId, { 
-            description: `Extracting brand information (${completedCount}/${totalCount} completed)...`,
-            progress: 10 + (completedCount / totalCount) * 60 
-          });
-          return res;
-        }),
-        fetch('/api/ai/brand/extract/brand-data', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            website: websiteToExtract,
-            workspaceId: targetWorkspaceId,
-          }),
-        }).then(res => {
-          completedCount++;
-          updateJob(jobId, { 
-            description: `Extracting brand information (${completedCount}/${totalCount} completed)...`,
-            progress: 10 + (completedCount / totalCount) * 60 
-          });
-          return res;
-        }),
-        fetch('/api/ai/brand/extract/target-audience', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            website: websiteToExtract,
-            workspaceId: targetWorkspaceId,
-          }),
-        }).then(res => {
-          completedCount++;
-          updateJob(jobId, { 
-            description: `Extracting brand information (${completedCount}/${totalCount} completed)...`,
-            progress: 10 + (completedCount / totalCount) * 60 
-          });
-          return res;
-        }),
-      ]);
-
-      updateJob(jobId, { 
-        description: 'Analyzing brand personality...',
-        progress: 75 
-      });
-
-      // Process branding response
-      let brandingData = null;
-      let brandingError = null;
-      if (brandingResponse.status === 'fulfilled' && brandingResponse.value.ok) {
-        const brandingResult = await brandingResponse.value.json();
-        brandingData = brandingResult.data;
-      } else {
-        console.warn('[Brand Extraction] Branding extraction failed or returned error');
-        if (brandingResponse.status === 'rejected') {
-          brandingError = brandingResponse.reason;
-        } else if (brandingResponse.status === 'fulfilled' && !brandingResponse.value.ok) {
-          try {
-            const errorData = await brandingResponse.value.json();
-            brandingError = errorData;
-          } catch {
-            brandingError = { error: 'Branding extraction failed' };
+          (error) => {
+            console.error('[Brand Extraction] Firestore listener error:', error);
+            unsubscribe();
+            reject(error);
           }
-        }
-      }
+        );
+      }).then((data) => {
+        const extractionData = data as BrandExtraction['data'];
+        // Data is from Firestore extraction result
+        const brandingData = extractionData?.branding || null;
+        const brandData = extractionData?.brandData || null;
+        const targetAudienceData = extractionData?.targetAudience || null;
+        const insights = extractionData?.insights || null;
 
-      // Process brand-data response
-      let brandData = null;
-      let brandDataError = null;
-      if (brandDataResponse.status === 'fulfilled' && brandDataResponse.value.ok) {
-        const brandDataResult = await brandDataResponse.value.json();
-        brandData = brandDataResult.data;
-      } else {
-        console.warn('[Brand Extraction] Brand data extraction failed or returned error');
-        if (brandDataResponse.status === 'rejected') {
-          brandDataError = brandDataResponse.reason;
-        } else if (brandDataResponse.status === 'fulfilled' && !brandDataResponse.value.ok) {
-          try {
-            const errorData = await brandDataResponse.value.json();
-            brandDataError = errorData;
-          } catch {
-            brandDataError = { error: 'Brand data extraction failed' };
-          }
-        }
-      }
-
-      // Process target-audience response
-      let targetAudienceData = null;
-      let targetAudienceError = null;
-      if (targetAudienceResponse.status === 'fulfilled' && targetAudienceResponse.value.ok) {
-        const targetAudienceResult = await targetAudienceResponse.value.json();
-        targetAudienceData = targetAudienceResult.data;
-      } else {
-        console.warn('[Brand Extraction] Target audience extraction failed or returned error');
-        if (targetAudienceResponse.status === 'rejected') {
-          targetAudienceError = targetAudienceResponse.reason;
-        } else if (targetAudienceResponse.status === 'fulfilled' && !targetAudienceResponse.value.ok) {
-          try {
-            const errorData = await targetAudienceResponse.value.json();
-            targetAudienceError = errorData;
-          } catch {
-            targetAudienceError = { error: 'Target audience extraction failed' };
-          }
-        }
-      }
-
-      // Count successes and failures
-      const successCount = [brandingData, brandData, targetAudienceData].filter(Boolean).length;
-
-      // Show warnings for partial success
-      if (successCount > 0 && successCount < totalCount) {
-        const failedParts = [];
-        if (brandingError) failedParts.push('visual branding');
-        if (brandDataError) failedParts.push('brand details');
-        if (targetAudienceError) failedParts.push('target audience');
-        
-        toast.warning(`${successCount} of ${totalCount} extractions succeeded. ${failedParts.join(', ')} could not be extracted.`, {
-          duration: 5000,
+        console.log('[Brand Extraction] Received data from Firestore:', {
+          hasBranding: !!brandingData,
+          hasBrandData: !!brandData,
+          hasTargetAudience: !!targetAudienceData,
+          hasInsights: !!insights,
         });
-      }
 
-      // Ensure we have at least some data
-      if (!brandingData && !brandData && !targetAudienceData) {
-        const errorMessage = brandingError?.error || brandDataError?.error || targetAudienceError?.error || 'Failed to extract brand information';
-        const errorDetails = brandingError?.details || brandDataError?.details || targetAudienceError?.details;
-        const errorSuggestion = brandingError?.suggestion || brandDataError?.suggestion || targetAudienceError?.suggestion;
-        
-        const fullErrorMessage = errorSuggestion 
-          ? `${errorMessage}. ${errorSuggestion}`
-          : errorDetails
-            ? `${errorMessage}. ${errorDetails}`
-            : errorMessage;
-        
+        // Ensure we have at least some data
+        if (!brandingData && !brandData && !targetAudienceData) {
+          updateJob(jobId, { 
+            status: 'failed', 
+            error: 'No brand information could be extracted',
+            progress: 100 
+          });
+          throw new Error('No brand information could be extracted');
+        }
+
+        // Prepare data for review flow
+        const reviewData: ExtractedBrandData = {
+          branding: brandingData || undefined,
+          brandData: brandData || undefined,
+          targetAudience: targetAudienceData || undefined,
+          insights: insights || undefined,
+        };
+
+        setExtractedBrandData(reviewData);
+
+        // Mark job as complete
         updateJob(jobId, { 
-          status: 'failed', 
-          error: fullErrorMessage,
+          status: 'completed', 
+          description: 'Brand extraction complete!',
           progress: 100 
         });
-        throw new Error(fullErrorMessage);
-      }
 
-      updateJob(jobId, { 
-        description: 'Saving brand information...',
-        progress: 85 
+        // Stop extraction state to trigger review flow
+        setIsExtracting(false);
+
+        console.log('[Brand Extraction] Extraction flow completed successfully');
+
+        // Don't save or redirect yet - let the review flow handle it
+        return;
       });
-
-      // Combine extracted data
-      const extractedData = {
-        branding: brandingData?.branding || null,
-        brandData: brandData?.brandData || null,
-        targetAudienceData: targetAudienceData?.targetAudienceData || null,
-      };
-
-      // Generate AI insights
-      updateJob(jobId, { 
-        description: 'Generating insights...',
-        progress: 85 
-      });
-
-      let insights = null;
-      try {
-        const insightsResponse = await fetch('/api/ai/brand/generate-insights', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            branding: extractedData.branding,
-            brandData: extractedData.brandData,
-            targetAudience: extractedData.targetAudienceData,
-          }),
-        });
-
-        if (insightsResponse.ok) {
-          const insightsResult = await insightsResponse.json();
-          insights = insightsResult.insights;
-          console.log('[Brand Extraction] AI insights generated successfully');
-        } else {
-          console.warn('[Brand Extraction] Failed to generate AI insights, continuing without them');
-        }
-      } catch (insightsError) {
-        console.warn('[Brand Extraction] Error generating AI insights:', insightsError);
-        // Continue without insights
-      }
-
-      // Prepare data for review flow
-      const reviewData: ExtractedBrandData = {
-        branding: extractedData.branding,
-        brandData: extractedData.brandData,
-        targetAudience: extractedData.targetAudienceData,
-        insights: insights || undefined,
-      };
-
-      setExtractedBrandData(reviewData);
-
-      // Mark job as complete
-      updateJob(jobId, { 
-        status: 'completed', 
-        description: 'Brand extraction complete!',
-        progress: 100 
-      });
-
-      // Stop extraction state to trigger review flow
-      setIsExtracting(false);
-
-      // Don't save or redirect yet - let the review flow handle it
-      return;
     } catch (error) {
       console.error('[Brand Extraction] Error:', error);
       const errorMessage = error instanceof Error ? error.message : 'Failed to extract brand information';
       
-      // Update job status if jobId exists
-      if (typeof jobId !== 'undefined') {
-        updateJob(jobId, { 
-          status: 'failed', 
-          error: errorMessage,
-          progress: 100 
-        });
-      }
-      
-      toast.error(tToasts('failedExtractBrand'));
+      toast.error(errorMessage);
       // Close loading modal and continue with onboarding
       setShowExtractionLoading(false);
-      await handleComplete();
-    } finally {
       setIsExtracting(false);
+      await handleComplete();
     }
   };
 
@@ -2102,13 +1998,13 @@ function OnboardingPageContent() {
       </div>
 
       {/* Brand Extraction Flow - Full-screen loader + review */}
-      {(isExtracting || extractedBrandData) && (
+      {(isExtracting || extractedBrandData) && workspaceId && (
         <BrandExtractionFlow
           jobId={extractionJobId || undefined}
           extractedData={extractedBrandData}
           isExtracting={isExtracting}
+          workspaceId={workspaceId}
           onSave={handleSaveReviewedBrandData}
-          onSkip={handleComplete}
         />
       )}
     </div>

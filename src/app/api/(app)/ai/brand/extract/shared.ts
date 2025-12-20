@@ -3,7 +3,6 @@
  */
 
 import Firecrawl from '@mendable/firecrawl-js';
-import { z } from 'zod';
 
 // Lazy-initialize Firecrawl client to avoid build-time errors
 let firecrawlInstance: Firecrawl | null = null;

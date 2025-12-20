@@ -1,211 +1,174 @@
 "use client"
 
 import React, { useState, useEffect, useRef } from 'react'
-import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { BrandExtractionFlow } from '@/components/forms/brand-extraction/brand-extraction-flow'
 import type { ExtractedBrandData } from '@/components/forms/brand-extraction/brand-extraction-review-v2'
 import { DatabaseService } from '@/services/database-service'
-import { doc, setDoc, Timestamp } from 'firebase/firestore'
+import { doc, setDoc, Timestamp, onSnapshot } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import type { BrandDNA, BrandIdentity, TargetAudience, ContentGuidelines } from '@/types/database'
 import { toast } from 'sonner'
-import { BrandedLoading } from '@/components/ui/branded-loading'
 
 /**
  * Workspace Setup Page
  * 
- * This page handles brand extraction after workspace creation.
+ * This page polls Firestore for brand extraction status after workspace creation.
  * It shows a full-screen loading animation during extraction,
  * then transitions to a review modal for the user to edit extracted data.
  */
 export default function WorkspaceSetupPage() {
   const params = useParams()
   const router = useRouter()
-  const searchParams = useSearchParams()
   const { user } = useAuth()
   const { refreshData } = useWorkspace()
   
   const workspaceId = params.workspaceId as string
-  const website = searchParams.get('website')
   
-  const [isExtracting, setIsExtracting] = useState(true) // Start as true to prevent flicker
+  const [isExtracting, setIsExtracting] = useState(true)
   const [extractedBrandData, setExtractedBrandData] = useState<ExtractedBrandData | null>(null)
-  const [extractionJobId, setExtractionJobId] = useState<string | null>('extraction')
+  const [extractionJobId] = useState<string | null>('extraction')
   const [progress, setProgress] = useState(0)
   const [message, setMessage] = useState('Discovering Your Brand Identity...')
-  const hasStartedExtraction = useRef(false)
   const isNavigatingAway = useRef(false)
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const hasReceivedSnapshot = useRef(false)
 
-  // Start extraction on mount (only once when creating workspace)
+  // Reset flags on mount
   useEffect(() => {
-    // Only run extraction once
-    if (hasStartedExtraction.current) return
-    // Don't start if we're navigating away
-    if (isNavigatingAway.current) return
-    if (!user?.uid || !workspaceId || !website) return
+    isNavigatingAway.current = false
+    hasReceivedSnapshot.current = false
+  }, [])
 
-    console.log('[Workspace Setup] Starting brand extraction')
-    hasStartedExtraction.current = true
-    startExtraction(website)
+  // Poll Firestore for extraction status
+  useEffect(() => {
+    console.log('[Workspace Setup] useEffect triggered, user:', !!user, 'workspaceId:', workspaceId)
     
-    // Cleanup: prevent any extraction on unmount
+    if (!user?.uid || !workspaceId) {
+      console.log('[Workspace Setup] Skipping - conditions not met')
+      return
+    }
+    
+    console.log('[Workspace Setup] Setting up Firestore listener for workspace:', workspaceId)
+
+    const extractionRef = doc(db, 'brand_extractions', workspaceId)
+    
+    // Set a timeout to redirect if no extraction document appears within 30 seconds
+    // This timeout is ONLY for when the extraction API call fails completely
+    // Once we start receiving updates, this timeout will be cleared
+    const timeout = setTimeout(() => {
+      // Only redirect if we haven't received any snapshot yet
+      if (!hasReceivedSnapshot.current && !isNavigatingAway.current) {
+        console.log('[Workspace Setup] No extraction document found after 30 seconds, redirecting to dashboard')
+        router.replace(`/workspace/${workspaceId}/dashboard`)
+      }
+    }, 30000)
+    timeoutRef.current = timeout
+    
+    // Listen to extraction status changes
+    const unsubscribe = onSnapshot(extractionRef, (docSnapshot) => {
+      console.log('[Workspace Setup] Snapshot received, exists:', docSnapshot.exists())
+      
+      // Mark that we've received a snapshot and clear timeout
+      // This prevents the timeout from firing even if React StrictMode created multiple timeouts
+      if (!hasReceivedSnapshot.current) {
+        hasReceivedSnapshot.current = true
+        if (timeoutRef.current) {
+          console.log('[Workspace Setup] Received first snapshot, clearing timeout')
+          clearTimeout(timeoutRef.current)
+          timeoutRef.current = null
+        }
+      }
+      
+      // If document doesn't exist yet, just wait
+      if (!docSnapshot.exists()) {
+        console.log('[Workspace Setup] Document does not exist yet, waiting...')
+        return
+      }
+
+      const extractionData = docSnapshot.data()
+      console.log('[Workspace Setup] Extraction data:', extractionData)
+      console.log('[Workspace Setup] Extraction status:', extractionData?.status)
+      console.log('[Workspace Setup] Progress:', extractionData?.progress)
+      console.log('[Workspace Setup] Message:', extractionData?.message)
+
+      if (extractionData?.status === 'pending' || extractionData?.status === 'in_progress') {
+        // Extraction in progress - show loading
+        console.log('[Workspace Setup] Status is pending/in_progress, showing loading')
+        setIsExtracting(true)
+        
+        // Update progress based on status
+        if (extractionData.status === 'pending') {
+          console.log('[Workspace Setup] Setting progress to 10%')
+          setProgress(10)
+          setMessage('Starting brand extraction...')
+        } else {
+          const currentProgress = extractionData.progress || 50
+          console.log('[Workspace Setup] Setting progress to', currentProgress, '%')
+          setProgress(currentProgress)
+          setMessage(extractionData.message || 'Analyzing your brand...')
+        }
+      } else if (extractionData?.status === 'completed') {
+        // Extraction complete - show review modal
+        console.log('[Workspace Setup] Extraction completed!')
+        console.log('[Workspace Setup] Extraction data.data:', extractionData.data)
+        setProgress(100)
+        setMessage('Complete!')
+        
+        const data = extractionData.data
+        const extractedData = {
+          branding: data?.branding || null,
+          brandData: data?.brandData || null,
+          targetAudience: data?.targetAudience || null,
+          insights: data?.insights || null
+        }
+        console.log('[Workspace Setup] Setting extracted brand data:', extractedData)
+        setExtractedBrandData(extractedData)
+        
+        console.log('[Workspace Setup] Setting isExtracting to false to show review')
+        setIsExtracting(false)
+      } else if (extractionData?.status === 'failed') {
+        // Extraction failed - show error and redirect
+        console.error('[Workspace Setup] Extraction failed:', extractionData.error)
+        toast.error('Failed to extract brand information', {
+          description: 'You can manually fill in your brand information later.',
+          duration: 8000,
+        })
+        router.replace(`/workspace/${workspaceId}/dashboard`)
+      }
+    }, (error) => {
+      console.error('[Workspace Setup] Firestore listener error:', error)
+      console.error('[Workspace Setup] Error code:', error.code)
+      console.error('[Workspace Setup] Error message:', error.message)
+      
+      // If permission error, it's likely the rules are still propagating or browser cache
+      // Redirect to dashboard where user can retry
+      if (error.code === 'permission-denied') {
+        toast.error('Permission error loading extraction status', {
+          description: 'Please refresh the page or try again. If the issue persists, clear your browser cache.',
+          duration: 10000,
+        })
+      }
+      
+      router.replace(`/workspace/${workspaceId}/dashboard`)
+    })
+
+    // Cleanup listener
     return () => {
+      console.log('[Workspace Setup] Cleaning up listener')
+      unsubscribe()
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current)
+        timeoutRef.current = null
+      }
+      // Only set navigating away flag during cleanup
       isNavigatingAway.current = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [workspaceId, user?.uid])
 
-  const startExtraction = async (websiteUrl: string) => {
-    if (!user?.uid) return
-    // Don't start if we're navigating away
-    if (isNavigatingAway.current) {
-      console.log('[Workspace Setup] Skipping extraction - navigating away')
-      return
-    }
-
-    setIsExtracting(true)
-    setExtractionJobId('extraction')
-    setProgress(0)
-    setMessage('Discovering Your Brand Identity...')
-
-    try {
-      const token = await user.getIdToken()
-      
-      // Track progress for each step
-      setProgress(10)
-      setMessage('Extracting logo and colors...')
-      
-      // Call all three brand extraction endpoints in parallel
-      const [brandingResponse, brandDataResponse, targetAudienceResponse] = await Promise.allSettled([
-        fetch('/api/ai/brand/extract/branding', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            website: websiteUrl,
-            workspaceId,
-          }),
-        }).then(res => {
-          setProgress(33)
-          return res
-        }),
-        fetch('/api/ai/brand/extract/brand-data', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            website: websiteUrl,
-            workspaceId,
-          }),
-        }).then(res => {
-          setProgress(66)
-          setMessage('Analyzing brand personality...')
-          return res
-        }),
-        fetch('/api/ai/brand/extract/target-audience', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            website: websiteUrl,
-            workspaceId,
-          }),
-        }).then(res => {
-          setProgress(90)
-          setMessage('Identifying target audience...')
-          return res
-        }),
-      ])
-
-      // Process responses
-      let brandingData = null
-      if (brandingResponse.status === 'fulfilled' && brandingResponse.value.ok) {
-        const brandingResult = await brandingResponse.value.json()
-        brandingData = brandingResult.data
-      }
-
-      let brandData = null
-      if (brandDataResponse.status === 'fulfilled' && brandDataResponse.value.ok) {
-        const brandDataResult = await brandDataResponse.value.json()
-        brandData = brandDataResult.data
-      }
-
-      let targetAudienceData = null
-      if (targetAudienceResponse.status === 'fulfilled' && targetAudienceResponse.value.ok) {
-        const targetAudienceResult = await targetAudienceResponse.value.json()
-        targetAudienceData = targetAudienceResult.data
-      }
-
-      // Count successes
-      const successCount = [brandingData, brandData, targetAudienceData].filter(Boolean).length
-
-      // Ensure we have at least some data
-      if (successCount === 0) {
-        throw new Error('Failed to extract any brand information')
-      }
-
-      // Generate AI insights
-      let insights = null
-      setProgress(95)
-      setMessage('Generating insights...')
-      
-      try {
-        const insightsResponse = await fetch('/api/ai/brand/generate-insights', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            branding: brandingData?.branding,
-            brandData: brandData?.brandData,
-            targetAudience: targetAudienceData?.targetAudienceData,
-          }),
-        })
-
-        if (insightsResponse.ok) {
-          const insightsResult = await insightsResponse.json()
-          insights = insightsResult.insights
-        }
-      } catch (error) {
-        console.warn('[Workspace Setup] Error generating insights:', error)
-      }
-      
-      console.log('[Workspace Setup] Extraction completed, setting data for review')
-
-      // Set extracted data for review
-      setExtractedBrandData({
-        branding: brandingData?.branding || null,
-        brandData: brandData?.brandData || null,
-        targetAudience: targetAudienceData?.targetAudienceData || null,
-        insights: insights || null
-      })
-
-      // Mark extraction as complete (triggers review modal)
-      setProgress(100)
-      setMessage('Complete!')
-      setIsExtracting(false)
-    } catch (error) {
-      console.error('[Workspace Setup] Error during extraction:', error)
-      const errorMessage = error instanceof Error ? error.message : 'Failed to extract brand information'
-      
-      toast.error('Failed to extract brand information', {
-        description: 'You can manually fill in your brand information later.',
-        duration: 8000,
-      })
-      
-      // Redirect to dashboard on error
-      router.replace(`/workspace/${workspaceId}/dashboard`)
-    }
-  }
 
   const handleSaveReviewedBrandData = async (reviewedData: ExtractedBrandData) => {
     if (!workspaceId || !user) {
@@ -254,11 +217,9 @@ export default function WorkspaceSetupPage() {
       }
 
       // Build Content Guidelines
-      if (reviewedData.brandData?.toneOfVoice) {
-        const toneOfVoiceArray = typeof reviewedData.brandData.toneOfVoice === 'string'
-          ? reviewedData.brandData.toneOfVoice.split(',').map((t: string) => t.trim()).filter((t: string) => t)
-          : Array.isArray(reviewedData.brandData.toneOfVoice)
-          ? reviewedData.brandData.toneOfVoice
+      if (reviewedData.brandData?.tone) {
+        const toneOfVoiceArray = typeof reviewedData.brandData.tone === 'string'
+          ? reviewedData.brandData.tone.split(',').map((t: string) => t.trim()).filter((t: string) => t)
           : []
 
         if (toneOfVoiceArray.length > 0) {
@@ -309,7 +270,6 @@ export default function WorkspaceSetupPage() {
       progress={progress}
       message={message}
       workspaceId={workspaceId}
-      websiteUrl={website || undefined}
       onSave={handleSaveReviewedBrandData}
     />
   )

@@ -20,7 +20,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { toast } from 'sonner'
 import { 
   Building2, Target, Brain, Shield, Camera, 
-  X, Palette, FileText, Copy, Check, Globe, Loader2, AlertCircle
+  X, Palette, FileText, Copy, Check, AlertCircle
 } from 'lucide-react'
 import Image from 'next/image'
 import { MultiSelectChips } from './multi-select-chips'
@@ -155,9 +155,11 @@ export function BrandIdentityStep({
   brandDna, 
   onDataChange,
   onWebsiteChange,
-  onExtractFromWebsite,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onExtractFromWebsite: _onExtractFromWebsite,
   websiteError,
-  isExtracting,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  isExtracting: _isExtracting,
   disableAutosave = false
 }: BrandIdentityStepProps) {
   const { currentWorkspace, refreshData } = useWorkspace()
@@ -620,7 +622,7 @@ export function BrandIdentityStep({
                     onDataChange(updatedBrandDna)
                   }
                 }}
-                onBlur={(e) => {
+                onBlur={() => {
                   // Validation is handled by parent component if onWebsiteChange is provided
                   // Otherwise, we could add validation here if needed
                 }}

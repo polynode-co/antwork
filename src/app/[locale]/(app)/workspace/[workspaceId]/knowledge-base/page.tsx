@@ -19,7 +19,7 @@ export default function KnowledgeBasePage() {
   const tSyncMessages = useTranslations('knowledgeBase.syncMessages')
   const { currentWorkspace } = useWorkspace()
   const { user } = useAuth()
-  const { addJob, updateJob } = useBackgroundJobs()
+  const { addJob } = useBackgroundJobs()
   const { activeJob: activeSyncJob } = useActiveSyncJob(currentWorkspace?.id || null)
   const [isLoading, setIsLoading] = useState(true)
   const [, setIsSaving] = useState(false)
@@ -155,7 +155,7 @@ export default function KnowledgeBasePage() {
       // Show error message
       toast.error(activeSyncJob.error || tSyncMessages('syncError'))
     }
-  }, [activeSyncJob?.id, activeSyncJob?.status, activeSyncJob?.result, activeSyncJob?.error, currentWorkspace, user, tSyncMessages])
+  }, [activeSyncJob, currentWorkspace, user, tSyncMessages])
 
   // Load sync quota
   useEffect(() => {
@@ -387,15 +387,13 @@ export default function KnowledgeBasePage() {
         throw new Error(errorMessage)
       }
 
-      const result = await response.json()
-      const jobId = result.jobId
+      await response.json()
 
       // Add background job to context for UI tracking
       addJob({
         type: 'knowledge-base-sync',
         title: 'Syncing Knowledge Base',
         description: `Syncing from ${websiteUrl}`,
-        status: 'running',
         workspaceId: currentWorkspace.id,
         redirectTo: `/workspace/${currentWorkspace.id}/knowledge-base`,
       })

@@ -216,6 +216,44 @@ export interface BrandDNA {
   createdAt?: Date;
 }
 
+// Brand Extraction Status
+export interface BrandExtraction {
+  workspaceId: string;
+  website: string;
+  status: 'pending' | 'in_progress' | 'completed' | 'failed';
+  createdAt: Date;
+  updatedAt: Date;
+  startedAt?: Date;
+  completedAt?: Date;
+  userId: string;
+  error?: string;
+  progress?: number;
+  message?: string;
+  data?: {
+    branding?: BrandingInfo;
+    brandData?: {
+      brandName?: string;
+      brandType?: 'personal' | 'business';
+      industry?: string;
+      tagline?: string;
+      mission?: string;
+      values?: string[];
+      tone?: string;
+      energy?: string;
+      competitiveDifferentiators?: string;
+      website?: string;
+    };
+    targetAudience?: TargetAudience;
+    insights?: {
+      personality?: string;
+      toneDescription?: string;
+      visualIdentity?: string;
+      audienceInsight?: string;
+      recommendations?: string[];
+    };
+  };
+}
+
 export type WorkspaceRole = 'owner' | 'admin' | 'member';
 
 export interface WorkspaceMember {

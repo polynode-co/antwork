@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
     })
 
     // Start sync asynchronously (don't await)
-    processSyncJob(jobId, workspaceId, website, userId).catch((error) => {
+    processSyncJob(jobId, workspaceId, website).catch((error) => {
       console.error(`[Knowledge Base Sync] Background job ${jobId} failed:`, error)
       // Update job status to failed
       adminDb.collection('knowledge_base_sync_jobs').doc(jobId).update({
@@ -118,8 +118,7 @@ export async function POST(request: NextRequest) {
 async function processSyncJob(
   jobId: string,
   workspaceId: string,
-  website: string,
-  userId: string
+  website: string
 ) {
   const jobRef = adminDb.collection('knowledge_base_sync_jobs').doc(jobId)
 
@@ -132,11 +131,8 @@ async function processSyncJob(
 
     console.log(`[Knowledge Base Sync] Starting background job ${jobId} for workspace ${workspaceId}`)
 
-    // Import sync logic from the main sync route
-    const syncModule = await import('./sync/route')
-    const extractKnowledgeBaseData = syncModule.extractKnowledgeBaseData
-    const getExistingProducts = syncModule.getExistingProducts
-    const deduplicateProducts = syncModule.deduplicateProducts
+    // Import sync logic from the utils file
+    const { extractKnowledgeBaseData, getExistingProducts, deduplicateProducts } = await import('../sync-utils')
     const { recordKnowledgeBaseSync } = await import('@/lib/quota-helpers')
 
     // Run extraction and database fetch in parallel
@@ -171,11 +167,11 @@ async function processSyncJob(
     const kbDoc = await kbRef.get()
     
     const existingKb = kbDoc.exists ? kbDoc.data() : {}
-    const existingProvisionalProducts = existingKb.provisionalProducts || []
-    const existingProvisionalCaseStudies = existingKb.provisionalCaseStudies || []
-    const existingProvisionalMetrics = existingKb.provisionalMetrics || []
-    const existingProvisionalNews = existingKb.provisionalNews || []
-    const existingProvisionalAssets = existingKb.provisionalAssets || []
+    const existingProvisionalProducts = existingKb?.provisionalProducts || []
+    const existingProvisionalCaseStudies = existingKb?.provisionalCaseStudies || []
+    const existingProvisionalMetrics = existingKb?.provisionalMetrics || []
+    const existingProvisionalNews = existingKb?.provisionalNews || []
+    const existingProvisionalAssets = existingKb?.provisionalAssets || []
 
     // Create provisional items with unique IDs
     const provisionalProducts = extractedData.products.map((p, idx) => ({
@@ -249,5 +245,6 @@ async function processSyncJob(
     throw error
   }
 }
+
 
 

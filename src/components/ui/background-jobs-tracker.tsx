@@ -215,7 +215,6 @@ export function BackgroundJobsTracker() {
 
   const runningJobs = activeJobs.filter((j) => j.status === 'running' || j.status === 'pending')
   const completedJobs = activeJobs.filter((j) => j.status === 'completed')
-  const failedJobs = activeJobs.filter((j) => j.status === 'failed')
 
   return (
     <div 
@@ -288,5 +287,6 @@ export function BackgroundJobsTracker() {
     </div>
   )
 }
+
 
 

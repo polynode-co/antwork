@@ -77,7 +77,6 @@ export interface ExtractedBrandData {
 interface BrandExtractionReviewProps {
   extractedData: ExtractedBrandData
   onSave: (data: ExtractedBrandData) => void | Promise<void>
-  onSkip?: () => void
   className?: string
   isSliding?: boolean
 }
@@ -85,7 +84,6 @@ interface BrandExtractionReviewProps {
 export function BrandExtractionReview({
   extractedData: initialData,
   onSave,
-  onSkip,
   className,
   isSliding = false,
 }: BrandExtractionReviewProps) {
@@ -124,7 +122,7 @@ export function BrandExtractionReview({
     if (currentStep < 3) {
       const nextStep = currentStep + 1
       setCurrentStep(nextStep)
-      setVisitedSteps(prev => new Set([...prev, nextStep]))
+      setVisitedSteps(prev => new Set([...Array.from(prev), nextStep]))
     }
   }
 
@@ -142,13 +140,6 @@ export function BrandExtractionReview({
       setIsSaving(false)
     }
   }
-
-  const updateBranding = useCallback((updates: Partial<BrandingInfo>) => {
-    setEditedData(prev => ({
-      ...prev,
-      branding: { ...prev.branding, ...updates },
-    }))
-  }, [])
 
   const updateBrandData = useCallback((updates: Partial<BrandData>) => {
     setEditedData(prev => ({

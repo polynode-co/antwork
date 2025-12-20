@@ -173,7 +173,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
         name: finalWorkspaceName
       })
       
-      // Redirect to setup page if website is provided (for brand extraction)
+      // Trigger extraction via API if website is provided
       if (!noWebsite && website.trim()) {
         // Close dialog
         if (dialogCloseRef.current) {
@@ -182,6 +182,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
         
         // Refresh data in background (non-blocking)
         refreshData().catch(console.error)
+        
         // Normalize URL (remove https:// prefix) and add it back for API call
         const normalizedUrl = normalizeWebsiteUrl(website.trim())
         const urlString = normalizedUrl.startsWith('http://') || normalizedUrl.startsWith('https://')
@@ -194,11 +195,23 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
         setWorkspaceName('')
         setWebsiteError(null)
         
-        // Redirect to setup page with website parameter
-        router.push(`/workspace/${workspaceId}/setup?website=${encodeURIComponent(urlString)}`)
+        // Trigger extraction via API (non-blocking)
+        fetch(`/api/workspace/${workspaceId}/trigger-extraction`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ website: urlString }),
+        }).catch(error => {
+          console.error('Error triggering extraction:', error)
+        })
+        
+        // Redirect to setup page (extraction will run in background)
+        router.push(`/workspace/${workspaceId}/setup`)
         
         onSuccess?.()
-        return // Exit early - setup page will handle extraction and navigation
+        return // Exit early - setup page will poll for extraction status
       }
       
       // Reset form state

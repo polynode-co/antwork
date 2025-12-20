@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import { useParams, useSearchParams } from 'next/navigation'
 import { type StepperStep } from '@/components/ui/stepper'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Heart, Users, FileText, Loader2, CheckCircle2 } from 'lucide-react'
@@ -23,13 +23,11 @@ export default function BrandDnaPage() {
   const { currentWorkspace, refreshData } = useWorkspace()
   const { user } = useAuth()
   const params = useParams()
-  const router = useRouter()
   const searchParams = useSearchParams()
   const workspaceId = params.workspaceId as string
   const t = useTranslations('dashboard.brandDna')
   
   const [currentStep, setCurrentStep] = useState(1)
-  const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([1]))
   const [isLoading, setIsLoading] = useState(true)
   const [brandDna, setBrandDna] = useState<BrandDNA | null>(null)
   const [completion, setCompletion] = useState({
@@ -52,11 +50,6 @@ export default function BrandDnaPage() {
       if (stepNumber >= 1 && stepNumber <= 3) {
         isHandlingQueryParam.current = true
         setCurrentStep(stepNumber)
-        setVisitedSteps(prev => {
-          const newSet = new Set(prev)
-          newSet.add(stepNumber)
-          return newSet
-        })
         
         // Clean URL without causing reload
         setTimeout(() => {
@@ -122,15 +115,6 @@ export default function BrandDnaPage() {
 
     loadBrandDna()
   }, [currentWorkspace])
-
-  // Update visited steps when step changes
-  useEffect(() => {
-    setVisitedSteps(prev => {
-      const newSet = new Set(prev)
-      newSet.add(currentStep)
-      return newSet
-    })
-  }, [currentStep])
 
   // Auto-save on unmount or navigation
   useEffect(() => {

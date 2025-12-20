@@ -24,7 +24,6 @@ export async function POST(request: NextRequest) {
       return authResult; // Return error response
     }
 
-    const { userId } = authResult;
     const body = await request.json();
     const { website, workspaceId } = body;
 
@@ -78,7 +77,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Start extraction asynchronously (don't await)
-    processExtractionJob(jobId, workspaceId, website, userId).catch((error) => {
+    processExtractionJob(jobId, workspaceId, website).catch((error) => {
       console.error(`[Brand Extraction] Background job ${jobId} failed:`, error);
       // Update job status to failed
       adminDb.collection('brand_extraction_jobs').doc(jobId).update({
@@ -114,8 +113,7 @@ export async function POST(request: NextRequest) {
 async function processExtractionJob(
   jobId: string,
   workspaceId: string,
-  website: string,
-  userId: string
+  website: string
 ) {
   const jobRef = adminDb.collection('brand_extraction_jobs').doc(jobId);
 

@@ -192,7 +192,6 @@ async function extractBrandDataFromWebsite(url: string): Promise<BrandData | nul
           urls: [normalizedUrl],
           prompt: brandDataPrompt,
           schema: brandDataExtractSchema,
-          maxAge: 172800000, // 2 days - leverage Firecrawl cache for faster, more reliable extractions
         }),
         75000, // 75 seconds overall timeout (medium - extract with schema)
         'Brand data extraction'
@@ -318,7 +317,6 @@ export async function POST(request: NextRequest) {
       return authResult;
     }
 
-    const { userId } = authResult;
     const body = await request.json();
     const { website, workspaceId } = body;
 
@@ -351,7 +349,7 @@ export async function POST(request: NextRequest) {
     try {
       normalizedWebsite = normalizeUrl(website);
       new URL(normalizedWebsite);
-    } catch (error) {
+    } catch {
       console.error('[Brand Extraction] Invalid URL format:', website);
       return NextResponse.json(
         { error: 'Invalid website URL format. Please provide a valid URL (e.g., https://example.com).' },

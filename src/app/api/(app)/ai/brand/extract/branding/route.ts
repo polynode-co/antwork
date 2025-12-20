@@ -412,7 +412,7 @@ export async function POST(request: NextRequest) {
     try {
       normalizedWebsite = normalizeUrl(website);
       new URL(normalizedWebsite); // Validate URL format
-    } catch (error) {
+    } catch {
       console.error('[Brand Extraction] Invalid URL format:', website);
       return NextResponse.json(
         { error: 'Invalid website URL format. Please provide a valid URL (e.g., https://example.com).' },
