@@ -9,10 +9,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
 import { Stepper, type StepperStep } from '@/components/ui/stepper'
-import { Heart, Users, FileText, Loader2, Sparkles } from 'lucide-react'
+import { Heart, Users, FileText, Loader2 } from 'lucide-react'
 import { BrandDNA, BrandIdentity, TargetAudience } from '@/types/database'
 import { DatabaseService } from '@/services/database-service'
 import { BrandDnaFormContent } from './brand-dna-form-content'
@@ -226,19 +224,18 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
 
     try {
       const token = await user.getIdToken()
+      // Send website URL as-is - the API's normalizeUrl function will handle adding https:// if needed
+      // The modal UI already shows "https://" as a prefix, so the stored value should not include it
       const websiteUrl = brandDna.brandIdentity.website
-      const fullUrl = websiteUrl.startsWith('http://') || websiteUrl.startsWith('https://')
-        ? websiteUrl
-        : `https://${websiteUrl}`
 
-      const response = await fetch('/api/ai/brand/extract', {
+      const response = await fetch('/api/ai/brand/extract/branding', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          website: fullUrl,
+          website: websiteUrl,
           workspaceId: currentWorkspace.id,
         }),
       })
@@ -390,58 +387,9 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
         )}
       >
         <DialogHeader className="px-6 pt-6 pb-4 border-b border-gray-200">
-          <div className="flex items-center gap-6">
-            <DialogTitle className="text-2xl font-bold text-palette-navy flex-shrink-0">
-              {t('title')}
-            </DialogTitle>
-            
-            {/* Spacer to align with sidebar width */}
-            <div className="hidden md:block w-16 flex-shrink-0" />
-            
-            {/* Website URL - Aligned vertically with Brand Name input */}
-            <div className="flex items-center gap-2">
-              <div className="relative w-64">
-                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">
-                  https://
-                </div>
-                <Input
-                  id="website"
-                  value={brandDna?.brandIdentity?.website || ''}
-                  onChange={(e) => handleWebsiteChange(e.target.value)}
-                  onBlur={(e) => {
-                    const error = validateWebsite(e.target.value)
-                    setWebsiteError(error)
-                  }}
-                  placeholder="example.com"
-                  className={`pl-20 border-gray-300 placeholder:text-gray-400 ${websiteError ? 'border-red-300' : ''}`}
-                />
-              </div>
-              {!websiteError && brandDna?.brandIdentity?.website && (
-                <Button
-                  type="button"
-                  onClick={handleExtractFromWebsite}
-                  disabled={isExtracting}
-                  size="sm"
-                  className="flex-shrink-0 whitespace-nowrap"
-                >
-                  {isExtracting ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Extracting...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="w-4 h-4 mr-2" />
-                      Extract
-                    </>
-                  )}
-                </Button>
-              )}
-            </div>
-          </div>
-          {websiteError && (
-            <p className="text-xs text-red-600 mt-2">{websiteError}</p>
-          )}
+          <DialogTitle className="text-2xl font-bold text-palette-navy">
+            {t('title')}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="flex flex-col md:flex-row h-[calc(90vh-120px)] overflow-hidden">
@@ -506,6 +454,10 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
                   currentStep={currentStep}
                   onDataChange={handleDataChange}
                   workspaceId={currentWorkspace.id}
+                  onWebsiteChange={handleWebsiteChange}
+                  onExtractFromWebsite={handleExtractFromWebsite}
+                  websiteError={websiteError}
+                  isExtracting={isExtracting}
                 />
               ) : null}
             </div>

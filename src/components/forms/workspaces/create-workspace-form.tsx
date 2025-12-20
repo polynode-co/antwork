@@ -1,7 +1,6 @@
 "use client"
 
 import React from 'react'
-import { createPortal } from 'react-dom'
 import { ActionDialog, FormField } from '@/components/ui/action-dialog'
 import { DatabaseService } from '@/services/database-service'
 import { useAuth } from '@/components/auth/auth-context'
@@ -15,10 +14,6 @@ import Image from 'next/image'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
-import { doc, setDoc, Timestamp } from 'firebase/firestore'
-import { db } from '@/lib/firebase'
-import type { BrandDNA, BrandIdentity, TargetAudience, ContentGuidelines } from '@/types/database'
-import { BrandedLoading } from '@/components/ui/branded-loading'
 import { useTranslations } from 'next-intl'
 
 interface CreateWorkspaceDialogProps {
@@ -33,19 +28,14 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
   const tToasts = useTranslations('toasts.common')
   const [website, setWebsite] = React.useState('')
   const [noWebsite, setNoWebsite] = React.useState(false)
-  const [isExtracting, setIsExtracting] = React.useState(false)
-  const [showExtractionLoading, setShowExtractionLoading] = React.useState(false)
   const [workspaceName, setWorkspaceName] = React.useState('')
   const [websiteError, setWebsiteError] = React.useState<string | null>(null)
   const dialogCloseRef = React.useRef<((open: boolean) => void) | null>(null)
   const websiteValidationTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
-  const [mounted, setMounted] = React.useState(false)
 
-  // Ensure component is mounted before using portal
+  // Cleanup timeout on unmount
   React.useEffect(() => {
-    setMounted(true)
     return () => {
-      // Cleanup timeout on unmount
       if (websiteValidationTimeoutRef.current) {
         clearTimeout(websiteValidationTimeoutRef.current)
       }
@@ -118,176 +108,6 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
 
   const fields: FormField[] = []
 
-  const extractBrandInfo = async (websiteUrl: string, workspaceId: string) => {
-    if (!user?.uid) return
-
-    try {
-      // Show branded loading modal during extraction (same as onboarding)
-      setShowExtractionLoading(true)
-      setIsExtracting(true)
-      const token = await user.getIdToken()
-      const response = await fetch('/api/ai/brand/extract', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          website: websiteUrl,
-          workspaceId,
-        }),
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to extract brand information')
-      }
-
-      const result = await response.json()
-      const extractedData = result.data
-
-      // Build brand DNA from extracted data
-      const brandDnaData: Partial<BrandDNA> = {
-        workspaceId,
-        updatedAt: Timestamp.now().toDate(),
-      }
-
-      // Build Brand Identity block
-      const brandIdentity: Partial<BrandIdentity> = {
-        website: websiteUrl,
-      }
-
-      if (extractedData.branding) {
-        brandIdentity.branding = extractedData.branding
-      }
-
-      if (extractedData.brandData) {
-        const brandData = extractedData.brandData
-        if (brandData.brandName) brandIdentity.brandName = brandData.brandName
-        if (brandData.brandType) brandIdentity.brandType = brandData.brandType as 'personal' | 'business'
-        if (brandData.industry) brandIdentity.industry = brandData.industry
-        if (brandData.tagline) brandIdentity.tagline = brandData.tagline
-        if (brandData.mission) brandIdentity.mission = brandData.mission
-        if (brandData.values && Array.isArray(brandData.values)) {
-          brandIdentity.values = brandData.values
-        }
-        if (brandData.competitiveDifferentiators) {
-          brandIdentity.competitiveDifferentiators = brandData.competitiveDifferentiators
-        }
-        if (brandData.tone) brandIdentity.tone = brandData.tone
-        if (brandData.energy) brandIdentity.energy = brandData.energy
-      }
-
-      if (Object.keys(brandIdentity).length > 0) {
-        brandDnaData.brandIdentity = brandIdentity
-      }
-
-      // Build Content Guidelines block
-      if (extractedData.brandData?.toneOfVoice) {
-        const toneOfVoiceArray = typeof extractedData.brandData.toneOfVoice === 'string'
-          ? extractedData.brandData.toneOfVoice.split(',').map((t: string) => t.trim()).filter((t: string) => t)
-          : Array.isArray(extractedData.brandData.toneOfVoice)
-          ? extractedData.brandData.toneOfVoice
-          : []
-
-        if (toneOfVoiceArray.length > 0) {
-          brandDnaData.contentGuidelines = {
-            toneOfVoice: toneOfVoiceArray
-          } as ContentGuidelines
-        }
-      }
-
-      // Build Target Audience block
-      if (extractedData.targetAudienceData) {
-        const audienceData = extractedData.targetAudienceData
-        const targetAudienceFields: Partial<TargetAudience> = {}
-
-        if (audienceData.targetAudience && typeof audienceData.targetAudience === 'string' && audienceData.targetAudience.trim().length > 0) {
-          targetAudienceFields.targetAudience = audienceData.targetAudience
-        }
-
-        if (audienceData.ageRange && Array.isArray(audienceData.ageRange) && audienceData.ageRange.length > 0) {
-          targetAudienceFields.ageRange = audienceData.ageRange
-        }
-        if (audienceData.gender) targetAudienceFields.gender = audienceData.gender
-        if (audienceData.location && Array.isArray(audienceData.location) && audienceData.location.length > 0) {
-          targetAudienceFields.location = audienceData.location
-        }
-        if (audienceData.incomeLevel) targetAudienceFields.incomeLevel = audienceData.incomeLevel
-        if (audienceData.businessType) targetAudienceFields.businessType = audienceData.businessType
-        if (audienceData.interests && Array.isArray(audienceData.interests) && audienceData.interests.length > 0) {
-          targetAudienceFields.interests = audienceData.interests
-        }
-        if (audienceData.lifestyle && Array.isArray(audienceData.lifestyle) && audienceData.lifestyle.length > 0) {
-          targetAudienceFields.lifestyle = audienceData.lifestyle
-        }
-        if (audienceData.painPoints && typeof audienceData.painPoints === 'string' && audienceData.painPoints.trim().length > 0) {
-          targetAudienceFields.painPoints = audienceData.painPoints
-        }
-        if (audienceData.goals && typeof audienceData.goals === 'string' && audienceData.goals.trim().length > 0) {
-          targetAudienceFields.goals = audienceData.goals
-        }
-        if (audienceData.buyingMotivations && Array.isArray(audienceData.buyingMotivations) && audienceData.buyingMotivations.length > 0) {
-          targetAudienceFields.buyingMotivations = audienceData.buyingMotivations
-        }
-        if (audienceData.decisionStyle && Array.isArray(audienceData.decisionStyle) && audienceData.decisionStyle.length > 0) {
-          targetAudienceFields.decisionStyle = audienceData.decisionStyle
-        }
-        if (audienceData.favoritePlatforms && Array.isArray(audienceData.favoritePlatforms) && audienceData.favoritePlatforms.length > 0) {
-          targetAudienceFields.favoritePlatforms = audienceData.favoritePlatforms
-        }
-        if (audienceData.influencers && typeof audienceData.influencers === 'string' && audienceData.influencers.trim().length > 0) {
-          targetAudienceFields.influencers = audienceData.influencers
-        }
-        if (audienceData.brandPerception && Array.isArray(audienceData.brandPerception) && audienceData.brandPerception.length > 0) {
-          targetAudienceFields.brandPerception = audienceData.brandPerception
-        }
-
-        if (Object.keys(targetAudienceFields).length > 0) {
-          brandDnaData.targetAudience = targetAudienceFields
-        }
-      }
-
-      // Get current workspace name
-      const workspaceDoc = await DatabaseService.getWorkspace(workspaceId)
-      let workspaceName = workspaceDoc?.name || 'My Workspace'
-      
-      // Update workspace name with extracted brand name
-      if (extractedData.brandData?.brandName) {
-        workspaceName = extractedData.brandData.brandName
-      } else if (websiteUrl) {
-        try {
-          let urlString = websiteUrl.trim()
-          if (!urlString.startsWith('http://') && !urlString.startsWith('https://')) {
-            urlString = `https://${urlString}`
-          }
-          const url = new URL(urlString)
-          workspaceName = url.hostname.replace(/^www\./, '')
-        } catch {
-          // Keep original name if URL parsing fails
-        }
-      }
-
-      // Update workspace with name and logo
-      await DatabaseService.updateWorkspace(workspaceId, {
-        name: workspaceName,
-        ...(extractedData.branding?.logo ? { logoUrl: extractedData.branding.logo } : {})
-      })
-
-      // Save brand DNA
-      const brandDnaRef = doc(db, 'brand_dna', workspaceId)
-      await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true })
-
-      toast.success(tToasts('brandExtracted'))
-    } catch (error) {
-      console.error('Error extracting brand info:', error)
-      toast.error(tToasts('failedExtractBrand'))
-    } finally {
-      setIsExtracting(false)
-      setShowExtractionLoading(false)
-    }
-  }
-
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleSubmit = async (_data: Record<string, string>) => {
     if (!user?.uid) {
@@ -353,25 +173,46 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
         name: finalWorkspaceName
       })
       
-      // Close dialog before starting extraction (if website provided)
-      if (!noWebsite && website.trim() && dialogCloseRef.current) {
-        dialogCloseRef.current(false)
-        // Small delay to allow dialog to close
-        await new Promise(resolve => setTimeout(resolve, 100))
-      }
-      
-      // Extract brand info if website is provided
+      // Trigger extraction via API if website is provided
       if (!noWebsite && website.trim()) {
+        // Close dialog
+        if (dialogCloseRef.current) {
+          dialogCloseRef.current(false)
+        }
+        
+        // Refresh data in background (non-blocking)
+        refreshData().catch(console.error)
+        
         // Normalize URL (remove https:// prefix) and add it back for API call
         const normalizedUrl = normalizeWebsiteUrl(website.trim())
         const urlString = normalizedUrl.startsWith('http://') || normalizedUrl.startsWith('https://')
           ? normalizedUrl
           : `https://${normalizedUrl}`
-        await extractBrandInfo(urlString, workspaceId)
+        
+        // Reset form state before redirecting
+        setWebsite('')
+        setNoWebsite(false)
+        setWorkspaceName('')
+        setWebsiteError(null)
+        
+        // Trigger extraction via API (non-blocking)
+        fetch(`/api/workspace/${workspaceId}/trigger-extraction`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ website: urlString }),
+        }).catch(error => {
+          console.error('Error triggering extraction:', error)
+        })
+        
+        // Redirect to setup page (extraction will run in background)
+        router.push(`/workspace/${workspaceId}/setup`)
+        
+        onSuccess?.()
+        return // Exit early - setup page will poll for extraction status
       }
-      
-      // Refresh data to include the new workspace
-      await refreshData()
       
       // Reset form state
       setWebsite('')
@@ -381,7 +222,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       
       toast.success('Workspace created successfully!')
       
-      // Redirect to dashboard
+      // Redirect to dashboard (only if no extraction happened)
       router.push(`/workspace/${workspaceId}/dashboard`)
       
       onSuccess?.()
@@ -391,6 +232,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
     }
   }
 
+
   const handleDialogOpenChange = (open: boolean) => {
     if (!open) {
       // Reset form state when dialog closes
@@ -398,7 +240,6 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       setNoWebsite(false)
       setWorkspaceName('')
       setWebsiteError(null)
-      setIsExtracting(false)
     }
   }
 
@@ -470,7 +311,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                       const error = validateWebsite(e.target.value)
                       setWebsiteError(error)
                     }}
-                    disabled={noWebsite || isLoading || isExtracting}
+                    disabled={noWebsite || isLoading}
                     className={`bg-white border-2 transition-all duration-200 h-12 pl-24 pr-12 text-base rounded-lg shadow-sm hover:shadow-md focus:shadow-lg ${
                       websiteError 
                         ? 'border-red-300 focus:border-red-400 focus:ring-2 focus:ring-red-400/20' 
@@ -514,7 +355,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                     id="no-website"
                     checked={noWebsite}
                     onCheckedChange={handleNoWebsiteChange}
-                    disabled={isLoading || isExtracting}
+                    disabled={isLoading}
                     className="border-gray-300"
                   />
                   <Label
@@ -529,12 +370,6 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                     <Sparkles className="w-3 h-3" />
                     Brand information will be automatically extracted from your website
                   </p>
-                )}
-                {isExtracting && (
-                  <div className="flex items-center gap-2 text-sm text-palette-navy/70">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Extracting brand information...
-                  </div>
                 )}
               </div>
             </div>
@@ -556,7 +391,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                       setWorkspaceName(newValue)
                     }}
                     maxLength={FORM_CONSTANTS.MAX_LENGTHS.WORKSPACE_NAME}
-                    disabled={isLoading || isExtracting}
+                    disabled={isLoading}
                     className="bg-white border-gray-300 focus:border-palette-navy/40 focus:ring-2 focus:ring-palette-navy/20 placeholder:text-gray-400"
                   />
                   <p className="text-xs text-palette-navy/60">
@@ -573,7 +408,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                 variant="outline" 
                 onClick={() => setDialogOpen(false)} 
                 className="bg-white border-gray-300 text-palette-navy hover:bg-gray-50 px-6 shadow-sm"
-                disabled={isLoading || isExtracting}
+                disabled={isLoading}
               >
                 Cancel
               </Button>
@@ -581,12 +416,12 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                 type="button"
                 onClick={submit} 
                 className="bg-palette-navy text-white hover:bg-palette-navy/90 gap-2 px-6 shadow-sm"
-                disabled={isLoading || isExtracting || (noWebsite && !workspaceName.trim())}
+                disabled={isLoading || (noWebsite && !workspaceName.trim())}
               >
-                {isLoading || isExtracting ? (
+                {isLoading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    {isExtracting ? 'Extracting...' : 'Creating...'}
+                    Creating...
                   </>
                 ) : (
                   <>
@@ -606,17 +441,6 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
         )
         }}
       />
-
-      {/* Brand Extraction Loading Modal */}
-      {mounted && showExtractionLoading ? createPortal(
-        <BrandedLoading 
-          variant="overlay" 
-          message="We're analyzing your website and extracting brand information. This may take a moment..."
-          size="md"
-          className="z-[99999]"
-        />,
-        document.body
-      ) : null}
     </>
   )
 }

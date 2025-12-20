@@ -214,14 +214,14 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       {/* Target Audience Overview Section */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-        <div className="flex items-center gap-2 mb-4">
+      <div className="space-y-6">
+        <div className="flex items-center gap-3 mb-2">
           <div className="p-2 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg">
             <Target className="h-5 w-5 text-blue-600" />
           </div>
-          <h3 className="text-lg font-semibold text-palette-navy">{t('overview.title')}</h3>
+          <h3 className="text-xl font-semibold text-palette-navy">{t('overview.title')}</h3>
         </div>
         <div className="space-y-3">
           <Label htmlFor="targetAudience" className="text-palette-navy text-sm font-semibold flex items-center gap-2">
@@ -239,15 +239,15 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
       </div>
       
       {/* Demographics Section */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-        <div className="flex items-center gap-2 mb-6">
+      <div className="space-y-6">
+        <div className="flex items-center gap-3 mb-2">
           <div className="p-2 bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg">
             <UserCircle className="h-5 w-5 text-purple-600" />
           </div>
-          <h3 className="text-lg font-semibold text-palette-navy">{t('demographics.title')}</h3>
+          <h3 className="text-xl font-semibold text-palette-navy">{t('demographics.title')}</h3>
         </div>
         <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <div className="space-y-2.5">
               <Label htmlFor="gender" className="text-sm font-semibold text-gray-700">
                 {t('demographics.gender.label')}
@@ -362,14 +362,14 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
       {showFullForm && (
         <>
           {/* Favorite Social/Media Platforms */}
-          <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-            <div className="flex items-center gap-2 mb-4">
+          <div className="space-y-6">
+            <div className="flex items-center gap-3 mb-2">
               <div className="p-2 bg-gradient-to-br from-pink-50 to-pink-100 rounded-lg">
                 <Megaphone className="h-5 w-5 text-pink-600" />
               </div>
-              <h3 className="text-lg font-semibold text-palette-navy">{t('digitalPresence.title')}</h3>
+              <h3 className="text-xl font-semibold text-palette-navy">{t('digitalPresence.title')}</h3>
             </div>
-            <div className="space-y-3">
+            <div className="space-y-4">
               <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
                 {t('digitalPresence.label')}
                 <span className="text-red-500 font-semibold">*</span>
@@ -383,12 +383,12 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
           </div>
 
           {/* Pain Points & Goals */}
-          <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-            <div className="flex items-center gap-2 mb-6">
+          <div className="space-y-6">
+            <div className="flex items-center gap-3 mb-2">
               <div className="p-2 bg-gradient-to-br from-red-50 to-red-100 rounded-lg">
                 <AlertCircle className="h-5 w-5 text-red-600" />
               </div>
-              <h3 className="text-lg font-semibold text-palette-navy">{t('painPoints.title')}</h3>
+              <h3 className="text-xl font-semibold text-palette-navy">{t('painPoints.title')}</h3>
             </div>
             <div className="space-y-6">
               <div className="space-y-3">
@@ -436,14 +436,14 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
           </div>
 
           {/* Psychographics */}
-          <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-            <div className="flex items-center gap-2 mb-6">
+          <div className="space-y-6">
+            <div className="flex items-center gap-3 mb-2">
               <div className="p-2 bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-lg">
                 <Brain className="h-5 w-5 text-indigo-600" />
               </div>
-              <h3 className="text-lg font-semibold text-palette-navy">{t('psychographics.title')}</h3>
+              <h3 className="text-xl font-semibold text-palette-navy">{t('psychographics.title')}</h3>
             </div>
-            <div className="grid grid-cols-1 gap-5">
+            <div className="grid grid-cols-1 gap-6">
               {/* Interests & Hobbies */}
               <div className="space-y-3 p-4 bg-gradient-to-br from-gray-50/50 to-white rounded-lg border-2 border-gray-100 hover:border-gray-200 transition-all">
                 <Label className="text-sm font-semibold text-gray-700 flex items-center justify-between">

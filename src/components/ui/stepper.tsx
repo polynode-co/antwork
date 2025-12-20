@@ -111,61 +111,80 @@ export function Stepper({
 
   // Vertical orientation (default)
   return (
-    <div className={cn("space-y-3", className)}>
-      {steps.map((step) => {
+    <div className={cn("space-y-2", className)}>
+      {steps.map((step, index) => {
         const isVisited = isStepVisited(step.number)
         const isCurrent = currentStep === step.number
         const isClickable = isStepClickable()
+        const isLast = index === steps.length - 1
 
         return (
-          <div
-            key={step.number}
-            onClick={() => isClickable && onStepClick?.(step.number)}
-            className={cn(
-              "flex items-center gap-3 transition-all rounded-lg p-2 -mx-2",
-              isCurrent ? "bg-palette-navy/10" : "",
-              isClickable
-                ? "cursor-pointer hover:bg-gray-50"
-                : "cursor-not-allowed opacity-60"
-            )}
-          >
+          <div key={step.number} className="relative">
             <div
+              onClick={() => isClickable && onStepClick?.(step.number)}
               className={cn(
-                "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all flex-shrink-0",
-                isCurrent
-                  ? "bg-palette-navy text-white"
-                  : isVisited
-                  ? "bg-palette-gold text-palette-navy"
-                  : "bg-gray-200 text-gray-500"
+                "flex items-center gap-4 transition-all rounded-xl p-3 -mx-2 relative z-10",
+                isCurrent 
+                  ? "bg-gradient-to-r from-palette-navy/10 to-palette-navy/5 shadow-sm" 
+                  : "",
+                isClickable
+                  ? "cursor-pointer hover:bg-gray-50/80 hover:shadow-sm"
+                  : "cursor-not-allowed opacity-60"
               )}
             >
-              {isVisited && !isCurrent && step.isComplete ? (
-                <Check className="w-4 h-4" />
-              ) : step.icon ? (
-                step.icon
-              ) : (
-                step.number
-              )}
-            </div>
-            <div className="flex-1 min-w-0">
               <div
                 className={cn(
-                  "text-sm font-medium transition-all",
+                  "w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold transition-all flex-shrink-0 shadow-sm",
                   isCurrent
-                    ? "text-palette-navy"
+                    ? "bg-gradient-to-br from-palette-navy to-palette-navy/90 text-white ring-2 ring-palette-navy/20"
                     : isVisited
-                    ? "text-gray-700"
-                    : "text-gray-400"
+                    ? "bg-gradient-to-br from-palette-orange to-palette-orange/90 text-white shadow-md"
+                    : "bg-gray-200 text-gray-500"
                 )}
               >
-                {step.title}
+                {isVisited && !isCurrent && step.isComplete ? (
+                  <Check className="w-5 h-5" />
+                ) : step.icon ? (
+                  <div className={cn(
+                    isCurrent ? "text-white" : isVisited ? "text-white" : "text-gray-500"
+                  )}>
+                    {step.icon}
+                  </div>
+                ) : (
+                  step.number
+                )}
               </div>
-              {step.description && (
-                <div className="text-xs text-gray-500 mt-0.5 truncate">
-                  {step.description}
+              <div className="flex-1 min-w-0">
+                <div
+                  className={cn(
+                    "text-sm font-semibold transition-all",
+                    isCurrent
+                      ? "text-palette-navy"
+                      : isVisited
+                      ? "text-gray-800"
+                      : "text-gray-400"
+                  )}
+                >
+                  {step.title}
                 </div>
-              )}
+                {step.description && (
+                  <div className={cn(
+                    "text-xs mt-0.5 truncate transition-colors",
+                    isCurrent ? "text-gray-600" : "text-gray-500"
+                  )}>
+                    {step.description}
+                  </div>
+                )}
+              </div>
             </div>
+            {!isLast && (
+              <div
+                className={cn(
+                  "absolute left-[21px] top-[52px] w-0.5 transition-all duration-300",
+                  isVisited ? "bg-gradient-to-b from-palette-orange to-palette-orange/50 h-8" : "bg-gray-200 h-8"
+                )}
+              />
+            )}
           </div>
         )
       })}

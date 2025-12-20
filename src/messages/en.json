@@ -1211,6 +1211,9 @@
             "tagline": {
               "label": "Tagline / Slogan",
               "placeholder": "e.g., Innovation that inspires"
+            },
+            "website": {
+              "label": "Website URL"
             }
           },
           "colorPalette": {
@@ -1271,7 +1274,10 @@
               "collaboration": "Collaboration",
               "excellence": "Excellence",
               "diversity": "Diversity",
-              "growth": "Growth"
+              "growth": "Growth",
+              "automation": "Automation",
+              "usercentric": "User-centric",
+              "efficiency": "Efficiency"
             }
           },
           "errors": {
@@ -2205,7 +2211,27 @@
         "youngerAudience": "Rewrite for a younger audience...",
         "formalCorporate": "Make it more formal and corporate...",
         "storytelling": "Add storytelling elements..."
+      },
+      "tooltips": {
+        "textMode": "Text mode",
+        "imageMode": "Image mode"
       }
+    },
+    "bulkActions": {
+      "approveAll": "Approve All Posts",
+      "clearAll": "Clear All Posts",
+      "discardAll": "Discard All Posts",
+      "confirmApprove": "Are you sure you want to approve all {count} pending {postText}?",
+      "confirmClear": "Are you sure you want to clear all {count} {postText}? This will remove their approval/discard status.",
+      "confirmDiscard": "Are you sure you want to mark all {count} pending {postText} as discarded?",
+      "cancel": "Cancel",
+      "approveAllButton": "Approve All",
+      "clearing": "Clearing...",
+      "discarding": "Discarding...",
+      "clearAllButton": "Clear All",
+      "discardAllButton": "Discard All",
+      "post": "post",
+      "posts": "posts"
     }
   },
   "dataDeletion": {
@@ -2925,6 +2951,61 @@
       "submitting": "Submitting..."
     }
   },
+  "brandExtraction": {
+    "loader": {
+      "heading": "Discovering Your Brand Identity",
+      "task1": "Extracting logo and colors",
+      "task2": "Analyzing brand personality",
+      "task3": "Identifying target audience",
+      "timeEstimate": "This usually takes 30-60 seconds"
+    },
+    "review": {
+      "title": "Your Brand Identity",
+      "step1": {
+        "title": "Visual Identity",
+        "description": "Logo, colors & fonts"
+      },
+      "step2": {
+        "title": "Brand Profile",
+        "description": "Name, mission & values"
+      },
+      "step3": {
+        "title": "Target Audience",
+        "description": "Demographics & insights"
+      },
+      "aiInsights": "AI Insights",
+      "logoSection": "Brand Logo",
+      "noLogoExtracted": "No logo extracted",
+      "colorPalette": "Color Palette",
+      "typography": "Typography",
+      "noFontsExtracted": "No fonts extracted",
+      "brandName": "Brand Name",
+      "industry": "Industry",
+      "tagline": "Tagline",
+      "missionStatement": "Mission Statement",
+      "tone": "Tone",
+      "energy": "Energy",
+      "coreValues": "Core Values",
+      "addValue": "Add Value",
+      "removeValue": "Remove",
+      "competitiveDifferentiators": "Competitive Differentiators",
+      "demographics": "Demographics",
+      "ageRange": "Age Range",
+      "gender": "Gender",
+      "location": "Location",
+      "occupation": "Occupation",
+      "psychographics": "Psychographics",
+      "lifestyle": "Lifestyle",
+      "interests": "Interests (comma-separated)",
+      "painPoints": "Pain Points (comma-separated)",
+      "goalsMotivations": "Goals & Motivations",
+      "skipManual": "Skip & Enter Manually",
+      "back": "Back",
+      "next": "Next",
+      "saveContinue": "Save & Continue",
+      "saving": "Saving..."
+    }
+  },
   "onboarding": {
     "welcome": {
       "title": "Welcome to Antwork! 👋",
@@ -3160,6 +3241,8 @@
       "failedCreateWorkspace": "Failed to create workspace. Please try again.",
       "brandExtracted": "Brand information extracted successfully!",
       "failedExtractBrand": "Failed to extract brand information. You can fill it in manually later.",
+      "partialExtractionBranding": "Some brand information could not be extracted. Visual branding (logo, colors) may be incomplete.",
+      "partialExtractionBrandData": "Some brand information could not be extracted. Brand details (name, mission, values) may be incomplete.",
       "websiteUrlRequired": "Website URL is required",
       "confirmationCodeCopied": "Confirmation code copied to clipboard",
       "failedCopyCode": "Failed to copy confirmation code",
@@ -3275,24 +3358,6 @@
       "upgradeToPro": "Upgrade to Pro to unlock this feature",
       "startFreeTrialButton": "Start Free Trial",
       "upgradeToProButton": "Upgrade to Pro"
-    }
-  },
-  "compose": {
-    "bulkActions": {
-      "approveAll": "Approve All Posts",
-      "clearAll": "Clear All Posts",
-      "discardAll": "Discard All Posts",
-      "confirmApprove": "Are you sure you want to approve all {count} pending {postText}?",
-      "confirmClear": "Are you sure you want to clear all {count} {postText}? This will remove their approval/discard status.",
-      "confirmDiscard": "Are you sure you want to mark all {count} pending {postText} as discarded?",
-      "cancel": "Cancel",
-      "approveAllButton": "Approve All",
-      "clearing": "Clearing...",
-      "discarding": "Discarding...",
-      "clearAllButton": "Clear All",
-      "discardAllButton": "Discard All",
-      "post": "post",
-      "posts": "posts"
     }
   },
   "tooltips": {

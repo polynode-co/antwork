@@ -1,9 +1,11 @@
 "use client"
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
+import { useBackgroundJobs } from '@/contexts/background-jobs-context'
+import { useActiveSyncJob } from '@/hooks/use-active-sync-job'
 import { DatabaseService } from '@/services/database-service'
 import { BrandDNA, KnowledgeBase, ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset, ProvisionalProduct, ProvisionalCaseStudy, ProvisionalMetric, ProvisionalNews, ProvisionalAsset } from '@/types/database'
 import { toast } from 'sonner'
@@ -14,9 +16,11 @@ import { Globe, Database } from 'lucide-react'
 
 export default function KnowledgeBasePage() {
   const t = useTranslations('knowledgeBase')
-  const tSyncMessages = useTranslations('syncMessages')
+  const tSyncMessages = useTranslations('knowledgeBase.syncMessages')
   const { currentWorkspace } = useWorkspace()
   const { user } = useAuth()
+  const { addJob } = useBackgroundJobs()
+  const { activeJob: activeSyncJob } = useActiveSyncJob(currentWorkspace?.id || null)
   const [isLoading, setIsLoading] = useState(true)
   const [, setIsSaving] = useState(false)
   const [isSyncing, setIsSyncing] = useState(false)
@@ -50,6 +54,108 @@ export default function KnowledgeBasePage() {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc')
   const [currentPage, setCurrentPage] = useState(1)
   const [rowsPerPage, setRowsPerPage] = useState(25)
+
+  // Check for active sync job and update syncing state
+  useEffect(() => {
+    if (activeSyncJob && (activeSyncJob.status === 'pending' || activeSyncJob.status === 'processing')) {
+      setIsSyncing(true)
+    } else {
+      setIsSyncing(false)
+    }
+  }, [activeSyncJob])
+
+  // Track processed job IDs to avoid duplicate processing
+  const processedJobIdsRef = useRef<Set<string>>(new Set())
+
+  // Listen for sync job completion and refresh data
+  useEffect(() => {
+    if (!activeSyncJob) return
+
+    // Skip if we've already processed this job
+    if (processedJobIdsRef.current.has(activeSyncJob.id)) {
+      return
+    }
+
+    if (activeSyncJob.status === 'completed') {
+      // Mark as processed
+      processedJobIdsRef.current.add(activeSyncJob.id)
+
+      // Update background job context
+      const backgroundJob = Array.from(document.querySelectorAll('[data-background-job]')).find(
+        el => el.getAttribute('data-background-job')?.includes('knowledge-base-sync')
+      )
+      if (backgroundJob) {
+        // Job will be updated by the background jobs tracker
+      }
+
+      // Job completed - refresh knowledge base data
+      const refreshData = async () => {
+        if (!currentWorkspace) return
+
+        try {
+          const kbDoc = await DatabaseService.getDoc(
+            `knowledge_base/${currentWorkspace.id}`
+          )
+          
+          if (kbDoc.exists()) {
+            const kb = kbDoc.data() as KnowledgeBase
+            setProducts(Array.isArray(kb.products) ? kb.products : [])
+            setCaseStudies(Array.isArray(kb.caseStudies) ? kb.caseStudies : [])
+            setMetrics(Array.isArray(kb.metrics) ? kb.metrics : [])
+            setRecentNews(Array.isArray(kb.recentNews) ? kb.recentNews : [])
+            setContentAssets(Array.isArray(kb.contentAssets) ? kb.contentAssets : [])
+            // Load provisional items
+            setProvisionalProducts(Array.isArray(kb.provisionalProducts) ? kb.provisionalProducts : [])
+            setProvisionalCaseStudies(Array.isArray(kb.provisionalCaseStudies) ? kb.provisionalCaseStudies : [])
+            setProvisionalMetrics(Array.isArray(kb.provisionalMetrics) ? kb.provisionalMetrics : [])
+            setProvisionalNews(Array.isArray(kb.provisionalNews) ? kb.provisionalNews : [])
+            setProvisionalAssets(Array.isArray(kb.provisionalAssets) ? kb.provisionalAssets : [])
+
+            // Show success message
+            if (activeSyncJob.result) {
+              const totalNew = activeSyncJob.result.totalNew
+              if (totalNew > 0) {
+                toast.success(totalNew === 1 
+                  ? tSyncMessages('foundNewItems', { count: totalNew })
+                  : tSyncMessages('foundNewItemsPlural', { count: totalNew }))
+              } else {
+                toast.info(tSyncMessages('allItemsExist'))
+              }
+            }
+          }
+
+          // Refresh sync quota
+          if (user && currentWorkspace) {
+            try {
+              const token = await user.getIdToken()
+              const quotaResponse = await fetch(`/api/workspace/${currentWorkspace.id}/sync-quota`, {
+                headers: {
+                  'Authorization': `Bearer ${token}`,
+                },
+              })
+              
+              if (quotaResponse.ok) {
+                const quota = await quotaResponse.json()
+                setSyncQuota(quota)
+              }
+            } catch (error) {
+              console.error('Error refreshing sync quota:', error)
+            }
+          }
+        } catch (error) {
+          console.error('Error refreshing knowledge base after sync:', error)
+        }
+      }
+
+      refreshData()
+    } else if (activeSyncJob.status === 'failed') {
+      // Mark as processed
+      processedJobIdsRef.current.add(activeSyncJob.id)
+      
+      // Show error message
+      toast.error(activeSyncJob.error || tSyncMessages('syncError'))
+    }
+  }, [activeSyncJob, currentWorkspace, user, tSyncMessages])
 
   // Load sync quota
   useEffect(() => {
@@ -226,17 +332,22 @@ export default function KnowledgeBasePage() {
     }
   }
 
-  // Sync knowledge base from website
+  // Sync knowledge base from website (background job)
   const handleSyncFromWebsite = async () => {
     if (!currentWorkspace || !user || !websiteUrl) {
       toast.error('Website URL is required. Please add it in Brand DNA settings.')
       return
     }
 
-    setIsSyncing(true)
+    // Check if sync is already in progress
+    if (isSyncing || (activeSyncJob && (activeSyncJob.status === 'pending' || activeSyncJob.status === 'processing'))) {
+      toast.info('Sync is already in progress')
+      return
+    }
+
     try {
       const token = await user.getIdToken()
-      const response = await fetch('/api/ai/knowledge-base/sync', {
+      const response = await fetch('/api/ai/knowledge-base/sync-background', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -250,7 +361,7 @@ export default function KnowledgeBasePage() {
 
       if (!response.ok) {
         const errorData = await response.json()
-        const errorMessage = errorData.error || 'Failed to sync knowledge base'
+        const errorMessage = errorData.error || 'Failed to start sync'
         
         // If quota exceeded, refresh quota to show updated status
         if (response.status === 403 && errorMessage.includes('sync limit')) {
@@ -276,150 +387,21 @@ export default function KnowledgeBasePage() {
         throw new Error(errorMessage)
       }
 
-      const result = await response.json()
-      const extractedData = result.data
+      await response.json()
 
-      // Refresh sync quota after successful sync
-      if (user && currentWorkspace) {
-        try {
-          const token = await user.getIdToken()
-          const quotaResponse = await fetch(`/api/workspace/${currentWorkspace.id}/sync-quota`, {
-            headers: {
-              'Authorization': `Bearer ${token}`,
-            },
-          })
-          
-          if (quotaResponse.ok) {
-            const quota = await quotaResponse.json()
-            setSyncQuota(quota)
-          }
-        } catch (error) {
-          console.error('Error refreshing sync quota:', error)
-        }
-      }
+      // Add background job to context for UI tracking
+      addJob({
+        type: 'knowledge-base-sync',
+        title: 'Syncing Knowledge Base',
+        description: `Syncing from ${websiteUrl}`,
+        workspaceId: currentWorkspace.id,
+        redirectTo: `/workspace/${currentWorkspace.id}/knowledge-base`,
+      })
 
-      // Check for duplicates against both existing and provisional items
-      const existingProductNames = new Set([
-        ...products.map(p => p.name.toLowerCase()),
-        ...provisionalProducts.map(p => p.name.toLowerCase())
-      ])
-      const existingCaseStudyNames = new Set([
-        ...caseStudies.map(cs => cs.customerName.toLowerCase()),
-        ...provisionalCaseStudies.map(cs => cs.customerName.toLowerCase())
-      ])
-      const existingMetrics = new Set([
-        ...metrics.map(m => m.description.toLowerCase()),
-        ...provisionalMetrics.map(m => m.description.toLowerCase())
-      ])
-      const existingNewsHeadlines = new Set([
-        ...recentNews.map(n => n.headline.toLowerCase()),
-        ...provisionalNews.map(n => n.headline.toLowerCase())
-      ])
-      const existingAssetTitles = new Set([
-        ...contentAssets.map(a => a.title.toLowerCase()),
-        ...provisionalAssets.map(a => a.title.toLowerCase())
-      ])
-
-      // Filter out duplicates and create provisional items
-      const newProducts = extractedData.products
-        .filter((p: ProductService) => !existingProductNames.has(p.name.toLowerCase()))
-        .map((p: ProductService): ProvisionalProduct => ({
-          ...p,
-          _provisional: true,
-          _provisionalId: `provisional-product-${Date.now()}-${Math.random()}`
-        }))
-
-      const newCaseStudies = extractedData.caseStudies
-        .filter((cs: CaseStudy) => !existingCaseStudyNames.has(cs.customerName.toLowerCase()))
-        .map((cs: CaseStudy): ProvisionalCaseStudy => ({
-          ...cs,
-          _provisional: true,
-          _provisionalId: `provisional-casestudy-${Date.now()}-${Math.random()}`
-        }))
-
-      const newMetrics = extractedData.metrics
-        .filter((m: BusinessMetric) => !existingMetrics.has(m.description.toLowerCase()))
-        .map((m: BusinessMetric): ProvisionalMetric => ({
-          ...m,
-          _provisional: true,
-          _provisionalId: `provisional-metric-${Date.now()}-${Math.random()}`
-        }))
-
-      const newNews = extractedData.recentNews
-        .filter((n: RecentNews) => !existingNewsHeadlines.has(n.headline.toLowerCase()))
-        .map((n: RecentNews): ProvisionalNews => ({
-          ...n,
-          _provisional: true,
-          _provisionalId: `provisional-news-${Date.now()}-${Math.random()}`
-        }))
-
-      const newAssets = extractedData.contentAssets
-        .filter((a: ContentAsset) => !existingAssetTitles.has(a.title.toLowerCase()))
-        .map((a: ContentAsset): ProvisionalAsset => ({
-          ...a,
-          _provisional: true,
-          _provisionalId: `provisional-asset-${Date.now()}-${Math.random()}`
-        }))
-
-      // Add to provisional lists
-      const updatedProvisionalProducts = newProducts.length > 0 
-        ? [...newProducts, ...provisionalProducts]
-        : provisionalProducts
-      const updatedProvisionalCaseStudies = newCaseStudies.length > 0
-        ? [...newCaseStudies, ...provisionalCaseStudies]
-        : provisionalCaseStudies
-      const updatedProvisionalMetrics = newMetrics.length > 0
-        ? [...newMetrics, ...provisionalMetrics]
-        : provisionalMetrics
-      const updatedProvisionalNews = newNews.length > 0
-        ? [...newNews, ...provisionalNews]
-        : provisionalNews
-      const updatedProvisionalAssets = newAssets.length > 0
-        ? [...newAssets, ...provisionalAssets]
-        : provisionalAssets
-
-      // Update state
-      if (newProducts.length > 0) {
-        setProvisionalProducts(updatedProvisionalProducts)
-      }
-      if (newCaseStudies.length > 0) {
-        setProvisionalCaseStudies(updatedProvisionalCaseStudies)
-      }
-      if (newMetrics.length > 0) {
-        setProvisionalMetrics(updatedProvisionalMetrics)
-      }
-      if (newNews.length > 0) {
-        setProvisionalNews(updatedProvisionalNews)
-      }
-      if (newAssets.length > 0) {
-        setProvisionalAssets(updatedProvisionalAssets)
-      }
-
-      // Save provisional items to Firestore so they persist across reloads
-      if (newProducts.length > 0 || newCaseStudies.length > 0 || newMetrics.length > 0 || 
-          newNews.length > 0 || newAssets.length > 0) {
-        await saveProvisionalItems({
-          provisionalProducts: updatedProvisionalProducts,
-          provisionalCaseStudies: updatedProvisionalCaseStudies,
-          provisionalMetrics: updatedProvisionalMetrics,
-          provisionalNews: updatedProvisionalNews,
-          provisionalAssets: updatedProvisionalAssets,
-        })
-      }
-
-      const totalNew = newProducts.length + newCaseStudies.length + newMetrics.length + newNews.length + newAssets.length
-      if (totalNew > 0) {
-        toast.success(totalNew === 1 
-          ? tSyncMessages('foundNewItems', { count: totalNew })
-          : tSyncMessages('foundNewItemsPlural', { count: totalNew }))
-      } else {
-        toast.info(tSyncMessages('allItemsExist'))
-      }
+      toast.success('Sync started in background. You can continue working while it completes.')
     } catch (error) {
-      console.error('Error syncing knowledge base:', error)
+      console.error('Error starting knowledge base sync:', error)
       toast.error(error instanceof Error ? error.message : tSyncMessages('syncError'))
-    } finally {
-      setIsSyncing(false)
     }
   }
 

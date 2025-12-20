@@ -7,9 +7,11 @@ import { OnboardingGuard } from '@/components/auth/onboarding-guard'
 import { PaymentGuard } from '@/components/auth/payment-guard'
 import { WorkspaceProvider } from '@/contexts/workspace-context'
 import { TourProvider } from '@/contexts/tour-context'
+import { BackgroundJobsProvider } from '@/contexts/background-jobs-context'
 import { ErrorBoundary } from '@/components/common/error-boundary'
 import { ErrorSuppression } from '@/components/common/error-suppression'
 import { Toaster } from '@/components/ui/sonner'
+import { BackgroundJobsTracker } from '@/components/ui/background-jobs-tracker'
 import { GoogleAnalytics } from '@/components/analytics/google-analytics'
 import { PostHog, PostHogPageView } from '@/components/analytics/posthog-provider'
 import { LocaleRedirect } from '@/components/locale/locale-redirect'
@@ -53,8 +55,14 @@ export default async function LocaleLayout({
             <PaymentGuard>
               <WorkspaceProvider>
                 <TourProvider>
-                  {children}
-                  <Toaster position="bottom-right" richColors />
+                  <BackgroundJobsProvider>
+                    {children}
+                    <BackgroundJobsTracker />
+                    <Toaster 
+                      position="bottom-right" 
+                      richColors
+                    />
+                  </BackgroundJobsProvider>
                 </TourProvider>
               </WorkspaceProvider>
             </PaymentGuard>
@@ -91,6 +99,8 @@ export async function generateMetadata({
     },
   }
 }
+
+
 
 
 

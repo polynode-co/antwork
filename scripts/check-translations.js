@@ -197,3 +197,5 @@ function compareTranslations() {
 // Run the comparison
 compareTranslations();
 
+
+

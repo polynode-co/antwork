@@ -569,3 +569,19 @@ html {
     transform: translateY(0);
   }
 }
+
+/* Toast positioning - ensure toasts appear at bottom-right and above background jobs tracker when present */
+[data-sonner-toaster][data-x-position="right"] {
+  right: 1rem !important;
+}
+
+[data-sonner-toaster][data-y-position="bottom"] {
+  bottom: 1rem !important;
+  transition: bottom 0.3s ease-in-out;
+}
+
+/* When background jobs tracker is present, position toasts above it with proper spacing */
+body:has([data-background-jobs-tracker]) [data-sonner-toaster][data-y-position="bottom"] {
+  bottom: 180px !important;
+  /* Position toasts above the tracker with reasonable spacing */
+}

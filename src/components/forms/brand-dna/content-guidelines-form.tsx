@@ -137,19 +137,19 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       {/* Tone & Voice Section */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-        <div className="flex items-center gap-2 mb-6">
+      <div className="space-y-6">
+        <div className="flex items-center gap-3 mb-2">
           <div className="p-2 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg">
             <Megaphone className="h-5 w-5 text-blue-600" />
           </div>
           <div className="flex-1">
-            <h3 className="text-lg font-semibold text-palette-navy flex items-center gap-2">
+            <h3 className="text-xl font-semibold text-palette-navy flex items-center gap-2">
               {t('toneAndVoice.title')}
               <span className="text-red-500 font-semibold">*</span>
             </h3>
-            <p className="text-xs text-gray-500 mt-1">{t('toneAndVoice.description')}</p>
+            <p className="text-sm text-gray-500 mt-1">{t('toneAndVoice.description')}</p>
           </div>
           <Badge variant="outline" className="text-sm font-medium border-gray-300 bg-gray-50">
             {data.toneOfVoice.length} / {MAX_CHIP_SELECTIONS}
@@ -175,12 +175,12 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
       </div>
 
       {/* Content Structure Section */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-        <div className="flex items-center gap-2 mb-6">
+      <div className="space-y-6">
+        <div className="flex items-center gap-3 mb-2">
           <div className="p-2 bg-gradient-to-br from-green-50 to-green-100 rounded-lg">
             <FileText className="h-5 w-5 text-green-600" />
           </div>
-          <h3 className="text-lg font-semibold text-palette-navy">{t('contentStructure.title')}</h3>
+          <h3 className="text-xl font-semibold text-palette-navy">{t('contentStructure.title')}</h3>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Preferred Post Structure */}
@@ -229,17 +229,17 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
       </div>
 
       {/* Content Themes Section */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-        <div className="flex items-center gap-2 mb-6">
+      <div className="space-y-6">
+        <div className="flex items-center gap-3 mb-2">
           <div className="p-2 bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg">
             <Lightbulb className="h-5 w-5 text-purple-600" />
           </div>
           <div className="flex-1">
-            <h3 className="text-lg font-semibold text-palette-navy flex items-center gap-2">
+            <h3 className="text-xl font-semibold text-palette-navy flex items-center gap-2">
               {t('contentThemes.title')}
               <span className="text-red-500 font-semibold">*</span>
             </h3>
-            <p className="text-xs text-gray-500 mt-1">{t('contentThemes.description')}</p>
+            <p className="text-sm text-gray-500 mt-1">{t('contentThemes.description')}</p>
           </div>
           <Badge variant="outline" className="text-sm font-medium border-gray-300 bg-gray-50">
             {data.contentThemes.length} / {MAX_CHIP_SELECTIONS}
@@ -266,14 +266,14 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
       </div>
 
       {/* Content Formats Section */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-        <div className="flex items-center gap-2 mb-4">
+      <div className="space-y-6">
+        <div className="flex items-center gap-3 mb-2">
           <div className="p-2 bg-gradient-to-br from-yellow-50 to-yellow-100 rounded-lg">
             <ImageIcon className="h-5 w-5 text-yellow-600" />
           </div>
-          <h3 className="text-lg font-semibold text-palette-navy">{t('contentFormats.title')}</h3>
+          <h3 className="text-xl font-semibold text-palette-navy">{t('contentFormats.title')}</h3>
         </div>
-        <div className="space-y-3">
+        <div className="space-y-4">
           <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
             {t('contentFormats.label')}
             <span className="text-red-500 font-semibold">*</span>
@@ -293,12 +293,12 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
       </div>
 
       {/* Content Guidelines Section */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-        <div className="flex items-center gap-2 mb-6">
+      <div className="space-y-6">
+        <div className="flex items-center gap-3 mb-2">
           <div className="p-2 bg-gradient-to-br from-red-50 to-red-100 rounded-lg">
             <AlertCircle className="h-5 w-5 text-red-600" />
           </div>
-          <h3 className="text-lg font-semibold text-palette-navy">{t('guidelines.title')}</h3>
+          <h3 className="text-xl font-semibold text-palette-navy">{t('guidelines.title')}</h3>
         </div>
         <div className="space-y-6">
           {/* Topics to Avoid */}

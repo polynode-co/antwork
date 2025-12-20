@@ -156,10 +156,16 @@ export interface BrandIdentity {
   tagline?: string;
   mission?: string;
   values?: string[]; // Array of core values
-  tone?: string; // Brand tone from personality
-  energy?: string; // Brand energy from personality
+  tone?: string; // Brand tone (short form)
+  energy?: string; // Brand energy (short form)
   competitiveDifferentiators?: string;
   branding?: BrandingInfo; // Logo, colors, fonts, typography
+  // AI-generated insights
+  brandPersonality?: string; // Detailed brand personality description
+  toneDescription?: string; // Detailed tone description
+  visualIdentity?: string; // Visual identity description
+  audienceInsight?: string; // Target audience insight
+  recommendations?: string[]; // AI recommendations for brand development
 }
 
 // Provisional item types (with metadata for tracking)
@@ -214,6 +220,44 @@ export interface BrandDNA {
   contentGuidelines?: ContentGuidelines;
   updatedAt?: Date;
   createdAt?: Date;
+}
+
+// Brand Extraction Status
+export interface BrandExtraction {
+  workspaceId: string;
+  website: string;
+  status: 'pending' | 'in_progress' | 'completed' | 'failed';
+  createdAt: Date;
+  updatedAt: Date;
+  startedAt?: Date;
+  completedAt?: Date;
+  userId: string;
+  error?: string;
+  progress?: number;
+  message?: string;
+  data?: {
+    branding?: BrandingInfo;
+    brandData?: {
+      brandName?: string;
+      brandType?: 'personal' | 'business';
+      industry?: string;
+      tagline?: string;
+      mission?: string;
+      values?: string[];
+      tone?: string;
+      energy?: string;
+      competitiveDifferentiators?: string;
+      website?: string;
+    };
+    targetAudience?: TargetAudience;
+    insights?: {
+      personality?: string;
+      toneDescription?: string;
+      visualIdentity?: string;
+      audienceInsight?: string;
+      recommendations?: string[];
+    };
+  };
 }
 
 export type WorkspaceRole = 'owner' | 'admin' | 'member';
@@ -464,4 +508,43 @@ export interface UserHierarchy {
 export interface WorkspaceHierarchy {
   workspace: Workspace;
   campaigns: CampaignWithPosts[];
+}
+
+export interface KnowledgeBaseSyncJob {
+  id: string
+  workspaceId: string
+  website: string
+  status: 'pending' | 'processing' | 'completed' | 'failed'
+  createdAt: Date | { toDate: () => Date } | { seconds: number; nanoseconds: number }
+  updatedAt?: Date | { toDate: () => Date } | { seconds: number; nanoseconds: number }
+  completedAt?: Date | { toDate: () => Date } | { seconds: number; nanoseconds: number }
+  error?: string
+  result?: {
+    products: number
+    caseStudies: number
+    metrics: number
+    news: number
+    assets: number
+    totalNew: number
+  }
+}
+
+export interface BrandExtractionJob {
+  id: string
+  workspaceId: string
+  website: string
+  status: 'pending' | 'processing' | 'completed' | 'failed'
+  extractedData?: {
+    branding?: unknown
+    brandData?: unknown
+    targetAudience?: unknown
+  }
+  errors?: {
+    branding?: string
+    brandData?: string
+    targetAudience?: string
+  }
+  createdAt: Date | { toDate: () => Date } | { seconds: number; nanoseconds: number }
+  updatedAt?: Date | { toDate: () => Date } | { seconds: number; nanoseconds: number }
+  completedAt?: Date | { toDate: () => Date } | { seconds: number; nanoseconds: number }
 }

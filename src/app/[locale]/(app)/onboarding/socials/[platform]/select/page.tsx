@@ -163,13 +163,33 @@ function OnboardingSocialAccountSelectContent() {
     
     try {
       setLoading(true);
-      const response = await fetch(`/api/socials/${platform}/accounts?sessionId=${sessionId}`);
+      
+      // Add timeout to prevent infinite loading
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+      
+      const response = await fetch(`/api/socials/${platform}/accounts?sessionId=${sessionId}`, {
+        signal: controller.signal,
+      });
+      
+      clearTimeout(timeoutId);
       
       if (!response.ok) {
-        throw new Error('Failed to fetch account data');
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+        console.error('API error response:', {
+          status: response.status,
+          statusText: response.statusText,
+          error: errorData,
+        });
+        throw new Error(errorData.error || `Failed to fetch account data (${response.status})`);
       }
 
       const data = await response.json();
+      
+      // Validate response data
+      if (!data || typeof data !== 'object') {
+        throw new Error('Invalid response data from server');
+      }
       
       // Extract workspaceId from session data if available
       // We'll get it from the accounts API response or session
@@ -177,7 +197,10 @@ function OnboardingSocialAccountSelectContent() {
         (data.connectedAccountIds || []).map((id: string | number) => String(id))
       );
       
-      const accountsWithStatus = (data.accounts || []).map((acc: SocialAccount) => {
+      // Ensure accounts is an array
+      const accountsArray = Array.isArray(data.accounts) ? data.accounts : [];
+      
+      const accountsWithStatus = accountsArray.map((acc: SocialAccount) => {
         const normalizedId = String(acc.id);
         const isConnected = connectedIds.has(normalizedId);
         return {
@@ -187,6 +210,7 @@ function OnboardingSocialAccountSelectContent() {
         };
       });
       
+      console.log(`Loaded ${accountsWithStatus.length} ${platform} accounts`);
       setAccounts(accountsWithStatus);
       
       const nonConnectedIds = new Set<string>(
@@ -197,12 +221,28 @@ function OnboardingSocialAccountSelectContent() {
       setSelectedAccounts(nonConnectedIds);
     } catch (error) {
       console.error('Error fetching account data:', error);
-      if (config) {
-        toast.error(t('errors.failedLoadAccounts', { accountLabelPlural: config.accountLabelPlural }));
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const isAborted = error instanceof Error && error.name === 'AbortError';
+      
+      console.error('Error details:', {
+        error: errorMessage,
+        platform,
+        sessionId,
+        isAborted,
+      });
+      
+      if (isAborted) {
+        toast.error('Request timed out. Please check your connection and try again.');
+      } else if (config) {
+        toast.error(t('errors.failedLoadAccounts', { accountLabelPlural: config.accountLabelPlural }) || `Failed to load ${config.accountLabelPlural.toLowerCase()}. Please try again.`);
       } else {
-        toast.error(t('errors.failedConnect'));
+        toast.error(t('errors.failedConnect') || 'Failed to connect. Please try again.');
       }
-      router.push('/onboarding');
+      
+      // Redirect after a short delay to allow user to see the error message
+      setTimeout(() => {
+        router.push('/onboarding');
+      }, 2000);
     } finally {
       setLoading(false);
     }
