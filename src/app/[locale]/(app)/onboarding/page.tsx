@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Image from 'next/image';
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, doc, setDoc, getDoc, Timestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, setDoc, getDoc, Timestamp, onSnapshot } from 'firebase/firestore';
 import type { SocialAccount, BrandDNA, BrandIdentity, TargetAudience, BrandExtraction } from '@/types/database';
 import { BrandExtractionFlow } from '@/components/forms/brand-extraction/brand-extraction-flow';
 import type { ExtractedBrandData } from '@/components/forms/brand-extraction/brand-extraction-review-v2';
@@ -91,6 +91,8 @@ function OnboardingPageContent() {
   const websiteValidationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [extractedBrandData, setExtractedBrandData] = useState<ExtractedBrandData | null>(null);
   const [extractionJobId, setExtractionJobId] = useState<string | null>(null);
+  const [extractionProgress, setExtractionProgress] = useState<number>(0);
+  const [extractionMessage, setExtractionMessage] = useState<string>('Starting...');
 
   const totalSteps = 5;
 
@@ -732,6 +734,9 @@ function OnboardingPageContent() {
   };
 
   const handlePaymentSuccess = async () => {
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:734',message:'Payment success handler entry',data:{workspaceId,hasWebsite:!!formData.website,website:formData.website},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
+    // #endregion
     setShowPaymentModal(false);
     
     // Refresh user profile to ensure paymentMethodCollected is updated
@@ -748,6 +753,9 @@ function OnboardingPageContent() {
     
     if (!websiteToExtract && workspaceId) {
       try {
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:751',message:'Loading website from brand DNA',data:{workspaceId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
+        // #endregion
         // Try to load website from brand DNA
         const brandDnaRef = doc(db, 'brand_dna', workspaceId);
         const brandDnaSnap = await getDoc(brandDnaRef);
@@ -760,9 +768,16 @@ function OnboardingPageContent() {
           }
         }
       } catch (error) {
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:763',message:'Error loading brand DNA',data:{error:error instanceof Error ? error.message : String(error)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
+        // #endregion
         console.error('[Onboarding] Error loading brand profile:', error);
       }
     }
+    
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:770',message:'Before extraction decision',data:{websiteToExtract,hasWebsite:!!websiteToExtract,workspaceId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H3'})}).catch(()=>{});
+    // #endregion
     
     console.log('[Onboarding] Payment success - checking for website extraction', {
       websiteFromFormData: formData.website,
@@ -775,6 +790,9 @@ function OnboardingPageContent() {
       console.log('[Onboarding] Website found, starting brand extraction');
       // Update formData with the website for consistency
       setFormData(prev => ({ ...prev, website: websiteToExtract! }));
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:787',message:'About to call handleExtractBrandInfo',data:{websiteToExtract},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
+      // #endregion
       await handleExtractBrandInfo(websiteToExtract);
     } else {
       console.log('[Onboarding] No website provided, skipping extraction');
@@ -917,6 +935,9 @@ function OnboardingPageContent() {
   };
 
   const handleExtractBrandInfo = async (website?: string) => {
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:919',message:'handleExtractBrandInfo entry',data:{website,formDataWebsite:formData.website,workspaceId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
+    // #endregion
     // Use provided website or fallback to formData
     let websiteToExtract = website || formData.website?.trim();
     
@@ -964,11 +985,22 @@ function OnboardingPageContent() {
 
     // Show full-screen loader during extraction
     console.log('[Brand Extraction] Starting extraction with loader');
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:967',message:'Before setIsExtracting(true)',data:{targetWorkspaceId,websiteToExtract},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H5'})}).catch(()=>{});
+    // #endregion
     setIsExtracting(true);
+    setExtractionProgress(10);
+    setExtractionMessage('Starting extraction...');
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:972',message:'After setIsExtracting(true)',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H5'})}).catch(()=>{});
+    // #endregion
 
     try {
       const token = await user.getIdToken();
       
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:979',message:'Before trigger-extraction API call',data:{targetWorkspaceId,websiteToExtract},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
+      // #endregion
       // Use trigger-extraction API which handles Firestore progress tracking
       const triggerResponse = await fetch(`/api/workspace/${targetWorkspaceId}/trigger-extraction`, {
         method: 'POST',
@@ -989,12 +1021,22 @@ function OnboardingPageContent() {
 
       const triggerResult = await triggerResponse.json();
       console.log('[Brand Extraction] Extraction triggered:', triggerResult);
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:1001',message:'After trigger-extraction API call',data:{triggerResult},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
+      // #endregion
 
-      // Now listen to Firestore for progress updates
-      const { doc, onSnapshot } = await import('firebase/firestore');
-      const { db } = await import('@/lib/firebase');
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:1006',message:'Before creating extractionRef with static imports',data:{hasDb:!!db,hasDoc:!!doc,hasOnSnapshot:!!onSnapshot},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H3',runId:'post-fix'})}).catch(()=>{});
+      // #endregion
+      // Now listen to Firestore for progress updates (using static imports)
       const extractionRef = doc(db, 'brand_extractions', targetWorkspaceId);
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:1011',message:'After creating extractionRef',data:{extractionRefPath:`brand_extractions/${targetWorkspaceId}`},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H3',runId:'post-fix'})}).catch(()=>{});
+      // #endregion
       
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:1020',message:'Before addJob for background tracking',data:{targetWorkspaceId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
+      // #endregion
       // Add background job for UI tracking
       const jobId = addJob({
         type: 'brand-extraction',
@@ -1004,11 +1046,20 @@ function OnboardingPageContent() {
         workspaceId: targetWorkspaceId,
       });
       setExtractionJobId(jobId);
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:1031',message:'After addJob, before onSnapshot',data:{jobId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
+      // #endregion
 
       return new Promise((resolve, reject) => {
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:1037',message:'Inside Promise, before onSnapshot call',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H5'})}).catch(()=>{});
+        // #endregion
         const unsubscribe = onSnapshot(
           extractionRef,
           (docSnapshot) => {
+            // #region agent log
+            fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:1044',message:'onSnapshot callback triggered',data:{exists:docSnapshot.exists()},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H5'})}).catch(()=>{});
+            // #endregion
             if (!docSnapshot.exists()) {
               return;
             }
@@ -1022,6 +1073,9 @@ function OnboardingPageContent() {
                 progress: extractionData.progress,
                 description: extractionData.message || 'Extracting...',
               });
+              // Also update local state for the extraction flow component
+              setExtractionProgress(extractionData.progress);
+              setExtractionMessage(extractionData.message || 'Extracting...');
             }
 
             if (extractionData.status === 'completed') {
@@ -2003,6 +2057,8 @@ function OnboardingPageContent() {
           jobId={extractionJobId || undefined}
           extractedData={extractedBrandData}
           isExtracting={isExtracting}
+          progress={extractionProgress}
+          message={extractionMessage}
           workspaceId={workspaceId}
           onSave={handleSaveReviewedBrandData}
         />

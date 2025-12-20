@@ -182,7 +182,23 @@ async function extractBrandDataFromWebsite(url: string): Promise<BrandData | nul
     };
 
     // Prompt focused on Brand Identity fields only (excludes visual branding, target audience, content guidelines)
-    const brandDataPrompt = `Extract the brand identity information including: brand name, type (personal or business), industry, tagline, mission statement, core values, brand tone, brand energy, and what makes them unique. Do NOT extract visual branding (logo, colors, fonts), target audience information, or content guidelines.`;
+    const brandDataPrompt = `Extract the brand identity information from this website. Focus on:
+
+1. brandName: The company or brand name
+2. brandType: Either "personal" (individual/influencer) or "business" (company/organization)
+3. industry: The industry or sector (e.g., "Technology", "Healthcare", "E-commerce")
+4. tagline: The brand's tagline or slogan
+5. mission: The mission statement or purpose
+6. values: An array of core values (e.g., ["Innovation", "Integrity", "Sustainability", "Customer-first", "Quality"]). Look for explicitly stated values or infer from the brand's messaging. ALWAYS provide at least 2-5 values.
+7. tone: The communication tone - provide a brief description (1-2 sentences) that captures the writing style. Analyze: Is it formal or casual? Serious or playful? Direct or narrative? Authoritative or conversational? Include descriptive words like: Professional, Friendly, Witty, Inspirational, Bold, Warm, Technical, etc.
+8. energy: The brand energy level - provide a brief description (1-2 sentences) that captures the pace and intensity. Analyze: Is the messaging high-energy and exciting, calm and measured, urgent and action-oriented, or relaxed and contemplative? Include descriptive words like: Dynamic, Energetic, Calm, Professional, Enthusiastic, Measured, Vibrant, etc.
+9. competitiveDifferentiators: What makes this brand unique or different from competitors
+
+Important: 
+- For "values", NEVER leave empty - always provide at least 2-5 values based on the brand's messaging. Common values: Innovation, Integrity, Quality, Sustainability, Transparency, Collaboration, Excellence, Diversity, Growth, Customer-first, Authenticity, Empowerment.
+- For "tone", write 1-2 sentences describing the communication style with specific adjectives.
+- For "energy", write 1-2 sentences describing the brand's energy level and pace with specific adjectives.
+- Do NOT extract visual branding (logo, colors, fonts), target audience information, or detailed content guidelines.`;
 
     let brandDataResult: unknown = null;
     
@@ -402,10 +418,16 @@ export async function POST(request: NextRequest) {
       brandDataFields: extractedBrandData ? Object.keys(extractedBrandData).filter(k => extractedBrandData?.[k as keyof BrandData]) : [],
     });
 
+    // Add website URL to brandData
+    const brandDataWithWebsite = {
+      ...extractedBrandData,
+      website: normalizedWebsite,
+    };
+
     return NextResponse.json({
       success: true,
       data: {
-        brandData: extractedBrandData,
+        brandData: brandDataWithWebsite,
       },
     });
   } catch (error) {

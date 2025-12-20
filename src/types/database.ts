@@ -156,10 +156,16 @@ export interface BrandIdentity {
   tagline?: string;
   mission?: string;
   values?: string[]; // Array of core values
-  tone?: string; // Brand tone from personality
-  energy?: string; // Brand energy from personality
+  tone?: string; // Brand tone (short form)
+  energy?: string; // Brand energy (short form)
   competitiveDifferentiators?: string;
   branding?: BrandingInfo; // Logo, colors, fonts, typography
+  // AI-generated insights
+  brandPersonality?: string; // Detailed brand personality description
+  toneDescription?: string; // Detailed tone description
+  visualIdentity?: string; // Visual identity description
+  audienceInsight?: string; // Target audience insight
+  recommendations?: string[]; // AI recommendations for brand development
 }
 
 // Provisional item types (with metadata for tracking)

@@ -627,7 +627,8 @@ export function BrandIdentityStep({
                   // Otherwise, we could add validation here if needed
                 }}
                 placeholder="example.com"
-                className={`pl-20 border-gray-300 placeholder:text-gray-400 ${websiteError ? 'border-red-300' : ''}`}
+                disabled={disableAutosave}
+                className={`pl-20 border-gray-300 placeholder:text-gray-400 ${websiteError ? 'border-red-300' : ''} ${disableAutosave ? 'bg-gray-50 cursor-not-allowed' : ''}`}
               />
             </div>
           </div>

@@ -100,7 +100,7 @@ async function generateBrandInsights(data: InsightRequestBody): Promise<InsightR
     console.log('[AI Insights] Generating insights with Gemini...');
     
     const model = vertexAI.getGenerativeModel({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3-flash-preview',
     });
     
     const result = await model.generateContent({
