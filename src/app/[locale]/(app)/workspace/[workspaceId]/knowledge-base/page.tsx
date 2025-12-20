@@ -447,8 +447,6 @@ export default function KnowledgeBasePage() {
       // #region agent log
       fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'knowledge-base/page.tsx:426',message:'Background job added to context',data:{bgJobId,firestoreJobId:responseData.jobId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
       // #endregion
-
-      toast.success('Sync started in background. You can continue working while it completes.')
     } catch (error) {
       console.error('Error starting knowledge base sync:', error)
       toast.error(error instanceof Error ? error.message : tSyncMessages('syncError'))
