@@ -1,0 +1,77 @@
+import fs from 'fs';
+import path from 'path';
+import matter from 'gray-matter';
+import readingTime from 'reading-time';
+
+export interface BlogPost {
+  slug: string;
+  title: string;
+  description: string;
+  date: string;
+  author: string;
+  tags: string[];
+  image?: string;
+  published: boolean;
+  readingTime: string;
+  content: string;
+}
+
+// Get all blog posts for a locale
+export async function getAllPosts(locale: string = 'en'): Promise<BlogPost[]> {
+  const postsDirectory = path.join(process.cwd(), 'content', 'blog', locale);
+  
+  if (!fs.existsSync(postsDirectory)) {
+    return [];
+  }
+
+  const fileNames = fs.readdirSync(postsDirectory);
+  
+  const posts = fileNames
+    .filter(fileName => fileName.endsWith('.mdx'))
+    .map(fileName => {
+      const slug = fileName.replace(/\.mdx$/, '');
+      return getPostBySlug(slug, locale);
+    })
+    .filter(post => post.published)
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  
+  return posts;
+}
+
+// Get single post by slug
+export function getPostBySlug(slug: string, locale: string = 'en'): BlogPost {
+  const fullPath = path.join(
+    process.cwd(),
+    'content',
+    'blog',
+    locale,
+    `${slug}.mdx`
+  );
+  
+  const fileContents = fs.readFileSync(fullPath, 'utf8');
+  const { data, content } = matter(fileContents);
+  const stats = readingTime(content);
+  
+  return {
+    slug,
+    title: data.title,
+    description: data.description,
+    date: data.date,
+    author: data.author,
+    tags: data.tags || [],
+    image: data.image,
+    published: data.published ?? true,
+    readingTime: stats.text,
+    content,
+  };
+}
+
+// Get posts by tag
+export async function getPostsByTag(
+  tag: string,
+  locale: string = 'en'
+): Promise<BlogPost[]> {
+  const posts = await getAllPosts(locale);
+  return posts.filter(post => post.tags.includes(tag));
+}
+

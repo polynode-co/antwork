@@ -16,6 +16,7 @@ const exemptRoutes = [
   '/login',
   '/onboarding',
   '/pricing',
+  '/blog',
   '/privacy',
   '/terms',
   '/data-deletion-request', // Required for GDPR/CCPA compliance and platform requirements

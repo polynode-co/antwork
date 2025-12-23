@@ -52,7 +52,7 @@ export async function generateMetadata({
     locale,
     title: String(t('hero.title')),
     description: String(t('hero.subtitle')),
-    path: locale === 'en' ? '' : `/${locale}`,
+    path: '', // Root path - generatePageMetadata will add locale prefix automatically
     noIndex: isDev,
   })
 }

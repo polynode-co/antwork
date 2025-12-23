@@ -28,10 +28,11 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
     const pathnameWithoutLocale = pathname.replace(/^\/[a-z]{2}(\/|$)/, '/');
 
     // Allow access to public routes
-    const publicRoutes = ['/', '/login', '/onboarding', '/pricing', '/privacy', '/terms', '/data-deletion-request', '/data-deletion-status'];
-    // Allow any route starting with /onboarding (includes /onboarding/complete, etc.)
+    const publicRoutes = ['/', '/login', '/onboarding', '/pricing', '/blog', '/privacy', '/terms', '/data-deletion-request', '/data-deletion-status'];
+    // Allow any route starting with /onboarding or /blog (includes /blog/[slug], /onboarding/complete, etc.)
     const isPublicRoute = (pathnameWithoutLocale && publicRoutes.includes(pathnameWithoutLocale)) || 
                          pathnameWithoutLocale?.startsWith('/onboarding') || 
+                         pathnameWithoutLocale?.startsWith('/blog') ||
                          pathnameWithoutLocale?.startsWith('/api/');
     
     if (isPublicRoute) return;

@@ -11,13 +11,14 @@ export const routing = defineRouting({
   defaultLocale,
 
   // Don't use a locale prefix for the default locale
-  localePrefix: 'always', // Always show locale prefix (e.g., /en, /es)
+  localePrefix: 'as-needed', // Only show locale prefix for non-default locales (e.g., /es)
 })
 
 // Lightweight wrappers around Next.js' navigation APIs
 // that will consider the routing configuration
 export const { Link, redirect, usePathname, useRouter } =
   createNavigation(routing)
+
 
 
 

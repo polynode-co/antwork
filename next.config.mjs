@@ -1,7 +1,38 @@
 import path from 'path';
 import createNextIntlPlugin from 'next-intl/plugin';
+import createMDX from '@next/mdx';
+import rehypePrettyCode from 'rehype-pretty-code';
+import rehypeSlug from 'rehype-slug';
+import rehypeAutolinkHeadings from 'rehype-autolink-headings';
+import remarkGfm from 'remark-gfm';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
+
+const withMDX = createMDX({
+  extension: /\.mdx?$/,
+  options: {
+    remarkPlugins: [remarkGfm],
+    rehypePlugins: [
+      rehypeSlug,
+      [
+        rehypePrettyCode,
+        {
+          theme: 'github-dark',
+          keepBackground: false, // Use custom colors from Tailwind
+        },
+      ],
+      [
+        rehypeAutolinkHeadings,
+        {
+          behavior: 'wrap',
+          properties: {
+            className: ['anchor-link'],
+          },
+        },
+      ],
+    ],
+  },
+});
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -230,4 +261,4 @@ const nextConfig = {
   },
 }
 
-export default withNextIntl(nextConfig) 
+export default withNextIntl(withMDX(nextConfig)) 

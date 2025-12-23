@@ -6,6 +6,7 @@ import { routing } from './i18n/routing'
 const publicRoutes = [
   '/login',
   '/pricing',
+  '/blog',
   '/privacy',
   '/terms',
   '/data-deletion-request', // Required for GDPR/CCPA compliance and platform requirements (Facebook, Instagram, etc.)
@@ -30,8 +31,9 @@ export async function middleware(request: NextRequest) {
   
   if (isStaticFile) {
     // If static file is requested with locale prefix, rewrite to remove it
-    // e.g., /en/logo.svg -> /logo.svg
-    const pathWithoutLocale = pathname.replace(/^\/(en|es)\//, '/')
+    // e.g., /es/logo.svg -> /logo.svg
+    // Note: English doesn't have a prefix with 'as-needed' locale strategy
+    const pathWithoutLocale = pathname.replace(/^\/es\//, '/')
     if (pathWithoutLocale !== pathname) {
       const url = request.nextUrl.clone()
       url.pathname = pathWithoutLocale
@@ -48,8 +50,8 @@ export async function middleware(request: NextRequest) {
   response.headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
 
   // Check if this is a public route (without locale prefix - will be handled by next-intl)
-  // The locale prefix will be added by next-intl middleware
-  const pathWithoutLocale = pathname.replace(/^\/(en|es)/, '') || '/'
+  // The locale prefix will be added by next-intl middleware for non-default locales
+  const pathWithoutLocale = pathname.replace(/^\/es/, '') || pathname
   
   // Allow public routes (next-intl will add locale prefix)
   if (publicRoutes.some(route => pathWithoutLocale === route || pathWithoutLocale.startsWith(`${route}/`))) {

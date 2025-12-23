@@ -142,6 +142,7 @@ module.exports = {
         '/terms',
         '/usage',
         '/data-deletion-request',
+        '/blog', // Add blog listing page
       ];
       
       const paths = [];
@@ -156,6 +157,27 @@ module.exports = {
           });
         }
       }
+      
+      // Add blog posts dynamically
+      try {
+        const { getAllPosts } = await import('./src/lib/blog');
+        for (const locale of locales) {
+          const posts = await getAllPosts(locale);
+          for (const post of posts) {
+            const path = locale === 'en' ? `/blog/${post.slug}` : `/${locale}/blog/${post.slug}`;
+            paths.push({
+              loc: path,
+              lastmod: post.date,
+              changefreq: 'monthly',
+              priority: 0.7,
+            });
+          }
+        }
+      } catch (error) {
+        // If blog posts can't be loaded (e.g., first build), skip them
+        console.warn('Could not load blog posts for sitemap:', error.message);
+      }
+      
       return paths;
     },
   }),
