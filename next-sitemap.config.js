@@ -130,6 +130,34 @@ module.exports = {
     changefreq: 'weekly',
     priority: 0.7,
     sitemapSize: 5000,
+    // Explicitly define paths for dynamic routes
+    additionalPaths: async (config) => {
+      const baseUrl = config.siteUrl || 'https://antwork.io';
+      const locales = ['en', 'es'];
+      const publicRoutes = [
+        '', // root
+        '/login',
+        '/pricing',
+        '/privacy',
+        '/terms',
+        '/usage',
+        '/data-deletion-request',
+      ];
+      
+      const paths = [];
+      for (const locale of locales) {
+        for (const route of publicRoutes) {
+          const path = locale === 'en' ? route : `/${locale}${route}`;
+          paths.push({
+            loc: path === '' ? '/' : path,
+            changefreq: 'weekly',
+            priority: route === '' ? 1.0 : 0.7,
+            lastmod: new Date().toISOString(),
+          });
+        }
+      }
+      return paths;
+    },
   }),
   // Transform function to add environment-specific metadata and hreflang
   transform: async (config, path) => {

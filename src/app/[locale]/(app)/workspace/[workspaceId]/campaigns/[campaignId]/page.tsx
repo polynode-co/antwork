@@ -756,10 +756,6 @@ export default function CampaignDetailsPage() {
           onUpdate={async () => {
             await refreshPosts()
           }}
-          onDelete={() => {
-            setPostToDelete(selectedPost)
-            setShowDeleteConfirmation(true)
-          }}
         />
       )}
 

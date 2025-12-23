@@ -24,8 +24,8 @@ const intlMiddleware = createMiddleware(routing)
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   
-  // Skip locale routing for static assets (images, fonts, etc.)
-  const staticFileExtensions = ['.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico', '.woff', '.woff2', '.ttf', '.eot']
+  // Skip locale routing for static assets (images, fonts, XML files, etc.)
+  const staticFileExtensions = ['.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico', '.woff', '.woff2', '.ttf', '.eot', '.xml', '.txt']
   const isStaticFile = staticFileExtensions.some(ext => pathname.toLowerCase().endsWith(ext))
   
   if (isStaticFile) {

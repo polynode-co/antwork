@@ -120,11 +120,6 @@ export function BrandExtractionReviewV2({
     }
     
     const targetAudience: Partial<TargetAudience> = initialData.targetAudience ? { ...initialData.targetAudience } : {}
-    
-    // Add products if available
-    if (initialData.products && Array.isArray(initialData.products)) {
-      brandIdentity.products = initialData.products
-    }
 
     return {
       workspaceId,
@@ -154,7 +149,7 @@ export function BrandExtractionReviewV2({
           website: brandDna.brandIdentity?.website ? normalizeWebsiteUrl(brandDna.brandIdentity.website) : undefined,
         },
         targetAudience: brandDna.targetAudience,
-        products: brandDna.brandIdentity?.products,
+        products: initialData.products,
       }
       
       await onSave(extractedData)
@@ -182,7 +177,7 @@ export function BrandExtractionReviewV2({
   )
 
   const hasProductsData = Boolean(
-    brandDna.brandIdentity?.products && brandDna.brandIdentity.products.length > 0
+    initialData.products && Array.isArray(initialData.products) && initialData.products.length > 0
   )
 
 
@@ -300,9 +295,9 @@ export function BrandExtractionReviewV2({
                   </div>
                 </div>
 
-                {brandDna.brandIdentity?.products && brandDna.brandIdentity.products.length > 0 ? (
+                {initialData.products && initialData.products.length > 0 ? (
                   <div className="grid grid-cols-1 gap-6">
-                    {brandDna.brandIdentity.products.map((product, index) => (
+                    {initialData.products.map((product, index) => (
                       <div key={index} className="bg-white border-2 border-gray-200 rounded-xl p-6 hover:border-blue-300 transition-colors">
                         <div className="flex items-start gap-4">
                           <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">

@@ -36,19 +36,9 @@ const BUYING_MOTIVATION_OPTIONS = [
   'Brand reputation', 'Customer service', 'Customization', 'Speed'
 ]
 
-const DECISION_STYLE_OPTIONS = [
-  'Research-oriented', 'Emotional', 'Spontaneous', 'Analytical', 'Intuitive', 
-  'Risk-averse', 'Early adopter', 'Follower', 'Independent'
-]
-
 const PLATFORM_OPTIONS = [
   'Instagram', 'LinkedIn', 'TikTok', 'YouTube Shorts', 'Twitter/X', 'Facebook', 
   'Pinterest', 'Reddit', 'Threads'
-]
-
-const BRAND_PERCEPTION_OPTIONS = [
-  'Innovative', 'Trustworthy', 'Premium', 'Accessible', 'Expert', 'Trendy', 
-  'Reliable', 'Cutting-edge', 'Traditional', 'Modern', 'Eco-friendly', 'Luxury'
 ]
 
 const MAX_CHIP_SELECTIONS = 5

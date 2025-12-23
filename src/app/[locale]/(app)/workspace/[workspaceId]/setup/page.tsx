@@ -211,11 +211,6 @@ export default function WorkspaceSetupPage() {
         if (energy) brandIdentity.energy = energy
         if (website) brandIdentity.website = website
       }
-      
-      // Add products if available
-      if (reviewedData.products && Array.isArray(reviewedData.products) && reviewedData.products.length > 0) {
-        brandIdentity.products = reviewedData.products
-      }
 
       if (Object.keys(brandIdentity).length > 0) {
         brandDnaData.brandIdentity = brandIdentity

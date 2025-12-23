@@ -6,7 +6,6 @@ import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { cn } from '@/lib/utils'
 import { ProductService, BusinessMetric } from '@/types/database'
 import { Plus, Package, TrendingUp, Edit, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -336,7 +335,7 @@ export function KnowledgeBaseForm({
             Business Metrics & Achievements
           </h3>
           <p className="text-sm text-gray-600">
-            Add up to 10 key metrics, achievements, or proof points (e.g., "Served 1000+ customers", "99% satisfaction rate")
+            Add up to 10 key metrics, achievements, or proof points (e.g., &quot;Served 1000+ customers&quot;, &quot;99% satisfaction rate&quot;)
           </p>
         </div>
 

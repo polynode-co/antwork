@@ -69,7 +69,6 @@ export default function PostsPage() {
   }, [statusTab])
   const [platformFilter, setPlatformFilter] = React.useState<string[]>([])
   const [campaignFilter, setCampaignFilter] = React.useState<string[]>([])
-  const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
   const [selectedPostForDetails, setSelectedPostForDetails] = React.useState<ScheduledPost | null>(null)
   const [mobilePreviewPost, setMobilePreviewPost] = React.useState<ScheduledPost | null>(null)
   const [mobilePreviewPlatform, setMobilePreviewPlatform] = React.useState<string | null>(null)
@@ -90,7 +89,6 @@ export default function PostsPage() {
     setStatusFilter([])
     setPlatformFilter([])
     setCampaignFilter([])
-    setSelectedPost(null)
   }, [workspaceId])
 
   // Get workspace-specific data

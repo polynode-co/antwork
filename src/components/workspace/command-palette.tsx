@@ -27,22 +27,21 @@ import {
 } from 'lucide-react'
 import { db } from '@/lib/firebase'
 import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore'
-import { Post, Campaign, ScheduledPost } from '@/types/database'
-import { useTranslations } from 'next-intl'
+import { Campaign, ScheduledPost } from '@/types/database'
 
 interface Media {
   id: string
   filename: string
   type: string
   url: string
-  uploadedAt: any
+  uploadedAt: unknown
 }
 
 interface KnowledgeBase {
   id: string
   title: string
   type: 'product' | 'case_study'
-  createdAt: any
+  createdAt: unknown
 }
 
 interface CommandPaletteProps {
@@ -64,11 +63,10 @@ export function CommandPalette({
   const { currentWorkspace } = useWorkspace()
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
-  const t = useTranslations('common')
   const [loading, setLoading] = useState(false)
   const [triggerWidth, setTriggerWidth] = useState<number | undefined>(undefined)
   const triggerRef = useRef<HTMLDivElement>(null)
-  const [posts, setPosts] = useState<Post[]>([])
+  const [posts, setPosts] = useState<ScheduledPost[]>([])
   const [campaigns, setCampaigns] = useState<Campaign[]>([])
   const [media, setMedia] = useState<Media[]>([])
   const [knowledgeBase, setKnowledgeBase] = useState<KnowledgeBase[]>([])
@@ -83,44 +81,7 @@ export function CommandPalette({
     }
   }, [open])
 
-  // Load data when popover opens
-  useEffect(() => {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:81',message:'useEffect triggered',data:{open,hasWorkspace:!!currentWorkspace,workspaceId:currentWorkspace?.id},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
-    // #endregion
-    if (open && currentWorkspace) {
-      loadAllData()
-    }
-  }, [open, currentWorkspace])
-
-  const loadAllData = async () => {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:88',message:'loadAllData START',data:{hasWorkspace:!!currentWorkspace},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
-    // #endregion
-    if (!currentWorkspace) return
-
-    setLoading(true)
-    try {
-      await Promise.all([
-        loadPosts(),
-        loadCampaigns(),
-        loadMedia(),
-        loadKnowledgeBase(),
-      ])
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:98',message:'loadAllData SUCCESS',data:{postsCount:posts.length,campaignsCount:campaigns.length,mediaCount:media.length,kbCount:knowledgeBase.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
-      // #endregion
-    } catch (error) {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:102',message:'loadAllData ERROR',data:{error:String(error)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
-      // #endregion
-      console.error('Error loading search data:', error)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const loadPosts = async () => {
+  const loadPosts = useCallback(async () => {
     if (!currentWorkspace) return
 
     try {
@@ -141,7 +102,7 @@ export function CommandPalette({
       const postsList = snapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data(),
-      })) as Post[]
+      })) as ScheduledPost[]
       
       // Sort by scheduledFor client-side (most recent first)
       postsList.sort((a, b) => {
@@ -161,9 +122,9 @@ export function CommandPalette({
       console.error('Error loading posts:', error)
       setPosts([])
     }
-  }
+  }, [currentWorkspace])
 
-  const loadCampaigns = async () => {
+  const loadCampaigns = useCallback(async () => {
     if (!currentWorkspace || !user?.uid) return
 
     try {
@@ -185,9 +146,9 @@ export function CommandPalette({
       console.error('Error loading campaigns:', error)
       setCampaigns([])
     }
-  }
+  }, [currentWorkspace, user?.uid])
 
-  const loadMedia = async () => {
+  const loadMedia = useCallback(async () => {
     if (!currentWorkspace) return
 
     try {
@@ -208,9 +169,9 @@ export function CommandPalette({
       console.error('Error loading media:', error)
       setMedia([])
     }
-  }
+  }, [currentWorkspace])
 
-  const loadKnowledgeBase = async () => {
+  const loadKnowledgeBase = useCallback(async () => {
     if (!currentWorkspace) return
 
     try {
@@ -251,7 +212,45 @@ export function CommandPalette({
       console.error('Error loading knowledge base:', error)
       setKnowledgeBase([])
     }
-  }
+  }, [currentWorkspace])
+
+  const loadAllData = useCallback(async () => {
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:88',message:'loadAllData START',data:{hasWorkspace:!!currentWorkspace},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
+    // #endregion
+    if (!currentWorkspace) return
+
+    setLoading(true)
+    try {
+      await Promise.all([
+        loadPosts(),
+        loadCampaigns(),
+        loadMedia(),
+        loadKnowledgeBase(),
+      ])
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:98',message:'loadAllData SUCCESS',timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
+      // #endregion
+    } catch (error) {
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:102',message:'loadAllData ERROR',data:{error:String(error)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
+      // #endregion
+      console.error('Error loading search data:', error)
+    } finally {
+      setLoading(false)
+    }
+  }, [currentWorkspace, loadPosts, loadCampaigns, loadMedia, loadKnowledgeBase])
+
+  // Load data when popover opens
+  useEffect(() => {
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:81',message:'useEffect triggered',data:{open,hasWorkspace:!!currentWorkspace,workspaceId:currentWorkspace?.id},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
+    // #endregion
+    if (open && currentWorkspace) {
+      loadAllData()
+    }
+  }, [open, currentWorkspace, loadAllData])
+
 
   // Filter results based on search query
   const filteredCampaigns = useMemo(() => {
@@ -301,13 +300,13 @@ export function CommandPalette({
     callback()
   }, [onOpenChange, onSearchQueryChange])
 
-  const handlePostClick = useCallback((post: Post) => {
-    setSelectedPost(post as ScheduledPost)
+  const handlePostClick = useCallback((post: ScheduledPost) => {
+    setSelectedPost(post)
     setPostDetailsOpen(true)
     onOpenChange(false)
   }, [onOpenChange])
 
-  const getPostStatusIcon = (post: Post) => {
+  const getPostStatusIcon = (post: ScheduledPost) => {
     if (post.status === 'published') {
       return <CheckCircle2 className="h-4 w-4 text-green-600" />
     } else if (post.status === 'scheduled') {
@@ -318,7 +317,7 @@ export function CommandPalette({
     return <FileText className="h-4 w-4 text-gray-400" />
   }
 
-  const getPostPreview = (post: Post) => {
+  const getPostPreview = (post: ScheduledPost) => {
     const text = post.content?.text || ''
     return text.length > 60 ? text.substring(0, 60) + '...' : text || 'No content'
   }

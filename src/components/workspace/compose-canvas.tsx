@@ -1996,7 +1996,7 @@ export function ComposeCanvas({
       {selectedPostForPreview && (
         <PostDetailsModal
           post={selectedPostForPreview}
-          campaign={campaign}
+          campaign={campaign || undefined}
           socialAccounts={socialAccounts}
           open={!!selectedPostForPreview}
           onOpenChange={(open) => !open && setSelectedPostForPreview(null)}

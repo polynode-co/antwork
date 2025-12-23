@@ -51,6 +51,28 @@ const nextConfig = {
       };
     }
     
+    // Suppress webpack cache warnings for next-intl dynamic imports
+    // These warnings are harmless and occur because webpack can't statically 
+    // analyze dynamic imports in next-intl's extractor
+    config.infrastructureLogging = {
+      ...config.infrastructureLogging,
+      level: 'error', // Only show errors, suppress warnings
+    };
+    
+    // Suppress specific warnings via webpack's ignoreWarnings (webpack 5 feature)
+    if (!config.ignoreWarnings) {
+      config.ignoreWarnings = [];
+    }
+    config.ignoreWarnings.push(
+      {
+        module: /next-intl/,
+        message: /Parsing of .*for build dependencies failed/,
+      },
+      {
+        message: /Build dependencies behind this expression are ignored/,
+      }
+    );
+    
     return config;
   },
   

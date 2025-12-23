@@ -1091,13 +1091,11 @@ function OnboardingPageContent() {
         const brandingData = extractionData?.branding || null;
         const brandData = extractionData?.brandData || null;
         const targetAudienceData = extractionData?.targetAudience || null;
-        const insights = extractionData?.insights || null;
 
         console.log('[Brand Extraction] Received data from Firestore:', {
           hasBranding: !!brandingData,
           hasBrandData: !!brandData,
           hasTargetAudience: !!targetAudienceData,
-          hasInsights: !!insights,
         });
 
         // Ensure we have at least some data
@@ -1115,7 +1113,6 @@ function OnboardingPageContent() {
           branding: brandingData || undefined,
           brandData: brandData || undefined,
           targetAudience: targetAudienceData || undefined,
-          insights: insights || undefined,
         };
 
         setExtractedBrandData(reviewData);
