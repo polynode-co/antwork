@@ -258,6 +258,18 @@ export interface WorkspaceMember {
   addedBy: string; // User ID who added this member
 }
 
+// Vertex AI Search configuration for brand website indexing and RAG
+export interface SearchConfig {
+  dataStoreId: string;          // Discovery Engine Data Store ID
+  engineId: string;              // Search Engine/App ID
+  status: 'not_configured' | 'provisioning' | 'verification_pending' | 'active' | 'failed';
+  domain: string;                // The verified domain
+  createdAt: Date;
+  updatedAt: Date;
+  error?: string;                // Error message if status is 'failed'
+  lastVerificationCheck?: Date;  // Last time we checked verification status
+}
+
 export interface Workspace {
   id: string;
   name: string;
@@ -303,6 +315,8 @@ export interface Workspace {
     count: number; // Number of syncs this month
     lastSyncAt: Date | { toDate: () => Date }; // Timestamp of last sync
   };
+  // Vertex AI Search configuration for RAG-powered content generation
+  searchConfig?: SearchConfig;
 }
 
 export type InvitationStatus = 'pending' | 'accepted' | 'declined' | 'expired';
