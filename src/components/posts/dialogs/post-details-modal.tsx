@@ -44,6 +44,16 @@ interface PostDetailsModalProps {
   onUpdate?: () => void | Promise<void>
 }
 
+// Helper function to safely convert Firestore timestamp to Date
+const toDate = (timestamp: any): Date => {
+  if (!timestamp) return new Date()
+  if (timestamp instanceof Date) return timestamp
+  if (typeof timestamp === 'string') return new Date(timestamp)
+  if (timestamp.toDate && typeof timestamp.toDate === 'function') return timestamp.toDate()
+  if (timestamp.seconds) return new Date(timestamp.seconds * 1000)
+  return new Date()
+}
+
 export function PostDetailsModal({ 
   post, 
   campaign, 
@@ -122,17 +132,17 @@ export function PostDetailsModal({
   }
 
   const platformAccounts = getPostPlatformAccounts(post, socialAccounts)
-  const scheduledDate = post.scheduledFor.toLocaleDateString('en-US', {
+  const scheduledDate = toDate(post.scheduledFor).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric'
   })
-  const scheduledTime = post.scheduledFor.toLocaleTimeString('en-US', {
+  const scheduledTime = toDate(post.scheduledFor).toLocaleTimeString('en-US', {
     hour: '2-digit',
     minute: '2-digit',
     hour12: true
   })
-  const createdDate = post.createdAt ? post.createdAt.toLocaleDateString('en-US', {
+  const createdDate = post.createdAt ? toDate(post.createdAt).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -140,7 +150,7 @@ export function PostDetailsModal({
     minute: '2-digit',
     hour12: true
   }) : 'N/A'
-  const updatedDate = post.updatedAt ? post.updatedAt.toLocaleDateString('en-US', {
+  const updatedDate = post.updatedAt ? toDate(post.updatedAt).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -148,7 +158,7 @@ export function PostDetailsModal({
     minute: '2-digit',
     hour12: true
   }) : 'N/A'
-  const publishedDate = post.publishedAt ? post.publishedAt.toLocaleDateString('en-US', {
+  const publishedDate = post.publishedAt ? toDate(post.publishedAt).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',

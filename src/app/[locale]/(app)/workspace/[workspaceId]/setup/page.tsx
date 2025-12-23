@@ -122,7 +122,7 @@ export default function WorkspaceSetupPage() {
           branding: data?.branding || null,
           brandData: data?.brandData || null,
           targetAudience: data?.targetAudience || null,
-          insights: data?.insights || null
+          products: data?.products || null,
         }
         console.log('[Workspace Setup] Setting extracted brand data:', extractedData)
         setExtractedBrandData(extractedData)
@@ -210,6 +210,11 @@ export default function WorkspaceSetupPage() {
         if (tone) brandIdentity.tone = tone
         if (energy) brandIdentity.energy = energy
         if (website) brandIdentity.website = website
+      }
+      
+      // Add products if available
+      if (reviewedData.products && Array.isArray(reviewedData.products) && reviewedData.products.length > 0) {
+        brandIdentity.products = reviewedData.products
       }
 
       if (Object.keys(brandIdentity).length > 0) {

@@ -1361,11 +1361,6 @@
             "goals": {
               "label": "Deseos, Necesidades o Aspiraciones Clave",
               "placeholder": "¿Cuáles son sus objetivos, aspiraciones y qué quieren lograr?"
-            },
-            "influencers": {
-              "label": "Influencers o Comunidades que Siguen",
-              "optional": "Opcional",
-              "placeholder": "p. ej., líderes de la industria, comunidades de nicho, influencers específicos"
             }
           },
           "psychographics": {
@@ -1380,14 +1375,6 @@
             },
             "buyingMotivations": {
               "label": "Motivaciones de Compra",
-              "placeholder": "Escribe y presiona Enter..."
-            },
-            "decisionStyle": {
-              "label": "Estilo de Decisión",
-              "placeholder": "Escribe y presiona Enter..."
-            },
-            "brandPerception": {
-              "label": "Percepción de Marca",
               "placeholder": "Escribe y presiona Enter..."
             }
           }
@@ -2956,7 +2943,8 @@
       "heading": "Descubriendo Tu Identidad de Marca",
       "task1": "Extrayendo logo y colores",
       "task2": "Analizando personalidad de marca",
-      "task3": "Identificando audiencia objetivo",
+      "task3": "Extrayendo productos y servicios",
+      "task4": "Identificando audiencia objetivo",
       "timeEstimate": "Esto generalmente toma 30-60 segundos"
     },
     "review": {

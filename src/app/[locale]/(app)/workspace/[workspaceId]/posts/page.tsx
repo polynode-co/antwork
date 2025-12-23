@@ -9,7 +9,6 @@ import {
   FileText,
   Plus
 } from 'lucide-react'
-import { PostPreviewDialog } from '@/components/posts/previews/post-preview-dialog'
 import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
 import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -516,22 +515,7 @@ export default function PostsPage() {
         />
       )}
 
-      {/* Post Preview Dialog */}
-      {selectedPost && (
-        <PostPreviewDialog
-          post={selectedPost}
-          campaign={campaigns.find(c => c.id === selectedPost.campaignId)}
-          open={!!selectedPost}
-          onOpenChange={(open) => !open && setSelectedPost(null)}
-          onUpdate={async () => {
-            await refreshPosts()
-          }}
-          onDelete={() => {
-            setPostToDelete(selectedPost)
-            setShowDeleteConfirmation(true)
-          }}
-        />
-      )}
+      {/* Post Details Modal - Already exists below, removing duplicate */}
 
       {/* Post Details Modal */}
       {selectedPostForDetails && (

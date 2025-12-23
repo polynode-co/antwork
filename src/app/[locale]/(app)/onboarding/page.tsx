@@ -881,20 +881,11 @@ function OnboardingPageContent() {
         if (audienceData.goals) {
           targetAudienceFields.goals = audienceData.goals;
         }
-        if (audienceData.influencers) {
-          targetAudienceFields.influencers = audienceData.influencers;
-        }
         if (audienceData.buyingMotivations) {
           targetAudienceFields.buyingMotivations = audienceData.buyingMotivations;
         }
-        if (audienceData.decisionStyle) {
-          targetAudienceFields.decisionStyle = audienceData.decisionStyle;
-        }
         if (audienceData.favoritePlatforms) {
           targetAudienceFields.favoritePlatforms = audienceData.favoritePlatforms;
-        }
-        if (audienceData.brandPerception) {
-          targetAudienceFields.brandPerception = audienceData.brandPerception;
         }
 
         if (Object.keys(targetAudienceFields).length > 0) {

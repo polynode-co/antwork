@@ -158,7 +158,7 @@ async function triggerExtractionAsync(workspaceId: string, website: string, toke
       }, { merge: true })
     }
 
-    // Call all three brand extraction endpoints in parallel with progress tracking
+    // Call all four brand extraction endpoints in parallel with progress tracking
     const extractionPromises = [
       fetch(`${baseUrl}/api/ai/brand/extract/branding`, {
         method: 'POST',
@@ -202,9 +202,23 @@ async function triggerExtractionAsync(workspaceId: string, website: string, toke
         await updateProgress()
         return response
       }),
+      fetch(`${baseUrl}/api/ai/brand/extract/products`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          website,
+          workspaceId,
+        }),
+      }).then(async (response) => {
+        await updateProgress()
+        return response
+      }),
     ]
     
-    const [brandingResponse, brandDataResponse, targetAudienceResponse] = await Promise.allSettled(extractionPromises)
+    const [brandingResponse, brandDataResponse, targetAudienceResponse, productsResponse] = await Promise.allSettled(extractionPromises)
 
     // Process responses
     let brandingData = null
@@ -227,45 +241,20 @@ async function triggerExtractionAsync(workspaceId: string, website: string, toke
       targetAudienceData = targetAudienceResult.data
       console.log('[Trigger Extraction] Target audience data extracted:', targetAudienceData)
     }
+    
+    let productsData = null
+    if (productsResponse.status === 'fulfilled' && productsResponse.value.ok) {
+      const productsResult = await productsResponse.value.json()
+      productsData = productsResult.data
+      console.log('[Trigger Extraction] Products data extracted:', productsData)
+    }
 
     // Count successes
-    const successCount = [brandingData, brandData, targetAudienceData].filter(Boolean).length
-    console.log('[Trigger Extraction] Successfully extracted', successCount, 'out of 3 datasets')
+    const successCount = [brandingData, brandData, targetAudienceData, productsData].filter(Boolean).length
+    console.log('[Trigger Extraction] Successfully extracted', successCount, 'out of 4 datasets')
 
     if (successCount === 0) {
       throw new Error('Failed to extract any brand information')
-    }
-
-    // Update progress before generating insights
-    await extractionRef.set({
-      progress: 95,
-      message: 'Generating AI insights...',
-      updatedAt: Timestamp.now()
-    }, { merge: true })
-
-    // Generate AI insights
-    let insights = null
-    try {
-      const insightsResponse = await fetch(`${baseUrl}/api/ai/brand/generate-insights`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          branding: brandingData?.branding,
-          brandData: brandData?.brandData,
-          targetAudience: targetAudienceData?.targetAudienceData,
-        }),
-      })
-
-      if (insightsResponse.ok) {
-        const insightsResult = await insightsResponse.json()
-        insights = insightsResult.insights
-        console.log('[Trigger Extraction] AI insights generated successfully')
-      }
-    } catch (error) {
-      console.warn('[Trigger Extraction] Error generating insights:', error)
     }
 
     // Update extraction status with results
@@ -274,7 +263,7 @@ async function triggerExtractionAsync(workspaceId: string, website: string, toke
       branding: brandingData?.branding,
       brandData: brandData?.brandData,
       targetAudience: targetAudienceData?.targetAudienceData,
-      insights: insights || null
+      products: productsData?.products,
     })
     
     await extractionRef.set({
@@ -289,7 +278,7 @@ async function triggerExtractionAsync(workspaceId: string, website: string, toke
         branding: brandingData?.branding || null,
         brandData: brandData?.brandData || null,
         targetAudience: targetAudienceData?.targetAudienceData || null,
-        insights: insights || null
+        products: productsData?.products || null,
       }
     }, { merge: true })
 

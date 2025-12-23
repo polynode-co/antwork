@@ -40,12 +40,9 @@ export function BrandDnaFormContent({
     platforms: Array.isArray(brandDna.targetAudience?.favoritePlatforms) ? brandDna.targetAudience.favoritePlatforms : [],
     painPoints: brandDna.targetAudience?.painPoints || '',
     goals: brandDna.targetAudience?.goals || '',
-    influencers: brandDna.targetAudience?.influencers || '',
     interests: Array.isArray(brandDna.targetAudience?.interests) ? brandDna.targetAudience.interests : [],
     lifestyle: Array.isArray(brandDna.targetAudience?.lifestyle) ? brandDna.targetAudience.lifestyle : [],
     buyingMotivations: Array.isArray(brandDna.targetAudience?.buyingMotivations) ? brandDna.targetAudience.buyingMotivations : [],
-    decisionStyles: Array.isArray(brandDna.targetAudience?.decisionStyle) ? brandDna.targetAudience.decisionStyle : [],
-    brandPerceptions: Array.isArray(brandDna.targetAudience?.brandPerception) ? brandDna.targetAudience.brandPerception : [],
   }
 
   // Parse content guidelines data
@@ -80,12 +77,9 @@ export function BrandDnaFormContent({
         favoritePlatforms: data.platforms,
         painPoints: data.painPoints,
         goals: data.goals,
-        influencers: data.influencers,
         interests: data.interests,
         lifestyle: data.lifestyle,
         buyingMotivations: data.buyingMotivations,
-        decisionStyle: data.decisionStyles,
-        brandPerception: data.brandPerceptions,
       }
     }
     onDataChange(updatedBrandDna)

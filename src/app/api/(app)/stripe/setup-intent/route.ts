@@ -85,6 +85,31 @@ export async function POST(request: NextRequest) {
   } catch (error: unknown) {
     console.error('[SetupIntent] Error creating setup intent:', error);
     
+    // Check if this is a Google Cloud authentication error
+    const errorObj = error as { message?: string; details?: string };
+    const errorMessage = errorObj?.message || '';
+    const errorDetails = errorObj?.details || '';
+    
+    if (errorMessage.includes('Google Cloud authentication failed') ||
+        errorMessage.includes('invalid_grant') ||
+        errorMessage.includes('invalid_rapt') ||
+        errorDetails.includes('invalid_grant') ||
+        errorDetails.includes('reauth')) {
+      // Return a clear error message about authentication
+      return NextResponse.json(
+        { 
+          error: 'Authentication error: Google Cloud credentials are expired or invalid. Please refresh your credentials.',
+          ...(process.env.NODE_ENV === 'development' && {
+            details: {
+              message: errorMessage || errorDetails,
+              hint: 'Run: gcloud auth application-default login'
+            }
+          })
+        },
+        { status: 500 }
+      );
+    }
+    
     // Type guard for Stripe errors
     const stripeError = error as { type?: string; code?: string; message?: string; statusCode?: number };
     
@@ -96,13 +121,13 @@ export async function POST(request: NextRequest) {
     });
     
     // Return more detailed error in development
-    const errorMessage = process.env.NODE_ENV === 'development' 
-      ? stripeError?.message || 'Failed to create setup intent'
+    const finalErrorMessage = process.env.NODE_ENV === 'development' 
+      ? stripeError?.message || errorMessage || 'Failed to create setup intent'
       : 'Failed to create setup intent';
     
     return NextResponse.json(
       { 
-        error: errorMessage,
+        error: finalErrorMessage,
         ...(process.env.NODE_ENV === 'development' && {
           details: {
             type: stripeError?.type,

@@ -124,12 +124,9 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     platforms: [],
     painPoints: '',
     goals: '',
-    influencers: '',
     interests: [],
     lifestyle: [],
     buyingMotivations: [],
-    decisionStyles: [],
-    brandPerceptions: [],
   })
 
   // Step 3: Content Guidelines (prepopulated from brand DNA, editable)
@@ -261,12 +258,9 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         platforms: Array.isArray(targetAudience.favoritePlatforms) ? targetAudience.favoritePlatforms : [],
         painPoints: targetAudience.painPoints || '',
         goals: targetAudience.goals || '',
-        influencers: targetAudience.influencers || '',
         interests: Array.isArray(targetAudience.interests) ? targetAudience.interests : [],
         lifestyle: Array.isArray(targetAudience.lifestyle) ? targetAudience.lifestyle : [],
         buyingMotivations: Array.isArray(targetAudience.buyingMotivations) ? targetAudience.buyingMotivations : [],
-        decisionStyles: Array.isArray(targetAudience.decisionStyle) ? targetAudience.decisionStyle : [],
-        brandPerceptions: Array.isArray(targetAudience.brandPerception) ? targetAudience.brandPerception : [],
       })
     }
     

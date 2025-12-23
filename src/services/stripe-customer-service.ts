@@ -36,7 +36,31 @@ export class StripeCustomerService {
 
     // Step 1: Check Firestore for existing Stripe customer ID
     const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
-    const userDoc = await userRef.get();
+    let userDoc;
+    try {
+      userDoc = await userRef.get();
+    } catch (error: any) {
+      // Handle Google Cloud authentication errors
+      const errorMessage = error?.message || '';
+      const errorDetails = error?.details || '';
+      
+      if (errorMessage.includes('invalid_grant') || 
+          errorMessage.includes('invalid_rapt') ||
+          errorDetails.includes('invalid_grant') ||
+          errorDetails.includes('reauth')) {
+        const isLocalDev = process.env.NODE_ENV === 'development';
+        const credentialHint = isLocalDev 
+          ? 'Run: gcloud auth application-default login'
+          : 'Check service account credentials in Cloud Run';
+        
+        throw new Error(
+          `Google Cloud authentication failed. Credentials may be expired or invalid. ${credentialHint}. ` +
+          `Original error: ${errorMessage || errorDetails}`
+        );
+      }
+      throw error;
+    }
+    
     const userData = userDoc.data();
     let stripeCustomerId = userData?.stripeCustomerId as string | undefined;
 
@@ -76,10 +100,32 @@ export class StripeCustomerService {
           }
 
           // Ensure Firestore is up to date (in case it was out of sync)
-          await userRef.set(
-            { stripeCustomerId, updatedAt: admin.firestore.Timestamp.now() },
-            { merge: true }
-          );
+          try {
+            await userRef.set(
+              { stripeCustomerId, updatedAt: admin.firestore.Timestamp.now() },
+              { merge: true }
+            );
+          } catch (error: any) {
+            // Handle Google Cloud authentication errors when updating Firestore
+            const errorMessage = error?.message || '';
+            const errorDetails = error?.details || '';
+            
+            if (errorMessage.includes('invalid_grant') || 
+                errorMessage.includes('invalid_rapt') ||
+                errorDetails.includes('invalid_grant') ||
+                errorDetails.includes('reauth')) {
+              const isLocalDev = process.env.NODE_ENV === 'development';
+              const credentialHint = isLocalDev 
+                ? 'Run: gcloud auth application-default login'
+                : 'Check service account credentials in Cloud Run';
+              
+              throw new Error(
+                `Google Cloud authentication failed while updating Firestore. Credentials may be expired or invalid. ${credentialHint}. ` +
+                `Original error: ${errorMessage || errorDetails}`
+              );
+            }
+            throw error;
+          }
 
           return stripeCustomerId;
         }
@@ -129,13 +175,35 @@ export class StripeCustomerService {
             }
 
             // Update Firestore with the found customer ID
-            await userRef.set(
-              { 
-                stripeCustomerId, 
-                updatedAt: admin.firestore.Timestamp.now() 
-              },
-              { merge: true }
-            );
+            try {
+              await userRef.set(
+                { 
+                  stripeCustomerId, 
+                  updatedAt: admin.firestore.Timestamp.now() 
+                },
+                { merge: true }
+              );
+            } catch (error: any) {
+              // Handle Google Cloud authentication errors when updating Firestore
+              const errorMessage = error?.message || '';
+              const errorDetails = error?.details || '';
+              
+              if (errorMessage.includes('invalid_grant') || 
+                  errorMessage.includes('invalid_rapt') ||
+                  errorDetails.includes('invalid_grant') ||
+                  errorDetails.includes('reauth')) {
+                const isLocalDev = process.env.NODE_ENV === 'development';
+                const credentialHint = isLocalDev 
+                  ? 'Run: gcloud auth application-default login'
+                  : 'Check service account credentials in Cloud Run';
+                
+                throw new Error(
+                  `Google Cloud authentication failed while updating Firestore. Credentials may be expired or invalid. ${credentialHint}. ` +
+                  `Original error: ${errorMessage || errorDetails}`
+                );
+              }
+              throw error;
+            }
 
             return stripeCustomerId;
           }
@@ -172,13 +240,35 @@ export class StripeCustomerService {
         console.log('🔍 Customer metadata:', customer.metadata);
 
         // Update Firestore with the new customer ID
-        await userRef.set(
-          { 
-            stripeCustomerId, 
-            updatedAt: admin.firestore.Timestamp.now() 
-          },
-          { merge: true }
-        );
+        try {
+          await userRef.set(
+            { 
+              stripeCustomerId, 
+              updatedAt: admin.firestore.Timestamp.now() 
+            },
+            { merge: true }
+          );
+        } catch (error: any) {
+          // Handle Google Cloud authentication errors when updating Firestore
+          const errorMessage = error?.message || '';
+          const errorDetails = error?.details || '';
+          
+          if (errorMessage.includes('invalid_grant') || 
+              errorMessage.includes('invalid_rapt') ||
+              errorDetails.includes('invalid_grant') ||
+              errorDetails.includes('reauth')) {
+            const isLocalDev = process.env.NODE_ENV === 'development';
+            const credentialHint = isLocalDev 
+              ? 'Run: gcloud auth application-default login'
+              : 'Check service account credentials in Cloud Run';
+            
+            throw new Error(
+              `Google Cloud authentication failed while updating Firestore. Credentials may be expired or invalid. ${credentialHint}. ` +
+              `Original error: ${errorMessage || errorDetails}`
+            );
+          }
+          throw error;
+        }
 
         return stripeCustomerId;
       } catch (customerError) {

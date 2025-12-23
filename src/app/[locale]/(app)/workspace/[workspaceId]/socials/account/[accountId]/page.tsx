@@ -27,7 +27,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { toast } from 'sonner';
 import type { SocialAccount, ScheduledPost } from '@/types/database';
-import { PostPreviewDialog } from '@/components/posts/previews/post-preview-dialog';
+import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal';
 import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog';
 import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog';
 import { PublicationsTable } from '@/components/posts/tables/publications-table';
@@ -889,11 +889,12 @@ export default function SocialAccountPage() {
         />
       )}
 
-      {/* Post Preview Dialog */}
+      {/* Post Details Modal */}
       {selectedPost && (
-        <PostPreviewDialog
+        <PostDetailsModal
           post={selectedPost}
           campaign={campaigns.find(c => c.id === selectedPost.campaignId)}
+          socialAccounts={[account]}
           open={!!selectedPost}
           onOpenChange={(open) => !open && setSelectedPost(null)}
           onUpdate={async () => {

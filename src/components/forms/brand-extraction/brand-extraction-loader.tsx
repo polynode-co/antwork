@@ -30,6 +30,7 @@ export function BrandExtractionLoader({
   const [tasks, setTasks] = useState<TaskStatus[]>([
     { id: 'branding', label: 'Extracting logo and colors', completed: false },
     { id: 'brand-data', label: 'Analyzing brand personality', completed: false },
+    { id: 'products', label: 'Extracting products & services', completed: false },
     { id: 'audience', label: 'Identifying target audience', completed: false },
   ])
   const [isExiting, setIsExiting] = useState(false)
@@ -39,23 +40,28 @@ export function BrandExtractionLoader({
     if (externalProgress !== undefined) {
       setProgress(externalProgress)
       
-      // Update task completion based on progress
+      // Update task completion based on progress (4 tasks total)
       setTasks(prevTasks => {
         const newTasks = [...prevTasks]
         
-        // Task 1 completes at ~33%
-        if (externalProgress >= 33 && !newTasks[0].completed) {
+        // Task 1 completes at ~25%
+        if (externalProgress >= 25 && !newTasks[0].completed) {
           newTasks[0].completed = true
         }
         
-        // Task 2 completes at ~66%
-        if (externalProgress >= 66 && !newTasks[1].completed) {
+        // Task 2 completes at ~50%
+        if (externalProgress >= 50 && !newTasks[1].completed) {
           newTasks[1].completed = true
         }
         
-        // Task 3 completes at ~90%
-        if (externalProgress >= 90 && !newTasks[2].completed) {
+        // Task 3 completes at ~75%
+        if (externalProgress >= 75 && !newTasks[2].completed) {
           newTasks[2].completed = true
+        }
+        
+        // Task 4 completes at ~95%
+        if (externalProgress >= 95 && !newTasks[3].completed) {
+          newTasks[3].completed = true
         }
         
         return newTasks

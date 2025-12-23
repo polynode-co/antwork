@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { useSidebar } from '@/components/ui/sidebar'
 import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
-import { PostPreviewDialog } from '@/components/posts/previews/post-preview-dialog'
+import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
 import { MediaFile } from '@/components/ui/media-upload'
 import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
@@ -1992,19 +1992,16 @@ export function ComposeCanvas({
         />
       )}
 
-      {/* Post Preview Dialog */}
+      {/* Post Details Modal */}
       {selectedPostForPreview && (
-        <PostPreviewDialog
+        <PostDetailsModal
           post={selectedPostForPreview}
-          campaign={campaign || undefined}
+          campaign={campaign}
+          socialAccounts={socialAccounts}
           open={!!selectedPostForPreview}
           onOpenChange={(open) => !open && setSelectedPostForPreview(null)}
           onUpdate={async () => {
             await refreshPosts()
-          }}
-          onDelete={async () => {
-            if (!selectedPostForPreview) return
-            toast.info(tToasts('deletePostsFromPostsPage'))
           }}
         />
       )}
