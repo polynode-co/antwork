@@ -236,15 +236,15 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   </button>
                 </DropdownMenuTrigger>
               )}
-              <DropdownMenuContent align="start" className="w-64 bg-white border-gray-300">
-                <div className="p-2 space-y-2">
+              <DropdownMenuContent align="start" className="w-64 bg-white border-gray-300 max-h-96 flex flex-col p-0 overflow-hidden">
+                <div className="p-1 overflow-y-auto flex-1 min-h-0">
                   {loading ? (
                     <div className="text-center py-4 text-sm text-muted-foreground">{t('loading')}</div>
                   ) : workspaces.length === 0 ? (
                     <div className="text-center py-4 text-sm text-muted-foreground">{t('noWorkspaces')}</div>
                   ) : (
                     workspaces.map((workspace) => (
-                      <div key={workspace.id} className="flex items-center justify-between py-1 min-w-0 group">
+                      <div key={workspace.id} className="flex items-center justify-between px-2 py-1.5 min-w-0 group hover:bg-black/5 rounded transition-colors">
                         <DropdownMenuItem 
                           className="flex items-center gap-2 cursor-pointer flex-1 p-0 hover:bg-transparent focus:bg-transparent data-[highlighted]:bg-transparent"
                           onClick={() => handleWorkspaceClick(workspace)}
@@ -266,7 +266,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                           onSuccess={handleWorkspaceUpdated}
                           trigger={
                             <button 
-                              className="opacity-0 group-hover:opacity-100 rounded p-0.5 transition-opacity hover:bg-black/5"
+                              className="opacity-0 group-hover:opacity-100 rounded p-0.5 transition-opacity hover:bg-black/10"
                               onClick={(e) => e.stopPropagation()}
                             >
                               <Settings className="h-3.5 w-3.5 text-muted-foreground hover:text-sidebar-foreground flex-shrink-0" />
@@ -279,7 +279,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 </div>
                 
                 {/* Create Workspace Button */}
-                <div className="border-t border-gray-300 p-2">
+                <div className="border-t border-gray-300 p-2 flex-shrink-0">
                   <CreateWorkspaceDialog
                     onSuccess={handleWorkspaceCreated}
                     trigger={

@@ -22,9 +22,7 @@ const INCOME_LEVEL_OPTIONS = ['under-25k', '25k-50k', '50k-75k', '75k-100k', '10
 const BUSINESS_TYPE_OPTIONS = ['b2c', 'b2b', 'b2b2c', 'both', 'neither'] as const;
 const AGE_RANGE_OPTIONS = ['All ages', '18-24', '25-34', '35-44', '45-54', '55-64', '65+'] as const;
 const BUYING_MOTIVATION_OPTIONS = ['Price', 'Quality', 'Status', 'Convenience', 'Innovation', 'Sustainability', 'Brand reputation', 'Customer service', 'Customization', 'Speed'] as const;
-const DECISION_STYLE_OPTIONS = ['Research-oriented', 'Emotional', 'Spontaneous', 'Analytical', 'Intuitive', 'Risk-averse', 'Early adopter', 'Follower', 'Independent'] as const;
 const PLATFORM_OPTIONS = ['Instagram', 'LinkedIn', 'TikTok', 'YouTube', 'Twitter/X', 'Facebook', 'Pinterest', 'Reddit', 'Threads'] as const;
-const BRAND_PERCEPTION_OPTIONS = ['Innovative', 'Trustworthy', 'Premium', 'Accessible', 'Expert', 'Trendy', 'Reliable', 'Cutting-edge', 'Traditional', 'Modern', 'Eco-friendly', 'Luxury'] as const;
 
 // Schema for target audience data extraction
 const targetAudienceSchema = z.object({
@@ -45,17 +43,12 @@ const targetAudienceSchema = z.object({
   // Pain Points & Goals
   painPoints: z.string().optional().describe('Main problems or challenges the target audience faces'),
   goals: z.string().optional().describe('Key desires, needs, or aspirations of the target audience'),
-  influencers: z.string().optional().describe('Influencers or communities they follow (e.g., industry leaders, niche communities)'),
   
   // Behavior & Habits
   buyingMotivations: z.array(z.enum(BUYING_MOTIVATION_OPTIONS)).optional().describe('Buying motivations - must be from: Price, Quality, Status, Convenience, Innovation, Sustainability, Brand reputation, Customer service, Customization, Speed'),
-  decisionStyle: z.array(z.enum(DECISION_STYLE_OPTIONS)).optional().describe('Decision style - must be from: Research-oriented, Emotional, Spontaneous, Analytical, Intuitive, Risk-averse, Early adopter, Follower, Independent'),
   
   // Digital Behavior
   favoritePlatforms: z.array(z.enum(PLATFORM_OPTIONS)).optional().describe('Platforms - must be from: Instagram, LinkedIn, TikTok, YouTube, Twitter/X, Facebook, Pinterest, Reddit, Threads'),
-  
-  // Brand Relationship
-  brandPerception: z.array(z.enum(BRAND_PERCEPTION_OPTIONS)).optional().describe('Brand perception - must be from: Innovative, Trustworthy, Premium, Accessible, Expert, Trendy, Reliable, Cutting-edge, Traditional, Modern, Eco-friendly, Luxury'),
 });
 
 type TargetAudienceData = z.infer<typeof targetAudienceSchema>;
@@ -185,15 +178,6 @@ function mapTargetAudienceToValidOptions(data: Record<string, unknown>): Partial
     }
   }
   
-  if (Array.isArray(data.decisionStyle)) {
-    const filtered = data.decisionStyle
-      .map((item: unknown) => typeof item === 'string' ? findExactOption(item, DECISION_STYLE_OPTIONS) : null)
-      .filter((item): item is typeof DECISION_STYLE_OPTIONS[number] => item !== null);
-    if (filtered.length > 0) {
-      mapped.decisionStyle = filtered;
-    }
-  }
-  
   if (Array.isArray(data.favoritePlatforms)) {
     const mappedPlatforms: (typeof PLATFORM_OPTIONS[number])[] = [];
     const platformSet = new Set(PLATFORM_OPTIONS);
@@ -249,20 +233,10 @@ function mapTargetAudienceToValidOptions(data: Record<string, unknown>): Partial
     }
   }
   
-  if (Array.isArray(data.brandPerception)) {
-    const filtered = data.brandPerception
-      .map((item: unknown) => typeof item === 'string' ? findExactOption(item, BRAND_PERCEPTION_OPTIONS) : null)
-      .filter((item): item is typeof BRAND_PERCEPTION_OPTIONS[number] => item !== null);
-    if (filtered.length > 0) {
-      mapped.brandPerception = filtered;
-    }
-  }
-  
   // Copy text fields as-is
   if (data.targetAudience && typeof data.targetAudience === 'string') mapped.targetAudience = data.targetAudience;
   if (data.painPoints && typeof data.painPoints === 'string') mapped.painPoints = data.painPoints;
   if (data.goals && typeof data.goals === 'string') mapped.goals = data.goals;
-  if (data.influencers && typeof data.influencers === 'string') mapped.influencers = data.influencers;
   
   return mapped;
 }
@@ -417,7 +391,6 @@ async function extractTargetAudienceFromWebsite(url: string): Promise<TargetAudi
         },
         painPoints: { type: 'string' as const },
         goals: { type: 'string' as const },
-        influencers: { type: 'string' as const },
         buyingMotivations: {
           type: 'array' as const,
           items: {
@@ -425,25 +398,11 @@ async function extractTargetAudienceFromWebsite(url: string): Promise<TargetAudi
             enum: ['Price', 'Quality', 'Status', 'Convenience', 'Innovation', 'Sustainability', 'Brand reputation', 'Customer service', 'Customization', 'Speed'],
           },
         },
-        decisionStyle: {
-          type: 'array' as const,
-          items: {
-            type: 'string' as const,
-            enum: ['Research-oriented', 'Emotional', 'Spontaneous', 'Analytical', 'Intuitive', 'Risk-averse', 'Early adopter', 'Follower', 'Independent'],
-          },
-        },
         favoritePlatforms: {
           type: 'array' as const,
           items: {
             type: 'string' as const,
             enum: ['Instagram', 'LinkedIn', 'TikTok', 'YouTube', 'Twitter/X', 'Facebook', 'Pinterest', 'Reddit', 'Threads'],
-          },
-        },
-        brandPerception: {
-          type: 'array' as const,
-          items: {
-            type: 'string' as const,
-            enum: ['Innovative', 'Trustworthy', 'Premium', 'Accessible', 'Expert', 'Trendy', 'Reliable', 'Cutting-edge', 'Traditional', 'Modern', 'Eco-friendly', 'Luxury'],
           },
         },
       },
@@ -457,8 +416,8 @@ async function extractTargetAudienceFromWebsite(url: string): Promise<TargetAudi
 3. PSYCHOGRAPHICS: 
    - Interests: Their hobbies, passions, and areas of focus
    - Lifestyle: Their lifestyle characteristics such as Career-driven, Family-focused, Eco-conscious, Tech-savvy, Health & Wellness focused, Creative, Entrepreneurial, Minimalist, Luxury-oriented, Budget-conscious, etc.
-4. MOTIVATIONS: Pain points, goals/aspirations, influencers they follow, buying motivations, decision-making style
-5. DIGITAL BEHAVIOR: Favorite SOCIAL MEDIA platforms they use (Instagram, LinkedIn, TikTok, YouTube, Twitter/X, Facebook, Pinterest, Reddit, Threads - NOT web browsers), brand perception
+4. MOTIVATIONS: Pain points, goals/aspirations, buying motivations
+5. DIGITAL BEHAVIOR: Favorite SOCIAL MEDIA platforms they use (Instagram, LinkedIn, TikTok, YouTube, Twitter/X, Facebook, Pinterest, Reddit, Threads - NOT web browsers)
 
 Be specific and infer from the product/service offering who would most benefit from it.`;
 
@@ -532,9 +491,6 @@ Be specific and infer from the product/service offering who would most benefit f
                 if (typeof cleanedData.goals === 'string' && cleanedData.goals.trim() === '') {
                   delete cleanedData.goals;
                 }
-                if (typeof cleanedData.influencers === 'string' && cleanedData.influencers.trim() === '') {
-                  delete cleanedData.influencers;
-                }
                 
                 // Clean empty arrays
                 if (Array.isArray(cleanedData.ageRange) && cleanedData.ageRange.length === 0) {
@@ -551,12 +507,6 @@ Be specific and infer from the product/service offering who would most benefit f
                 }
                 if (Array.isArray(cleanedData.buyingMotivations) && cleanedData.buyingMotivations.length === 0) {
                   delete cleanedData.buyingMotivations;
-                }
-                if (Array.isArray(cleanedData.decisionStyle) && cleanedData.decisionStyle.length === 0) {
-                  delete cleanedData.decisionStyle;
-                }
-                if (Array.isArray(cleanedData.brandPerception) && cleanedData.brandPerception.length === 0) {
-                  delete cleanedData.brandPerception;
                 }
                 
                 // Fix and filter platform names before validation
@@ -628,9 +578,6 @@ Be specific and infer from the product/service offering who would most benefit f
                       }
                       if (mappedData.goals && typeof mappedData.goals === 'string') {
                         safeMappedData.goals = mappedData.goals;
-                      }
-                      if (mappedData.influencers && typeof mappedData.influencers === 'string') {
-                        safeMappedData.influencers = mappedData.influencers;
                       }
                       if (mappedData.favoritePlatforms && Array.isArray(mappedData.favoritePlatforms)) {
                         safeMappedData.favoritePlatforms = mappedData.favoritePlatforms.filter((platform): platform is typeof PLATFORM_OPTIONS[number] => 

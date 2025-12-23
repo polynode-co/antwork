@@ -360,13 +360,6 @@ export async function POST(request: NextRequest) {
         buyingMotivations: Array.isArray(brandDna.targetAudience?.buyingMotivations) 
           ? brandDna.targetAudience.buyingMotivations.join(', ') 
           : brandDna.targetAudience?.buyingMotivations || '',
-        decisionStyle: Array.isArray(brandDna.targetAudience?.decisionStyle) 
-          ? brandDna.targetAudience.decisionStyle.join(', ') 
-          : brandDna.targetAudience?.decisionStyle || '',
-        brandPerception: Array.isArray(brandDna.targetAudience?.brandPerception) 
-          ? brandDna.targetAudience.brandPerception.join(', ') 
-          : brandDna.targetAudience?.brandPerception || '',
-        influencers: brandDna.targetAudience?.influencers || '',
       }
     };
 
@@ -439,9 +432,6 @@ ${targetAudienceContext.psychographics.goals ? `- Goals: ${targetAudienceContext
 ${targetAudienceContext.psychographics.interests ? `- Interests: ${targetAudienceContext.psychographics.interests}` : '- Interests: Not provided - Do not invent interests'}
 ${targetAudienceContext.psychographics.lifestyle ? `- Lifestyle: ${targetAudienceContext.psychographics.lifestyle}` : '- Lifestyle: Not provided - Do not invent lifestyle characteristics'}
 ${targetAudienceContext.psychographics.buyingMotivations ? `- Buying Motivations: ${targetAudienceContext.psychographics.buyingMotivations}` : '- Buying Motivations: Not provided - Do not invent buying motivations'}
-${targetAudienceContext.psychographics.decisionStyle ? `- Decision Style: ${targetAudienceContext.psychographics.decisionStyle}` : '- Decision Style: Not provided - Do not invent decision styles'}
-${targetAudienceContext.psychographics.brandPerception ? `- Brand Perception: ${targetAudienceContext.psychographics.brandPerception}` : '- Brand Perception: Not provided - Do not invent brand perceptions'}
-${targetAudienceContext.psychographics.influencers ? `- Influencers: ${targetAudienceContext.psychographics.influencers}` : ''}
 
 CRITICAL: Use ONLY the target audience description and characteristics provided above. Do NOT invent demographics, pain points, goals, interests, lifestyle, buying motivations, decision styles, or brand perceptions not listed.
 
@@ -505,9 +495,6 @@ ${targetAudienceContext.psychographics.goals ? `- Goals: ${targetAudienceContext
 ${targetAudienceContext.psychographics.interests ? `- Interests: ${targetAudienceContext.psychographics.interests}` : '- Interests: Not provided - Do not invent interests'}
 ${targetAudienceContext.psychographics.lifestyle ? `- Lifestyle: ${targetAudienceContext.psychographics.lifestyle}` : '- Lifestyle: Not provided - Do not invent lifestyle characteristics'}
 ${targetAudienceContext.psychographics.buyingMotivations ? `- Buying Motivations: ${targetAudienceContext.psychographics.buyingMotivations}` : '- Buying Motivations: Not provided - Do not invent buying motivations'}
-${targetAudienceContext.psychographics.decisionStyle ? `- Decision Style: ${targetAudienceContext.psychographics.decisionStyle}` : '- Decision Style: Not provided - Do not invent decision styles'}
-${targetAudienceContext.psychographics.brandPerception ? `- Brand Perception: ${targetAudienceContext.psychographics.brandPerception}` : '- Brand Perception: Not provided - Do not invent brand perceptions'}
-${targetAudienceContext.psychographics.influencers ? `- Influencers: ${targetAudienceContext.psychographics.influencers}` : ''}
 
 CRITICAL: Use ONLY the target audience description and characteristics provided above. Do NOT invent demographics, pain points, goals, interests, lifestyle, buying motivations, decision styles, or brand perceptions not listed.
 

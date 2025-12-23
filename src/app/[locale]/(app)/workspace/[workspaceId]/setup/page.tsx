@@ -122,7 +122,7 @@ export default function WorkspaceSetupPage() {
           branding: data?.branding || null,
           brandData: data?.brandData || null,
           targetAudience: data?.targetAudience || null,
-          insights: data?.insights || null
+          products: data?.products || null,
         }
         console.log('[Workspace Setup] Setting extracted brand data:', extractedData)
         setExtractedBrandData(extractedData)

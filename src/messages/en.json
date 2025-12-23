@@ -14,7 +14,7 @@
     "popular": "Popular",
     "selectDate": "Select date",
     "search": "Search",
-    "searchPlaceholder": "Search...",
+    "searchPlaceholder": "Search posts, campaigns, media...",
     "submit": "Submit",
     "characters": "characters",
     "submitting": "Submitting...",
@@ -1361,11 +1361,6 @@
             "goals": {
               "label": "Key Desires, Needs, or Aspirations",
               "placeholder": "What are their goals, aspirations, and what do they want to achieve?"
-            },
-            "influencers": {
-              "label": "Influencers or Communities They Follow",
-              "optional": "Optional",
-              "placeholder": "e.g., industry leaders, niche communities, specific influencers"
             }
           },
           "psychographics": {
@@ -1380,14 +1375,6 @@
             },
             "buyingMotivations": {
               "label": "Buying Motivations",
-              "placeholder": "Type and press Enter..."
-            },
-            "decisionStyle": {
-              "label": "Decision Style",
-              "placeholder": "Type and press Enter..."
-            },
-            "brandPerception": {
-              "label": "Brand Perception",
               "placeholder": "Type and press Enter..."
             }
           }
@@ -2956,7 +2943,8 @@
       "heading": "Discovering Your Brand Identity",
       "task1": "Extracting logo and colors",
       "task2": "Analyzing brand personality",
-      "task3": "Identifying target audience",
+      "task3": "Extracting products & services",
+      "task4": "Identifying target audience",
       "timeEstimate": "This usually takes 30-60 seconds"
     },
     "review": {

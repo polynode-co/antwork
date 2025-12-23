@@ -881,20 +881,11 @@ function OnboardingPageContent() {
         if (audienceData.goals) {
           targetAudienceFields.goals = audienceData.goals;
         }
-        if (audienceData.influencers) {
-          targetAudienceFields.influencers = audienceData.influencers;
-        }
         if (audienceData.buyingMotivations) {
           targetAudienceFields.buyingMotivations = audienceData.buyingMotivations;
         }
-        if (audienceData.decisionStyle) {
-          targetAudienceFields.decisionStyle = audienceData.decisionStyle;
-        }
         if (audienceData.favoritePlatforms) {
           targetAudienceFields.favoritePlatforms = audienceData.favoritePlatforms;
-        }
-        if (audienceData.brandPerception) {
-          targetAudienceFields.brandPerception = audienceData.brandPerception;
         }
 
         if (Object.keys(targetAudienceFields).length > 0) {
@@ -1100,13 +1091,11 @@ function OnboardingPageContent() {
         const brandingData = extractionData?.branding || null;
         const brandData = extractionData?.brandData || null;
         const targetAudienceData = extractionData?.targetAudience || null;
-        const insights = extractionData?.insights || null;
 
         console.log('[Brand Extraction] Received data from Firestore:', {
           hasBranding: !!brandingData,
           hasBrandData: !!brandData,
           hasTargetAudience: !!targetAudienceData,
-          hasInsights: !!insights,
         });
 
         // Ensure we have at least some data
@@ -1124,7 +1113,6 @@ function OnboardingPageContent() {
           branding: brandingData || undefined,
           brandData: brandData || undefined,
           targetAudience: targetAudienceData || undefined,
-          insights: insights || undefined,
         };
 
         setExtractedBrandData(reviewData);

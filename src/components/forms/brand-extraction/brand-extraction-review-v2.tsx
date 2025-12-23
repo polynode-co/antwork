@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Heart, Users, CheckCircle2, Loader2, Sparkles, Lightbulb } from 'lucide-react'
+import { Users, CheckCircle2, Loader2, Package, Heart } from 'lucide-react'
 import { cn } from '@/components/ui/utils'
 import { BrandDnaFormContent } from '@/components/forms/brand-dna/brand-dna-form-content'
 import { BrandDNA, BrandIdentity, TargetAudience } from '@/types/database'
@@ -25,6 +25,13 @@ interface BrandingInfo {
   logo?: string
   colors?: BrandingColors
   fonts?: BrandingFont[]
+}
+
+interface ProductService {
+  name: string
+  description: string
+  keyFeatures?: string[]
+  pricing?: string
 }
 
 interface BrandData {
@@ -51,26 +58,15 @@ interface TargetAudienceData {
   lifestyle?: string[]
   painPoints?: string
   goals?: string
-  influencers?: string
   buyingMotivations?: string[]
-  decisionStyle?: string[]
   favoritePlatforms?: string[]
-  brandPerception?: string[]
-}
-
-interface AIInsights {
-  personality?: string
-  toneDescription?: string
-  visualIdentity?: string
-  audienceInsight?: string
-  recommendations?: string[]
 }
 
 export interface ExtractedBrandData {
   branding?: BrandingInfo
   brandData?: BrandData
   targetAudience?: TargetAudienceData
-  insights?: AIInsights
+  products?: ProductService[]
 }
 
 interface BrandExtractionReviewV2Props {
@@ -123,17 +119,6 @@ export function BrandExtractionReviewV2({
       if (energy) brandIdentity.energy = energy
     }
     
-    // Include AI-generated insights in brand identity
-    if (initialData.insights) {
-      if (initialData.insights.personality) brandIdentity.brandPersonality = initialData.insights.personality
-      if (initialData.insights.toneDescription) brandIdentity.toneDescription = initialData.insights.toneDescription
-      if (initialData.insights.visualIdentity) brandIdentity.visualIdentity = initialData.insights.visualIdentity
-      if (initialData.insights.audienceInsight) brandIdentity.audienceInsight = initialData.insights.audienceInsight
-      if (initialData.insights.recommendations && Array.isArray(initialData.insights.recommendations)) {
-        brandIdentity.recommendations = initialData.insights.recommendations
-      }
-    }
-    
     const targetAudience: Partial<TargetAudience> = initialData.targetAudience ? { ...initialData.targetAudience } : {}
 
     return {
@@ -164,13 +149,7 @@ export function BrandExtractionReviewV2({
           website: brandDna.brandIdentity?.website ? normalizeWebsiteUrl(brandDna.brandIdentity.website) : undefined,
         },
         targetAudience: brandDna.targetAudience,
-        insights: {
-          personality: brandDna.brandIdentity?.brandPersonality,
-          toneDescription: brandDna.brandIdentity?.toneDescription,
-          visualIdentity: brandDna.brandIdentity?.visualIdentity,
-          audienceInsight: brandDna.brandIdentity?.audienceInsight,
-          recommendations: brandDna.brandIdentity?.recommendations,
-        }
+        products: initialData.products,
       }
       
       await onSave(extractedData)
@@ -197,12 +176,8 @@ export function BrandExtractionReviewV2({
     brandDna.targetAudience?.interests?.length
   )
 
-  const hasAIInsights = Boolean(
-    brandDna.brandIdentity?.brandPersonality ||
-    brandDna.brandIdentity?.toneDescription ||
-    brandDna.brandIdentity?.visualIdentity ||
-    brandDna.brandIdentity?.audienceInsight ||
-    brandDna.brandIdentity?.recommendations?.length
+  const hasProductsData = Boolean(
+    initialData.products && Array.isArray(initialData.products) && initialData.products.length > 0
   )
 
 
@@ -254,12 +229,12 @@ export function BrandExtractionReviewV2({
                   : "text-gray-600 hover:bg-gray-50 hover:text-palette-navy border-2 border-transparent"
               )}
             >
-              <Users className={cn(
+              <Package className={cn(
                 "w-4 h-4 flex-shrink-0 transition-colors duration-200",
                 currentStep === 2 ? "text-palette-orange" : "text-gray-400 group-hover:text-palette-orange/70"
               )} />
-              <span className="flex-1 text-left">Target Audience</span>
-              {hasTargetAudienceData && (
+              <span className="flex-1 text-left">Products & Services</span>
+              {hasProductsData && (
                 <CheckCircle2 className="w-4 h-4 text-palette-orange flex-shrink-0" />
               )}
             </button>
@@ -273,12 +248,12 @@ export function BrandExtractionReviewV2({
                   : "text-gray-600 hover:bg-gray-50 hover:text-palette-navy border-2 border-transparent"
               )}
             >
-              <Sparkles className={cn(
+              <Users className={cn(
                 "w-4 h-4 flex-shrink-0 transition-colors duration-200",
                 currentStep === 3 ? "text-palette-orange" : "text-gray-400 group-hover:text-palette-orange/70"
               )} />
-              <span className="flex-1 text-left">AI Insights</span>
-              {hasAIInsights && (
+              <span className="flex-1 text-left">Target Audience</span>
+              {hasTargetAudienceData && (
                 <CheckCircle2 className="w-4 h-4 text-palette-orange flex-shrink-0" />
               )}
             </button>
@@ -307,114 +282,68 @@ export function BrandExtractionReviewV2({
         {/* Right Content Area */}
         <div className="flex-1 overflow-y-auto bg-white">
           <div className="w-full px-8 py-10">
-            {currentStep === 3 ? (
-              // AI Insights Section
+            {currentStep === 2 ? (
+              // Products & Services Section
               <div className="max-w-6xl mx-auto">
                 <div className="flex items-center gap-3 mb-8">
-                  <div className="p-3 bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl">
-                    <Sparkles className="h-6 w-6 text-purple-600" />
+                  <div className="p-3 bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl">
+                    <Package className="h-6 w-6 text-blue-600" />
                   </div>
                   <div>
-                    <h2 className="text-2xl font-bold text-palette-navy">AI-Generated Brand Insights</h2>
-                    <p className="text-sm text-gray-600 mt-1">Discover deeper understanding of your brand identity</p>
+                    <h2 className="text-2xl font-bold text-palette-navy">Products & Services</h2>
+                    <p className="text-sm text-gray-600 mt-1">Your main offerings extracted from your website</p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-6">
-                  {/* Brand Personality */}
-                  {brandDna.brandIdentity?.brandPersonality && (
-                    <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-                      <div className="flex items-start gap-3 mb-3">
-                        <Heart className="w-5 h-5 text-rose-500 mt-1 flex-shrink-0" />
-                        <div className="flex-1">
-                          <h3 className="text-lg font-semibold text-palette-navy mb-2">Brand Personality</h3>
-                          <p className="text-gray-700 leading-relaxed">{brandDna.brandIdentity.brandPersonality}</p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Tone Description */}
-                  {brandDna.brandIdentity?.toneDescription && (
-                    <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-                      <div className="flex items-start gap-3 mb-3">
-                        <div className="w-5 h-5 text-blue-500 mt-1 flex-shrink-0 font-serif text-xl">T</div>
-                        <div className="flex-1">
-                          <h3 className="text-lg font-semibold text-palette-navy mb-2">Communication Tone</h3>
-                          <p className="text-gray-700 leading-relaxed">{brandDna.brandIdentity.toneDescription}</p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Visual Identity */}
-                  {brandDna.brandIdentity?.visualIdentity && (
-                    <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-                      <div className="flex items-start gap-3 mb-3">
-                        <div className="w-5 h-5 text-purple-500 mt-1 flex-shrink-0">
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <circle cx="12" cy="12" r="10" />
-                            <path d="M12 8v4M12 16h.01" />
-                          </svg>
-                        </div>
-                        <div className="flex-1">
-                          <h3 className="text-lg font-semibold text-palette-navy mb-2">Visual Identity</h3>
-                          <p className="text-gray-700 leading-relaxed">{brandDna.brandIdentity.visualIdentity}</p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Audience Insight */}
-                  {brandDna.brandIdentity?.audienceInsight && (
-                    <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-                      <div className="flex items-start gap-3 mb-3">
-                        <Users className="w-5 h-5 text-emerald-500 mt-1 flex-shrink-0" />
-                        <div className="flex-1">
-                          <h3 className="text-lg font-semibold text-palette-navy mb-2">Target Audience Insight</h3>
-                          <p className="text-gray-700 leading-relaxed">{brandDna.brandIdentity.audienceInsight}</p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Recommendations */}
-                  {brandDna.brandIdentity?.recommendations && brandDna.brandIdentity.recommendations.length > 0 && (
-                    <div className="bg-gradient-to-br from-amber-50 to-amber-100/50 border border-amber-200 rounded-xl p-6 shadow-sm col-span-2">
-                      <div className="flex items-start gap-3 mb-4">
-                        <Lightbulb className="w-5 h-5 text-amber-600 mt-1 flex-shrink-0" />
-                        <h3 className="text-lg font-semibold text-palette-navy">Strategic Recommendations</h3>
-                      </div>
-                      <div className="space-y-3 ml-8">
-                        {brandDna.brandIdentity.recommendations.map((recommendation, index) => (
-                          <div key={index} className="flex items-start gap-3">
-                            <div className="w-6 h-6 bg-amber-600 text-white rounded-full flex items-center justify-center text-xs font-semibold flex-shrink-0 mt-0.5">
-                              {index + 1}
-                            </div>
-                            <p className="text-gray-700 leading-relaxed flex-1">{recommendation}</p>
+                {initialData.products && initialData.products.length > 0 ? (
+                  <div className="grid grid-cols-1 gap-6">
+                    {initialData.products.map((product, index) => (
+                      <div key={index} className="bg-white border-2 border-gray-200 rounded-xl p-6 hover:border-blue-300 transition-colors">
+                        <div className="flex items-start gap-4">
+                          <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                            <Package className="w-5 h-5 text-blue-600" />
                           </div>
-                        ))}
+                          <div className="flex-1">
+                            <h3 className="text-lg font-semibold text-palette-navy mb-2">{product.name}</h3>
+                            <p className="text-gray-700 leading-relaxed mb-4">{product.description}</p>
+                            
+                            {product.keyFeatures && product.keyFeatures.length > 0 && (
+                              <div className="mb-4">
+                                <h4 className="text-sm font-semibold text-gray-700 mb-2">Key Features:</h4>
+                                <ul className="space-y-1">
+                                  {product.keyFeatures.map((feature, featureIndex) => (
+                                    <li key={featureIndex} className="text-sm text-gray-600 flex items-start gap-2">
+                                      <CheckCircle2 className="w-4 h-4 text-blue-600 mt-0.5 flex-shrink-0" />
+                                      <span>{feature}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                            
+                            {product.pricing && (
+                              <div className="inline-block bg-blue-50 border border-blue-200 rounded-lg px-3 py-1">
+                                <span className="text-sm font-semibold text-blue-700">{product.pricing}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Empty State */}
-                {!hasAIInsights && (
-                  <div className="text-center py-12">
-                    <div className="inline-flex items-center justify-center w-16 h-16 bg-gray-100 rounded-full mb-4">
-                      <Sparkles className="w-8 h-8 text-gray-400" />
-                    </div>
-                    <h3 className="text-lg font-semibold text-gray-700 mb-2">No AI Insights Available</h3>
-                    <p className="text-gray-500">AI insights were not generated during the brand extraction process.</p>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-12 bg-gray-50 rounded-xl border-2 border-dashed border-gray-300">
+                    <Package className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                    <p className="text-gray-600 text-sm">No products or services found</p>
+                    <p className="text-gray-500 text-xs mt-2">You can add these later in the Knowledge Base</p>
                   </div>
                 )}
               </div>
             ) : (
-              // Brand DNA Form Content for steps 1 and 2
+              // Brand DNA Form Content for steps 1 and 3
               <BrandDnaFormContent
                 brandDna={brandDna}
-                currentStep={currentStep}
+                currentStep={currentStep === 1 ? 1 : 2}
                 onDataChange={handleDataChange}
                 workspaceId={workspaceId}
                 disableAutosave={true}

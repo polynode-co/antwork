@@ -36,19 +36,9 @@ const BUYING_MOTIVATION_OPTIONS = [
   'Brand reputation', 'Customer service', 'Customization', 'Speed'
 ]
 
-const DECISION_STYLE_OPTIONS = [
-  'Research-oriented', 'Emotional', 'Spontaneous', 'Analytical', 'Intuitive', 
-  'Risk-averse', 'Early adopter', 'Follower', 'Independent'
-]
-
 const PLATFORM_OPTIONS = [
   'Instagram', 'LinkedIn', 'TikTok', 'YouTube Shorts', 'Twitter/X', 'Facebook', 
   'Pinterest', 'Reddit', 'Threads'
-]
-
-const BRAND_PERCEPTION_OPTIONS = [
-  'Innovative', 'Trustworthy', 'Premium', 'Accessible', 'Expert', 'Trendy', 
-  'Reliable', 'Cutting-edge', 'Traditional', 'Modern', 'Eco-friendly', 'Luxury'
 ]
 
 const MAX_CHIP_SELECTIONS = 5
@@ -63,12 +53,9 @@ export interface TargetAudienceFormData {
   platforms: string[]
   painPoints: string
   goals: string
-  influencers: string
   interests: string[]
   lifestyle: string[]
   buyingMotivations: string[]
-  decisionStyles: string[]
-  brandPerceptions: string[]
 }
 
 export interface TargetAudienceFormProps {
@@ -85,8 +72,6 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
   const [interestsInput, setInterestsInput] = React.useState('')
   const [lifestyleInput, setLifestyleInput] = React.useState('')
   const [buyingMotivationsInput, setBuyingMotivationsInput] = React.useState('')
-  const [decisionStyleInput, setDecisionStyleInput] = React.useState('')
-  const [brandPerceptionInput, setBrandPerceptionInput] = React.useState('')
 
   const updateData = (updates: Partial<TargetAudienceFormData>) => {
     onChange({ ...data, ...updates })
@@ -151,14 +136,6 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
     updateData({ buyingMotivations: selected.slice(0, MAX_CHIP_SELECTIONS) })
   }
 
-  const handleDecisionStylesChange = (selected: string[]) => {
-    updateData({ decisionStyles: selected.slice(0, MAX_CHIP_SELECTIONS) })
-  }
-
-  const handleBrandPerceptionsChange = (selected: string[]) => {
-    updateData({ brandPerceptions: selected.slice(0, MAX_CHIP_SELECTIONS) })
-  }
-
   const handlePlatformsChange = (selected: string[]) => {
     updateData({ platforms: selected })
   }
@@ -189,26 +166,6 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
       if (!data.buyingMotivations.includes(buyingMotivationsInput.trim()) && data.buyingMotivations.length < MAX_CHIP_SELECTIONS) {
         updateData({ buyingMotivations: [...data.buyingMotivations, buyingMotivationsInput.trim()] })
         setBuyingMotivationsInput('')
-      }
-    }
-  }
-
-  const handleAddDecisionStyleChip = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && decisionStyleInput.trim()) {
-      e.preventDefault()
-      if (!data.decisionStyles.includes(decisionStyleInput.trim()) && data.decisionStyles.length < MAX_CHIP_SELECTIONS) {
-        updateData({ decisionStyles: [...data.decisionStyles, decisionStyleInput.trim()] })
-        setDecisionStyleInput('')
-      }
-    }
-  }
-
-  const handleAddBrandPerceptionChip = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && brandPerceptionInput.trim()) {
-      e.preventDefault()
-      if (!data.brandPerceptions.includes(brandPerceptionInput.trim()) && data.brandPerceptions.length < MAX_CHIP_SELECTIONS) {
-        updateData({ brandPerceptions: [...data.brandPerceptions, brandPerceptionInput.trim()] })
-        setBrandPerceptionInput('')
       }
     }
   }
@@ -390,7 +347,7 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
               </div>
               <h3 className="text-xl font-semibold text-palette-navy">{t('painPoints.title')}</h3>
             </div>
-            <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-3">
                 <Label htmlFor="painPoints" className="text-sm font-semibold text-gray-700 flex items-center gap-2">
                   {t('painPoints.painPoints.label')}
@@ -418,21 +375,6 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
                 />
               </div>
             </div>
-            <div className="mt-6 pt-6 border-t border-gray-100">
-              <Label htmlFor="influencers" className="text-sm font-semibold text-gray-700 flex items-center gap-2 mb-3">
-                {t('painPoints.influencers.label')}
-                <Badge variant="outline" className="text-xs bg-gray-50 text-gray-500 border-gray-200 font-normal">
-                  {t('painPoints.influencers.optional')}
-                </Badge>
-              </Label>
-              <Textarea
-                id="influencers"
-                value={data.influencers}
-                onChange={(e) => updateData({ influencers: e.target.value })}
-                placeholder={t('painPoints.influencers.placeholder')}
-                className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y"
-              />
-            </div>
           </div>
 
           {/* Psychographics */}
@@ -443,7 +385,7 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
               </div>
               <h3 className="text-xl font-semibold text-palette-navy">{t('psychographics.title')}</h3>
             </div>
-            <div className="grid grid-cols-1 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Interests & Hobbies */}
               <div className="space-y-3 p-4 bg-gradient-to-br from-gray-50/50 to-white rounded-lg border-2 border-gray-100 hover:border-gray-200 transition-all">
                 <Label className="text-sm font-semibold text-gray-700 flex items-center justify-between">
@@ -593,102 +535,6 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
                   onChange={(e) => setBuyingMotivationsInput(e.target.value)}
                   onKeyDown={handleAddBuyingMotivationsChip}
                   placeholder={t('psychographics.buyingMotivations.placeholder')}
-                  className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 placeholder:text-gray-400 text-xs transition-all h-8 mt-2"
-                />
-              </div>
-
-              {/* Decision Style */}
-              <div className="space-y-3 p-4 bg-gradient-to-br from-gray-50/50 to-white rounded-lg border-2 border-gray-100 hover:border-gray-200 transition-all">
-                <Label className="text-sm font-semibold text-gray-700 flex items-center justify-between">
-                  {t('psychographics.decisionStyle.label')}
-                  <Badge variant="outline" className="text-xs font-medium border-gray-300 bg-gray-50">
-                    {data.decisionStyles.length} / {MAX_CHIP_SELECTIONS}
-                  </Badge>
-                </Label>
-                <div className="flex flex-wrap gap-2">
-                  {DECISION_STYLE_OPTIONS.map((item) => {
-                    const isSelected = data.decisionStyles.includes(item)
-                    return (
-                      <Badge
-                        key={item}
-                        variant="outline"
-                        className={`cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 border ${
-                          isSelected 
-                            ? 'bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm' 
-                            : 'bg-white border-gray-300 text-palette-navy hover:border-gray-400 hover:bg-gray-50/80 hover:shadow-sm'
-                        } px-2.5 py-1 text-xs font-medium`}
-                        onClick={() => handleDecisionStylesChange(isSelected ? data.decisionStyles.filter(i => i !== item) : [...data.decisionStyles, item])}
-                      >
-                        {item}
-                        {isSelected && <X className="ml-1.5 h-3 w-3 inline-flex items-center" />}
-                      </Badge>
-                    )
-                  })}
-                  {data.decisionStyles.filter(i => !DECISION_STYLE_OPTIONS.includes(i)).map((item) => (
-                    <Badge
-                      key={item}
-                      variant="outline"
-                      className="bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 px-2.5 py-1 text-xs font-medium"
-                      onClick={() => handleDecisionStylesChange(data.decisionStyles.filter(i => i !== item))}
-                    >
-                      {item}
-                      <X className="ml-1.5 h-3 w-3 inline-flex items-center" />
-                    </Badge>
-                  ))}
-                </div>
-                <Input
-                  value={decisionStyleInput}
-                  onChange={(e) => setDecisionStyleInput(e.target.value)}
-                  onKeyDown={handleAddDecisionStyleChip}
-                  placeholder={t('psychographics.decisionStyle.placeholder')}
-                  className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 placeholder:text-gray-400 text-xs transition-all h-8 mt-2"
-                />
-              </div>
-
-              {/* Brand Perception */}
-              <div className="space-y-3 p-4 bg-gradient-to-br from-gray-50/50 to-white rounded-lg border-2 border-gray-100 hover:border-gray-200 transition-all">
-                <Label className="text-sm font-semibold text-gray-700 flex items-center justify-between">
-                  {t('psychographics.brandPerception.label')}
-                  <Badge variant="outline" className="text-xs font-medium border-gray-300 bg-gray-50">
-                    {data.brandPerceptions.length} / {MAX_CHIP_SELECTIONS}
-                  </Badge>
-                </Label>
-                <div className="flex flex-wrap gap-2">
-                  {BRAND_PERCEPTION_OPTIONS.slice(0, 10).map((item) => {
-                    const isSelected = data.brandPerceptions.includes(item)
-                    return (
-                      <Badge
-                        key={item}
-                        variant="outline"
-                        className={`cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 border ${
-                          isSelected 
-                            ? 'bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm' 
-                            : 'bg-white border-gray-300 text-palette-navy hover:border-gray-400 hover:bg-gray-50/80 hover:shadow-sm'
-                        } px-2.5 py-1 text-xs font-medium`}
-                        onClick={() => handleBrandPerceptionsChange(isSelected ? data.brandPerceptions.filter(i => i !== item) : [...data.brandPerceptions, item])}
-                      >
-                        {item}
-                        {isSelected && <X className="ml-1.5 h-3 w-3 inline-flex items-center" />}
-                      </Badge>
-                    )
-                  })}
-                  {data.brandPerceptions.filter(i => !BRAND_PERCEPTION_OPTIONS.slice(0, 10).includes(i)).map((item) => (
-                    <Badge
-                      key={item}
-                      variant="outline"
-                      className="bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 px-2.5 py-1 text-xs font-medium"
-                      onClick={() => handleBrandPerceptionsChange(data.brandPerceptions.filter(i => i !== item))}
-                    >
-                      {item}
-                      <X className="ml-1.5 h-3 w-3 inline-flex items-center" />
-                    </Badge>
-                  ))}
-                </div>
-                <Input
-                  value={brandPerceptionInput}
-                  onChange={(e) => setBrandPerceptionInput(e.target.value)}
-                  onKeyDown={handleAddBrandPerceptionChip}
-                  placeholder={t('psychographics.brandPerception.placeholder')}
                   className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 placeholder:text-gray-400 text-xs transition-all h-8 mt-2"
                 />
               </div>

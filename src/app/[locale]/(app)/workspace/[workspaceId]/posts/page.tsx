@@ -9,7 +9,6 @@ import {
   FileText,
   Plus
 } from 'lucide-react'
-import { PostPreviewDialog } from '@/components/posts/previews/post-preview-dialog'
 import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
 import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -70,7 +69,6 @@ export default function PostsPage() {
   }, [statusTab])
   const [platformFilter, setPlatformFilter] = React.useState<string[]>([])
   const [campaignFilter, setCampaignFilter] = React.useState<string[]>([])
-  const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
   const [selectedPostForDetails, setSelectedPostForDetails] = React.useState<ScheduledPost | null>(null)
   const [mobilePreviewPost, setMobilePreviewPost] = React.useState<ScheduledPost | null>(null)
   const [mobilePreviewPlatform, setMobilePreviewPlatform] = React.useState<string | null>(null)
@@ -91,7 +89,6 @@ export default function PostsPage() {
     setStatusFilter([])
     setPlatformFilter([])
     setCampaignFilter([])
-    setSelectedPost(null)
   }, [workspaceId])
 
   // Get workspace-specific data
@@ -516,22 +513,7 @@ export default function PostsPage() {
         />
       )}
 
-      {/* Post Preview Dialog */}
-      {selectedPost && (
-        <PostPreviewDialog
-          post={selectedPost}
-          campaign={campaigns.find(c => c.id === selectedPost.campaignId)}
-          open={!!selectedPost}
-          onOpenChange={(open) => !open && setSelectedPost(null)}
-          onUpdate={async () => {
-            await refreshPosts()
-          }}
-          onDelete={() => {
-            setPostToDelete(selectedPost)
-            setShowDeleteConfirmation(true)
-          }}
-        />
-      )}
+      {/* Post Details Modal - Already exists below, removing duplicate */}
 
       {/* Post Details Modal */}
       {selectedPostForDetails && (

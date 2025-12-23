@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { PostPreviewDialog } from '@/components/posts/previews/post-preview-dialog'
+import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
 import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
 import { PostsTableView } from '@/components/posts/tables/posts-table-view'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -745,19 +745,16 @@ export default function CampaignDetailsPage() {
         />
       )}
 
-      {/* Post Preview Dialog */}
+      {/* Post Details Modal */}
       {selectedPost && (
-        <PostPreviewDialog
+        <PostDetailsModal
           post={selectedPost}
           campaign={campaign}
+          socialAccounts={socialAccounts}
           open={!!selectedPost}
           onOpenChange={(open) => !open && setSelectedPost(null)}
           onUpdate={async () => {
             await refreshPosts()
-          }}
-          onDelete={() => {
-            setPostToDelete(selectedPost)
-            setShowDeleteConfirmation(true)
           }}
         />
       )}

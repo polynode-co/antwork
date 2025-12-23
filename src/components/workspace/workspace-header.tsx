@@ -18,6 +18,7 @@ import {
   calculateContentGuidelinesCompletion 
 } from '@/lib/brand-dna-completion'
 import { useTranslations } from 'next-intl'
+import { CommandPalette } from '@/components/workspace/command-palette'
 
 export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignSidebar?: boolean }) {
   const t = useTranslations('common')
@@ -28,6 +29,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
   const [mounted, setMounted] = useState(false)
   const [pendingInvitations, setPendingInvitations] = useState<WorkspaceInvitation[]>([])
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
   const [brandDnaCompletion, setBrandDnaCompletion] = useState<{
     brandIdentity: number
     targetAudience: number
@@ -44,6 +46,31 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  // Keyboard shortcut for command palette (Cmd+K / Ctrl+K)
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault()
+        setCommandPaletteOpen((open) => !open)
+        // Focus the search input when opening via keyboard
+        if (!commandPaletteOpen) {
+          setTimeout(() => {
+            const searchInput = document.querySelector('input[type="search"]') as HTMLInputElement
+            searchInput?.focus()
+          }, 100)
+        }
+      }
+      // Close on Escape
+      if (e.key === 'Escape' && commandPaletteOpen) {
+        setCommandPaletteOpen(false)
+        setSearchQuery('')
+      }
+    }
+
+    document.addEventListener('keydown', down)
+    return () => document.removeEventListener('keydown', down)
+  }, [commandPaletteOpen])
 
   // Fetch pending invitations
   useEffect(() => {
@@ -155,11 +182,6 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
     return pendingInvitations.length + incompleteBrandDnaSections.length
   }, [pendingInvitations.length, incompleteBrandDnaSections.length])
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault()
-    // Implement search functionality here
-    console.log('Search:', searchQuery)
-  }
 
   // Don't render until mounted to avoid SSR/hydration issues
   if (!mounted) {
@@ -182,22 +204,61 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
   }
 
   return (
-    <header className={`sticky top-0 z-40 w-full bg-white ${showCampaignSidebar ? 'md:ml-[20rem]' : ''}`}>
-      <div className="flex h-20 items-center justify-between px-16 xl:px-20 2xl:px-24">
-        {/* Left: Search Bar */}
-        <div className="flex items-center flex-1 max-w-md">
-          <form onSubmit={handleSearch} className="relative w-full">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-            <Input
-              type="search"
-              placeholder={t('search')}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 h-9 border-0 focus:bg-white placeholder:text-gray-500"
-              style={{ backgroundColor: '#f5f6f8' }}
+    <>
+      <header className={`sticky top-0 z-40 w-full bg-white ${showCampaignSidebar ? 'md:ml-[20rem]' : ''}`}>
+        <div className="flex h-20 items-center justify-between px-16 xl:px-20 2xl:px-24">
+          {/* Left: Search Bar */}
+          <div className="flex items-center flex-1 max-w-md relative">
+            <CommandPalette 
+              open={commandPaletteOpen} 
+              onOpenChange={setCommandPaletteOpen}
+              searchQuery={searchQuery}
+              onSearchQueryChange={setSearchQuery}
+              trigger={
+                <div className="relative w-full" onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                }}>
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 pointer-events-none z-10" />
+                  <Input
+                    type="search"
+                    placeholder={t('search')}
+                    value={searchQuery}
+                    onChange={(e) => {
+                      // #region agent log
+                      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'workspace-header.tsx:223',message:'Input onChange',data:{newValue:e.target.value,currentOpen:commandPaletteOpen},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
+                      // #endregion
+                      setSearchQuery(e.target.value)
+                      if (!commandPaletteOpen) {
+                        setCommandPaletteOpen(true)
+                      }
+                    }}
+                    onFocus={(e) => {
+                      e.preventDefault()
+                      e.stopPropagation()
+                      // #region agent log
+                      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'workspace-header.tsx:232',message:'Input onFocus',data:{currentOpen:commandPaletteOpen},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
+                      // #endregion
+                      setCommandPaletteOpen(true)
+                    }}
+                    onClick={(e) => {
+                      e.preventDefault()
+                      e.stopPropagation()
+                      // #region agent log
+                      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'workspace-header.tsx:239',message:'Input onClick',data:{currentOpen:commandPaletteOpen},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
+                      // #endregion
+                      setCommandPaletteOpen(true)
+                    }}
+                    className="w-full pl-9 pr-16 h-9 border-0 focus:bg-white placeholder:text-gray-500 relative z-10"
+                    style={{ backgroundColor: '#f5f6f8' }}
+                  />
+                  <kbd className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:inline-flex h-5 select-none items-center gap-1 rounded border border-gray-300 bg-white px-1.5 font-mono text-[10px] font-medium text-gray-600 opacity-100 z-10">
+                    <span className="text-xs">⌘</span>K
+                  </kbd>
+                </div>
+              }
             />
-          </form>
-        </div>
+          </div>
 
         {/* Right: Action Icons */}
         <div className="flex items-center gap-1 md:gap-2">
@@ -340,8 +401,8 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
           </Button>
         </div>
       </div>
-
-    </header>
+      </header>
+    </>
   )
 }
 

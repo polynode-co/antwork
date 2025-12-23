@@ -79,17 +79,12 @@ export interface TargetAudience {
   // Pain Points & Goals
   painPoints?: string;
   goals?: string;
-  influencers?: string;
   
   // Behavior & Habits
   buyingMotivations?: string[];
-  decisionStyle?: string[];
   
   // Digital Behavior
   favoritePlatforms?: string[];
-  
-  // Brand Relationship
-  brandPerception?: string[];
 }
 
 // Content Guidelines structure
@@ -250,13 +245,7 @@ export interface BrandExtraction {
       website?: string;
     };
     targetAudience?: TargetAudience;
-    insights?: {
-      personality?: string;
-      toneDescription?: string;
-      visualIdentity?: string;
-      audienceInsight?: string;
-      recommendations?: string[];
-    };
+    products?: ProductService[];
   };
 }
 

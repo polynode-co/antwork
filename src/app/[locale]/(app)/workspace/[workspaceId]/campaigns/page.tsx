@@ -22,7 +22,7 @@ import { Campaign } from '@/types/database'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
-import { PostPreviewDialog } from '@/components/posts/previews/post-preview-dialog'
+import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
 import { CampaignsTableView } from '@/components/campaigns/tables/campaigns-table-view'
 import { ScheduledPost } from '@/types/database'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -453,11 +453,12 @@ export default function CampaignsPage() {
         </AlertDialogContent>
       </AlertDialog>
       
-      {/* Post Preview Dialog */}
+      {/* Post Details Modal */}
       {selectedPost && (
-        <PostPreviewDialog
+        <PostDetailsModal
           post={selectedPost}
-          campaign={selectedPost ? campaigns.find(c => c.id === selectedPost.campaignId) : undefined}
+          campaign={campaigns.find(c => c.id === selectedPost.campaignId)}
+          socialAccounts={socialAccounts}
           open={!!selectedPost}
           onOpenChange={(open) => !open && setSelectedPost(null)}
           onUpdate={async () => {

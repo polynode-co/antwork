@@ -329,10 +329,12 @@ export default function ComposePage() {
   // Actually load the draft (internal function)
   const performLoadDraft = useCallback(async (draftPost: ScheduledPost) => {
     try {
+      console.log('performLoadDraft called with post:', draftPost.id, 'platforms:', draftPost.platforms)
       setContent(draftPost.content.text || '')
       
       // Convert platforms to account IDs (handles both platform names and account IDs)
       const accountIds = convertPlatformsToAccountIds(draftPost.platforms || [])
+      console.log('Converted platforms to account IDs:', accountIds)
       setSelectedPlatforms(accountIds)
       
       setSelectedCampaign(draftPost.campaignId || '')
@@ -377,7 +379,7 @@ export default function ComposePage() {
       console.error('Error loading post:', error)
       toast.error(tToasts('failedToLoadPost'))
     }
-  }, [setContent, setSelectedPlatforms, setSelectedCampaign, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, clearPersistedState, convertPlatformsToAccountIds, tToasts])
+  }, [setContent, setSelectedPlatforms, setSelectedCampaign, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, setWorkspaceMediaUrls, clearPersistedState, convertPlatformsToAccountIds, tToasts])
 
   // Helper function to upload media files to Firebase Storage
   const uploadMediaFiles = useCallback(async (files: MediaFile[]): Promise<string[]> => {
