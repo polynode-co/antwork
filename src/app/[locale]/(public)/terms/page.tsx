@@ -8,6 +8,7 @@ import { FileText, Shield, Scale, AlertCircle, Mail, Clock } from 'lucide-react'
 import { Badge } from '@/components/ui/badge';
 import { setRequestLocale } from 'next-intl/server';
 import { getMessages, createTranslator } from '@/lib/translations';
+import { generatePageMetadata } from '@/lib/seo';
 
 export async function generateMetadata({
   params,
@@ -20,10 +21,12 @@ export async function generateMetadata({
   const messages = getMessages(locale);
   const t = createTranslator(messages, 'terms');
   
-  return {
+  return generatePageMetadata({
+    locale,
     title: `${t('title')} - Antwork`,
-    description: t('subtitle'),
-  };
+    description: String(t('subtitle')),
+    path: '/terms',
+  });
 }
 
 export default async function TermsPage({

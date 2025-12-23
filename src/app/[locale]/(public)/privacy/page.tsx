@@ -8,6 +8,7 @@ import { Footer } from '@/components/layout/footer';
 import { Shield, Lock, FileText, Globe, Users, Clock, Mail } from 'lucide-react';
 import { setRequestLocale } from 'next-intl/server';
 import { getMessages, createTranslator } from '@/lib/translations';
+import { generatePageMetadata } from '@/lib/seo';
 
 export async function generateMetadata({
   params,
@@ -20,10 +21,12 @@ export async function generateMetadata({
   const messages = getMessages(locale);
   const t = createTranslator(messages, 'privacy');
   
-  return {
+  return generatePageMetadata({
+    locale,
     title: `${t('title')} - Antwork`,
-    description: t('subtitle'),
-  };
+    description: String(t('subtitle')),
+    path: '/privacy',
+  });
 }
 
 export default async function PrivacyPolicyPage({

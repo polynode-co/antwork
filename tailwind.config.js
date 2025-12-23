@@ -9,6 +9,7 @@ module.exports = {
     './src/app/**/layout.{ts,tsx}',
     './src/app/**/*.tsx',
     './*.{ts,tsx}',
+    './content/**/*.{md,mdx}',
   ],
   prefix: "",
   theme: {
