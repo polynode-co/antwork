@@ -949,10 +949,18 @@ function OnboardingPageContent() {
           className={`flex items-start gap-2 p-2 rounded-lg transition-all bg-[#222222] ${
             hasChildren && !node.isLeaf 
               ? 'cursor-pointer'
+              : node.isLeaf && node.url
+              ? 'cursor-pointer'
               : ''
           }`}
           style={{ marginLeft: `${depth * 24}px` }}
-          onClick={hasChildren && !node.isLeaf ? handleFolderClick : undefined}
+          onClick={
+            hasChildren && !node.isLeaf 
+              ? handleFolderClick 
+              : node.isLeaf && node.url && !isDisabled
+              ? () => handleTogglePage(node.url!)
+              : undefined
+          }
         >
           {/* Expand/Collapse Button */}
           {hasChildren && (
