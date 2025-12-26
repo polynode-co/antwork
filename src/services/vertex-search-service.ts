@@ -70,8 +70,14 @@ export class VertexSearchService {
    */
   async createDataStore(workspaceId: string, domain: string): Promise<string> {
     // Discovery Engine requires dataStoreId to match pattern: [a-z0-9][a-z0-9-_]*
-    // Convert to lowercase and replace any invalid characters
-    const dataStoreId = `workspace-${workspaceId.toLowerCase()}-search`;
+    // Convert domain to valid datastore ID: lowercase, replace dots and invalid chars with hyphens
+    const cleanDomain = domain.replace(/^https?:\/\//, '').replace(/\/$/, '').split('/')[0];
+    const dataStoreId = cleanDomain
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '-') // Replace any non-alphanumeric with hyphen
+      .replace(/-+/g, '-')         // Replace multiple hyphens with single hyphen
+      .replace(/^-|-$/g, '');      // Remove leading/trailing hyphens
+    
     const parent = `projects/${this.projectId}/locations/${this.location}/collections/default_collection`;
 
     try {
@@ -84,7 +90,7 @@ export class VertexSearchService {
             createAdvancedSiteSearch: true,
             dataStore: {
               name: `${parent}/dataStores/${dataStoreId}`,
-              displayName: `Workspace ${workspaceId} Search`,
+              displayName: `${cleanDomain} Search`,
               industryVertical: 'GENERIC' as any,
               solutionTypes: ['SOLUTION_TYPE_SEARCH'],
               contentConfig: 'PUBLIC_WEBSITE' as any,
@@ -163,6 +169,10 @@ export class VertexSearchService {
 
   /**
    * Creates a Search Engine linked to the Data Store
+   * 
+   * NOTE: This method is NOT called by default in the setup flow.
+   * The Data Store alone is sufficient for RAG (grounded content generation).
+   * Only use this if you need the search() method for direct search queries.
    */
   async createEngine(workspaceId: string, dataStoreId: string): Promise<string> {
     // Discovery Engine requires engineId to match pattern: [a-z0-9][a-z0-9-_]*

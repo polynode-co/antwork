@@ -90,19 +90,22 @@ export async function POST(
       );
     }
 
-    console.log(`[Search Setup] Creating Data Store and Engine for workspace ${workspaceId}, domain: ${domain}`);
+    console.log(`[Search Setup] Creating Data Store for workspace ${workspaceId}, domain: ${domain}`);
 
-    // Create Data Store
+    // Create Data Store with advanced site search, target sites, and indexing
+    // Note: Data Store ID will be based on the domain name (e.g., "example.com" → "example-com")
     const dataStoreId = await vertexSearchService.createDataStore(workspaceId, domain);
     
-    // Create Engine
-    const engineId = await vertexSearchService.createEngine(workspaceId, dataStoreId);
+    // Note: We do NOT create a Search App (Engine) as it's not needed for grounded generation.
+    // The Data Store is sufficient for RAG functionality via generateGroundedContent().
+    // If you need the search() method in the future, uncomment the following:
+    // const engineId = await vertexSearchService.createEngine(workspaceId, dataStoreId);
 
     // Update workspace with search config
     const now = Timestamp.now().toDate();
     const searchConfig: SearchConfig = {
       dataStoreId,
-      engineId,
+      // engineId is omitted - we don't create the Search App
       status: 'verification_pending',
       domain,
       createdAt: now,

@@ -261,7 +261,7 @@ export interface WorkspaceMember {
 // Vertex AI Search configuration for brand website indexing and RAG
 export interface SearchConfig {
   dataStoreId: string;          // Discovery Engine Data Store ID
-  engineId: string;              // Search Engine/App ID
+  engineId?: string;             // Search Engine/App ID (optional - not created by default)
   status: 'not_configured' | 'provisioning' | 'verification_pending' | 'active' | 'failed';
   domain: string;                // The verified domain
   createdAt: Date;

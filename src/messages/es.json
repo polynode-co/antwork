@@ -3010,8 +3010,8 @@
         "tooltip": "Es posible tener ambos tipos de marcas después."
       },
       "step2": {
-        "title": "¿Dónde escuchaste sobre Antwork?",
-        "description": "Ayúdanos a entender cómo nos descubriste."
+        "title": "Selecciona páginas para indexar",
+        "description": "Elige hasta 20 páginas de tu sitio web para incluir en tu base de conocimiento de marca."
       },
       "step3": {
         "title": "Agrega tu sitio web",
@@ -3084,6 +3084,7 @@
       "failedExtractBrand": "Error al extraer información de marca. Puedes completarla manualmente más tarde.",
       "failedInitializePayment": "Error al inicializar el pago. Por favor intenta de nuevo.",
       "failedCompleteSetup": "Error al completar la configuración. Por favor intenta de nuevo.",
+      "failedLoadPages": "Error al cargar páginas del sitio web. Por favor intenta de nuevo.",
       "welcome": "¡Bienvenido a Antwork! 🎉",
       "socialLimitReached": "Has alcanzado el límite de 5 cuentas sociales durante la configuración. Puedes conectar más cuentas después de completar la configuración desde la configuración de tu espacio de trabajo."
     }

@@ -24,14 +24,14 @@ import { StripePaymentForm } from '@/components/forms/payment/stripe-payment-for
 import {
   Briefcase, 
   UserCircle, 
-  Radio,
   ChevronLeft,
-  Info,
   Store,
   Users,
   AlertCircle,
   CheckCircle2,
   Globe,
+  ChevronRight,
+  ChevronDown,
 } from 'lucide-react';
 import {
   Dialog,
@@ -81,8 +81,6 @@ function OnboardingPageContent() {
   const isCompletingOnboarding = useRef(false);
   const hasCompletedRef = useRef(false);
   const [formData, setFormData] = useState({
-    brandType: '',
-    referralSource: '',
     website: userProfile?.website || '',
   });
   const [isExtracting, setIsExtracting] = useState(false);
@@ -93,23 +91,15 @@ function OnboardingPageContent() {
   const [extractionJobId, setExtractionJobId] = useState<string | null>(null);
   const [extractionProgress, setExtractionProgress] = useState<number>(0);
   const [extractionMessage, setExtractionMessage] = useState<string>('Starting...');
+  
+  // Page selection state
+  const [websitePages, setWebsitePages] = useState<Array<{url: string; title?: string; description?: string}>>([]);
+  const [selectedPages, setSelectedPages] = useState<Set<string>>(new Set());
+  const [isLoadingPages, setIsLoadingPages] = useState(false);
+  const [pagesError, setPagesError] = useState<string | null>(null);
+  const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
 
-  const totalSteps = 5;
-
-  // Translated options
-  const BRAND_TYPE_OPTIONS = [
-    { id: 'personal', label: t('brandTypes.personal'), icon: UserCircle },
-    { id: 'business', label: t('brandTypes.business'), icon: Briefcase },
-  ];
-
-  const REFERRAL_OPTIONS = [
-    { id: 'social-media', label: t('referralSources.socialMedia') },
-    { id: 'friend', label: t('referralSources.friend') },
-    { id: 'advertisement', label: t('referralSources.advertisement') },
-    { id: 'google', label: t('referralSources.google') },
-    { id: 'large-language-model', label: t('referralSources.largeLanguageModel') },
-    { id: 'other', label: t('referralSources.other') },
-  ];
+  const totalSteps = 4;
 
   // Website URL validation
   const validateWebsite = (url: string): string | null => {
@@ -125,7 +115,7 @@ function OnboardingPageContent() {
     const domainPattern = /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)$/;
     
     if (!domainPattern.test(trimmedUrl)) {
-      return t('steps.step3.validation.invalidUrl');
+      return t('steps.step1.validation.invalidUrl');
     }
 
     // Additional check: must have at least a domain and TLD
@@ -133,7 +123,7 @@ function OnboardingPageContent() {
     const parts = urlWithoutProtocol.split('.');
     
     if (parts.length < 2 || parts[parts.length - 1].length < 2) {
-      return t('steps.step3.validation.invalidDomain');
+      return t('steps.step1.validation.invalidDomain');
     }
 
     return null;
@@ -282,17 +272,10 @@ function OnboardingPageContent() {
 
       console.log('[Onboarding] Loading saved answers...', { workspaceId, hasUserProfile: !!userProfile });
 
-      const loadedData: { brandType?: string; website?: string; referralSource?: string } = {};
+      const loadedData: { website?: string } = {};
       const completedSteps = new Set<number>([1]); // Always include step 1 as visited
 
-      // Load referralSource from userProfile (saved in step 2)
-      if (userProfile?.referralSource) {
-        loadedData.referralSource = userProfile.referralSource;
-        completedSteps.add(2);
-        console.log('[Onboarding] Loaded referralSource from userProfile:', userProfile.referralSource);
-      }
-
-      // Load brandType and website from brand_dna (saved in steps 1 and 3)
+      // Load website from brand_dna
       if (workspaceId) {
         try {
           const brandDnaRef = doc(db, 'brand_dna', workspaceId);
@@ -302,15 +285,9 @@ function OnboardingPageContent() {
             const brandData = brandDnaSnap.data();
             const brandIdentity = brandData?.brandIdentity || {};
             
-            if (brandIdentity.brandType) {
-              loadedData.brandType = brandIdentity.brandType;
-              completedSteps.add(1);
-              console.log('[Onboarding] Loaded brandType from brand_dna:', brandIdentity.brandType);
-            }
-            
             if (brandIdentity.website) {
               loadedData.website = brandIdentity.website;
-              completedSteps.add(3);
+              completedSteps.add(1);
               console.log('[Onboarding] Loaded website from brand_dna:', brandIdentity.website);
             }
           }
@@ -380,9 +357,9 @@ function OnboardingPageContent() {
     }
   }, [user?.uid, workspaceId]);
 
-  // Load accounts when workspace is created or step changes to 4
+  // Load accounts when workspace is created or step changes to 3
   useEffect(() => {
-    if (workspaceId && currentStep === 4) {
+    if (workspaceId && currentStep === 3) {
       loadConnectedAccounts();
     }
   }, [workspaceId, currentStep, loadConnectedAccounts]);
@@ -402,13 +379,13 @@ function OnboardingPageContent() {
     
     console.log('[Onboarding] OAuth callback check:', { success, error, returnStep });
     
-    // If there's an error and we don't have a return step saved, assume we were on step 4 (social connections)
+    // If there's an error and we don't have a return step saved, assume we were on step 3 (social connections)
     if (error && !returnStep && currentStep === 1) {
-      console.log('[Onboarding] Error detected without return step, restoring to step 4');
-      setCurrentStep(4);
-      setVisitedSteps(prev => new Set([...Array.from(prev), 4]));
+      console.log('[Onboarding] Error detected without return step, restoring to step 3');
+      setCurrentStep(3);
+      setVisitedSteps(prev => new Set([...Array.from(prev), 3]));
       // Save the return step so it persists across reloads
-      setUserLocalStorage('onboarding_return_step', '4');
+      setUserLocalStorage('onboarding_return_step', '3');
     } else if (returnStep) {
       console.log('[Onboarding] Restoring to step:', returnStep);
       const stepNum = parseInt(returnStep);
@@ -487,7 +464,7 @@ function OnboardingPageContent() {
     
     const shouldReload = getUserLocalStorage('reload_social_accounts');
     console.log('OAuth reload check:', { shouldReload, workspaceId, currentStep });
-    if (shouldReload && workspaceId && currentStep === 4) {
+    if (shouldReload && workspaceId && currentStep === 3) {
       console.log('Triggering account reload after OAuth success');
       removeUserLocalStorage('reload_social_accounts');
       loadConnectedAccounts();
@@ -519,64 +496,17 @@ function OnboardingPageContent() {
       }, 300); // Wait 300ms after user stops typing
     }
     
-    // Auto-advance to next step for steps 1 and 2 with animation
-    if (currentStep === 1 && field === 'brandType' && value !== '') {
-      console.log('[Onboarding] Saving brand type:', value);
-      // Save brandType to brand_dna immediately
-      if (workspaceId) {
-        try {
-          const brandDnaRef = doc(db, 'brand_dna', workspaceId);
-          await setDoc(brandDnaRef, {
-            workspaceId: workspaceId,
-            brandIdentity: {
-              brandType: value
-            },
-            updatedAt: Timestamp.now()
-          }, { merge: true });
-          console.log('[Onboarding] Brand type saved successfully');
-        } catch (error) {
-          console.error('Error saving brand type:', error);
-        }
-      } else {
-        console.log('[Onboarding] No workspaceId yet, will save brand type later');
-      }
-      
-      setIsTransitioning(true);
-      setTimeout(() => {
-        setIsTransitioning(false);
-        setCurrentStep(2);
-      }, 500); // Delay for animation effect
-    } else if (currentStep === 2 && field === 'referralSource' && value !== '') {
-      console.log('[Onboarding] Saving referral source:', value);
-      // Save referralSource to users collection immediately
-      if (user) {
-        try {
-          await updateUserProfile({ referralSource: value } as UserProfileUpdate);
-          console.log('[Onboarding] Referral source saved successfully');
-        } catch (error) {
-          console.error('Error saving referral source:', error);
-        }
-      }
-      
-      setIsTransitioning(true);
-      setTimeout(() => {
-        setIsTransitioning(false);
-        setCurrentStep(3);
-      }, 500); // Delay for animation effect
-    }
   };
 
   const canProceedStep = () => {
     switch (currentStep) {
       case 1:
-        return formData.brandType !== '';
+        return true; // Website is optional
       case 2:
-        return formData.referralSource !== '';
+        return selectedPages.size > 0 && selectedPages.size <= 20; // Must select 1-20 pages
       case 3:
-        return true; // All fields are optional in this step
-      case 4:
         return true; // Social accounts are optional
-      case 5:
+      case 4:
         return true; // Plans have individual buttons
       default:
         return false;
@@ -586,8 +516,58 @@ function OnboardingPageContent() {
   const handleNext = async () => {
     if (!canProceedStep() || currentStep >= totalSteps) return;
     
-    // Create workspace before moving to step 4 (social connections) if it doesn't exist
-    if (currentStep === 3 && !workspaceId && user?.uid) {
+    // Handle step 1: website entry - create workspace and map pages if website provided
+    if (currentStep === 1 && formData.website) {
+      // Create workspace if it doesn't exist
+      if (!workspaceId && user?.uid) {
+        console.log('[Onboarding] Creating workspace before mapping pages...');
+        setIsCreatingWorkspace(true);
+        
+        try {
+          const newWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
+            name: 'My Workspace',
+            description: ''
+          });
+          console.log('[Onboarding] Successfully created workspace:', newWorkspaceId);
+          setWorkspaceId(newWorkspaceId);
+          setUserLocalStorage('onboarding_workspace_id', newWorkspaceId);
+          setUserLocalStorage('is_onboarding', 'true');
+          
+          // Save website to brand DNA
+          const brandDnaData: Partial<BrandDNA> = {
+            workspaceId: newWorkspaceId,
+            updatedAt: Timestamp.now().toDate(),
+            brandIdentity: {
+              website: normalizeWebsiteUrl(formData.website)
+            }
+          };
+          
+          console.log('[Onboarding] Saving brand DNA data:', brandDnaData);
+          const brandDnaRef = doc(db, 'brand_dna', newWorkspaceId);
+          await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true });
+          console.log('[Onboarding] Brand DNA data saved successfully');
+          
+          // Map website immediately after creating workspace
+          await handleMapWebsite(newWorkspaceId);
+        } catch (error) {
+          console.error('[Onboarding] Error creating workspace:', error);
+          toast.error(tToasts('failedCreateWorkspace'));
+          setIsCreatingWorkspace(false);
+          return;
+        } finally {
+          setIsCreatingWorkspace(false);
+        }
+      } else if (workspaceId) {
+        // Workspace already exists, just map the website
+        await handleMapWebsite(workspaceId);
+      }
+      
+      setCurrentStep(2);
+      return;
+    }
+    
+    // Create workspace before moving to step 3 (social connections) if it doesn't exist
+    if (currentStep === 2 && !workspaceId && user?.uid) {
       console.log('[Onboarding] Creating workspace before social connections step...');
       console.log('[Onboarding] Current formData:', formData);
       setIsCreatingWorkspace(true);
@@ -602,18 +582,17 @@ function OnboardingPageContent() {
         setUserLocalStorage('onboarding_workspace_id', newWorkspaceId);
         setUserLocalStorage('is_onboarding', 'true');
         
-        // Save both brandType and website to brand DNA
+        // Save website to brand DNA
         const brandDnaData: Partial<BrandDNA> = {
           workspaceId: newWorkspaceId,
           updatedAt: Timestamp.now().toDate(),
           brandIdentity: {}
         };
         
-        // Only add fields that have values
-        if (formData.brandType || formData.website) {
+        // Only add website if it has a value
+        if (formData.website) {
           brandDnaData.brandIdentity = {
-            ...(formData.brandType ? { brandType: formData.brandType as 'personal' | 'business' } : {}),
-            ...(formData.website ? { website: normalizeWebsiteUrl(formData.website) } : {})
+            website: normalizeWebsiteUrl(formData.website)
           };
         }
         
@@ -629,24 +608,20 @@ function OnboardingPageContent() {
       } finally {
         setIsCreatingWorkspace(false);
       }
-    } else if (currentStep === 3 && workspaceId) {
-      // Save both brandType and website when leaving step 3 if workspace already exists
-      console.log('[Onboarding] Updating existing workspace brand DNA');
+    } else if (currentStep === 2 && workspaceId) {
+      // Save website and selected pages when leaving step 2 if workspace already exists
+      console.log('[Onboarding] Updating existing workspace brand DNA with selected pages');
       console.log('[Onboarding] Current formData:', formData);
+      console.log('[Onboarding] Selected pages:', Array.from(selectedPages));
       try {
         const brandDnaData: Partial<BrandDNA> = {
           workspaceId: workspaceId,
           updatedAt: Timestamp.now().toDate(),
-          brandIdentity: {}
+          brandIdentity: {
+            ...(formData.website ? { website: normalizeWebsiteUrl(formData.website) } : {}),
+            ...(selectedPages.size > 0 ? { selectedPages: Array.from(selectedPages) } : {})
+          }
         };
-        
-        // Only add fields that have values
-        if (formData.brandType || formData.website) {
-          brandDnaData.brandIdentity = {
-            ...(formData.brandType ? { brandType: formData.brandType as 'personal' | 'business' } : {}),
-            ...(formData.website ? { website: normalizeWebsiteUrl(formData.website) } : {})
-          };
-        }
         
         console.log('[Onboarding] Saving brand DNA data:', brandDnaData);
         const brandDnaRef = doc(db, 'brand_dna', workspaceId);
@@ -668,8 +643,406 @@ function OnboardingPageContent() {
 
   const handleSkip = () => {
     if (currentStep < totalSteps) {
+      // If skipping step 1 (website), clear pages
+      if (currentStep === 1) {
+        setWebsitePages([]);
+        setSelectedPages(new Set());
+      }
       setCurrentStep(currentStep + 1);
     }
+  };
+
+  const handleMapWebsite = async (targetWorkspaceId?: string) => {
+    const wsId = targetWorkspaceId || workspaceId;
+    
+    if (!formData.website || !wsId) {
+      console.log('[Onboarding] No website or workspace to map', { website: formData.website, wsId });
+      return;
+    }
+
+    setIsLoadingPages(true);
+    setPagesError(null);
+
+    try {
+      const token = await user?.getIdToken();
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
+
+      console.log('[Onboarding] Calling map-website API for workspace:', wsId);
+      const response = await fetch(`/api/workspace/${wsId}/map-website`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          website: formData.website,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to map website');
+      }
+
+      const data = await response.json();
+      console.log('[Onboarding] Mapped pages:', data.links?.length || 0);
+
+      setWebsitePages(data.links || []);
+      
+      // Auto-expand root domains
+      if (data.links && data.links.length > 0) {
+        const rootDomains = new Set<string>();
+        data.links.forEach((page: {url: string}) => {
+          try {
+            const url = new URL(page.url);
+            rootDomains.add(url.origin);
+          } catch (error) {
+            console.error('Error parsing URL for expansion:', page.url, error);
+          }
+        });
+        setExpandedNodes(new Set(rootDomains));
+      }
+      
+      // Auto-select the first page (usually homepage)
+      if (data.links && data.links.length > 0) {
+        const firstPage = data.links[0].url;
+        setSelectedPages(new Set([firstPage]));
+      }
+
+    } catch (error) {
+      console.error('[Onboarding] Error mapping website:', error);
+      setPagesError('Failed to load pages from website. Please try again.');
+      toast.error(tToasts('failedLoadPages'));
+    } finally {
+      setIsLoadingPages(false);
+    }
+  };
+
+  const handleTogglePage = (url: string) => {
+    setSelectedPages(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(url)) {
+        newSet.delete(url);
+      } else {
+        // Limit to 20 pages
+        if (newSet.size >= 20) {
+          toast.error('Maximum 20 pages can be selected during onboarding');
+          return prev;
+        }
+        newSet.add(url);
+      }
+      return newSet;
+    });
+  };
+
+  const handleSelectAll = () => {
+    const pagesToSelect = websitePages.slice(0, 20).map(p => p.url);
+    setSelectedPages(new Set(pagesToSelect));
+  };
+
+  const handleDeselectAll = () => {
+    setSelectedPages(new Set());
+  };
+
+  const toggleNodeExpanded = (path: string) => {
+    setExpandedNodes(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(path)) {
+        newSet.delete(path);
+      } else {
+        newSet.add(path);
+      }
+      return newSet;
+    });
+  };
+
+
+  // Build tree structure from URLs
+  interface TreeNode {
+    name: string;
+    path: string;
+    url?: string;
+    title?: string;
+    description?: string;
+    children: Map<string, TreeNode>;
+    isLeaf: boolean;
+  }
+
+  const buildTree = (pages: Array<{url: string; title?: string; description?: string}>): TreeNode => {
+    const root: TreeNode = {
+      name: 'root',
+      path: '',
+      children: new Map(),
+      isLeaf: false,
+    };
+
+    pages.forEach(page => {
+      try {
+        const url = new URL(page.url);
+        const pathParts = url.pathname.split('/').filter(Boolean);
+        
+        let currentNode = root;
+        let currentPath = url.origin;
+
+        // Add domain as first level if not already added
+        if (!currentNode.children.has(url.host)) {
+          currentNode.children.set(url.host, {
+            name: url.host,
+            path: url.origin,
+            children: new Map(),
+            isLeaf: false,
+          });
+        }
+        currentNode = currentNode.children.get(url.host)!;
+
+        // Handle root path (homepage)
+        if (pathParts.length === 0) {
+          currentNode.url = page.url;
+          currentNode.title = page.title;
+          currentNode.description = page.description;
+          // Don't set isLeaf here - will be determined later
+          return;
+        }
+
+        // Build path hierarchy
+        pathParts.forEach((part, index) => {
+          currentPath += '/' + part;
+          const isLast = index === pathParts.length - 1;
+
+          if (!currentNode.children.has(part)) {
+            currentNode.children.set(part, {
+              name: part,
+              path: currentPath,
+              children: new Map(),
+              isLeaf: false,
+            });
+          }
+
+          currentNode = currentNode.children.get(part)!;
+
+          if (isLast) {
+            currentNode.url = page.url;
+            currentNode.title = page.title;
+            currentNode.description = page.description;
+            // Don't set isLeaf here - will be determined later
+          }
+        });
+      } catch (error) {
+        console.error('Error parsing URL:', page.url, error);
+      }
+    });
+
+    // Post-process: set isLeaf based on whether node has children
+    const updateIsLeaf = (node: TreeNode) => {
+      node.isLeaf = node.children.size === 0;
+      node.children.forEach(child => updateIsLeaf(child));
+    };
+    updateIsLeaf(root);
+
+    return root;
+  };
+
+  // Recursive tree node component
+  const TreeNodeComponent = ({ node, depth = 0, isLastChild = false }: { node: TreeNode; depth?: number; isLastChild?: boolean }) => {
+    const isExpanded = expandedNodes.has(node.path);
+    const hasChildren = node.children.size > 0;
+    const isSelected = node.url ? selectedPages.has(node.url) : false;
+    const isDisabled = node.url && !isSelected && selectedPages.size >= 20;
+
+    const handleFolderClick = () => {
+      // Only folders can be clicked to expand/collapse
+      if (hasChildren && !node.isLeaf) {
+        toggleNodeExpanded(node.path);
+      }
+    };
+
+    // Don't render root node
+    if (node.name === 'root') {
+      // Helper to check if a domain is a root domain (not a subdomain)
+      const isRootDomain = (domainName: string, allDomains: TreeNode[]): boolean => {
+        // If it's the shortest domain, it's likely the root
+        const isShortest = allDomains.every(d => d.name.length >= domainName.length);
+        if (isShortest) return true;
+        
+        // If other domains end with this domain (with a dot prefix), it's the root
+        // e.g., "app.feedhive.com" ends with ".feedhive.com", so "feedhive.com" is root
+        const isSuffixOfOthers = allDomains.some(d => 
+          d.name !== domainName && d.name.endsWith('.' + domainName)
+        );
+        
+        // Root domains typically have 1 dot (like "feedhive.com") while subdomains have 2+ (like "app.feedhive.com")
+        const dotCount = (domainName.match(/\./g) || []).length;
+        
+        return (dotCount <= 1 && isSuffixOfOthers) || isShortest;
+      };
+      
+      const allChildren = Array.from(node.children.values());
+      
+      // Sort children: root domains first, then subdomains, then folders, then files
+      const sortedChildren = allChildren.sort((a, b) => {
+        const aIsRoot = isRootDomain(a.name, allChildren);
+        const bIsRoot = isRootDomain(b.name, allChildren);
+        
+        // Root domains before subdomains
+        if (aIsRoot && !bIsRoot) return -1;
+        if (!aIsRoot && bIsRoot) return 1;
+        
+        // Root domains (nodes with URL at depth 0) first within same type
+        if (a.url && !b.url) return -1;
+        if (!a.url && b.url) return 1;
+        
+        // Folders before files
+        if (!a.isLeaf && b.isLeaf) return -1;
+        if (a.isLeaf && !b.isLeaf) return 1;
+        
+        // Alphabetical within same type
+        return a.name.localeCompare(b.name);
+      });
+      
+      return (
+        <>
+          {sortedChildren.map((child, index) => (
+            <TreeNodeComponent 
+              key={child.path} 
+              node={child} 
+              depth={0}
+              isLastChild={index === sortedChildren.length - 1}
+            />
+          ))}
+        </>
+      );
+    }
+
+    return (
+      <div className="relative">
+        {/* Hierarchy bar */}
+        {depth > 0 && (
+          <>
+            {/* Vertical line connecting to parent - only if not last child */}
+            {!isLastChild && (
+              <div 
+                className="absolute top-0 bottom-0 border-l-2 border-palette-cream/10"
+                style={{ left: `${(depth - 1) * 24 + 12}px` }}
+              />
+            )}
+            {/* Horizontal line to node */}
+            <div 
+              className="absolute top-5 border-t-2 border-palette-cream/10"
+              style={{ 
+                left: `${(depth - 1) * 24 + 12}px`,
+                width: '12px'
+              }}
+            />
+            {/* Vertical line from parent to this node (short segment) */}
+            <div 
+              className="absolute top-0 border-l-2 border-palette-cream/10"
+              style={{ 
+                left: `${(depth - 1) * 24 + 12}px`,
+                height: '20px'
+              }}
+            />
+          </>
+        )}
+        
+        <div
+          className={`flex items-start gap-2 p-2 rounded-lg transition-all bg-[#222222] ${
+            hasChildren && !node.isLeaf 
+              ? 'cursor-pointer'
+              : ''
+          }`}
+          style={{ marginLeft: `${depth * 24}px` }}
+          onClick={hasChildren && !node.isLeaf ? handleFolderClick : undefined}
+        >
+          {/* Expand/Collapse Button */}
+          {hasChildren && (
+            <div className="flex-shrink-0 mt-0.5 text-palette-cream/60">
+              {isExpanded ? (
+                <ChevronDown className="w-4 h-4" />
+              ) : (
+                <ChevronRight className="w-4 h-4" />
+              )}
+            </div>
+          )}
+
+          {/* Content */}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              {/* Checkbox aligned with title */}
+              {node.url && (
+                <label 
+                  className="relative flex items-center cursor-pointer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={(e) => {
+                      e.stopPropagation();
+                      if (!isDisabled) {
+                        handleTogglePage(node.url!);
+                      }
+                    }}
+                    disabled={isDisabled}
+                    className="sr-only"
+                  />
+                  <div className={`w-3.5 h-3.5 rounded border-2 flex items-center justify-center transition-all flex-shrink-0 ${
+                    isSelected
+                      ? 'bg-palette-orange border-palette-orange'
+                      : isDisabled
+                      ? 'border-palette-cream/20 bg-[#222222] opacity-50 cursor-not-allowed'
+                      : 'border-palette-cream/40 bg-[#222222] hover:border-palette-cream/60 hover:bg-palette-cream/5'
+                  }`}>
+                    {isSelected && (
+                      <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                      </svg>
+                    )}
+                  </div>
+                </label>
+              )}
+              <p className={`text-sm font-medium truncate ${
+                node.isLeaf ? 'text-palette-cream' : 'text-palette-cream/80'
+              }`}>
+                {node.name}
+              </p>
+            </div>
+            {node.url && (
+              <p className="text-palette-cream/40 text-xs truncate mt-0.5">
+                {node.url}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Children */}
+        {hasChildren && isExpanded && (
+          <div className="mt-1 space-y-1">
+            {Array.from(node.children.values())
+              .sort((a, b) => {
+                // Root domains (nodes with URL) first
+                if (a.url && !b.url) return -1;
+                if (!a.url && b.url) return 1;
+                // Folders before files
+                if (!a.isLeaf && b.isLeaf) return -1;
+                if (a.isLeaf && !b.isLeaf) return 1;
+                // Alphabetical within same type
+                return a.name.localeCompare(b.name);
+              })
+              .map((child, index, array) => (
+                <TreeNodeComponent 
+                  key={child.path} 
+                  node={child} 
+                  depth={depth + 1}
+                  isLastChild={index === array.length - 1}
+                />
+              ))}
+          </div>
+        )}
+      </div>
+    );
   };
 
   const handleStartTrial = async (plan: string) => {
@@ -1194,18 +1567,17 @@ function OnboardingPageContent() {
       console.log('[Onboarding] Saving brand profile...');
       console.log('[Onboarding] Current formData:', formData);
       
-      // Only include fields that have values to avoid overwriting with empty strings
+      // Only include website if it has a value to avoid overwriting with empty strings
       const brandDnaData: Partial<BrandDNA> = {
         workspaceId: finalWorkspaceId,
         updatedAt: Timestamp.now().toDate(),
         brandIdentity: {}
       };
       
-      // Only add brandType and website if they have values
-      if (formData.brandType || formData.website) {
+      // Only add website if it has a value
+      if (formData.website) {
         brandDnaData.brandIdentity = {
-          ...(formData.brandType ? { brandType: formData.brandType as 'personal' | 'business' } : {}),
-          ...(formData.website ? { website: formData.website } : {})
+          website: formData.website
         };
       }
       
@@ -1278,17 +1650,16 @@ function OnboardingPageContent() {
         setUserLocalStorage('onboarding_workspace_id', newWorkspaceId);
         setUserLocalStorage('is_onboarding', 'true');
         
-        // Save form data to brand DNA if available
+        // Save website to brand DNA if available
         const brandDnaData: Partial<BrandDNA> = {
           workspaceId: newWorkspaceId,
           updatedAt: Timestamp.now().toDate(),
           brandIdentity: {}
         };
         
-        if (formData.brandType || formData.website) {
+        if (formData.website) {
           brandDnaData.brandIdentity = {
-            ...(formData.brandType ? { brandType: formData.brandType as 'personal' | 'business' } : {}),
-            ...(formData.website ? { website: formData.website } : {})
+            website: formData.website
           };
         }
         
@@ -1331,7 +1702,7 @@ function OnboardingPageContent() {
 
     try {
       // Store current step so we can return here after OAuth
-      setUserLocalStorage('onboarding_return_step', '4');
+      setUserLocalStorage('onboarding_return_step', '3');
       
       if (apiPlatform === 'threads') {
         const token = await user.getIdToken();
@@ -1360,11 +1731,10 @@ function OnboardingPageContent() {
   }
 
   const steps = [
-    { number: 1, title: t('steps.step1.title')},
+    { number: 1, title: t('steps.step3.title') },
     { number: 2, title: t('steps.step2.title') },
-    { number: 3, title: t('steps.step3.title') },
-    { number: 4, title: t('steps.step4.title') },
-    { number: 5, title: t('steps.step5.title') },
+    { number: 3, title: t('steps.step4.title') },
+    { number: 4, title: t('steps.step5.title') },
   ];
 
   return (
@@ -1493,103 +1863,10 @@ function OnboardingPageContent() {
       {/* Right Content Area */}
       <div className="flex-1 flex flex-col">
         {/* Main Content */}
-        <div className="flex-1 flex items-center justify-center px-4 sm:px-6 md:px-12 pb-12 pt-6 md:pt-12">
-          <div className={`w-full ${currentStep === 5 ? 'max-w-7xl' : currentStep === 4 ? 'max-w-5xl' : 'max-w-2xl'}`}>
-            {/* Step 1: Which type of brand would you like to start working? */}
+        <div className={`flex-1 flex px-4 sm:px-6 md:px-12 pb-12 pt-6 md:pt-12 ${currentStep === 2 ? '' : 'items-center justify-center'}`}>
+          <div className={`w-full ${currentStep === 4 ? 'max-w-7xl' : currentStep === 3 ? 'max-w-5xl' : currentStep === 2 ? '' : 'max-w-2xl'}`}>
+            {/* Step 1: Website */}
             {currentStep === 1 && (
-              <div className="animate-in fade-in duration-300">
-                <div className="flex items-start gap-2 mb-3">
-                  <h2 className="text-2xl md:text-3xl font-bold text-palette-cream">{t('steps.step1.title')}</h2>
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button className="mt-1.5 text-palette-cream/60 hover:text-palette-cream transition-colors">
-                          <Info className="w-5 h-5" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent className="max-w-xs bg-palette-navy text-white">
-                        <p>{t('steps.step1.tooltip')}</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </div>
-                <p className="text-palette-cream/70 mb-6 md:mb-8 text-sm md:text-base">
-                  {t('steps.step1.description')}
-                </p>
-                
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
-                  {BRAND_TYPE_OPTIONS.map((option) => {
-                    const Icon = option.icon;
-                    const isSelected = formData.brandType === option.id;
-                    return (
-                      <button
-                        key={option.id}
-                        onClick={() => handleChange('brandType', option.id)}
-                        disabled={isTransitioning}
-                        className={`flex items-center gap-3 p-3 md:p-4 rounded-lg border-2 transition-all text-left ${
-                          isSelected && isTransitioning
-                            ? 'animate-flash-gold'
-                            : isSelected
-                            ? 'border-palette-orange bg-palette-orange/10'
-                            : 'border-palette-cream/10 hover:border-palette-cream/20 bg-[#2a2a2a]'
-                        } ${isTransitioning ? 'pointer-events-none' : ''}`}
-                      >
-                        <Icon className={`w-5 h-5 flex-shrink-0 ${
-                          isSelected ? 'text-palette-orange' : 'text-palette-cream/60'
-                        }`} />
-                        <span className={`font-medium text-sm md:text-base ${
-                          isSelected ? 'text-palette-cream' : 'text-palette-cream/80'
-                        }`}>
-                          {option.label}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Step 2: Where did you hear about us? */}
-            {currentStep === 2 && (
-              <div className="animate-in fade-in duration-300">
-                <h2 className="text-2xl md:text-3xl font-bold text-palette-cream mb-3">{t('steps.step2.title')}</h2>
-                <p className="text-palette-cream/70 mb-6 md:mb-8 text-sm md:text-base">
-                  {t('steps.step2.description')}
-                </p>
-                
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
-                  {REFERRAL_OPTIONS.map((option) => {
-                    const isSelected = formData.referralSource === option.id;
-                    return (
-                      <button
-                        key={option.id}
-                        onClick={() => handleChange('referralSource', option.id)}
-                        disabled={isTransitioning}
-                        className={`flex items-center gap-3 p-3 md:p-4 rounded-lg border-2 transition-all text-left ${
-                          isSelected && isTransitioning
-                            ? 'animate-flash-gold'
-                            : isSelected
-                            ? 'border-palette-orange bg-palette-orange/10'
-                            : 'border-palette-cream/10 hover:border-palette-cream/20 bg-[#2a2a2a]'
-                        } ${isTransitioning ? 'pointer-events-none' : ''}`}
-                      >
-                        <Radio className={`w-5 h-5 flex-shrink-0 ${
-                          isSelected ? 'text-palette-orange' : 'text-palette-cream/60'
-                        }`} />
-                        <span className={`font-medium text-sm md:text-base ${
-                          isSelected ? 'text-palette-cream' : 'text-palette-cream/80'
-                        }`}>
-                          {option.label}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Step 3: Website */}
-            {currentStep === 3 && (
               <div className="animate-in fade-in duration-300">
                 <h2 className="text-2xl md:text-3xl font-bold text-palette-cream mb-3">{t('steps.step3.title')}</h2>
                 <p className="text-palette-cream/70 mb-6 md:mb-8 text-sm md:text-base">
@@ -1642,7 +1919,7 @@ function OnboardingPageContent() {
                         const error = validateWebsite(e.target.value);
                         setWebsiteError(error);
                       }}
-                      className={`bg-[#2a2a2a] border-2 border-palette-cream/10 transition-all duration-200 h-14 pl-24 pr-14 text-base rounded-xl shadow-sm hover:shadow-md focus:shadow-lg overflow-hidden ${
+                      className={`bg-[#222222] border-2 border-palette-cream/10 transition-all duration-200 h-14 pl-24 pr-14 text-base rounded-xl shadow-sm hover:shadow-md focus:shadow-lg overflow-hidden ${
                         websiteError 
                           ? 'border-red-500/50 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' 
                           : !websiteError && formData.website
@@ -1701,10 +1978,77 @@ function OnboardingPageContent() {
               </div>
             )}
 
-            {/* Step 4: Social Media Accounts */}
-            {currentStep === 4 && (
+            {/* Step 2: Page Selection */}
+            {currentStep === 2 && (
+              <div className="animate-in fade-in duration-300 flex flex-col h-full">
+                <h2 className="text-2xl md:text-3xl font-bold text-palette-cream mb-3">{t('steps.step2.title')}</h2>
+                <p className="text-palette-cream/70 mb-6 text-sm md:text-base">
+                  {t('steps.step2.description')}
+                </p>
+
+                {isLoadingPages ? (
+                  <div className="flex flex-col items-center justify-center py-12">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-palette-gold mb-4"></div>
+                    <p className="text-palette-cream/70">Loading pages from your website...</p>
+                  </div>
+                ) : pagesError ? (
+                  <div className="bg-red-50 border-2 border-red-200 rounded-xl p-6 text-center">
+                    <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-3" />
+                    <p className="text-red-700 font-medium">{pagesError}</p>
+                    <Button
+                      onClick={handleMapWebsite}
+                      className="mt-4 bg-red-500 hover:bg-red-600 text-white"
+                    >
+                      Try Again
+                    </Button>
+                  </div>
+                ) : websitePages.length > 0 ? (
+                  <div className="flex flex-col flex-1 min-h-0 space-y-4">
+                    <div className="flex items-center justify-between bg-[#222222] border border-palette-cream/10 rounded-lg p-4 flex-shrink-0">
+                      <div>
+                        <p className="text-palette-cream font-medium">
+                          {selectedPages.size} of {Math.min(websitePages.length, 20)} pages selected
+                        </p>
+                        <p className="text-palette-cream/60 text-sm">
+                          Select up to 20 pages to include in your brand knowledge
+                        </p>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleSelectAll}
+                          className="text-palette-cream hover:bg-palette-cream/10"
+                        >
+                          Select First 20
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleDeselectAll}
+                          className="text-palette-cream hover:bg-palette-cream/10"
+                        >
+                          Deselect All
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto space-y-1 bg-[#222222] border border-palette-cream/10 rounded-lg p-4 min-h-0">
+                      <TreeNodeComponent node={buildTree(websitePages)} />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-12 bg-[#222222] border border-palette-cream/10 rounded-lg">
+                    <p className="text-palette-cream/70">No pages found</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Step 3: Social Media Accounts */}
+            {currentStep === 3 && (
               <div className="animate-in fade-in duration-300">
-                <div className="mb-4 md:mb-6 p-3 md:p-4 bg-[#2a2a2a] border border-palette-cream/10 rounded-lg">
+                <div className="mb-4 md:mb-6 p-3 md:p-4 bg-[#222222] border border-palette-cream/10 rounded-lg">
                   <p className="text-xs md:text-sm text-palette-cream/80">
                     {t('steps.step4.tip')}
                   </p>
@@ -1789,8 +2133,8 @@ function OnboardingPageContent() {
               </div>
             )}
 
-            {/* Step 5: Choose Plan */}
-            {currentStep === 5 && (
+            {/* Step 4: Choose Plan */}
+            {currentStep === 4 && (
               <div className="animate-in fade-in duration-300 mt-4 md:mt-20">
                 <h2 className="text-2xl md:text-3xl font-bold text-palette-cream mb-2">{t('steps.step5.subtitle')}</h2>
                 <p className="text-palette-cream/70 mb-6 md:mb-8 text-sm md:text-base">
@@ -2015,7 +2359,7 @@ function OnboardingPageContent() {
             </div>
 
             <div className="flex items-center gap-2 md:gap-3">
-              {(currentStep === 3 || currentStep === 4) && (
+              {(currentStep === 1 || currentStep === 2 || currentStep === 3) && (
                 <Button
                   variant="ghost"
                   onClick={handleSkip}
@@ -2026,8 +2370,8 @@ function OnboardingPageContent() {
                 </Button>
               )}
               
-              {/* Only show Continue button for steps 3 and 4 (steps 1 and 2 auto-advance, step 5 has plan buttons) */}
-              {currentStep >= 3 && currentStep < totalSteps && (
+              {/* Only show Continue button for steps 1-3 (step 4 has plan buttons) */}
+              {currentStep >= 1 && currentStep < totalSteps && (
                 <Button
                   onClick={handleNext}
                   disabled={!canProceedStep() || isCreatingWorkspace}

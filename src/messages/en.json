@@ -3010,8 +3010,8 @@
         "tooltip": "It is possible to have both types of brands afterwards."
       },
       "step2": {
-        "title": "Where did you hear about Antwork?",
-        "description": "Help us understand how you discovered us."
+        "title": "Select pages to index",
+        "description": "Choose up to 20 pages from your website to include in your brand knowledge base."
       },
       "step3": {
         "title": "Add your website",
@@ -3084,6 +3084,7 @@
       "failedExtractBrand": "Failed to extract brand information. You can fill it in manually later.",
       "failedInitializePayment": "Failed to initialize payment. Please try again.",
       "failedCompleteSetup": "Failed to complete setup. Please try again.",
+      "failedLoadPages": "Failed to load pages from website. Please try again.",
       "welcome": "Welcome to Antwork! 🎉",
       "socialLimitReached": "You have reached the limit of 5 social accounts during onboarding. You can connect more accounts after completing setup from your workspace settings."
     }
