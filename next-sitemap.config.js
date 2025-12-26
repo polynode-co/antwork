@@ -196,26 +196,15 @@ module.exports = {
       };
     }
     
-    // Extract locale from path (e.g., /en/... or /es/...)
-    const localeMatch = path.match(/^\/(en|es)(\/|$)/);
-    const locale = localeMatch ? localeMatch[1] : null;
-    const pathWithoutLocale = locale ? path.replace(`/${locale}`, '') : path;
-    
-    // Build hreflang alternates
-    const alternates = {
-      languages: {
-        'en': `${baseUrl}${pathWithoutLocale === '/' ? '' : pathWithoutLocale}`,
-        'es': `${baseUrl}/es${pathWithoutLocale === '/' ? '' : pathWithoutLocale}`,
-      }
-    };
-    
-    // For production: normal sitemap entries with hreflang
+    // For production: normal sitemap entries
+    // Note: hreflang alternates are handled in HTML head via metadata
+    // Removing alternates from sitemap to avoid XML validation errors
+    // The next-sitemap library doesn't properly serialize alternatesRefs
     return {
       loc: path,
       changefreq: config.changefreq || 'weekly',
       priority: config.priority || 0.7,
       lastmod: new Date().toISOString(),
-      alternates: alternates,
     };
   },
 };
