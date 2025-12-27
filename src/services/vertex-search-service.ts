@@ -91,7 +91,7 @@ export class VertexSearchService {
             createAdvancedSiteSearch: true,
             dataStore: {
               name: `${parent}/dataStores/${dataStoreId}`,
-              displayName: `${cleanDomain} Search`,
+              displayName: cleanDomain,
               industryVertical: 'GENERIC' as any,
               solutionTypes: ['SOLUTION_TYPE_SEARCH'],
               contentConfig: 'PUBLIC_WEBSITE' as any,
@@ -187,7 +187,7 @@ export class VertexSearchService {
             createAdvancedSiteSearch: true,
             dataStore: {
               name: `${parent}/dataStores/${dataStoreId}`,
-              displayName: `${cleanDomain} Search`,
+              displayName: cleanDomain,
               industryVertical: 'GENERIC' as any,
               solutionTypes: ['SOLUTION_TYPE_SEARCH'],
               contentConfig: 'PUBLIC_WEBSITE' as any,
