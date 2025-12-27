@@ -22,9 +22,7 @@ const INCOME_LEVEL_OPTIONS = ['under-25k', '25k-50k', '50k-75k', '75k-100k', '10
 const BUSINESS_TYPE_OPTIONS = ['b2c', 'b2b', 'b2b2c', 'both', 'neither'] as const;
 const AGE_RANGE_OPTIONS = ['All ages', '18-24', '25-34', '35-44', '45-54', '55-64', '65+'] as const;
 const BUYING_MOTIVATION_OPTIONS = ['Price', 'Quality', 'Status', 'Convenience', 'Innovation', 'Sustainability', 'Brand reputation', 'Customer service', 'Customization', 'Speed'] as const;
-const DECISION_STYLE_OPTIONS = ['Research-oriented', 'Emotional', 'Spontaneous', 'Analytical', 'Intuitive', 'Risk-averse', 'Early adopter', 'Follower', 'Independent'] as const;
 const PLATFORM_OPTIONS = ['Instagram', 'LinkedIn', 'TikTok', 'YouTube', 'Twitter/X', 'Facebook', 'Pinterest', 'Reddit', 'Threads'] as const;
-const BRAND_PERCEPTION_OPTIONS = ['Innovative', 'Trustworthy', 'Premium', 'Accessible', 'Expert', 'Trendy', 'Reliable', 'Cutting-edge', 'Traditional', 'Modern', 'Eco-friendly', 'Luxury'] as const;
 
 // Schema for target audience data extraction
 const targetAudienceSchema = z.object({

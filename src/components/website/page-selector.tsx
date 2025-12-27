@@ -1,0 +1,424 @@
+'use client';
+
+import React, { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { ChevronRight, ChevronDown } from 'lucide-react';
+
+interface PageData {
+  url: string;
+  title?: string;
+  description?: string;
+}
+
+interface PageSelectorProps {
+  pages: PageData[];
+  selectedPages: Set<string>;
+  onTogglePage: (url: string) => void;
+  onSelectAll: () => void;
+  onDeselectAll: () => void;
+  maxPages?: number;
+  variant?: 'onboarding' | 'brand-dna';
+  isLoading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
+}
+
+interface TreeNode {
+  name: string;
+  path: string;
+  url?: string;
+  title?: string;
+  description?: string;
+  children: Map<string, TreeNode>;
+  isLeaf: boolean;
+}
+
+export function PageSelector({
+  pages,
+  selectedPages,
+  onTogglePage,
+  onSelectAll,
+  onDeselectAll,
+  maxPages = 20,
+  variant = 'brand-dna',
+  isLoading = false,
+  error = null,
+  onRetry,
+}: PageSelectorProps) {
+  const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
+
+  const toggleNodeExpanded = (path: string) => {
+    setExpandedNodes(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(path)) {
+        newSet.delete(path);
+      } else {
+        newSet.add(path);
+      }
+      return newSet;
+    });
+  };
+
+  const buildTree = (pages: PageData[]): TreeNode => {
+    const root: TreeNode = {
+      name: 'root',
+      path: '',
+      children: new Map(),
+      isLeaf: false,
+    };
+
+    pages.forEach(page => {
+      try {
+        const url = new URL(page.url);
+        const pathParts = url.pathname.split('/').filter(Boolean);
+        
+        let currentNode = root;
+        let currentPath = url.origin;
+
+        // Add domain as first level if not already added
+        if (!currentNode.children.has(url.host)) {
+          currentNode.children.set(url.host, {
+            name: url.host,
+            path: url.origin,
+            children: new Map(),
+            isLeaf: false,
+          });
+        }
+        currentNode = currentNode.children.get(url.host)!;
+
+        // Handle root path (homepage)
+        if (pathParts.length === 0) {
+          currentNode.url = page.url;
+          currentNode.title = page.title;
+          currentNode.description = page.description;
+          return;
+        }
+
+        // Build path hierarchy
+        pathParts.forEach((part, index) => {
+          currentPath += '/' + part;
+          const isLast = index === pathParts.length - 1;
+
+          if (!currentNode.children.has(part)) {
+            currentNode.children.set(part, {
+              name: part,
+              path: currentPath,
+              children: new Map(),
+              isLeaf: false,
+            });
+          }
+
+          currentNode = currentNode.children.get(part)!;
+
+          if (isLast) {
+            currentNode.url = page.url;
+            currentNode.title = page.title;
+            currentNode.description = page.description;
+            currentNode.isLeaf = true;
+          }
+        });
+      } catch (error) {
+        console.error('Error parsing URL:', page.url, error);
+      }
+    });
+
+    return root;
+  };
+
+  const TreeNodeComponent = ({ 
+    node, 
+    depth = 0, 
+    isLastChild = false 
+  }: { 
+    node: TreeNode; 
+    depth?: number; 
+    isLastChild?: boolean 
+  }) => {
+    const isExpanded = expandedNodes.has(node.path);
+    const hasChildren = node.children.size > 0;
+    const isSelected = node.url ? selectedPages.has(node.url) : false;
+    const isDisabled = !!(node.url && !isSelected && selectedPages.size >= maxPages);
+
+    const handleFolderClick = () => {
+      if (hasChildren && !node.isLeaf) {
+        toggleNodeExpanded(node.path);
+      }
+    };
+
+    // Styling based on variant
+    const bgColor = variant === 'onboarding' ? 'bg-[#222222]' : 'bg-gray-50';
+    const textColor = variant === 'onboarding' ? 'text-palette-cream' : 'text-gray-900';
+    const textColorMuted = variant === 'onboarding' ? 'text-palette-cream/40' : 'text-gray-500';
+    const textColorSubtle = variant === 'onboarding' ? 'text-palette-cream/60' : 'text-gray-600';
+    const borderColor = variant === 'onboarding' ? 'border-palette-cream/10' : 'border-gray-200';
+    const hoverBg = variant === 'onboarding' ? 'hover:bg-palette-cream/5' : 'hover:bg-gray-100';
+    const checkboxBorder = variant === 'onboarding' ? 'border-palette-cream/40' : 'border-gray-400';
+    const checkboxHoverBorder = variant === 'onboarding' ? 'border-palette-cream/60' : 'border-gray-600';
+
+    // Don't render root node
+    if (node.name === 'root') {
+      const isRootDomain = (domainName: string, allDomains: TreeNode[]): boolean => {
+        const isShortest = allDomains.every(d => d.name.length >= domainName.length);
+        if (isShortest) return true;
+        
+        const isSuffixOfOthers = allDomains.some(d => 
+          d.name !== domainName && d.name.endsWith('.' + domainName)
+        );
+        
+        const dotCount = (domainName.match(/\./g) || []).length;
+        
+        return (dotCount <= 1 && isSuffixOfOthers) || isShortest;
+      };
+      
+      const allChildren = Array.from(node.children.values());
+      const sortedChildren = allChildren.sort((a, b) => {
+        const aIsRoot = isRootDomain(a.name, allChildren);
+        const bIsRoot = isRootDomain(b.name, allChildren);
+        
+        if (aIsRoot && !bIsRoot) return -1;
+        if (!aIsRoot && bIsRoot) return 1;
+        if (a.url && !b.url) return -1;
+        if (!a.url && b.url) return 1;
+        if (!a.isLeaf && b.isLeaf) return -1;
+        if (a.isLeaf && !b.isLeaf) return 1;
+        
+        return a.name.localeCompare(b.name);
+      });
+      
+      return (
+        <>
+          {sortedChildren.map((child, index) => (
+            <TreeNodeComponent 
+              key={child.path} 
+              node={child} 
+              depth={0}
+              isLastChild={index === sortedChildren.length - 1}
+            />
+          ))}
+        </>
+      );
+    }
+
+    return (
+      <div className="relative">
+        {/* Hierarchy bar */}
+        {depth > 0 && (
+          <>
+            {!isLastChild && (
+              <div 
+                className={`absolute top-0 bottom-0 border-l-2 ${borderColor}`}
+                style={{ left: `${(depth - 1) * 24 + 12}px` }}
+              />
+            )}
+            <div 
+              className={`absolute top-5 border-t-2 ${borderColor}`}
+              style={{ 
+                left: `${(depth - 1) * 24 + 12}px`,
+                width: '12px'
+              }}
+            />
+            <div 
+              className={`absolute top-0 border-l-2 ${borderColor}`}
+              style={{ 
+                left: `${(depth - 1) * 24 + 12}px`,
+                height: '20px'
+              }}
+            />
+          </>
+        )}
+        
+        <div
+          className={`flex items-start gap-2 p-2 rounded-lg transition-all ${bgColor} ${
+            hasChildren && !node.isLeaf 
+              ? 'cursor-pointer'
+              : node.isLeaf && node.url
+              ? 'cursor-pointer'
+              : ''
+          }`}
+          style={{ marginLeft: `${depth * 24}px` }}
+          onClick={
+            hasChildren && !node.isLeaf 
+              ? handleFolderClick 
+              : node.isLeaf && node.url && !isDisabled
+              ? () => onTogglePage(node.url!)
+              : undefined
+          }
+        >
+          {/* Expand/Collapse Button */}
+          {hasChildren && (
+            <div className={`flex-shrink-0 mt-0.5 ${textColorSubtle}`}>
+              {isExpanded ? (
+                <ChevronDown className="w-4 h-4" />
+              ) : (
+                <ChevronRight className="w-4 h-4" />
+              )}
+            </div>
+          )}
+
+          {/* Content */}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              {/* Checkbox aligned with title */}
+              {node.url && (
+                <label 
+                  className="relative flex items-center cursor-pointer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={(e) => {
+                      e.stopPropagation();
+                      if (!isDisabled) {
+                        onTogglePage(node.url!);
+                      }
+                    }}
+                    disabled={isDisabled}
+                    className="sr-only"
+                  />
+                  <div className={`w-3.5 h-3.5 rounded border-2 flex items-center justify-center transition-all flex-shrink-0 ${
+                    isSelected
+                      ? 'bg-palette-orange border-palette-orange'
+                      : isDisabled
+                      ? `${checkboxBorder} ${bgColor} opacity-50 cursor-not-allowed`
+                      : `${checkboxBorder} ${bgColor} ${hoverBg} hover:${checkboxHoverBorder}`
+                  }`}>
+                    {isSelected && (
+                      <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                      </svg>
+                    )}
+                  </div>
+                </label>
+              )}
+              <p className={`text-sm font-medium truncate ${
+                node.isLeaf ? textColor : `${textColor} opacity-80`
+              }`}>
+                {node.name}
+              </p>
+            </div>
+            {node.url && (
+              <p className={`${textColorMuted} text-xs truncate mt-0.5`}>
+                {node.url}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Children */}
+        {hasChildren && isExpanded && (
+          <div className="mt-1 space-y-1">
+            {Array.from(node.children.values())
+              .sort((a, b) => {
+                if (a.url && !b.url) return -1;
+                if (!a.url && b.url) return 1;
+                if (!a.isLeaf && b.isLeaf) return -1;
+                if (a.isLeaf && !b.isLeaf) return 1;
+                return a.name.localeCompare(b.name);
+              })
+              .map((child, index, array) => (
+                <TreeNodeComponent 
+                  key={child.path} 
+                  node={child} 
+                  depth={depth + 1}
+                  isLastChild={index === array.length - 1}
+                />
+              ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12">
+        <div className={`animate-spin rounded-full h-12 w-12 border-b-2 ${
+          variant === 'onboarding' ? 'border-palette-gold' : 'border-palette-navy'
+        } mb-4`}></div>
+        <p className={variant === 'onboarding' ? 'text-palette-cream/70' : 'text-gray-600'}>
+          Loading pages from your website...
+        </p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className={`${
+        variant === 'onboarding' ? 'bg-red-50 border-red-200' : 'bg-red-50 border-red-200'
+      } border-2 rounded-xl p-6 text-center`}>
+        <div className="w-12 h-12 text-red-500 mx-auto mb-3">⚠</div>
+        <p className="text-red-700 font-medium">{error}</p>
+        {onRetry && (
+          <Button
+            onClick={onRetry}
+            className="mt-4 bg-red-500 hover:bg-red-600 text-white"
+          >
+            Try Again
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  if (pages.length === 0) {
+    const emptyBgColor = variant === 'onboarding' ? 'bg-[#222222]' : 'bg-white';
+    const emptyBorderColor = variant === 'onboarding' ? 'border-palette-cream/10' : 'border-gray-200';
+    const emptyTextColor = variant === 'onboarding' ? 'text-palette-cream/70' : 'text-gray-600';
+    return (
+      <div className={`text-center py-12 ${emptyBgColor} border ${emptyBorderColor} rounded-lg`}>
+        <p className={emptyTextColor}>No pages found</p>
+      </div>
+    );
+  }
+
+  const listBgColor = variant === 'onboarding' ? 'bg-[#222222]' : 'bg-white';
+  const listBorderColor = variant === 'onboarding' ? 'border-palette-cream/10' : 'border-gray-200';
+  const listTextColor = variant === 'onboarding' ? 'text-palette-cream' : 'text-gray-900';
+  const listTextColorMuted = variant === 'onboarding' ? 'text-palette-cream/60' : 'text-gray-600';
+  const buttonVariant = variant === 'onboarding' ? 'ghost' : 'outline';
+  const buttonClass = variant === 'onboarding' 
+    ? 'text-palette-cream hover:bg-palette-cream/10'
+    : 'text-gray-700 hover:bg-gray-100';
+
+  return (
+    <div className="flex flex-col flex-1 min-h-0 space-y-4">
+      <div className={`flex items-center justify-between ${listBgColor} border ${listBorderColor} rounded-lg p-4 flex-shrink-0`}>
+        <div>
+          <p className={`${listTextColor} font-medium`}>
+            {selectedPages.size} of {Math.min(pages.length, maxPages)} pages selected
+          </p>
+          <p className={`${listTextColorMuted} text-sm`}>
+            Select up to {maxPages} pages to include in your brand knowledge
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            variant={buttonVariant}
+            size="sm"
+            onClick={onSelectAll}
+            className={buttonClass}
+          >
+            Select First {maxPages}
+          </Button>
+          <Button
+            variant={buttonVariant}
+            size="sm"
+            onClick={onDeselectAll}
+            className={buttonClass}
+          >
+            Deselect All
+          </Button>
+        </div>
+      </div>
+
+      <div className={`flex-1 overflow-y-auto space-y-1 ${listBgColor} border ${listBorderColor} rounded-lg p-4 min-h-0`}>
+        <TreeNodeComponent node={buildTree(pages)} />
+      </div>
+    </div>
+  );
+}
+

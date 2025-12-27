@@ -1,7 +1,6 @@
 import { 
-  DataStoreServiceClient, 
-  EngineServiceClient,
   SiteSearchEngineServiceClient,
+  SearchServiceClient,
   protos 
 } from '@google-cloud/discoveryengine';
 import { v1beta } from '@google-cloud/discoveryengine';
@@ -46,6 +45,7 @@ export class VertexSearchService {
   private dataStoreClient: v1beta.DataStoreServiceClient;
   private engineClient: v1beta.EngineServiceClient;
   private siteSearchClient: SiteSearchEngineServiceClient;
+  private searchClient: SearchServiceClient;
   private projectId: string;
   private location: string;
   private vertexAI: VertexAI;
@@ -54,6 +54,7 @@ export class VertexSearchService {
     this.dataStoreClient = new v1beta.DataStoreServiceClient();
     this.engineClient = new v1beta.EngineServiceClient();
     this.siteSearchClient = new SiteSearchEngineServiceClient();
+    this.searchClient = new SearchServiceClient();
     const config = getConfig();
     this.projectId = config.projectId;
     this.location = process.env.VERTEX_AI_SEARCH_LOCATION || 'global';
@@ -92,17 +93,19 @@ export class VertexSearchService {
             dataStore: {
               name: `${parent}/dataStores/${dataStoreId}`,
               displayName: cleanDomain,
-              industryVertical: 'GENERIC' as any,
-              solutionTypes: ['SOLUTION_TYPE_SEARCH'],
+              industryVertical: 'GENERIC' as unknown as protos.google.cloud.discoveryengine.v1beta.IndustryVertical,
+              solutionTypes: ['SOLUTION_TYPE_SEARCH'] as unknown as protos.google.cloud.discoveryengine.v1beta.SolutionType[],
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               contentConfig: 'PUBLIC_WEBSITE' as any,
               advancedSiteSearchConfig: {},
-            },
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            } as any,
           })
         );
         const [dataStore] = await operation.promise();
         console.log(`[VertexSearchService] Created Data Store: ${dataStore.name}`);
-      } catch (error: any) {
-        if (error.code === 6) { // ALREADY_EXISTS
+      } catch (error: unknown) {
+        if (error && typeof error === 'object' && 'code' in error && error.code === 6) { // ALREADY_EXISTS
           console.log(`[VertexSearchService] Data Store ${dataStoreId} already exists, proceeding...`);
         } else {
           throw error;
@@ -124,7 +127,7 @@ export class VertexSearchService {
       for (const url of urls) {
         try {
           // Remove protocol if present - Vertex AI wants URLs without http:// or https://
-          let cleanUrl = url.replace(/^https?:\/\//, '');
+          const cleanUrl = url.replace(/^https?:\/\//, '');
           console.log(`[VertexSearchService] Adding target site: ${cleanUrl}`);
           
           const [targetSiteOperation] = await retryWithBackoff(
@@ -139,18 +142,20 @@ export class VertexSearchService {
           );
           
           // Wait for the target site to be created (don't block on this)
-          targetSiteOperation.promise().catch((error: any) => {
-            if (error.code !== 6) { // Ignore ALREADY_EXISTS
-              console.warn(`[VertexSearchService] Warning: Error adding target site ${cleanUrl}:`, error.message);
+          targetSiteOperation.promise().catch((error: unknown) => {
+            if (!(error && typeof error === 'object' && 'code' in error && error.code === 6)) { // Ignore ALREADY_EXISTS
+              const errorMessage = error instanceof Error ? error.message : String(error);
+              console.warn(`[VertexSearchService] Warning: Error adding target site ${cleanUrl}:`, errorMessage);
             }
           });
           
           console.log(`[VertexSearchService] Target site creation initiated for: ${cleanUrl}`);
-        } catch (error: any) {
-          if (error.code === 6) { // ALREADY_EXISTS
+        } catch (error: unknown) {
+          if (error && typeof error === 'object' && 'code' in error && error.code === 6) { // ALREADY_EXISTS
             console.log(`[VertexSearchService] Target site ${url} already exists, skipping...`);
           } else {
-            console.warn(`[VertexSearchService] Warning: Error adding target site ${url}:`, error.message || JSON.stringify(error, null, 2));
+            const errorMessage = error instanceof Error ? error.message : JSON.stringify(error, null, 2);
+            console.warn(`[VertexSearchService] Warning: Error adding target site ${url}:`, errorMessage);
           }
         }
       }
@@ -188,17 +193,19 @@ export class VertexSearchService {
             dataStore: {
               name: `${parent}/dataStores/${dataStoreId}`,
               displayName: cleanDomain,
-              industryVertical: 'GENERIC' as any,
-              solutionTypes: ['SOLUTION_TYPE_SEARCH'],
+              industryVertical: 'GENERIC' as unknown as protos.google.cloud.discoveryengine.v1beta.IndustryVertical,
+              solutionTypes: ['SOLUTION_TYPE_SEARCH'] as unknown as protos.google.cloud.discoveryengine.v1beta.SolutionType[],
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               contentConfig: 'PUBLIC_WEBSITE' as any,
               advancedSiteSearchConfig: {},
-            },
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            } as any,
           })
         );
         const [dataStore] = await operation.promise();
         console.log(`[VertexSearchService] Created Data Store: ${dataStore.name}`);
-      } catch (error: any) {
-        if (error.code === 6) { // ALREADY_EXISTS
+      } catch (error: unknown) {
+        if (error && typeof error === 'object' && 'code' in error && error.code === 6) { // ALREADY_EXISTS
           console.log(`[VertexSearchService] Data Store ${dataStoreId} already exists, proceeding...`);
         } else {
           throw error;
@@ -244,13 +251,14 @@ export class VertexSearchService {
         await targetSiteOperation.promise();
         console.log(`[VertexSearchService] Target site ${pattern} confirmed added`);
 
-      } catch (error: any) {
-        if (error.code === 6) { // ALREADY_EXISTS
+      } catch (error: unknown) {
+        if (error && typeof error === 'object' && 'code' in error && error.code === 6) { // ALREADY_EXISTS
           console.log(`[VertexSearchService] Target site ${pattern} already exists, proceeding...`);
         } else {
           // Log warning but don't fail the whole setup if this specific part fails, 
           // The operation is initiated and will complete in the background
-          console.warn(`[VertexSearchService] Warning: Error initiating target site ${pattern}:`, error.message || JSON.stringify(error, null, 2));
+          const errorMessage = error instanceof Error ? error.message : JSON.stringify(error, null, 2);
+          console.warn(`[VertexSearchService] Warning: Error initiating target site ${pattern}:`, errorMessage);
         }
       }
       
@@ -288,7 +296,8 @@ export class VertexSearchService {
             solutionType: 'SOLUTION_TYPE_SEARCH',
             searchEngineConfig: {
               searchTier: 'SEARCH_TIER_ENTERPRISE',
-              searchAddOns: ['SEARCH_ADD_ON_LLM'],
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              searchAddOns: ['SEARCH_ADD_ON_LLM'] as any,
             },
             dataStoreIds: [dataStoreId],
           },
@@ -300,8 +309,8 @@ export class VertexSearchService {
       console.log(`[VertexSearchService] Created Engine: ${engine.name}`);
       
       return engineId;
-    } catch (error: any) {
-      if (error.code === 6) { // ALREADY_EXISTS
+    } catch (error: unknown) {
+      if (error && typeof error === 'object' && 'code' in error && error.code === 6) { // ALREADY_EXISTS
         console.log(`[VertexSearchService] Engine ${engineId} already exists, proceeding...`);
         return engineId;
       }
@@ -326,14 +335,16 @@ export class VertexSearchService {
       );
 
       // Check if advanced site search is configured and verified
-      const advancedConfig = dataStore.advancedSiteSearchConfig;
-      const sitePatterns = advancedConfig?.siteSearchEngineConfig?.sitePatterns || [];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const advancedConfig = (dataStore as any).advancedSiteSearchConfig;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const sitePatterns: Array<{ type?: string; pattern?: string }> = (advancedConfig?.siteSearchEngineConfig?.sitePatterns || []) as any;
       
       // For now, we'll consider it verified if the data store exists
       // In production, you'd check the actual verification status from the API
       const needsVerification = sitePatterns
-        .filter(pattern => pattern.type === 'INCLUDE')
-        .map(pattern => pattern.pattern || '')
+        .filter((pattern: { type?: string; pattern?: string }) => pattern.type === 'INCLUDE')
+        .map((pattern: { type?: string; pattern?: string }) => pattern.pattern || '')
         .filter(Boolean);
 
       return {
@@ -359,7 +370,7 @@ export class VertexSearchService {
 
     try {
       const [response] = await retryWithBackoff(
-        () => this.dataStoreClient.search({
+        () => this.searchClient.search({
           servingConfig,
           query,
           pageSize: options.pageSize || 10,
@@ -367,12 +378,18 @@ export class VertexSearchService {
         })
       );
 
-      const results: SearchResult[] = (response.results || []).map((result: { id?: string; document?: { structData?: { title?: string; snippet?: string; link?: string } } }) => ({
-        id: result.id || '',
-        title: result.document?.structData?.title || '',
-        snippet: result.document?.structData?.snippet || '',
-        uri: result.document?.structData?.link || '',
-      }));
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const responseData = response as any;
+      const results: SearchResult[] = (responseData.results || []).map((result: protos.google.cloud.discoveryengine.v1beta.SearchResponse.ISearchResult) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const structData = result.document?.structData as any;
+        return {
+          id: result.id || '',
+          title: structData?.title || '',
+          snippet: structData?.snippet || '',
+          uri: structData?.link || '',
+        };
+      });
 
       return results;
     } catch (error) {
@@ -433,7 +450,7 @@ export class VertexSearchService {
         title: chunk.retrievedContext?.title || '',
       }));
 
-      const groundingSupport: GroundingSupport[] = (groundingMetadata?.groundingSupport || []).map((support: { segment?: { text?: string }; confidenceScore?: number[]; supportChunkIndices?: number[] }) => ({
+      const groundingSupport: GroundingSupport[] = (groundingMetadata?.groundingSupports || []).map((support: { segment?: { text?: string }; confidenceScore?: number[]; supportChunkIndices?: number[] }) => ({
         segment: support.segment?.text || '',
         segmentText: support.segment?.text || '',
         confidenceScore: support.confidenceScore?.[0] || undefined,

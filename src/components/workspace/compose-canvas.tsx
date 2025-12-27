@@ -1172,6 +1172,56 @@ export function ComposeCanvas({
     }
   }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, tToasts])
 
+  // Handle accepting AI chat suggestions
+  const handleAcceptAISuggestion = React.useCallback(async (text: string) => {
+    // Update editContent immediately
+    setEditContent(text.trim())
+
+    // Get current media URLs
+    const mediaUrls = mode === 'compose' 
+      ? (keptMediaUrls.length > 0 ? keptMediaUrls : (draftPost?.content?.mediaUrls || []))
+      : (editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
+          ? keptMediaUrls
+          : (displayPost?.content?.mediaUrls || []))
+
+    // Update draft if in compose mode
+    if (mode === 'compose' && onDraftUpdate && draftPost) {
+      try {
+        await onDraftUpdate({
+          content: { ...draftPost.content, text: text.trim() }
+        })
+      } catch (error) {
+        console.error('Error updating draft:', error)
+        toast.error('Failed to save changes')
+      }
+    } else if (mode === 'review' && displayPost) {
+      // In review mode, save to post
+      try {
+        const response = await fetch('/api/posts/update', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            postId: displayPost.id,
+            content: {
+              text: text.trim(),
+              mediaUrls: mediaUrls
+            },
+            userId: user?.uid
+          })
+        })
+
+        if (response.ok) {
+          await refreshPosts()
+        } else {
+          toast.error('Failed to save changes')
+        }
+      } catch (error) {
+        console.error('Error saving changes:', error)
+        toast.error('Failed to save changes')
+      }
+    }
+  }, [mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts])
+
   // Handle chunk discard
   const handleDiscardChunk = React.useCallback(async (postId: string, chunkId: string) => {
     const suggestions = textSuggestions.get(postId)
@@ -1813,6 +1863,8 @@ export function ComposeCanvas({
           isLoadingDrafts={isLoadingDrafts}
           post={post}
           onDateTimeUpdateForPost={handleDateTimeUpdate}
+          workspaceId={workspaceId}
+          onAcceptAISuggestion={handleAcceptAISuggestion}
           onPlatformSelect={(platformId) => {
             const postId = displayPost?.id || draftPost?.id || 'draft-preview'
             setSelectedPlatformForView(prev => {
@@ -1996,7 +2048,7 @@ export function ComposeCanvas({
       {selectedPostForPreview && (
         <PostDetailsModal
           post={selectedPostForPreview}
-          campaign={campaign}
+          campaign={campaign || undefined}
           socialAccounts={socialAccounts}
           open={!!selectedPostForPreview}
           onOpenChange={(open) => !open && setSelectedPostForPreview(null)}

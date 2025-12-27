@@ -39,10 +39,10 @@ export class StripeCustomerService {
     let userDoc;
     try {
       userDoc = await userRef.get();
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Handle Google Cloud authentication errors
-      const errorMessage = error?.message || '';
-      const errorDetails = error?.details || '';
+      const errorMessage = (error instanceof Error ? error.message : String(error)) || '';
+      const errorDetails = (error && typeof error === 'object' && 'details' in error ? String(error.details) : '') || '';
       
       if (errorMessage.includes('invalid_grant') || 
           errorMessage.includes('invalid_rapt') ||
@@ -105,10 +105,10 @@ export class StripeCustomerService {
               { stripeCustomerId, updatedAt: admin.firestore.Timestamp.now() },
               { merge: true }
             );
-          } catch (error: any) {
+          } catch (error: unknown) {
             // Handle Google Cloud authentication errors when updating Firestore
-            const errorMessage = error?.message || '';
-            const errorDetails = error?.details || '';
+            const errorMessage = (error instanceof Error ? error.message : String(error)) || '';
+            const errorDetails = (error && typeof error === 'object' && 'details' in error ? String(error.details) : '') || '';
             
             if (errorMessage.includes('invalid_grant') || 
                 errorMessage.includes('invalid_rapt') ||
@@ -183,10 +183,10 @@ export class StripeCustomerService {
                 },
                 { merge: true }
               );
-            } catch (error: any) {
+            } catch (error: unknown) {
               // Handle Google Cloud authentication errors when updating Firestore
-              const errorMessage = error?.message || '';
-              const errorDetails = error?.details || '';
+              const errorMessage = (error instanceof Error ? error.message : String(error)) || '';
+              const errorDetails = (error && typeof error === 'object' && 'details' in error ? String(error.details) : '') || '';
               
               if (errorMessage.includes('invalid_grant') || 
                   errorMessage.includes('invalid_rapt') ||
@@ -248,10 +248,10 @@ export class StripeCustomerService {
             },
             { merge: true }
           );
-        } catch (error: any) {
+        } catch (error: unknown) {
           // Handle Google Cloud authentication errors when updating Firestore
-          const errorMessage = error?.message || '';
-          const errorDetails = error?.details || '';
+          const errorMessage = (error instanceof Error ? error.message : String(error)) || '';
+          const errorDetails = (error && typeof error === 'object' && 'details' in error ? String(error.details) : '') || '';
           
           if (errorMessage.includes('invalid_grant') || 
               errorMessage.includes('invalid_rapt') ||

@@ -933,7 +933,6 @@ export default function SocialAccountPage() {
               }
             }
           }}
-          onDelete={() => handleDeletePost(selectedPost)}
         />
       )}
 

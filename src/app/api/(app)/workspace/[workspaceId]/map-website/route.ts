@@ -31,8 +31,7 @@ interface MapLink {
 }
 
 export async function POST(
-  request: NextRequest,
-  { params }: { params: { workspaceId: string } }
+  request: NextRequest
 ) {
   try {
     // Verify authentication
@@ -54,7 +53,6 @@ export async function POST(
       );
     }
 
-    const { workspaceId } = params;
     const body = await request.json();
     const { website } = body;
 

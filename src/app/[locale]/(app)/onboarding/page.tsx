@@ -39,17 +39,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
 import { SocialIconButton } from '@/components/socials/social-icon-button';
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account';
 import { PlanCard } from '@/components/pricing/plan-card';
 import { PLANS } from '@/components/pricing/plan-data';
 import { PlanComparisonTable } from '@/components/pricing/plan-comparison-table';
+import { PageSelector } from '@/components/website/page-selector';
 import { getConfig } from '@/lib/config';
 
 // Initialize Stripe
@@ -77,7 +72,6 @@ function OnboardingPageContent() {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [isLoadingPayment, setIsLoadingPayment] = useState(false);
-  const [isTransitioning, setIsTransitioning] = useState(false);
   const isCompletingOnboarding = useRef(false);
   const hasCompletedRef = useRef(false);
   const [formData, setFormData] = useState({
@@ -95,9 +89,9 @@ function OnboardingPageContent() {
   // Page selection state
   const [websitePages, setWebsitePages] = useState<Array<{url: string; title?: string; description?: string}>>([]);
   const [selectedPages, setSelectedPages] = useState<Set<string>>(new Set());
+  const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
   const [isLoadingPages, setIsLoadingPages] = useState(false);
   const [pagesError, setPagesError] = useState<string | null>(null);
-  const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
 
   const totalSteps = 4;
 
@@ -769,86 +763,12 @@ function OnboardingPageContent() {
     isLeaf: boolean;
   }
 
-  const buildTree = (pages: Array<{url: string; title?: string; description?: string}>): TreeNode => {
-    const root: TreeNode = {
-      name: 'root',
-      path: '',
-      children: new Map(),
-      isLeaf: false,
-    };
-
-    pages.forEach(page => {
-      try {
-        const url = new URL(page.url);
-        const pathParts = url.pathname.split('/').filter(Boolean);
-        
-        let currentNode = root;
-        let currentPath = url.origin;
-
-        // Add domain as first level if not already added
-        if (!currentNode.children.has(url.host)) {
-          currentNode.children.set(url.host, {
-            name: url.host,
-            path: url.origin,
-            children: new Map(),
-            isLeaf: false,
-          });
-        }
-        currentNode = currentNode.children.get(url.host)!;
-
-        // Handle root path (homepage)
-        if (pathParts.length === 0) {
-          currentNode.url = page.url;
-          currentNode.title = page.title;
-          currentNode.description = page.description;
-          // Don't set isLeaf here - will be determined later
-          return;
-        }
-
-        // Build path hierarchy
-        pathParts.forEach((part, index) => {
-          currentPath += '/' + part;
-          const isLast = index === pathParts.length - 1;
-
-          if (!currentNode.children.has(part)) {
-            currentNode.children.set(part, {
-              name: part,
-              path: currentPath,
-              children: new Map(),
-              isLeaf: false,
-            });
-          }
-
-          currentNode = currentNode.children.get(part)!;
-
-          if (isLast) {
-            currentNode.url = page.url;
-            currentNode.title = page.title;
-            currentNode.description = page.description;
-            // Don't set isLeaf here - will be determined later
-          }
-        });
-      } catch (error) {
-        console.error('Error parsing URL:', page.url, error);
-      }
-    });
-
-    // Post-process: set isLeaf based on whether node has children
-    const updateIsLeaf = (node: TreeNode) => {
-      node.isLeaf = node.children.size === 0;
-      node.children.forEach(child => updateIsLeaf(child));
-    };
-    updateIsLeaf(root);
-
-    return root;
-  };
-
   // Recursive tree node component
   const TreeNodeComponent = ({ node, depth = 0, isLastChild = false }: { node: TreeNode; depth?: number; isLastChild?: boolean }) => {
     const isExpanded = expandedNodes.has(node.path);
     const hasChildren = node.children.size > 0;
     const isSelected = node.url ? selectedPages.has(node.url) : false;
-    const isDisabled = node.url && !isSelected && selectedPages.size >= 20;
+    const isDisabled = !!(node.url && !isSelected && selectedPages.size >= 20);
 
     const handleFolderClick = () => {
       // Only folders can be clicked to expand/collapse
@@ -1475,13 +1395,11 @@ function OnboardingPageContent() {
         const brandingData = extractionData?.branding || null;
         const brandData = extractionData?.brandData || null;
         const targetAudienceData = extractionData?.targetAudience || null;
-        const insights = extractionData?.insights || null;
 
         console.log('[Brand Extraction] Received data from Firestore:', {
           hasBranding: !!brandingData,
           hasBrandData: !!brandData,
           hasTargetAudience: !!targetAudienceData,
-          hasInsights: !!insights,
         });
 
         // Ensure we have at least some data
@@ -1499,7 +1417,6 @@ function OnboardingPageContent() {
           branding: brandingData || undefined,
           brandData: brandData || undefined,
           targetAudience: targetAudienceData || undefined,
-          insights: insights || undefined,
         };
 
         setExtractedBrandData(reviewData);
@@ -2020,62 +1937,18 @@ function OnboardingPageContent() {
                   {t('steps.step2.description')}
                 </p>
 
-                {isLoadingPages ? (
-                  <div className="flex flex-col items-center justify-center py-12">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-palette-gold mb-4"></div>
-                    <p className="text-palette-cream/70">Loading pages from your website...</p>
-                  </div>
-                ) : pagesError ? (
-                  <div className="bg-red-50 border-2 border-red-200 rounded-xl p-6 text-center">
-                    <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-3" />
-                    <p className="text-red-700 font-medium">{pagesError}</p>
-                    <Button
-                      onClick={handleMapWebsite}
-                      className="mt-4 bg-red-500 hover:bg-red-600 text-white"
-                    >
-                      Try Again
-                    </Button>
-                  </div>
-                ) : websitePages.length > 0 ? (
-                  <div className="flex flex-col flex-1 min-h-0 space-y-4">
-                    <div className="flex items-center justify-between bg-[#222222] border border-palette-cream/10 rounded-lg p-4 flex-shrink-0">
-                      <div>
-                        <p className="text-palette-cream font-medium">
-                          {selectedPages.size} of {Math.min(websitePages.length, 20)} pages selected
-                        </p>
-                        <p className="text-palette-cream/60 text-sm">
-                          Select up to 20 pages to include in your brand knowledge
-                        </p>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={handleSelectAll}
-                          className="text-palette-cream hover:bg-palette-cream/10"
-                        >
-                          Select First 20
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={handleDeselectAll}
-                          className="text-palette-cream hover:bg-palette-cream/10"
-                        >
-                          Deselect All
-                        </Button>
-                      </div>
-                    </div>
-
-                    <div className="flex-1 overflow-y-auto space-y-1 bg-[#222222] border border-palette-cream/10 rounded-lg p-4 min-h-0">
-                      <TreeNodeComponent node={buildTree(websitePages)} />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="text-center py-12 bg-[#222222] border border-palette-cream/10 rounded-lg">
-                    <p className="text-palette-cream/70">No pages found</p>
-                  </div>
-                )}
+                <PageSelector
+                  pages={websitePages}
+                  selectedPages={selectedPages}
+                  onTogglePage={handleTogglePage}
+                  onSelectAll={handleSelectAll}
+                  onDeselectAll={handleDeselectAll}
+                  maxPages={20}
+                  variant="onboarding"
+                  isLoading={isLoadingPages}
+                  error={pagesError}
+                  onRetry={handleMapWebsite}
+                />
               </div>
             )}
 

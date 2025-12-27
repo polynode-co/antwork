@@ -156,6 +156,7 @@ export interface BrandIdentity {
   energy?: string; // Brand energy (short form)
   competitiveDifferentiators?: string;
   branding?: BrandingInfo; // Logo, colors, fonts, typography
+  products?: ProductService[]; // Products/services offered by the brand
   // AI-generated insights
   brandPersonality?: string; // Detailed brand personality description
   toneDescription?: string; // Detailed tone description

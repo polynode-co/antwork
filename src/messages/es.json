@@ -51,7 +51,7 @@
     "signOut": "Cerrar Sesión",
     "pricing": "Precios",
     "dashboard": "Dashboard",
-    "knowledgeBase": "Base Conocimiento",
+    "brandDna": "ADN de Marca",
     "calendar": "Calendario",
     "campaigns": "Campañas",
     "posts": "Posts",
@@ -2125,6 +2125,15 @@
       "selectDateAndTime": "Por favor selecciona una fecha y hora",
       "failedToSchedulePost": "Error al programar el post: {error}"
     },
+    "aiChat": {
+      "welcome": "Bienvenido al Chat de IA",
+      "description": "Pídeme que refine tu post. Te ayudaré a hacerlo más atractivo, ajustar el tono o reescribirlo completamente.",
+      "placeholder": "Pídeme que refine tu post... (ej: 'Hazlo más casual' o 'Añade más detalles')",
+      "thinking": "Pensando...",
+      "accept": "Aceptar",
+      "reject": "Rechazar",
+      "suggestionAccepted": "Sugerencia aceptada"
+    },
     "draftSelection": {
       "title": "Cargar Borrador",
       "description": "Selecciona un borrador para cargar en el compositor",
@@ -2152,12 +2161,15 @@
     },
     "sidebar": {
       "preview": "Vista Previa",
+      "ai": "IA",
       "schedule": "Programar",
       "selectTargetPlatform": "Selecciona una plataforma objetivo",
       "choosePlatformToPreview": "Elige al menos una plataforma para ver la vista previa",
       "clickToScroll": "Haz clic para desplazarte",
       "clickAgainToLock": "Haz clic de nuevo para bloquear",
-      "previewNotAvailable": "Vista previa no disponible para esta plataforma"
+      "previewNotAvailable": "Vista previa no disponible para esta plataforma",
+      "aiNotAvailable": "Chat de IA no disponible",
+      "aiNotAvailableDesc": "Configura tu espacio de trabajo para usar el chat de IA"
     },
     "validation": {
       "validated": "Validado",
