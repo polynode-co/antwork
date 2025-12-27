@@ -145,6 +145,7 @@ export interface ContentAsset {
 // Brand Identity block - all brand identity related fields
 export interface BrandIdentity {
   website?: string;
+  selectedPages?: string[]; // URLs of pages selected during onboarding for Vertex AI indexing
   brandName?: string;
   brandType?: 'personal' | 'business';
   industry?: string;

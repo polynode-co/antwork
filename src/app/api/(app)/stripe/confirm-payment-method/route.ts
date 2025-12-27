@@ -188,11 +188,15 @@ export async function POST(request: NextRequest) {
       updatedAt: new Date(),
     });
 
+    // Get workspaceId from setupIntent metadata to return to client
+    const workspaceId = setupIntent.metadata?.workspace_id;
+
     return NextResponse.json({
       success: true,
       trialEndDate: trialEndDate.toISOString(),
       subscriptionId: subscription.id,
       plan: plan,
+      workspaceId: workspaceId, // Return workspaceId so client can trigger datastore setup
     });
   } catch (error) {
     console.error('Error confirming payment method:', error);

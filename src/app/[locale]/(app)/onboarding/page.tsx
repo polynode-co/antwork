@@ -1073,6 +1073,9 @@ function OnboardingPageContent() {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
+        body: JSON.stringify({
+          workspaceId: workspaceId,
+        }),
       });
 
       if (!response.ok) {
@@ -1615,6 +1618,29 @@ function OnboardingPageContent() {
         localStorage.removeItem('antwork_tour_completed');
         removeUserLocalStorage('onboarding_workspace_id');
         removeUserLocalStorage('is_onboarding');
+      }
+      
+      // Step 6: Trigger Vertex AI Search datastore creation (non-blocking)
+      console.log('[Onboarding] Triggering Vertex AI Search setup...');
+      if (user) {
+        const token = await user.getIdToken();
+        // Fire and forget - don't wait for this to complete
+        fetch(`/api/workspace/${finalWorkspaceId}/search/setup-from-onboarding`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        }).then(async (response) => {
+          if (response.ok) {
+            console.log('[Onboarding] ✅ Vertex AI Search setup initiated successfully');
+          } else {
+            const error = await response.json().catch(() => ({}));
+            console.warn('[Onboarding] ⚠️ Vertex AI Search setup failed:', error);
+          }
+        }).catch((error) => {
+          console.warn('[Onboarding] ⚠️ Error triggering Vertex AI Search setup:', error);
+        });
       }
       
       toast.success(tToasts('welcome'));

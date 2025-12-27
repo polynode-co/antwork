@@ -66,6 +66,103 @@ export class VertexSearchService {
   }
 
   /**
+   * Creates a Data Store for a workspace with specific URLs to index
+   * This is used when users select specific pages during onboarding
+   */
+  async createDataStoreWithUrls(workspaceId: string, domain: string, urls: string[]): Promise<string> {
+    // Discovery Engine requires dataStoreId to match pattern: [a-z0-9][a-z0-9-_]*
+    // Convert domain to valid datastore ID: lowercase, replace dots and invalid chars with hyphens
+    const cleanDomain = domain.replace(/^https?:\/\//, '').replace(/\/$/, '').split('/')[0];
+    const dataStoreId = cleanDomain
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '-') // Replace any non-alphanumeric with hyphen
+      .replace(/-+/g, '-')         // Replace multiple hyphens with single hyphen
+      .replace(/^-|-$/g, '');      // Remove leading/trailing hyphens
+    
+    const parent = `projects/${this.projectId}/locations/${this.location}/collections/default_collection`;
+
+    try {
+      // Create an Advanced Site Search data store
+      try {
+        const [operation] = await retryWithBackoff(
+          () => this.dataStoreClient.createDataStore({
+            parent,
+            dataStoreId,
+            createAdvancedSiteSearch: true,
+            dataStore: {
+              name: `${parent}/dataStores/${dataStoreId}`,
+              displayName: `${cleanDomain} Search`,
+              industryVertical: 'GENERIC' as any,
+              solutionTypes: ['SOLUTION_TYPE_SEARCH'],
+              contentConfig: 'PUBLIC_WEBSITE' as any,
+              advancedSiteSearchConfig: {},
+            },
+          })
+        );
+        const [dataStore] = await operation.promise();
+        console.log(`[VertexSearchService] Created Data Store: ${dataStore.name}`);
+      } catch (error: any) {
+        if (error.code === 6) { // ALREADY_EXISTS
+          console.log(`[VertexSearchService] Data Store ${dataStoreId} already exists, proceeding...`);
+        } else {
+          throw error;
+        }
+      }
+
+      // Add each selected URL as a target site
+      const dataStoreName = `${parent}/dataStores/${dataStoreId}`;
+      const siteSearchEngine = `${dataStoreName}/siteSearchEngine`;
+      
+      console.log(`[VertexSearchService] Adding ${urls.length} target site URLs`);
+      
+      // Wait a moment for consistency
+      await new Promise(resolve => setTimeout(resolve, 2000));
+
+      // Add each URL as a target site
+      const includeType = protos.google.cloud.discoveryengine.v1.TargetSite.Type.INCLUDE;
+      
+      for (const url of urls) {
+        try {
+          // Remove protocol if present - Vertex AI wants URLs without http:// or https://
+          let cleanUrl = url.replace(/^https?:\/\//, '');
+          console.log(`[VertexSearchService] Adding target site: ${cleanUrl}`);
+          
+          const [targetSiteOperation] = await retryWithBackoff(
+            () => this.siteSearchClient.createTargetSite({
+              parent: siteSearchEngine,
+              targetSite: {
+                providedUriPattern: cleanUrl,
+                type: includeType,
+                exactMatch: true, // Use exact match for specific URLs
+              },
+            })
+          );
+          
+          // Wait for the target site to be created (don't block on this)
+          targetSiteOperation.promise().catch((error: any) => {
+            if (error.code !== 6) { // Ignore ALREADY_EXISTS
+              console.warn(`[VertexSearchService] Warning: Error adding target site ${cleanUrl}:`, error.message);
+            }
+          });
+          
+          console.log(`[VertexSearchService] Target site creation initiated for: ${cleanUrl}`);
+        } catch (error: any) {
+          if (error.code === 6) { // ALREADY_EXISTS
+            console.log(`[VertexSearchService] Target site ${url} already exists, skipping...`);
+          } else {
+            console.warn(`[VertexSearchService] Warning: Error adding target site ${url}:`, error.message || JSON.stringify(error, null, 2));
+          }
+        }
+      }
+      
+      return dataStoreId;
+    } catch (error) {
+      console.error('[VertexSearchService] Error creating Data Store with URLs:', error);
+      throw new Error(`Failed to create Data Store: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  /**
    * Creates a Data Store for a workspace with advanced website indexing
    */
   async createDataStore(workspaceId: string, domain: string): Promise<string> {
