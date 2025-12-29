@@ -73,6 +73,7 @@ interface ComposeSidebarProps {
   // AI Chat props
   workspaceId?: string
   onAcceptAISuggestion?: (text: string) => void
+  onMediaUpdate?: (mediaUrls: string[]) => void
 }
 
 export function ComposeSidebar({
@@ -131,6 +132,7 @@ export function ComposeSidebar({
   // AI Chat props
   workspaceId,
   onAcceptAISuggestion,
+  onMediaUpdate,
 }: ComposeSidebarProps) {
   const t = useTranslations('compose.sidebar')
   
@@ -451,6 +453,8 @@ export function ComposeSidebar({
               currentPost={editContent}
               onAcceptSuggestion={onAcceptAISuggestion}
               onApplySuggestionWithDiff={onAcceptAISuggestion}
+              onMediaUpdate={onMediaUpdate}
+              currentMediaUrls={currentMediaUrls}
             />
           ) : (
             <div className="flex items-center justify-center h-full">

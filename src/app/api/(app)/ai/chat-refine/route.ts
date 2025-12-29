@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
     } = body;
 
     // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:101',message:'Backend POST handler entry',data:{userId,workspaceId,currentPostLength:currentPost?.length,messagesCount:messages?.length,lastMessageContent:messages?.[messages.length-1]?.content?.substring(0,100)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'BE-F'})}).catch(()=>{});
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:101',message:'Backend POST handler entry',data:{userId,workspaceId,currentPostLength:currentPost?.length,currentPostPreview:currentPost?.substring(0,100),messagesCount:messages?.length,lastMessageContent:messages?.[messages.length-1]?.content?.substring(0,100)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'F',runId:'post-fix'})}).catch(()=>{});
     // #endregion
 
     // Validate required fields
@@ -218,7 +218,7 @@ Create an engaging social media post using these specific facts. Return ONLY the
     conversationHistory[conversationHistory.length - 1].parts[0].text = messageWithContext;
     
     // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:216',message:'Backend calling Vertex AI',data:{conversationHistoryLength:conversationHistory.length,lastMessagePreview:messageWithContext.substring(0,200),hasCurrentPost:!!currentPost,currentPostLength:currentPost?.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'BE-E'})}).catch(()=>{});
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:216',message:'Backend calling Vertex AI',data:{conversationHistoryLength:conversationHistory.length,lastMessagePreview:messageWithContext.substring(0,200),hasCurrentPost:!!currentPost,currentPostLength:currentPost?.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'F',runId:'post-fix'})}).catch(()=>{});
     // #endregion
     
     const result = await generativeModel.generateContentStream({

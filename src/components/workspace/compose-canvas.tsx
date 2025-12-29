@@ -1172,6 +1172,22 @@ export function ComposeCanvas({
     }
   }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, tToasts])
 
+  // Handle media updates from AI chat (image generation)
+  const handleMediaUpdate = React.useCallback((mediaUrls: string[]) => {
+    setKeptMediaUrls(mediaUrls)
+    
+    // Update draft if in compose mode
+    if (mode === 'compose' && onDraftUpdate && draftPost) {
+      onDraftUpdate({
+        ...draftPost,
+        content: {
+          ...draftPost.content,
+          mediaUrls: mediaUrls,
+        },
+      })
+    }
+  }, [mode, draftPost, onDraftUpdate])
+
   // Handle accepting AI chat suggestions
   const handleAcceptAISuggestion = React.useCallback(async (text: string) => {
     // #region agent log
@@ -1926,6 +1942,7 @@ export function ComposeCanvas({
           onDateTimeUpdateForPost={handleDateTimeUpdate}
           workspaceId={workspaceId}
           onAcceptAISuggestion={handleAcceptAISuggestion}
+          onMediaUpdate={handleMediaUpdate}
           onPlatformSelect={(platformId) => {
             const postId = displayPost?.id || draftPost?.id || 'draft-preview'
             setSelectedPlatformForView(prev => {

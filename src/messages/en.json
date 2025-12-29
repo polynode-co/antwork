@@ -2164,12 +2164,19 @@
     },
     "aiChat": {
       "welcome": "Welcome to AI Chat",
-      "description": "Ask me to refine your post. I'll help you make it more engaging, adjust the tone, or rewrite it completely.",
+      "description": "Ask me to refine your post or generate images. I'll help you make it more engaging, adjust the tone, or create visuals.",
       "placeholder": "Ask me to refine your post... (e.g., 'Make it more casual' or 'Add more details')",
+      "imagePlaceholder": "Describe the image you want to generate... (e.g., 'A modern office workspace' or 'Abstract colorful pattern')",
       "thinking": "Thinking...",
+      "generatingImage": "Generating image...",
       "accept": "Accept",
       "reject": "Reject",
-      "suggestionAccepted": "Suggestion accepted"
+      "suggestionAccepted": "Suggestion accepted",
+      "imageGenerated": "Image generated successfully",
+      "imageAdded": "Image added to post",
+      "clearChat": "Clear chat",
+      "clearChatConfirm": "Are you sure you want to clear the conversation history?",
+      "conversationCleared": "Conversation cleared"
     },
     "validation": {
       "validated": "Validated",
