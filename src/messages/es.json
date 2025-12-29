@@ -2127,12 +2127,19 @@
     },
     "aiChat": {
       "welcome": "Bienvenido al Chat de IA",
-      "description": "Pídeme que refine tu post. Te ayudaré a hacerlo más atractivo, ajustar el tono o reescribirlo completamente.",
+      "description": "Pídeme que refine tu post o genera imágenes. Te ayudaré a hacerlo más atractivo, ajustar el tono o crear visuales.",
       "placeholder": "Pídeme que refine tu post... (ej: 'Hazlo más casual' o 'Añade más detalles')",
+      "imagePlaceholder": "Describe la imagen que quieres generar... (ej: 'Un espacio de oficina moderno' o 'Patrón abstracto colorido')",
       "thinking": "Pensando...",
+      "generatingImage": "Generando imagen...",
       "accept": "Aceptar",
       "reject": "Rechazar",
-      "suggestionAccepted": "Sugerencia aceptada"
+      "suggestionAccepted": "Sugerencia aceptada",
+      "imageGenerated": "Imagen generada exitosamente",
+      "imageAdded": "Imagen agregada al post",
+      "clearChat": "Limpiar chat",
+      "clearChatConfirm": "¿Estás seguro de que quieres limpiar el historial de conversación?",
+      "conversationCleared": "Conversación limpiada"
     },
     "draftSelection": {
       "title": "Cargar Borrador",

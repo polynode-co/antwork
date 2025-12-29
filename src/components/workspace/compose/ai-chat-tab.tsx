@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
 import { ChatbotInput } from '@/components/ui/chatbot-input'
 import { Loader2, Check, X, Trash2 } from 'lucide-react'
@@ -74,7 +74,7 @@ export function AIChatTab({
     })
   }
 
-  const saveImageToIndexedDB = async (key: string, imageUrl: string) => {
+  const saveImageToIndexedDB = useCallback(async (key: string, imageUrl: string) => {
     try {
       const db = await openImageDB()
       const transaction = db.transaction(['images'], 'readwrite')
@@ -87,9 +87,9 @@ export function AIChatTab({
     } catch (error) {
       console.error('Error saving image to IndexedDB:', error)
     }
-  }
+  }, [])
 
-  const loadImageFromIndexedDB = async (key: string): Promise<string | null> => {
+  const loadImageFromIndexedDB = useCallback(async (key: string): Promise<string | null> => {
     try {
       const db = await openImageDB()
       const transaction = db.transaction(['images'], 'readonly')
@@ -106,9 +106,9 @@ export function AIChatTab({
       console.error('Error loading image from IndexedDB:', error)
       return null
     }
-  }
+  }, [])
 
-  const clearImageFromIndexedDB = async (key: string) => {
+  const clearImageFromIndexedDB = useCallback(async (key: string) => {
     try {
       const db = await openImageDB()
       const transaction = db.transaction(['images'], 'readwrite')
@@ -117,7 +117,7 @@ export function AIChatTab({
     } catch (error) {
       console.error('Error clearing image from IndexedDB:', error)
     }
-  }
+  }, [])
 
   // Load pending text suggestion from localStorage on mount
   const loadPendingTextSuggestion = (): string | null => {
@@ -157,7 +157,7 @@ export function AIChatTab({
       }
     }
     loadPendingImage()
-  }, [workspaceId])
+  }, [workspaceId, loadImageFromIndexedDB])
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null)
   const [isAccepting, setIsAccepting] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -203,7 +203,7 @@ export function AIChatTab({
       }
     }
     savePending()
-  }, [currentSuggestion, currentImageUrl, pendingSuggestionKey, workspaceId])
+  }, [currentSuggestion, currentImageUrl, pendingSuggestionKey, workspaceId, saveImageToIndexedDB, clearImageFromIndexedDB])
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -218,7 +218,7 @@ export function AIChatTab({
 
 
     // Preserve pending suggestions in chat history before clearing them
-    let updatedMessages = [...messages]
+    const updatedMessages = [...messages]
     
     // If there's a pending text suggestion, add it to history
     if (currentSuggestion && currentMode === 'text') {
@@ -568,6 +568,7 @@ export function AIChatTab({
                   >
                     {message.imageUrl.startsWith('data:') ? (
                       // Use img tag for data URLs instead of Next Image
+                      // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={message.imageUrl}
                         alt="Generated image"
@@ -641,6 +642,7 @@ export function AIChatTab({
                 onClick={() => setPreviewImageUrl(currentImageUrl)}
               >
                 {currentImageUrl.startsWith('data:') ? (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={currentImageUrl}
                     alt="Generated image"
@@ -729,6 +731,7 @@ export function AIChatTab({
           {previewImageUrl && (
             <div className="relative w-full h-[80vh] bg-gray-100">
               {previewImageUrl.startsWith('data:') ? (
+                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={previewImageUrl}
                   alt="Image preview"

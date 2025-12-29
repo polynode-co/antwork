@@ -192,7 +192,8 @@ export function ComposeCanvas({
   const [mediaSelectionDialogOpen, setMediaSelectionDialogOpen] = React.useState(false)
   const [selectedMediaUrls, setSelectedMediaUrls] = React.useState<string[] | null>(null)
   const [selectedMediaIndex, setSelectedMediaIndex] = React.useState<number>(0)
-  const [refinementModes, setRefinementModes] = React.useState<Map<string, 'text' | 'image'>>(new Map())
+  const [refinementModes] = React.useState<Map<string, 'text' | 'image'>>(new Map())
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [aiPrompts, setAiPrompts] = React.useState<Map<string, string>>(new Map())
   const [isGeneratingAI, setIsGeneratingAI] = React.useState<Map<string, boolean>>(new Map())
   const [selectedImageForRefinement, setSelectedImageForRefinement] = React.useState<Map<string, { original: string, refined?: string }>>(new Map()) // Post ID -> { original image URL, optional refined image URL }
@@ -645,6 +646,7 @@ export function ComposeCanvas({
   }, [])
 
   // Handle AI prompt submission
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleAIPrompt = async (postId: string, prompt: string) => {
     if (!user?.uid || !workspaceId) return
 
@@ -1228,8 +1230,7 @@ export function ComposeCanvas({
     if (mode === 'compose' && onDraftUpdate && draftPost) {
       try {
         await onDraftUpdate({
-          content: { ...draftPost.content, text: trimmedText },
-          textSuggestions: suggestions
+          content: { ...draftPost.content, text: trimmedText }
         })
       } catch (error) {
         console.error('Error updating draft:', error)
