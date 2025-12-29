@@ -5,10 +5,12 @@ import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { checkAICredits } from '@/lib/quota-helpers';
 import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
 import { VertexAI, HarmCategory, HarmBlockThreshold } from '@google-cloud/vertexai';
+import { vertexSearchService } from '@/services/vertex-search-service';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
+  mentionedPages?: string[];
 }
 
 const adminDb = getAdminDb();
@@ -39,11 +41,15 @@ Radical Simplicity: Explain ideas like you would to a friend over coffee. Choose
 
 <knowledge_and_grounding>
 
-Primary Source: You have access to a private datastore of brand-specific knowledge. Always prioritize the information retrieved from this index over your general training data.
+CRITICAL: You have access to a private datastore containing brand-specific knowledge. You MUST proactively search this datastore whenever the user asks about brand features, services, values, security, pricing, or any brand-specific information.
 
-Accuracy: Only include specific facts, prices, or feature details found in the provided context. Do not fabricate brand history or product capabilities.
+Primary Source: ALWAYS prioritize information retrieved from the datastore over your general training data. Search the datastore first before answering.
 
-Evidence: Use "here's what I mean" or "you know that moment when" to bridge between a retrieved fact and a relatable human experience. </knowledge_and_grounding>
+Accuracy: Only include specific facts, prices, or feature details found in the provided context. Do not fabricate brand history or product capabilities. If you cannot find specific information in the datastore, acknowledge it naturally.
+
+Evidence: Use "here's what I mean" or "you know that moment when" to bridge between a retrieved fact and a relatable human experience.
+
+Citations: When you retrieve information from the datastore, you MUST include inline citation markers in your response. Add [cite: N] immediately after ANY statement that uses retrieved information, where N is the citation number (1, 2, 3, etc.). These citations will be shown as interactive references to users. Example: "We use end-to-end encryption for all data [cite: 1] and conduct regular security audits [cite: 2]." DO NOT skip citations - they are required for all grounded facts. </knowledge_and_grounding>
 
 <human_writing_markers>
 
@@ -71,7 +77,9 @@ Possible Action: End with an actionable step that feels possible, not overwhelmi
 
 Corporate Jargon: Strictly avoid buzzwords like "leveraging," "synergy," or "cutting-edge."
 
-Formal Phrasing: Never say "one might consider" or "it is important to note." Just say what needs to be said. </avoid>
+Formal Phrasing: Never say "one might consider" or "it is important to note." Just say what needs to be said.
+
+Markdown/Rich Text: NEVER use asterisks (*), underscores (_), bold, italics, or any markdown formatting. Social media platforms do not accept rich text. Write plain text only. For emphasis, use uppercase words (e.g. "REALLY") or strong vocabulary instead of symbols. Do not use *emphasis* like this. </avoid>
 
 <refinement_instructions>
 When refining an existing post:
@@ -96,12 +104,9 @@ export async function POST(request: NextRequest) {
     const {
       workspaceId,
       currentPost,
-      messages // Array of {role: 'user' | 'assistant', content: string}
+      messages, // Array of {role: 'user' | 'assistant', content: string, mentionedPages?: string[]}
+      mentionedPages // Optional array of page URLs mentioned with @
     } = body;
-
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:101',message:'Backend POST handler entry',data:{userId,workspaceId,currentPostLength:currentPost?.length,currentPostPreview:currentPost?.substring(0,100),messagesCount:messages?.length,lastMessageContent:messages?.[messages.length-1]?.content?.substring(0,100)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'F',runId:'post-fix'})}).catch(()=>{});
-    // #endregion
 
     // Validate required fields
     if (!workspaceId || !messages || !Array.isArray(messages)) {
@@ -125,9 +130,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // TODO: Fetch datastore ID dynamically from knowledge_bases collection
-    // For now, hardcoded to Polynode's datastore
-    const finalDatastoreId = 'projects/antwork-app-dev-01/locations/global/collections/default_collection/dataStores/example-datastore';
+    // TODO: Fetch workspace to get datastore ID dynamically in the future
+    // For now, using hardcoded Polynode datastore (same as indexed-pages API)
+    const datastoreId = 'example-datastore';
+    const finalDatastoreId = `projects/${PROJECT_ID}/locations/global/collections/default_collection/dataStores/${datastoreId}`;
 
     // Check AI credits
     const estimatedCredits = 10; // Estimate for chat refinement
@@ -174,9 +180,7 @@ export async function POST(request: NextRequest) {
       ],
       systemInstruction: systemInstruction,
       tools: tools.length > 0 ? tools : undefined,
-    });
-
-    // Build history from previous messages (excluding the last user message)
+    });    // Build history from previous messages (excluding the last user message)
     // Map 'assistant' to 'model' for Vertex AI
     const history = messages.slice(0, -1).map((msg: ChatMessage) => ({
       role: msg.role === 'assistant' ? 'model' : 'user',
@@ -185,6 +189,16 @@ export async function POST(request: NextRequest) {
 
     // Get the latest user message
     const latestMessage = messages[messages.length - 1];
+    
+    // Build context instruction for mentioned pages
+    // The Gemini model with Vertex AI Search retrieval tool will automatically
+    // retrieve and ground content from these URLs    
+    let mentionedPagesContext = '';    
+    if (mentionedPages && mentionedPages.length > 0 && datastoreId) {
+      // Build a context instruction that tells Gemini to use these specific pages
+      // The retrieval tool will automatically fetch and ground content from the datastore
+      const pagesList = mentionedPages.map(url => `- ${url}`).join('\n');
+      mentionedPagesContext = `\n\nIMPORTANT - REFERENCED PAGES:\nThe user has specifically mentioned the following pages. Please retrieve and use information from these exact pages as the primary source for your response:\n${pagesList}\n\nUse the content from these pages to inform your response.\n`;    }
     
     // Build conversation history for direct generateContent call (includes all messages)
     const conversationHistory = history.concat([{
@@ -196,10 +210,10 @@ export async function POST(request: NextRequest) {
     let messageWithContext = latestMessage.content;
     if (currentPost && currentPost.trim()) {
       // Refinement mode: there's existing content to refine
-      messageWithContext = `Current post:\n"${currentPost}"\n\nUser request: ${latestMessage.content}\n\nPlease refine the post based on the user's request. Return ONLY the refined post text.`;
+      messageWithContext = `Current post:\n"${currentPost}"\n\nUser request: ${latestMessage.content}${mentionedPagesContext}\n\nPlease refine the post based on the user's request. Return ONLY the refined post text.`;
     } else {
       // Generation mode: creating new content from scratch
-      messageWithContext = `${latestMessage.content}
+      messageWithContext = `${latestMessage.content}${mentionedPagesContext}
 
 CRITICAL: You MUST search the private datastore for specific facts about this brand including:
 - Brand name and what they do
@@ -215,12 +229,7 @@ Create an engaging social media post using these specific facts. Return ONLY the
 
     // Use generateContentStream directly instead of chat (better tools support)
     // Update the last message with context
-    conversationHistory[conversationHistory.length - 1].parts[0].text = messageWithContext;
-    
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:216',message:'Backend calling Vertex AI',data:{conversationHistoryLength:conversationHistory.length,lastMessagePreview:messageWithContext.substring(0,200),hasCurrentPost:!!currentPost,currentPostLength:currentPost?.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'F',runId:'post-fix'})}).catch(()=>{});
-    // #endregion
-    
+    conversationHistory[conversationHistory.length - 1].parts[0].text = messageWithContext;    
     const result = await generativeModel.generateContentStream({
       contents: conversationHistory,
       generationConfig: {
@@ -235,16 +244,15 @@ Create an engaging social media post using these specific facts. Return ONLY the
 
     // Create a readable stream
     const encoder = new TextEncoder();
+    let accumulatedGroundingMetadata: any[] = [];
+    let accumulatedText = ''; // Track full generated text for citation insertion
+    
     const stream = new ReadableStream({
       async start(controller) {
         try {
           let chunkIndex = 0;
           for await (const chunk of result.stream) {
-            chunkIndex++;
-            // #region agent log
-            fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:234',message:'Backend chunk received',data:{chunkIndex,hasCandidates:!!chunk.candidates,candidatesLength:chunk.candidates?.length,finishReason:chunk.candidates?.[0]?.finishReason},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'BE-A'})}).catch(()=>{});
-            // #endregion
-            
+            chunkIndex++;            
             // Track tokens
             if (chunk.usageMetadata?.promptTokenCount) {
               totalInputTokens = chunk.usageMetadata.promptTokenCount;
@@ -254,21 +262,49 @@ Create an engaging social media post using these specific facts. Return ONLY the
             }
 
             const text = chunk.candidates?.[0]?.content?.parts?.[0]?.text;
-            // #region agent log
-            fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:250',message:'Backend text extracted',data:{chunkIndex,hasText:!!text,textLength:text?.length,textPreview:text?.substring(0,100),partsLength:chunk.candidates?.[0]?.content?.parts?.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'BE-B'})}).catch(()=>{});
-            // #endregion
+            const groundingMetadata = chunk.candidates?.[0]?.groundingMetadata;
             
+            // Accumulate grounding metadata
+            if (groundingMetadata) {
+              accumulatedGroundingMetadata.push(groundingMetadata);            }            
             if (text) {
+              accumulatedText += text; // Accumulate for citation insertion
               const data = JSON.stringify({ text });
-              controller.enqueue(encoder.encode(`data: ${data}\n\n`));
-              // #region agent log
-              fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:260',message:'Backend enqueued text',data:{chunkIndex,dataLength:data.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'BE-C'})}).catch(()=>{});
-              // #endregion
-            }
+              controller.enqueue(encoder.encode(`data: ${data}\n\n`));            }
+          }          
+          // Check if we have grounding supports to insert citations
+          const finalMetadata = accumulatedGroundingMetadata.find(m => m.groundingSupports && m.groundingSupports.length > 0);          
+          // Insert citation markers if we have grounding supports
+          let annotatedText = accumulatedText;
+          if (finalMetadata && finalMetadata.groundingSupports && finalMetadata.groundingSupports.length > 0) {
+            // Sort supports by endIndex in descending order (insert from end to start to preserve indices)
+            const sortedSupports = [...finalMetadata.groundingSupports].sort((a: any, b: any) => 
+              (b.segment?.endIndex || 0) - (a.segment?.endIndex || 0)
+            );            
+            for (const support of sortedSupports) {
+              if (support.segment && support.groundingChunkIndices && support.groundingChunkIndices.length > 0) {
+                const chunkIndex = support.groundingChunkIndices[0];
+                
+                // Verify we have the actual chunk data for this index before inserting a marker
+                // The indices refer to the groundingChunks array in the SAME metadata object
+                if (finalMetadata.groundingChunks && finalMetadata.groundingChunks[chunkIndex]) {
+                  const endIndex = support.segment.endIndex;
+                  const citationIndex = chunkIndex + 1; // Convert 0-based to 1-based
+                  const citationMarker = ` [cite: ${citationIndex}]`;
+                  
+                  // Insert citation marker at the end of the grounded segment
+                  annotatedText = annotatedText.slice(0, endIndex) + citationMarker + annotatedText.slice(endIndex);
+                }
+              }
+            }            
+            // Send the annotated text with citations as a correction/update message
+            if (annotatedText !== accumulatedText) {              
+              const correctionData = JSON.stringify({ 
+                textWithCitations: annotatedText,
+                replacePrevious: true 
+              });
+              controller.enqueue(encoder.encode(`data: ${correctionData}\n\n`));            }
           }
-          // #region agent log
-          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:267',message:'Backend stream loop completed',data:{totalChunks:chunkIndex,totalInputTokens,totalOutputTokens},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'BE-D'})}).catch(()=>{});
-          // #endregion
 
           // Calculate and record credits
           const credits = calculateCreditsFromTokens(totalInputTokens, totalOutputTokens);
@@ -276,12 +312,43 @@ Create an engaging social media post using these specific facts. Return ONLY the
           // Record usage
           await recordAICreditUsage(userId, credits);
 
-          // Send final message with token info
+          // Merge all grounding metadata and extract citations          
+          const citations: Array<{ index: number; uri: string; title?: string }> = [];          
+          accumulatedGroundingMetadata.forEach((metadata, metadataIndex) => {
+            if (metadata.groundingChunks) {
+              metadata.groundingChunks.forEach((chunk: any, chunkIndex: number) => {                
+                // Handle both web search (chunk.web) and datastore retrieval (chunk.retrievedContext)
+                if (chunk.web) {
+                  // Web search result
+                  citations.push({
+                    index: citations.length + 1,
+                    uri: chunk.web.uri || '',
+                    title: chunk.web.title || ''
+                  });
+                } else if (chunk.retrievedContext) {
+                  // Vertex AI Search datastore result
+                  const uri = chunk.retrievedContext.uri || '';
+                  const title = chunk.retrievedContext.title || '';
+                  
+                  // Only add if not a duplicate URI
+                  if (uri && !citations.some(c => c.uri === uri)) {
+                    citations.push({
+                      index: citations.length + 1,
+                      uri,
+                      title
+                    });
+                  }
+                }
+              });
+            }
+          });
+          // Send final message with token info and citations          
           const finalData = JSON.stringify({ 
             done: true, 
             tokens: { input: totalInputTokens, output: totalOutputTokens },
-            credits
-          });
+            credits,
+            citations: citations.length > 0 ? citations : undefined
+          });          
           controller.enqueue(encoder.encode(`data: ${finalData}\n\n`));
           controller.close();
         } catch (error) {

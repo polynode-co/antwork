@@ -1,6 +1,7 @@
 import { 
   SiteSearchEngineServiceClient,
   SearchServiceClient,
+  DocumentServiceClient,
   protos 
 } from '@google-cloud/discoveryengine';
 import { v1beta } from '@google-cloud/discoveryengine';
@@ -18,6 +19,13 @@ export interface SearchResult {
   title: string;
   snippet: string;
   uri: string;
+}
+
+export interface IndexedPage {
+  id: string;
+  uri: string;
+  title?: string;
+  snippet?: string;
 }
 
 export interface GroundingChunk {
@@ -46,6 +54,7 @@ export class VertexSearchService {
   private engineClient: v1beta.EngineServiceClient;
   private siteSearchClient: SiteSearchEngineServiceClient;
   private searchClient: SearchServiceClient;
+  private documentClient: DocumentServiceClient;
   private projectId: string;
   private location: string;
   private vertexAI: VertexAI;
@@ -55,6 +64,7 @@ export class VertexSearchService {
     this.engineClient = new v1beta.EngineServiceClient();
     this.siteSearchClient = new SiteSearchEngineServiceClient();
     this.searchClient = new SearchServiceClient();
+    this.documentClient = new DocumentServiceClient();
     const config = getConfig();
     this.projectId = config.projectId;
     this.location = process.env.VERTEX_AI_SEARCH_LOCATION || 'global';
@@ -468,6 +478,56 @@ export class VertexSearchService {
     } catch (error) {
       console.error('[VertexSearchService] Error generating grounded content:', error);
       throw new Error(`Failed to generate grounded content: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Lists indexed pages from a Data Store
+   * Returns pages that are currently indexed in Vertex AI Search
+   */
+  async listIndexedPages(dataStoreId: string, options: { pageSize?: number; pageToken?: string } = {}): Promise<{
+    pages: IndexedPage[];
+    nextPageToken?: string;
+  }> {
+    const parent = `projects/${this.projectId}/locations/${this.location}/collections/default_collection/dataStores/${dataStoreId}/branches/default_branch`;
+
+    try {
+      const [response] = await retryWithBackoff(
+        () => this.documentClient.listDocuments({
+          parent,
+          pageSize: options.pageSize || 100,
+          pageToken: options.pageToken,
+        })
+      );
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const responseAny = response as any;
+      // The listDocuments API returns an array directly, not an object with a 'documents' property
+      const documents = Array.isArray(responseAny) ? responseAny : (responseAny.documents || []);
+      
+      const pages: IndexedPage[] = documents.map((doc: any) => {
+        const structData = doc.structData || {};
+        const content = doc.content || {};
+        
+        return {
+          id: doc.name?.split('/').pop() || '',
+          uri: content.uri || structData.link || structData.url || '',
+          title: structData.title || content.title || '',
+          snippet: structData.snippet || structData.description || '',
+        };
+      }).filter((page: IndexedPage) => page.uri); // Only include pages with URIs
+
+      return {
+        pages,
+        nextPageToken: (response as any).nextPageToken,
+      };
+    } catch (error) {
+      console.error('[VertexSearchService] Error listing indexed pages:', error);
+      // If the datastore doesn't exist or has no documents, return empty array
+      if (error && typeof error === 'object' && 'code' in error && (error.code === 5 || error.code === 3)) {
+        return { pages: [] };
+      }
+      throw new Error(`Failed to list indexed pages: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
 

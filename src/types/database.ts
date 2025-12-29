@@ -146,6 +146,7 @@ export interface ContentAsset {
 export interface BrandIdentity {
   website?: string;
   selectedPages?: string[]; // URLs of pages selected during onboarding for Vertex AI indexing
+  discoverablePages?: Array<{url: string; title?: string; description?: string}>; // Full list of pages discovered from website
   brandName?: string;
   brandType?: 'personal' | 'business';
   industry?: string;
