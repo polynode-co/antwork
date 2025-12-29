@@ -13,6 +13,7 @@ import { usePreviewTheme } from '@/components/posts/previews/platform-previews/u
 import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { useTranslations } from 'next-intl'
+import { AIChatTab } from './ai-chat-tab'
 
 interface ComposeSidebarProps {
   mode: 'compose' | 'review'
@@ -69,6 +70,10 @@ interface ComposeSidebarProps {
   onMarkAsDraft?: () => void
   onDiscard?: () => void
   onClearDecision?: () => void
+  // AI Chat props
+  workspaceId?: string
+  onAcceptAISuggestion?: (text: string) => void
+  onMediaUpdate?: (mediaUrls: string[]) => void
 }
 
 export function ComposeSidebar({
@@ -124,6 +129,10 @@ export function ComposeSidebar({
   onMarkAsDraft,
   onDiscard,
   onClearDecision,
+  // AI Chat props
+  workspaceId,
+  onAcceptAISuggestion,
+  onMediaUpdate,
 }: ComposeSidebarProps) {
   const t = useTranslations('compose.sidebar')
   
@@ -296,13 +305,19 @@ export function ComposeSidebar({
           <TabsList className="w-full bg-gray-100 border border-gray-300 rounded-lg p-1 flex h-11">
             <TabsTrigger 
               value="preview" 
-              className="flex-1 rounded-md px-4 py-2 text-sm font-medium transition-all data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 data-[state=inactive]:bg-transparent hover:text-gray-700"
+              className="flex-1 rounded-md px-2 py-2 text-sm font-medium transition-all data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 data-[state=inactive]:bg-transparent hover:text-gray-700"
             >
               <span className="truncate">{t('preview')}</span>
             </TabsTrigger>
             <TabsTrigger 
+              value="ai" 
+              className="flex-1 rounded-md px-2 py-2 text-sm font-medium transition-all data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 data-[state=inactive]:bg-transparent hover:text-gray-700"
+            >
+              <span className="truncate">{t('ai')}</span>
+            </TabsTrigger>
+            <TabsTrigger 
               value="schedule" 
-              className="flex-1 rounded-md px-4 py-2 text-sm font-medium transition-all data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 data-[state=inactive]:bg-transparent hover:text-gray-700"
+              className="flex-1 rounded-md px-2 py-2 text-sm font-medium transition-all data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 data-[state=inactive]:bg-transparent hover:text-gray-700"
             >
               <span className="truncate">{t('schedule')}</span>
             </TabsTrigger>
@@ -427,6 +442,26 @@ export function ComposeSidebar({
                   })}
                 </div>
               )}
+            </div>
+          )}
+        </TabsContent>
+        
+        <TabsContent value="ai" className="flex-1 overflow-hidden m-0 mt-0 p-0">
+          {workspaceId && onAcceptAISuggestion ? (
+            <AIChatTab
+              workspaceId={workspaceId}
+              currentPost={editContent}
+              onAcceptSuggestion={onAcceptAISuggestion}
+              onApplySuggestionWithDiff={onAcceptAISuggestion}
+              onMediaUpdate={onMediaUpdate}
+              currentMediaUrls={currentMediaUrls}
+            />
+          ) : (
+            <div className="flex items-center justify-center h-full">
+              <div className="text-center px-6">
+                <p className="text-gray-700 text-lg font-medium mb-2">{t('aiNotAvailable')}</p>
+                <p className="text-gray-400 text-sm">{t('aiNotAvailableDesc')}</p>
+              </div>
             </div>
           )}
         </TabsContent>

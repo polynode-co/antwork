@@ -259,7 +259,7 @@ export function MediaCarousel({
                   fileType={item.type === 'file' ? item.file.type : undefined}
                 />
                 {isGeneratingImage && isSelectedForRefinement && unifiedIndex === selectedImageIndex && (
-                  <div className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center animate-pulse">
+                  <div className="w-40 h-40 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center animate-pulse">
                     <div className="flex flex-col items-center gap-2">
                       <Loader2 className="h-6 w-6 text-gray-400 animate-spin" />
                       <span className="text-xs text-gray-500">Refining...</span>
@@ -272,7 +272,7 @@ export function MediaCarousel({
           
           {/* Show prerender placeholder when generating a new image (without reference) */}
           {isGeneratingNewImage && (
-            <div className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center animate-pulse">
+            <div className="w-40 h-40 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center animate-pulse">
               <div className="flex flex-col items-center gap-2">
                 <Loader2 className="h-6 w-6 text-gray-400 animate-spin" />
                 <span className="text-xs text-gray-500">Generating...</span>
@@ -282,7 +282,7 @@ export function MediaCarousel({
           
           <button
             onClick={onAddMedia}
-            className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50/50 hover:border-palette-orange hover:bg-palette-orange/5 flex flex-col items-center justify-center gap-1 transition-all duration-200 flex-shrink-0 group"
+            className="w-40 h-40 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50/50 hover:border-palette-orange hover:bg-palette-orange/5 flex flex-col items-center justify-center gap-1 transition-all duration-200 flex-shrink-0 group"
           >
             <Upload className="w-6 h-6 text-gray-400 group-hover:text-palette-orange transition-colors" />
             <span className="text-[10px] text-gray-500 group-hover:text-palette-orange font-medium transition-colors">{t('addMedia')}</span>

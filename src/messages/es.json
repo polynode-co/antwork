@@ -51,7 +51,7 @@
     "signOut": "Cerrar Sesión",
     "pricing": "Precios",
     "dashboard": "Dashboard",
-    "knowledgeBase": "Base Conocimiento",
+    "brandDna": "ADN de Marca",
     "calendar": "Calendario",
     "campaigns": "Campañas",
     "posts": "Posts",
@@ -2125,6 +2125,22 @@
       "selectDateAndTime": "Por favor selecciona una fecha y hora",
       "failedToSchedulePost": "Error al programar el post: {error}"
     },
+    "aiChat": {
+      "welcome": "Bienvenido al Chat de IA",
+      "description": "Pídeme que refine tu post o genera imágenes. Te ayudaré a hacerlo más atractivo, ajustar el tono o crear visuales.",
+      "placeholder": "Pídeme que refine tu post... (ej: 'Hazlo más casual' o 'Añade más detalles')",
+      "imagePlaceholder": "Describe la imagen que quieres generar... (ej: 'Un espacio de oficina moderno' o 'Patrón abstracto colorido')",
+      "thinking": "Pensando...",
+      "generatingImage": "Generando imagen...",
+      "accept": "Aceptar",
+      "reject": "Rechazar",
+      "suggestionAccepted": "Sugerencia aceptada",
+      "imageGenerated": "Imagen generada exitosamente",
+      "imageAdded": "Imagen agregada al post",
+      "clearChat": "Limpiar chat",
+      "clearChatConfirm": "¿Estás seguro de que quieres limpiar el historial de conversación?",
+      "conversationCleared": "Conversación limpiada"
+    },
     "draftSelection": {
       "title": "Cargar Borrador",
       "description": "Selecciona un borrador para cargar en el compositor",
@@ -2152,12 +2168,15 @@
     },
     "sidebar": {
       "preview": "Vista Previa",
+      "ai": "IA",
       "schedule": "Programar",
       "selectTargetPlatform": "Selecciona una plataforma objetivo",
       "choosePlatformToPreview": "Elige al menos una plataforma para ver la vista previa",
       "clickToScroll": "Haz clic para desplazarte",
       "clickAgainToLock": "Haz clic de nuevo para bloquear",
-      "previewNotAvailable": "Vista previa no disponible para esta plataforma"
+      "previewNotAvailable": "Vista previa no disponible para esta plataforma",
+      "aiNotAvailable": "Chat de IA no disponible",
+      "aiNotAvailableDesc": "Configura tu espacio de trabajo para usar el chat de IA"
     },
     "validation": {
       "validated": "Validado",
@@ -3010,8 +3029,8 @@
         "tooltip": "Es posible tener ambos tipos de marcas después."
       },
       "step2": {
-        "title": "¿Dónde escuchaste sobre Antwork?",
-        "description": "Ayúdanos a entender cómo nos descubriste."
+        "title": "Selecciona páginas para indexar",
+        "description": "Elige hasta 20 páginas de tu sitio web para incluir en tu base de conocimiento de marca."
       },
       "step3": {
         "title": "Agrega tu sitio web",
@@ -3084,6 +3103,7 @@
       "failedExtractBrand": "Error al extraer información de marca. Puedes completarla manualmente más tarde.",
       "failedInitializePayment": "Error al inicializar el pago. Por favor intenta de nuevo.",
       "failedCompleteSetup": "Error al completar la configuración. Por favor intenta de nuevo.",
+      "failedLoadPages": "Error al cargar páginas del sitio web. Por favor intenta de nuevo.",
       "welcome": "¡Bienvenido a Antwork! 🎉",
       "socialLimitReached": "Has alcanzado el límite de 5 cuentas sociales durante la configuración. Puedes conectar más cuentas después de completar la configuración desde la configuración de tu espacio de trabajo."
     }

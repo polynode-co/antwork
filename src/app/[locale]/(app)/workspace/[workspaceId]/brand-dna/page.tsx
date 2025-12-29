@@ -6,10 +6,11 @@ import { useAuth } from '@/components/auth/auth-context'
 import { useParams, useSearchParams } from 'next/navigation'
 import { type StepperStep } from '@/components/ui/stepper'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Heart, Users, FileText, Loader2, CheckCircle2 } from 'lucide-react'
+import { Heart, Users, FileText, Loader2, CheckCircle2, Globe } from 'lucide-react'
 import { BrandDNA, BrandIdentity, TargetAudience } from '@/types/database'
 import { DatabaseService } from '@/services/database-service'
 import { BrandDnaFormContent } from '@/components/forms/brand-dna/brand-dna-form-content'
+import { WebsiteIndexContent } from '@/components/forms/brand-dna/website-index-content'
 import { 
   calculateBrandIdentityCompletion, 
   calculateTargetAudienceCompletion, 
@@ -155,6 +156,13 @@ export default function BrandDnaPage() {
       description: `${completion.contentGuidelines}${t('complete')}`,
       icon: <FileText className="w-4 h-4" />,
       isComplete: completion.contentGuidelines === 100
+    },
+    {
+      number: 4,
+      title: 'Website',
+      description: 'Website index',
+      icon: <Globe className="w-4 h-4" />,
+      isComplete: false
     }
   ], [completion, t])
 
@@ -376,7 +384,7 @@ export default function BrandDnaPage() {
       {/* Header with Tabs */}
       <div className="border-b border-gray-200/60 bg-white">
         <Tabs value={currentStep.toString()} onValueChange={(value) => handleStepClick(parseInt(value))}>
-          <TabsList className="grid w-full max-w-2xl grid-cols-3 bg-transparent p-0 h-auto gap-1">
+          <TabsList className="grid w-full max-w-3xl grid-cols-4 bg-transparent p-0 h-auto gap-1">
             <TabsTrigger 
               value="1"
               className={cn(
@@ -428,6 +436,20 @@ export default function BrandDnaPage() {
                 <CheckCircle2 className="w-3.5 h-3.5 text-palette-orange flex-shrink-0 ml-1" />
               )}
             </TabsTrigger>
+            <TabsTrigger 
+              value="4"
+              className={cn(
+                "flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium transition-all rounded-none border-b-2",
+                "data-[state=active]:bg-transparent data-[state=active]:text-palette-navy data-[state=active]:border-palette-orange",
+                "data-[state=inactive]:text-gray-600 hover:text-palette-navy hover:border-gray-300 border-transparent"
+              )}
+            >
+              <Globe className={cn(
+                "w-4 h-4 flex-shrink-0",
+                currentStep === 4 ? "text-palette-orange" : "text-gray-400"
+              )} />
+              <span className="truncate">Website</span>
+            </TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
@@ -471,6 +493,10 @@ export default function BrandDnaPage() {
                 <div className="flex flex-col items-center justify-center h-96">
                   <Loader2 className="w-10 h-10 animate-spin text-palette-orange mb-4" />
                   <p className="text-gray-600">Loading your brand DNA...</p>
+                </div>
+              ) : currentStep === 4 ? (
+                <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                  <WebsiteIndexContent workspaceId={currentWorkspace.id} />
                 </div>
               ) : brandDna ? (
                 <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">

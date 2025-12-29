@@ -73,6 +73,7 @@ export default function ComposePage() {
     composeMode: 'reels-shorts' | 'posts'
     content: string
     mediaFiles: MediaFile[]
+    workspaceMediaUrls: string[]
     selectedPlatforms: string[]
     publishMode: 'now' | 'schedule'
     scheduledDate: string
@@ -144,7 +145,7 @@ export default function ComposePage() {
   const [selectedCampaign, setSelectedCampaign] = useState(persistedState?.selectedCampaign || '')
   
   // Track Firebase URLs from workspace media (managed by ComposeCanvas, not in mediaFiles)
-  const [workspaceMediaUrls, setWorkspaceMediaUrls] = useState<string[]>([])
+  const [workspaceMediaUrls, setWorkspaceMediaUrls] = useState<string[]>(persistedState?.workspaceMediaUrls || [])
 
   // Initialize campaign from URL query parameter if present
   useEffect(() => {
@@ -552,6 +553,7 @@ export default function ComposePage() {
         composeMode,
         content,
         mediaFiles,
+        workspaceMediaUrls,
         selectedPlatforms,
         publishMode,
         scheduledDate,
@@ -561,7 +563,7 @@ export default function ComposePage() {
     }, 500) // Save after 500ms of no changes
 
     return () => clearTimeout(timeoutId)
-  }, [composeMode, content, mediaFiles, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, draftId, savePersistedState])
+  }, [composeMode, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, draftId, savePersistedState])
 
   // Load drafts when component mounts or when draft IDs change (using string to avoid infinite loops)
   useEffect(() => {

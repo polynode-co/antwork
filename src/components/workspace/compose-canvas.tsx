@@ -13,7 +13,6 @@ import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-d
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
 import { PostContentEditor } from './compose/post-content-editor'
 import { MediaCarousel } from './compose/media-carousel'
-import { RefineSection } from './compose/refine-section'
 import { ComposeSidebar } from './compose/compose-sidebar'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { TextSuggestionsView } from './compose/text-suggestions-view'
@@ -193,12 +192,14 @@ export function ComposeCanvas({
   const [mediaSelectionDialogOpen, setMediaSelectionDialogOpen] = React.useState(false)
   const [selectedMediaUrls, setSelectedMediaUrls] = React.useState<string[] | null>(null)
   const [selectedMediaIndex, setSelectedMediaIndex] = React.useState<number>(0)
-  const [refinementModes, setRefinementModes] = React.useState<Map<string, 'text' | 'image'>>(new Map())
+  const [refinementModes] = React.useState<Map<string, 'text' | 'image'>>(new Map())
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [aiPrompts, setAiPrompts] = React.useState<Map<string, string>>(new Map())
   const [isGeneratingAI, setIsGeneratingAI] = React.useState<Map<string, boolean>>(new Map())
   const [selectedImageForRefinement, setSelectedImageForRefinement] = React.useState<Map<string, { original: string, refined?: string }>>(new Map()) // Post ID -> { original image URL, optional refined image URL }
   const [textSuggestions, setTextSuggestions] = React.useState<Map<string, TextSuggestions>>(new Map()) // Post ID -> text suggestions with diff chunks
   const [isContentValid, setIsContentValid] = React.useState(true)
+
 
   // Helper function to check if image media is present
   const hasImageMedia = React.useCallback((keptUrls: string[], newFiles: MediaFile[]): boolean => {
@@ -645,6 +646,7 @@ export function ComposeCanvas({
   }, [])
 
   // Handle AI prompt submission
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleAIPrompt = async (postId: string, prompt: string) => {
     if (!user?.uid || !workspaceId) return
 
@@ -1172,6 +1174,97 @@ export function ComposeCanvas({
     }
   }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, tToasts])
 
+  // Handle media updates from AI chat (image generation)
+  const handleMediaUpdate = React.useCallback((mediaUrls: string[]) => {
+    setKeptMediaUrls(mediaUrls)
+    
+    // Update draft if in compose mode
+    if (mode === 'compose' && onDraftUpdate && draftPost) {
+      onDraftUpdate({
+        ...draftPost,
+        content: {
+          ...draftPost.content,
+          mediaUrls: mediaUrls,
+        },
+      })
+    }
+  }, [mode, draftPost, onDraftUpdate])
+
+  // Handle accepting AI chat suggestions
+  const handleAcceptAISuggestion = React.useCallback(async (text: string) => {
+    
+    const postId = displayPost?.id || draftPost?.id || 'draft-preview'
+    const trimmedText = text.trim()
+    const originalText = editContent
+
+
+    // Create text diff to show suggestions
+    const chunks = createTextDiff(originalText, trimmedText)
+
+
+    const suggestions: TextSuggestions = {
+      original: originalText,
+      refined: trimmedText,
+      chunks: chunks,
+    }
+
+    // Update text suggestions to show the diff with modify suggestions
+    setTextSuggestions(prev => {
+      const newMap = new Map(prev)
+      newMap.set(postId, suggestions)
+      return newMap
+    })
+
+    // Update editContent to show the new text immediately
+    setEditContent(trimmedText)
+
+    // Get current media URLs
+    const mediaUrls = mode === 'compose' 
+      ? (keptMediaUrls.length > 0 ? keptMediaUrls : (draftPost?.content?.mediaUrls || []))
+      : (editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
+          ? keptMediaUrls
+          : (displayPost?.content?.mediaUrls || []))
+
+
+    // Update draft if in compose mode
+    if (mode === 'compose' && onDraftUpdate && draftPost) {
+      try {
+        await onDraftUpdate({
+          content: { ...draftPost.content, text: trimmedText }
+        })
+      } catch (error) {
+        console.error('Error updating draft:', error)
+        toast.error('Failed to save changes')
+      }
+    } else if (mode === 'review' && displayPost) {
+      // In review mode, save to post
+      try {
+        const response = await fetch('/api/posts/update', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            postId: displayPost.id,
+            content: {
+              text: trimmedText,
+              mediaUrls: mediaUrls
+            },
+            textSuggestions: suggestions,
+            userId: user?.uid
+          })
+        })
+
+        if (response.ok) {
+          await refreshPosts()
+        } else {
+          toast.error('Failed to save changes')
+        }
+      } catch (error) {
+        console.error('Error saving changes:', error)
+        toast.error('Failed to save changes')
+      }
+    }
+  }, [mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, editContent])
+
   // Handle chunk discard
   const handleDiscardChunk = React.useCallback(async (postId: string, chunkId: string) => {
     const suggestions = textSuggestions.get(postId)
@@ -1515,12 +1608,12 @@ export function ComposeCanvas({
   return (
     <div className="flex items-stretch h-full overflow-hidden mr-[448px]">
       {/* Left Column: Post Card */}
-      <div className={`flex-1 min-w-0 overflow-y-auto transition-all duration-200 ${
+      <div className={`flex-1 min-w-0 flex flex-col overflow-hidden transition-all duration-200 ${
         isSidebarCollapsed 
           ? 'max-w-5xl xl:max-w-6xl 2xl:max-w-7xl pr-12' 
           : 'max-w-4xl xl:max-w-5xl 2xl:max-w-6xl pr-24'
       }`}>
-        <div className="space-y-6 px-0">
+        <div className="flex flex-col h-full px-0 gap-6">
           {/* Content Validation Bar - Show at top in both compose and review modes */}
           {(mode === 'compose' || mode === 'review') && (
             <ValidationBar
@@ -1533,9 +1626,9 @@ export function ComposeCanvas({
             />
           )}
 
-          <Card className="bg-white border-0 shadow-none">
-            <CardContent className="p-0">
-              <div className="space-y-6">
+          <Card className="bg-white border-0 shadow-none flex-1 min-h-0">
+            <CardContent className="p-0 h-full flex flex-col">
+              <div className="flex flex-col h-full gap-6">
                 {/* Post Content */}
               {(() => {
                 const postId = post?.id || draftPost?.id || 'draft-preview'
@@ -1570,6 +1663,7 @@ export function ComposeCanvas({
                 // Show editor (with loader overlay when refining text)
                 const savedHeight = textareaHeightRef.current.get(postId)
                 return (
+                  <div className="flex-[3] min-h-0 flex flex-col">
                       <PostContentEditor
                     content={editContent}
                     onChange={(newValue) => {
@@ -1609,6 +1703,7 @@ export function ComposeCanvas({
                     }}
                     initialHeight={savedHeight}
                   />
+                  </div>
                 )
               })()}
 
@@ -1626,7 +1721,8 @@ export function ComposeCanvas({
                 const isGeneratingNewImage = isGeneratingImage && isImageRefinementMode && !selectedImageUrl
                 
                 return (
-                  <div className="flex flex-col gap-3">
+                  <div className="flex-[1] min-h-0 flex flex-col">
+                  <div className="flex flex-col gap-3 h-full">
                     {/* Media Section Header */}
                     <div className="flex items-center gap-2 px-1">
                       <div className="flex items-center gap-2 text-palette-dark">
@@ -1687,89 +1783,13 @@ export function ComposeCanvas({
                     isGeneratingNewImage={isGeneratingNewImage}
                   />
                   </div>
+                  </div>
                 )
               })()}
               </div>
             </CardContent>
           </Card>
 
-          {/* Refine Section */}
-          {(post || mode === 'compose') && (
-            <RefineSection
-              postId={post?.id || draftPost?.id || 'draft-preview'}
-              content={editContent}
-              mediaUrls={currentMediaUrls}
-              refinementMode={refinementModes.get(post?.id || draftPost?.id || 'draft-preview') || 'text'}
-              aiPrompt={aiPrompts.get(post?.id || draftPost?.id || 'draft-preview') || ''}
-              isGenerating={isGeneratingAI.get(post?.id || draftPost?.id || 'draft-preview') || false}
-              mode={mode}
-              onRefinementModeChange={(mode) => {
-                const postId = post?.id || draftPost?.id || 'draft-preview'
-                const newModes = new Map(refinementModes)
-                newModes.set(postId, mode)
-                setRefinementModes(newModes)
-                
-                // Clear image selection when switching to text mode
-                if (mode === 'text' && selectedImageForRefinement.has(postId)) {
-                  const newSelection = new Map(selectedImageForRefinement)
-                  newSelection.delete(postId)
-                  setSelectedImageForRefinement(newSelection)
-                }
-                
-                // Do NOT auto-select image when switching to image mode
-                // User must explicitly select an image if they want to use it as a reference
-              }}
-              onPromptChange={(prompt) => {
-                const postId = post?.id || draftPost?.id || 'draft-preview'
-                const newPrompts = new Map(aiPrompts)
-                newPrompts.set(postId, prompt)
-                setAiPrompts(newPrompts)
-              }}
-              onPromptSubmit={() => {
-                const postId = post?.id || draftPost?.id || 'draft-preview'
-                const prompt = aiPrompts.get(postId) || ''
-                if (prompt.trim()) {
-                  handleAIPrompt(postId, prompt)
-                }
-              }}
-              onChatbotSend={async (prompt: string, sendMode: 'text' | 'image') => {
-                const postId = post?.id || draftPost?.id || 'draft-preview'
-                
-                // Update the prompt in state
-                const newPrompts = new Map(aiPrompts)
-                newPrompts.set(postId, prompt)
-                setAiPrompts(newPrompts)
-                
-                // Update refinement mode to match the send mode
-                const newModes = new Map(refinementModes)
-                newModes.set(postId, sendMode)
-                setRefinementModes(newModes)
-                
-                // Call handleAIPrompt which will use the correct mode based on sendMode
-                // handleAIPrompt reads from refinementModes, so we need to ensure it's set first
-                await handleAIPrompt(postId, prompt)
-              }}
-              selectedImageForRefinement={selectedImageForRefinement.get(post?.id || draftPost?.id || 'draft-preview')}
-              onImageSelectForRefinement={(imageUrl) => {
-                const postId = post?.id || draftPost?.id || 'draft-preview'
-                const newSelection = new Map(selectedImageForRefinement)
-                const existing = selectedImageForRefinement.get(postId)
-                // Toggle selection: if clicking the same image that's already selected, deselect it
-                if (existing?.original === imageUrl) {
-                  newSelection.delete(postId)
-                } else {
-                  newSelection.set(postId, { original: imageUrl, refined: existing?.refined })
-                }
-                setSelectedImageForRefinement(newSelection)
-              }}
-              onImageDeselectForRefinement={() => {
-                const postId = post?.id || draftPost?.id || 'draft-preview'
-                const newSelection = new Map(selectedImageForRefinement)
-                newSelection.delete(postId)
-                setSelectedImageForRefinement(newSelection)
-              }}
-            />
-          )}
         </div>
       </div>
 
@@ -1813,6 +1833,9 @@ export function ComposeCanvas({
           isLoadingDrafts={isLoadingDrafts}
           post={post}
           onDateTimeUpdateForPost={handleDateTimeUpdate}
+          workspaceId={workspaceId}
+          onAcceptAISuggestion={handleAcceptAISuggestion}
+          onMediaUpdate={handleMediaUpdate}
           onPlatformSelect={(platformId) => {
             const postId = displayPost?.id || draftPost?.id || 'draft-preview'
             setSelectedPlatformForView(prev => {

@@ -24,6 +24,13 @@ const vertexAI = new VertexAI({
   apiEndpoint: 'aiplatform.googleapis.com',
 });
 
+interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+  imageUrl?: string;
+  mode?: 'text' | 'image';
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -37,7 +44,9 @@ export async function POST(request: NextRequest) {
       refinementPrompt,
       existingImageBase64,
       existingImageMimeType,
+      messages, // Array of previous conversation messages
     } = body;
+
 
     // Validate required fields
     if (!workspaceId || !brandName || !postText) {
@@ -177,20 +186,60 @@ export async function POST(request: NextRequest) {
     
     const brandIdentitySection = buildBrandIdentitySection();
     
+    // Build conversation history context if messages provided
+    const buildConversationContext = () => {
+      if (!messages || !Array.isArray(messages) || messages.length === 0) {
+        return '';
+      }
+      
+      const conversationLines: string[] = ['CONVERSATION HISTORY:'];
+      conversationLines.push('Previous interactions that provide context for this image generation:');
+      conversationLines.push('');
+      
+      messages.forEach((msg: ChatMessage) => {
+        if (msg.mode === 'image' && msg.imageUrl) {
+          conversationLines.push(`User requested: "${msg.content}"`);
+          conversationLines.push(`Result: An image was generated for this request`);
+        } else if (msg.role === 'user') {
+          conversationLines.push(`User: ${msg.content}`);
+        } else {
+          conversationLines.push(`Assistant: ${msg.content}`);
+        }
+      });
+      
+      conversationLines.push('');
+      conversationLines.push('IMPORTANT: Use this conversation history to understand the iterative refinements requested. Each new request builds upon previous feedback.');
+      conversationLines.push('');
+      
+      return conversationLines.join('\n');
+    };
+    
+    const conversationContext = buildConversationContext();
+    
     let imagePrompt = '';
     
+    
     if (refinementPrompt && existingImageBase64) {
-      // Generate new image with reference image
-      imagePrompt = `Generate a new image based on the user prompt and the reference image provided.
+      
+      // Generate new image with reference image (iteration mode)
+      imagePrompt = `IMPORTANT: You are iterating on an existing image. The user wants to modify the provided reference image based on their specific request.1
 
 POST TEXT:
 ${postText}
 
-USER PROMPT:
+${conversationContext}
+
+USER REFINEMENT REQUEST:
 ${refinementPrompt}
 
-REFERENCE IMAGE:
-Use the provided reference image as inspiration and visual style guide. Create a NEW image (not a modification of the reference) that incorporates elements, style, or composition from the reference image while following the user prompt above.
+REFERENCE IMAGE (CURRENT VERSION):
+The image above is the current version that needs to be modified. Your task is to generate a new version of this image that:
+1. KEEPS the same overall composition, layout, and key visual elements from the reference image
+2. APPLIES the specific changes requested by the user in their refinement request
+3. MAINTAINS visual continuity - the new image should look like an evolved version of the reference, not a completely different image
+4. PRESERVES elements that weren't mentioned in the refinement request
+
+Think of this as an iterative design process where you're making targeted improvements to an existing image, not creating something from scratch.
 
 ${brandIdentitySection}
 
@@ -205,12 +254,41 @@ CRITICAL REQUIREMENTS:
 - Use brand typography if text appears in the image
 - Ensure visual consistency with brand identity
 - Create an image that matches the user prompt while drawing inspiration from the reference image`;
+    } else if (refinementPrompt) {
+      // Refinement without reference image (iterative generation based on conversation)
+      imagePrompt = `Generate an image for this social media post based on the user's iterative refinement requests.
+
+POST TEXT:
+${postText}
+
+${conversationContext}
+
+USER PROMPT:
+${refinementPrompt}
+
+${brandIdentitySection}
+
+${contentTheme ? `CONTENT THEME: ${contentTheme}\n` : ''}
+${primaryPurpose ? `PRIMARY PURPOSE: ${primaryPurpose}\n` : ''}
+${targetAudience ? `TARGET AUDIENCE: ${targetAudience}\n` : ''}
+
+CRITICAL REQUIREMENTS:
+- This is an iterative refinement based on previous feedback in the conversation history
+- Generate a new image that addresses the user's specific refinement request
+- MUST use the exact brand colors specified above throughout the image
+- If text appears in the image, use the brand typography specified above
+- Ensure visual consistency with brand identity, logo, and overall brand aesthetic
+- The image must reflect the brand's tone (${brandContext.tone || 'professional'}) and energy (${brandContext.energy || 'dynamic'})
+- Create an engaging, brand-appropriate image that incorporates the user's feedback
+- Generate a square image (1:1 aspect ratio) suitable for social media`;
     } else {
       // New image generation mode
       imagePrompt = `Generate an image for this social media post.
 
 POST TEXT:
 ${postText}
+
+${conversationContext ? conversationContext : ''}
 
 ${brandIdentitySection}
 
@@ -229,6 +307,7 @@ CRITICAL REQUIREMENTS:
 
 The brand colors, typography, and visual identity are non-negotiable - they define what makes this brand unique and must be prominently featured in the image.`;
     }
+
 
     // Generate image using Gemini 2.5 Flash Image
     const model = vertexAI.getGenerativeModel({
@@ -249,6 +328,7 @@ The brand colors, typography, and visual identity are non-negotiable - they defi
           data: existingImageBase64,
         },
       });
+    } else {
     }
 
     // Generate image with Gemini 2.5 Flash Image
