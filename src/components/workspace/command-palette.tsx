@@ -34,14 +34,14 @@ interface Media {
   filename: string
   type: string
   url: string
-  uploadedAt: unknown
+  uploadedAt: Date | { toDate: () => Date; seconds?: number } | { seconds: number } | null | undefined
 }
 
 interface KnowledgeBase {
   id: string
   title: string
   type: 'product' | 'case_study'
-  createdAt: unknown
+  createdAt: Date | { toDate: () => Date; seconds?: number } | { seconds: number } | null | undefined
 }
 
 interface CommandPaletteProps {
@@ -214,43 +214,20 @@ export function CommandPalette({
     }
   }, [currentWorkspace])
 
-  const loadAllData = useCallback(async () => {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:88',message:'loadAllData START',data:{hasWorkspace:!!currentWorkspace},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
-    // #endregion
-    if (!currentWorkspace) return
-
-    setLoading(true)
-    try {
-      await Promise.all([
+  // Load data when palette opens
+  useEffect(() => {
+    if (open && currentWorkspace) {
+      setLoading(true)
+      Promise.all([
         loadPosts(),
         loadCampaigns(),
         loadMedia(),
-        loadKnowledgeBase(),
-      ])
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:98',message:'loadAllData SUCCESS',timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
-      // #endregion
-    } catch (error) {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:102',message:'loadAllData ERROR',data:{error:String(error)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
-      // #endregion
-      console.error('Error loading search data:', error)
-    } finally {
-      setLoading(false)
+        loadKnowledgeBase()
+      ]).finally(() => {
+        setLoading(false)
+      })
     }
-  }, [currentWorkspace, loadPosts, loadCampaigns, loadMedia, loadKnowledgeBase])
-
-  // Load data when popover opens
-  useEffect(() => {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:81',message:'useEffect triggered',data:{open,hasWorkspace:!!currentWorkspace,workspaceId:currentWorkspace?.id},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
-    // #endregion
-    if (open && currentWorkspace) {
-      loadAllData()
-    }
-  }, [open, currentWorkspace, loadAllData])
-
+  }, [open, currentWorkspace, loadPosts, loadCampaigns, loadMedia, loadKnowledgeBase])
 
   // Filter results based on search query
   const filteredCampaigns = useMemo(() => {

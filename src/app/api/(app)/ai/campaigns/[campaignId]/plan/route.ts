@@ -3,6 +3,7 @@ import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { Campaign, BrandDNA, KnowledgeBase } from '@/types/database';
 import { VertexAI } from '@google-cloud/vertexai';
 import { getPlatformSpecs, isMediaRequired, getRequiredMediaTypes } from '@/lib/platforms/common/media-specs';
+import { getConfig } from '@/lib/config';
 
 const adminDb = getAdminDb();
 
@@ -416,6 +417,23 @@ export async function POST(
     // Validate Knowledge Base (informational, not blocking)
     const kbValidation = validateKnowledgeBase(knowledgeBase);
 
+    // Check if workspace has Vertex AI Search configured for grounding
+    let useGrounding = false;
+    let searchConfig = null;
+    try {
+      const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
+      if (workspaceDoc.exists) {
+        const workspaceData = workspaceDoc.data();
+        searchConfig = workspaceData?.searchConfig;
+        useGrounding = searchConfig?.status === 'active';
+        if (useGrounding) {
+          console.log(`[Campaign Plan] Using grounded generation for workspace ${workspaceId}`);
+        }
+      }
+    } catch (error) {
+      console.warn('[Campaign Plan] Failed to check search config:', error);
+    }
+
     // Calculate posting dates based on posting frequency from settings or postFrequency
     const postingFrequency = campaign.settings?.postingFrequency || campaign.postFrequency || 'weekly'
     const postingDates = calculatePostingDates(
@@ -824,8 +842,17 @@ ${businessContext && !kbValidation.isEmpty ? '- CRITICAL: When selecting themes 
 - CRITICAL FORMAT REQUIREMENT: The format field MUST use one of these formats: ${availableFormats.map(f => `"${f}"`).join(' or ')}. You MUST NEVER use "Video", "Carousel", or any other format. These formats are not supported. Every single post must have format: ${availableFormats.length === 1 ? `["${availableFormats[0]}"]` : `one of ${availableFormats.map(f => `["${f}"]`).join(' or ')}`}.
 - CRITICAL: length field MUST be one of: ${campaignContext.contentLengthOptions.map(l => `"${l}"`).join(', ')}. ${hasMix ? 'YOU MUST assign DIFFERENT lengths to DIFFERENT posts. Vary between Short, Medium, and Long across all posts. Do NOT use the same length for multiple posts - ensure variety!' : 'Randomly vary the length across different posts.'} Never use "Mix" or any other value.`;
 
-    // Generate content with Vertex AI
-    const result = await model.generateContent({
+    // Generate content with Vertex AI (with optional grounding)
+    const generateConfig: {
+      contents: Array<{ role: string; parts: Array<{ text: string }> }>;
+      generationConfig: {
+        temperature: number;
+        maxOutputTokens: number;
+        topP: number;
+        topK: number;
+      };
+      tools?: Array<{ retrieval: { vertexAiSearch: { datastore: string } } }>;
+    } = {
       contents: [{
         role: 'user',
         parts: [{ text: prompt }]
@@ -836,7 +863,25 @@ ${businessContext && !kbValidation.isEmpty ? '- CRITICAL: When selecting themes 
         topP: 0.95,
         topK: 40,
       },
-    });
+    };
+
+    // Add grounding if search is configured and active
+    if (useGrounding && searchConfig?.dataStoreId) {
+      const config = getConfig();
+      const dataStorePath = `projects/${config.projectId}/locations/${process.env.VERTEX_AI_SEARCH_LOCATION || 'global'}/collections/default_collection/dataStores/${searchConfig.dataStoreId}`;
+      generateConfig.tools = [
+        {
+          retrieval: {
+            vertexAiSearch: {
+              datastore: dataStorePath,
+            },
+          },
+        },
+      ];
+      console.log(`[Campaign Plan] Using grounding with datastore: ${dataStorePath}`);
+    }
+
+    const result = await model.generateContent(generateConfig);
 
     const response = result.response;
     const generatedText = response.candidates?.[0]?.content?.parts?.[0]?.text || '';

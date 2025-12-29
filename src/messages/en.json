@@ -51,7 +51,7 @@
     "signOut": "Sign Out",
     "pricing": "Pricing",
     "dashboard": "Dashboard",
-    "knowledgeBase": "Knowledge Base",
+    "brandDna": "Brand DNA",
     "calendar": "Calendar",
     "campaigns": "Campaigns",
     "posts": "Posts",
@@ -2152,12 +2152,31 @@
     },
     "sidebar": {
       "preview": "Preview",
+      "ai": "AI",
       "schedule": "Schedule",
       "selectTargetPlatform": "Select a target platform",
       "choosePlatformToPreview": "Choose at least one platform to see the preview",
       "clickToScroll": "Click to scroll",
       "clickAgainToLock": "Click again to lock",
-      "previewNotAvailable": "Preview not available for this platform"
+      "previewNotAvailable": "Preview not available for this platform",
+      "aiNotAvailable": "AI Chat not available",
+      "aiNotAvailableDesc": "Configure your workspace to use AI chat"
+    },
+    "aiChat": {
+      "welcome": "Welcome to AI Chat",
+      "description": "Ask me to refine your post or generate images. I'll help you make it more engaging, adjust the tone, or create visuals.",
+      "placeholder": "Ask me to refine your post... (e.g., 'Make it more casual' or 'Add more details')",
+      "imagePlaceholder": "Describe the image you want to generate... (e.g., 'A modern office workspace' or 'Abstract colorful pattern')",
+      "thinking": "Thinking...",
+      "generatingImage": "Generating image...",
+      "accept": "Accept",
+      "reject": "Reject",
+      "suggestionAccepted": "Suggestion accepted",
+      "imageGenerated": "Image generated successfully",
+      "imageAdded": "Image added to post",
+      "clearChat": "Clear chat",
+      "clearChatConfirm": "Are you sure you want to clear the conversation history?",
+      "conversationCleared": "Conversation cleared"
     },
     "validation": {
       "validated": "Validated",
@@ -3010,8 +3029,8 @@
         "tooltip": "It is possible to have both types of brands afterwards."
       },
       "step2": {
-        "title": "Where did you hear about Antwork?",
-        "description": "Help us understand how you discovered us."
+        "title": "Select pages to index",
+        "description": "Choose up to 20 pages from your website to include in your brand knowledge base."
       },
       "step3": {
         "title": "Add your website",
@@ -3084,6 +3103,7 @@
       "failedExtractBrand": "Failed to extract brand information. You can fill it in manually later.",
       "failedInitializePayment": "Failed to initialize payment. Please try again.",
       "failedCompleteSetup": "Failed to complete setup. Please try again.",
+      "failedLoadPages": "Failed to load pages from website. Please try again.",
       "welcome": "Welcome to Antwork! 🎉",
       "socialLimitReached": "You have reached the limit of 5 social accounts during onboarding. You can connect more accounts after completing setup from your workspace settings."
     }

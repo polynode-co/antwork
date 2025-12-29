@@ -104,6 +104,18 @@ const nextConfig = {
       }
     );
     
+    // Show all errors at once (don't stop on first error)
+    config.stats = {
+      ...config.stats,
+      all: false,
+      errors: true,
+      errorDetails: true,
+      warnings: true,
+    };
+    
+    // Don't bail on first error - continue to show all errors
+    config.bail = false;
+    
     return config;
   },
   

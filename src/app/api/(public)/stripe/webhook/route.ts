@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { SubscriptionService, UserSubscription } from '@/services/subscription-service';
+import { vertexSearchService } from '@/services/vertex-search-service';
+import { adminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
+import type { SearchConfig } from '@/types/database';
 
 // Disable body parsing for webhook route to preserve raw body for signature verification
 export const runtime = 'nodejs';
@@ -118,10 +122,74 @@ export async function POST(request: NextRequest) {
 async function handleSetupIntentSucceeded(setupIntent: Stripe.SetupIntent) {
   try {
     const userId = setupIntent.metadata?.firebase_uid || setupIntent.metadata?.user_id;
+    const workspaceId = setupIntent.metadata?.workspace_id;
     
-    if (userId) {
-      // The actual payment method confirmation and trial start is handled by the confirm-payment-method endpoint
-      // This webhook is mainly for logging/tracking purposes
+    console.log(`✅ Setup intent succeeded for user ${userId}, workspace ${workspaceId}`);
+    
+    if (userId && workspaceId) {
+      // Create Vertex AI Search datastore with URLs selected during onboarding
+      try {
+        console.log(`[Webhook] Creating Vertex AI Search datastore for workspace ${workspaceId}`);
+        
+        // Get brand DNA to retrieve website and selected pages
+        const brandDnaRef = adminDb.collection('brand_dna').doc(workspaceId);
+        const brandDnaDoc = await brandDnaRef.get();
+        
+        if (!brandDnaDoc.exists) {
+          console.warn(`[Webhook] Brand DNA not found for workspace ${workspaceId}`);
+          return;
+        }
+        
+        const brandDna = brandDnaDoc.data();
+        const website = brandDna?.brandIdentity?.website;
+        const selectedPages = brandDna?.brandIdentity?.selectedPages || [];
+        
+        if (!website) {
+          console.warn(`[Webhook] No website found in brand DNA for workspace ${workspaceId}`);
+          return;
+        }
+        
+        if (selectedPages.length === 0) {
+          console.warn(`[Webhook] No selected pages found for workspace ${workspaceId}`);
+          return;
+        }
+        
+        console.log(`[Webhook] Creating datastore for ${website} with ${selectedPages.length} pages`);
+        
+        // Normalize domain (remove protocol, trailing slash, etc.)
+        const domain = website.replace(/^https?:\/\//, '').replace(/\/$/, '').split('/')[0];
+        
+        // Create Data Store with selected URLs
+        const dataStoreId = await vertexSearchService.createDataStoreWithUrls(
+          workspaceId,
+          domain,
+          selectedPages
+        );
+        
+        console.log(`[Webhook] Successfully created datastore: ${dataStoreId}`);
+        
+        // Update workspace with search config
+        const workspaceRef = adminDb.collection('workspaces').doc(workspaceId);
+        const now = Timestamp.now().toDate();
+        const searchConfig: SearchConfig = {
+          dataStoreId,
+          status: 'verification_pending',
+          domain,
+          createdAt: now,
+          updatedAt: now,
+        };
+        
+        await workspaceRef.update({
+          searchConfig,
+          updatedAt: now,
+        });
+        
+        console.log(`✅ Vertex AI Search setup complete for workspace ${workspaceId}`);
+      } catch (error) {
+        console.error('❌ Error creating Vertex AI Search datastore:', error);
+        // Don't fail the webhook - just log the error
+        // The user can still use the app, they just won't have search enabled
+      }
     }
   } catch (error) {
     console.error('❌ Error handling setup intent succeeded:', error);

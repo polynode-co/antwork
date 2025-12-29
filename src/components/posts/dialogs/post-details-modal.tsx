@@ -45,16 +45,12 @@ interface PostDetailsModalProps {
 }
 
 // Helper function to safely convert Firestore timestamp to Date
-const toDate = (timestamp: unknown): Date => {
+const toDate = (timestamp: Date | string | { toDate: () => Date; seconds?: number } | { seconds: number } | null | undefined): Date => {
   if (!timestamp) return new Date()
   if (timestamp instanceof Date) return timestamp
   if (typeof timestamp === 'string') return new Date(timestamp)
-  if (typeof timestamp === 'object' && timestamp !== null && 'toDate' in timestamp && typeof timestamp.toDate === 'function') {
-    return timestamp.toDate()
-  }
-  if (typeof timestamp === 'object' && timestamp !== null && 'seconds' in timestamp && typeof timestamp.seconds === 'number') {
-    return new Date(timestamp.seconds * 1000)
-  }
+  if (typeof timestamp === 'object' && 'toDate' in timestamp && typeof timestamp.toDate === 'function') return timestamp.toDate()
+  if (typeof timestamp === 'object' && 'seconds' in timestamp && typeof timestamp.seconds === 'number') return new Date(timestamp.seconds * 1000)
   return new Date()
 }
 

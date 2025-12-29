@@ -29,6 +29,10 @@ export async function POST(request: NextRequest) {
     const userId = decodedToken.uid;
     const userEmail = decodedToken.email;
 
+    // Get workspaceId from request body
+    const body = await request.json().catch(() => ({}));
+    const { workspaceId } = body;
+
     if (!process.env.STRIPE_SECRET_KEY) {
       console.error('[SetupIntent] STRIPE_SECRET_KEY is not set');
       return NextResponse.json(
@@ -63,6 +67,7 @@ export async function POST(request: NextRequest) {
       metadata: {
         firebase_uid: userId,
         user_id: userId,
+        ...(workspaceId && { workspace_id: workspaceId }),
       },
     });
 
