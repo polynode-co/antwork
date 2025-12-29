@@ -99,6 +99,10 @@ export async function POST(request: NextRequest) {
       messages // Array of {role: 'user' | 'assistant', content: string}
     } = body;
 
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:101',message:'Backend POST handler entry',data:{userId,workspaceId,currentPostLength:currentPost?.length,messagesCount:messages?.length,lastMessageContent:messages?.[messages.length-1]?.content?.substring(0,100)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'BE-F'})}).catch(()=>{});
+    // #endregion
+
     // Validate required fields
     if (!workspaceId || !messages || !Array.isArray(messages)) {
       return new Response(
@@ -213,6 +217,10 @@ Create an engaging social media post using these specific facts. Return ONLY the
     // Update the last message with context
     conversationHistory[conversationHistory.length - 1].parts[0].text = messageWithContext;
     
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:216',message:'Backend calling Vertex AI',data:{conversationHistoryLength:conversationHistory.length,lastMessagePreview:messageWithContext.substring(0,200),hasCurrentPost:!!currentPost,currentPostLength:currentPost?.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'BE-E'})}).catch(()=>{});
+    // #endregion
+    
     const result = await generativeModel.generateContentStream({
       contents: conversationHistory,
       generationConfig: {
@@ -230,7 +238,12 @@ Create an engaging social media post using these specific facts. Return ONLY the
     const stream = new ReadableStream({
       async start(controller) {
         try {
+          let chunkIndex = 0;
           for await (const chunk of result.stream) {
+            chunkIndex++;
+            // #region agent log
+            fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:234',message:'Backend chunk received',data:{chunkIndex,hasCandidates:!!chunk.candidates,candidatesLength:chunk.candidates?.length,finishReason:chunk.candidates?.[0]?.finishReason},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'BE-A'})}).catch(()=>{});
+            // #endregion
             
             // Track tokens
             if (chunk.usageMetadata?.promptTokenCount) {
@@ -241,12 +254,21 @@ Create an engaging social media post using these specific facts. Return ONLY the
             }
 
             const text = chunk.candidates?.[0]?.content?.parts?.[0]?.text;
+            // #region agent log
+            fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:250',message:'Backend text extracted',data:{chunkIndex,hasText:!!text,textLength:text?.length,textPreview:text?.substring(0,100),partsLength:chunk.candidates?.[0]?.content?.parts?.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'BE-B'})}).catch(()=>{});
+            // #endregion
             
             if (text) {
               const data = JSON.stringify({ text });
               controller.enqueue(encoder.encode(`data: ${data}\n\n`));
+              // #region agent log
+              fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:260',message:'Backend enqueued text',data:{chunkIndex,dataLength:data.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'BE-C'})}).catch(()=>{});
+              // #endregion
             }
           }
+          // #region agent log
+          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:267',message:'Backend stream loop completed',data:{totalChunks:chunkIndex,totalInputTokens,totalOutputTokens},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'BE-D'})}).catch(()=>{});
+          // #endregion
 
           // Calculate and record credits
           const credits = calculateCreditsFromTokens(totalInputTokens, totalOutputTokens);

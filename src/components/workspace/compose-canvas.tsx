@@ -1174,8 +1174,46 @@ export function ComposeCanvas({
 
   // Handle accepting AI chat suggestions
   const handleAcceptAISuggestion = React.useCallback(async (text: string) => {
-    // Update editContent immediately
-    setEditContent(text.trim())
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1176',message:'Accept AI suggestion called',data:{textLength:text.length,textPreview:text.substring(0,100),mode,hasDraftPost:!!draftPost,hasDisplayPost:!!displayPost},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+    // #endregion
+    
+    const postId = displayPost?.id || draftPost?.id || 'draft-preview'
+    const trimmedText = text.trim()
+    const originalText = editContent
+
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1182',message:'Text comparison',data:{postId,originalLength:originalText.length,trimmedLength:trimmedText.length,originalPreview:originalText.substring(0,50),trimmedPreview:trimmedText.substring(0,50)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+    // #endregion
+
+    // Create text diff to show suggestions
+    const chunks = createTextDiff(originalText, trimmedText)
+
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1188',message:'Chunks created',data:{chunksCount:chunks.length,chunksTypes:chunks.map(c=>c.type)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+    // #endregion
+
+    const suggestions: TextSuggestions = {
+      original: originalText,
+      refined: trimmedText,
+      chunks: chunks,
+    }
+
+    // Update text suggestions to show the diff with modify suggestions
+    setTextSuggestions(prev => {
+      const newMap = new Map(prev)
+      newMap.set(postId, suggestions)
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1200',message:'Text suggestions set',data:{postId,suggestionsMapSize:newMap.size},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
+      // #endregion
+      return newMap
+    })
+
+    // Update editContent to show the new text immediately
+    setEditContent(trimmedText)
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1207',message:'Edit content updated',data:{newContentLength:trimmedText.length,newContentPreview:trimmedText.substring(0,100)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
+    // #endregion
 
     // Get current media URLs
     const mediaUrls = mode === 'compose' 
@@ -1184,13 +1222,27 @@ export function ComposeCanvas({
           ? keptMediaUrls
           : (displayPost?.content?.mediaUrls || []))
 
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1214',message:'Before save',data:{mode,hasOnDraftUpdate:!!onDraftUpdate,hasDraftPost:!!draftPost,hasDisplayPost:!!displayPost,mediaUrlsCount:mediaUrls.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'F'})}).catch(()=>{});
+    // #endregion
+
     // Update draft if in compose mode
     if (mode === 'compose' && onDraftUpdate && draftPost) {
       try {
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1223',message:'Calling onDraftUpdate',data:{draftId:draftPost.id,textLength:trimmedText.length,chunksCount:suggestions.chunks.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'G'})}).catch(()=>{});
+        // #endregion
         await onDraftUpdate({
-          content: { ...draftPost.content, text: text.trim() }
+          content: { ...draftPost.content, text: trimmedText },
+          textSuggestions: suggestions
         })
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1230',message:'Draft update succeeded',data:{success:true},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H'})}).catch(()=>{});
+        // #endregion
       } catch (error) {
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1235',message:'Draft update failed',data:{error:error instanceof Error ? error.message : 'Unknown'},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'I'})}).catch(()=>{});
+        // #endregion
         console.error('Error updating draft:', error)
         toast.error('Failed to save changes')
       }
@@ -1203,9 +1255,10 @@ export function ComposeCanvas({
           body: JSON.stringify({
             postId: displayPost.id,
             content: {
-              text: text.trim(),
+              text: trimmedText,
               mediaUrls: mediaUrls
             },
+            textSuggestions: suggestions,
             userId: user?.uid
           })
         })
@@ -1220,7 +1273,10 @@ export function ComposeCanvas({
         toast.error('Failed to save changes')
       }
     }
-  }, [mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts])
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1268',message:'Accept AI suggestion completed',data:{completed:true},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'J'})}).catch(()=>{});
+    // #endregion
+  }, [mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, editContent])
 
   // Handle chunk discard
   const handleDiscardChunk = React.useCallback(async (postId: string, chunkId: string) => {
@@ -1619,6 +1675,11 @@ export function ComposeCanvas({
 
                 // Show editor (with loader overlay when refining text)
                 const savedHeight = textareaHeightRef.current.get(postId)
+                // #region agent log
+                if (editContent) {
+                  fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1679',message:'PostContentEditor about to render',data:{editContentLength:editContent.length,editContentPreview:editContent.substring(0,100),postId,hasSuggestions:!!textSuggestions.get(postId)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'K'})}).catch(()=>{});
+                }
+                // #endregion
                 return (
                       <PostContentEditor
                     content={editContent}

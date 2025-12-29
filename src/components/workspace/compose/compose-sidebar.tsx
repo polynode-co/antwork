@@ -450,6 +450,7 @@ export function ComposeSidebar({
               workspaceId={workspaceId}
               currentPost={editContent}
               onAcceptSuggestion={onAcceptAISuggestion}
+              onApplySuggestionWithDiff={onAcceptAISuggestion}
             />
           ) : (
             <div className="flex items-center justify-center h-full">
