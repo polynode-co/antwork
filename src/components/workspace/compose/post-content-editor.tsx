@@ -162,10 +162,11 @@ export function PostContentEditor({
     }
   }
 
+  
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 h-full">
       {/* Header with label and icon */}
-      <div className="flex items-center gap-2 px-1">
+      <div className="flex items-center gap-2 px-1 flex-shrink-0">
         <div className="flex items-center gap-2 text-palette-dark">
           <div className="p-1.5 rounded-md bg-palette-orange/10 border border-palette-orange/20">
             <FileText className="h-4 w-4 text-palette-orange" />
@@ -183,7 +184,7 @@ export function PostContentEditor({
 
       {/* Textarea Container */}
       <div className={cn(
-        "rounded-lg border shadow-sm transition-all duration-200 relative overflow-visible",
+        "rounded-lg border shadow-sm transition-all duration-200 relative overflow-visible flex-1 min-h-0 flex flex-col",
         isGenerating 
           ? "border-palette-orange/30 bg-gray-200" 
           : "border-gray-300 bg-gray-100 hover:border-palette-orange/40 hover:shadow-md",
@@ -191,7 +192,7 @@ export function PostContentEditor({
           ? "ring-2 ring-palette-orange ring-offset-2 border-palette-orange/60 shadow-lg" 
           : ""
       )}>
-        <div className="pt-4 px-4 pb-2 pr-6 relative">
+        <div className="pt-4 px-4 pb-2 pr-6 relative flex-1 min-h-0 flex flex-col">
           <textarea
             ref={textareaRef}
             value={content}
@@ -207,16 +208,15 @@ export function PostContentEditor({
             maxLength={maxLength}
             disabled={isGenerating}
             className={cn(
-              "post-textarea-scrollbar border-0 bg-transparent whitespace-pre-wrap min-h-[350px] max-h-[800px] overflow-y-auto p-0 pr-2 pb-3 focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed w-full rounded-md",
+              "post-textarea-scrollbar border-0 bg-transparent whitespace-pre-wrap overflow-y-auto p-0 pr-2 pb-3 focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed w-full rounded-md flex-1",
               "text-base leading-relaxed tracking-wide font-normal",
               "placeholder:text-gray-400 placeholder:font-normal placeholder:text-sm",
               isGenerating ? "text-gray-500" : "text-palette-dark"
             )}
             placeholder={content.length === 0 ? displayPlaceholder : placeholder || displayPlaceholder}
             style={{ 
-              resize: isGenerating ? 'none' : 'vertical', 
-              minHeight: '350px', 
-              maxHeight: '800px'
+              resize: 'none',
+              minHeight: '400px'
             }}
           />
           
@@ -235,7 +235,7 @@ export function PostContentEditor({
           
           {/* Character Count */}
           <div className={cn(
-            "absolute bottom-[6px] right-[50px] text-xs px-2 py-1 rounded-md z-20 pointer-events-none flex items-center gap-1.5",
+            "absolute bottom-[6px] right-[6px] text-xs px-2 py-1 rounded-md z-20 pointer-events-none flex items-center gap-1.5",
             isGenerating 
               ? "text-gray-600 bg-gray-200" 
               : "text-gray-600 bg-gray-100 border border-gray-200/50"

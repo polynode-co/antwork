@@ -13,7 +13,6 @@ import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-d
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
 import { PostContentEditor } from './compose/post-content-editor'
 import { MediaCarousel } from './compose/media-carousel'
-import { RefineSection } from './compose/refine-section'
 import { ComposeSidebar } from './compose/compose-sidebar'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { TextSuggestionsView } from './compose/text-suggestions-view'
@@ -199,6 +198,7 @@ export function ComposeCanvas({
   const [selectedImageForRefinement, setSelectedImageForRefinement] = React.useState<Map<string, { original: string, refined?: string }>>(new Map()) // Post ID -> { original image URL, optional refined image URL }
   const [textSuggestions, setTextSuggestions] = React.useState<Map<string, TextSuggestions>>(new Map()) // Post ID -> text suggestions with diff chunks
   const [isContentValid, setIsContentValid] = React.useState(true)
+
 
   // Helper function to check if image media is present
   const hasImageMedia = React.useCallback((keptUrls: string[], newFiles: MediaFile[]): boolean => {
@@ -1190,24 +1190,15 @@ export function ComposeCanvas({
 
   // Handle accepting AI chat suggestions
   const handleAcceptAISuggestion = React.useCallback(async (text: string) => {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1176',message:'Accept AI suggestion called',data:{textLength:text.length,textPreview:text.substring(0,100),mode,hasDraftPost:!!draftPost,hasDisplayPost:!!displayPost},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
-    // #endregion
     
     const postId = displayPost?.id || draftPost?.id || 'draft-preview'
     const trimmedText = text.trim()
     const originalText = editContent
 
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1182',message:'Text comparison',data:{postId,originalLength:originalText.length,trimmedLength:trimmedText.length,originalPreview:originalText.substring(0,50),trimmedPreview:trimmedText.substring(0,50)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
-    // #endregion
 
     // Create text diff to show suggestions
     const chunks = createTextDiff(originalText, trimmedText)
 
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1188',message:'Chunks created',data:{chunksCount:chunks.length,chunksTypes:chunks.map(c=>c.type)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
-    // #endregion
 
     const suggestions: TextSuggestions = {
       original: originalText,
@@ -1219,17 +1210,11 @@ export function ComposeCanvas({
     setTextSuggestions(prev => {
       const newMap = new Map(prev)
       newMap.set(postId, suggestions)
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1200',message:'Text suggestions set',data:{postId,suggestionsMapSize:newMap.size},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
-      // #endregion
       return newMap
     })
 
     // Update editContent to show the new text immediately
     setEditContent(trimmedText)
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1207',message:'Edit content updated',data:{newContentLength:trimmedText.length,newContentPreview:trimmedText.substring(0,100)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
-    // #endregion
 
     // Get current media URLs
     const mediaUrls = mode === 'compose' 
@@ -1238,27 +1223,15 @@ export function ComposeCanvas({
           ? keptMediaUrls
           : (displayPost?.content?.mediaUrls || []))
 
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1214',message:'Before save',data:{mode,hasOnDraftUpdate:!!onDraftUpdate,hasDraftPost:!!draftPost,hasDisplayPost:!!displayPost,mediaUrlsCount:mediaUrls.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'F'})}).catch(()=>{});
-    // #endregion
 
     // Update draft if in compose mode
     if (mode === 'compose' && onDraftUpdate && draftPost) {
       try {
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1223',message:'Calling onDraftUpdate',data:{draftId:draftPost.id,textLength:trimmedText.length,chunksCount:suggestions.chunks.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'G'})}).catch(()=>{});
-        // #endregion
         await onDraftUpdate({
           content: { ...draftPost.content, text: trimmedText },
           textSuggestions: suggestions
         })
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1230',message:'Draft update succeeded',data:{success:true},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H'})}).catch(()=>{});
-        // #endregion
       } catch (error) {
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1235',message:'Draft update failed',data:{error:error instanceof Error ? error.message : 'Unknown'},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'I'})}).catch(()=>{});
-        // #endregion
         console.error('Error updating draft:', error)
         toast.error('Failed to save changes')
       }
@@ -1289,9 +1262,6 @@ export function ComposeCanvas({
         toast.error('Failed to save changes')
       }
     }
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1268',message:'Accept AI suggestion completed',data:{completed:true},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'J'})}).catch(()=>{});
-    // #endregion
   }, [mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, editContent])
 
   // Handle chunk discard
@@ -1637,12 +1607,12 @@ export function ComposeCanvas({
   return (
     <div className="flex items-stretch h-full overflow-hidden mr-[448px]">
       {/* Left Column: Post Card */}
-      <div className={`flex-1 min-w-0 overflow-y-auto transition-all duration-200 ${
+      <div className={`flex-1 min-w-0 flex flex-col overflow-hidden transition-all duration-200 ${
         isSidebarCollapsed 
           ? 'max-w-5xl xl:max-w-6xl 2xl:max-w-7xl pr-12' 
           : 'max-w-4xl xl:max-w-5xl 2xl:max-w-6xl pr-24'
       }`}>
-        <div className="space-y-6 px-0">
+        <div className="flex flex-col h-full px-0 gap-6">
           {/* Content Validation Bar - Show at top in both compose and review modes */}
           {(mode === 'compose' || mode === 'review') && (
             <ValidationBar
@@ -1655,9 +1625,9 @@ export function ComposeCanvas({
             />
           )}
 
-          <Card className="bg-white border-0 shadow-none">
-            <CardContent className="p-0">
-              <div className="space-y-6">
+          <Card className="bg-white border-0 shadow-none flex-1 min-h-0">
+            <CardContent className="p-0 h-full flex flex-col">
+              <div className="flex flex-col h-full gap-6">
                 {/* Post Content */}
               {(() => {
                 const postId = post?.id || draftPost?.id || 'draft-preview'
@@ -1691,12 +1661,8 @@ export function ComposeCanvas({
 
                 // Show editor (with loader overlay when refining text)
                 const savedHeight = textareaHeightRef.current.get(postId)
-                // #region agent log
-                if (editContent) {
-                  fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:1679',message:'PostContentEditor about to render',data:{editContentLength:editContent.length,editContentPreview:editContent.substring(0,100),postId,hasSuggestions:!!textSuggestions.get(postId)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'K'})}).catch(()=>{});
-                }
-                // #endregion
                 return (
+                  <div className="flex-[3] min-h-0 flex flex-col">
                       <PostContentEditor
                     content={editContent}
                     onChange={(newValue) => {
@@ -1736,6 +1702,7 @@ export function ComposeCanvas({
                     }}
                     initialHeight={savedHeight}
                   />
+                  </div>
                 )
               })()}
 
@@ -1753,7 +1720,8 @@ export function ComposeCanvas({
                 const isGeneratingNewImage = isGeneratingImage && isImageRefinementMode && !selectedImageUrl
                 
                 return (
-                  <div className="flex flex-col gap-3">
+                  <div className="flex-[1] min-h-0 flex flex-col">
+                  <div className="flex flex-col gap-3 h-full">
                     {/* Media Section Header */}
                     <div className="flex items-center gap-2 px-1">
                       <div className="flex items-center gap-2 text-palette-dark">
@@ -1814,89 +1782,13 @@ export function ComposeCanvas({
                     isGeneratingNewImage={isGeneratingNewImage}
                   />
                   </div>
+                  </div>
                 )
               })()}
               </div>
             </CardContent>
           </Card>
 
-          {/* Refine Section */}
-          {(post || mode === 'compose') && (
-            <RefineSection
-              postId={post?.id || draftPost?.id || 'draft-preview'}
-              content={editContent}
-              mediaUrls={currentMediaUrls}
-              refinementMode={refinementModes.get(post?.id || draftPost?.id || 'draft-preview') || 'text'}
-              aiPrompt={aiPrompts.get(post?.id || draftPost?.id || 'draft-preview') || ''}
-              isGenerating={isGeneratingAI.get(post?.id || draftPost?.id || 'draft-preview') || false}
-              mode={mode}
-              onRefinementModeChange={(mode) => {
-                const postId = post?.id || draftPost?.id || 'draft-preview'
-                const newModes = new Map(refinementModes)
-                newModes.set(postId, mode)
-                setRefinementModes(newModes)
-                
-                // Clear image selection when switching to text mode
-                if (mode === 'text' && selectedImageForRefinement.has(postId)) {
-                  const newSelection = new Map(selectedImageForRefinement)
-                  newSelection.delete(postId)
-                  setSelectedImageForRefinement(newSelection)
-                }
-                
-                // Do NOT auto-select image when switching to image mode
-                // User must explicitly select an image if they want to use it as a reference
-              }}
-              onPromptChange={(prompt) => {
-                const postId = post?.id || draftPost?.id || 'draft-preview'
-                const newPrompts = new Map(aiPrompts)
-                newPrompts.set(postId, prompt)
-                setAiPrompts(newPrompts)
-              }}
-              onPromptSubmit={() => {
-                const postId = post?.id || draftPost?.id || 'draft-preview'
-                const prompt = aiPrompts.get(postId) || ''
-                if (prompt.trim()) {
-                  handleAIPrompt(postId, prompt)
-                }
-              }}
-              onChatbotSend={async (prompt: string, sendMode: 'text' | 'image') => {
-                const postId = post?.id || draftPost?.id || 'draft-preview'
-                
-                // Update the prompt in state
-                const newPrompts = new Map(aiPrompts)
-                newPrompts.set(postId, prompt)
-                setAiPrompts(newPrompts)
-                
-                // Update refinement mode to match the send mode
-                const newModes = new Map(refinementModes)
-                newModes.set(postId, sendMode)
-                setRefinementModes(newModes)
-                
-                // Call handleAIPrompt which will use the correct mode based on sendMode
-                // handleAIPrompt reads from refinementModes, so we need to ensure it's set first
-                await handleAIPrompt(postId, prompt)
-              }}
-              selectedImageForRefinement={selectedImageForRefinement.get(post?.id || draftPost?.id || 'draft-preview')}
-              onImageSelectForRefinement={(imageUrl) => {
-                const postId = post?.id || draftPost?.id || 'draft-preview'
-                const newSelection = new Map(selectedImageForRefinement)
-                const existing = selectedImageForRefinement.get(postId)
-                // Toggle selection: if clicking the same image that's already selected, deselect it
-                if (existing?.original === imageUrl) {
-                  newSelection.delete(postId)
-                } else {
-                  newSelection.set(postId, { original: imageUrl, refined: existing?.refined })
-                }
-                setSelectedImageForRefinement(newSelection)
-              }}
-              onImageDeselectForRefinement={() => {
-                const postId = post?.id || draftPost?.id || 'draft-preview'
-                const newSelection = new Map(selectedImageForRefinement)
-                newSelection.delete(postId)
-                setSelectedImageForRefinement(newSelection)
-              }}
-            />
-          )}
         </div>
       </div>
 
