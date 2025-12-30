@@ -79,7 +79,7 @@ Corporate Jargon: Strictly avoid buzzwords like "leveraging," "synergy," or "cut
 
 Formal Phrasing: Never say "one might consider" or "it is important to note." Just say what needs to be said.
 
-Markdown/Rich Text: NEVER use asterisks (*), underscores (_), bold, italics, or any markdown formatting. Social media platforms do not accept rich text. Write plain text only. For emphasis, use uppercase words (e.g. "REALLY") or strong vocabulary instead of symbols. Do not use *emphasis* like this. </avoid>
+Markdown/Rich Text: ABSOLUTELY FORBIDDEN - NEVER use asterisks (*), underscores (_), bold, italics, or any markdown formatting characters in your output. Social media platforms reject posts with these characters. Write in pure plain text only. For emphasis, use uppercase words (e.g. "REALLY"), strong vocabulary, or natural language emphasis instead. Any use of *, _, #, or other formatting symbols will break the post. </avoid>
 
 <refinement_instructions>
 When refining an existing post:
@@ -180,7 +180,8 @@ export async function POST(request: NextRequest) {
       ],
       systemInstruction: systemInstruction,
       tools: tools.length > 0 ? tools : undefined,
-    });    // Build history from previous messages (excluding the last user message)
+    });
+    // Build history from previous messages (excluding the last user message)
     // Map 'assistant' to 'model' for Vertex AI
     const history = messages.slice(0, -1).map((msg: ChatMessage) => ({
       role: msg.role === 'assistant' ? 'model' : 'user',
@@ -197,7 +198,7 @@ export async function POST(request: NextRequest) {
     if (mentionedPages && mentionedPages.length > 0 && datastoreId) {
       // Build a context instruction that tells Gemini to use these specific pages
       // The retrieval tool will automatically fetch and ground content from the datastore
-      const pagesList = mentionedPages.map(url => `- ${url}`).join('\n');
+      const pagesList = mentionedPages.map((url: string) => `- ${url}`).join('\n');
       mentionedPagesContext = `\n\nIMPORTANT - REFERENCED PAGES:\nThe user has specifically mentioned the following pages. Please retrieve and use information from these exact pages as the primary source for your response:\n${pagesList}\n\nUse the content from these pages to inform your response.\n`;    }
     
     // Build conversation history for direct generateContent call (includes all messages)
@@ -210,33 +211,38 @@ export async function POST(request: NextRequest) {
     let messageWithContext = latestMessage.content;
     if (currentPost && currentPost.trim()) {
       // Refinement mode: there's existing content to refine
-      messageWithContext = `Current post:\n"${currentPost}"\n\nUser request: ${latestMessage.content}${mentionedPagesContext}\n\nPlease refine the post based on the user's request. Return ONLY the refined post text.`;
+      messageWithContext = `Current post:\n"${currentPost}"\n\nUser request: ${latestMessage.content}${mentionedPagesContext}\n\nIMPORTANT: Use your retrieval tool to search the private datastore for any additional brand-specific facts that would improve this post. Then refine the post based on the user's request and any relevant facts you retrieve. Return ONLY the refined post text with [cite: N] markers for retrieved facts.`;
     } else {
       // Generation mode: creating new content from scratch
       messageWithContext = `${latestMessage.content}${mentionedPagesContext}
 
-CRITICAL: You MUST search the private datastore for specific facts about this brand including:
+MANDATORY REQUIREMENT: Before writing anything, you MUST use your retrieval tool to search the private datastore. This is not optional - you cannot proceed without searching first.
+
+Search the datastore for:
 - Brand name and what they do
 - Specific products/services they offer
-- Target audience
+- Target audience and customers
 - Unique value propositions
-- Any concrete metrics, case studies, or achievements
+- Concrete metrics, case studies, or achievements
+- Any specific facts about features, pricing, or capabilities
 
-Use ONLY factual information retrieved from the datastore. DO NOT make up generic statements. If you find specific brand facts in the datastore, incorporate them naturally into the post following your writing style guidelines.
+After retrieving information from the datastore, create an engaging social media post using ONLY the specific facts you found. DO NOT use generic statements or make assumptions. If the datastore doesn't contain specific information, acknowledge that naturally.
 
-Create an engaging social media post using these specific facts. Return ONLY the post text.`;
+Return ONLY the post text with [cite: N] markers for any retrieved facts.`;
     }
 
     // Use generateContentStream directly instead of chat (better tools support)
     // Update the last message with context
-    conversationHistory[conversationHistory.length - 1].parts[0].text = messageWithContext;    
+    conversationHistory[conversationHistory.length - 1].parts[0].text = messageWithContext;
+    
     const result = await generativeModel.generateContentStream({
       contents: conversationHistory,
       generationConfig: {
         temperature: 0.4,
         topP: 0.95,
         maxOutputTokens: 2048,
-      }
+      },
+      tools: tools.length > 0 ? tools : undefined,
     });
 
     let totalInputTokens = 0;
@@ -250,9 +256,7 @@ Create an engaging social media post using these specific facts. Return ONLY the
     const stream = new ReadableStream({
       async start(controller) {
         try {
-          let chunkIndex = 0;
           for await (const chunk of result.stream) {
-            chunkIndex++;            
             // Track tokens
             if (chunk.usageMetadata?.promptTokenCount) {
               totalInputTokens = chunk.usageMetadata.promptTokenCount;
@@ -266,14 +270,19 @@ Create an engaging social media post using these specific facts. Return ONLY the
             
             // Accumulate grounding metadata
             if (groundingMetadata) {
-              accumulatedGroundingMetadata.push(groundingMetadata);            }            
+              accumulatedGroundingMetadata.push(groundingMetadata);
+            }
+            
             if (text) {
               accumulatedText += text; // Accumulate for citation insertion
               const data = JSON.stringify({ text });
-              controller.enqueue(encoder.encode(`data: ${data}\n\n`));            }
-          }          
+              controller.enqueue(encoder.encode(`data: ${data}\n\n`));
+            }
+          }
+
           // Check if we have grounding supports to insert citations
-          const finalMetadata = accumulatedGroundingMetadata.find(m => m.groundingSupports && m.groundingSupports.length > 0);          
+          const finalMetadata = accumulatedGroundingMetadata.find(m => m.groundingSupports && m.groundingSupports.length > 0);
+          
           // Insert citation markers if we have grounding supports
           let annotatedText = accumulatedText;
           if (finalMetadata && finalMetadata.groundingSupports && finalMetadata.groundingSupports.length > 0) {
@@ -296,14 +305,16 @@ Create an engaging social media post using these specific facts. Return ONLY the
                   annotatedText = annotatedText.slice(0, endIndex) + citationMarker + annotatedText.slice(endIndex);
                 }
               }
-            }            
+            }
+            
             // Send the annotated text with citations as a correction/update message
-            if (annotatedText !== accumulatedText) {              
+            if (annotatedText !== accumulatedText) {
               const correctionData = JSON.stringify({ 
                 textWithCitations: annotatedText,
                 replacePrevious: true 
               });
-              controller.enqueue(encoder.encode(`data: ${correctionData}\n\n`));            }
+              controller.enqueue(encoder.encode(`data: ${correctionData}\n\n`));
+            }
           }
 
           // Calculate and record credits
@@ -312,11 +323,11 @@ Create an engaging social media post using these specific facts. Return ONLY the
           // Record usage
           await recordAICreditUsage(userId, credits);
 
-          // Merge all grounding metadata and extract citations          
-          const citations: Array<{ index: number; uri: string; title?: string }> = [];          
-          accumulatedGroundingMetadata.forEach((metadata, metadataIndex) => {
+          // Merge all grounding metadata and extract citations
+          const citations: Array<{ index: number; uri: string; title?: string }> = [];
+          accumulatedGroundingMetadata.forEach((metadata) => {
             if (metadata.groundingChunks) {
-              metadata.groundingChunks.forEach((chunk: any, chunkIndex: number) => {                
+              metadata.groundingChunks.forEach((chunk: any) => {
                 // Handle both web search (chunk.web) and datastore retrieval (chunk.retrievedContext)
                 if (chunk.web) {
                   // Web search result
@@ -342,7 +353,8 @@ Create an engaging social media post using these specific facts. Return ONLY the
               });
             }
           });
-          // Send final message with token info and citations          
+
+          // Send final message with token info and citations
           const finalData = JSON.stringify({ 
             done: true, 
             tokens: { input: totalInputTokens, output: totalOutputTokens },

@@ -1,12 +1,6 @@
 "use client"
 
 import * as React from "react"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 
 interface Citation {
   index: number
@@ -21,72 +15,23 @@ interface CitationTextProps {
 }
 
 /**
- * Renders text with inline citations converted to interactive numbered references
- * Example: "Some text [cite: 1] more text" -> "Some text¹ more text" with hover tooltip
+ * Renders text with citation markers removed, showing only source URLs at the end
+ * Example: "Some text [cite: 1] more text" -> "Some text more text" with source URLs listed below
  */
-export function CitationText({ text, citations = [], className = "" }: CitationTextProps) {  
-  // Parse text to find citation markers like [cite: 1] or [cite: 1 some text]
-  const parsedContent = React.useMemo(() => {
-    const parts: React.ReactNode[] = []
-    const citationRegex = /\[cite:\s*(\d+)(?:\s+[^\]]+)?\]/gi
-    let lastIndex = 0
-    let match
+export function CitationText({ text, citations = [], className = "" }: CitationTextProps) {
+  // #region agent log
+  React.useEffect(() => {
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'citation-text.tsx:27',message:'CitationText rendered',data:{textLength:text.length,textSnippet:text.substring(0,200),citationCount:citations.length,citations:citations},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B,E'})}).catch(()=>{});
+  }, [text, citations]);
+  // #endregion
+  // Strip citation markers from text - remove inline citations, keep only source URLs at the end
+  const cleanedText = React.useMemo(() => {
+    // Remove all citation markers like [cite: 1] or [cite: 1 some text]
+    const citationRegex = /\[cite:\s*\d+(?:\s+[^\]]+)?\]/gi
+    return text.replace(citationRegex, '').trim()
+  }, [text])
 
-    while ((match = citationRegex.exec(text)) !== null) {
-      const beforeText = text.substring(lastIndex, match.index)
-      if (beforeText) {
-        parts.push(beforeText)
-      }
-
-      const citationIndex = parseInt(match[1], 10)
-      const citation = citations.find(c => c.index === citationIndex)
-
-      if (citation) {
-        parts.push(
-          <Tooltip key={`cite-${match.index}`} delayDuration={200}>
-            <TooltipTrigger asChild>
-              <sup className="cursor-help text-palette-orange font-semibold hover:underline ml-0.5">
-                [{citationIndex}]
-              </sup>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-sm bg-white border border-gray-200">
-              <div className="space-y-1">
-                {citation.title && (
-                  <p className="font-medium text-sm text-gray-900">{citation.title}</p>
-                )}
-                <a 
-                  href={citation.uri} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="text-xs text-blue-600 hover:underline break-all"
-                >
-                  {citation.uri}
-                </a>
-              </div>
-            </TooltipContent>
-          </Tooltip>
-        )
-      } else {
-        // Citation index not found in metadata, show as plain text
-        parts.push(
-          <sup key={`cite-${match.index}`} className="text-gray-400 ml-0.5">
-            [{citationIndex}]
-          </sup>
-        )
-      }
-
-      lastIndex = citationRegex.lastIndex
-    }
-
-    // Add remaining text after last citation
-    if (lastIndex < text.length) {
-      parts.push(text.substring(lastIndex))
-    }
-
-    return parts.length > 0 ? parts : [text]
-  }, [text, citations])
-
-  // Get unique citations that were actually referenced in the text
+  // Get all citations that were referenced in the original text
   const referencedCitations = React.useMemo(() => {
     const citationRegex = /\[cite:\s*(\d+)(?:\s+[^\]]+)?\]/gi
     const referencedIndices = new Set<number>()
@@ -102,35 +47,32 @@ export function CitationText({ text, citations = [], className = "" }: CitationT
   }, [text, citations])
 
   return (
-    <TooltipProvider delayDuration={200}>
-      <div className={className}>
-        <p className="text-sm whitespace-pre-wrap">
-          {parsedContent}
-        </p>
-        
-        {/* Citation list at the end */}
-        {referencedCitations.length > 0 && (
-          <div className="mt-3 pt-3 border-t border-gray-200">
-            <p className="text-xs font-semibold text-gray-500 mb-1.5">Sources:</p>
-            <ol className="text-xs space-y-1">
-              {referencedCitations.map((citation) => (
-                <li key={citation.index} className="flex gap-1.5">
-                  <span className="text-gray-500 flex-shrink-0">[{citation.index}]</span>
-                  <a 
-                    href={citation.uri}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-blue-600 hover:underline break-all"
-                  >
-                    {citation.uri}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
-      </div>
-    </TooltipProvider>
+    <div className={className}>
+      <p className="text-sm whitespace-pre-wrap">
+        {cleanedText}
+      </p>
+      
+      {/* Source URLs list at the end */}
+      {referencedCitations.length > 0 && (
+        <div className="mt-3 pt-3 border-t border-gray-200">
+          <p className="text-xs font-semibold text-gray-500 mb-1.5">Sources:</p>
+          <ul className="text-xs space-y-1">
+            {referencedCitations.map((citation) => (
+              <li key={citation.index}>
+                <a 
+                  href={citation.uri}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 hover:underline break-all"
+                >
+                  {citation.uri}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   )
 }
 

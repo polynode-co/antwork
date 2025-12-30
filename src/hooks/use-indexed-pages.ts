@@ -68,3 +68,4 @@ export function useIndexedPages(workspaceId: string | null) {
   return { pages, isLoading, error }
 }
 
+
