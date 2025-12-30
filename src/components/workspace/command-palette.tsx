@@ -19,7 +19,6 @@ import {
   FileText, 
   Megaphone, 
   Image as ImageIcon, 
-  BookOpen,
   CheckCircle2,
   Clock,
   XCircle,
@@ -35,13 +34,6 @@ interface Media {
   type: string
   url: string
   uploadedAt: Date | { toDate: () => Date; seconds?: number } | { seconds: number } | null | undefined
-}
-
-interface KnowledgeBase {
-  id: string
-  title: string
-  type: 'product' | 'case_study'
-  createdAt: Date | { toDate: () => Date; seconds?: number } | { seconds: number } | null | undefined
 }
 
 interface CommandPaletteProps {
@@ -69,7 +61,6 @@ export function CommandPalette({
   const [posts, setPosts] = useState<ScheduledPost[]>([])
   const [campaigns, setCampaigns] = useState<Campaign[]>([])
   const [media, setMedia] = useState<Media[]>([])
-  const [knowledgeBase, setKnowledgeBase] = useState<KnowledgeBase[]>([])
   const [selectedPost, setSelectedPost] = useState<ScheduledPost | null>(null)
   const [postDetailsOpen, setPostDetailsOpen] = useState(false)
 
@@ -171,49 +162,6 @@ export function CommandPalette({
     }
   }, [currentWorkspace])
 
-  const loadKnowledgeBase = useCallback(async () => {
-    if (!currentWorkspace) return
-
-    try {
-      // Load products
-      const productsRef = collection(db, 'products')
-      const productsQuery = query(
-        productsRef,
-        where('workspaceId', '==', currentWorkspace.id),
-        orderBy('createdAt', 'desc'),
-        limit(25)
-      )
-      const productsSnapshot = await getDocs(productsQuery)
-      const products = productsSnapshot.docs.map(doc => ({
-        id: doc.id,
-        title: doc.data().name || 'Untitled Product',
-        type: 'product' as const,
-        createdAt: doc.data().createdAt,
-      }))
-
-      // Load case studies
-      const caseStudiesRef = collection(db, 'case_studies')
-      const caseStudiesQuery = query(
-        caseStudiesRef,
-        where('workspaceId', '==', currentWorkspace.id),
-        orderBy('createdAt', 'desc'),
-        limit(25)
-      )
-      const caseStudiesSnapshot = await getDocs(caseStudiesQuery)
-      const caseStudies = caseStudiesSnapshot.docs.map(doc => ({
-        id: doc.id,
-        title: doc.data().title || 'Untitled Case Study',
-        type: 'case_study' as const,
-        createdAt: doc.data().createdAt,
-      }))
-
-      setKnowledgeBase([...products, ...caseStudies])
-    } catch (error) {
-      console.error('Error loading knowledge base:', error)
-      setKnowledgeBase([])
-    }
-  }, [currentWorkspace])
-
   // Load data when palette opens
   useEffect(() => {
     if (open && currentWorkspace) {
@@ -221,13 +169,12 @@ export function CommandPalette({
       Promise.all([
         loadPosts(),
         loadCampaigns(),
-        loadMedia(),
-        loadKnowledgeBase()
+        loadMedia()
       ]).finally(() => {
         setLoading(false)
       })
     }
-  }, [open, currentWorkspace, loadPosts, loadCampaigns, loadMedia, loadKnowledgeBase])
+  }, [open, currentWorkspace, loadPosts, loadCampaigns, loadMedia])
 
   // Filter results based on search query
   const filteredCampaigns = useMemo(() => {
@@ -261,15 +208,6 @@ export function CommandPalette({
       item.type?.toLowerCase().includes(query)
     )
   }, [media, searchQuery])
-
-  const filteredKnowledgeBase = useMemo(() => {
-    if (!searchQuery.trim()) return knowledgeBase.slice(0, 10) // Show first 10 when no search
-    const query = searchQuery.toLowerCase()
-    return knowledgeBase.filter(item => 
-      item.title?.toLowerCase().includes(query) ||
-      item.type?.toLowerCase().includes(query)
-    )
-  }, [knowledgeBase, searchQuery])
 
   const handleSelect = useCallback((callback: () => void) => {
     onOpenChange(false)
@@ -307,13 +245,12 @@ export function CommandPalette({
 
   const hasResults = filteredCampaigns.length > 0 || 
                      filteredPosts.length > 0 || 
-                     filteredMedia.length > 0 || 
-                     filteredKnowledgeBase.length > 0
+                     filteredMedia.length > 0
   
   // #region agent log
   useEffect(() => {
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:295',message:'Render state',data:{open,loading,hasResults,searchQuery,filteredPostsCount:filteredPosts.length,filteredCampaignsCount:filteredCampaigns.length,filteredMediaCount:filteredMedia.length,filteredKBCount:filteredKnowledgeBase.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H3'})}).catch(()=>{});
-  }, [open, loading, hasResults, searchQuery, filteredPosts.length, filteredCampaigns.length, filteredMedia.length, filteredKnowledgeBase.length]);
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:295',message:'Render state',data:{open,loading,hasResults,searchQuery,filteredPostsCount:filteredPosts.length,filteredCampaignsCount:filteredCampaigns.length,filteredMediaCount:filteredMedia.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H3'})}).catch(()=>{});
+  }, [open, loading, hasResults, searchQuery, filteredPosts.length, filteredCampaigns.length, filteredMedia.length]);
   // #endregion
 
   // #region agent log
@@ -388,7 +325,7 @@ export function CommandPalette({
                         </CommandItem>
                       ))}
                     </CommandGroup>
-                    {hasResults && (filteredPosts.length > 0 || filteredMedia.length > 0 || filteredKnowledgeBase.length > 0) && (
+                    {hasResults && (filteredPosts.length > 0 || filteredMedia.length > 0) && (
                       <CommandSeparator />
                     )}
                   </>
@@ -416,7 +353,7 @@ export function CommandPalette({
                         </CommandItem>
                       ))}
                     </CommandGroup>
-                    {(filteredMedia.length > 0 || filteredKnowledgeBase.length > 0) && (
+                    {filteredMedia.length > 0 && (
                       <CommandSeparator />
                     )}
                   </>
@@ -444,35 +381,7 @@ export function CommandPalette({
                         </CommandItem>
                       ))}
                     </CommandGroup>
-                    {filteredKnowledgeBase.length > 0 && (
-                      <CommandSeparator />
-                    )}
                   </>
-                )}
-
-                {/* Knowledge Base */}
-                {filteredKnowledgeBase.length > 0 && (
-                  <CommandGroup heading="Knowledge Base">
-                    {filteredKnowledgeBase.map((item) => (
-                      <CommandItem
-                        key={item.id}
-                        value={`kb-${item.title}-${item.type}`}
-                        onSelect={() =>
-                          handleSelect(() =>
-                            router.push(`/workspace/${currentWorkspace?.id}/knowledge-base`)
-                          )
-                        }
-                      >
-                        <BookOpen className="mr-2 h-4 w-4 text-green-600" />
-                        <div className="flex flex-col flex-1 overflow-hidden">
-                          <span className="text-sm truncate">{item.title}</span>
-                          <span className="text-xs text-gray-500 capitalize">
-                            {item.type.replace('_', ' ')}
-                          </span>
-                        </div>
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
                 )}
               </>
             )}

@@ -289,7 +289,6 @@
         "multiBrandManagement": "Gestión Multi-Marca",
         "timeToFirstPost": "Tiempo hasta el Primer Post",
         "autoAudienceDetection": "Detección Automática de Audiencia Objetivo",
-        "knowledgeBase": "Base de Conocimiento desde Sitio Web",
         "limited": "Limitado",
         "threeToFivePlatforms": "3-5 plataformas",
         "extraCost": "Costo adicional",
@@ -1127,12 +1126,6 @@
         "total": "Total de medios",
         "images": "Imágenes:",
         "videos": "Videos:"
-      },
-      "knowledgeBase": {
-        "label": "Base de Conocimiento",
-        "total": "Total de entradas",
-        "products": "Productos:",
-        "caseStudies": "Casos de Estudio:"
       }
     },
     "publicationStatus": {
@@ -1606,17 +1599,6 @@
       "workspaces": "espacios de trabajo",
       "limitReached": "Has alcanzado el límite de espacios de trabajo. Actualiza para crear más espacios de trabajo."
     },
-    "knowledgeBaseSyncs": {
-      "title": "Sincronizaciones de Base de Conocimiento",
-      "description": "Sincronizaciones de sitio web este mes",
-      "syncs": "sincronizaciones",
-      "perWorkspace": "{count} sincronización por espacio de trabajo por mes",
-      "perWorkspacePlural": "{count} sincronizaciones por espacio de trabajo por mes",
-      "workspacesCount": "({count} espacio de trabajo)",
-      "workspacesCountPlural": "({count} espacios de trabajo)",
-      "allUsed": "Has usado todas tus sincronizaciones de base de conocimiento este mes. Las sincronizaciones se restablecen mensualmente. Actualiza para más espacios de trabajo y obtener más sincronizaciones.",
-      "runningLow": "Te estás quedando sin sincronizaciones de base de conocimiento. Las sincronizaciones se restablecen mensualmente."
-    },
     "upgrade": {
       "title": "¿Necesitas Más?",
       "description": "Actualiza tu plan para obtener límites más altos y desbloquear más funciones",
@@ -1694,11 +1676,6 @@
         "contentGuidelines": "Pautas de Contenido: {percent}% completo",
         "completeButton": "Completar ADN de Marca →"
       },
-      "knowledgeBaseWarning": {
-        "title": "La Base de Conocimiento está vacía",
-        "description": "Para contenido más preciso y alineado con tu marca que haga referencia a tus productos, clientes y métricas reales, considera sincronizar tu Base de Conocimiento. El ADN de Marca y la Base de Conocimiento son igualmente importantes para crear contenido relevante.",
-        "syncButton": "Sincronizar Base de Conocimiento →"
-      },
       "loading": "Cargando...",
       "generatingPlan": "Generando plan de campaña...",
       "steps": {
@@ -1759,8 +1736,6 @@
         "completeTargetAudience": "Por favor completa todos los campos requeridos de audiencia objetivo antes de continuar",
         "mustBeLoggedIn": "Debes iniciar sesión para crear una campaña",
         "completeBrandDna": "Por favor completa todas las secciones del ADN de Marca antes de crear una campaña. Incompletas: {sections}",
-        "knowledgeBaseEmpty": "La Base de Conocimiento está vacía. Para contenido más preciso y alineado con tu marca, considera sincronizar tu Base de Conocimiento con productos, clientes y métricas.",
-        "syncKnowledgeBase": "Sincronizar Base de Conocimiento",
         "fillRequiredFields": "Por favor completa todos los campos requeridos",
         "selectAtLeastOneAccount": "Por favor selecciona al menos una cuenta de redes sociales",
         "selectDates": "Por favor selecciona las fechas de inicio y fin",
@@ -2334,144 +2309,6 @@
       "importantNote": "Nota Importante",
       "importantNoteContent": "La eliminación de datos es permanente y no se puede deshacer. Si deseas usar nuestro servicio nuevamente, necesitarás reconectar tu cuenta.",
       "saveCodeForRecords": "Guarda este código para tus registros"
-    }
-  },
-  "knowledgeBase": {
-    "title": "Base de Conocimiento",
-    "subtitle": "Gestiona los datos de contexto empresarial utilizados para la generación de contenido con IA. Agrega productos, historias de clientes, métricas y más para fundamentar tu contenido en datos empresariales reales.",
-    "websiteUrlRequired": "URL del Sitio Web Requerida",
-    "websiteUrlRequiredDescription": "Agrega la URL de tu sitio web en la configuración de ADN de Marca para habilitar la sincronización automática de datos de la base de conocimiento.",
-    "sync": {
-      "button": "Sincronizar desde Sitio Web",
-      "syncing": "Sincronizando...",
-      "remaining": "{count} sincronización restante este mes",
-      "remainingPlural": "{count} sincronizaciones restantes este mes",
-      "lastSynced": "Última sincronización:",
-      "limitReached": "Límite de sincronización alcanzado",
-      "usedThisMonth": "usadas este mes"
-    },
-    "addEntry": "Agregar Entrada",
-    "acceptAll": "Aceptar Todas",
-    "rejectAll": "Rechazar Todas",
-    "tabs": {
-      "all": "Todas",
-      "product": "Producto/Servicio",
-      "caseStudy": "Caso de Estudio",
-      "metric": "Métrica",
-      "news": "Noticias",
-      "asset": "Activo de Contenido"
-    },
-    "table": {
-      "objectType": "TIPO DE OBJETO",
-      "title": "TÍTULO",
-      "description": "DESCRIPCIÓN",
-      "additionalInfo": "INFORMACIÓN ADICIONAL",
-      "dateAdded": "FECHA AGREGADA",
-      "actions": "ACCIONES",
-      "noDescription": "Sin descripción",
-      "allTypes": "Todos los Tipos"
-    },
-    "empty": {
-      "noEntries": "Aún no hay entradas",
-      "getStarted": "Comienza agregando tu primera entrada de contexto empresarial",
-      "noMatches": "No hay entradas que coincidan con tus filtros",
-      "tryAdjusting": "Intenta ajustar tus filtros para encontrar lo que buscas"
-    },
-    "pagination": {
-      "showing": "Mostrando",
-      "to": "a",
-      "of": "de",
-      "entry": "entrada",
-      "entries": "entradas",
-      "rowsPerPage": "Filas por página:"
-    },
-    "dialog": {
-      "add": "Agregar",
-      "edit": "Editar",
-      "product": "Producto/Servicio",
-      "caseStudy": "Historia de Éxito del Cliente",
-      "metric": "Métrica",
-      "news": "Noticia/Hito",
-      "asset": "Activo de Contenido",
-      "cancel": "Cancelar",
-      "save": "Guardar",
-      "update": "Actualizar",
-      "saving": "Guardando...",
-      "chooseType": "Elige el tipo de entrada que deseas agregar"
-    },
-    "form": {
-      "product": {
-        "name": "Nombre *",
-        "description": "Descripción *",
-        "keyFeatures": "Características Clave (separadas por comas)",
-        "benefits": "Beneficios (separados por comas)",
-        "pricing": "Precio (opcional)"
-      },
-      "caseStudy": {
-        "customerName": "Nombre del Cliente/Empresa *",
-        "industry": "Industria *",
-        "problem": "Problema que Enfrentaron *",
-        "solution": "Cómo lo Resolviste *",
-        "results": "Resultados (con métricas) *"
-      },
-      "metric": {
-        "description": "Descripción de la Métrica *"
-      },
-      "news": {
-        "date": "Fecha",
-        "headline": "Titular *",
-        "details": "Detalles *"
-      },
-      "asset": {
-        "type": "Tipo *",
-        "title": "Título *",
-        "url": "URL (opcional)",
-        "summary": "Resumen *"
-      }
-    },
-    "actions": {
-      "discard": "Descartar",
-      "acceptAndAdd": "Aceptar y Agregar",
-      "editEntry": "Editar Entrada",
-      "deleteEntry": "Eliminar Entrada",
-      "deleteConfirm": "¿Estás seguro de que quieres eliminar esta entrada?",
-      "deleteSuccess": "Entrada eliminada exitosamente",
-      "deleteError": "Error al eliminar la entrada",
-      "saveSuccess": "Entrada guardada exitosamente",
-      "saveError": "Error al guardar la entrada",
-      "acceptSuccess": "{count} entrada aceptada",
-      "acceptSuccessPlural": "{count} entradas aceptadas",
-      "acceptError": "Error al aceptar algunas entradas",
-      "rejectSuccess": "{count} entrada rechazada",
-      "rejectSuccessPlural": "{count} entradas rechazadas",
-      "rejectError": "Error al rechazar algunas entradas",
-      "addError": "Error al agregar la entrada",
-      "discardError": "Error al descartar la entrada",
-      "fillRequiredFields": "Por favor completa todos los campos requeridos"
-    },
-    "syncMessages": {
-      "foundNewItems": "Se encontró {count} nueva entrada. Revísala y acéptala en la tabla a continuación.",
-      "foundNewItemsPlural": "Se encontraron {count} nuevas entradas. Revísalas y acéptalas en la tabla a continuación.",
-      "allItemsExist": "Todas las entradas de tu sitio web ya existen en tu base de conocimiento",
-      "syncError": "Error al sincronizar la base de conocimiento",
-      "websiteUrlRequired": "Se requiere la URL del sitio web. Por favor agrégalo en la configuración de ADN de Marca.",
-      "permissionDenied": "Permiso denegado: No se puede acceder a la base de conocimiento",
-      "saveSuccess": "¡Base de conocimiento guardada exitosamente!",
-      "saveError": "Error al guardar la base de conocimiento"
-    },
-    "typeLabels": {
-      "product": "Producto/Servicio",
-      "caseStudy": "Caso de Estudio",
-      "metric": "Métrica",
-      "news": "Noticias",
-      "asset": "Activo de Contenido"
-    },
-    "typeDescriptions": {
-      "product": "Agregar un producto o servicio",
-      "caseStudy": "Agregar un caso de estudio o historia de cliente",
-      "metric": "Agregar una métrica o estadística clave",
-      "news": "Agregar noticias o hitos de la empresa",
-      "asset": "Agregar una publicación de blog, video u otro contenido"
     }
   },
   "mediaSelection": {

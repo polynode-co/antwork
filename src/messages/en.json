@@ -289,7 +289,6 @@
         "multiBrandManagement": "Multi-Brand Management",
         "timeToFirstPost": "Time to First Post",
         "autoAudienceDetection": "Automatic Target Audience Detection",
-        "knowledgeBase": "Knowledge Base from Website",
         "limited": "Limited",
         "threeToFivePlatforms": "3-5 platforms",
         "extraCost": "Extra cost",
@@ -1127,12 +1126,6 @@
         "total": "Total media",
         "images": "Images:",
         "videos": "Videos:"
-      },
-      "knowledgeBase": {
-        "label": "Knowledge Base",
-        "total": "Total entries",
-        "products": "Products:",
-        "caseStudies": "Case Studies:"
       }
     },
     "publicationStatus": {
@@ -1606,17 +1599,6 @@
       "workspaces": "workspaces",
       "limitReached": "You've reached your workspace limit. Upgrade to create more workspaces."
     },
-    "knowledgeBaseSyncs": {
-      "title": "Knowledge Base Syncs",
-      "description": "Website syncs this month",
-      "syncs": "syncs",
-      "perWorkspace": "{count} sync per workspace per month",
-      "perWorkspacePlural": "{count} syncs per workspace per month",
-      "workspacesCount": "({count} workspace)",
-      "workspacesCountPlural": "({count} workspaces)",
-      "allUsed": "You've used all your knowledge base syncs this month. Syncs reset monthly. Upgrade for more workspaces to get more syncs.",
-      "runningLow": "You're running low on knowledge base syncs. Syncs reset monthly."
-    },
     "upgrade": {
       "title": "Need More?",
       "description": "Upgrade your plan to get higher limits and unlock more features",
@@ -1694,11 +1676,6 @@
         "contentGuidelines": "Content Guidelines: {percent}% complete",
         "completeButton": "Complete Brand DNA →"
       },
-      "knowledgeBaseWarning": {
-        "title": "Knowledge Base is empty",
-        "description": "For more accurate, on-brand content that references your actual products, customers, and metrics, consider syncing your Knowledge Base. Brand DNA and Knowledge Base are equally important for creating relevant content.",
-        "syncButton": "Sync Knowledge Base →"
-      },
       "loading": "Loading...",
       "generatingPlan": "Generating campaign plan...",
       "steps": {
@@ -1759,8 +1736,6 @@
         "completeTargetAudience": "Please complete all required target audience fields before proceeding",
         "mustBeLoggedIn": "You must be logged in to create a campaign",
         "completeBrandDna": "Please complete all Brand DNA sections before creating a campaign. Incomplete: {sections}",
-        "knowledgeBaseEmpty": "Knowledge Base is empty. For more accurate, on-brand content, consider syncing your Knowledge Base with products, customers, and metrics.",
-        "syncKnowledgeBase": "Sync Knowledge Base",
         "fillRequiredFields": "Please fill in all required fields",
         "selectAtLeastOneAccount": "Please select at least one social media account",
         "selectDates": "Please select start and end dates",
@@ -2334,144 +2309,6 @@
       "importantNote": "Important Note",
       "importantNoteContent": "Data deletion is permanent and cannot be undone. If you wish to use our service again, you will need to reconnect your account.",
       "saveCodeForRecords": "Save this code for your records"
-    }
-  },
-  "knowledgeBase": {
-    "title": "Knowledge Base",
-    "subtitle": "Manage your business context data used for AI content generation. Add products, customer stories, metrics, and more to ground your content in real business data.",
-    "websiteUrlRequired": "Website URL Required",
-    "websiteUrlRequiredDescription": "Add your website URL in Brand DNA settings to enable automatic syncing of knowledge base data.",
-    "sync": {
-      "button": "Sync from Website",
-      "syncing": "Syncing...",
-      "remaining": "{count} sync remaining this month",
-      "remainingPlural": "{count} syncs remaining this month",
-      "lastSynced": "Last synced:",
-      "limitReached": "Sync limit reached",
-      "usedThisMonth": "used this month"
-    },
-    "addEntry": "Add Entry",
-    "acceptAll": "Accept All",
-    "rejectAll": "Reject All",
-    "tabs": {
-      "all": "All",
-      "product": "Product/Service",
-      "caseStudy": "Case Study",
-      "metric": "Metric",
-      "news": "News",
-      "asset": "Content Asset"
-    },
-    "table": {
-      "objectType": "Object Type",
-      "title": "Title",
-      "description": "Description",
-      "additionalInfo": "Additional Info",
-      "dateAdded": "Date Added",
-      "actions": "Actions",
-      "noDescription": "No description",
-      "allTypes": "All Types"
-    },
-    "empty": {
-      "noEntries": "No entries yet",
-      "getStarted": "Get started by adding your first business context entry",
-      "noMatches": "No entries match your filters",
-      "tryAdjusting": "Try adjusting your filters to find what you're looking for"
-    },
-    "pagination": {
-      "showing": "Showing",
-      "to": "to",
-      "of": "of",
-      "entry": "entry",
-      "entries": "entries",
-      "rowsPerPage": "Rows per page:"
-    },
-    "dialog": {
-      "add": "Add",
-      "edit": "Edit",
-      "product": "Product/Service",
-      "caseStudy": "Customer Success Story",
-      "metric": "Metric",
-      "news": "News/Milestone",
-      "asset": "Content Asset",
-      "cancel": "Cancel",
-      "save": "Save",
-      "update": "Update",
-      "saving": "Saving...",
-      "chooseType": "Choose the type of entry you want to add"
-    },
-    "form": {
-      "product": {
-        "name": "Name *",
-        "description": "Description *",
-        "keyFeatures": "Key Features (comma-separated)",
-        "benefits": "Benefits (comma-separated)",
-        "pricing": "Pricing (optional)"
-      },
-      "caseStudy": {
-        "customerName": "Customer Name/Company *",
-        "industry": "Industry *",
-        "problem": "Problem They Faced *",
-        "solution": "How You Solved It *",
-        "results": "Results (with metrics) *"
-      },
-      "metric": {
-        "description": "Metric Description *"
-      },
-      "news": {
-        "date": "Date",
-        "headline": "Headline *",
-        "details": "Details *"
-      },
-      "asset": {
-        "type": "Type *",
-        "title": "Title *",
-        "url": "URL (optional)",
-        "summary": "Summary *"
-      }
-    },
-    "actions": {
-      "discard": "Discard",
-      "acceptAndAdd": "Accept and Add",
-      "editEntry": "Edit Entry",
-      "deleteEntry": "Delete Entry",
-      "deleteConfirm": "Are you sure you want to delete this entry?",
-      "deleteSuccess": "Entry deleted successfully",
-      "deleteError": "Failed to delete entry",
-      "saveSuccess": "Entry saved successfully",
-      "saveError": "Failed to save entry",
-      "acceptSuccess": "Accepted {count} item",
-      "acceptSuccessPlural": "Accepted {count} items",
-      "acceptError": "Failed to accept some items",
-      "rejectSuccess": "Rejected {count} item",
-      "rejectSuccessPlural": "Rejected {count} items",
-      "rejectError": "Failed to reject some items",
-      "addError": "Failed to add item",
-      "discardError": "Failed to discard item",
-      "fillRequiredFields": "Please fill in all required fields"
-    },
-    "syncMessages": {
-      "foundNewItems": "Found {count} new item. Review and accept them in the table below.",
-      "foundNewItemsPlural": "Found {count} new items. Review and accept them in the table below.",
-      "allItemsExist": "All items from your website already exist in your knowledge base",
-      "syncError": "Failed to sync knowledge base",
-      "websiteUrlRequired": "Website URL is required. Please add it in Brand DNA settings.",
-      "permissionDenied": "Permission denied: Unable to access knowledge base",
-      "saveSuccess": "Knowledge base saved successfully!",
-      "saveError": "Failed to save knowledge base"
-    },
-    "typeLabels": {
-      "product": "Product/Service",
-      "caseStudy": "Case Study",
-      "metric": "Metric",
-      "news": "News",
-      "asset": "Content Asset"
-    },
-    "typeDescriptions": {
-      "product": "Add a product or service offering",
-      "caseStudy": "Add a case study or customer story",
-      "metric": "Add a key metric or statistic",
-      "news": "Add company news or milestone",
-      "asset": "Add a blog post, video, or other content"
     }
   },
   "mediaSelection": {

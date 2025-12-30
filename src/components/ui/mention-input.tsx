@@ -1,8 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Check, File } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { File } from "lucide-react"
 import {
   Command,
   CommandEmpty,
@@ -10,10 +9,6 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command"
-import {
-  Popover,
-  PopoverContent,
-} from "@/components/ui/popover"
 
 export interface MentionItem {
   id: string
@@ -57,9 +52,14 @@ export function MentionInput({
   // Get the input element from children
   React.useEffect(() => {
     if (React.isValidElement(children)) {
-      const childElement = children as React.ReactElement<any>
+      const childElement = children as React.ReactElement<{ ref?: React.Ref<HTMLElement> }>
       if (childElement.props?.ref) {
-        inputRef.current = childElement.props.ref.current
+        const ref = childElement.props.ref
+        if (typeof ref === 'function') {
+          // Function ref - can't access .current
+        } else if (ref && 'current' in ref) {
+          inputRef.current = ref.current
+        }
       }
     }
   }, [children])
@@ -128,7 +128,9 @@ export function MentionInput({
     // Get current cursor position for contentEditable
     const cursorPos = inputElement instanceof HTMLDivElement
       ? getContentEditableCursorPosition(inputElement)
-      : (inputElement.selectionStart || 0)
+      : (inputElement instanceof HTMLInputElement || inputElement instanceof HTMLTextAreaElement)
+      ? (inputElement.selectionStart || 0)
+      : 0
     // Close popover
     setOpen(false)
     setSearch("")
@@ -180,15 +182,18 @@ export function MentionInput({
   const childWithRef = React.useMemo(() => {
     if (!React.isValidElement(children)) return children
 
-    return React.cloneElement(children as React.ReactElement<any>, {
+    type ChildProps = { ref?: React.Ref<HTMLElement> }
+    const childElement = children as React.ReactElement<ChildProps>
+    const originalRef = childElement.props?.ref
+
+    return React.cloneElement(childElement, {
       ref: (node: HTMLElement) => {
         inputRef.current = node
         // Call original ref if it exists
-        const originalRef = (children as any).ref
         if (typeof originalRef === 'function') {
           originalRef(node)
-        } else if (originalRef) {
-          originalRef.current = node
+        } else if (originalRef && 'current' in originalRef) {
+          (originalRef as React.MutableRefObject<HTMLElement | null>).current = node
         }
       },
     })
@@ -291,7 +296,7 @@ function getCaretCoordinates(
   ]
 
   properties.forEach(prop => {
-    // @ts-ignore
+    // @ts-expect-error - prop is a valid CSS property key but TypeScript can't infer it
     div.style[prop] = style[prop]
   })
 

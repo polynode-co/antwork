@@ -335,7 +335,7 @@ export function BrandExtractionReviewV2({
                   <div className="text-center py-12 bg-gray-50 rounded-xl border-2 border-dashed border-gray-300">
                     <Package className="w-12 h-12 text-gray-400 mx-auto mb-4" />
                     <p className="text-gray-600 text-sm">No products or services found</p>
-                    <p className="text-gray-500 text-xs mt-2">You can add these later in the Knowledge Base</p>
+                    <p className="text-gray-500 text-xs mt-2">You can add these later in Brand DNA</p>
                   </div>
                 )}
               </div>

@@ -25,7 +25,7 @@ export async function GET(
     let decodedToken;
     try {
       decodedToken = await adminAuth.verifyIdToken(token);
-    } catch (verifyError) {
+    } catch {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }

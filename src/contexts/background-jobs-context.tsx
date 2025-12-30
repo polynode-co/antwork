@@ -6,7 +6,7 @@ export type JobStatus = 'pending' | 'running' | 'completed' | 'failed'
 
 export interface BackgroundJob {
   id: string
-  type: 'brand-extraction' | 'knowledge-base-sync' | 'campaign-generation' | string
+  type: 'brand-extraction' | 'campaign-generation' | string
   title: string
   description?: string
   status: JobStatus

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { BrandDNA, KnowledgeBase } from '@/types/database';
+import { BrandDNA } from '@/types/database';
 import { VertexAI } from '@google-cloud/vertexai';
 import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { checkAICredits } from '@/lib/quota-helpers';
@@ -56,126 +56,6 @@ function validateBrandDNA(brandDna: BrandDNA): string | null {
 }
 
 /**
- * Validate Knowledge Base completeness
- * Returns completeness info
- */
-function validateKnowledgeBase(knowledgeBase: KnowledgeBase | null): {
-  hasData: boolean;
-  completeness: {
-    products: number;
-    caseStudies: number;
-    metrics: number;
-    news: number;
-    contentAssets: number;
-  };
-  isEmpty: boolean;
-} {
-  if (!knowledgeBase) {
-    return {
-      hasData: false,
-      completeness: { products: 0, caseStudies: 0, metrics: 0, news: 0, contentAssets: 0 },
-      isEmpty: true
-    };
-  }
-  
-  const products = knowledgeBase.products?.length || 0;
-  const caseStudies = knowledgeBase.caseStudies?.length || 0;
-  const metrics = knowledgeBase.metrics?.length || 0;
-  const news = knowledgeBase.recentNews?.length || 0;
-  const contentAssets = knowledgeBase.contentAssets?.length || 0;
-  
-  const hasData = products > 0 || caseStudies > 0 || metrics > 0 || news > 0 || contentAssets > 0;
-  
-  return {
-    hasData,
-    completeness: { products, caseStudies, metrics, news, contentAssets },
-    isEmpty: !hasData
-  };
-}
-
-/**
- * Format business context data for prompt from KnowledgeBase structure
- * Enhanced with completeness indicators and empty state messaging
- */
-function formatBusinessContextForPrompt(knowledgeBase: KnowledgeBase | null): string {
-  const parts: string[] = [];
-  
-  if (!knowledgeBase) {
-    return 'BUSINESS CONTEXT / KNOWLEDGE BASE: NO DATA AVAILABLE - Do not reference any products, customers, metrics, or news.';
-  }
-  
-  const kbValidation = validateKnowledgeBase(knowledgeBase);
-  
-  if (kbValidation.isEmpty) {
-    return 'BUSINESS CONTEXT / KNOWLEDGE BASE: NO DATA AVAILABLE - Do not reference any products, customers, metrics, or news.';
-  }
-  
-  // Add completeness header
-  const completenessParts: string[] = [];
-  if (kbValidation.completeness.products > 0) completenessParts.push(`${kbValidation.completeness.products} product(s)`);
-  if (kbValidation.completeness.caseStudies > 0) completenessParts.push(`${kbValidation.completeness.caseStudies} case study/studies`);
-  if (kbValidation.completeness.metrics > 0) completenessParts.push(`${kbValidation.completeness.metrics} metric(s)`);
-  if (kbValidation.completeness.news > 0) completenessParts.push(`${kbValidation.completeness.news} news item(s)`);
-  if (kbValidation.completeness.contentAssets > 0) completenessParts.push(`${kbValidation.completeness.contentAssets} content asset(s)`);
-  
-  parts.push(`=== BUSINESS CONTEXT / KNOWLEDGE BASE (REQUIRED WHEN AVAILABLE - USE ONLY THESE VALUES) ===`);
-  parts.push(`Available: ${completenessParts.join(', ')}`);
-  parts.push('');
-
-  // Products & Services
-  if (knowledgeBase.products && knowledgeBase.products.length > 0) {
-    const productsList = knowledgeBase.products.map((p, idx) => {
-      const features = Array.isArray(p.keyFeatures) ? p.keyFeatures.join(', ') : p.keyFeatures || '';
-      const benefits = Array.isArray(p.benefits) ? p.benefits.join(', ') : p.benefits || '';
-      return `${idx + 1}. ${p.name}: ${p.description}${features ? ` | Features: ${features}` : ''}${benefits ? ` | Benefits: ${benefits}` : ''}${p.pricing ? ` | Pricing: ${p.pricing}` : ''}`;
-    }).join('\n');
-    parts.push(`PRODUCTS/SERVICES:\n${productsList}`);
-  } else {
-    parts.push('PRODUCTS/SERVICES: NO PRODUCTS AVAILABLE - Do not reference products.');
-  }
-
-  // Case Studies
-  if (knowledgeBase.caseStudies && knowledgeBase.caseStudies.length > 0) {
-    const caseStudiesList = knowledgeBase.caseStudies.map((cs, idx) => {
-      return `${idx + 1}. ${cs.customerName} (${cs.industry}): Problem - ${cs.problem} | Solution - ${cs.solution} | Results - ${cs.results}`;
-    }).join('\n');
-    parts.push(`\nCUSTOMER SUCCESS STORIES:\n${caseStudiesList}`);
-  } else {
-    parts.push('\nCUSTOMER SUCCESS STORIES: NO CASE STUDIES AVAILABLE - Do not reference customers or case studies.');
-  }
-
-  // Metrics
-  if (knowledgeBase.metrics && knowledgeBase.metrics.length > 0) {
-    const metricsList = knowledgeBase.metrics.map(m => m.description).join(', ');
-    parts.push(`\nKEY METRICS: ${metricsList}`);
-  } else {
-    parts.push('\nKEY METRICS: NO METRICS AVAILABLE - Do not reference metrics or statistics.');
-  }
-
-  // Recent News
-  if (knowledgeBase.recentNews && knowledgeBase.recentNews.length > 0) {
-    const newsList = knowledgeBase.recentNews.map((n, idx) => {
-      return `${idx + 1}. [${n.date}] ${n.headline}: ${n.details}`;
-    }).join('\n');
-    parts.push(`\nRECENT NEWS & MILESTONES:\n${newsList}`);
-  } else {
-    parts.push('\nRECENT NEWS & MILESTONES: NO NEWS AVAILABLE - Do not reference recent news or announcements.');
-  }
-
-  // Content Assets
-  if (knowledgeBase.contentAssets && knowledgeBase.contentAssets.length > 0) {
-    const assetsList = knowledgeBase.contentAssets.map((a, idx) => {
-      return `${idx + 1}. [${a.type.toUpperCase()}] ${a.title}: ${a.summary}${a.url ? ` | URL: ${a.url}` : ''}`;
-    }).join('\n');
-    parts.push(`\nCONTENT ASSETS TO REFERENCE:\n${assetsList}`);
-  } else {
-    parts.push('\nCONTENT ASSETS: NO CONTENT ASSETS AVAILABLE - Do not reference blog posts, videos, or other content assets.');
-  }
-
-  return parts.join('\n');
-}
-
-/**
  * Format previously generated posts for prompt to ensure uniqueness
  * Optimized to be concise to save tokens while maintaining uniqueness guidance
  */
@@ -200,7 +80,7 @@ function formatPreviouslyGeneratedPosts(
   const parts: string[] = [];
   parts.push('\n=== PREVIOUSLY GENERATED POSTS (AVOID REPETITION) ===');
   parts.push(`Already generated ${recentPosts.length} post(s). REQUIREMENTS:`);
-  parts.push('- Use DIFFERENT products/customers/metrics/news from Knowledge Base');
+  parts.push('- Use DIFFERENT angles and approaches');
   parts.push('- Use DIFFERENT angles and approaches');
   parts.push('- Vary hooks, storytelling, and CTAs');
   parts.push('- Do NOT repeat phrases or messaging patterns');
@@ -292,21 +172,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Load knowledge base
-    let knowledgeBase: KnowledgeBase | null = null;
-    try {
-      const kbDoc = await adminDb
-        .collection('knowledge_base')
-        .doc(workspaceId)
-        .get();
-      
-      if (kbDoc.exists) {
-        knowledgeBase = kbDoc.data() as KnowledgeBase;
-      }
-    } catch (error) {
-      console.warn('[Post Generate] Failed to load knowledge base:', error);
-    }
-
     // Check AI credits before generation
     try {
       await checkAICredits(userId, 1); // Estimate 1 credit for text generation
@@ -363,7 +228,6 @@ export async function POST(request: NextRequest) {
       }
     };
 
-    const businessContext = formatBusinessContextForPrompt(knowledgeBase);
     const previouslyGeneratedContext = formatPreviouslyGeneratedPosts(previouslyGeneratedPosts);
 
     // Determine content length guidance
@@ -394,7 +258,6 @@ export async function POST(request: NextRequest) {
 
 CRITICAL RULE: You MUST ONLY use information provided in the sections below. DO NOT invent, fabricate, or make up ANY information including: brand values, target audience characteristics, products, customers, metrics, news, or content themes.
 
-CRITICAL: Brand DNA and Knowledge Base are EQUALLY IMPORTANT primary sources. You must use BOTH when available. Do not prioritize one over the other or ignore either source.
 
 ${primaryUserRequest ? `USER REQUEST (HIGHEST PRIORITY - FOLLOW THIS EXACTLY):
 ${primaryUserRequest}
@@ -435,9 +298,6 @@ ${targetAudienceContext.psychographics.buyingMotivations ? `- Buying Motivations
 
 CRITICAL: Use ONLY the target audience description and characteristics provided above. Do NOT invent demographics, pain points, goals, interests, lifestyle, buying motivations, decision styles, or brand perceptions not listed.
 
-${businessContext ? `\n${businessContext}\n\nCRITICAL: If BUSINESS CONTEXT / KNOWLEDGE BASE contains data, you MUST use ONLY the products, customers, metrics, and news listed there. DO NOT invent any products, customers, metrics, or news. If a section says "NO DATA AVAILABLE" or "NOT AVAILABLE", DO NOT reference that type of information.\n` : '\n=== BUSINESS CONTEXT / KNOWLEDGE BASE ===\nNO DATA AVAILABLE - Do not reference any products, customers, metrics, or news.\n\n'}
-
-NOTE: Brand DNA and Knowledge Base are EQUALLY IMPORTANT. Use both sources when available.
 
 ${previouslyGeneratedContext}
 
@@ -450,7 +310,7 @@ ${toneOfVoice || brandContext.tone ? `TONE OF VOICE: ${toneOfVoice || brandConte
 ${lengthGuidance ? `LENGTH: ${lengthGuidance}\n` : ''}
 ${includeHashtags === 'always' ? 'INCLUDE HASHTAGS: Yes, add relevant hashtags\n' : includeHashtags === 'never' ? 'INCLUDE HASHTAGS: No, do not include hashtags\n' : ''}
 
-${primaryUserRequest ? `CRITICAL: The user's request above is the PRIMARY directive. Follow it exactly. Use the brand context below only to inform tone and style, but the user's request takes absolute priority.` : 'Refine the post according to the refinement request while maintaining brand voice and ensuring it\'s engaging and appropriate for social media. Use ONLY the information provided in Brand DNA and Knowledge Base sections above.'}
+${primaryUserRequest ? `CRITICAL: The user's request above is the PRIMARY directive. Follow it exactly. Use the brand context below only to inform tone and style, but the user's request takes absolute priority.` : 'Refine the post according to the refinement request while maintaining brand voice and ensuring it\'s engaging and appropriate for social media. Use ONLY the information provided in Brand DNA section above.'}
 
 CRITICAL: Output ONLY the refined post text content as plain text. Do NOT include any markdown formatting (no asterisks *, no bold **text**, no headers #, no bullet points with *, no code blocks). Do NOT include any explanations, headers, labels, or formatting like "Here's a social media post" or "**Post Copy:**" or "**Image/Video Suggestion:**". Return ONLY plain text that can be directly used in the social media post. Use regular line breaks for paragraphs, but no markdown syntax whatsoever.
 
@@ -461,7 +321,6 @@ CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure
 
 CRITICAL RULE: You MUST ONLY use information provided in the sections below. DO NOT invent, fabricate, or make up ANY information including: brand values, target audience characteristics, products, customers, metrics, news, or content themes.
 
-CRITICAL: Brand DNA and Knowledge Base are EQUALLY IMPORTANT primary sources. You must use BOTH when available. Do not prioritize one over the other or ignore either source.
 
 ${primaryUserRequest ? `USER REQUEST (HIGHEST PRIORITY - FOLLOW THIS EXACTLY):
 ${primaryUserRequest}
@@ -498,9 +357,6 @@ ${targetAudienceContext.psychographics.buyingMotivations ? `- Buying Motivations
 
 CRITICAL: Use ONLY the target audience description and characteristics provided above. Do NOT invent demographics, pain points, goals, interests, lifestyle, buying motivations, decision styles, or brand perceptions not listed.
 
-${businessContext ? `\n${businessContext}\n\nCRITICAL: If BUSINESS CONTEXT / KNOWLEDGE BASE contains data, you MUST use ONLY the products, customers, metrics, and news listed there. DO NOT invent any products, customers, metrics, or news. If a section says "NO DATA AVAILABLE" or "NOT AVAILABLE", DO NOT reference that type of information.\n` : '\n=== BUSINESS CONTEXT / KNOWLEDGE BASE ===\nNO DATA AVAILABLE - Do not reference any products, customers, metrics, or news.\n\n'}
-
-NOTE: Brand DNA and Knowledge Base are EQUALLY IMPORTANT. Use both sources when available.
 
 ${previouslyGeneratedContext}
 
@@ -513,7 +369,7 @@ ${toneOfVoice || brandContext.tone ? `TONE OF VOICE: ${toneOfVoice || brandConte
 ${lengthGuidance ? `LENGTH: ${lengthGuidance}\n` : ''}
 ${includeHashtags === 'always' ? 'INCLUDE HASHTAGS: Yes, add relevant hashtags\n' : includeHashtags === 'never' ? 'INCLUDE HASHTAGS: No, do not include hashtags\n' : includeHashtags === 'sometimes' ? 'INCLUDE HASHTAGS: Include hashtags if appropriate\n' : ''}
 
-${primaryUserRequest ? '' : 'Create an engaging social media post that aligns with the brand voice and guidelines. Make it authentic, valuable, and appropriate for the target audience. Use ONLY the information provided in Brand DNA and Knowledge Base sections above. Before using any value, verify it exists in the provided sections above. Check BOTH Brand DNA and Knowledge Base sections.'}
+${primaryUserRequest ? '' : 'Create an engaging social media post that aligns with the brand voice and guidelines. Make it authentic, valuable, and appropriate for the target audience. Use ONLY the information provided in Brand DNA section above. Before using any value, verify it exists in the provided section above.'}
 
 ${language && language !== 'en' ? `CRITICAL LANGUAGE REQUIREMENT: Generate the post content entirely in the language with code "${language}". All text, including hashtags if included, must be in this language. Do NOT mix languages.` : ''}
 

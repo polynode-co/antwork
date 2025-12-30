@@ -49,6 +49,26 @@ export interface GroundedContentResponse {
   };
 }
 
+interface VertexDocument {
+  name?: string;
+  structData?: {
+    link?: string;
+    url?: string;
+    title?: string;
+    snippet?: string;
+    description?: string;
+  };
+  content?: {
+    uri?: string;
+    title?: string;
+  };
+}
+
+interface VertexListDocumentsResponse {
+  documents?: VertexDocument[];
+  nextPageToken?: string;
+}
+
 export class VertexSearchService {
   private dataStoreClient: v1beta.DataStoreServiceClient;
   private engineClient: v1beta.EngineServiceClient;
@@ -500,12 +520,13 @@ export class VertexSearchService {
         })
       );
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const responseAny = response as any;
       // The listDocuments API returns an array directly, not an object with a 'documents' property
-      const documents = Array.isArray(responseAny) ? responseAny : (responseAny.documents || []);
+      const responseData = response as VertexDocument[] | VertexListDocumentsResponse;
+      const documents: VertexDocument[] = Array.isArray(responseData) 
+        ? responseData 
+        : (responseData.documents || []);
       
-      const pages: IndexedPage[] = documents.map((doc: any) => {
+      const pages: IndexedPage[] = documents.map((doc: VertexDocument) => {
         const structData = doc.structData || {};
         const content = doc.content || {};
         
@@ -517,9 +538,10 @@ export class VertexSearchService {
         };
       }).filter((page: IndexedPage) => page.uri); // Only include pages with URIs
 
+      const responseObj = Array.isArray(responseData) ? {} : responseData;
       return {
         pages,
-        nextPageToken: (response as any).nextPageToken,
+        nextPageToken: responseObj.nextPageToken,
       };
     } catch (error) {
       console.error('[VertexSearchService] Error listing indexed pages:', error);

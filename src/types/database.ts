@@ -192,24 +192,6 @@ export interface ProvisionalAsset extends ContentAsset {
   _provisionalId?: string;
 }
 
-// Knowledge Base - separate collection for business context data
-export interface KnowledgeBase {
-  workspaceId: string;
-  products?: ProductService[];
-  caseStudies?: CaseStudy[];
-  metrics?: BusinessMetric[];
-  recentNews?: RecentNews[];
-  contentAssets?: ContentAsset[];
-  // Provisional items (pending review) - stored permanently until accepted/discarded
-  provisionalProducts?: ProvisionalProduct[];
-  provisionalCaseStudies?: ProvisionalCaseStudy[];
-  provisionalMetrics?: ProvisionalMetric[];
-  provisionalNews?: ProvisionalNews[];
-  provisionalAssets?: ProvisionalAsset[];
-  updatedAt?: Date;
-  createdAt?: Date;
-}
-
 // Brand DNA - new structure with three independent blocks
 export interface BrandDNA {
   workspaceId: string;
@@ -311,12 +293,6 @@ export interface Workspace {
       timezone: string;
       preferredTimes: string[]; // Array of time strings like "09:00", "18:00"
     };
-  };
-  // Knowledge base sync tracking (per workspace per month)
-  knowledgeBaseSyncTracking?: {
-    month: string; // Format: "YYYY-MM"
-    count: number; // Number of syncs this month
-    lastSyncAt: Date | { toDate: () => Date }; // Timestamp of last sync
   };
   // Vertex AI Search configuration for RAG-powered content generation
   searchConfig?: SearchConfig;
@@ -514,25 +490,6 @@ export interface UserHierarchy {
 export interface WorkspaceHierarchy {
   workspace: Workspace;
   campaigns: CampaignWithPosts[];
-}
-
-export interface KnowledgeBaseSyncJob {
-  id: string
-  workspaceId: string
-  website: string
-  status: 'pending' | 'processing' | 'completed' | 'failed'
-  createdAt: Date | { toDate: () => Date } | { seconds: number; nanoseconds: number }
-  updatedAt?: Date | { toDate: () => Date } | { seconds: number; nanoseconds: number }
-  completedAt?: Date | { toDate: () => Date } | { seconds: number; nanoseconds: number }
-  error?: string
-  result?: {
-    products: number
-    caseStudies: number
-    metrics: number
-    news: number
-    assets: number
-    totalNew: number
-  }
 }
 
 export interface BrandExtractionJob {

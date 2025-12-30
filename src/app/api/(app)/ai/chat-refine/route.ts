@@ -5,12 +5,37 @@ import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { checkAICredits } from '@/lib/quota-helpers';
 import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
 import { VertexAI, HarmCategory, HarmBlockThreshold } from '@google-cloud/vertexai';
-import { vertexSearchService } from '@/services/vertex-search-service';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   mentionedPages?: string[];
+}
+
+interface GroundingSegment {
+  endIndex?: number;
+  startIndex?: number;
+}
+
+interface GroundingSupport {
+  segment?: GroundingSegment;
+  groundingChunkIndices?: number[];
+}
+
+interface GroundingChunk {
+  web?: {
+    uri?: string;
+    title?: string;
+  };
+  retrievedContext?: {
+    uri?: string;
+    title?: string;
+  };
+}
+
+interface GroundingMetadata {
+  groundingSupports?: GroundingSupport[];
+  groundingChunks?: GroundingChunk[];
 }
 
 const adminDb = getAdminDb();
@@ -250,7 +275,7 @@ Return ONLY the post text with [cite: N] markers for any retrieved facts.`;
 
     // Create a readable stream
     const encoder = new TextEncoder();
-    let accumulatedGroundingMetadata: any[] = [];
+    const accumulatedGroundingMetadata: GroundingMetadata[] = [];
     let accumulatedText = ''; // Track full generated text for citation insertion
     
     const stream = new ReadableStream({
@@ -287,7 +312,7 @@ Return ONLY the post text with [cite: N] markers for any retrieved facts.`;
           let annotatedText = accumulatedText;
           if (finalMetadata && finalMetadata.groundingSupports && finalMetadata.groundingSupports.length > 0) {
             // Sort supports by endIndex in descending order (insert from end to start to preserve indices)
-            const sortedSupports = [...finalMetadata.groundingSupports].sort((a: any, b: any) => 
+            const sortedSupports = [...finalMetadata.groundingSupports].sort((a: GroundingSupport, b: GroundingSupport) => 
               (b.segment?.endIndex || 0) - (a.segment?.endIndex || 0)
             );            
             for (const support of sortedSupports) {
@@ -327,7 +352,7 @@ Return ONLY the post text with [cite: N] markers for any retrieved facts.`;
           const citations: Array<{ index: number; uri: string; title?: string }> = [];
           accumulatedGroundingMetadata.forEach((metadata) => {
             if (metadata.groundingChunks) {
-              metadata.groundingChunks.forEach((chunk: any) => {
+              metadata.groundingChunks.forEach((chunk: GroundingChunk) => {
                 // Handle both web search (chunk.web) and datastore retrieval (chunk.retrievedContext)
                 if (chunk.web) {
                   // Web search result

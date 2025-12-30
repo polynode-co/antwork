@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useTranslations } from 'next-intl'
-import { ArrowUp, Image as ImageIcon, Type, X } from "lucide-react"
+import { ArrowUp, Image as ImageIcon, Type } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { MentionInput, type MentionItem } from "@/components/ui/mention-input"
@@ -41,8 +41,7 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
       disabled = false,
       placeholder,
       mentionItems = [],
-      mentionLoading = false,
-      ...props
+      mentionLoading = false
     },
     ref
   ) => {
@@ -66,7 +65,7 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
     const [isAnimating, setIsAnimating] = React.useState(false)
     const [mentionChips, setMentionChips] = React.useState<MentionChip[]>([])
     const [textContent, setTextContent] = React.useState(value)
-    const contentEditableRef = React.useRef<HTMLDivElement>(null)
+    const contentEditableRef = React.useRef<HTMLDivElement | null>(null)
 
     // Cycle through sample prompts when input is empty
     React.useEffect(() => {
@@ -140,9 +139,11 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
       
       // Add to chips array (avoid duplicates)
       setMentionChips(prev => {
-        if (prev.some(c => c.value === item.value)) {          return prev
+        if (prev.some(c => c.value === item.value)) {
+          return prev;
         }
-        const newChips = [...prev, chip]        return newChips
+        const newChips = [...prev, chip];
+        return newChips;
       })
 
       // Insert chip into contentEditable at the trigger position      
@@ -169,8 +170,7 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
         }
         chipElement.appendChild(removeButton)
 
-        // Get current content and insert chip
-        const content = contentEditableRef.current.innerHTML
+        // Get current text content and insert chip
         const fullText = contentEditableRef.current.textContent || ""
         
         // triggerPos is where @ starts, so @ should be at that position
@@ -226,7 +226,8 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
             range.collapse(true)
             
             selection.removeAllRanges()
-            selection.addRange(range)          }
+            selection.addRange(range)
+          }
         }
 
         // Trigger change
@@ -323,11 +324,11 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
             >
               <div
                 ref={(node) => {
-                  contentEditableRef.current = node
+                  (contentEditableRef as React.MutableRefObject<HTMLDivElement | null>).current = node
                   if (typeof ref === 'function') {
                     ref(node)
                   } else if (ref) {
-                    ref.current = node
+                    (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
                   }
                 }}
                 contentEditable={!disabled && !isGenerating}

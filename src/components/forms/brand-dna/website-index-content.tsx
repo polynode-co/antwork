@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -94,7 +94,7 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
             // #endregion
           } else if (pages.length > 0) {
             // Fallback: Use selected pages as the available pages list
-            setAllPages(pages.map(url => ({ url })));
+            setAllPages(pages.map((url: string) => ({ url })));
             // #region agent log
             fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:73',message:'No discoverable pages - using selected as fallback',data:{count:pages.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'O2',runId:'fix9'})}).catch(()=>{});
             // #endregion
@@ -311,19 +311,6 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
     }
   };
 
-  const debouncedSave = useCallback((pages: string[]) => {
-    // Clear existing timeout
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-    }
-    
-    // Set new timeout
-    saveTimeoutRef.current = setTimeout(() => {
-      saveSelectedPages(pages);
-    }, 2000); // Save after 2 seconds of inactivity
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Intentionally empty - we want a stable reference
-
   const handleTogglePage = (url: string) => {
     // #region agent log
     fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:234',message:'handleTogglePage called',data:{url},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'N4',runId:'fix7'})}).catch(()=>{});
@@ -511,8 +498,8 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
                   {statusError}
                 </p>
                 <p className="text-sm text-red-700 mt-2">
-                  This may indicate that the datastore hasn't been created yet or there's a configuration issue.
-                  Try clicking "Re-sync Pages" to recreate the index.
+                  This may indicate that the datastore hasn&apos;t been created yet or there&apos;s a configuration issue.
+                  Try clicking &quot;Re-sync Pages&quot; to recreate the index.
                 </p>
               </div>
             </div>
@@ -650,7 +637,7 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
               </div>
             </div>
             <p className="text-xs text-gray-600 mb-3">
-              Select the pages you want to include, then click "Save Changes"
+              Select the pages you want to include, then click &quot;Save Changes&quot;
             </p>
             <div className="h-[500px]">
               <PageSelector
@@ -670,7 +657,7 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
             <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg mb-4">
               <div className="flex items-start justify-between">
                 <p className="text-sm text-yellow-800">
-                  No pages discovered yet. Click "Discover Pages" to find all available pages from your website.
+                  No pages discovered yet. Click &quot;Discover Pages&quot; to find all available pages from your website.
                 </p>
                 <Button
                   variant="outline"
