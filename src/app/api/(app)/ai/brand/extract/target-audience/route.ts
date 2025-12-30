@@ -13,7 +13,8 @@ import {
   getOrCreateExtraction, 
   withTimeout, 
   normalizeUrl,
-  handleExtractionError
+  handleExtractionError,
+  isInsufficientCreditsError
 } from '../shared';
 
 // Form option constants - must match exactly with frontend
@@ -452,6 +453,13 @@ Be specific and infer from the product/service offering who would most benefit f
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       console.warn('[Brand Extraction] ✗ Target audience extraction failed or timed out:', errorMessage);
+      
+      // Handle insufficient credits error gracefully - return null to allow partial extraction
+      if (isInsufficientCreditsError(error)) {
+        console.warn('[Brand Extraction] Insufficient credits - returning null for target audience');
+        return null;
+      }
+      
       return null;
     }
 
@@ -619,6 +627,13 @@ Be specific and infer from the product/service offering who would most benefit f
     return targetAudienceData || null;
   } catch (error) {
     console.error('Error extracting target audience data with Firecrawl:', error);
+    
+    // Handle insufficient credits error gracefully - return null to allow partial extraction
+    if (isInsufficientCreditsError(error)) {
+      console.warn('[Brand Extraction] Insufficient credits - returning null for target audience');
+      return null;
+    }
+    
     throw error;
   }
 }

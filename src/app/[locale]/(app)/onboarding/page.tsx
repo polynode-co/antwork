@@ -1376,7 +1376,11 @@ function OnboardingPageContent() {
             if (extractionData.status === 'completed') {
               unsubscribe();
               console.log('[Brand Extraction] Extraction completed');
-              resolve(extractionData.data);
+              // Pass both data and warning if present
+              resolve({
+                ...extractionData.data,
+                _warning: extractionData.warning,
+              });
             } else if (extractionData.status === 'failed') {
               unsubscribe();
               console.error('[Brand Extraction] Extraction failed:', extractionData.error);
@@ -1390,26 +1394,40 @@ function OnboardingPageContent() {
           }
         );
       }).then((data) => {
-        const extractionData = data as BrandExtraction['data'];
+        const extractionData = data as BrandExtraction['data'] & { _warning?: string };
         // Data is from Firestore extraction result
         const brandingData = extractionData?.branding || null;
         const brandData = extractionData?.brandData || null;
         const targetAudienceData = extractionData?.targetAudience || null;
+        const warning = extractionData?._warning;
 
         console.log('[Brand Extraction] Received data from Firestore:', {
           hasBranding: !!brandingData,
           hasBrandData: !!brandData,
           hasTargetAudience: !!targetAudienceData,
+          hasWarning: !!warning,
         });
 
-        // Ensure we have at least some data
+        // If no data but has warning (e.g., insufficient credits), show warning but allow continuation
         if (!brandingData && !brandData && !targetAudienceData) {
-          updateJob(jobId, { 
-            status: 'failed', 
-            error: 'No brand information could be extracted',
-            progress: 100 
-          });
-          throw new Error('No brand information could be extracted');
+          if (warning) {
+            // Show warning toast but allow user to continue with manual entry
+            toast.warning(warning || 'Brand extraction service is temporarily unavailable. Please enter your brand information manually.');
+            updateJob(jobId, { 
+              status: 'completed', 
+              description: 'Please enter brand information manually',
+              progress: 100 
+            });
+            // Continue with empty data - user can fill manually
+          } else {
+            // No warning means actual extraction failure
+            updateJob(jobId, { 
+              status: 'failed', 
+              error: 'No brand information could be extracted',
+              progress: 100 
+            });
+            throw new Error('No brand information could be extracted');
+          }
         }
 
         // Prepare data for review flow
@@ -1537,28 +1555,8 @@ function OnboardingPageContent() {
         removeUserLocalStorage('is_onboarding');
       }
       
-      // Step 6: Trigger Vertex AI Search datastore creation (non-blocking)
-      console.log('[Onboarding] Triggering Vertex AI Search setup...');
-      if (user) {
-        const token = await user.getIdToken();
-        // Fire and forget - don't wait for this to complete
-        fetch(`/api/workspace/${finalWorkspaceId}/search/setup-from-onboarding`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        }).then(async (response) => {
-          if (response.ok) {
-            console.log('[Onboarding] ✅ Vertex AI Search setup initiated successfully');
-          } else {
-            const error = await response.json().catch(() => ({}));
-            console.warn('[Onboarding] ⚠️ Vertex AI Search setup failed:', error);
-          }
-        }).catch((error) => {
-          console.warn('[Onboarding] ⚠️ Error triggering Vertex AI Search setup:', error);
-        });
-      }
+      // Note: Vertex AI Search datastore creation is now triggered after payment confirmation
+      // See stripe-payment-form.tsx for the setup trigger (happens in Step 4)
       
       toast.success(tToasts('welcome'));
       

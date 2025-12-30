@@ -21,6 +21,12 @@ interface PageSelectorProps {
   isLoading?: boolean;
   error?: string | null;
   onRetry?: () => void;
+  // Brand DNA specific props
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
+  onSave?: () => void;
+  isSaving?: boolean;
+  showActions?: boolean; // Show refresh and save buttons
 }
 
 interface TreeNode {
@@ -44,6 +50,11 @@ export function PageSelector({
   isLoading = false,
   error = null,
   onRetry,
+  onRefresh,
+  isRefreshing = false,
+  onSave,
+  isSaving = false,
+  showActions = false,
 }: PageSelectorProps) {
   const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
 
@@ -300,7 +311,7 @@ export function PageSelector({
               </p>
             </div>
             {node.url && (
-              <p className={`${textColorMuted} text-xs truncate mt-0.5`}>
+              <p className={`${textColorMuted} text-xs break-all mt-0.5`}>
                 {node.url}
               </p>
             )}
@@ -396,6 +407,28 @@ export function PageSelector({
           </p>
         </div>
         <div className="flex gap-2">
+          {showActions && onRefresh && (
+            <Button
+              variant={buttonVariant}
+              size="sm"
+              onClick={onRefresh}
+              disabled={isRefreshing}
+              className={buttonClass}
+            >
+              {isRefreshing ? 'Refreshing...' : 'Refresh Pages'}
+            </Button>
+          )}
+          {showActions && onSave && (
+            <Button
+              variant={buttonVariant}
+              size="sm"
+              onClick={onSave}
+              disabled={isSaving}
+              className={buttonClass}
+            >
+              {isSaving ? 'Saving...' : 'Save Changes'}
+            </Button>
+          )}
           <Button
             variant={buttonVariant}
             size="sm"

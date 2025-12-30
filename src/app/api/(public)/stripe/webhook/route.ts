@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { SubscriptionService, UserSubscription } from '@/services/subscription-service';
 import { vertexSearchService } from '@/services/vertex-search-service';
+import { DatastoreLimitService } from '@/services/datastore-limit-service';
 import { adminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import type { SearchConfig } from '@/types/database';
@@ -154,16 +155,35 @@ async function handleSetupIntentSucceeded(setupIntent: Stripe.SetupIntent) {
           return;
         }
         
-        console.log(`[Webhook] Creating datastore for ${website} with ${selectedPages.length} pages`);
+        // Enforce page limit based on subscription plan
+        const limitResult = await DatastoreLimitService.enforcePageLimit(workspaceId, selectedPages);
+        const pagesToIndex = limitResult.allowedPages;
+        const pageLimit = limitResult.pageLimit;
+
+        if (limitResult.limitExceeded) {
+          console.log(
+            `⚠️ [Webhook] Page limit exceeded for workspace ${workspaceId}. ` +
+            `Requested: ${limitResult.requestedCount}, Limit: ${pageLimit}, Indexing: ${pagesToIndex.length}`
+          );
+        }
+
+        // Save the page limit to brand DNA
+        await brandDnaRef.update({
+          'brandIdentity.pageLimit': pageLimit,
+          'brandIdentity.selectedPages': pagesToIndex, // Update with enforced list
+          updatedAt: Timestamp.now(),
+        });
+        
+        console.log(`[Webhook] Creating datastore for ${website} with ${pagesToIndex.length} pages (limit: ${pageLimit})`);
         
         // Normalize domain (remove protocol, trailing slash, etc.)
         const domain = website.replace(/^https?:\/\//, '').replace(/\/$/, '').split('/')[0];
         
-        // Create Data Store with selected URLs
+        // Create Data Store with selected URLs (enforced with limit)
         const dataStoreId = await vertexSearchService.createDataStoreWithUrls(
           workspaceId,
           domain,
-          selectedPages
+          pagesToIndex
         );
         
         console.log(`[Webhook] Successfully created datastore: ${dataStoreId}`);
@@ -175,6 +195,8 @@ async function handleSetupIntentSucceeded(setupIntent: Stripe.SetupIntent) {
           dataStoreId,
           status: 'verification_pending',
           domain,
+          pageLimit, // Store the page limit
+          indexedPagesCount: pagesToIndex.length, // Store initial count
           createdAt: now,
           updatedAt: now,
         };
@@ -319,6 +341,22 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
             : undefined,
         }
       );
+      
+      // Check if plan changed - if so, update page limits for all workspaces
+      const previousPlan = previousSubscription?.plan;
+      const isTrialing = subscription.status === 'trialing';
+      
+      if (previousPlan !== plan || (previousSubscription?.subscriptionStatus !== 'trialing' && isTrialing)) {
+        console.log(`[Webhook] Plan changed from ${previousPlan} to ${plan} (trialing: ${isTrialing}). Updating page limits...`);
+        
+        try {
+          await DatastoreLimitService.updatePageLimitsForUser(userId, plan, isTrialing);
+          console.log(`✅ [Webhook] Updated page limits for user ${userId}`);
+        } catch (error) {
+          console.error('❌ [Webhook] Error updating page limits:', error);
+          // Don't fail the webhook - just log the error
+        }
+      }
       
       // Check if this is a new billing period (period start changed)
       if (previousSubscription?.currentPeriodStart && subscriptionData.current_period_start) {

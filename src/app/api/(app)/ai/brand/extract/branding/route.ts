@@ -17,7 +17,8 @@ import {
   normalizeUrl, 
   extractDomain, 
   validateUrl,
-  handleExtractionError
+  handleExtractionError,
+  isInsufficientCreditsError
 } from '../shared';
 
 interface BrandingColors {
@@ -273,6 +274,11 @@ async function extractBrandingFromWebsite(url: string): Promise<BrandingInfo> {
     } catch (primaryError) {
       console.error('[Brand Extraction] ✗ Branding scrape failed after retries:', primaryError);
       
+      // Don't retry fallback if it's an insufficient credits error
+      if (isInsufficientCreditsError(primaryError)) {
+        throw primaryError; // Re-throw to be handled by caller
+      }
+      
       // Fallback: Try with markdown + links format as last resort
       console.log('[Brand Extraction] Attempting fallback with markdown format...');
       try {
@@ -367,6 +373,19 @@ async function extractBrandingFromWebsite(url: string): Promise<BrandingInfo> {
     return extractedBranding;
   } catch (error) {
     console.error('Error extracting branding info with Firecrawl:', error);
+    
+    // Handle insufficient credits error gracefully
+    if (isInsufficientCreditsError(error)) {
+      console.warn('[Brand Extraction] Insufficient credits - returning empty branding');
+      // Return empty branding instead of throwing
+      return {
+        logo: undefined,
+        colors: undefined,
+        fonts: undefined,
+        typography: undefined,
+      };
+    }
+    
     throw error;
   }
 }

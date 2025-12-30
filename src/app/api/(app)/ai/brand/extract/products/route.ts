@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import Firecrawl from '@mendable/firecrawl-js';
+import { isInsufficientCreditsError, handleExtractionError } from '../shared';
 
 // ============================================================================
 // SCHEMAS
@@ -137,12 +138,31 @@ Extract the products/services now.
     const extractionStartTime = Date.now();
 
     // Perform extraction using Firecrawl
-    const extractionResult = await firecrawl.extract({
-      urls: [normalizedUrl],
-      prompt: extractionPrompt,
-      schema: productsExtractSchema,
-      timeout: 60000, // 60 second timeout
-    });
+    let extractionResult;
+    try {
+      extractionResult = await firecrawl.extract({
+        urls: [normalizedUrl],
+        prompt: extractionPrompt,
+        schema: productsExtractSchema,
+        timeout: 60000, // 60 second timeout
+      });
+    } catch (error) {
+      // Handle insufficient credits error gracefully
+      if (isInsufficientCreditsError(error)) {
+        console.warn('[Products Extract] Insufficient credits - returning empty products');
+        const errorResponse = handleExtractionError(error);
+        return NextResponse.json(
+          {
+            error: errorResponse.error,
+            ...(errorResponse.details && { details: errorResponse.details }),
+            suggestion: errorResponse.suggestion,
+            data: { products: [] } // Return empty products array instead of failing
+          },
+          { status: errorResponse.status }
+        );
+      }
+      throw error; // Re-throw other errors
+    }
 
     const extractionDuration = (Date.now() - extractionStartTime) / 1000;
     console.log(`[Products Extract] Extraction completed in ${extractionDuration.toFixed(2)}s`);
@@ -192,6 +212,20 @@ Extract the products/services now.
   } catch (error) {
     console.error('[Products Extract] Error:', error);
     
+    // Handle insufficient credits error
+    if (isInsufficientCreditsError(error)) {
+      const errorResponse = handleExtractionError(error);
+      return NextResponse.json(
+        {
+          error: errorResponse.error,
+          ...(errorResponse.details && { details: errorResponse.details }),
+          suggestion: errorResponse.suggestion,
+          data: { products: [] } // Return empty products array instead of failing
+        },
+        { status: errorResponse.status }
+      );
+    }
+    
     // Handle specific error types
     if (error instanceof Error) {
       if (error.message.includes('timeout')) {
@@ -205,12 +239,14 @@ Extract the products/services now.
       }
     }
 
+    const errorResponse = handleExtractionError(error);
     return NextResponse.json(
       {
-        error: 'Internal server error during products extraction',
-        suggestion: 'Please try again later.',
+        error: errorResponse.error,
+        ...(errorResponse.details && { details: errorResponse.details }),
+        suggestion: errorResponse.suggestion
       },
-      { status: 500 }
+      { status: errorResponse.status }
     );
   }
 }

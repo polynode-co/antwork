@@ -350,42 +350,164 @@ export class VertexSearchService {
   }
 
   /**
-   * Checks verification status of a Data Store
+   * Checks verification AND indexing status of a Data Store
+   * 
+   * Note: Advanced site search datastores don't support fetchDomainVerificationStatus,
+   * so we use listTargetSites as a fallback to check verification status.
+   * We also check actual indexed documents to determine if pages are ready for grounding.
    */
   async checkVerificationStatus(dataStoreId: string): Promise<{
     verified: boolean;
     status: string;
     needsVerification: string[];
+    indexedPagesCount?: number;
+    isIndexing?: boolean;
   }> {
-    const name = `projects/${this.projectId}/locations/${this.location}/collections/default_collection/dataStores/${dataStoreId}`;
+    const dataStorePath = `projects/${this.projectId}/locations/${this.location}/collections/default_collection/dataStores/${dataStoreId}`;
+    const siteSearchEngine = `${dataStorePath}/siteSearchEngine`;
 
     try {
-      const [dataStore] = await retryWithBackoff(
-        () => this.dataStoreClient.getDataStore({ name })
-      );
-
-      // Check if advanced site search is configured and verified
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const advancedConfig = (dataStore as any).advancedSiteSearchConfig;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const sitePatterns: Array<{ type?: string; pattern?: string }> = (advancedConfig?.siteSearchEngineConfig?.sitePatterns || []) as any;
+      console.log(`[VertexSearchService] Checking verification status for: ${siteSearchEngine}`);
       
-      // For now, we'll consider it verified if the data store exists
-      // In production, you'd check the actual verification status from the API
-      const needsVerification = sitePatterns
-        .filter((pattern: { type?: string; pattern?: string }) => pattern.type === 'INCLUDE')
-        .map((pattern: { type?: string; pattern?: string }) => pattern.pattern || '')
-        .filter(Boolean);
+      // Try fetchDomainVerificationStatus first (only works for basic site search)
+      let verificationResult;
+      try {
+        const [response] = await retryWithBackoff(
+          () => this.siteSearchClient.fetchDomainVerificationStatus({
+            siteSearchEngine,
+          })
+        );
 
-      return {
-        verified: needsVerification.length > 0, // Simplified check
-        status: 'active', // Simplified status
-        needsVerification,
-      };
+        // fetchDomainVerificationStatus returns an array of target sites directly
+        const targetSites = Array.isArray(response) ? response : [];
+        console.log(`[VertexSearchService] fetchDomainVerificationStatus succeeded with ${targetSites.length} target sites`);
+        verificationResult = this.processTargetSitesVerification(targetSites);
+      } catch {
+        // fetchDomainVerificationStatus doesn't work for advanced site search datastores
+        // Fall back to listing target sites directly
+        console.log(`[VertexSearchService] fetchDomainVerificationStatus not supported (likely advanced site search), using listTargetSites fallback`);
+        
+        const [listResponse] = await retryWithBackoff(
+          () => this.siteSearchClient.listTargetSites({
+            parent: siteSearchEngine,
+            pageSize: 100,
+          })
+        );
+
+        console.log(`[VertexSearchService] Listed ${listResponse.length || 0} target sites`);
+        verificationResult = this.processTargetSitesVerification(listResponse);
+      }
+
+      // If verified, also check if pages are actually indexed
+      if (verificationResult.verified) {
+        try {
+          // Get all indexed pages to count them
+          const indexedPagesResult = await this.listIndexedPages(dataStoreId, { pageSize: 100 });
+          const indexedPagesCount = indexedPagesResult.pages.length;
+          
+          console.log(`[VertexSearchService] Indexed pages count: ${indexedPagesCount}`);
+          
+          return {
+            ...verificationResult,
+            indexedPagesCount, // Return actual count
+            isIndexing: indexedPagesCount === 0, // If verified but no pages, it's still indexing
+            status: indexedPagesCount > 0 ? 'verified' : 'indexing',
+          };
+        } catch (indexError) {
+          console.warn(`[VertexSearchService] Could not check indexed pages:`, indexError);
+          // Return verification result even if we can't check indexed pages
+          return {
+            ...verificationResult,
+            indexedPagesCount: 0,
+            isIndexing: true, // Assume indexing if we can't check
+          };
+        }
+      }
+
+      return verificationResult;
     } catch (error) {
       console.error('[VertexSearchService] Error checking verification status:', error);
       throw new Error(`Failed to check verification status: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
+  }
+
+  /**
+   * Helper method to process target sites and determine verification status
+   * 
+   * Optimization: Since domain verification is done at the domain level (not per-URL),
+   * we only need to check unique domains rather than every individual target site.
+   */
+  private processTargetSitesVerification(targetSites: protos.google.cloud.discoveryengine.v1.ITargetSite[]): {
+    verified: boolean;
+    status: string;
+    needsVerification: string[];
+  } {
+    if (targetSites.length === 0) {
+      return {
+        verified: false,
+        status: 'unverified',
+        needsVerification: [],
+      };
+    }
+
+    // Group target sites by root domain
+    const domainMap = new Map<string, protos.google.cloud.discoveryengine.v1.ITargetSite>();
+    
+    for (const targetSite of targetSites) {
+      const rootDomain = targetSite.rootDomainUri || this.extractRootDomain((targetSite.providedUriPattern || targetSite.generatedUriPattern || '') ?? '');
+      
+      // Only store the first occurrence of each domain (they all share the same verification status)
+      if (!domainMap.has(rootDomain)) {
+        domainMap.set(rootDomain, targetSite);
+      }
+    }
+
+    console.log(`[VertexSearchService] Found ${domainMap.size} unique domain(s) among ${targetSites.length} target sites`);
+
+    // Check verification status for unique domains only
+    const needsVerification: string[] = [];
+    let allVerified = true;
+
+    domainMap.forEach((targetSite, domain) => {
+      const verificationState = targetSite.siteVerificationInfo?.siteVerificationState;
+      const stateString = verificationState?.toString() || '';
+      
+      console.log(`[VertexSearchService] Domain ${domain}: ${stateString}`);
+
+      // VERIFIED or EXEMPTED are considered verified
+      // UNVERIFIED or SITE_VERIFICATION_STATE_UNSPECIFIED need verification
+      if (stateString !== 'VERIFIED' && stateString !== 'EXEMPTED') {
+        allVerified = false;
+        needsVerification.push(domain);
+      }
+    });
+
+    const verified = allVerified;
+    const status = verified ? 'verified' : 'unverified';
+
+    console.log(`[VertexSearchService] Verification status: ${status}${needsVerification.length > 0 ? `, needs verification: ${needsVerification.join(', ')}` : ''}`);
+
+    return {
+      verified,
+      status,
+      needsVerification,
+    };
+  }
+
+  /**
+   * Extract root domain from a URL pattern
+   */
+  private extractRootDomain(urlPattern: string): string {
+    // Remove protocol if present
+    let domain = urlPattern.replace(/^https?:\/\//, '');
+    
+    // Remove path and query string
+    domain = domain.split('/')[0].split('?')[0];
+    
+    // Remove port if present
+    domain = domain.split(':')[0];
+    
+    return domain;
   }
 
   /**

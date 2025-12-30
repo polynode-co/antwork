@@ -2,7 +2,27 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { vertexSearchService } from '@/services/vertex-search-service';
+import { DatastoreLimitService } from '@/services/datastore-limit-service';
 import type { SearchConfig } from '@/types/database';
+
+// Helper function to serialize dates properly
+const serializeSearchConfig = (config: SearchConfig | { createdAt?: Date | { toDate?: () => Date }; updatedAt?: Date | { toDate?: () => Date }; lastVerificationCheck?: Date | { toDate?: () => Date } }) => {
+  const serializeDate = (date?: Date | { toDate?: () => Date }): string | undefined => {
+    if (!date) return undefined;
+    if (date instanceof Date) return date.toISOString();
+    if (typeof date === 'object' && 'toDate' in date && typeof date.toDate === 'function') {
+      return date.toDate().toISOString();
+    }
+    return undefined;
+  };
+
+  return {
+    ...config,
+    createdAt: serializeDate(config.createdAt),
+    updatedAt: serializeDate(config.updatedAt),
+    lastVerificationCheck: serializeDate(config.lastVerificationCheck),
+  };
+};
 
 /**
  * Setup Vertex AI Search for a workspace using URLs from onboarding
@@ -53,7 +73,7 @@ export async function POST(
       return NextResponse.json({
         success: true,
         message: 'Search already configured',
-        searchConfig: workspaceData.searchConfig,
+        searchConfig: serializeSearchConfig(workspaceData.searchConfig),
       });
     }
 
@@ -70,7 +90,7 @@ export async function POST(
 
     const brandDna = brandDnaDoc.data();
     const website = brandDna?.brandIdentity?.website;
-    const selectedPages = brandDna?.brandIdentity?.selectedPages || [];
+    let selectedPages = brandDna?.brandIdentity?.selectedPages || [];
 
     if (!website) {
       return NextResponse.json(
@@ -79,23 +99,83 @@ export async function POST(
       );
     }
 
+    // If no pages are selected, fetch them from the website mapping API
     if (selectedPages.length === 0) {
-      return NextResponse.json(
-        { error: 'No pages selected for indexing' },
-        { status: 400 }
+      console.log(`[Setup From Onboarding] No selected pages found, fetching from website mapping...`);
+      
+      try {
+        // Normalize URL for API call
+        const urlString = website.startsWith('http://') || website.startsWith('https://')
+          ? website
+          : `https://${website}`;
+        
+        // Call the map-website API to get available pages
+        const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+        const mapResponse = await fetch(`${baseUrl}/api/workspace/${workspaceId}/map-website`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ website: urlString }),
+        });
+        
+        if (mapResponse.ok) {
+          const mapData = await mapResponse.json();
+          if (mapData.links && mapData.links.length > 0) {
+            // Use all discovered pages (up to 20)
+            selectedPages = mapData.links.slice(0, 20).map((link: { url: string }) => link.url);
+            console.log(`[Setup From Onboarding] Fetched ${selectedPages.length} pages from website mapping`);
+            
+            // Save the selected pages to brand_dna for future reference
+            await brandDnaRef.update({
+              'brandIdentity.selectedPages': selectedPages,
+              updatedAt: Timestamp.now(),
+            });
+          }
+        }
+      } catch (error) {
+        console.error('[Setup From Onboarding] Error fetching pages from website:', error);
+      }
+      
+      // If still no pages after fetching, return error
+      if (selectedPages.length === 0) {
+        return NextResponse.json(
+          { error: 'No pages available for indexing. Please add pages manually in Brand DNA settings.' },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Enforce page limit based on subscription plan
+    const limitResult = await DatastoreLimitService.enforcePageLimit(workspaceId, selectedPages);
+    const pagesToIndex = limitResult.allowedPages;
+    const pageLimit = limitResult.pageLimit;
+
+    if (limitResult.limitExceeded) {
+      console.log(
+        `⚠️ [Setup From Onboarding] Page limit exceeded. ` +
+        `Requested: ${limitResult.requestedCount}, Limit: ${pageLimit}, Indexing: ${pagesToIndex.length}`
       );
     }
 
-    console.log(`[Setup From Onboarding] Creating datastore for ${website} with ${selectedPages.length} pages`);
+    // Save the page limit to brand DNA
+    await brandDnaRef.update({
+      'brandIdentity.pageLimit': pageLimit,
+      'brandIdentity.selectedPages': pagesToIndex, // Update with enforced list
+      updatedAt: Timestamp.now(),
+    });
+
+    console.log(`[Setup From Onboarding] Creating datastore for ${website} with ${pagesToIndex.length} pages (limit: ${pageLimit})`);
 
     // Normalize domain (remove protocol, trailing slash, etc.)
     const domain = website.replace(/^https?:\/\//, '').replace(/\/$/, '').split('/')[0];
 
-    // Create Data Store with selected URLs
+    // Create Data Store with selected URLs (enforced with limit)
     const dataStoreId = await vertexSearchService.createDataStoreWithUrls(
       workspaceId,
       domain,
-      selectedPages
+      pagesToIndex
     );
 
     console.log(`[Setup From Onboarding] Successfully created datastore: ${dataStoreId}`);
@@ -106,6 +186,8 @@ export async function POST(
       dataStoreId,
       status: 'verification_pending',
       domain,
+      pageLimit, // Store the page limit
+      indexedPagesCount: pagesToIndex.length, // Store initial count
       createdAt: now,
       updatedAt: now,
     };
@@ -117,11 +199,32 @@ export async function POST(
 
     console.log(`✅ Vertex AI Search setup complete for workspace ${workspaceId}`);
 
-    return NextResponse.json({
+    // Prepare response with limit information
+    interface SetupResponse {
+      success: boolean;
+      searchConfig: ReturnType<typeof serializeSearchConfig>;
+      message: string;
+      pageLimit: number;
+      indexedPages: number;
+      limitExceeded?: boolean;
+      warning?: string;
+    }
+
+    const response: SetupResponse = {
       success: true,
-      searchConfig,
+      searchConfig: serializeSearchConfig(searchConfig),
       message: 'Search setup completed successfully',
-    });
+      pageLimit,
+      indexedPages: pagesToIndex.length,
+    };
+
+    // If limit was exceeded, add a warning
+    if (limitResult.limitExceeded) {
+      response.limitExceeded = true;
+      response.warning = `Your plan allows up to ${pageLimit} pages. ${pagesToIndex.length} of ${limitResult.requestedCount} pages were indexed.`;
+    }
+
+    return NextResponse.json(response);
 
   } catch (error) {
     console.error('[Setup From Onboarding] Error:', error);

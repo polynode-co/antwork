@@ -147,6 +147,7 @@ export interface BrandIdentity {
   website?: string;
   selectedPages?: string[]; // URLs of pages selected during onboarding for Vertex AI indexing
   discoverablePages?: Array<{url: string; title?: string; description?: string}>; // Full list of pages discovered from website
+  pageLimit?: number; // Maximum number of pages that can be indexed based on subscription plan
   brandName?: string;
   brandType?: 'personal' | 'business';
   industry?: string;
@@ -247,8 +248,10 @@ export interface WorkspaceMember {
 export interface SearchConfig {
   dataStoreId: string;          // Discovery Engine Data Store ID
   engineId?: string;             // Search Engine/App ID (optional - not created by default)
-  status: 'not_configured' | 'provisioning' | 'verification_pending' | 'active' | 'failed';
+  status: 'not_configured' | 'provisioning' | 'verification_pending' | 'indexing' | 'active' | 'failed';
   domain: string;                // The verified domain
+  pageLimit?: number;            // Maximum number of pages that can be indexed based on subscription plan
+  indexedPagesCount?: number;    // Current number of indexed pages
   createdAt: Date;
   updatedAt: Date;
   error?: string;                // Error message if status is 'failed'

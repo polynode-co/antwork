@@ -88,6 +88,45 @@ export function StripePaymentForm({ selectedPlan, onSuccess }: StripePaymentForm
           throw new Error(data.error || 'Failed to confirm payment');
         }
 
+        // Trigger Vertex AI Search datastore creation in background (only if website was provided)
+        if (data.workspaceId) {
+          // Check if brand_dna has a website before triggering setup
+          fetch(`/api/workspace/${data.workspaceId}/brand-dna`, {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+            },
+          }).then(async (brandDnaResponse) => {
+            if (brandDnaResponse.ok) {
+              const brandDnaData = await brandDnaResponse.json();
+              const hasWebsite = brandDnaData?.brandIdentity?.website;
+              
+              if (hasWebsite) {
+                console.log('[Payment] Website provided, triggering Vertex AI Search setup for workspace:', data.workspaceId);
+                fetch(`/api/workspace/${data.workspaceId}/search/setup-from-onboarding`, {
+                  method: 'POST',
+                  headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                  },
+                }).then(async (setupResponse) => {
+                  if (setupResponse.ok) {
+                    console.log('[Payment] ✅ Vertex AI Search setup initiated successfully');
+                  } else {
+                    const error = await setupResponse.json().catch(() => ({}));
+                    console.warn('[Payment] ⚠️ Vertex AI Search setup failed:', error);
+                  }
+                }).catch((error) => {
+                  console.warn('[Payment] ⚠️ Error triggering Vertex AI Search setup:', error);
+                });
+              } else {
+                console.log('[Payment] No website provided, skipping Vertex AI Search setup');
+              }
+            }
+          }).catch((error) => {
+            console.warn('[Payment] Error checking brand DNA for website:', error);
+          });
+        }
+
         toast.success(t('success.paymentMethodAdded'));
         onSuccess();
       }

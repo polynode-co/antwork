@@ -171,6 +171,10 @@ export default function WorkspaceSetupPage() {
 
 
   const handleSaveReviewedBrandData = async (reviewedData: ExtractedBrandData) => {
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'setup/page.tsx:173',message:'handleSaveReviewedBrandData called',data:{hasWorkspaceId:!!workspaceId,hasUser:!!user,hasWebsite:!!reviewedData?.brandData?.website,websiteValue:reviewedData?.brandData?.website},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+    // #endregion
+    
     if (!workspaceId || !user) {
       toast.error('Failed to save brand data. Please try again.')
       return
@@ -178,6 +182,10 @@ export default function WorkspaceSetupPage() {
 
     // Set flag immediately to prevent any extraction retriggering
     isNavigatingAway.current = true
+    
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'setup/page.tsx:183',message:'About to redirect (router.replace)',data:{redirectUrl:`/workspace/${workspaceId}/dashboard`},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
+    // #endregion
     
     // Redirect immediately to prevent any component updates
     router.replace(`/workspace/${workspaceId}/dashboard`)
@@ -252,6 +260,53 @@ export default function WorkspaceSetupPage() {
 
       // Refresh workspace context in background
       refreshData().catch(console.error)
+      
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'setup/page.tsx:254',message:'Before datastore trigger check',data:{hasWebsite:!!reviewedData.brandData?.website,websiteValue:reviewedData.brandData?.website,condition:reviewedData.brandData?.website ? 'WILL_TRIGGER' : 'WILL_SKIP'},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+      // #endregion
+      
+      // Trigger Vertex AI Search datastore creation in background if website is available
+      if (reviewedData.brandData?.website) {
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'setup/page.tsx:257',message:'Inside datastore trigger condition',data:{workspaceId,hasUser:!!user,websiteValue:reviewedData.brandData?.website},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B,C'})}).catch(()=>{});
+        // #endregion
+        
+        console.log('[Workspace Setup] Triggering Vertex AI Search setup...');
+        const token = await user.getIdToken();
+        
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'setup/page.tsx:260',message:'About to call datastore API',data:{url:`/api/workspace/${workspaceId}/search/setup-from-onboarding`,hasToken:!!token},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+        // #endregion
+        
+        fetch(`/api/workspace/${workspaceId}/search/setup-from-onboarding`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        }).then(async (response) => {
+          // #region agent log
+          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'setup/page.tsx:267',message:'Datastore API response received',data:{ok:response.ok,status:response.status},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+          // #endregion
+          
+          if (response.ok) {
+            console.log('[Workspace Setup] ✅ Vertex AI Search setup initiated successfully');
+          } else {
+            const error = await response.json().catch(() => ({}));
+            console.warn('[Workspace Setup] ⚠️ Vertex AI Search setup failed:', error);
+          }
+        }).catch((error) => {
+          // #region agent log
+          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'setup/page.tsx:274',message:'Datastore API fetch error',data:{error:error?.message || String(error)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+          // #endregion
+          
+          console.warn('[Workspace Setup] ⚠️ Error triggering Vertex AI Search setup:', error);
+        });
+      } else {
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'setup/page.tsx:279',message:'Datastore trigger SKIPPED - no website',data:{reviewedDataKeys:Object.keys(reviewedData || {}),brandDataKeys:Object.keys(reviewedData?.brandData || {}),websiteValue:reviewedData?.brandData?.website},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B,D'})}).catch(()=>{});
+        // #endregion
+      }
       
       toast.success('Brand information saved successfully!')
     } catch (error) {

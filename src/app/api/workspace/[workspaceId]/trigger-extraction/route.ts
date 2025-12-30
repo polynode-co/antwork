@@ -220,12 +220,20 @@ async function triggerExtractionAsync(workspaceId: string, website: string, toke
     
     const [brandingResponse, brandDataResponse, targetAudienceResponse, productsResponse] = await Promise.allSettled(extractionPromises)
 
-    // Process responses
+    // Process responses and check for insufficient credits errors
     let brandingData = null
+    let hasInsufficientCredits = false
+    
     if (brandingResponse.status === 'fulfilled' && brandingResponse.value.ok) {
       const brandingResult = await brandingResponse.value.json()
       brandingData = brandingResult.data
       console.log('[Trigger Extraction] Branding data extracted:', brandingData)
+    } else if (brandingResponse.status === 'fulfilled' && !brandingResponse.value.ok) {
+      const errorResult = await brandingResponse.value.json().catch(() => ({}))
+      if (errorResult.error?.toLowerCase().includes('credits') || brandingResponse.value.status === 402) {
+        hasInsufficientCredits = true
+        console.warn('[Trigger Extraction] Branding extraction failed due to insufficient credits')
+      }
     }
 
     let brandData = null
@@ -233,6 +241,12 @@ async function triggerExtractionAsync(workspaceId: string, website: string, toke
       const brandDataResult = await brandDataResponse.value.json()
       brandData = brandDataResult.data
       console.log('[Trigger Extraction] Brand data extracted:', brandData)
+    } else if (brandDataResponse.status === 'fulfilled' && !brandDataResponse.value.ok) {
+      const errorResult = await brandDataResponse.value.json().catch(() => ({}))
+      if (errorResult.error?.toLowerCase().includes('credits') || brandDataResponse.value.status === 402) {
+        hasInsufficientCredits = true
+        console.warn('[Trigger Extraction] Brand data extraction failed due to insufficient credits')
+      }
     }
 
     let targetAudienceData = null
@@ -240,6 +254,12 @@ async function triggerExtractionAsync(workspaceId: string, website: string, toke
       const targetAudienceResult = await targetAudienceResponse.value.json()
       targetAudienceData = targetAudienceResult.data
       console.log('[Trigger Extraction] Target audience data extracted:', targetAudienceData)
+    } else if (targetAudienceResponse.status === 'fulfilled' && !targetAudienceResponse.value.ok) {
+      const errorResult = await targetAudienceResponse.value.json().catch(() => ({}))
+      if (errorResult.error?.toLowerCase().includes('credits') || targetAudienceResponse.value.status === 402) {
+        hasInsufficientCredits = true
+        console.warn('[Trigger Extraction] Target audience extraction failed due to insufficient credits')
+      }
     }
     
     let productsData = null
@@ -247,12 +267,44 @@ async function triggerExtractionAsync(workspaceId: string, website: string, toke
       const productsResult = await productsResponse.value.json()
       productsData = productsResult.data
       console.log('[Trigger Extraction] Products data extracted:', productsData)
+    } else if (productsResponse.status === 'fulfilled' && !productsResponse.value.ok) {
+      const errorResult = await productsResponse.value.json().catch(() => ({}))
+      if (errorResult.error?.toLowerCase().includes('credits') || productsResponse.value.status === 402) {
+        hasInsufficientCredits = true
+        console.warn('[Trigger Extraction] Products extraction failed due to insufficient credits')
+      }
     }
 
     // Count successes
     const successCount = [brandingData, brandData, targetAudienceData, productsData].filter(Boolean).length
     console.log('[Trigger Extraction] Successfully extracted', successCount, 'out of 4 datasets')
 
+    // If all failed due to insufficient credits, mark as completed with warning instead of failed
+    if (successCount === 0 && hasInsufficientCredits) {
+      console.warn('[Trigger Extraction] All extractions failed due to insufficient credits - marking as completed with warning')
+      const warningMessage = 'Brand extraction service credits have been exhausted. Please enter your brand information manually.'
+      await extractionRef.set({
+        workspaceId,
+        website,
+        status: 'completed',
+        progress: 100,
+        message: 'Extraction service temporarily unavailable',
+        warning: warningMessage,
+        completedAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+        data: {
+          branding: null,
+          brandData: null,
+          targetAudience: null,
+          products: null,
+          _warning: warningMessage, // Include in data so it's accessible when resolving
+        }
+      }, { merge: true })
+      console.log('[Trigger Extraction] Status updated to completed with warning')
+      return
+    }
+
+    // If all failed for other reasons, throw error
     if (successCount === 0) {
       throw new Error('Failed to extract any brand information')
     }

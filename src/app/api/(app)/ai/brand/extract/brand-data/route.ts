@@ -18,7 +18,8 @@ import {
   getOrCreateExtraction, 
   withTimeout, 
   normalizeUrl,
-  handleExtractionError
+  handleExtractionError,
+  isInsufficientCreditsError
 } from '../shared';
 
 // Schema for Brand Identity data extraction (excludes visual branding and other tab fields)
@@ -232,6 +233,13 @@ Important:
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       console.warn('[Brand Extraction] ✗ Brand data extraction failed or timed out:', errorMessage);
+      
+      // Handle insufficient credits error gracefully - return null to allow partial extraction
+      if (isInsufficientCreditsError(error)) {
+        console.warn('[Brand Extraction] Insufficient credits - returning null for brand data');
+        return null;
+      }
+      
       return null;
     }
 
@@ -321,6 +329,13 @@ Important:
     return brandData || null;
   } catch (error) {
     console.error('Error extracting brand data with Firecrawl:', error);
+    
+    // Handle insufficient credits error gracefully - return null to allow partial extraction
+    if (isInsufficientCreditsError(error)) {
+      console.warn('[Brand Extraction] Insufficient credits - returning null for brand data');
+      return null;
+    }
+    
     throw error;
   }
 }

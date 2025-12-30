@@ -112,8 +112,9 @@ export async function withRetry<T>(
     } catch (error) {
       lastError = error instanceof Error ? error : new Error(String(error));
       
-      // Don't retry on certain errors
+      // Don't retry on certain errors (including insufficient credits)
       if (
+        isInsufficientCreditsError(error) ||
         lastError.message.includes('404') ||
         lastError.message.includes('401') ||
         lastError.message.includes('403') ||
@@ -204,8 +205,74 @@ export async function validateUrl(url: string): Promise<boolean> {
   }
 }
 
+/**
+ * Check if an error is a Firecrawl insufficient credits error (402)
+ */
+export function isInsufficientCreditsError(error: unknown): boolean {
+  if (error && typeof error === 'object') {
+    // Check for Firecrawl SDK error structure
+    const err = error as Record<string, unknown>;
+    
+    // Check status code
+    if (err.status === 402 || err.statusCode === 402) {
+      return true;
+    }
+    
+    // Check error message
+    const errorMessage = String(err.message || err.error || '').toLowerCase();
+    if (
+      errorMessage.includes('insufficient credits') ||
+      errorMessage.includes('402') ||
+      (errorMessage.includes('credits') && errorMessage.includes('upgrade'))
+    ) {
+      return true;
+    }
+    
+    // Check details object
+    if (err.details && typeof err.details === 'object') {
+      const details = err.details as Record<string, unknown>;
+      const detailsMessage = String(details.error || details.message || '').toLowerCase();
+      if (
+        detailsMessage.includes('insufficient credits') ||
+        detailsMessage.includes('402') ||
+        (detailsMessage.includes('credits') && detailsMessage.includes('upgrade'))
+      ) {
+        return true;
+      }
+    }
+  }
+  
+  // Check Error instance
+  if (error instanceof Error) {
+    const errorMessage = error.message.toLowerCase();
+    if (
+      errorMessage.includes('insufficient credits') ||
+      errorMessage.includes('402') ||
+      (errorMessage.includes('credits') && errorMessage.includes('upgrade'))
+    ) {
+      return true;
+    }
+  }
+  
+  return false;
+}
+
 // Export error handling utilities
 export function handleExtractionError(error: unknown) {
+  // Check for insufficient credits first
+  if (isInsufficientCreditsError(error)) {
+    return {
+      error: 'Brand extraction service credits have been exhausted.',
+      details: [
+        '• The Firecrawl service account needs additional credits',
+        '• This is a temporary limitation that will be resolved by the service administrator'
+      ],
+      suggestion: 'Please contact support to restore brand extraction service, or try again later.',
+      status: 402,
+      isCreditsError: true
+    };
+  }
+  
   if (error instanceof Error) {
     const errorMessage = error.message.toLowerCase();
     

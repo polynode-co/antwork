@@ -3,11 +3,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Loader2, Globe, CheckCircle2, AlertCircle, Clock, RefreshCw, ExternalLink } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Loader2, Globe, CheckCircle2, AlertCircle, RefreshCw, ExternalLink, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
 import { PageSelector } from '@/components/website/page-selector';
+import { IndexedPagesTable } from './indexed-pages-table';
 import type { SearchConfig, BrandDNA } from '@/types/database';
 import { doc, setDoc, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -23,10 +24,10 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
   const [statusError, setStatusError] = useState<string | null>(null);
   const [allPages, setAllPages] = useState<Array<{url: string; title?: string; description?: string}>>([]);
   const [selectedPages, setSelectedPages] = useState<string[]>([]);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isSavingPages, setIsSavingPages] = useState(false);
   const [isDiscoveringPages, setIsDiscoveringPages] = useState(false);
+  const [indexedPagesCount, setIndexedPagesCount] = useState<number>(0);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Load search config and brand DNA (including selected + discoverable pages)
@@ -57,6 +58,7 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
         if (response.ok) {
           const data = await response.json();
           setSearchConfig(data.searchConfig);
+          setIndexedPagesCount(data.indexedPagesCount || 0);
           
           // Check if response contains an error even though status is 200
           if (data.error) {
@@ -115,48 +117,6 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
 
     loadData();
   }, [user, workspaceId]);
-
-  const checkStatus = async () => {
-    if (!user || isRefreshing) return;
-
-    try {
-      setIsRefreshing(true);
-      const token = await user.getIdToken();
-      const response = await fetch(`/api/workspace/${workspaceId}/search/status`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setSearchConfig(data.searchConfig);
-        
-        // Check if response contains an error even though status is 200
-        if (data.error) {
-          setStatusError(data.error);
-          toast.error(`Status check error: ${data.error}`);
-        } else {
-          setStatusError(null); // Clear any previous errors
-          
-          // Show toast if status changed to active
-          if (data.searchConfig?.status === 'active' && searchConfig?.status === 'verification_pending') {
-            toast.success('Domain verified! Site index is now active.');
-          }
-        }
-      } else {
-        const errorData = await response.json().catch(() => ({ error: 'Failed to check status' }));
-        setStatusError(errorData.error || `Status check failed with code ${response.status}`);
-      }
-    } catch (error) {
-      console.error('Error checking status:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-      setStatusError(errorMessage);
-      toast.error(`Failed to check status: ${errorMessage}`);
-    } finally {
-      setIsRefreshing(false);
-    }
-  };
 
   const handleResync = async () => {
     if (!user || isSyncing) return;
@@ -363,35 +323,29 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
     saveSelectedPages(selectedPages);
   };
 
-  const getStatusBadge = () => {
+  const getStatusInfo = () => {
     if (!searchConfig) return null;
 
-    const statusConfig: Record<string, { icon: React.ReactNode; label: string; className: string }> = {
+    const statusConfig: Record<string, { label: string; dotColor: string }> = {
       verification_pending: {
-        icon: <Clock className="w-3 h-3" />,
         label: 'Verification Pending',
-        className: 'bg-yellow-50 text-yellow-700 border-yellow-200',
+        dotColor: 'bg-yellow-500',
+      },
+      indexing: {
+        label: 'Indexing',
+        dotColor: 'bg-blue-500',
       },
       active: {
-        icon: <CheckCircle2 className="w-3 h-3" />,
         label: 'Active',
-        className: 'bg-green-50 text-green-700 border-green-200',
+        dotColor: 'bg-green-500',
       },
       error: {
-        icon: <AlertCircle className="w-3 h-3" />,
         label: 'Error',
-        className: 'bg-red-50 text-red-700 border-red-200',
+        dotColor: 'bg-red-500',
       },
     };
 
-    const config = statusConfig[searchConfig.status] || statusConfig.verification_pending;
-
-    return (
-      <Badge className={`flex items-center gap-1.5 border ${config.className}`} variant="outline">
-        {config.icon}
-        {config.label}
-      </Badge>
-    );
+    return statusConfig[searchConfig.status] || statusConfig.verification_pending;
   };
 
   if (loading) {
@@ -458,10 +412,11 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
 
   // Configured state
   return (
-    <Card className="p-6 bg-white border-gray-200">
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-start justify-between">
+    <div className="space-y-6">
+      {/* Website Index Card */}
+      <Card className="p-6 bg-white border-gray-200">
+        <div className="space-y-6">
+          {/* Header */}
           <div className="flex items-center gap-3">
             <div className="p-2 bg-blue-50 rounded-lg">
               <Globe className="w-5 h-5 text-blue-600" />
@@ -473,225 +428,234 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
               </p>
             </div>
           </div>
-          {getStatusBadge()}
-        </div>
 
-        {/* Status Info */}
-        {searchConfig.status === 'verification_pending' && (
-          <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-            <h4 className="font-medium text-yellow-900 mb-2">Domain Verification Required</h4>
-            <p className="text-sm text-yellow-800 mb-3">
-              Google will send a verification email to the owner of <strong>{searchConfig.domain}</strong>.
-              Please check your email and follow the instructions to verify domain ownership.
-            </p>
-          </div>
-        )}
-
-        {/* Error Info */}
-        {statusError && (
-          <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-            <div className="flex items-start gap-2">
-              <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-              <div>
-                <h4 className="font-medium text-red-900 mb-1">Status Check Error</h4>
-                <p className="text-sm text-red-800">
-                  {statusError}
-                </p>
-                <p className="text-sm text-red-700 mt-2">
-                  This may indicate that the datastore hasn&apos;t been created yet or there&apos;s a configuration issue.
-                  Try clicking &quot;Re-sync Pages&quot; to recreate the index.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {searchConfig.status === 'active' && (
-          <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
-            <div className="flex items-start gap-2">
-              <CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
-              <div>
-                <h4 className="font-medium text-green-900 mb-1">Index Active</h4>
-                <p className="text-sm text-green-800">
-                  Your website content is indexed and ready to use for AI-powered content generation.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Index Details */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-            <div>
-              <p className="text-sm font-medium text-gray-900">Domain</p>
-              <p className="text-sm text-gray-600">{searchConfig.domain}</p>
-            </div>
-            <a
-              href={`https://${searchConfig.domain}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-palette-navy hover:text-palette-navy/80"
-            >
-              <ExternalLink className="w-4 h-4" />
-            </a>
-          </div>
-
-          {selectedPages.length > 0 && (
-            <div className="p-4 bg-gray-50 rounded-lg">
-              <p className="text-sm font-medium text-gray-900 mb-2">Indexed Pages</p>
-              <p className="text-sm text-gray-600">{selectedPages.length} pages</p>
-            </div>
-          )}
-
-          {searchConfig.createdAt && (
-            <div className="p-4 bg-gray-50 rounded-lg">
-              <p className="text-sm font-medium text-gray-900 mb-1">Created</p>
-              <p className="text-sm text-gray-600">
-                {new Date(searchConfig.createdAt).toLocaleDateString()}
+          {/* Status Info */}
+          {searchConfig.status === 'verification_pending' && (
+            <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
+              <h4 className="font-medium text-gray-900 mb-2">Domain Verification Required</h4>
+              <p className="text-sm text-gray-700 mb-3">
+                Google will send a verification email to the owner of <strong>{searchConfig.domain}</strong>.
+                Please check your email and follow the instructions to verify domain ownership.
               </p>
             </div>
           )}
-        </div>
 
-        {/* Actions */}
-        <div className="flex gap-3">
-          {searchConfig.status === 'verification_pending' && (
+          {/* Error Info */}
+          {statusError && (
+            <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="w-5 h-5 text-gray-600 flex-shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="font-medium text-gray-900 mb-1">Status Check Error</h4>
+                  <p className="text-sm text-gray-700">
+                    {statusError}
+                  </p>
+                  <p className="text-sm text-gray-600 mt-2">
+                    This may indicate that the datastore hasn&apos;t been created yet or there&apos;s a configuration issue.
+                    Try clicking &quot;Re-sync Pages&quot; to recreate the index.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+
+          {searchConfig.status === 'active' && (
+            <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="w-5 h-5 text-gray-600 flex-shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="font-medium text-gray-900 mb-1">Index Active</h4>
+                  <p className="text-sm text-gray-700">
+                    Your website content is fully indexed and ready to use for AI-powered content generation.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Index Details - Two Column Layout */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+              <div>
+                <p className="text-sm font-medium text-gray-900">Domain</p>
+                <p className="text-sm text-gray-600">{searchConfig.domain}</p>
+              </div>
+              <a
+                href={`https://${searchConfig.domain}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-palette-navy hover:text-palette-navy/80"
+              >
+                <ExternalLink className="w-4 h-4" />
+              </a>
+            </div>
+
+            <div className="p-4 bg-gray-50 rounded-lg">
+              <div className="flex items-center gap-2 mb-2">
+                <p className="text-sm font-medium text-gray-900">Status</p>
+                {searchConfig.status === 'indexing' && (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button className="text-gray-400 hover:text-gray-600 transition-colors">
+                          <Info className="w-4 h-4" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-xs bg-white border border-gray-200 text-gray-700 shadow-md">
+                        <p className="text-xs">
+                          Your domain is verified and pages are being indexed. This process usually takes 1-2 days.
+                          You&apos;ll be notified when the index is ready for AI-powered content generation.
+                        </p>
+                        <p className="text-xs mt-2 text-gray-600">
+                          Check status anytime by clicking &quot;Re-sync Pages&quot; below.
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <div className={`w-2 h-2 rounded-full ${getStatusInfo()?.dotColor || 'bg-gray-400'}`} />
+                <p className="text-sm text-gray-600">{getStatusInfo()?.label || 'Unknown'}</p>
+              </div>
+            </div>
+
+            {selectedPages.length > 0 && (
+              <div className="p-4 bg-gray-50 rounded-lg">
+                <p className="text-sm font-medium text-gray-900 mb-2">Indexed Pages</p>
+                <p className="text-sm text-gray-600">
+                  {searchConfig.status === 'indexing' 
+                    ? `${indexedPagesCount} out of ${selectedPages.length} pages indexed` 
+                    : `${selectedPages.length} pages`}
+                </p>
+              </div>
+            )}
+
+            {searchConfig.createdAt && (
+              <div className="p-4 bg-gray-50 rounded-lg">
+                <p className="text-sm font-medium text-gray-900 mb-1">Created</p>
+                <p className="text-sm text-gray-600">
+                  {(() => {
+                    try {
+                      const dateObj = new Date(searchConfig.createdAt);
+                      return !isNaN(dateObj.getTime()) 
+                        ? dateObj.toLocaleDateString()
+                        : 'N/A';
+                    } catch {
+                      return 'N/A';
+                    }
+                  })()}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Actions */}
+          <div className="flex gap-3">
             <Button
-              variant="outline"
-              onClick={checkStatus}
-              disabled={isRefreshing}
-              className="flex-1"
+              onClick={handleResync}
+              disabled={isSyncing}
+              className="flex-1 bg-palette-navy hover:bg-palette-navy/90 text-white"
             >
-              {isRefreshing ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+              {isSyncing ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Re-syncing...
+                </>
               ) : (
                 <>
                   <RefreshCw className="w-4 h-4 mr-2" />
-                  Check Status
+                  Re-sync Pages
                 </>
               )}
             </Button>
-          )}
-          
-          <Button
-            onClick={handleResync}
-            disabled={isSyncing}
-            className="flex-1 bg-palette-navy hover:bg-palette-navy/90"
-          >
-            {isSyncing ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Re-syncing...
-              </>
-            ) : (
-              <>
-                <RefreshCw className="w-4 h-4 mr-2" />
-                Re-sync Pages
-              </>
-            )}
-          </Button>
+          </div>
         </div>
+      </Card>
 
-        {/* Page Selector */}
-        {(() => {
-          // #region agent log
-          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:365',message:'Rendering page selector section',data:{allPagesLength:allPages.length,selectedPagesLength:selectedPages.length,willRender:allPages.length>0},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'G',runId:'fix6'})}).catch(()=>{});
-          // #endregion
-          return null;
-        })()}
-        {allPages.length > 0 ? (
-          <div className="border-t border-gray-200 pt-4">
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="text-sm font-semibold text-gray-900">
-                Website Pages
-                {isSavingPages && <span className="text-xs text-gray-500 ml-2">(saving...)</span>}
-              </h4>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleDiscoverPages}
-                  disabled={isDiscoveringPages}
-                >
-                  {isDiscoveringPages ? (
-                    <>
-                      <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-                      Discovering...
-                    </>
-                  ) : (
-                    <>
-                      <RefreshCw className="w-3 h-3 mr-1" />
-                      Refresh Pages
-                    </>
-                  )}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleManualSave}
-                  disabled={isSavingPages}
-                >
-                  {isSavingPages ? 'Saving...' : 'Save Changes'}
-                </Button>
-              </div>
-            </div>
-            <p className="text-xs text-gray-600 mb-3">
-              Select the pages you want to include, then click &quot;Save Changes&quot;
-            </p>
-            <div className="h-[500px]">
-              <PageSelector
-                pages={allPages}
-                selectedPages={new Set(selectedPages)}
-                onTogglePage={handleTogglePage}
-                onSelectAll={handleSelectAll}
-                onDeselectAll={handleDeselectAll}
-                maxPages={20}
-                variant="brand-dna"
-                isLoading={false}
-              />
+      {/* Indexed Pages Table */}
+      {selectedPages.length > 0 && searchConfig && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-semibold text-gray-900">Indexed Pages Status</h3>
+          </div>
+          <IndexedPagesTable workspaceId={workspaceId} searchConfig={searchConfig} />
+        </div>
+      )}
+
+      {/* Website Pages Card */}
+      {(() => {
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:365',message:'Rendering page selector section',data:{allPagesLength:allPages.length,selectedPagesLength:selectedPages.length,willRender:allPages.length>0},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'G',runId:'fix6'})}).catch(()=>{});
+        // #endregion
+        return null;
+      })()}
+      {allPages.length > 0 ? (
+        <div className="h-[500px]">
+          <PageSelector
+            pages={allPages}
+            selectedPages={new Set(selectedPages)}
+            onTogglePage={handleTogglePage}
+            onSelectAll={handleSelectAll}
+            onDeselectAll={handleDeselectAll}
+            maxPages={20}
+            variant="brand-dna"
+            isLoading={false}
+            showActions={true}
+            onRefresh={handleDiscoverPages}
+            isRefreshing={isDiscoveringPages}
+            onSave={handleManualSave}
+            isSaving={isSavingPages}
+          />
+        </div>
+      ) : selectedPages.length > 0 ? (
+        <div className="space-y-4">
+          <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+            <div className="flex items-start justify-between">
+              <p className="text-sm text-yellow-800">
+                No pages discovered yet. Click &quot;Discover Pages&quot; to find all available pages from your website.
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleDiscoverPages}
+                disabled={isDiscoveringPages}
+                className="ml-3 flex-shrink-0"
+              >
+                {isDiscoveringPages ? (
+                  <>
+                    <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                    Discovering...
+                  </>
+                ) : (
+                  'Discover Pages'
+                )}
+              </Button>
             </div>
           </div>
-        ) : selectedPages.length > 0 ? (
-          <div className="border-t border-gray-200 pt-4">
-            <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg mb-4">
-              <div className="flex items-start justify-between">
-                <p className="text-sm text-yellow-800">
-                  No pages discovered yet. Click &quot;Discover Pages&quot; to find all available pages from your website.
-                </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleDiscoverPages}
-                  disabled={isDiscoveringPages}
-                  className="ml-3 flex-shrink-0"
-                >
-                  {isDiscoveringPages ? (
-                    <>
-                      <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-                      Discovering...
-                    </>
-                  ) : (
-                    'Discover Pages'
-                  )}
-                </Button>
-              </div>
-            </div>
-            <div className="h-[500px] mt-4">
-              <PageSelector
-                pages={selectedPages.map(url => ({ url }))}
-                selectedPages={new Set(selectedPages)}
-                onTogglePage={handleTogglePage}
-                onSelectAll={handleSelectAll}
-                onDeselectAll={handleDeselectAll}
-                maxPages={20}
-                variant="brand-dna"
-                isLoading={false}
-              />
-            </div>
+          <div className="h-[500px]">
+            <PageSelector
+              pages={selectedPages.map(url => ({ url }))}
+              selectedPages={new Set(selectedPages)}
+              onTogglePage={handleTogglePage}
+              onSelectAll={handleSelectAll}
+              onDeselectAll={handleDeselectAll}
+              maxPages={20}
+              variant="brand-dna"
+              isLoading={false}
+              showActions={true}
+              onRefresh={handleDiscoverPages}
+              isRefreshing={isDiscoveringPages}
+              onSave={handleManualSave}
+              isSaving={isSavingPages}
+            />
           </div>
-        ) : (
-          <div className="border-t border-gray-200 pt-4">
+        </div>
+      ) : (
+        <Card className="p-6 bg-white border-0">
+          <div className="space-y-4">
+            <h4 className="text-lg font-semibold text-gray-900">Website Pages</h4>
             <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg text-center">
               <p className="text-sm text-gray-600 mb-3">
                 No pages configured yet. Discover pages from your website to get started.
@@ -711,9 +675,9 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
               </Button>
             </div>
           </div>
-        )}
-      </div>
-    </Card>
+        </Card>
+      )}
+    </div>
   );
 }
 
