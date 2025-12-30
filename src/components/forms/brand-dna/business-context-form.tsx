@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useMemo, useEffect } from 'react'
-import { useTranslations, useLocale } from 'next-intl'
+import { useLocale } from 'next-intl'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
@@ -109,19 +109,11 @@ interface BusinessContextFormProps {
   sortOrder?: 'asc' | 'desc'
   onTypeFilterChange?: (filters: string[]) => void
   onSortChange?: (sortBy: 'type' | 'title' | 'date', sortOrder: 'asc' | 'desc') => void
-  onSyncFromWebsite?: () => void
-  isSyncing?: boolean
-  syncQuota?: {
-    limit: number
-    used: number
-    remaining: number
-    canSync: boolean
-    lastSyncAt: string | null
-  } | null
   currentPage?: number
   rowsPerPage?: number
   onPageChange?: (page: number) => void
   onRowsPerPageChange?: (rows: number) => void
+  onSyncFromWebsite?: () => void
 }
 
 type SortColumn = 'type' | 'title' | 'date'
@@ -154,31 +146,43 @@ export function BusinessContextForm({
   sortOrder: externalSortOrder,
   onTypeFilterChange,
   onSortChange,
-  onSyncFromWebsite,
-  isSyncing = false,
-  syncQuota,
   currentPage = 1,
   rowsPerPage = 25,
   onPageChange,
   onRowsPerPageChange,
+  onSyncFromWebsite,
 }: BusinessContextFormProps) {
   const locale = useLocale()
-  const t = useTranslations('knowledgeBase')
-  const tSync = useTranslations('knowledgeBase.sync')
-  const tTabs = useTranslations('knowledgeBase.tabs')
-  const tTable = useTranslations('knowledgeBase.table')
-  const tEmpty = useTranslations('knowledgeBase.empty')
-  const tPagination = useTranslations('knowledgeBase.pagination')
-  const tDialog = useTranslations('knowledgeBase.dialog')
-  const tForm = useTranslations('knowledgeBase.form')
-  const tActions = useTranslations('knowledgeBase.actions')
-  const tTypeLabels = useTranslations('knowledgeBase.typeLabels')
-  const tTypeDescriptions = useTranslations('knowledgeBase.typeDescriptions')
+  // NOTE: This component previously used 'knowledgeBase' translations which have been removed
+  // If this component is used, translations will need to be added or hardcoded strings used
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const t = (_: string) => ''
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const tSync = (_: string) => ''
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const tTabs = (_: string) => ''
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const tTable = (_: string) => ''
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const tEmpty = (_: string) => ''
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const tPagination = (_: string) => ''
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const tDialog = (_: string) => ''
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const tForm = (_: string) => ''
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const tActions = (_: string) => ''
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const tTypeLabels = (_: string) => ''
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const tTypeDescriptions = (_: string) => ''
   
   const [dialogOpen, setDialogOpen] = useState(false)
   const [selectedType, setSelectedType] = useState<EntryType | null>(null)
   const [editingIndex, setEditingIndex] = useState<{ type: EntryType; index: number } | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const [isSyncing] = useState(false)
   const [sortBy, setSortBy] = useState<SortColumn>(externalSortBy || 'type')
   const [sortOrder, setSortOrder] = useState<SortOrder>(externalSortOrder || 'asc')
   const [contentTypeTab, setContentTypeTab] = useState<'all' | EntryType>('all')
@@ -649,7 +653,7 @@ export function BusinessContextForm({
     
     // Add provisional items first (they appear at the top)
     // Use sync date if available, otherwise use current date
-    const syncDate = syncQuota?.lastSyncAt ? new Date(syncQuota.lastSyncAt) : now
+    const syncDate = now
     
     provisionalProducts.forEach((product) => {
       entries.push({ 
@@ -763,7 +767,7 @@ export function BusinessContextForm({
     })
     
     return entries
-  }, [products, caseStudies, metrics, recentNews, contentAssets, provisionalProducts, provisionalCaseStudies, provisionalMetrics, provisionalNews, provisionalAssets, syncQuota])
+  }, [products, caseStudies, metrics, recentNews, contentAssets, provisionalProducts, provisionalCaseStudies, provisionalMetrics, provisionalNews, provisionalAssets])
 
   // Helper functions for filtering
   const getTitle = (entry: UnifiedEntry): string => {
@@ -1066,35 +1070,12 @@ export function BusinessContextForm({
           <div className="flex flex-col gap-1">
             <Button 
               onClick={onSyncFromWebsite} 
-              disabled={isSyncing || (syncQuota ? !syncQuota.canSync : false)}
+              disabled={isSyncing}
               className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              title={syncQuota && !syncQuota.canSync 
-                ? `${tSync('limitReached')}. ${tSync('usedThisMonth')}: ${syncQuota.used}/${syncQuota.limit}` 
-                : undefined}
             >
               <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
               {isSyncing ? tSync('syncing') : tSync('button')}
             </Button>
-            {syncQuota && (
-              <div className="text-xs text-gray-500">
-                {syncQuota.canSync ? (
-                  <span>
-                    {syncQuota.remaining === 1 
-                      ? tSync('remaining', { count: syncQuota.remaining })
-                      : tSync('remainingPlural', { count: syncQuota.remaining })}
-                    {syncQuota.lastSyncAt && (
-                      <span className="ml-2">
-                        • {tSync('lastSynced')} {new Date(syncQuota.lastSyncAt).toLocaleDateString(locale)}
-                      </span>
-                    )}
-                  </span>
-                ) : (
-                  <span className="text-orange-600">
-                    {tSync('limitReached')} ({syncQuota.used}/{syncQuota.limit} {tSync('usedThisMonth')})
-                  </span>
-                )}
-              </div>
-            )}
           </div>
         )}
         <div className="flex items-center gap-2">

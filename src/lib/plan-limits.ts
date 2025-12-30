@@ -12,7 +12,6 @@ export interface PlanLimits {
   scheduledPosts: number | null; // null means unlimited
   aiCredits: number;
   workspaces: number;
-  knowledgeBaseSyncsPerWorkspace: number; // Number of syncs allowed per workspace per month
 }
 
 export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
@@ -21,28 +20,24 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     scheduledPosts: 50,
     aiCredits: 200, // ~200 AI-generated posts per month
     workspaces: 1,
-    knowledgeBaseSyncsPerWorkspace: 1, // 1 sync per workspace per month
   },
   growth: {
     socialAccounts: 15,
     scheduledPosts: 300,
     aiCredits: 600, // ~600 AI-generated posts per month
     workspaces: 5,
-    knowledgeBaseSyncsPerWorkspace: 1, // 1 sync per workspace per month
   },
   business: {
     socialAccounts: 100,
     scheduledPosts: null, // unlimited
     aiCredits: 3000, // ~3,000 AI-generated posts per month
     workspaces: 50,
-    knowledgeBaseSyncsPerWorkspace: 1, // 1 sync per workspace per month
   },
   agency: {
     socialAccounts: 500,
     scheduledPosts: null, // unlimited
     aiCredits: 8000, // ~8,000 AI-generated posts per month
     workspaces: 100,
-    knowledgeBaseSyncsPerWorkspace: 1, // 1 sync per workspace per month
   },
 };
 

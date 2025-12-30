@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useMemo } from 'react'
-import { Search, Grid, HelpCircle, Bell, Plus, FileText, Mail, Building2, Target, ArrowRight, Dna } from 'lucide-react'
+import { Search, Grid, HelpCircle, Bell, Plus, FileText, Mail, Building2, Target, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useRouter } from 'next/navigation'
@@ -367,25 +367,6 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
               </div>
             </PopoverContent>
           </Popover>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-9 w-9 text-gray-600 hover:text-gray-900 hover:bg-gray-100 relative"
-            title="Brand DNA"
-            onClick={() => {
-              if (currentWorkspace) {
-                router.push(`/workspace/${currentWorkspace.id}/brand-dna`)
-              }
-            }}
-          >
-            <Dna className="h-5 w-5" />
-            {(brandDnaCompletion.brandIdentity < 100 || 
-              brandDnaCompletion.targetAudience < 100 || 
-              brandDnaCompletion.contentGuidelines < 100) && (
-              <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-orange-500 border-2 border-white" />
-            )}
-          </Button>
 
           <Button
             size="icon"

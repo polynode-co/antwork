@@ -22,7 +22,6 @@ import {
   CheckCircle,
   AlertCircle,
   Info,
-  Database,
   FileText,
   Image as ImageIcon,
   Building2,
@@ -30,7 +29,6 @@ import {
   ArrowRight
 } from 'lucide-react'
 import { DatabaseService } from '@/services/database-service'
-import { KnowledgeBase, ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset } from '@/types/database'
 import { getCampaignStatus } from '@/lib/campaign-status'
 import { 
   calculateBrandIdentityCompletion, 
@@ -126,21 +124,6 @@ export default function WorkspaceDashboard() {
     return { start: daysAgo, end: today }
   }, [dateRange])
   
-  // Knowledge Base data
-  const [knowledgeBaseData, setKnowledgeBaseData] = useState<{
-    products: ProductService[]
-    caseStudies: CaseStudy[]
-    metrics: BusinessMetric[]
-    recentNews: RecentNews[]
-    contentAssets: ContentAsset[]
-  }>({
-    products: [],
-    caseStudies: [],
-    metrics: [],
-    recentNews: [],
-    contentAssets: []
-  })
-
   // Brand DNA completion data
   const [brandDnaCompletion, setBrandDnaCompletion] = useState<{
     brandIdentity: number
@@ -269,34 +252,6 @@ export default function WorkspaceDashboard() {
   }, [workspacePosts, dateRangeDates])
 
   // Get icon from name (removed unused function)
-
-  // Load Knowledge Base data
-  useEffect(() => {
-    const loadKnowledgeBase = async () => {
-      if (!currentWorkspace) return
-      
-      try {
-        const kbDoc = await DatabaseService.getDoc(
-          `knowledge_base/${currentWorkspace.id}`
-        )
-        
-        if (kbDoc.exists()) {
-          const kb = kbDoc.data() as KnowledgeBase
-          setKnowledgeBaseData({
-            products: Array.isArray(kb.products) ? kb.products : [],
-            caseStudies: Array.isArray(kb.caseStudies) ? kb.caseStudies : [],
-            metrics: Array.isArray(kb.metrics) ? kb.metrics : [],
-            recentNews: Array.isArray(kb.recentNews) ? kb.recentNews : [],
-            contentAssets: Array.isArray(kb.contentAssets) ? kb.contentAssets : []
-          })
-        }
-      } catch (error) {
-        console.error('Error loading knowledge base:', error)
-      }
-    }
-    
-    loadKnowledgeBase()
-  }, [currentWorkspace])
 
   // Load Brand DNA completion data
   useEffect(() => {
@@ -461,14 +416,6 @@ export default function WorkspaceDashboard() {
     }
   }, [uploadedMediaStats, postMediaStats])
 
-  // Calculate Knowledge Base total entries
-  const knowledgeBaseTotal = useMemo(() => {
-    return knowledgeBaseData.products.length +
-           knowledgeBaseData.caseStudies.length +
-           knowledgeBaseData.metrics.length +
-           knowledgeBaseData.recentNews.length +
-           knowledgeBaseData.contentAssets.length
-  }, [knowledgeBaseData])
 
   // Calculate campaign overview stats (from campaigns page)
   const campaignOverviewStats = useMemo(() => {
@@ -654,31 +601,6 @@ export default function WorkspaceDashboard() {
                     </Card>
                   </Link>
 
-                  {/* Knowledge Base Scorecard */}
-                  <Link href={`/workspace/${workspaceId}/knowledge-base`} className="block">
-                    <Card className="bg-white border border-gray-200 hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
-                      <CardContent className="p-4">
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="p-2 bg-blue-100 rounded-lg">
-                            <Database className="h-5 w-5 text-blue-600" />
-                          </div>
-                          <span className="text-xs text-gray-500">{tScorecards('knowledgeBase.label')}</span>
-                        </div>
-                        <p className="text-2xl font-bold text-palette-navy mb-1">{knowledgeBaseTotal}</p>
-                        <p className="text-xs text-gray-600">{tScorecards('knowledgeBase.total')}</p>
-                        <div className="mt-3 pt-3 border-t border-gray-100 grid grid-cols-2 gap-2 text-xs">
-                          <div>
-                            <span className="text-gray-500">{tScorecards('knowledgeBase.products')}</span>
-                            <span className="ml-1 font-semibold text-gray-700">{knowledgeBaseData.products.length}</span>
-                          </div>
-                          <div>
-                            <span className="text-gray-500">{tScorecards('knowledgeBase.caseStudies')}</span>
-                            <span className="ml-1 font-semibold text-gray-700">{knowledgeBaseData.caseStudies.length}</span>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </Link>
                 </div>
               </div>
 

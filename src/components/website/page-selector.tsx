@@ -140,7 +140,7 @@ export function PageSelector({
     const isDisabled = !!(node.url && !isSelected && selectedPages.size >= maxPages);
 
     const handleFolderClick = () => {
-      if (hasChildren && !node.isLeaf) {
+      if (hasChildren) {
         toggleNodeExpanded(node.path);
       }
     };
@@ -228,25 +228,18 @@ export function PageSelector({
         )}
         
         <div
-          className={`flex items-start gap-2 p-2 rounded-lg transition-all ${bgColor} ${
-            hasChildren && !node.isLeaf 
-              ? 'cursor-pointer'
-              : node.isLeaf && node.url
-              ? 'cursor-pointer'
-              : ''
-          }`}
+          className={`flex items-start gap-2 p-2 rounded-lg transition-all ${bgColor}`}
           style={{ marginLeft: `${depth * 24}px` }}
-          onClick={
-            hasChildren && !node.isLeaf 
-              ? handleFolderClick 
-              : node.isLeaf && node.url && !isDisabled
-              ? () => onTogglePage(node.url!)
-              : undefined
-          }
         >
           {/* Expand/Collapse Button */}
           {hasChildren && (
-            <div className={`flex-shrink-0 mt-0.5 ${textColorSubtle}`}>
+            <div 
+              className={`flex-shrink-0 mt-0.5 ${textColorSubtle} cursor-pointer`}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleFolderClick();
+              }}
+            >
               {isExpanded ? (
                 <ChevronDown className="w-4 h-4" />
               ) : (
@@ -256,7 +249,14 @@ export function PageSelector({
           )}
 
           {/* Content */}
-          <div className="flex-1 min-w-0">
+          <div 
+            className="flex-1 min-w-0 cursor-pointer"
+            onClick={() => {
+              if (hasChildren) {
+                handleFolderClick();
+              }
+            }}
+          >
             <div className="flex items-center gap-2">
               {/* Checkbox aligned with title */}
               {node.url && (

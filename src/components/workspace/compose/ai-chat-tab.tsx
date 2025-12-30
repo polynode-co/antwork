@@ -14,12 +14,23 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { StorageService } from '@/services/storage-service'
+import { useIndexedPages } from '@/hooks/use-indexed-pages'
+import { type MentionItem } from '@/components/ui/mention-input'
+import { CitationText } from '@/components/ui/citation-text'
+
+interface Citation {
+  index: number
+  uri: string
+  title?: string
+}
 
 interface Message {
   role: 'user' | 'assistant'
   content: string
   imageUrl?: string // For image generation results
   mode?: 'text' | 'image' // Track what mode was used
+  mentionedPages?: string[] // URLs of pages mentioned for context
+  citations?: Citation[] // Grounding citations from Gemini
 }
 
 interface AIChatTabProps {
@@ -42,6 +53,9 @@ export function AIChatTab({
   const t = useTranslations('compose.aiChat')
   const storageKey = `ai-chat-messages-${workspaceId}`
   const pendingSuggestionKey = `ai-chat-pending-${workspaceId}`
+  
+  // Fetch indexed pages for mentions
+  const { pages: indexedPages, isLoading: pagesLoading } = useIndexedPages(workspaceId)
   
   // Load messages from localStorage on mount
   const [messages, setMessages] = useState<Message[]>(() => {
@@ -143,6 +157,7 @@ export function AIChatTab({
   const [mode, setMode] = useState<'text' | 'image'>('text')
   const [isGenerating, setIsGenerating] = useState(false)
   const [currentSuggestion, setCurrentSuggestion] = useState<string | null>(pendingTextSuggestion)
+  const [currentCitations, setCurrentCitations] = useState<Citation[]>([])
   const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(null)
   const [currentMode, setCurrentMode] = useState<'text' | 'image'>('text')
   
@@ -213,7 +228,17 @@ export function AIChatTab({
     scrollToBottom()
   }, [messages, currentSuggestion, currentImageUrl])
 
-  const handleSend = async (prompt: string, sendMode: 'text' | 'image') => {
+  // Convert indexed pages to mention items
+  const mentionItems: MentionItem[] = React.useMemo(() => {
+    return indexedPages.map(page => ({
+      id: page.id,
+      label: page.title || page.uri,
+      value: page.uri,
+      description: page.uri,
+    }))
+  }, [indexedPages])
+
+  const handleSend = async (prompt: string, sendMode: 'text' | 'image', mentionedPageUrls?: string[]) => {
     if (!prompt.trim() || isGenerating) return
 
 
@@ -241,7 +266,12 @@ export function AIChatTab({
       updatedMessages.push(assistantMessage)
     }
 
-    const userMessage: Message = { role: 'user', content: prompt.trim(), mode: sendMode }
+    const userMessage: Message = { 
+      role: 'user', 
+      content: prompt.trim(), 
+      mode: sendMode,
+      mentionedPages: mentionedPageUrls 
+    }
     updatedMessages.push(userMessage)
     
     setMessages(updatedMessages)
@@ -329,6 +359,9 @@ export function AIChatTab({
         }
         
 
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:362',message:'calling chat-refine API',data:{workspaceId,messageCount:updatedMessages.length,hasMentionedPages:!!mentionedPageUrls},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'ROUTE'})}).catch(()=>{});
+      // #endregion
       const response = await fetch('/api/ai/chat-refine', {
         method: 'POST',
         headers: {
@@ -338,10 +371,13 @@ export function AIChatTab({
         body: JSON.stringify({
           workspaceId,
             currentPost: baseText,
-            messages: updatedMessages
+            messages: updatedMessages,
+            mentionedPages: mentionedPageUrls
         }),
       })
-
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:376',message:'response received',data:{ok:response.ok,status:response.status,contentType:response.headers.get('content-type')},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'ROUTE'})}).catch(()=>{});
+      // #endregion
       if (!response.ok) {
         throw new Error('Failed to get response')
       }
@@ -380,7 +416,24 @@ export function AIChatTab({
               if (data.text) {
                 accumulatedText += data.text
                 setCurrentSuggestion(accumulatedText)
-                }
+              }
+              
+              // Handle text with citations (replaces previous accumulated text)
+              if (data.textWithCitations) {
+                accumulatedText = data.textWithCitations
+                setCurrentSuggestion(accumulatedText)              }
+              
+              // Capture citations from final message
+              if (data.done && data.citations) {
+                // #region agent log
+                fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:422',message:'received citations',data:{citationCount:data.citations.length,citations:data.citations,accumulatedTextSnippet:accumulatedText.substring(0,200)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D,E'})}).catch(()=>{});
+                // #endregion
+                setCurrentCitations(data.citations)
+              } else if (data.done) {
+                // #region agent log
+                fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:424',message:'done but no citations',data:{accumulatedTextSnippet:accumulatedText.substring(0,200)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A,D'})}).catch(()=>{});
+                // #endregion
+              }
               } catch (parseError) {
                 console.error('Failed to parse SSE message:', line, parseError)
               }
@@ -399,20 +452,26 @@ export function AIChatTab({
 
   const handleAccept = async () => {
     if (currentMode === 'text' && currentSuggestion) {
+      // Strip citation markers from the text before applying to post
+      // This removes [cite: N] patterns so they don't appear in the post text area
+      const textWithoutCitations = currentSuggestion.replace(/\s*\[cite:\s*\d+(?:\s+[^\]]+)?\]/gi, '')
+      
       // Handle text suggestion
     if (onApplySuggestionWithDiff) {
-      onApplySuggestionWithDiff(currentSuggestion)
+      onApplySuggestionWithDiff(textWithoutCitations)
     } else {
-      onAcceptSuggestion(currentSuggestion)
+      onAcceptSuggestion(textWithoutCitations)
     }
     
       const assistantMessage: Message = { 
         role: 'assistant', 
-        content: currentSuggestion,
-        mode: 'text'
+        content: currentSuggestion, // Keep citations in chat history
+        mode: 'text',
+        citations: currentCitations.length > 0 ? currentCitations : undefined
       }
     setMessages(prev => [...prev, assistantMessage])
     setCurrentSuggestion(null)
+    setCurrentCitations([])
       // Clear pending suggestion from storage when accepted
       if (typeof window !== 'undefined') {
         localStorage.removeItem(pendingSuggestionKey)
@@ -488,6 +547,7 @@ export function AIChatTab({
 
   const handleReject = async () => {
     setCurrentSuggestion(null)
+    setCurrentCitations([])
     setCurrentImageUrl(null)
     // Clear pending suggestion from storage when rejected
     if (typeof window !== 'undefined') {
@@ -593,11 +653,11 @@ export function AIChatTab({
                     )}
                   </div>
                   {message.content && (
-                    <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                    <CitationText text={message.content} citations={message.citations} />
                   )}
                 </div>
               ) : (
-              <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+              <CitationText text={message.content} citations={message.citations} />
               )}
             </div>
           </div>
@@ -607,7 +667,7 @@ export function AIChatTab({
         {currentSuggestion && currentMode === 'text' && (
           <div className="flex justify-start">
             <div className="max-w-[85%] rounded-lg px-4 py-3 bg-purple-50 text-gray-900 border border-purple-200">
-              <p className="text-sm whitespace-pre-wrap">{currentSuggestion}</p>
+              <CitationText text={currentSuggestion} citations={currentCitations} />
               {!isGenerating && (
                 <div className="flex gap-2 mt-3 pt-3 border-t border-purple-200">
                   <Button
@@ -721,6 +781,8 @@ export function AIChatTab({
           isGenerating={isGenerating}
             disabled={isGenerating}
           placeholder={mode === 'image' ? t('imagePlaceholder') : t('placeholder')}
+          mentionItems={mentionItems}
+          mentionLoading={pagesLoading}
         />
       </div>
 

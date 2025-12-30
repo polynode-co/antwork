@@ -72,12 +72,6 @@ export default function ComparisonSection() {
       antwork: true,
       manual: false,
       otherTools: false
-    },
-    {
-      name: t('features.knowledgeBase'),
-      antwork: true,
-      manual: false,
-      otherTools: false
     }
   ];
 

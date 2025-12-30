@@ -4,22 +4,31 @@ import * as React from "react"
 import { useTranslations } from 'next-intl'
 import { ArrowUp, Image as ImageIcon, Type } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
+import { MentionInput, type MentionItem } from "@/components/ui/mention-input"
 
 export interface ChatbotInputProps
-  extends Omit<React.ComponentProps<"textarea">, "value" | "onChange"> {
+  extends Omit<React.ComponentProps<"div">, "value" | "onChange"> {
   value?: string
   onChange?: (value: string) => void
-  onSend?: (prompt: string, mode: 'text' | 'image') => void
+  onSend?: (prompt: string, mode: 'text' | 'image', mentionedPages?: string[]) => void
   onAutoClick?: () => void
   mode?: 'text' | 'image'
   onModeChange?: (mode: 'text' | 'image') => void
   isGenerating?: boolean
   disabled?: boolean
+  mentionItems?: MentionItem[]
+  mentionLoading?: boolean
+  placeholder?: string
 }
 
-const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
+interface MentionChip {
+  id: string
+  label: string
+  value: string
+}
+
+const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
   (
     {
       className,
@@ -31,7 +40,8 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
       isGenerating = false,
       disabled = false,
       placeholder,
-      ...props
+      mentionItems = [],
+      mentionLoading = false
     },
     ref
   ) => {
@@ -51,17 +61,16 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
       t('formalCorporate'),
       t('storytelling'),
     ], [t])
-    const [inputValue, setInputValue] = React.useState(value)
     const [currentPromptIndex, setCurrentPromptIndex] = React.useState(0)
     const [isAnimating, setIsAnimating] = React.useState(false)
-
-    React.useEffect(() => {
-      setInputValue(value)
-    }, [value])
+    const [mentionChips, setMentionChips] = React.useState<MentionChip[]>([])
+    const [textContent, setTextContent] = React.useState(value)
+    const contentEditableRef = React.useRef<HTMLDivElement | null>(null)
 
     // Cycle through sample prompts when input is empty
     React.useEffect(() => {
-      if (inputValue.trim() || disabled || isGenerating) {
+      const hasContent = contentEditableRef.current?.textContent?.trim()
+      if (hasContent || disabled || isGenerating) {
         return
       }
 
@@ -72,52 +81,193 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
           setTimeout(() => {
             setIsAnimating(false)
           }, 50)
-        }, 200) // Animation out duration
-      }, 3000) // Change prompt every 3 seconds
+        }, 200)
+      }, 3000)
 
       return () => clearInterval(interval)
-    }, [inputValue, disabled, isGenerating, samplePrompts.length])
+    }, [disabled, isGenerating, samplePrompts.length])
 
     const displayPlaceholder = placeholder || samplePrompts[currentPromptIndex]
 
-    const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // Extract plain text content from contentEditable div
+    const getPlainTextContent = React.useCallback(() => {
+      if (!contentEditableRef.current) return ""
+      return contentEditableRef.current.textContent || ""
+    }, [])
+
+    // Handle keyboard events
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault()
-        if (inputValue.trim() && !isGenerating && !disabled) {
-          onSend?.(inputValue.trim(), mode)
-          setInputValue("")
+        const text = getPlainTextContent().trim()
+        const pageUrls = mentionChips.map(c => c.value)        
+        if (text && !isGenerating && !disabled) {
+          onSend?.(text, mode, pageUrls)
+          // Clear content
+          if (contentEditableRef.current) {
+            contentEditableRef.current.innerHTML = ""
+          }
+          setMentionChips([])
+          setTextContent("")
           onChange?.("")
         }
       }
     }
 
     const handleSend = () => {
-      if (inputValue.trim() && !isGenerating && !disabled) {
-        onSend?.(inputValue.trim(), mode)
-        setInputValue("")
+      const text = getPlainTextContent().trim()
+      const pageUrls = mentionChips.map(c => c.value)      
+      if (text && !isGenerating && !disabled) {
+        onSend?.(text, mode, pageUrls)
+        // Clear content
+        if (contentEditableRef.current) {
+          contentEditableRef.current.innerHTML = ""
+        }
+        setMentionChips([])
+        setTextContent("")
         onChange?.("")
       }
     }
 
-    const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-      const newValue = e.target.value
-      setInputValue(newValue)
-      onChange?.(newValue)
-    }
+    // Handle mention selection - insert chip inline
+    const handleMentionSelect = React.useCallback((item: MentionItem, triggerPos: number, cursorPos?: number) => {      
+      const chip: MentionChip = {
+        id: item.id,
+        label: item.label,
+        value: item.value,
+      }
+      
+      // Add to chips array (avoid duplicates)
+      setMentionChips(prev => {
+        if (prev.some(c => c.value === item.value)) {
+          return prev;
+        }
+        const newChips = [...prev, chip];
+        return newChips;
+      })
+
+      // Insert chip into contentEditable at the trigger position      
+      if (contentEditableRef.current) {
+        const chipElement = document.createElement('span')
+        chipElement.contentEditable = 'false'
+        chipElement.className = 'inline-flex items-center gap-1 px-2 py-0.5 mx-0.5 bg-palette-orange/10 text-palette-orange rounded-md text-sm border border-palette-orange/20'
+        chipElement.setAttribute('data-mention-id', item.id)
+        chipElement.setAttribute('data-mention-value', item.value)
+        
+        const labelSpan = document.createElement('span')
+        labelSpan.textContent = item.label || item.value
+        chipElement.appendChild(labelSpan)
+
+        const removeButton = document.createElement('button')
+        removeButton.type = 'button'
+        removeButton.className = 'hover:bg-palette-orange/20 rounded-sm p-0.5 ml-1'
+        removeButton.innerHTML = '×'
+        removeButton.onclick = (e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          chipElement.remove()
+          setMentionChips(prev => prev.filter(c => c.id !== item.id))
+        }
+        chipElement.appendChild(removeButton)
+
+        // Get current text content and insert chip
+        const fullText = contentEditableRef.current.textContent || ""
+        
+        // triggerPos is where @ starts, so @ should be at that position
+        // We need to find @ at or near triggerPos and replace it + any search text after it
+        const textFromTrigger = fullText.substring(triggerPos)
+        const atIndex = textFromTrigger.indexOf('@')
+        const actualAtPosition = atIndex !== -1 ? triggerPos + atIndex : triggerPos        
+        if (actualAtPosition !== -1 && fullText[actualAtPosition] === '@') {
+          // Use current selection to delete from @ to cursor, then insert chip
+          const selection = window.getSelection()
+          if (!selection) return
+          
+          const range = document.createRange()
+          
+          // Helper to find node and offset for a given text position
+          const findNodeAtPosition = (pos: number): { node: Node; offset: number } | null => {
+            const walker = document.createTreeWalker(
+              contentEditableRef.current!,
+              NodeFilter.SHOW_TEXT,
+              null
+            )
+            
+            let currentPos = 0
+            while (walker.nextNode()) {
+              const node = walker.currentNode
+              const nodeLength = node.textContent?.length || 0
+              
+              if (currentPos + nodeLength >= pos) {
+                return { node, offset: pos - currentPos }
+              }
+              
+              currentPos += nodeLength
+            }
+            return null
+          }
+          
+          const startNode = findNodeAtPosition(actualAtPosition)
+          const endPos = cursorPos !== undefined ? cursorPos : fullText.length
+          const endNode = findNodeAtPosition(endPos)          
+          if (startNode && endNode) {
+            // Set range to select from @ to cursor
+            range.setStart(startNode.node, startNode.offset)
+            range.setEnd(endNode.node, endNode.offset)
+            range.deleteContents()
+            
+            // Insert chip and a space
+            range.insertNode(chipElement)
+            range.collapse(false)
+            
+            const spaceNode = document.createTextNode(' ')
+            range.insertNode(spaceNode)
+            range.setStartAfter(spaceNode)
+            range.collapse(true)
+            
+            selection.removeAllRanges()
+            selection.addRange(range)
+          }
+        }
+
+        // Trigger change
+        setTextContent(contentEditableRef.current.textContent || "")
+        onChange?.(contentEditableRef.current.textContent || "")
+      }
+    }, [onChange])
+
+    // Handle content changes
+    const handleInput = React.useCallback(() => {
+      if (contentEditableRef.current) {
+        const text = contentEditableRef.current.textContent || ""
+        setTextContent(text)
+        onChange?.(text)
+      }
+    }, [onChange])
+
+    const hasContent = textContent.trim() || mentionChips.length > 0
 
     return (
       <>
         <style dangerouslySetInnerHTML={{
           __html: `
-            .chatbot-input-placeholder-animating::placeholder {
+            .chatbot-input-contenteditable:empty:before {
+              content: attr(data-placeholder);
+              color: rgb(156 163 175);
+              pointer-events: none;
+            }
+            .chatbot-input-placeholder-animating:empty:before {
               opacity: 0 !important;
               transform: translateY(10px) !important;
               transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out !important;
             }
-            .chatbot-input-placeholder-normal::placeholder {
+            .chatbot-input-placeholder-normal:empty:before {
               opacity: 1 !important;
               transform: translateY(0) !important;
               transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out !important;
+            }
+            .chatbot-input-contenteditable:focus {
+              outline: none;
             }
           `
         }} />
@@ -129,57 +279,72 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
           )}
         >
           {/* Left side: Mode selector (Text/Image) */}
-        <div className="flex flex-col items-center gap-1.5 pt-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className={cn(
-              "h-9 w-9 rounded-full transition-all duration-200",
-              mode === 'text' 
-                ? "bg-palette-orange/10 text-palette-orange hover:bg-palette-orange/20 ring-2 ring-palette-orange/20" 
-                : "text-gray-500 hover:bg-gray-200 hover:text-gray-700"
-            )}
-            onClick={() => onModeChange?.('text')}
-            disabled={disabled || isGenerating}
-            title={tTooltips('textMode')}
-          >
-            <Type className="h-4 w-4" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className={cn(
-              "h-9 w-9 rounded-full transition-all duration-200",
-              mode === 'image' 
-                ? "bg-palette-orange/10 text-palette-orange hover:bg-palette-orange/20 ring-2 ring-palette-orange/20" 
-                : "text-gray-500 hover:bg-gray-200 hover:text-gray-700"
-            )}
-            onClick={() => onModeChange?.('image')}
-            disabled={disabled || isGenerating}
-            title={tTooltips('imageMode')}
-          >
-            <ImageIcon className="h-4 w-4" />
-          </Button>
-        </div>
-
-          {/* Middle: Textarea field */}
-          <div className="flex-1 relative">
-            <Textarea
-              ref={ref}
-              value={inputValue}
-              onChange={handleChange}
-              placeholder={displayPlaceholder}
+          <div className="flex flex-col items-center gap-1.5 pt-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
               className={cn(
-                "min-h-[80px] max-h-[200px] border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-gray-400 shadow-none resize-none text-sm",
-                isAnimating ? "chatbot-input-placeholder-animating" : "chatbot-input-placeholder-normal"
+                "h-9 w-9 rounded-full transition-all duration-200",
+                mode === 'text' 
+                  ? "bg-palette-orange/10 text-palette-orange hover:bg-palette-orange/20 ring-2 ring-palette-orange/20" 
+                  : "text-gray-500 hover:bg-gray-200 hover:text-gray-700"
               )}
-              onKeyDown={handleKeyDown}
+              onClick={() => onModeChange?.('text')}
               disabled={disabled || isGenerating}
-              rows={3}
-              {...props}
-            />
+              title={tTooltips('textMode')}
+            >
+              <Type className="h-4 w-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className={cn(
+                "h-9 w-9 rounded-full transition-all duration-200",
+                mode === 'image' 
+                  ? "bg-palette-orange/10 text-palette-orange hover:bg-palette-orange/20 ring-2 ring-palette-orange/20" 
+                  : "text-gray-500 hover:bg-gray-200 hover:text-gray-700"
+              )}
+              onClick={() => onModeChange?.('image')}
+              disabled={disabled || isGenerating}
+              title={tTooltips('imageMode')}
+            >
+              <ImageIcon className="h-4 w-4" />
+            </Button>
+          </div>
+
+          {/* Middle: ContentEditable field with inline mention chips */}
+          <div className="flex-1">
+            <MentionInput
+              items={mentionItems}
+              isLoading={mentionLoading}
+              onMentionSelect={handleMentionSelect}
+              triggerChar="@"
+            >
+              <div
+                ref={(node) => {
+                  (contentEditableRef as React.MutableRefObject<HTMLDivElement | null>).current = node
+                  if (typeof ref === 'function') {
+                    ref(node)
+                  } else if (ref) {
+                    (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
+                  }
+                }}
+                contentEditable={!disabled && !isGenerating}
+                onKeyDown={handleKeyDown}
+                onInput={handleInput}
+                data-placeholder={displayPlaceholder}
+                className={cn(
+                  "chatbot-input-contenteditable min-h-[60px] max-h-[150px] overflow-y-auto border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 text-sm py-2",
+                  isAnimating ? "chatbot-input-placeholder-animating" : "chatbot-input-placeholder-normal",
+                  disabled || isGenerating ? "opacity-50 cursor-not-allowed" : ""
+                )}
+                role="textbox"
+                aria-multiline="true"
+                aria-label="Chat input"
+              />
+            </MentionInput>
           </div>
 
           {/* Right side: Send button */}
@@ -190,12 +355,12 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
               size="icon"
               className={cn(
                 "h-9 w-9 rounded-full transition-all duration-200",
-                inputValue.trim() && !isGenerating && !disabled
+                hasContent && !isGenerating && !disabled
                   ? "bg-palette-orange hover:bg-palette-orange/90 text-white shadow-md hover:shadow-lg"
                   : "bg-gray-300 text-gray-500 cursor-not-allowed"
               )}
               onClick={handleSend}
-              disabled={!inputValue.trim() || isGenerating || disabled}
+              disabled={!hasContent || isGenerating || disabled}
             >
               <ArrowUp className="h-4 w-4" />
             </Button>
@@ -209,4 +374,5 @@ const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
 ChatbotInput.displayName = "ChatbotInput"
 
 export { ChatbotInput }
+
 

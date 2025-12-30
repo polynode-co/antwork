@@ -67,25 +67,6 @@ export async function GET(request: NextRequest) {
       .get();
     const workspacesCount = workspacesSnapshot.size;
 
-    // Calculate knowledge base sync usage
-    // Syncs are tracked per workspace, so we need to sum across all workspaces
-    const now = new Date();
-    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    
-    let totalSyncsUsed = 0;
-    workspacesSnapshot.docs.forEach((workspaceDoc) => {
-      const workspaceData = workspaceDoc.data();
-      const syncTracking = workspaceData?.knowledgeBaseSyncTracking;
-      if (syncTracking?.month === currentMonth) {
-        totalSyncsUsed += (syncTracking?.count as number) || 0;
-      }
-    });
-    
-    // Total sync limit = number of workspaces × syncs per workspace
-    // If user has no workspaces, they still get the per-workspace limit (they can use it when they create a workspace)
-    const syncLimitPerWorkspace = limits.knowledgeBaseSyncsPerWorkspace;
-    const totalSyncLimit = Math.max(syncLimitPerWorkspace, workspacesCount * syncLimitPerWorkspace);
-
     // Build response
     const usageData = {
       plan,
@@ -108,12 +89,6 @@ export async function GET(request: NextRequest) {
         workspaces: {
           current: workspacesCount,
           limit: limits.workspaces,
-        },
-        knowledgeBaseSyncs: {
-          current: totalSyncsUsed,
-          limit: totalSyncLimit,
-          perWorkspace: syncLimitPerWorkspace,
-          workspacesCount: workspacesCount,
         },
       },
     };

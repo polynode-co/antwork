@@ -350,7 +350,12 @@ export function BrandIdentityStep({
       const updatedBrandDna: BrandDNA = {
         ...brandDna,
         workspaceId: currentWorkspace.id,
-        brandIdentity: cleanedBrandIdentity as BrandIdentity,
+        brandIdentity: {
+          ...cleanedBrandIdentity,
+          // Preserve selectedPages and discoverablePages (managed by website-index-content)
+          selectedPages: brandDna.brandIdentity?.selectedPages,
+          discoverablePages: brandDna.brandIdentity?.discoverablePages,
+        } as BrandIdentity,
         // Preserve targetAudience and contentGuidelines when saving brandIdentity
         targetAudience: brandDna.targetAudience,
         contentGuidelines: brandDna.contentGuidelines,

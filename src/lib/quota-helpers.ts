@@ -5,8 +5,8 @@
  * NOTE: This file uses Firebase Admin SDK and must only be used server-side
  */
 
-import { getAdminDb, admin } from './firebase-admin';
-import { getPlanLimits, type PlanType } from './plan-limits';
+import { getAdminDb } from './firebase-admin';
+import { type PlanType } from './plan-limits';
 
 // Legacy plan limits for backward compatibility (deprecated - use PLAN_LIMITS from plan-limits.ts)
 const LEGACY_PLAN_LIMITS = {
@@ -195,96 +195,6 @@ export async function checkAICredits(userId: string, requiredCredits: number): P
  */
 export function getLimit(quotaType: QuotaType, plan: PlanType): number | null {
   return LEGACY_PLAN_LIMITS[quotaType][plan];
-}
-
-/**
- * Check if workspace can perform a knowledge base sync
- * @param userId - User ID who owns the workspace
- * @param workspaceId - Workspace ID to check sync quota for
- * @throws Error if sync quota is exceeded
- */
-export async function checkKnowledgeBaseSyncQuota(
-  userId: string,
-  workspaceId: string
-): Promise<void> {
-  const adminDb = getAdminDb();
-  
-  // Get user's plan
-  const userDoc = await adminDb.collection('users').doc(userId).get();
-  const userData = userDoc.data();
-  const plan = (userData?.plan as PlanType) || 'starter';
-  
-  // Get plan limits
-  const limits = getPlanLimits(plan);
-  const syncLimit = limits.knowledgeBaseSyncsPerWorkspace;
-  
-  // Get workspace document
-  const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
-  
-  if (!workspaceDoc.exists) {
-    throw new Error('Workspace not found');
-  }
-  
-  // Verify user owns the workspace
-  const workspaceData = workspaceDoc.data();
-  if (workspaceData?.ownerId !== userId) {
-    throw new Error('Unauthorized: You do not own this workspace');
-  }
-  
-  // Get current sync count for this workspace this month
-  const now = new Date();
-  const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  
-  // Check if sync tracking exists and is for current month
-  const syncTracking = workspaceData?.knowledgeBaseSyncTracking;
-  const syncCount = syncTracking?.month === currentMonth 
-    ? (syncTracking?.count as number) || 0 
-    : 0;
-  
-  // Check if quota is exceeded
-  if (syncCount >= syncLimit) {
-    throw new Error(
-      `Knowledge base sync limit reached. Your ${plan} plan allows ${syncLimit} sync${syncLimit === 1 ? '' : 's'} per workspace per month. Please wait for your next billing cycle or upgrade your plan.`
-    );
-  }
-}
-
-/**
- * Record a knowledge base sync for a workspace
- * @param workspaceId - Workspace ID to record sync for
- */
-export async function recordKnowledgeBaseSync(workspaceId: string): Promise<void> {
-  const adminDb = getAdminDb();
-  
-  const now = new Date();
-  const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  
-  const workspaceRef = adminDb.collection('workspaces').doc(workspaceId);
-  const workspaceDoc = await workspaceRef.get();
-  
-  if (!workspaceDoc.exists) {
-    throw new Error('Workspace not found');
-  }
-  
-  const workspaceData = workspaceDoc.data();
-  const syncTracking = workspaceData?.knowledgeBaseSyncTracking;
-  
-  // If tracking exists and is for current month, increment count
-  // Otherwise, reset to 1 for new month
-  if (syncTracking?.month === currentMonth) {
-    await workspaceRef.update({
-      'knowledgeBaseSyncTracking.count': admin.firestore.FieldValue.increment(1),
-      'knowledgeBaseSyncTracking.lastSyncAt': admin.firestore.FieldValue.serverTimestamp(),
-    });
-  } else {
-    await workspaceRef.update({
-      knowledgeBaseSyncTracking: {
-        month: currentMonth,
-        count: 1,
-        lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
-      },
-    });
-  }
 }
 
 /**

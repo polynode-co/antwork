@@ -15,8 +15,7 @@ import {
   Briefcase,
   TrendingUp,
   AlertCircle,
-  Crown,
-  RefreshCw
+  Crown
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -43,12 +42,6 @@ interface UsageData {
     workspaces: {
       current: number;
       limit: number;
-    };
-    knowledgeBaseSyncs: {
-      current: number;
-      limit: number;
-      perWorkspace: number;
-      workspacesCount: number;
     };
   };
 }
@@ -405,70 +398,6 @@ export default function UsagePage() {
                     <AlertCircle className="h-4 w-4" />
                     <AlertDescription>
                       {t('workspaces.limitReached')}
-                    </AlertDescription>
-                  </Alert>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Knowledge Base Syncs */}
-          <Card className="bg-white border-gray-300 shadow-sm">
-            <CardHeader className="border-b border-gray-200 bg-gradient-to-r from-palette-cream/30 to-transparent pb-6">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-palette-navy/5">
-                  <RefreshCw className="w-6 h-6 text-palette-navy" />
-                </div>
-                <div>
-                  <CardTitle className="text-2xl text-palette-navy">{t('knowledgeBaseSyncs.title')}</CardTitle>
-                  <CardDescription className="text-base mt-1">
-                    {t('knowledgeBaseSyncs.description')}
-                  </CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="pt-6">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-3xl font-bold text-palette-navy">
-                    {usage.knowledgeBaseSyncs.current}
-                  </span>
-                  <span className="text-lg text-palette-navy/60">
-                    / {usage.knowledgeBaseSyncs.limit} {t('knowledgeBaseSyncs.syncs')}
-                  </span>
-                </div>
-                <Progress 
-                  value={getUsagePercentage(usage.knowledgeBaseSyncs.current, usage.knowledgeBaseSyncs.limit)} 
-                  className="h-3"
-                  indicatorClassName={getUsageColor(getUsagePercentage(usage.knowledgeBaseSyncs.current, usage.knowledgeBaseSyncs.limit))}
-                />
-                <div className="text-sm text-palette-navy/60">
-                  {usage.knowledgeBaseSyncs.perWorkspace === 1 
-                    ? t('knowledgeBaseSyncs.perWorkspace', { count: usage.knowledgeBaseSyncs.perWorkspace })
-                    : t('knowledgeBaseSyncs.perWorkspacePlural', { count: usage.knowledgeBaseSyncs.perWorkspace })
-                  }
-                  {usage.knowledgeBaseSyncs.workspacesCount > 0 && (
-                    <span className="ml-1">
-                      {usage.knowledgeBaseSyncs.workspacesCount === 1
-                        ? t('knowledgeBaseSyncs.workspacesCount', { count: usage.knowledgeBaseSyncs.workspacesCount })
-                        : t('knowledgeBaseSyncs.workspacesCountPlural', { count: usage.knowledgeBaseSyncs.workspacesCount })
-                      }
-                    </span>
-                  )}
-                </div>
-                {usage.knowledgeBaseSyncs.current >= usage.knowledgeBaseSyncs.limit && (
-                  <Alert variant="destructive" className="mt-4">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertDescription>
-                      {t('knowledgeBaseSyncs.allUsed')}
-                    </AlertDescription>
-                  </Alert>
-                )}
-                {usage.knowledgeBaseSyncs.current >= usage.knowledgeBaseSyncs.limit * 0.9 && usage.knowledgeBaseSyncs.current < usage.knowledgeBaseSyncs.limit && (
-                  <Alert className="mt-4 border-yellow-200 bg-yellow-50">
-                    <AlertCircle className="h-4 w-4 text-yellow-600" />
-                    <AlertDescription className="text-yellow-800">
-                      {t('knowledgeBaseSyncs.runningLow')}
                     </AlertDescription>
                   </Alert>
                 )}
