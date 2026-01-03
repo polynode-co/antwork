@@ -209,9 +209,6 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                     placeholder={t('search')}
                     value={searchQuery}
                     onChange={(e) => {
-                      // #region agent log
-                      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'workspace-header.tsx:223',message:'Input onChange',data:{newValue:e.target.value,currentOpen:commandPaletteOpen},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
-                      // #endregion
                       setSearchQuery(e.target.value)
                       if (!commandPaletteOpen) {
                         setCommandPaletteOpen(true)
@@ -220,17 +217,11 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                     onFocus={(e) => {
                       e.preventDefault()
                       e.stopPropagation()
-                      // #region agent log
-                      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'workspace-header.tsx:232',message:'Input onFocus',data:{currentOpen:commandPaletteOpen},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
-                      // #endregion
                       setCommandPaletteOpen(true)
                     }}
                     onClick={(e) => {
                       e.preventDefault()
                       e.stopPropagation()
-                      // #region agent log
-                      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'workspace-header.tsx:239',message:'Input onClick',data:{currentOpen:commandPaletteOpen},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
-                      // #endregion
                       setCommandPaletteOpen(true)
                     }}
                     className="w-full pl-9 pr-16 h-9 border-0 focus:bg-white placeholder:text-gray-500 relative z-10"

@@ -89,9 +89,6 @@ export function PageSelector({
   };
 
   const buildTree = (pages: PageData[]): TreeNode => {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page-selector.tsx:73',message:'H6: buildTree called',data:{pagesCount:pages.length,samplePages:pages.slice(0,3)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
-    // #endregion
     const root: TreeNode = {
       name: 'root',
       path: '',
@@ -101,9 +98,6 @@ export function PageSelector({
 
     pages.forEach(page => {
       try {
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page-selector.tsx:86',message:'H6: Processing page',data:{pageUrl:page.url,pageTitle:page.title},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
-        // #endregion
         const url = new URL(page.url);
         const pathParts = url.pathname.split('/').filter(Boolean);
         
@@ -154,15 +148,9 @@ export function PageSelector({
         });
       } catch (error) {
         console.error('Error parsing URL:', page.url, error);
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page-selector.tsx:132',message:'H6: ERROR parsing URL',data:{pageUrl:page.url,error:error instanceof Error?error.message:String(error)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
-        // #endregion
       }
     });
 
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page-selector.tsx:138',message:'H6: buildTree completed',data:{rootChildrenCount:root.children.size,rootChildrenKeys:Array.from(root.children.keys())},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
-    // #endregion
     return root;
   };
 
@@ -406,9 +394,6 @@ export function PageSelector({
   }
 
   if (pages.length === 0) {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page-selector.tsx:378',message:'H6: PageSelector showing No pages found',data:{pagesLength:pages.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
-    // #endregion
     const emptyBgColor = variant === 'onboarding' ? 'bg-[#222222]' : 'bg-white';
     const emptyBorderColor = variant === 'onboarding' ? 'border-palette-cream/10' : 'border-gray-200';
     const emptyTextColor = variant === 'onboarding' ? 'text-palette-cream/70' : 'text-gray-600';
@@ -428,9 +413,6 @@ export function PageSelector({
     ? 'text-palette-cream hover:bg-palette-cream/10'
     : 'text-gray-700 hover:bg-gray-100';
 
-  // #region agent log
-  fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page-selector.tsx:398',message:'H6: PageSelector rendering main UI',data:{pagesLength:pages.length,selectedPagesSize:selectedPages.size,variant},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
-  // #endregion
 
   return (
     <div className="flex flex-col flex-1 min-h-0 space-y-4">

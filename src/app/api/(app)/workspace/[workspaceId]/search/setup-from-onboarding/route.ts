@@ -100,20 +100,12 @@ export async function POST(
       );
     }
 
-    // #region agent log
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const fs = require('fs');
-    // #endregion
 
     // Check if user has already selected pages - if so, skip intelligent mapping
     if (selectedPages && selectedPages.length > 0) {
-      // #region agent log
-      // #endregion
       
       console.log(`[Setup From Onboarding] Using ${selectedPages.length} pre-selected pages from brand DNA`);
     } else {
-      // #region agent log
-      // #endregion
       
       // Only use intelligent mapping if no pages are selected
       console.log(`[Setup From Onboarding] No pages selected, using intelligent mapping for website: ${website}`);
@@ -128,8 +120,6 @@ export async function POST(
         const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
         console.log(`[Setup From Onboarding] Step 1: Mapping website...`);
         
-        // #region agent log
-        // #endregion
         
         const mapResponse = await fetch(`${baseUrl}/api/workspace/${workspaceId}/intelligent-map-website`, {
           method: 'POST',
@@ -140,8 +130,6 @@ export async function POST(
           body: JSON.stringify({ website: urlString }),
         });
         
-        // #region agent log
-        // #endregion
         
         if (!mapResponse.ok) {
           throw new Error(`Intelligent mapping failed with status: ${mapResponse.status}`);
@@ -207,8 +195,6 @@ export async function POST(
 
     console.log(`[Setup From Onboarding] Creating datastore for ${website} with ${pagesToIndex.length} pages (limit: ${pageLimit})`);
 
-    // #region agent log
-    // #endregion
 
     // Normalize domain (remove protocol, trailing slash, etc.)
     const domain = website.replace(/^https?:\/\//, '').replace(/\/$/, '').split('/')[0];
@@ -220,8 +206,6 @@ export async function POST(
       pagesToIndex
     );
 
-    // #region agent log
-    // #endregion
 
     console.log(`[Setup From Onboarding] Successfully created datastore: ${dataStoreId}`);
 

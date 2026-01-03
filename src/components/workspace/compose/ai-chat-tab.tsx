@@ -359,9 +359,6 @@ export function AIChatTab({
         }
         
 
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:362',message:'calling chat-refine API',data:{workspaceId,messageCount:updatedMessages.length,hasMentionedPages:!!mentionedPageUrls},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'ROUTE'})}).catch(()=>{});
-      // #endregion
       const response = await fetch('/api/ai/chat-refine', {
         method: 'POST',
         headers: {
@@ -375,9 +372,6 @@ export function AIChatTab({
             mentionedPages: mentionedPageUrls
         }),
       })
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:376',message:'response received',data:{ok:response.ok,status:response.status,contentType:response.headers.get('content-type')},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'ROUTE'})}).catch(()=>{});
-      // #endregion
       if (!response.ok) {
         throw new Error('Failed to get response')
       }
@@ -425,14 +419,8 @@ export function AIChatTab({
               
               // Capture citations from final message
               if (data.done && data.citations) {
-                // #region agent log
-                fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:422',message:'received citations',data:{citationCount:data.citations.length,citations:data.citations,accumulatedTextSnippet:accumulatedText.substring(0,200)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D,E'})}).catch(()=>{});
-                // #endregion
                 setCurrentCitations(data.citations)
               } else if (data.done) {
-                // #region agent log
-                fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:424',message:'done but no citations',data:{accumulatedTextSnippet:accumulatedText.substring(0,200)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A,D'})}).catch(()=>{});
-                // #endregion
               }
               } catch (parseError) {
                 console.error('Failed to parse SSE message:', line, parseError)

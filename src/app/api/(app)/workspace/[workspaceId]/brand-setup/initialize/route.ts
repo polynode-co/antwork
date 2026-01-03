@@ -94,9 +94,6 @@ async function saveLogoToMediaLibrary(
     const response = await fetch(logoUrl);
     if (!response.ok) {
       console.warn('[Brand Setup] Failed to download logo:', response.statusText);
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:94',message:'LOGO_DOWNLOAD_FAILED',data:{logoUrl,statusText:response.statusText,status:response.status},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
-      // #endregion
       return null;
     }
 
@@ -132,15 +129,9 @@ async function saveLogoToMediaLibrary(
     const publicUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(filePath)}?alt=media`;
     
     console.log('[Brand Setup] Logo saved to media library:', publicUrl);
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:132',message:'LOGO_SAVED_SUCCESS',data:{publicUrl,originalLogoUrl:logoUrl,contentType,extension,filePath},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
-    // #endregion
     return publicUrl;
   } catch (error) {
     console.error('[Brand Setup] Error saving logo to media library:', error);
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:137',message:'LOGO_SAVE_ERROR',data:{error:error instanceof Error?error.message:String(error),errorStack:error instanceof Error?error.stack:undefined,logoUrl},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
-    // #endregion
     return null;
   }
 }
@@ -238,9 +229,6 @@ async function extractQuickBrandingFromWebsite(url: string): Promise<QuickBrandi
   
   console.log('[Brand Setup] Scraping website:', url);
   
-  // #region agent log
-  fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:190',message:'ENTRY extractQuickBrandingFromWebsite',data:{url},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A,E'})}).catch(()=>{});
-  // #endregion
   
   try {
     const scrapeResult = await withRetry(
@@ -259,15 +247,9 @@ async function extractQuickBrandingFromWebsite(url: string): Promise<QuickBrandi
       }
     );
     
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:215',message:'AFTER scrape',data:{hasScrapeResult:!!scrapeResult,hasBranding:!!scrapeResult?.branding,brandingKeys:scrapeResult?.branding?Object.keys(scrapeResult.branding):[],logoFromScrape:scrapeResult?.branding?.logo,fullBranding:JSON.stringify(scrapeResult?.branding)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
-    // #endregion
     
     if (!scrapeResult?.branding) {
       console.warn('[Brand Setup] No branding data returned from scrape');
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:218',message:'NO_BRANDING_DATA',data:{scrapeResult:JSON.stringify(scrapeResult)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
-      // #endregion
       return {
         logo: undefined,
         colors: undefined,
@@ -280,14 +262,8 @@ async function extractQuickBrandingFromWebsite(url: string): Promise<QuickBrandi
     // Extract logo URL - Firecrawl may return it in branding.logo OR branding.images.logo
     let logoUrl = branding.logo || branding.images?.logo;
     
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:228',message:'BEFORE logo validation',data:{logoUrl,directLogo:branding.logo,imagesLogo:branding.images?.logo},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
-    // #endregion
     if (logoUrl) {
       const isValid = isValidBrandLogo(logoUrl);
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:232',message:'AFTER logo validation',data:{logoUrl,isValid},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
-      // #endregion
       if (!isValid) {
         console.log('[Brand Setup] Logo URL rejected:', logoUrl);
         logoUrl = undefined;
@@ -305,9 +281,6 @@ async function extractQuickBrandingFromWebsite(url: string): Promise<QuickBrandi
     const typography = branding.typography;
     console.log('[Brand Setup] Typography data:', typography);
     
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:249',message:'EXIT extractQuickBrandingFromWebsite',data:{finalLogo:branding.logo,hasColors:!!branding.colors,hasBrandName:!!branding.brandName},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A,B'})}).catch(()=>{});
-    // #endregion
     
     return {
       logo: branding.logo,
@@ -318,18 +291,12 @@ async function extractQuickBrandingFromWebsite(url: string): Promise<QuickBrandi
   } catch (error: unknown) {
     console.error('[Brand Setup] Extraction error:', error);
     
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:263',message:'EXTRACTION_ERROR',data:{error:error instanceof Error?error.message:String(error),errorStack:error instanceof Error?error.stack:undefined,isDnsError:isDnsResolutionError(error)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
-    // #endregion
     
     // If DNS resolution failed, try alternate URL format (with/without www.)
     if (isDnsResolutionError(error)) {
       const alternateUrl = getAlternateUrl(url);
       if (alternateUrl && alternateUrl !== url) {
         console.log('[Brand Setup] DNS resolution failed, trying alternate URL:', alternateUrl);
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:275',message:'DNS_FALLBACK_ATTEMPT',data:{originalUrl:url,alternateUrl},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
-        // #endregion
         
         try {
           const alternateScrapeResult = await withRetry(
@@ -348,9 +315,6 @@ async function extractQuickBrandingFromWebsite(url: string): Promise<QuickBrandi
             }
           );
           
-          // #region agent log
-          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:295',message:'ALTERNATE_URL_SUCCESS',data:{alternateUrl,hasBranding:!!alternateScrapeResult?.branding,logoFromScrape:alternateScrapeResult?.branding?.logo},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
-          // #endregion
           
           if (alternateScrapeResult?.branding) {
             const branding = alternateScrapeResult.branding;
@@ -376,9 +340,6 @@ async function extractQuickBrandingFromWebsite(url: string): Promise<QuickBrandi
           }
         } catch (alternateError) {
           console.error('[Brand Setup] Alternate URL also failed:', alternateError);
-          // #region agent log
-          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:326',message:'ALTERNATE_URL_FAILED',data:{alternateUrl,error:alternateError instanceof Error?alternateError.message:String(alternateError)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
-          // #endregion
         }
       }
     }
@@ -525,17 +486,11 @@ export async function POST(
     // Save logo to media library if extracted
     if (extractedBranding.logo && userId) {
       console.log('[Brand Setup] Saving logo to media library...');
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:395',message:'BEFORE saveLogoToMediaLibrary',data:{originalLogoUrl:extractedBranding.logo,workspaceId,userId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
-      // #endregion
       const savedLogoUrl = await saveLogoToMediaLibrary(
         extractedBranding.logo,
         workspaceId,
         userId
       );
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:403',message:'AFTER saveLogoToMediaLibrary',data:{savedLogoUrl,originalLogoUrl:extractedBranding.logo,savedSuccessfully:!!savedLogoUrl},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
-      // #endregion
       
       if (savedLogoUrl) {
         extractedBranding.logo = savedLogoUrl;
@@ -546,9 +501,6 @@ export async function POST(
     // Restructure data to match ExtractedBrandData interface
     const { brandName, ...brandingOnly } = extractedBranding;
     
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:410',message:'BEFORE cleaning branding data',data:{extractedBrandingLogo:extractedBranding.logo,brandingOnlyLogo:brandingOnly.logo,brandName},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
-    // #endregion
     
     // Clean up brandingOnly to remove undefined values
     const cleanBrandingOnly: Record<string, unknown> = {};
@@ -556,9 +508,6 @@ export async function POST(
     if (brandingOnly.colors) cleanBrandingOnly.colors = brandingOnly.colors;
     if (brandingOnly.typography) cleanBrandingOnly.typography = brandingOnly.typography;
     
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:420',message:'AFTER cleaning branding data',data:{cleanBrandingOnlyLogo:cleanBrandingOnly.logo,cleanBrandingKeys:Object.keys(cleanBrandingOnly)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
-    // #endregion
     
     // Only include brandData if we have brandName
     const brandData = brandName ? {
@@ -581,11 +530,6 @@ export async function POST(
         updateData['brandIdentity.brandName'] = brandName;
       }
       
-      // #region agent log
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const brandingUpdate = updateData['brandIdentity.branding'] as Record<string, unknown> | undefined;
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:449',message:'BEFORE saving to Brand DNA',data:{updateDataKeys:Object.keys(updateData),brandingInUpdate:brandingUpdate,hasLogoInUpdate:!!brandingUpdate?.logo},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
-      // #endregion
       
       // Only save if we have data to save
       if (Object.keys(updateData).length > 1) { // More than just updatedAt
@@ -601,9 +545,6 @@ export async function POST(
       // Continue anyway - client can still use the returned data
     }
     
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:466',message:'FINAL RESPONSE DATA',data:{cleanBrandingOnlyLogo:cleanBrandingOnly.logo,brandDataIncluded:!!brandData,responseStructure:JSON.stringify({branding:cleanBrandingOnly,brandData})},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
-    // #endregion
     
     return NextResponse.json({
       success: true,
