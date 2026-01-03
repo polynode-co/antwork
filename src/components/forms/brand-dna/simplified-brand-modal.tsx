@@ -36,7 +36,6 @@ interface QuickBrandingData {
     headingFont?: string
   }
   brandName?: string
-  tagline?: string
 }
 
 interface SimplifiedBrandModalProps {
@@ -117,9 +116,6 @@ export function SimplifiedBrandModal({
         brandIdentity.brandName = editedData.brandName
       }
 
-      if (editedData.tagline) {
-        brandIdentity.tagline = editedData.tagline
-      }
 
       if (website) {
         brandIdentity.website = website
@@ -243,22 +239,6 @@ export function SimplifiedBrandModal({
             />
           </div>
 
-          {/* Tagline Section */}
-          <div className="space-y-3">
-            <Label htmlFor="tagline" className="text-sm font-semibold text-palette-navy">
-              Tagline
-            </Label>
-            <Textarea
-              id="tagline"
-              value={editedData.tagline || ''}
-              onChange={(e) =>
-                setEditedData((prev) => ({ ...prev, tagline: e.target.value }))
-              }
-              placeholder="Enter your brand tagline"
-              className="bg-white border-palette-navy/20 focus:border-palette-navy/20 focus:ring-1 focus:ring-palette-navy/20 min-h-[80px]"
-              rows={3}
-            />
-          </div>
 
           {/* Colors Section */}
           {editedData.colors && Object.values(editedData.colors).some(Boolean) && (

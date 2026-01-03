@@ -93,7 +93,6 @@ export interface BrandIdentity {
   pageLimit?: number; // Maximum number of pages that can be indexed based on subscription plan
   pageStatuses?: Record<string, PageStatus>; // Status of each page in Vertex AI datastore
   brandName?: string;
-  tagline?: string;
   branding?: BrandingInfo; // Logo, colors, fonts, typography
 }
 

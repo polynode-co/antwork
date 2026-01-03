@@ -26,7 +26,7 @@ const vertexAI = new VertexAI({
 /**
  * Validate Brand DNA completeness (simplified for new architecture)
  * Only validates required fields that user must provide
- * Mission, values, audience will be queried dynamically from Vertex AI Search if available
+ * Brand information (mission, values, audience) will be queried dynamically from Vertex AI Search if available
  */
 function validateBrandDNA(brandDna: BrandDNA): string | null {
   const missing: string[] = [];
@@ -299,7 +299,6 @@ export async function POST(request: NextRequest) {
     // Build brand context from Brand DNA
     const brandContext = {
       brandName: brandDna.brandIdentity?.brandName || brandName,
-      tagline: brandDna.brandIdentity?.tagline || '',
       keyMessages: brandDna.contentGuidelines?.keyMessages || '',
     };
 
@@ -360,7 +359,7 @@ ${websiteContent.content}
 ---
 ` : ''}
 
-CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ' AND the website content/tool provided above' : ''}. DO NOT invent, fabricate, or make up ANY information including: brand values, target audience characteristics, products, customers, metrics, news, or content themes.
+CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ' AND the website content/tool provided above' : ''}. DO NOT invent, fabricate, or make up ANY information including: target audience characteristics, products, customers, metrics, news, or content themes.
 
 
 ${primaryUserRequest ? `USER REQUEST (HIGHEST PRIORITY - FOLLOW THIS EXACTLY):
@@ -374,7 +373,6 @@ ${refinementPrompt}
 
 `}=== BRAND IDENTITY (REQUIRED - USE ONLY THESE VALUES) ===
 - Brand Name: ${brandContext.brandName}
-${brandContext.tagline ? `- Tagline: ${brandContext.tagline}` : ''}
 ${brandContext.keyMessages ? `- Key Messages: ${brandContext.keyMessages}` : ''}
 
 CRITICAL: You MUST use ONLY the brand identity provided above. DO NOT invent or modify these values.
@@ -416,7 +414,7 @@ ${websiteContent.content}
 ---
 ` : ''}
 
-CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ' AND the website content/tool provided above' : ''}. DO NOT invent, fabricate, or make up ANY information including: brand values, target audience characteristics, products, customers, metrics, news, or content themes.
+CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ' AND the website content/tool provided above' : ''}. DO NOT invent, fabricate, or make up ANY information including: target audience characteristics, products, customers, metrics, news, or content themes.
 
 
 ${primaryUserRequest ? `USER REQUEST (HIGHEST PRIORITY - FOLLOW THIS EXACTLY):
@@ -426,7 +424,6 @@ CRITICAL: The user's request above is the PRIMARY directive. Follow it exactly. 
 
 ` : ''}=== BRAND IDENTITY (REQUIRED - USE ONLY THESE VALUES) ===
 - Brand Name: ${brandContext.brandName}
-${brandContext.tagline ? `- Tagline: ${brandContext.tagline}` : ''}
 ${brandContext.keyMessages ? `- Key Messages: ${brandContext.keyMessages}` : ''}
 
 CRITICAL: You MUST use ONLY the brand identity provided above. DO NOT invent or modify these values.

@@ -107,7 +107,6 @@ export default function WorkspaceDashboard() {
       headingFont?: string;
     };
     brandName?: string;
-    tagline?: string;
   } | null>(null)
   const [brandWebsite, setBrandWebsite] = useState<string | undefined>(undefined)
   const hasFetchedBrandData = useRef(false)
@@ -145,7 +144,6 @@ export default function WorkspaceDashboard() {
                   headingFont: branding.fonts[1]?.family,
                 } : undefined,
                 brandName: brandDna.brandIdentity.brandName,
-                tagline: brandDna.brandIdentity.tagline,
               }
               
               setBrandData(quickBranding)

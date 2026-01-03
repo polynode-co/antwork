@@ -19,11 +19,6 @@ interface CitationTextProps {
  * Example: "Some text [cite: 1] more text" -> "Some text more text" with source URLs listed below
  */
 export function CitationText({ text, citations = [], className = "" }: CitationTextProps) {
-  // #region agent log
-  React.useEffect(() => {
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'citation-text.tsx:27',message:'CitationText rendered',data:{textLength:text.length,textSnippet:text.substring(0,200),citationCount:citations.length,citations:citations},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B,E'})}).catch(()=>{});
-  }, [text, citations]);
-  // #endregion
   // Strip citation markers from text - remove inline citations, keep only source URLs at the end
   const cleanedText = React.useMemo(() => {
     // Remove all citation markers like [cite: 1] or [cite: 1 some text]

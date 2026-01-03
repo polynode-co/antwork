@@ -41,9 +41,6 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
   useEffect(() => {
     const loadData = async () => {
       if (!user || !workspaceId) {
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:27',message:'loadData skipped - no user or workspaceId',data:{hasUser:!!user,workspaceId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'O1',runId:'fix9'})}).catch(()=>{});
-        // #endregion
         return;
       }
 
@@ -51,9 +48,6 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
         setLoading(true);
         const token = await user.getIdToken();
         
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:35',message:'Starting loadData',data:{workspaceId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'O1',runId:'fix9'})}).catch(()=>{});
-        // #endregion
         
         // Load search config
         const response = await fetch(`/api/workspace/${workspaceId}/search/status`, {
@@ -74,9 +68,6 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
             setStatusError(null); // Clear any previous errors
           }
           
-          // #region agent log
-          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:47',message:'Search config loaded',data:{hasConfig:!!data.searchConfig,hasError:!!data.error},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'O1',runId:'fix9'})}).catch(()=>{});
-          // #endregion
         } else {
           const errorData = await response.json().catch(() => ({ error: 'Failed to load status' }));
           setStatusError(errorData.error || `Status load failed with code ${response.status}`);
@@ -105,27 +96,15 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
           // Use stored discoverable pages if available, otherwise fallback to selected pages
           if (discoverable.length > 0) {
             setAllPages(discoverable);
-            // #region agent log
-            fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:67',message:'Using stored discoverable pages',data:{count:discoverable.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'O2',runId:'fix9'})}).catch(()=>{});
-            // #endregion
           } else if (pages.length > 0) {
             // Fallback: Use selected pages as the available pages list
             setAllPages(pages.map((url: string) => ({ url })));
-            // #region agent log
-            fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:73',message:'No discoverable pages - using selected as fallback',data:{count:pages.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'O2',runId:'fix9'})}).catch(()=>{});
-            // #endregion
           }
         }
       } catch (error) {
         console.error('Error loading website index data:', error);
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:79',message:'Error in loadData',data:{error:String(error)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'O1',runId:'fix9'})}).catch(()=>{});
-        // #endregion
       } finally {
         setLoading(false);
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:85',message:'loadData complete',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'O1',runId:'fix9'})}).catch(()=>{});
-        // #endregion
       }
     };
 
@@ -183,9 +162,6 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
       setIsDiscoveringPages(true);
       const token = await user.getIdToken();
       
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:165',message:'handleDiscoverPages called',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'O3',runId:'fix9'})}).catch(()=>{});
-      // #endregion
       
       // Get website from brand DNA
       const brandResponse = await fetch(`/api/workspace/${workspaceId}/brand-dna`);
@@ -201,9 +177,6 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
         return;
       }
       
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:183',message:'Calling intelligent-map-website API on demand',data:{website},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'O3',runId:'fix9'})}).catch(()=>{});
-      // #endregion
 
       const mapResponse = await fetch(`/api/workspace/${workspaceId}/intelligent-map-website`, {
         method: 'POST',
@@ -222,9 +195,6 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
       const discoveredPages = mapData.allLinks || [];
       const recommendedUrls = mapData.recommendedUrls || [];
       
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:203',message:'Pages discovered successfully',data:{count:discoveredPages.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'O3',runId:'fix9'})}).catch(()=>{});
-      // #endregion
 
       // Save discovered pages to brand DNA using dot notation to preserve other fields
       const brandDnaRef = doc(db, 'brand_dna', workspaceId);
@@ -242,15 +212,9 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
       setHasUnsavedChanges(false); // Clear unsaved changes flag
       
       toast.success(`Discovered ${discoveredPages.length} pages (${recommendedUrls.length} recommended by AI)`);
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:224',message:'Discoverable pages saved to brand DNA',data:{count:discoveredPages.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'O3',runId:'fix9'})}).catch(()=>{});
-      // #endregion
     } catch (error) {
       console.error('Error discovering pages:', error);
       toast.error('Failed to discover pages');
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:231',message:'Error discovering pages',data:{error:String(error)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'O3',runId:'fix9'})}).catch(()=>{});
-      // #endregion
     } finally {
       setIsDiscoveringPages(false);
     }
@@ -381,9 +345,6 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
   };
 
   const handleSelectAll = () => {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:249',message:'handleSelectAll called',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'N4',runId:'fix7'})}).catch(()=>{});
-    // #endregion
     
     const allUrls = allPages.slice(0, 20).map(p => p.url);
     setSelectedPages(allUrls);
@@ -391,9 +352,6 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
   };
 
   const handleDeselectAll = () => {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:256',message:'handleDeselectAll called',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'N4',runId:'fix7'})}).catch(()=>{});
-    // #endregion
     
     setSelectedPages([]);
     setHasUnsavedChanges(true); // Mark as having unsaved changes
@@ -724,9 +682,6 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
 
       {/* Website Pages Card */}
       {(() => {
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:365',message:'Rendering page selector section',data:{allPagesLength:allPages.length,selectedPagesLength:selectedPages.length,willRender:allPages.length>0},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'G',runId:'fix6'})}).catch(()=>{});
-        // #endregion
         return null;
       })()}
       {allPages.length > 0 ? (

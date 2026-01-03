@@ -41,9 +41,6 @@ export function BackgroundJobsProvider({ children }: { children: ReactNode }) {
       createdAt: Date.now(),
     }
     
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'background-jobs-context.tsx:35',message:'Adding new background job',data:{id,type:job.type,workspaceId:job.workspaceId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
-    // #endregion
     
     setJobs((prev) => [...prev, newJob])
     
@@ -58,9 +55,6 @@ export function BackgroundJobsProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const updateJob = useCallback((id: string, updates: Partial<BackgroundJob>) => {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'background-jobs-context.tsx:55',message:'Updating background job',data:{id,status:updates.status,hasProgress:updates.progress!==undefined},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
-    // #endregion
     
     setJobs((prev) =>
       prev.map((job) => {

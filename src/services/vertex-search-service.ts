@@ -126,59 +126,19 @@ export class VertexSearchService {
     
     const parent = `projects/${this.projectId}/locations/${this.location}/collections/default_collection`;
 
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'vertex-search-service.ts:109',message:'H1,H2,H3,H4: Entering createDataStoreWithUrls method',data:{workspaceId,domain,cleanDomain,dataStoreId,urlsCount:urls.length,parent},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1,H2,H3,H4'})}).catch(()=>{});
-    // #endregion
 
     try {
       // Create an Advanced Site Search data store with sitemap-only refresh
       // This disables automatic URL discovery and uses only sitemap + manually specified URLs
       try {
-        // #region agent log
-        const createDataStoreRequest = {
-          parent,
-          dataStoreId,
-          createAdvancedSiteSearch: true,
-          dataStore: {
-            name: `${parent}/dataStores/${dataStoreId}`,
-            displayName: `${cleanDomain} ${workspaceId}`,
-            industryVertical: 'GENERIC' as unknown as protos.google.cloud.discoveryengine.v1.IndustryVertical,
-            solutionTypes: ['SOLUTION_TYPE_SEARCH'] as unknown as protos.google.cloud.discoveryengine.v1.SolutionType[],
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            contentConfig: 'PUBLIC_WEBSITE' as any,
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            searchTier: 'SEARCH_TIER_ENTERPRISE' as any,
-            advancedSiteSearchConfig: {
-              // Disable initial indexing and automatic refresh for sitemap-only mode
-              disableInitialIndex: true,
-              disableAutomaticRefresh: true,
-            },
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          } as any,
-        };
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'vertex-search-service.ts:134',message:'H1,H2,H3,H5: CreateDataStore request payload with searchTier (createDataStoreWithUrls method)',data:{workspaceId,domain:cleanDomain,dataStoreId,createAdvancedSiteSearch:createDataStoreRequest.createAdvancedSiteSearch,searchTier:createDataStoreRequest.dataStore.searchTier,advancedSiteSearchConfig:createDataStoreRequest.dataStore.advancedSiteSearchConfig,contentConfig:createDataStoreRequest.dataStore.contentConfig,fullRequestSerialized:JSON.stringify(createDataStoreRequest)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1,H2,H3,H5'})}).catch(()=>{});
-        // #endregion
         
         const [operation] = await retryWithBackoff(
           () => this.dataStoreClient.createDataStore(createDataStoreRequest)
         );
         const [dataStore] = await operation.promise();
         
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'vertex-search-service.ts:155',message:'H1,H2,H3,H4: CreateDataStore response (createDataStoreWithUrls method)',data:{dataStoreName:dataStore.name,advancedSiteSearchConfig:dataStore.advancedSiteSearchConfig,contentConfig:dataStore.contentConfig,fullResponseSerialized:JSON.stringify(dataStore)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1,H2,H3,H4'})}).catch(()=>{});
-        // #endregion
         console.log(`[VertexSearchService] Created Data Store with sitemap-only mode: ${dataStore.name}`);
         
-        // #region agent log
-        // Verify the datastore configuration by fetching it back
-        try {
-          const dataStorePath = `${parent}/dataStores/${dataStoreId}`;
-          const [fetchedDataStore] = await this.dataStoreClient.getDataStore({ name: dataStorePath });
-          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'vertex-search-service.ts:171',message:'H4: Fetched datastore after creation to verify config',data:{dataStoreName:fetchedDataStore.name,advancedSiteSearchConfig:fetchedDataStore.advancedSiteSearchConfig,contentConfig:fetchedDataStore.contentConfig,fullFetchedSerialized:JSON.stringify(fetchedDataStore)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
-        } catch (fetchError) {
-          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'vertex-search-service.ts:171',message:'H4: Error fetching datastore after creation',data:{error:fetchError instanceof Error ? fetchError.message : String(fetchError)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
-        }
-        // #endregion
       } catch (error: unknown) {
         if (error && typeof error === 'object' && 'code' in error && error.code === 6) { // ALREADY_EXISTS
           console.log(`[VertexSearchService] Data Store ${dataStoreId} already exists, proceeding...`);
@@ -269,59 +229,19 @@ export class VertexSearchService {
     
     const parent = `projects/${this.projectId}/locations/${this.location}/collections/default_collection`;
 
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'vertex-search-service.ts:255',message:'H1,H2,H3,H4: Entering createDataStore method',data:{workspaceId,domain,cleanDomain,dataStoreId,parent},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1,H2,H3,H4'})}).catch(()=>{});
-    // #endregion
 
     try {
       // Create an Advanced Site Search data store with sitemap-only refresh
       // This disables automatic URL discovery and uses only sitemap + manually specified URLs
       try {
-        // #region agent log
-        const createDataStoreRequest = {
-          parent,
-          dataStoreId,
-          createAdvancedSiteSearch: true,
-          dataStore: {
-            name: `${parent}/dataStores/${dataStoreId}`,
-            displayName: `${cleanDomain} ${workspaceId}`,
-            industryVertical: 'GENERIC' as unknown as protos.google.cloud.discoveryengine.v1.IndustryVertical,
-            solutionTypes: ['SOLUTION_TYPE_SEARCH'] as unknown as protos.google.cloud.discoveryengine.v1.SolutionType[],
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            contentConfig: 'PUBLIC_WEBSITE' as any,
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            searchTier: 'SEARCH_TIER_ENTERPRISE' as any,
-            advancedSiteSearchConfig: {
-              // Disable initial indexing and automatic refresh for sitemap-only mode
-              disableInitialIndex: true,
-              disableAutomaticRefresh: true,
-            },
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          } as any,
-        };
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'vertex-search-service.ts:280',message:'H1,H2,H3,H5: CreateDataStore request payload with searchTier (createDataStore method)',data:{workspaceId,domain:cleanDomain,dataStoreId,createAdvancedSiteSearch:createDataStoreRequest.createAdvancedSiteSearch,searchTier:createDataStoreRequest.dataStore.searchTier,advancedSiteSearchConfig:createDataStoreRequest.dataStore.advancedSiteSearchConfig,contentConfig:createDataStoreRequest.dataStore.contentConfig,fullRequestSerialized:JSON.stringify(createDataStoreRequest)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1,H2,H3,H5'})}).catch(()=>{});
-        // #endregion
         
         const [operation] = await retryWithBackoff(
           () => this.dataStoreClient.createDataStore(createDataStoreRequest)
         );
         const [dataStore] = await operation.promise();
         
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'vertex-search-service.ts:301',message:'H1,H2,H3,H4: CreateDataStore response (createDataStore method)',data:{dataStoreName:dataStore.name,advancedSiteSearchConfig:dataStore.advancedSiteSearchConfig,contentConfig:dataStore.contentConfig,fullResponseSerialized:JSON.stringify(dataStore)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1,H2,H3,H4'})}).catch(()=>{});
-        // #endregion
         console.log(`[VertexSearchService] Created Data Store with sitemap-only mode: ${dataStore.name}`);
         
-        // #region agent log
-        // Verify the datastore configuration by fetching it back
-        try {
-          const dataStorePath = `${parent}/dataStores/${dataStoreId}`;
-          const [fetchedDataStore] = await this.dataStoreClient.getDataStore({ name: dataStorePath });
-          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'vertex-search-service.ts:317',message:'H4: Fetched datastore after creation to verify config (createDataStore method)',data:{dataStoreName:fetchedDataStore.name,advancedSiteSearchConfig:fetchedDataStore.advancedSiteSearchConfig,contentConfig:fetchedDataStore.contentConfig,fullFetchedSerialized:JSON.stringify(fetchedDataStore)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
-        } catch (fetchError) {
-          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'vertex-search-service.ts:317',message:'H4: Error fetching datastore after creation',data:{error:fetchError instanceof Error ? fetchError.message : String(fetchError)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
-        }
-        // #endregion
       } catch (error: unknown) {
         if (error && typeof error === 'object' && 'code' in error && error.code === 6) { // ALREADY_EXISTS
           console.log(`[VertexSearchService] Data Store ${dataStoreId} already exists, proceeding...`);

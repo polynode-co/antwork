@@ -83,13 +83,7 @@ export function CommandPalette({
         where('workspaceId', '==', currentWorkspace.id),
         limit(50)
       )
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:115',message:'loadPosts query executing',data:{workspaceId:currentWorkspace.id},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6',runId:'post-fix'})}).catch(()=>{});
-      // #endregion
       const snapshot = await getDocs(q)
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:121',message:'loadPosts snapshot received',data:{docsCount:snapshot.docs.length,empty:snapshot.empty},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6',runId:'post-fix'})}).catch(()=>{});
-      // #endregion
       const postsList = snapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data(),
@@ -102,14 +96,8 @@ export function CommandPalette({
         return dateB - dateA
       })
       
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:133',message:'loadPosts result',data:{count:postsList.length,firstPost:postsList[0]?.content?.text?.substring(0,30),firstPostDate:postsList[0]?.scheduledFor},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6',runId:'post-fix'})}).catch(()=>{});
-      // #endregion
       setPosts(postsList)
     } catch (error) {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:138',message:'loadPosts ERROR',data:{error:String(error),errorMessage:error instanceof Error ? error.message : 'Unknown'},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6',runId:'post-fix'})}).catch(()=>{});
-      // #endregion
       console.error('Error loading posts:', error)
       setPosts([])
     }
@@ -182,9 +170,6 @@ export function CommandPalette({
       campaign.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       campaign.description?.toLowerCase().includes(searchQuery.toLowerCase())
     );
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:212',message:'filteredCampaigns',data:{searchQuery,totalCampaigns:campaigns.length,filteredCount:result.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
-    // #endregion
     return result;
   }, [campaigns, searchQuery])
 
@@ -194,9 +179,6 @@ export function CommandPalette({
       post.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
       post.campaignId?.toLowerCase().includes(searchQuery.toLowerCase())
     );
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:221',message:'filteredPosts',data:{searchQuery,totalPosts:posts.length,filteredCount:result.length,firstFiltered:result[0]?.content?.text?.substring(0,30)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
-    // #endregion
     return result;
   }, [posts, searchQuery])
 
@@ -247,24 +229,11 @@ export function CommandPalette({
                      filteredPosts.length > 0 || 
                      filteredMedia.length > 0
   
-  // #region agent log
-  useEffect(() => {
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:295',message:'Render state',data:{open,loading,hasResults,searchQuery,filteredPostsCount:filteredPosts.length,filteredCampaignsCount:filteredCampaigns.length,filteredMediaCount:filteredMedia.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H3'})}).catch(()=>{});
-  }, [open, loading, hasResults, searchQuery, filteredPosts.length, filteredCampaigns.length, filteredMedia.length]);
-  // #endregion
 
-  // #region agent log
-  useEffect(() => {
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:303',message:'Popover open state changed',data:{open},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H5'})}).catch(()=>{});
-  }, [open]);
-  // #endregion
 
   return (
     <>
       <Popover open={open} onOpenChange={(newOpen) => {
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'command-palette.tsx:310',message:'Popover onOpenChange',data:{oldOpen:open,newOpen},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H5'})}).catch(()=>{});
-        // #endregion
         onOpenChange(newOpen);
       }}>
       <PopoverTrigger asChild>

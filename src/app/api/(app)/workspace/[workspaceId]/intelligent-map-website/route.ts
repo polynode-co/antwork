@@ -72,7 +72,7 @@ TASK: Analyze the following ${pagesData.length} website pages and select the TOP
 
 CRITERIA FOR SELECTION:
 1. **Content-Rich Pages**: Pages with detailed information about products, services, or company story
-2. **About/Company Pages**: Pages that explain the brand's mission, values, and identity
+2. **About/Company Pages**: Pages that explain the brand's identity
 3. **Product/Service Pages**: Main offerings that can be promoted on social media
 4. **Blog/Resources**: Content that provides value and can be shared
 5. **Case Studies/Success Stories**: Proof points and testimonials
@@ -201,7 +201,7 @@ function fallbackPageSelection(links: MapLink[], maxPages: number = 20): {
   // Keywords that indicate valuable pages
   const goodKeywords = [
     'about', 'product', 'service', 'blog', 'story', 
-    'mission', 'values', 'team', 'case-study', 'portfolio',
+    'team', 'case-study', 'portfolio',
     'features', 'pricing', 'solutions', 'offerings', 'overview'
   ];
 
