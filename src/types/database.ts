@@ -77,12 +77,21 @@ export interface ContentGuidelines {
   postStructure?: string[]; // e.g., ['Hook', 'Body', 'CTA']
 }
 
+// Page indexing status for Vertex AI datastore
+export interface PageStatus {
+  url: string;
+  status: 'indexed' | 'pending' | 'indexing' | 'failed' | 'not_indexed';
+  lastUpdated?: Date;
+  error?: string;
+}
+
 // Brand Identity block - simplified to only extracted fields
 export interface BrandIdentity {
   website?: string;
   selectedPages?: string[]; // URLs of pages selected during onboarding for Vertex AI indexing
   discoverablePages?: Array<{url: string; title?: string; description?: string}>; // Full list of pages discovered from website
   pageLimit?: number; // Maximum number of pages that can be indexed based on subscription plan
+  pageStatuses?: Record<string, PageStatus>; // Status of each page in Vertex AI datastore
   brandName?: string;
   tagline?: string;
   branding?: BrandingInfo; // Logo, colors, fonts, typography

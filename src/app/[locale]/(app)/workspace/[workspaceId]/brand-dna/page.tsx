@@ -10,6 +10,7 @@ import { BrandDNA, BrandIdentity } from '@/types/database'
 import { DatabaseService } from '@/services/database-service'
 import { BrandDnaFormContent } from '@/components/forms/brand-dna/brand-dna-form-content'
 import { WebsiteIndexContent } from '@/components/forms/brand-dna/website-index-content'
+import { DomainVerificationBanner } from '@/components/workspace/domain-verification-banner'
 import { 
   calculateBrandIdentityCompletion, 
   calculateContentGuidelinesCompletion 
@@ -319,6 +320,7 @@ export default function BrandDnaPage() {
                 </div>
               ) : currentStep === 3 ? (
                 <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                  <DomainVerificationBanner />
                   <WebsiteIndexContent workspaceId={currentWorkspace.id} />
                 </div>
               ) : brandDna ? (

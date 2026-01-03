@@ -102,9 +102,9 @@ export class VertexSearchService {
   }
 
   /**
-   * Creates a Data Store for a workspace with sitemap-based indexing
+   * Creates a Data Store for a workspace with specific URLs
    * This is used when users select specific pages during onboarding
-   * Uses "Specific URLs from Sitemap and Manually Specified URLs" mode
+   * Note: Sitemaps are NOT automatically included - manage them separately via sitemap API endpoints
    */
   async createDataStoreWithUrls(workspaceId: string, domain: string, urls: string[]): Promise<string> {
     // Discovery Engine requires dataStoreId to match pattern: [a-z0-9][a-z0-9-_]*
@@ -194,39 +194,10 @@ export class VertexSearchService {
       // Wait a moment for consistency
       await new Promise(resolve => setTimeout(resolve, 2000));
 
-      // Try to submit the sitemap
-      try {
-        // Construct sitemap URL (assuming standard location)
-        const sitemapUri = `https://${cleanDomain}/sitemap.xml`;
-        console.log(`[VertexSearchService] Submitting sitemap: ${sitemapUri}`);
-        
-        // Submit sitemap using sitemaps.create API
-        // Note: This API endpoint may vary based on the client library version
-        // For v1, we use the SiteSearchEngineServiceClient
-        const sitemapRequest = {
-          parent: siteSearchEngine,
-          sitemap: {
-            uri: sitemapUri,
-          },
-        };
-        
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const sitemapOperation = await (this.siteSearchClient as any).createSitemap(sitemapRequest);
-        
-        if (sitemapOperation && typeof sitemapOperation.promise === 'function') {
-          await sitemapOperation.promise();
-          console.log(`[VertexSearchService] Sitemap ${sitemapUri} submitted successfully`);
-        } else {
-          console.log(`[VertexSearchService] Sitemap ${sitemapUri} submission initiated`);
-        }
-      } catch (sitemapError: unknown) {
-        // Log warning but don't fail the entire operation
-        const errorMessage = sitemapError instanceof Error ? sitemapError.message : String(sitemapError);
-        console.warn(`[VertexSearchService] Warning: Could not submit sitemap automatically:`, errorMessage);
-        console.warn(`[VertexSearchService] You may need to manually submit sitemap via GCP Console`);
-      }
+      // Note: Sitemap submission has been disabled
+      // Sitemaps should be managed separately via the sitemap API endpoints if needed
       
-      // Add each selected URL as a target site (in addition to sitemap)
+      // Add each selected URL as a target site
       console.log(`[VertexSearchService] Adding ${urls.length} specific target site URLs`);
       
       const includeType = protos.google.cloud.discoveryengine.v1.TargetSite.Type.INCLUDE;
@@ -275,8 +246,8 @@ export class VertexSearchService {
   }
 
   /**
-   * Creates a Data Store for a workspace with sitemap-based indexing
-   * Uses "Specific URLs from Sitemap and Manually Specified URLs" mode
+   * Creates a Data Store for a workspace
+   * Note: Sitemaps are NOT automatically included - manage them separately via sitemap API endpoints
    */
   async createDataStore(workspaceId: string, domain: string): Promise<string> {
     // Discovery Engine requires dataStoreId to match pattern: [a-z0-9][a-z0-9-_]*
@@ -366,35 +337,8 @@ export class VertexSearchService {
       // Wait a moment for consistency
       await new Promise(resolve => setTimeout(resolve, 2000));
 
-      // First, try to submit the sitemap
-      try {
-        // Construct sitemap URL (assuming standard location)
-        const sitemapUri = `https://${cleanDomain}/sitemap.xml`;
-        console.log(`[VertexSearchService] Submitting sitemap: ${sitemapUri}`);
-        
-        // Submit sitemap using sitemaps.create API
-        const sitemapRequest = {
-          parent: siteSearchEngine,
-          sitemap: {
-            uri: sitemapUri,
-          },
-        };
-        
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const sitemapOperation = await (this.siteSearchClient as any).createSitemap(sitemapRequest);
-        
-        if (sitemapOperation && typeof sitemapOperation.promise === 'function') {
-          await sitemapOperation.promise();
-          console.log(`[VertexSearchService] Sitemap ${sitemapUri} submitted successfully`);
-        } else {
-          console.log(`[VertexSearchService] Sitemap ${sitemapUri} submission initiated`);
-        }
-      } catch (sitemapError: unknown) {
-        // Log warning but don't fail the entire operation
-        const errorMessage = sitemapError instanceof Error ? sitemapError.message : String(sitemapError);
-        console.warn(`[VertexSearchService] Warning: Could not submit sitemap automatically:`, errorMessage);
-        console.warn(`[VertexSearchService] You may need to manually submit sitemap via GCP Console`);
-      }
+      // Note: Sitemap submission has been disabled
+      // Sitemaps should be managed separately via the sitemap API endpoints if needed
       
       // Add the domain to the target sites (include entire domain)
       // Ensure domain is clean for pattern
@@ -781,7 +725,12 @@ export class VertexSearchService {
    * List sitemaps for a datastore
    * Fetches sitemaps directly from GCP using the proper API
    */
-  async listSitemaps(dataStoreId: string): Promise<{ uri: string }[]> {
+  async listSitemaps(dataStoreId: string): Promise<{
+    uri: string;
+    siteVerificationState?: string;
+    indexingStatus?: string;
+    updateTime?: string;
+  }[]> {
     const dataStorePath = `projects/${this.projectId}/locations/${this.location}/collections/default_collection/dataStores/${dataStoreId}`;
     const siteSearchEngine = `${dataStorePath}/siteSearchEngine`;
 
@@ -816,21 +765,30 @@ export class VertexSearchService {
         }
 
         const sitemaps = sitemapsList
-          .map((sitemap: { uri?: string; sitemap?: { uri?: string } }) => ({
+          .map((sitemap: { 
+            uri?: string; 
+            sitemap?: { uri?: string };
+            siteVerificationInfo?: { siteVerificationState?: string };
+            indexingStatus?: string;
+            updateTime?: { seconds?: number };
+          }) => ({
             uri: sitemap.uri || sitemap.sitemap?.uri || '',
+            siteVerificationState: sitemap.siteVerificationInfo?.siteVerificationState?.toString(),
+            indexingStatus: sitemap.indexingStatus?.toString(),
+            updateTime: sitemap.updateTime?.seconds ? new Date(Number(sitemap.updateTime.seconds) * 1000).toISOString() : undefined,
           }))
           .filter((s: { uri: string }) => s.uri);
 
-        console.log(`[VertexSearchService] Found ${sitemaps.length} sitemap(s) via API`);
+        console.log(`[VertexSearchService] Found ${sitemaps.length} sitemap(s) via API with status`);
         return sitemaps;
       } catch (apiError) {
         // Log detailed error
         console.error(`[VertexSearchService] listSitemaps API error:`, apiError);
-        console.log(`[VertexSearchService] Falling back to target site filtering`);
+        console.log(`[VertexSearchService] Falling back to target site filtering (includes status from GCP)`);
         
         const targetSites = await this.listTargetSites(dataStoreId);
         
-        // Filter for sitemap-like URLs
+        // Filter for sitemap-like URLs and return with full status from GCP
         const sitemaps = targetSites
           .filter((site) => 
             site.uriPattern.includes('sitemap') || 
@@ -840,9 +798,12 @@ export class VertexSearchService {
             uri: site.uriPattern.startsWith('http') 
               ? site.uriPattern 
               : `https://${site.uriPattern}`,
+            siteVerificationState: site.siteVerificationState,
+            indexingStatus: site.indexingStatus,
+            updateTime: site.updateTime,
           }));
 
-        console.log(`[VertexSearchService] Found ${sitemaps.length} sitemap(s) via fallback`);
+        console.log(`[VertexSearchService] Found ${sitemaps.length} sitemap(s) via fallback with status`);
         return sitemaps;
       }
     } catch (error) {

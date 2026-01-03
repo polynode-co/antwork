@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { UserInvitationsBanner } from '@/components/workspace/user-invitations-banner'
+import { DomainVerificationBanner } from '@/components/workspace/domain-verification-banner'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { BrandDNA, SocialAccount, ScheduledPost } from '@/types/database'
@@ -782,6 +783,7 @@ export default function WorkspaceDashboard() {
                   </CardHeader>
                   <CardContent className="space-y-4 max-h-[280px] overflow-y-auto flex-1">
                     <UserInvitationsBanner />
+                    <DomainVerificationBanner />
                     
                     {/* Incomplete Brand DNA Sections */}
                     {incompleteBrandDnaSections.length > 0 && (

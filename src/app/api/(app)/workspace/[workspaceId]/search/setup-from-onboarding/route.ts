@@ -4,7 +4,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { vertexSearchService } from '@/services/vertex-search-service';
 import { DatastoreLimitService } from '@/services/datastore-limit-service';
 import { EmailService } from '@/services/email-service';
-import type { SearchConfig } from '@/types/database';
+import type { SearchConfig, PageStatus } from '@/types/database';
 
 // Helper function to serialize dates properly
 const serializeSearchConfig = (config: SearchConfig | { createdAt?: Date | { toDate?: () => Date }; updatedAt?: Date | { toDate?: () => Date }; lastVerificationCheck?: Date | { toDate?: () => Date } }) => {
@@ -224,6 +224,24 @@ export async function POST(
     // #endregion
 
     console.log(`[Setup From Onboarding] Successfully created datastore: ${dataStoreId}`);
+
+    // Initialize page statuses for all indexed pages
+    const pageStatuses: Record<string, PageStatus> = {};
+    pagesToIndex.forEach(url => {
+      pageStatuses[url] = {
+        url,
+        status: 'pending', // Pages will be indexed by Vertex AI within 24-48 hours
+        lastUpdated: new Date(),
+      };
+    });
+
+    // Update Brand DNA with page statuses
+    await brandDnaRef.update({
+      'brandIdentity.pageStatuses': pageStatuses,
+      updatedAt: Timestamp.now(),
+    });
+
+    console.log(`[Setup From Onboarding] Initialized status for ${pagesToIndex.length} pages`);
 
     // Update workspace with search config
     const now = Timestamp.now().toDate();

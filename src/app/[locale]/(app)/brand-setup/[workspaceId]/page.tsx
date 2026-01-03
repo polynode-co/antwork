@@ -5,7 +5,7 @@ import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, getDoc, Timestamp } from 'firebase/firestore';
-import type { BrandDNA } from '@/types/database';
+import type { BrandDNA, PageStatus } from '@/types/database';
 import { PageSelector } from '@/components/website/page-selector';
 import { Button } from '@/components/ui/button';
 import { Globe, Sparkles, ChevronRight, CheckCircle2 } from 'lucide-react';
@@ -58,6 +58,8 @@ export default function BrandSetupPage() {
   const [selectedPages, setSelectedPages] = useState<Set<string>>(new Set());
   const [isLoadingPages, setIsLoadingPages] = useState(false);
   const [website, setWebsite] = useState<string>('');
+  const [pageStatuses, setPageStatuses] = useState<Record<string, PageStatus>>({});
+  const [hasDatastore, setHasDatastore] = useState(false);
   
   // Ref to prevent duplicate extraction calls (React Strict Mode runs effects twice)
   const extractionInProgress = useRef(false);
@@ -442,6 +444,9 @@ export default function BrandSetupPage() {
   };
 
   const handlePageSelectionComplete = async () => {
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'brand-setup/page.tsx:446',message:'BRAND-SETUP handlePageSelectionComplete ENTRY',data:{workspaceId,hasUser:!!user,selectedPagesSize:selectedPages.size,selectedPagesArray:Array.from(selectedPages).slice(0,5)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H5',runId:'persist-debug2'})}).catch(()=>{});
+    // #endregion
     if (!workspaceId || !user) {
       console.error('[Brand Setup] Missing workspace ID or user');
       handleComplete();
@@ -452,6 +457,9 @@ export default function BrandSetupPage() {
       // Save selected pages to Brand DNA if any are selected
       if (selectedPages.size > 0) {
         console.log('[Brand Setup] Saving selected pages to Brand DNA:', selectedPages.size);
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'brand-setup/page.tsx:460',message:'BRAND-SETUP about to save pages',data:{count:selectedPages.size},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H5',runId:'persist-debug2'})}).catch(()=>{});
+        // #endregion
         
         // Show loading screen for datastore creation
         setCurrentStep('datastore-creation');
@@ -569,6 +577,9 @@ export default function BrandSetupPage() {
   };
 
   const handleTogglePage = useCallback((url: string) => {
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'brand-setup/page.tsx:573',message:'BRAND-SETUP handleTogglePage',data:{url,currentSize:selectedPages.size},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H5',runId:'persist-debug2'})}).catch(()=>{});
+    // #endregion
     setSelectedPages((prev: Set<string>) => {
       const newSet = new Set(prev);
       if (newSet.has(url)) {
@@ -581,9 +592,12 @@ export default function BrandSetupPage() {
         }
         newSet.add(url);
       }
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'brand-setup/page.tsx:587',message:'BRAND-SETUP page toggled',data:{newSize:newSet.size,wasAdded:newSet.has(url)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H5',runId:'persist-debug2'})}).catch(()=>{});
+      // #endregion
       return newSet;
     });
-  }, []);
+  }, [selectedPages.size]);
 
   const handleSelectAll = useCallback(() => {
     const pagesToSelect = websitePages.slice(0, 20).map(p => p.url);
@@ -593,6 +607,58 @@ export default function BrandSetupPage() {
   const handleDeselectAll = useCallback(() => {
     setSelectedPages(new Set());
   }, []);
+
+  // Fetch page statuses from the API
+  const fetchPageStatuses = useCallback(async () => {
+    if (!user || !workspaceId) return;
+
+    try {
+      const token = await user.getIdToken();
+      // Use the new page-statuses endpoint that checks REAL indexing status from Vertex AI
+      const response = await fetch(`/api/workspace/${workspaceId}/datastore/page-statuses`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log('[Brand Setup] Fetched real page statuses from Vertex AI:', data.summary);
+        setPageStatuses(data.pageStatuses || {});
+      } else {
+        console.warn('[Brand Setup] Failed to fetch page statuses:', response.status);
+        // If datastore doesn't exist yet, that's okay - statuses will show as not_indexed
+      }
+    } catch (error) {
+      console.error('[Brand Setup] Error fetching page statuses:', error);
+      // Don't show error to user - just log it
+    }
+  }, [user, workspaceId]);
+
+  // Check if datastore exists and fetch page statuses when entering page selection step
+  useEffect(() => {
+    const checkDatastore = async () => {
+      if (currentStep === 'page-selection' && user && workspaceId) {
+        try {
+          // Check if workspace has a datastore configured
+          const workspaceDoc = await getDoc(doc(db, 'workspaces', workspaceId));
+          const workspace = workspaceDoc.data();
+          const datastoreExists = !!(workspace?.searchConfig?.dataStoreId);
+          setHasDatastore(datastoreExists);
+          
+          // Only fetch statuses if datastore exists
+          if (datastoreExists) {
+            await fetchPageStatuses();
+          }
+        } catch (error) {
+          console.error('[Brand Setup] Error checking datastore:', error);
+        }
+      }
+    };
+    
+    checkDatastore();
+  }, [currentStep, user, workspaceId, fetchPageStatuses]);
 
   const handleComplete = () => {
     setCurrentStep('complete');
@@ -1279,6 +1345,9 @@ export default function BrandSetupPage() {
                   maxPages={20}
                   variant="onboarding"
                   onAISelect={handleAISelectPages}
+                  workspaceId={workspaceId}
+                  pageStatuses={pageStatuses}
+                  showStatuses={hasDatastore}
                 />
               ) : (
                 <div className="text-center py-12">

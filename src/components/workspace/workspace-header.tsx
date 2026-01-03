@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useMemo } from 'react'
-import { Search, Grid, HelpCircle, Bell, Plus, FileText, Mail, Building2, ArrowRight } from 'lucide-react'
+import { Search, Grid, HelpCircle, Bell, Plus, FileText, Mail, Building2, ArrowRight, Globe } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useRouter } from 'next/navigation'
@@ -161,10 +161,15 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
     return sections
   }, [brandDnaCompletion, tBrandDna])
 
-  // Calculate pending actions count (invitations + incomplete brand DNA sections)
+  // Check if domain verification is pending
+  const isDomainVerificationPending = useMemo(() => {
+    return currentWorkspace?.searchConfig?.status === 'verification_pending'
+  }, [currentWorkspace?.searchConfig?.status])
+
+  // Calculate pending actions count (invitations + incomplete brand DNA sections + domain verification)
   const pendingActionsCount = useMemo(() => {
-    return pendingInvitations.length + incompleteBrandDnaSections.length
-  }, [pendingInvitations.length, incompleteBrandDnaSections.length])
+    return pendingInvitations.length + incompleteBrandDnaSections.length + (isDomainVerificationPending ? 1 : 0)
+  }, [pendingInvitations.length, incompleteBrandDnaSections.length, isDomainVerificationPending])
 
 
   // Don't render until mounted to avoid SSR/hydration issues
@@ -315,9 +320,31 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                     </button>
                   )}
                   
+                  {/* Domain Verification Pending */}
+                  {isDomainVerificationPending && (
+                    <button
+                      onClick={() => {
+                        if (currentWorkspace) {
+                          router.push(`/workspace/${currentWorkspace.id}/brand-dna`)
+                        }
+                        setNotificationsOpen(false)
+                      }}
+                      className={`w-full flex items-center justify-between p-2 rounded-md hover:bg-gray-100 text-left group ${pendingInvitations.length > 0 ? 'pt-2 border-t border-gray-200' : ''}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <Globe className="h-4 w-4 text-blue-600" />
+                        <div>
+                          <div className="text-sm font-medium text-gray-900">{tPendingActions('domainVerification')}</div>
+                          <div className="text-xs text-gray-500">{tPendingActions('verifyDomain')}</div>
+                        </div>
+                      </div>
+                      <ArrowRight className="h-4 w-4 text-gray-400 group-hover:text-gray-600 transition-colors" />
+                    </button>
+                  )}
+                  
                   {/* Incomplete Brand DNA Sections */}
                   {incompleteBrandDnaSections.length > 0 && (
-                    <div className={`space-y-2 ${pendingInvitations.length > 0 ? 'pt-2 border-t border-gray-200' : ''}`}>
+                    <div className={`space-y-2 ${(pendingInvitations.length > 0 || isDomainVerificationPending) ? 'pt-2 border-t border-gray-200' : ''}`}>
                       {incompleteBrandDnaSections.map((section) => (
                         <button
                           key={section.nameKey}
