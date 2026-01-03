@@ -26,11 +26,11 @@ export function getSubscriptionLimits(plan: SubscriptionPlan): SubscriptionLimit
   switch (plan) {
     case 'growth':
       return {
-        maxWorkspaces: 5,
+        maxWorkspaces: 3,
         maxSocialAccounts: 15,
         maxScheduledPosts: 300,
         maxAICredits: 10000,
-        maxIndexedPages: 500, // Growth plan: 500 pages
+        maxIndexedPages: 300, // Growth plan: 300 pages
         maxWorkspaceMembers: 5,
         hasAdvancedAnalytics: true,
         hasPrioritySupport: true,
@@ -43,7 +43,7 @@ export function getSubscriptionLimits(plan: SubscriptionPlan): SubscriptionLimit
         maxSocialAccounts: 100,
         maxScheduledPosts: null, // unlimited
         maxAICredits: 50000,
-        maxIndexedPages: 2500, // Business plan: 2,500 pages
+        maxIndexedPages: 2000, // Business plan: 2,000 pages
         maxWorkspaceMembers: 20,
         hasAdvancedAnalytics: true,
         hasPrioritySupport: true,

@@ -4,6 +4,7 @@ import { Campaign, BrandDNA } from '@/types/database';
 import { VertexAI } from '@google-cloud/vertexai';
 import { getPlatformSpecs, isMediaRequired, getRequiredMediaTypes } from '@/lib/platforms/common/media-specs';
 import { getConfig } from '@/lib/config';
+import { vertexSearchService } from '@/services/vertex-search-service';
 
 const adminDb = getAdminDb();
 
@@ -18,28 +19,21 @@ const vertexAI = new VertexAI({
 });
 
 /**
- * Validate Brand DNA completeness
- * Returns null if valid, error message if invalid
+ * Validate Brand DNA completeness (simplified for new architecture)
+ * Only validates required fields that user must provide
+ * Mission, values, audience will be queried dynamically from Vertex AI Search if available
  */
 function validateBrandDNA(brandDna: BrandDNA): string | null {
   const missing: string[] = []
   
-  // Check brand identity
+  // Check brand identity - only brand name is required
   if (!brandDna.brandIdentity?.brandName) {
     missing.push('Brand Name')
   }
-  if (!brandDna.brandIdentity?.mission && (!brandDna.brandIdentity?.values || brandDna.brandIdentity.values.length === 0)) {
-    missing.push('Mission or Values')
-  }
   
-  // Check target audience
-  if (!brandDna.targetAudience?.targetAudience || brandDna.targetAudience.targetAudience.trim() === '') {
-    missing.push('Target Audience Description')
-  }
-  
-  // Check content guidelines
-  if (!brandDna.contentGuidelines?.keyMessages && (!brandDna.contentGuidelines?.toneOfVoice || brandDna.contentGuidelines.toneOfVoice.length === 0)) {
-    missing.push('Key Messages or Tone of Voice')
+  // Content Guidelines tone of voice is still required (user-controlled)
+  if (!brandDna.contentGuidelines?.toneOfVoice || brandDna.contentGuidelines.toneOfVoice.length === 0) {
+    missing.push('Tone of Voice in Content Guidelines')
   }
   
   if (missing.length > 0) {
@@ -47,6 +41,122 @@ function validateBrandDNA(brandDna: BrandDNA): string | null {
   }
   
   return null
+}
+
+/**
+ * Fetch website content using Firecrawl scrape
+ * Returns raw content for AI to analyze - more flexible than rigid extraction
+ */
+async function fetchWebsiteContentWithFirecrawl(website: string): Promise<string | null> {
+  try {
+    console.log('[Campaign Plan - Firecrawl Fallback] Scraping website content:', website);
+    
+    // Import Firecrawl
+    const Firecrawl = (await import('@mendable/firecrawl-js')).default;
+    const apiKey = process.env.FIRECRAWL_API_KEY;
+    
+    if (!apiKey) {
+      console.log('[Campaign Plan - Firecrawl Fallback] FIRECRAWL_API_KEY not configured');
+      return null;
+    }
+
+    const firecrawl = new Firecrawl({ apiKey });
+
+    // Use Firecrawl scrape (not extract) to get full content
+    // Let AI decide what's relevant instead of forcing a schema
+    const result = await firecrawl.scrape(website, {
+      formats: ['markdown'],
+      onlyMainContent: true, // Skip nav, footer, etc.
+      timeout: 30000, // 30 seconds
+    });
+
+    // Get markdown content
+    let content = '';
+    if (result && typeof result === 'object') {
+      const resultObj = result as { markdown?: string; content?: string };
+      content = resultObj.markdown || resultObj.content || '';
+    }
+
+    if (content && content.length > 0) {
+      // Limit content to first ~3000 chars to avoid token limits
+      const truncatedContent = content.substring(0, 3000);
+      console.log('[Campaign Plan - Firecrawl Fallback] Successfully scraped website content (' + truncatedContent.length + ' chars)');
+      return truncatedContent;
+    }
+
+    console.log('[Campaign Plan - Firecrawl Fallback] No content scraped');
+    return null;
+  } catch (error) {
+    console.error('[Campaign Plan - Firecrawl Fallback] Error:', error);
+    return null;
+  }
+}
+
+/**
+ * Fetch dynamic website content with two-tier approach:
+ * 1. Vertex AI Search (uses RAG tool during generation - no pre-query needed)
+ * 2. Firecrawl scrape (provides raw website content for AI to analyze)
+ * 
+ * This returns raw content instead of structured data, letting the AI
+ * decide what information is relevant for the specific generation task.
+ */
+async function fetchWebsiteContent(workspaceId: string): Promise<{
+  content: string;
+  source: 'vertex_search' | 'firecrawl';
+  dataStoreId?: string; // For Vertex AI Search RAG tool
+} | null> {
+  try {
+    // Get workspace searchConfig and Brand DNA
+    const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
+    if (!workspaceDoc.exists) {
+      console.log('[Campaign Plan - Website Content] Workspace not found');
+      return null;
+    }
+
+    const workspace = workspaceDoc.data();
+    const searchConfig = workspace?.searchConfig;
+
+    // TIER 1: Use Vertex AI Search RAG (if indexed)
+    // Note: We don't pre-query - instead we return the dataStoreId
+    // so Gemini can use it as a retrieval tool during generation
+    if (searchConfig?.dataStoreId && searchConfig.status === 'indexed') {
+      console.log('[Campaign Plan - Website Content] ✓ Tier 1: Vertex AI Search available (will use RAG tool)');
+      return {
+        content: '', // Empty - will use RAG tool instead
+        source: 'vertex_search',
+        dataStoreId: searchConfig.dataStoreId,
+      };
+    }
+
+    console.log('[Campaign Plan - Website Content] Vertex AI Search not ready (status: ' + searchConfig?.status + '), trying Tier 2');
+
+    // TIER 2: Scrape website with Firecrawl (if website available)
+    const brandDnaQuery = await adminDb.collection('brand_dna').doc(workspaceId).get();
+    if (brandDnaQuery.exists) {
+      const brandDna = brandDnaQuery.data();
+      const website = brandDna?.brandIdentity?.website;
+
+      if (website) {
+        console.log('[Campaign Plan - Website Content] Tier 2: Scraping website with Firecrawl');
+        const scrapedContent = await fetchWebsiteContentWithFirecrawl(website);
+        
+        if (scrapedContent) {
+          console.log('[Campaign Plan - Website Content] ✓ Tier 2 Success: Using Firecrawl scraped content');
+          return {
+            content: scrapedContent,
+            source: 'firecrawl',
+          };
+        }
+      }
+    }
+
+    // No website content available
+    console.log('[Campaign Plan - Website Content] No website content available (will use only Brand DNA)');
+    return null;
+  } catch (error) {
+    console.error('[Campaign Plan - Website Content] Error fetching website content:', error);
+    return null;
+  }
 }
 
 /**
@@ -489,22 +599,25 @@ export async function POST(
       numberOfPosts: postingDates.length,
     };
 
-    // Build enhanced brand context with all Brand DNA fields
+    // Try to fetch website content for additional brand context
+    const websiteContent = await fetchWebsiteContent(workspaceId);
+
+    // Build brand context from Brand DNA
     const brandContext = {
       brandName: brandDna.brandIdentity?.brandName || '',
       mission: brandDna.brandIdentity?.mission || '',
       values: Array.isArray(brandDna.brandIdentity?.values)
         ? brandDna.brandIdentity.values.join(', ')
         : brandDna.brandIdentity?.values || '',
+      industry: brandDna.brandIdentity?.industry || '',
       tone: brandDna.brandIdentity?.tone || '',
       energy: brandDna.brandIdentity?.energy || '',
       tagline: brandDna.brandIdentity?.tagline || '',
-      industry: brandDna.brandIdentity?.industry || '',
       competitiveDifferentiators: brandDna.brandIdentity?.competitiveDifferentiators || '',
       keyMessages: brandDna.contentGuidelines?.keyMessages || '',
     };
 
-    // Build enhanced target audience context with psychographics
+    // Build target audience context from Brand DNA
     const targetAudienceContext = {
       description: brandDna.targetAudience?.targetAudience || campaign.settings?.targetAudience || '',
       demographics: {
@@ -533,6 +646,15 @@ export async function POST(
       }
     };
 
+    // Log which tier/source we're using for additional context
+    if (websiteContent?.source === 'vertex_search') {
+      console.log('[Campaign Plan] ✓ Tier 1: Vertex AI Search available (will use RAG tool with datastore)');
+    } else if (websiteContent?.source === 'firecrawl') {
+      console.log('[Campaign Plan] ✓ Tier 2: Using Firecrawl scraped content as additional context');
+    } else {
+      console.log('[Campaign Plan] Using only Brand DNA (no website content available)');
+    }
+
     // Format platform media specs for prompt
     const platformMediaSpecs = formatPlatformMediaSpecsForPrompt(finalPlatforms)
 
@@ -543,7 +665,21 @@ export async function POST(
 
     const prompt = `You are a social media campaign strategist. Create a detailed campaign plan for ${brandContext.brandName}.
 
-CRITICAL RULE: You MUST ONLY use information provided in the sections below. DO NOT invent, fabricate, or make up ANY information including: brand values, target audience characteristics, products, customers, metrics, news, or content themes.
+${websiteContent?.source === 'vertex_search' && websiteContent.dataStoreId ? `
+INFORMATION SOURCE:
+You have access to the brand's complete website via Vertex AI Search (datastore ID: ${websiteContent.dataStoreId}). 
+Use it to find relevant brand information, products, services, or any details that help create a comprehensive campaign plan.
+Query the website whenever you need specific information not provided in the sections below.
+` : ''}
+${websiteContent?.source === 'firecrawl' && websiteContent.content ? `
+WEBSITE CONTENT (Additional Context):
+Below is content from the brand's website. Use this to find relevant information for the campaign:
+---
+${websiteContent.content}
+---
+` : ''}
+
+CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ' AND the website content/tool provided above' : ''}. DO NOT invent, fabricate, or make up ANY information including: brand values, target audience characteristics, products, customers, metrics, news, or content themes.
 
 === BRAND IDENTITY (REQUIRED - USE ONLY THESE VALUES) ===
 - Brand Name: ${brandContext.brandName}
@@ -711,10 +847,10 @@ IMPORTANT REQUIREMENTS:
       },
     };
 
-    // Add grounding if search is configured and active
-    if (useGrounding && searchConfig?.dataStoreId) {
+    // Add grounding if Vertex AI Search is available (Tier 1)
+    if (useGrounding && websiteContent?.source === 'vertex_search' && websiteContent.dataStoreId) {
       const config = getConfig();
-      const dataStorePath = `projects/${config.projectId}/locations/${process.env.VERTEX_AI_SEARCH_LOCATION || 'global'}/collections/default_collection/dataStores/${searchConfig.dataStoreId}`;
+      const dataStorePath = `projects/${config.projectId}/locations/${process.env.VERTEX_AI_SEARCH_LOCATION || 'global'}/collections/default_collection/dataStores/${websiteContent.dataStoreId}`;
       generateConfig.tools = [
         {
           retrieval: {
@@ -724,7 +860,7 @@ IMPORTANT REQUIREMENTS:
           },
         },
       ];
-      console.log(`[Campaign Plan] Using grounding with datastore: ${dataStorePath}`);
+      console.log(`[Campaign Plan] Enabling Vertex AI Search grounding with datastore: ${dataStorePath}`);
     }
 
     const result = await model.generateContent(generateConfig);

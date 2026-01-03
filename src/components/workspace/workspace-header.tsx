@@ -14,7 +14,6 @@ import { WorkspaceInvitation, BrandDNA } from '@/types/database'
 import { DatabaseService } from '@/services/database-service'
 import { 
   calculateBrandIdentityCompletion, 
-  calculateTargetAudienceCompletion, 
   calculateContentGuidelinesCompletion 
 } from '@/lib/brand-dna-completion'
 import { useTranslations } from 'next-intl'
@@ -32,11 +31,9 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
   const [brandDnaCompletion, setBrandDnaCompletion] = useState<{
     brandIdentity: number
-    targetAudience: number
     contentGuidelines: number
   }>({
     brandIdentity: 0,
-    targetAudience: 0,
     contentGuidelines: 0
   })
   const router = useRouter()
@@ -114,19 +111,16 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
         if (brandDnaDoc.exists()) {
           const brandDna = brandDnaDoc.data() as BrandDNA
           const brandIdentityCompletion = calculateBrandIdentityCompletion(brandDna)
-          const targetAudienceCompletion = calculateTargetAudienceCompletion(brandDna)
           const contentGuidelinesCompletion = calculateContentGuidelinesCompletion(brandDna)
           
           setBrandDnaCompletion({
             brandIdentity: brandIdentityCompletion,
-            targetAudience: targetAudienceCompletion,
             contentGuidelines: contentGuidelinesCompletion
           })
         } else {
           // If no brand DNA exists, all sections are 0% complete
           setBrandDnaCompletion({
             brandIdentity: 0,
-            targetAudience: 0,
             contentGuidelines: 0
           })
         }
@@ -134,7 +128,6 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
         console.error('Error loading brand DNA completion:', error)
         setBrandDnaCompletion({
           brandIdentity: 0,
-          targetAudience: 0,
           contentGuidelines: 0
         })
       }
@@ -153,15 +146,6 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
         nameKey: 'brandIdentity',
         completion: brandDnaCompletion.brandIdentity,
         icon: <Building2 className="h-4 w-4 text-orange-600" />
-      })
-    }
-    
-    if (brandDnaCompletion.targetAudience < 100) {
-      sections.push({
-        name: tBrandDna('targetAudience'),
-        nameKey: 'targetAudience',
-        completion: brandDnaCompletion.targetAudience,
-        icon: <Target className="h-4 w-4 text-blue-600" />
       })
     }
     

@@ -138,13 +138,20 @@ export function PlanComparisonTable() {
               <td className="text-center py-3 px-4 bg-[#ff6d1f]/10 text-palette-cream">3,000</td>
               <td className="text-center py-3 px-4 text-palette-cream">8,000</td>
             </tr>
+            <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
+              <td className="py-3 px-4 text-palette-cream/70">{t('features.indexedPages')}</td>
+              <td className="text-center py-3 px-4 text-palette-cream">100</td>
+              <td className="text-center py-3 px-4 text-palette-cream">300</td>
+              <td className="text-center py-3 px-4 bg-[#ff6d1f]/10 text-palette-cream">2,000</td>
+              <td className="text-center py-3 px-4 text-palette-cream">10,000</td>
+            </tr>
             <tr className="border-b border-palette-cream/10">
               <td colSpan={5} className="py-3 px-4 font-bold text-palette-cream bg-[#2a2a2a]/50">{t('sections.collaboration')}</td>
             </tr>
             <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
               <td className="py-3 px-4 text-palette-cream/70">{t('features.workspaces')}</td>
               <td className="text-center py-3 px-4 text-palette-cream">1</td>
-              <td className="text-center py-3 px-4 text-palette-cream">5</td>
+              <td className="text-center py-3 px-4 text-palette-cream">3</td>
               <td className="text-center py-3 px-4 bg-[#ff6d1f]/10 text-palette-cream">50</td>
               <td className="text-center py-3 px-4 text-palette-cream">100</td>
             </tr>
@@ -285,13 +292,20 @@ export function PlanComparisonTable() {
               <td className="text-center py-2 px-3 bg-[#ff6d1f]/10 text-xs text-palette-cream">3K</td>
               <td className="text-center py-2 px-3 text-xs text-palette-cream">8K</td>
             </tr>
+            <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
+              <td className="py-2 px-3 text-palette-cream/70 text-xs sticky left-0 bg-[#2a2a2a]">{t('features.indexedPages')}</td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream">100</td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream">300</td>
+              <td className="text-center py-2 px-3 bg-[#ff6d1f]/10 text-xs text-palette-cream">2K</td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream">10K</td>
+            </tr>
             <tr className="border-b border-palette-cream/10">
               <td colSpan={5} className="py-2 px-3 font-bold text-palette-cream bg-[#2a2a2a]/50 text-xs">{t('sections.collaboration')}</td>
             </tr>
             <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
               <td className="py-2 px-3 text-palette-cream/70 text-xs sticky left-0 bg-[#2a2a2a]">{t('features.workspaces')}</td>
               <td className="text-center py-2 px-3 text-xs text-palette-cream">{t('values.dash')}</td>
-              <td className="text-center py-2 px-3 text-xs text-palette-cream">5</td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream">3</td>
               <td className="text-center py-2 px-3 bg-[#ff6d1f]/10 text-xs text-palette-cream">50</td>
               <td className="text-center py-2 px-3 text-xs text-palette-cream">100</td>
             </tr>

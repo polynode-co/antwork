@@ -128,90 +128,36 @@ async function handleSetupIntentSucceeded(setupIntent: Stripe.SetupIntent) {
     console.log(`✅ Setup intent succeeded for user ${userId}, workspace ${workspaceId}`);
     
     if (userId && workspaceId) {
-      // Create Vertex AI Search datastore with URLs selected during onboarding
-      try {
-        console.log(`[Webhook] Creating Vertex AI Search datastore for workspace ${workspaceId}`);
+      // Trigger brand setup initialization (brand extraction + URL mapping)
+      // This runs in the background and saves data to Brand DNA
+      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+      const internalSecret = process.env.INTERNAL_API_SECRET;
+      
+      if (internalSecret) {
+        const initUrl = `${baseUrl}/api/workspace/${workspaceId}/brand-setup/initialize`;
         
-        // Get brand DNA to retrieve website and selected pages
-        const brandDnaRef = adminDb.collection('brand_dna').doc(workspaceId);
-        const brandDnaDoc = await brandDnaRef.get();
-        
-        if (!brandDnaDoc.exists) {
-          console.warn(`[Webhook] Brand DNA not found for workspace ${workspaceId}`);
-          return;
-        }
-        
-        const brandDna = brandDnaDoc.data();
-        const website = brandDna?.brandIdentity?.website;
-        const selectedPages = brandDna?.brandIdentity?.selectedPages || [];
-        
-        if (!website) {
-          console.warn(`[Webhook] No website found in brand DNA for workspace ${workspaceId}`);
-          return;
-        }
-        
-        if (selectedPages.length === 0) {
-          console.warn(`[Webhook] No selected pages found for workspace ${workspaceId}`);
-          return;
-        }
-        
-        // Enforce page limit based on subscription plan
-        const limitResult = await DatastoreLimitService.enforcePageLimit(workspaceId, selectedPages);
-        const pagesToIndex = limitResult.allowedPages;
-        const pageLimit = limitResult.pageLimit;
-
-        if (limitResult.limitExceeded) {
-          console.log(
-            `⚠️ [Webhook] Page limit exceeded for workspace ${workspaceId}. ` +
-            `Requested: ${limitResult.requestedCount}, Limit: ${pageLimit}, Indexing: ${pagesToIndex.length}`
-          );
-        }
-
-        // Save the page limit to brand DNA
-        await brandDnaRef.update({
-          'brandIdentity.pageLimit': pageLimit,
-          'brandIdentity.selectedPages': pagesToIndex, // Update with enforced list
-          updatedAt: Timestamp.now(),
+        fetch(initUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-internal-secret': internalSecret,
+          },
+        }).then(response => {
+          if (response.ok) {
+            console.log(`✅ [Webhook] Brand setup initialization triggered for workspace ${workspaceId}`);
+          } else {
+            console.warn(`⚠️ [Webhook] Brand setup initialization failed for workspace ${workspaceId}`);
+          }
+        }).catch(error => {
+          console.error('❌ [Webhook] Error triggering brand setup:', error);
         });
-        
-        console.log(`[Webhook] Creating datastore for ${website} with ${pagesToIndex.length} pages (limit: ${pageLimit})`);
-        
-        // Normalize domain (remove protocol, trailing slash, etc.)
-        const domain = website.replace(/^https?:\/\//, '').replace(/\/$/, '').split('/')[0];
-        
-        // Create Data Store with selected URLs (enforced with limit)
-        const dataStoreId = await vertexSearchService.createDataStoreWithUrls(
-          workspaceId,
-          domain,
-          pagesToIndex
-        );
-        
-        console.log(`[Webhook] Successfully created datastore: ${dataStoreId}`);
-        
-        // Update workspace with search config
-        const workspaceRef = adminDb.collection('workspaces').doc(workspaceId);
-        const now = Timestamp.now().toDate();
-        const searchConfig: SearchConfig = {
-          dataStoreId,
-          status: 'verification_pending',
-          domain,
-          pageLimit, // Store the page limit
-          indexedPagesCount: pagesToIndex.length, // Store initial count
-          createdAt: now,
-          updatedAt: now,
-        };
-        
-        await workspaceRef.update({
-          searchConfig,
-          updatedAt: now,
-        });
-        
-        console.log(`✅ Vertex AI Search setup complete for workspace ${workspaceId}`);
-      } catch (error) {
-        console.error('❌ Error creating Vertex AI Search datastore:', error);
-        // Don't fail the webhook - just log the error
-        // The user can still use the app, they just won't have search enabled
+      } else {
+        console.warn('⚠️ [Webhook] INTERNAL_API_SECRET not configured, brand setup will be triggered client-side');
       }
+      
+      // NOTE: Datastore creation happens later, after user selects pages in brand-setup flow
+      // The automatic datastore creation has been moved to the brand-setup completion step
+      console.log(`[Webhook] Datastore will be created after user completes brand setup and selects pages`);
     }
   } catch (error) {
     console.error('❌ Error handling setup intent succeeded:', error);

@@ -118,6 +118,37 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
     loadData();
   }, [user, workspaceId]);
 
+  // Auto-refresh when in "Creating" state
+  useEffect(() => {
+    if (!searchConfig && selectedPages.length > 0 && user && workspaceId) {
+      console.log('[Website Index] In Creating state, setting up auto-refresh...');
+      const intervalId = setInterval(async () => {
+        try {
+          const token = await user.getIdToken();
+          const response = await fetch(`/api/workspace/${workspaceId}/search/status`, {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+            },
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            if (data.searchConfig) {
+              console.log('[Website Index] Datastore created! Updating UI...');
+              setSearchConfig(data.searchConfig);
+              setIndexedPagesCount(data.indexedPagesCount || 0);
+              clearInterval(intervalId); // Stop polling once we have a config
+            }
+          }
+        } catch (error) {
+          console.error('[Website Index] Error polling status:', error);
+        }
+      }, 5000); // Poll every 5 seconds
+
+      return () => clearInterval(intervalId);
+    }
+  }, [searchConfig, selectedPages, user, workspaceId]);
+
   const handleResync = async () => {
     if (!user || isSyncing) return;
 
@@ -174,10 +205,10 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
       }
       
       // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:183',message:'Calling map-website API on demand',data:{website},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'O3',runId:'fix9'})}).catch(()=>{});
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:183',message:'Calling intelligent-map-website API on demand',data:{website},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'O3',runId:'fix9'})}).catch(()=>{});
       // #endregion
 
-      const mapResponse = await fetch(`/api/workspace/${workspaceId}/map-website`, {
+      const mapResponse = await fetch(`/api/workspace/${workspaceId}/intelligent-map-website`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -191,7 +222,8 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
       }
 
       const mapData = await mapResponse.json();
-      const discoveredPages = mapData.links || [];
+      const discoveredPages = mapData.allLinks || [];
+      const recommendedUrls = mapData.recommendedUrls || [];
       
       // #region agent log
       fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:203',message:'Pages discovered successfully',data:{count:discoveredPages.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'O3',runId:'fix9'})}).catch(()=>{});
@@ -203,6 +235,7 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
         updatedAt: Timestamp.now().toDate(),
         brandIdentity: {
           discoverablePages: discoveredPages,
+          selectedPages: recommendedUrls, // Auto-select AI-recommended pages
         },
       };
       
@@ -211,8 +244,9 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
       
       // Update UI state
       setAllPages(discoveredPages);
+      setSelectedPages(recommendedUrls); // Auto-select recommended pages in UI
       
-      toast.success(`Discovered ${discoveredPages.length} pages`);
+      toast.success(`Discovered ${discoveredPages.length} pages (${recommendedUrls.length} recommended by AI)`);
       // #region agent log
       fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:224',message:'Discoverable pages saved to brand DNA',data:{count:discoveredPages.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'O3',runId:'fix9'})}).catch(()=>{});
       // #endregion
@@ -324,9 +358,11 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
   };
 
   const getStatusInfo = () => {
-    if (!searchConfig) return null;
-
     const statusConfig: Record<string, { label: string; dotColor: string }> = {
+      creating: {
+        label: 'Creating',
+        dotColor: 'bg-blue-500',
+      },
       verification_pending: {
         label: 'Verification Pending',
         dotColor: 'bg-yellow-500',
@@ -345,6 +381,13 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
       },
     };
 
+    // If no searchConfig but we have selected pages, we're in "creating" state
+    if (!searchConfig && selectedPages.length > 0) {
+      return statusConfig.creating;
+    }
+
+    if (!searchConfig) return null;
+
     return statusConfig[searchConfig.status] || statusConfig.verification_pending;
   };
 
@@ -353,6 +396,58 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
       <div className="flex items-center justify-center py-12">
         <Loader2 className="w-6 h-6 animate-spin text-palette-navy" />
       </div>
+    );
+  }
+
+  // Creating state - datastore is being created in background
+  if (!searchConfig && selectedPages.length > 0) {
+    return (
+      <Card className="p-6 bg-white border-gray-200">
+        <div className="space-y-6">
+          {/* Header */}
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-blue-50 rounded-lg">
+              <Globe className="w-5 h-5 text-blue-600" />
+            </div>
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900">Website Index</h3>
+              <p className="text-sm text-gray-600">
+                Your website pages indexed for AI-powered content
+              </p>
+            </div>
+          </div>
+
+          {/* Creating Status Info */}
+          <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+            <div className="flex items-start gap-2">
+              <Loader2 className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5 animate-spin" />
+              <div>
+                <h4 className="font-medium text-blue-900 mb-1">Creating Index</h4>
+                <p className="text-sm text-blue-800">
+                  Your knowledge base is being set up with {selectedPages.length} selected pages.
+                  This usually takes 30-60 seconds. The page will automatically update when ready.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Index Details */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="p-4 bg-gray-50 rounded-lg">
+              <p className="text-sm font-medium text-gray-900 mb-2">Status</p>
+              <div className="flex items-center gap-2">
+                <div className={`w-2 h-2 rounded-full ${getStatusInfo()?.dotColor || 'bg-blue-500'}`} />
+                <p className="text-sm text-gray-600">{getStatusInfo()?.label || 'Creating'}</p>
+              </div>
+            </div>
+
+            <div className="p-4 bg-gray-50 rounded-lg">
+              <p className="text-sm font-medium text-gray-900 mb-2">Selected Pages</p>
+              <p className="text-sm text-gray-600">{selectedPages.length} pages</p>
+            </div>
+          </div>
+        </div>
+      </Card>
     );
   }
 
@@ -381,31 +476,6 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
             <li>• Ensure brand voice consistency across all AI-generated content</li>
           </ul>
         </div>
-
-        {selectedPages.length > 0 && (
-          <div className="mt-4">
-            <p className="text-sm text-gray-600 mb-2">
-              You have {selectedPages.length} pages selected from onboarding
-            </p>
-            <Button
-              onClick={handleResync}
-              disabled={isSyncing}
-              className="w-full bg-palette-navy hover:bg-palette-navy/90"
-            >
-              {isSyncing ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Creating Index...
-                </>
-              ) : (
-                <>
-                  <Globe className="w-4 h-4 mr-2" />
-                  Create Website Index
-                </>
-              )}
-            </Button>
-          </div>
-        )}
       </Card>
     );
   }

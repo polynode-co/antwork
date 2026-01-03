@@ -80,11 +80,16 @@ export class VertexSearchService {
   private vertexAI: VertexAI;
 
   constructor() {
-    this.dataStoreClient = new v1beta.DataStoreServiceClient();
-    this.engineClient = new v1beta.EngineServiceClient();
-    this.siteSearchClient = new SiteSearchEngineServiceClient();
-    this.searchClient = new SearchServiceClient();
-    this.documentClient = new DocumentServiceClient();
+    // Configure clients with increased timeouts (90 seconds instead of default 30)
+    const clientConfig = {
+      timeout: 90000, // 90 seconds in milliseconds
+    };
+    
+    this.dataStoreClient = new v1beta.DataStoreServiceClient(clientConfig);
+    this.engineClient = new v1beta.EngineServiceClient(clientConfig);
+    this.siteSearchClient = new SiteSearchEngineServiceClient(clientConfig);
+    this.searchClient = new SearchServiceClient(clientConfig);
+    this.documentClient = new DocumentServiceClient(clientConfig);
     const config = getConfig();
     this.projectId = config.projectId;
     this.location = process.env.VERTEX_AI_SEARCH_LOCATION || 'global';
@@ -104,11 +109,19 @@ export class VertexSearchService {
     // Discovery Engine requires dataStoreId to match pattern: [a-z0-9][a-z0-9-_]*
     // Convert domain to valid datastore ID: lowercase, replace dots and invalid chars with hyphens
     const cleanDomain = domain.replace(/^https?:\/\//, '').replace(/\/$/, '').split('/')[0];
-    const dataStoreId = cleanDomain
+    // Sanitize workspaceId for use in datastore ID
+    const cleanWorkspaceId = workspaceId
       .toLowerCase()
       .replace(/[^a-z0-9]/g, '-') // Replace any non-alphanumeric with hyphen
       .replace(/-+/g, '-')         // Replace multiple hyphens with single hyphen
       .replace(/^-|-$/g, '');      // Remove leading/trailing hyphens
+    // Combine domain and workspaceId: website-name-workspaceid
+    const domainPart = cleanDomain
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '-') // Replace any non-alphanumeric with hyphen
+      .replace(/-+/g, '-')         // Replace multiple hyphens with single hyphen
+      .replace(/^-|-$/g, '');      // Remove leading/trailing hyphens
+    const dataStoreId = `${domainPart}-${cleanWorkspaceId}`;
     
     const parent = `projects/${this.projectId}/locations/${this.location}/collections/default_collection`;
 
@@ -122,7 +135,7 @@ export class VertexSearchService {
             createAdvancedSiteSearch: true,
             dataStore: {
               name: `${parent}/dataStores/${dataStoreId}`,
-              displayName: cleanDomain,
+              displayName: `${cleanDomain} ${workspaceId}`,
               industryVertical: 'GENERIC' as unknown as protos.google.cloud.discoveryengine.v1beta.IndustryVertical,
               solutionTypes: ['SOLUTION_TYPE_SEARCH'] as unknown as protos.google.cloud.discoveryengine.v1beta.SolutionType[],
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -204,11 +217,19 @@ export class VertexSearchService {
     // Discovery Engine requires dataStoreId to match pattern: [a-z0-9][a-z0-9-_]*
     // Convert domain to valid datastore ID: lowercase, replace dots and invalid chars with hyphens
     const cleanDomain = domain.replace(/^https?:\/\//, '').replace(/\/$/, '').split('/')[0];
-    const dataStoreId = cleanDomain
+    // Sanitize workspaceId for use in datastore ID
+    const cleanWorkspaceId = workspaceId
       .toLowerCase()
       .replace(/[^a-z0-9]/g, '-') // Replace any non-alphanumeric with hyphen
       .replace(/-+/g, '-')         // Replace multiple hyphens with single hyphen
       .replace(/^-|-$/g, '');      // Remove leading/trailing hyphens
+    // Combine domain and workspaceId: website-name-workspaceid
+    const domainPart = cleanDomain
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '-') // Replace any non-alphanumeric with hyphen
+      .replace(/-+/g, '-')         // Replace multiple hyphens with single hyphen
+      .replace(/^-|-$/g, '');      // Remove leading/trailing hyphens
+    const dataStoreId = `${domainPart}-${cleanWorkspaceId}`;
     
     const parent = `projects/${this.projectId}/locations/${this.location}/collections/default_collection`;
 
@@ -222,7 +243,7 @@ export class VertexSearchService {
             createAdvancedSiteSearch: true,
             dataStore: {
               name: `${parent}/dataStores/${dataStoreId}`,
-              displayName: cleanDomain,
+              displayName: `${cleanDomain} ${workspaceId}`,
               industryVertical: 'GENERIC' as unknown as protos.google.cloud.discoveryengine.v1beta.IndustryVertical,
               solutionTypes: ['SOLUTION_TYPE_SEARCH'] as unknown as protos.google.cloud.discoveryengine.v1beta.SolutionType[],
               // eslint-disable-next-line @typescript-eslint/no-explicit-any

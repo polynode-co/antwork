@@ -10,13 +10,12 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Stepper, type StepperStep } from '@/components/ui/stepper'
-import { Heart, Users, FileText, Loader2 } from 'lucide-react'
-import { BrandDNA, BrandIdentity, TargetAudience } from '@/types/database'
+import { Heart, FileText, Loader2 } from 'lucide-react'
+import { BrandDNA, BrandIdentity } from '@/types/database'
 import { DatabaseService } from '@/services/database-service'
 import { BrandDnaFormContent } from './brand-dna-form-content'
 import { 
   calculateBrandIdentityCompletion, 
-  calculateTargetAudienceCompletion, 
   calculateContentGuidelinesCompletion 
 } from '@/lib/brand-dna-completion'
 import { cn } from '@/components/ui/utils'
@@ -40,11 +39,9 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
   const [brandDna, setBrandDna] = useState<BrandDNA | null>(null)
   const [completion, setCompletion] = useState({
     brandIdentity: 0,
-    targetAudience: 0,
     contentGuidelines: 0
   })
   const [websiteError, setWebsiteError] = useState<string | null>(null)
-  const [isExtracting, setIsExtracting] = useState(false)
   const websiteValidationTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   // Load brand DNA when modal opens
@@ -64,12 +61,10 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
           
           // Calculate completion
           const brandIdentityCompletion = calculateBrandIdentityCompletion(dna)
-          const targetAudienceCompletion = calculateTargetAudienceCompletion(dna)
           const contentGuidelinesCompletion = calculateContentGuidelinesCompletion(dna)
           
           setCompletion({
             brandIdentity: brandIdentityCompletion,
-            targetAudience: targetAudienceCompletion,
             contentGuidelines: contentGuidelinesCompletion
           })
         } else {
@@ -84,7 +79,6 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
           })
           setCompletion({
             brandIdentity: 0,
-            targetAudience: 0,
             contentGuidelines: 0
           })
         }
@@ -125,13 +119,6 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
     },
     {
       number: 2,
-      title: t('targetAudience'),
-      description: `${completion.targetAudience}${t('complete')}`,
-      icon: <Users className="w-4 h-4" />,
-      isComplete: completion.targetAudience === 100
-    },
-    {
-      number: 3,
       title: t('contentGuidelines'),
       description: `${completion.contentGuidelines}${t('complete')}`,
       icon: <FileText className="w-4 h-4" />,
@@ -154,12 +141,10 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
     
     // Recalculate completion
     const brandIdentityCompletion = calculateBrandIdentityCompletion(updatedBrandDna)
-    const targetAudienceCompletion = calculateTargetAudienceCompletion(updatedBrandDna)
     const contentGuidelinesCompletion = calculateContentGuidelinesCompletion(updatedBrandDna)
     
     setCompletion({
       brandIdentity: brandIdentityCompletion,
-      targetAudience: targetAudienceCompletion,
       contentGuidelines: contentGuidelinesCompletion
     })
     
@@ -207,127 +192,6 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
       } as BrandIdentity
     }
     handleDataChange(updatedBrandDna)
-  }
-
-  const handleExtractFromWebsite = async () => {
-    if (!currentWorkspace || !user || !brandDna?.brandIdentity?.website) {
-      toast.error('Website URL is required')
-      return
-    }
-
-    setIsExtracting(true)
-    const toastId = toast.loading('Extracting brand information...', {
-      duration: Infinity,
-      className: '!bg-[#131720] border-0 [&>div]:text-[#5774F5] [&>div>div]:text-[#5774F5] [&>div>svg]:text-[#5774F5]',
-      style: { backgroundColor: '#131720' },
-    })
-
-    try {
-      const token = await user.getIdToken()
-      // Send website URL as-is - the API's normalizeUrl function will handle adding https:// if needed
-      // The modal UI already shows "https://" as a prefix, so the stored value should not include it
-      const websiteUrl = brandDna.brandIdentity.website
-
-      const response = await fetch('/api/ai/brand/extract/branding', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          website: websiteUrl,
-          workspaceId: currentWorkspace.id,
-        }),
-      })
-
-      if (!response.ok) {
-        throw new Error('Failed to extract brand information')
-      }
-
-      const result = await response.json()
-      const extractedData = result.data
-
-      // Update brand DNA with extracted data
-      const updatedBrandIdentity: Partial<BrandIdentity> = {
-        ...brandDna.brandIdentity,
-      }
-
-      if (extractedData.brandData) {
-        const brandData = extractedData.brandData
-        if (brandData.brandName) updatedBrandIdentity.brandName = brandData.brandName
-        if (brandData.brandType) updatedBrandIdentity.brandType = brandData.brandType
-        if (brandData.industry) updatedBrandIdentity.industry = brandData.industry
-        if (brandData.tagline) updatedBrandIdentity.tagline = brandData.tagline
-        if (brandData.mission) updatedBrandIdentity.mission = brandData.mission
-        if (brandData.tone) updatedBrandIdentity.tone = brandData.tone
-        if (brandData.energy) updatedBrandIdentity.energy = brandData.energy
-        if (brandData.competitiveDifferentiators) {
-          updatedBrandIdentity.competitiveDifferentiators = brandData.competitiveDifferentiators
-        }
-        if (brandData.values && Array.isArray(brandData.values)) {
-          updatedBrandIdentity.values = brandData.values
-        }
-      }
-
-      if (extractedData.branding) {
-        updatedBrandIdentity.branding = {
-          ...updatedBrandIdentity.branding,
-          ...extractedData.branding
-        }
-      }
-
-      // Update target audience data if available
-      let updatedTargetAudience: TargetAudience | undefined = brandDna.targetAudience
-      if (extractedData.targetAudienceData) {
-        updatedTargetAudience = {
-          ...(brandDna.targetAudience || {}),
-          ...extractedData.targetAudienceData
-        } as TargetAudience
-      }
-
-      const updatedBrandDna: BrandDNA = {
-        ...brandDna,
-        workspaceId: currentWorkspace.id,
-        brandIdentity: updatedBrandIdentity as BrandIdentity,
-        ...(updatedTargetAudience ? { targetAudience: updatedTargetAudience } : {}),
-        updatedAt: new Date()
-      }
-
-      await DatabaseService.setDoc(
-        `brand_dna/${currentWorkspace.id}`,
-        updatedBrandDna as unknown as Record<string, unknown>
-      )
-
-      // Update workspace name to match brand name
-      if (updatedBrandIdentity.brandName && updatedBrandIdentity.brandName.trim() !== '') {
-        const newWorkspaceName = updatedBrandIdentity.brandName.trim()
-        if (currentWorkspace.name !== newWorkspaceName) {
-          try {
-            await DatabaseService.updateWorkspace(currentWorkspace.id, { name: newWorkspaceName })
-            await refreshData()
-          } catch (error) {
-            console.error('[Brand Extraction] Failed to update workspace name:', error)
-            // Don't show error toast - extraction succeeded, name update is secondary
-          }
-        }
-      }
-
-      handleDataChange(updatedBrandDna)
-      toast.success('Brand information extracted successfully', { 
-        id: toastId,
-        className: '!bg-[#131720] border-0 [&>div]:text-green-500 [&>div>div]:text-green-500 [&>div>svg]:text-green-500',
-        style: { backgroundColor: '#131720' },
-      })
-    } catch (error) {
-      console.error('Error extracting brand information:', error)
-      toast.error(`Failed to extract brand information: ${error instanceof Error ? error.message : 'Unknown error'}`, { 
-        id: toastId,
-        className: '!bg-[#131720] border-0 [&>div]:text-red-500 [&>div>div]:text-red-500 [&>div>svg]:text-red-500',
-        style: { backgroundColor: '#131720' },
-      })
-    } finally {
-      setIsExtracting(false)
-    }
   }
 
   const handleOpenChange = useCallback((newOpen: boolean) => {
@@ -408,14 +272,14 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm text-gray-600">{t('overallProgress')}</span>
                 <span className="text-sm font-semibold text-palette-navy">
-                  {Math.round((completion.brandIdentity + completion.targetAudience + completion.contentGuidelines) / 3)}%
+                  {Math.round((completion.brandIdentity + completion.contentGuidelines) / 2)}%
                 </span>
               </div>
               <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
                 <div 
                   className="h-full bg-palette-gold rounded-full transition-all duration-500 ease-out"
                   style={{ 
-                    width: `${(completion.brandIdentity + completion.targetAudience + completion.contentGuidelines) / 3}%` 
+                    width: `${(completion.brandIdentity + completion.contentGuidelines) / 2}%` 
                   }}
                 />
               </div>
@@ -455,9 +319,7 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
                   onDataChange={handleDataChange}
                   workspaceId={currentWorkspace.id}
                   onWebsiteChange={handleWebsiteChange}
-                  onExtractFromWebsite={handleExtractFromWebsite}
                   websiteError={websiteError}
-                  isExtracting={isExtracting}
                 />
               ) : null}
             </div>

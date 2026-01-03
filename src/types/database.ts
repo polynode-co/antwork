@@ -60,33 +60,6 @@ export interface BrandingInfo {
   typography?: BrandingTypography;
 }
 
-// Target Audience fields - stored individually for better queryability
-export interface TargetAudience {
-  // Text-based first question
-  targetAudience?: string; // Description of the target audience
-  
-  // Demographics
-  ageRange?: string[];
-  gender?: string; // 'male' | 'female' | 'both'
-  location?: string[];
-  incomeLevel?: string; // 'under-25k' | '25k-50k' | '50k-75k' | '75k-100k' | '100k-150k' | '150k-200k' | '200k-plus' | 'varies'
-  businessType?: string; // 'b2c' | 'b2b' | 'b2b2c' | 'both' | 'neither'
-  
-  // Psychographics
-  interests?: string[];
-  lifestyle?: string[];
-  
-  // Pain Points & Goals
-  painPoints?: string;
-  goals?: string;
-  
-  // Behavior & Habits
-  buyingMotivations?: string[];
-  
-  // Digital Behavior
-  favoritePlatforms?: string[];
-}
-
 // Content Guidelines structure
 export interface ContentGuidelines {
   // Content strategy
@@ -104,100 +77,21 @@ export interface ContentGuidelines {
   postStructure?: string[]; // e.g., ['Hook', 'Body', 'CTA']
 }
 
-// Products & Services structure
-export interface ProductService {
-  name: string;
-  description: string;
-  keyFeatures?: string[];
-  benefits?: string[];
-  pricing?: string;
-}
-
-// Case Study structure
-export interface CaseStudy {
-  customerName: string;
-  industry: string;
-  problem: string;
-  solution: string;
-  results: string; // Should include metrics
-}
-
-// Metric structure
-export interface BusinessMetric {
-  description: string; // e.g., "40% cost reduction", "10,000+ customers"
-}
-
-// Recent News structure
-export interface RecentNews {
-  date: string;
-  headline: string;
-  details: string;
-}
-
-// Content Asset structure
-export interface ContentAsset {
-  type: 'blog' | 'whitepaper' | 'video' | 'testimonial' | 'report' | 'other';
-  title: string;
-  url?: string;
-  summary: string;
-}
-
-// Brand Identity block - all brand identity related fields
+// Brand Identity block - simplified to only extracted fields
 export interface BrandIdentity {
   website?: string;
   selectedPages?: string[]; // URLs of pages selected during onboarding for Vertex AI indexing
   discoverablePages?: Array<{url: string; title?: string; description?: string}>; // Full list of pages discovered from website
   pageLimit?: number; // Maximum number of pages that can be indexed based on subscription plan
   brandName?: string;
-  brandType?: 'personal' | 'business';
-  industry?: string;
   tagline?: string;
-  mission?: string;
-  values?: string[]; // Array of core values
-  tone?: string; // Brand tone (short form)
-  energy?: string; // Brand energy (short form)
-  competitiveDifferentiators?: string;
   branding?: BrandingInfo; // Logo, colors, fonts, typography
-  products?: ProductService[]; // Products/services offered by the brand
-  // AI-generated insights
-  brandPersonality?: string; // Detailed brand personality description
-  toneDescription?: string; // Detailed tone description
-  visualIdentity?: string; // Visual identity description
-  audienceInsight?: string; // Target audience insight
-  recommendations?: string[]; // AI recommendations for brand development
 }
 
-// Provisional item types (with metadata for tracking)
-export interface ProvisionalProduct extends ProductService {
-  _provisional?: boolean;
-  _provisionalId?: string;
-}
-
-export interface ProvisionalCaseStudy extends CaseStudy {
-  _provisional?: boolean;
-  _provisionalId?: string;
-}
-
-export interface ProvisionalMetric extends BusinessMetric {
-  _provisional?: boolean;
-  _provisionalId?: string;
-}
-
-export interface ProvisionalNews extends RecentNews {
-  _provisional?: boolean;
-  _provisionalId?: string;
-}
-
-export interface ProvisionalAsset extends ContentAsset {
-  _provisional?: boolean;
-  _provisionalId?: string;
-}
-
-// Brand DNA - new structure with three independent blocks
+// Brand DNA - simplified structure
 export interface BrandDNA {
   workspaceId: string;
   brandIdentity?: BrandIdentity;
-  targetAudience?: TargetAudience;
   contentGuidelines?: ContentGuidelines;
   updatedAt?: Date;
   createdAt?: Date;
@@ -220,18 +114,9 @@ export interface BrandExtraction {
     branding?: BrandingInfo;
     brandData?: {
       brandName?: string;
-      brandType?: 'personal' | 'business';
-      industry?: string;
       tagline?: string;
-      mission?: string;
-      values?: string[];
-      tone?: string;
-      energy?: string;
-      competitiveDifferentiators?: string;
       website?: string;
     };
-    targetAudience?: TargetAudience;
-    products?: ProductService[];
   };
 }
 

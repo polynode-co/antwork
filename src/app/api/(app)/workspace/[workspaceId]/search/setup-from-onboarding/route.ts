@@ -99,19 +99,37 @@ export async function POST(
       );
     }
 
-    // If no pages are selected, fetch them from the website mapping API
-    if (selectedPages.length === 0) {
-      console.log(`[Setup From Onboarding] No selected pages found, fetching from website mapping...`);
+    // #region agent log
+    const fs = require('fs');
+    // #endregion
+
+    // Check if user has already selected pages - if so, skip intelligent mapping
+    if (selectedPages && selectedPages.length > 0) {
+      // #region agent log
+      // #endregion
       
+      console.log(`[Setup From Onboarding] Using ${selectedPages.length} pre-selected pages from brand DNA`);
+    } else {
+      // #region agent log
+      // #endregion
+      
+      // Only use intelligent mapping if no pages are selected
+      console.log(`[Setup From Onboarding] No pages selected, using intelligent mapping for website: ${website}`);
+    
       try {
         // Normalize URL for API call
         const urlString = website.startsWith('http://') || website.startsWith('https://')
           ? website
           : `https://${website}`;
         
-        // Call the map-website API to get available pages
+        // Call the intelligent-map-website API to get AI-selected pages
         const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-        const mapResponse = await fetch(`${baseUrl}/api/workspace/${workspaceId}/map-website`, {
+        console.log(`[Setup From Onboarding] Step 1: Mapping website...`);
+        
+        // #region agent log
+        // #endregion
+        
+        const mapResponse = await fetch(`${baseUrl}/api/workspace/${workspaceId}/intelligent-map-website`, {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -120,31 +138,50 @@ export async function POST(
           body: JSON.stringify({ website: urlString }),
         });
         
-        if (mapResponse.ok) {
-          const mapData = await mapResponse.json();
-          if (mapData.links && mapData.links.length > 0) {
-            // Use all discovered pages (up to 20)
-            selectedPages = mapData.links.slice(0, 20).map((link: { url: string }) => link.url);
-            console.log(`[Setup From Onboarding] Fetched ${selectedPages.length} pages from website mapping`);
-            
-            // Save the selected pages to brand_dna for future reference
-            await brandDnaRef.update({
-              'brandIdentity.selectedPages': selectedPages,
-              updatedAt: Timestamp.now(),
-            });
-          }
+        // #region agent log
+        // #endregion
+        
+        if (!mapResponse.ok) {
+          throw new Error(`Intelligent mapping failed with status: ${mapResponse.status}`);
+        }
+        
+        const mapData = await mapResponse.json();
+        console.log(`[Setup From Onboarding] Step 2: AI selected ${mapData.recommendedUrls?.length || 0} pages`);
+        
+        if (mapData.recommendedUrls && mapData.recommendedUrls.length > 0) {
+          // Use AI-recommended pages
+          selectedPages = mapData.recommendedUrls;
+          console.log(`[Setup From Onboarding] Using ${selectedPages.length} AI-recommended pages`);
+          console.log(`[Setup From Onboarding] AI Reason: ${mapData.reason || 'N/A'}`);
+          
+          // Save the selected pages to brand_dna for future reference
+          await brandDnaRef.update({
+            'brandIdentity.selectedPages': selectedPages,
+            'brandIdentity.pageSelectionReason': mapData.reason || 'AI-selected pages for social media content',
+            updatedAt: Timestamp.now(),
+          });
+        } else if (mapData.allLinks && mapData.allLinks.length > 0) {
+          // Fallback to first 20 pages if AI didn't return recommendations
+          selectedPages = mapData.allLinks.slice(0, 20).map((link: { url: string }) => link.url);
+          console.log(`[Setup From Onboarding] Fallback: Using first ${selectedPages.length} discovered pages`);
+          
+          await brandDnaRef.update({
+            'brandIdentity.selectedPages': selectedPages,
+            updatedAt: Timestamp.now(),
+          });
         }
       } catch (error) {
-        console.error('[Setup From Onboarding] Error fetching pages from website:', error);
+        console.error('[Setup From Onboarding] Error during intelligent mapping:', error);
+        // Don't fail completely - continue with any existing selectedPages or return error
       }
-      
-      // If still no pages after fetching, return error
-      if (selectedPages.length === 0) {
-        return NextResponse.json(
-          { error: 'No pages available for indexing. Please add pages manually in Brand DNA settings.' },
-          { status: 400 }
-        );
-      }
+    }
+    
+    // If still no pages after fetching, return error
+    if (selectedPages.length === 0) {
+      return NextResponse.json(
+        { error: 'No pages available for indexing. Could not discover pages from website.' },
+        { status: 400 }
+      );
     }
 
     // Enforce page limit based on subscription plan
@@ -168,6 +205,9 @@ export async function POST(
 
     console.log(`[Setup From Onboarding] Creating datastore for ${website} with ${pagesToIndex.length} pages (limit: ${pageLimit})`);
 
+    // #region agent log
+    // #endregion
+
     // Normalize domain (remove protocol, trailing slash, etc.)
     const domain = website.replace(/^https?:\/\//, '').replace(/\/$/, '').split('/')[0];
 
@@ -177,6 +217,9 @@ export async function POST(
       domain,
       pagesToIndex
     );
+
+    // #region agent log
+    // #endregion
 
     console.log(`[Setup From Onboarding] Successfully created datastore: ${dataStoreId}`);
 

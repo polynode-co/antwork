@@ -25,7 +25,7 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     socialAccounts: 15,
     scheduledPosts: 300,
     aiCredits: 600, // ~600 AI-generated posts per month
-    workspaces: 5,
+    workspaces: 3,
   },
   business: {
     socialAccounts: 100,
