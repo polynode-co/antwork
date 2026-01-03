@@ -93,7 +93,6 @@ export async function POST(request: NextRequest) {
     const branding = brandDna.brandIdentity?.branding;
     const brandContext = {
       brandName: brandDna.brandIdentity?.brandName || brandName,
-      tagline: brandDna.brandIdentity?.tagline || '',
       // Branding elements
       logo: branding?.logo ? 'Brand has a logo (reference brand visual identity)' : '',
       colors: branding?.colors ? {
@@ -119,9 +118,6 @@ export async function POST(request: NextRequest) {
       sections.push(`BRAND IDENTITY (CRITICAL - USE THESE ELEMENTS IN THE IMAGE):`);
       sections.push(`- Brand Name: ${brandContext.brandName}`);
       
-      if (brandContext.tagline) {
-        sections.push(`- Tagline: ${brandContext.tagline}`);
-      }
       
       // Brand colors - CRITICAL for visual consistency
       if (brandContext.colors) {

@@ -299,7 +299,6 @@ export async function POST(request: NextRequest) {
     // Build brand context from Brand DNA
     const brandContext = {
       brandName: brandDna.brandIdentity?.brandName || brandName,
-      tagline: brandDna.brandIdentity?.tagline || '',
       keyMessages: brandDna.contentGuidelines?.keyMessages || '',
     };
 
@@ -374,7 +373,6 @@ ${refinementPrompt}
 
 `}=== BRAND IDENTITY (REQUIRED - USE ONLY THESE VALUES) ===
 - Brand Name: ${brandContext.brandName}
-${brandContext.tagline ? `- Tagline: ${brandContext.tagline}` : ''}
 ${brandContext.keyMessages ? `- Key Messages: ${brandContext.keyMessages}` : ''}
 
 CRITICAL: You MUST use ONLY the brand identity provided above. DO NOT invent or modify these values.
@@ -426,7 +424,6 @@ CRITICAL: The user's request above is the PRIMARY directive. Follow it exactly. 
 
 ` : ''}=== BRAND IDENTITY (REQUIRED - USE ONLY THESE VALUES) ===
 - Brand Name: ${brandContext.brandName}
-${brandContext.tagline ? `- Tagline: ${brandContext.tagline}` : ''}
 ${brandContext.keyMessages ? `- Key Messages: ${brandContext.keyMessages}` : ''}
 
 CRITICAL: You MUST use ONLY the brand identity provided above. DO NOT invent or modify these values.

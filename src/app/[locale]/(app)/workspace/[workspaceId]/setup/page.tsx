@@ -121,7 +121,6 @@ export default function WorkspaceSetupPage() {
         const extractedData = {
           branding: data?.branding || null,
           brandData: data?.brandData || null,
-          targetAudience: data?.targetAudience || null,
           products: data?.products || null,
         }
         console.log('[Workspace Setup] Setting extracted brand data:', extractedData)
@@ -207,9 +206,8 @@ export default function WorkspaceSetupPage() {
       }
 
       if (reviewedData.brandData) {
-        const { brandName, tagline, website } = reviewedData.brandData
+        const { brandName, website } = reviewedData.brandData
         if (brandName) brandIdentity.brandName = brandName
-        if (tagline) brandIdentity.tagline = tagline
         if (website) brandIdentity.website = website
       }
 

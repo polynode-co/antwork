@@ -32,7 +32,6 @@ interface QuickBrandingInfo {
     };
   };
   brandName?: string;
-  tagline?: string;
 }
 
 /**
@@ -315,7 +314,6 @@ async function extractQuickBrandingFromWebsite(url: string): Promise<QuickBrandi
       colors: branding.colors,
       typography: typography,
       brandName: branding.brandName,
-      tagline: branding.tagline,
     };
   } catch (error: unknown) {
     console.error('[Brand Setup] Extraction error:', error);
@@ -374,7 +372,6 @@ async function extractQuickBrandingFromWebsite(url: string): Promise<QuickBrandi
               colors: branding.colors,
               typography: branding.typography,
               brandName: branding.brandName,
-              tagline: branding.tagline,
             };
           }
         } catch (alternateError) {
@@ -547,10 +544,10 @@ export async function POST(
     }
 
     // Restructure data to match ExtractedBrandData interface
-    const { brandName, tagline, ...brandingOnly } = extractedBranding;
+    const { brandName, ...brandingOnly } = extractedBranding;
     
     // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:410',message:'BEFORE cleaning branding data',data:{extractedBrandingLogo:extractedBranding.logo,brandingOnlyLogo:brandingOnly.logo,brandName,tagline},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:410',message:'BEFORE cleaning branding data',data:{extractedBrandingLogo:extractedBranding.logo,brandingOnlyLogo:brandingOnly.logo,brandName},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
     // #endregion
     
     // Clean up brandingOnly to remove undefined values
@@ -563,10 +560,9 @@ export async function POST(
     fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:420',message:'AFTER cleaning branding data',data:{cleanBrandingOnlyLogo:cleanBrandingOnly.logo,cleanBrandingKeys:Object.keys(cleanBrandingOnly)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
     // #endregion
     
-    // Only include brandData if we have at least one field
-    const brandData = (brandName || tagline) ? {
-      ...(brandName ? { brandName } : {}),
-      ...(tagline ? { tagline } : {}),
+    // Only include brandData if we have brandName
+    const brandData = brandName ? {
+      brandName: brandName,
     } : undefined;
     
     // Save extracted brand data to Brand DNA for later retrieval
@@ -583,10 +579,6 @@ export async function POST(
       
       if (brandName) {
         updateData['brandIdentity.brandName'] = brandName;
-      }
-      
-      if (tagline) {
-        updateData['brandIdentity.tagline'] = tagline;
       }
       
       // #region agent log

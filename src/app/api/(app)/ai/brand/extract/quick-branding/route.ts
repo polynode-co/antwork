@@ -6,7 +6,6 @@
  * - Color Palette (6 colors: primary, secondary, accent, background, textPrimary, textSecondary)
  * - Typography (primary font, heading font)
  * - Brand name (from URL/metadata)
- * - Tagline (if available)
  * 
  * Skips: target audience, products
  * These will be queried dynamically from Vertex AI Search after indexing
@@ -42,7 +41,6 @@ interface QuickBrandingInfo {
     headingFont?: string;
   };
   brandName?: string;
-  tagline?: string;
 }
 
 /**
@@ -371,13 +369,12 @@ export async function POST(request: NextRequest) {
     }
 
     // Restructure data to match ExtractedBrandData interface
-    // ExtractedBrandData expects: { branding: {...}, brandData: { brandName, tagline } }
-    const { brandName, tagline, ...brandingOnly } = extractedBranding;
+    // ExtractedBrandData expects: { branding: {...}, brandData: { brandName } }
+    const { brandName, ...brandingOnly } = extractedBranding;
     
-    // Only include brandData if we have at least one field
-    const brandData = (brandName || tagline) ? {
-      brandName: brandName || undefined,
-      tagline: tagline || undefined,
+    // Only include brandData if we have brandName
+    const brandData = brandName ? {
+      brandName: brandName,
     } : undefined;
     
     return NextResponse.json({

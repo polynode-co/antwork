@@ -604,7 +604,6 @@ export async function POST(
     // Build brand context from Brand DNA
     const brandContext = {
       brandName: brandDna.brandIdentity?.brandName || '',
-      tagline: brandDna.brandIdentity?.tagline || '',
       keyMessages: brandDna.contentGuidelines?.keyMessages || '',
     };
 
@@ -664,7 +663,6 @@ CRITICAL RULE: You MUST ONLY use information from the sections below${websiteCon
 
 === BRAND IDENTITY (REQUIRED - USE ONLY THESE VALUES) ===
 - Brand Name: ${brandContext.brandName}
-${brandContext.tagline ? `- Tagline: ${brandContext.tagline}` : ''}
 ${brandContext.keyMessages ? `- Key Messages: ${brandContext.keyMessages}` : ''}
 
 CRITICAL: You MUST use ONLY the brand identity provided above. DO NOT invent or modify these values.

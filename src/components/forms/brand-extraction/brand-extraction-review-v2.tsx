@@ -38,30 +38,14 @@ interface BrandData {
   brandName?: string
   brandType?: 'personal' | 'business'
   industry?: string
-  tagline?: string
   competitiveDifferentiators?: string
   website?: string
 }
 
-interface TargetAudienceData {
-  targetAudience?: string
-  ageRange?: string[]
-  gender?: string
-  location?: string[]
-  incomeLevel?: string
-  businessType?: string
-  interests?: string[]
-  lifestyle?: string[]
-  painPoints?: string
-  goals?: string
-  buyingMotivations?: string[]
-  favoritePlatforms?: string[]
-}
 
 export interface ExtractedBrandData {
   branding?: BrandingInfo
   brandData?: BrandData
-  targetAudience?: TargetAudienceData
   products?: ProductService[]
 }
 
@@ -103,9 +87,8 @@ export function BrandExtractionReviewV2({
     }
     
     if (initialData.brandData) {
-      const { brandName, tagline } = initialData.brandData
+      const { brandName } = initialData.brandData
       if (brandName) brandIdentity.brandName = brandName
-      if (tagline) brandIdentity.tagline = tagline
     }
 
     return {
@@ -124,10 +107,8 @@ export function BrandExtractionReviewV2({
         branding: brandDna.brandIdentity?.branding,
         brandData: {
           brandName: brandDna.brandIdentity?.brandName,
-          tagline: brandDna.brandIdentity?.tagline,
           website: brandDna.brandIdentity?.website ? normalizeWebsiteUrl(brandDna.brandIdentity.website) : undefined,
         },
-        targetAudience: initialData.targetAudience,
         products: initialData.products,
       }
       
@@ -143,14 +124,7 @@ export function BrandExtractionReviewV2({
 
   // Calculate completion status for each tab
   const hasBrandIdentityData = Boolean(
-    brandDna.brandIdentity?.brandName ||
-    brandDna.brandIdentity?.tagline
-  )
-
-  const hasTargetAudienceData = Boolean(
-    initialData.targetAudience?.targetAudience ||
-    initialData.targetAudience?.ageRange?.length ||
-    initialData.targetAudience?.interests?.length
+    brandDna.brandIdentity?.brandName
   )
 
   const hasProductsData = Boolean(
@@ -216,24 +190,6 @@ export function BrandExtractionReviewV2({
               )}
             </button>
 
-            <button
-              onClick={() => setCurrentStep(3)}
-              className={cn(
-                "w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold rounded-lg transition-all duration-200 relative group",
-                currentStep === 3
-                  ? "bg-palette-orange/10 text-palette-navy border-2 border-palette-orange"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-palette-navy border-2 border-transparent"
-              )}
-            >
-              <Users className={cn(
-                "w-4 h-4 flex-shrink-0 transition-colors duration-200",
-                currentStep === 3 ? "text-palette-orange" : "text-gray-400 group-hover:text-palette-orange/70"
-              )} />
-              <span className="flex-1 text-left">Target Audience</span>
-              {hasTargetAudienceData && (
-                <CheckCircle2 className="w-4 h-4 text-palette-orange flex-shrink-0" />
-              )}
-            </button>
           </nav>
 
           {/* Save Button at Bottom of Sidebar */}

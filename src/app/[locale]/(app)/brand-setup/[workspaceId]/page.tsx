@@ -942,7 +942,6 @@ export default function BrandSetupPage() {
                     onDataChange={setBrandDna}
                     workspaceId={workspaceId}
                     disableAutosave={true}
-                    hideTagline={true}
                           />
                         </div>
                             </div>
