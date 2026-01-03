@@ -67,18 +67,6 @@ export function calculateBrandIdentityCompletion(brandDna: BrandDNA): number {
 }
 
 /**
- * Calculate Target Audience completion percentage
- * 
- * @param _brandDna - The brand DNA data (unused - targetAudience is not part of BrandDNA)
- * @returns Completion percentage (0-100) - always returns 0 as targetAudience is not part of BrandDNA
- */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function calculateTargetAudienceCompletion(_brandDna: BrandDNA): number {
-  // Target audience is not part of BrandDNA structure, always return 0
-  return 0
-}
-
-/**
  * Calculate Content Guidelines completion percentage
  * 
  * @param brandDna - The brand DNA data

@@ -34,10 +34,6 @@ interface BrandData {
   brandType?: 'personal' | 'business'
   industry?: string
   tagline?: string
-  mission?: string
-  values?: string[]
-  tone?: string
-  energy?: string
   competitiveDifferentiators?: string
 }
 
@@ -107,7 +103,7 @@ export function BrandExtractionReview({
     {
       number: 2,
       title: 'Brand Profile',
-      description: 'Name, mission & values',
+      description: 'Name & tagline',
       icon: <Building2 className="w-4 h-4" />,
     },
     {
@@ -168,26 +164,6 @@ export function BrandExtractionReview({
     }))
   }
 
-  const updateValues = (values: string[]) => {
-    updateBrandData({ values })
-  }
-
-  const addValue = () => {
-    const currentValues = editedData.brandData?.values || []
-    updateValues([...currentValues, ''])
-  }
-
-  const removeValue = (index: number) => {
-    const currentValues = editedData.brandData?.values || []
-    updateValues(currentValues.filter((_, i) => i !== index))
-  }
-
-  const updateValueAt = (index: number, value: string) => {
-    const currentValues = editedData.brandData?.values || []
-    const newValues = [...currentValues]
-    newValues[index] = value
-    updateValues(newValues)
-  }
 
   return (
     <div
@@ -355,76 +331,6 @@ export function BrandExtractionReview({
                       onChange={(e) => updateBrandData({ tagline: e.target.value })}
                       placeholder="Your brand's tagline"
                     />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Mission Statement
-                    </label>
-                    <Textarea
-                      value={editedData.brandData?.mission || ''}
-                      onChange={(e) => updateBrandData({ mission: e.target.value })}
-                      placeholder="What is your brand's mission?"
-                      rows={4}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Tone
-                      </label>
-                      <Input
-                        value={editedData.brandData?.tone || ''}
-                        onChange={(e) => updateBrandData({ tone: e.target.value })}
-                        placeholder="e.g., Professional, Friendly"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Energy
-                      </label>
-                      <Input
-                        value={editedData.brandData?.energy || ''}
-                        onChange={(e) => updateBrandData({ energy: e.target.value })}
-                        placeholder="e.g., Calm, Energetic"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Core Values
-                    </label>
-                    <div className="space-y-2">
-                      {(editedData.brandData?.values || []).map((value, index) => (
-                        <div key={index} className="flex gap-2">
-                          <Input
-                            value={value}
-                            onChange={(e) => updateValueAt(index, e.target.value)}
-                            placeholder="Enter a core value"
-                          />
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => removeValue(index)}
-                          >
-                            Remove
-                          </Button>
-                        </div>
-                      ))}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={addValue}
-                        className="w-full"
-                      >
-                        + Add Value
-                      </Button>
-                    </div>
                   </div>
 
                   <div>

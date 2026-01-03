@@ -8,7 +8,7 @@
  * - Brand name (from URL/metadata)
  * - Tagline (if available)
  * 
- * Skips: mission, values, target audience, products
+ * Skips: target audience, products
  * These will be queried dynamically from Vertex AI Search after indexing
  * 
  * Expected time: ~30-40 seconds

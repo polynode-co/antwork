@@ -168,7 +168,7 @@
       "questions": [
         {
           "question": "Will this actually sound like my brand?",
-          "answer": "Yes! Our AI learns your brand voice from your website—your mission, values, tone, and writing style. It then generates posts that match your authentic voice, not generic AI content. You can review and edit every post before it goes live to ensure it sounds exactly like you.",
+          "answer": "Yes! Our AI learns your brand voice from your website—your brand identity, tone of voice, and writing style. It then generates posts that match your authentic voice, not generic AI content. You can review and edit every post before it goes live to ensure it sounds exactly like you.",
           "popular": true
         },
         {
@@ -178,7 +178,7 @@
         },
         {
           "question": "What if my website isn't content-heavy?",
-          "answer": "No problem! Our AI works with any website—even simple landing pages. It extracts your brand identity, mission, and values from whatever content you have. You can also manually add brand information, and our AI will learn from your existing social posts if you connect accounts.",
+          "answer": "No problem! Our AI works with any website—even simple landing pages. It extracts your brand identity from whatever content you have. You can also manually add brand information, and our AI will learn from your existing social posts if you connect accounts.",
           "popular": true
         },
         {
@@ -197,7 +197,7 @@
         },
         {
           "question": "How does automatic Brand DNA extraction work?",
-          "answer": "Simply provide your website URL, and our AI automatically extracts your brand identity (mission, values, tone of voice), target audience demographics, and builds a knowledge base from your website content. No manual data entry required—perfect for brands, agencies managing multiple clients, and startups running multiple SaaS products."
+          "answer": "Simply provide your website URL, and our AI automatically extracts your brand identity (name, tagline, tone of voice), and builds a knowledge base from your website content. No manual data entry required—perfect for brands, agencies managing multiple clients, and startups running multiple SaaS products."
         },
         {
           "question": "Which social media platforms are supported?",
@@ -592,7 +592,7 @@
         "brandProfile": {
           "title": "2.3 Brand Profile and Knowledge Base Data",
           "items": [
-            "Brand identity information (brand name, tagline, mission, values, tone of voice)",
+            "Brand identity information (brand name, tagline, tone of voice)",
             "Target audience demographics and psychographics",
             "Content guidelines and brand preferences",
             "Branding assets (logos, colors, fonts, typography)",
@@ -2816,7 +2816,7 @@
       },
       "step2": {
         "title": "Brand Profile",
-        "description": "Name, mission & values"
+        "description": "Brand identity"
       },
       "step3": {
         "title": "Target Audience",
@@ -3092,7 +3092,7 @@
       "brandExtracted": "Brand information extracted successfully!",
       "failedExtractBrand": "Failed to extract brand information. You can fill it in manually later.",
       "partialExtractionBranding": "Some brand information could not be extracted. Visual branding (logo, colors) may be incomplete.",
-      "partialExtractionBrandData": "Some brand information could not be extracted. Brand details (name, mission, values) may be incomplete.",
+      "partialExtractionBrandData": "Some brand information could not be extracted. Brand details may be incomplete.",
       "websiteUrlRequired": "Website URL is required",
       "confirmationCodeCopied": "Confirmation code copied to clipboard",
       "failedCopyCode": "Failed to copy confirmation code",

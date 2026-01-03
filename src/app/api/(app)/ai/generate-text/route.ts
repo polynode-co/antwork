@@ -26,7 +26,7 @@ const vertexAI = new VertexAI({
 /**
  * Validate Brand DNA completeness (simplified for new architecture)
  * Only validates required fields that user must provide
- * Mission, values, audience will be queried dynamically from Vertex AI Search if available
+ * Brand information (mission, values, audience) will be queried dynamically from Vertex AI Search if available
  */
 function validateBrandDNA(brandDna: BrandDNA): string | null {
   const missing: string[] = [];
@@ -360,7 +360,7 @@ ${websiteContent.content}
 ---
 ` : ''}
 
-CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ' AND the website content/tool provided above' : ''}. DO NOT invent, fabricate, or make up ANY information including: brand values, target audience characteristics, products, customers, metrics, news, or content themes.
+CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ' AND the website content/tool provided above' : ''}. DO NOT invent, fabricate, or make up ANY information including: target audience characteristics, products, customers, metrics, news, or content themes.
 
 
 ${primaryUserRequest ? `USER REQUEST (HIGHEST PRIORITY - FOLLOW THIS EXACTLY):
@@ -416,7 +416,7 @@ ${websiteContent.content}
 ---
 ` : ''}
 
-CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ' AND the website content/tool provided above' : ''}. DO NOT invent, fabricate, or make up ANY information including: brand values, target audience characteristics, products, customers, metrics, news, or content themes.
+CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ' AND the website content/tool provided above' : ''}. DO NOT invent, fabricate, or make up ANY information including: target audience characteristics, products, customers, metrics, news, or content themes.
 
 
 ${primaryUserRequest ? `USER REQUEST (HIGHEST PRIORITY - FOLLOW THIS EXACTLY):

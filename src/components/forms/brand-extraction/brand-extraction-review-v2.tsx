@@ -39,10 +39,6 @@ interface BrandData {
   brandType?: 'personal' | 'business'
   industry?: string
   tagline?: string
-  mission?: string
-  values?: string[]
-  tone?: string
-  energy?: string
   competitiveDifferentiators?: string
   website?: string
 }
