@@ -15,7 +15,6 @@ export function calculateBrandDnaCompletion(brandDna: BrandDNA): number {
   // Check only existing fields
   const brandIdentityFields = {
     brandName: !!(brandIdentity.brandName?.trim()),
-    tagline: !!(brandIdentity.tagline?.trim()),
     website: !!(brandIdentity.website?.trim()),
     branding: !!(brandIdentity.branding),
   }
@@ -57,7 +56,6 @@ export function calculateBrandIdentityCompletion(brandDna: BrandDNA): number {
   
   const brandIdentityFields = {
     brandName: !!(brandIdentity.brandName?.trim()),
-    tagline: !!(brandIdentity.tagline?.trim()),
     website: !!(brandIdentity.website?.trim()),
     branding: !!(brandIdentity.branding),
   }

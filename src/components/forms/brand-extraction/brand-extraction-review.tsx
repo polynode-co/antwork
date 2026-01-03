@@ -33,7 +33,6 @@ interface BrandData {
   brandName?: string
   brandType?: 'personal' | 'business'
   industry?: string
-  tagline?: string
   competitiveDifferentiators?: string
 }
 
@@ -103,7 +102,7 @@ export function BrandExtractionReview({
     {
       number: 2,
       title: 'Brand Profile',
-      description: 'Name & tagline',
+      description: 'Brand name',
       icon: <Building2 className="w-4 h-4" />,
     },
     {

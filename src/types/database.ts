@@ -84,7 +84,6 @@ export interface BrandIdentity {
   discoverablePages?: Array<{url: string; title?: string; description?: string}>; // Full list of pages discovered from website
   pageLimit?: number; // Maximum number of pages that can be indexed based on subscription plan
   brandName?: string;
-  tagline?: string;
   branding?: BrandingInfo; // Logo, colors, fonts, typography
 }
 
