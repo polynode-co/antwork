@@ -5,43 +5,20 @@ import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, getDoc, Timestamp } from 'firebase/firestore';
-import type { BrandDNA, BrandIdentity } from '@/types/database';
+import type { BrandDNA } from '@/types/database';
 import { PageSelector } from '@/components/website/page-selector';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Globe, Sparkles, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { DatabaseService } from '@/services/database-service';
 import { useWorkspace } from '@/contexts/workspace-context';
 import Image from 'next/image';
+import { BrandIdentityStep } from '@/components/forms/brand-dna/brand-identity-step';
+import { ContentGuidelinesForm, type ContentGuidelinesFormData } from '@/components/forms/brand-dna/content-guidelines-form';
 
-// Simple extracted brand data type
-interface ExtractedBrandData {
-  branding?: {
-    logo?: string;
-    colors?: {
-      primary?: string;
-      accent?: string;
-      background?: string;
-      textPrimary?: string;
-    };
-    typography?: {
-      fontFamilies?: {
-        primary?: string;
-        heading?: string;
-      };
-    };
-  };
-  brandData?: {
-    brandName?: string;
-    tagline?: string;
-    industry?: string;
-    mission?: string;
-  };
-}
+// No longer need ExtractedBrandData - using BrandDNA interface from database types
 
-type SetupStep = 'loading' | 'brand-review' | 'page-selection' | 'datastore-creation' | 'complete';
+type SetupStep = 'loading' | 'brand-review' | 'content-guidelines' | 'page-selection' | 'datastore-creation' | 'complete';
 
 /**
  * Extract brand name from domain without TLD
@@ -76,23 +53,15 @@ export default function BrandSetupPage() {
   const [currentStep, setCurrentStep] = useState<SetupStep>('loading');
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState('Starting...');
-  const [extractedBrandData, setExtractedBrandData] = useState<ExtractedBrandData | null>(null);
+  const [brandDna, setBrandDna] = useState<BrandDNA | null>(null);
   const [websitePages, setWebsitePages] = useState<Array<{url: string; title?: string; description?: string}>>([]);
   const [selectedPages, setSelectedPages] = useState<Set<string>>(new Set());
   const [isLoadingPages, setIsLoadingPages] = useState(false);
   const [website, setWebsite] = useState<string>('');
   
-  // Editable brand data state
-  const [editedBrandName, setEditedBrandName] = useState('');
-  
   // Ref to prevent duplicate extraction calls (React Strict Mode runs effects twice)
   const extractionInProgress = useRef(false);
 
-  // Normalize website URL (remove https:// prefix)
-  const normalizeWebsiteUrl = (url: string): string => {
-    if (!url || url.trim() === '') return '';
-    return url.trim().replace(/^https?:\/\//, '');
-  };
 
   // Load existing brand data from Brand DNA
   useEffect(() => {
@@ -135,14 +104,17 @@ export default function BrandSetupPage() {
           // Brand data already exists - load it
           console.log('[Brand Setup] Loading existing brand data from Brand DNA');
           
-          const extractedData: ExtractedBrandData = {
-            branding: existingBranding,
-            brandData: {
+          const loadedBrandDna: BrandDNA = {
+            workspaceId: workspaceId,
+            brandIdentity: {
               brandName: existingBrandName,
+              website: websiteFromDb,
+              branding: existingBranding,
             },
+            contentGuidelines: {}
           };
           
-          console.log('[Brand Setup] Extracted data from Brand DNA:', {
+          console.log('[Brand Setup] Loaded brand DNA:', {
             hasLogo: !!existingBranding?.logo,
             logoUrl: existingBranding?.logo,
             brandName: existingBrandName,
@@ -152,10 +124,7 @@ export default function BrandSetupPage() {
             typography: existingBranding?.typography,
           });
           
-          setExtractedBrandData(extractedData);
-          // Use extracted brand name or derive from domain
-          const brandNameToUse = existingBrandName || getBrandNameFromDomain(websiteFromDb);
-          setEditedBrandName(brandNameToUse);
+          setBrandDna(loadedBrandDna);
           
           // Load mapped pages from local storage
           const storedPages = localStorage.getItem(`brand-setup-pages-${workspaceId}`);
@@ -217,10 +186,18 @@ export default function BrandSetupPage() {
             });
             
             if (result.data) {
-              setExtractedBrandData(result.data);
-              // Use extracted brand name or derive from domain
-              const brandNameToUse = result.data.brandData?.brandName || getBrandNameFromDomain(websiteFromDb);
-              setEditedBrandName(brandNameToUse);
+              // Convert extracted data to BrandDNA format
+              const extractedBrandDna: BrandDNA = {
+                workspaceId: workspaceId,
+                brandIdentity: {
+                  brandName: result.data.brandData?.brandName || getBrandNameFromDomain(websiteFromDb),
+                  website: websiteFromDb,
+                  branding: result.data.branding,
+                },
+                contentGuidelines: {}
+              };
+              
+              setBrandDna(extractedBrandDna);
               
               // Store mapped pages in local storage
               if (result.mappedPages && Array.isArray(result.mappedPages)) {
@@ -236,7 +213,15 @@ export default function BrandSetupPage() {
             console.error('[Brand Setup] Extraction error:', error);
             toast.error('Failed to extract brand data. You can add it manually.');
             // Still prepopulate brand name from domain
-            setEditedBrandName(getBrandNameFromDomain(websiteFromDb));
+            const fallbackBrandDna: BrandDNA = {
+              workspaceId: workspaceId,
+              brandIdentity: {
+                brandName: getBrandNameFromDomain(websiteFromDb),
+                website: websiteFromDb,
+              },
+              contentGuidelines: {}
+            };
+            setBrandDna(fallbackBrandDna);
             setCurrentStep('brand-review');
           } finally {
             extractionInProgress.current = false;
@@ -248,7 +233,15 @@ export default function BrandSetupPage() {
         toast.error('Failed to load brand data.');
         // Still prepopulate brand name from domain if we have the website
         if (website) {
-          setEditedBrandName(getBrandNameFromDomain(website));
+          const fallbackBrandDna: BrandDNA = {
+            workspaceId: workspaceId,
+            brandIdentity: {
+              brandName: getBrandNameFromDomain(website),
+              website: website,
+            },
+            contentGuidelines: {}
+          };
+          setBrandDna(fallbackBrandDna);
         }
         setCurrentStep('brand-review');
       }
@@ -260,7 +253,7 @@ export default function BrandSetupPage() {
       // Reset extraction flag on cleanup
       extractionInProgress.current = false;
     };
-  }, [user, workspaceId, router]);
+  }, [user, workspaceId, router, website]);
 
   const mapWebsite = async (websiteUrl: string, token: string) => {
     try {
@@ -307,14 +300,14 @@ export default function BrandSetupPage() {
 
 
   const handleBrandReviewSave = async () => {
-    if (!workspaceId || !user || !extractedBrandData) {
+    if (!workspaceId || !user || !brandDna) {
       console.error('[Brand Setup] Missing workspace ID, user, or brand data');
-      setCurrentStep('page-selection');
+      setCurrentStep('content-guidelines');
       return;
     }
 
     // Validate required fields
-    if (!editedBrandName || editedBrandName.trim() === '') {
+    if (!brandDna.brandIdentity?.brandName || brandDna.brandIdentity.brandName.trim() === '') {
       toast.error('Please enter your brand name');
       return;
     }
@@ -322,65 +315,87 @@ export default function BrandSetupPage() {
     try {
       console.log('[Brand Setup] Saving reviewed brand data...');
 
-      const brandDnaData: Partial<BrandDNA> = {
-        workspaceId,
-        updatedAt: Timestamp.now().toDate(),
-      };
-
-      const brandIdentity: Partial<BrandIdentity> = {};
-
-      if (website) {
-        brandIdentity.website = normalizeWebsiteUrl(website);
-      }
-
-      if (extractedBrandData.branding) {
-        // Convert extracted branding data to match BrandingInfo interface
-        const branding: any = {
-          logo: extractedBrandData.branding.logo,
-          colors: extractedBrandData.branding.colors,
-        };
-        
-        // Convert typography format if it exists
-        if (extractedBrandData.branding.typography) {
-          const typo = extractedBrandData.branding.typography as any;
-          if (typo.primaryFont || typo.headingFont) {
-            // Old format: {primaryFont, headingFont}
-            branding.typography = {
-              fontFamilies: {
-                primary: typo.primaryFont,
-                heading: typo.headingFont,
-              }
-            };
-          } else if (typo.fontFamilies) {
-            // New format: {fontFamilies: {primary, heading}}
-            branding.typography = typo;
-          }
-        }
-        
-        brandIdentity.branding = branding;
-      }
-
-      // Use edited values
-      if (editedBrandName) brandIdentity.brandName = editedBrandName;
-
-      if (Object.keys(brandIdentity).length > 0) {
-        brandDnaData.brandIdentity = brandIdentity;
-      }
-
       // Update workspace name
-      const workspaceName = editedBrandName || 'My Workspace';
+      const workspaceName = brandDna.brandIdentity.brandName || 'My Workspace';
 
       await DatabaseService.updateWorkspace(workspaceId, {
         name: workspaceName,
-        ...(extractedBrandData.branding?.logo ? { logoUrl: extractedBrandData.branding.logo } : {}),
+        ...(brandDna.brandIdentity?.branding?.logo ? { logoUrl: brandDna.brandIdentity.branding.logo } : {}),
       });
 
       // Save brand DNA
       const brandDnaRef = doc(db, 'brand_dna', workspaceId);
-      await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true });
+      await setDoc(brandDnaRef, brandDna as unknown as Record<string, unknown>, { merge: true });
 
       console.log('[Brand Setup] Brand DNA saved successfully');
       await refreshData();
+
+      // Move to content guidelines
+      setCurrentStep('content-guidelines');
+    } catch (error) {
+      console.error('[Brand Setup] Error saving brand data:', error);
+      toast.warning('Brand information may not have saved completely.');
+      // Continue to content guidelines anyway
+      setCurrentStep('content-guidelines');
+    }
+  };
+
+  // Parse content guidelines data
+  const parseValues = (value: string | string[] | undefined): string[] => {
+    if (!value) return []
+    if (Array.isArray(value)) return value
+    return value.split(',').map(v => v.trim()).filter(v => v)
+  };
+
+  const getContentGuidelinesFormData = (): ContentGuidelinesFormData => {
+    return {
+      contentPurpose: Array.isArray(brandDna?.contentGuidelines?.contentPurpose) ? brandDna.contentGuidelines.contentPurpose : [],
+      toneOfVoice: parseValues(brandDna?.contentGuidelines?.toneOfVoice),
+      postStructure: Array.isArray(brandDna?.contentGuidelines?.postStructure) ? brandDna.contentGuidelines.postStructure : [],
+      contentLength: brandDna?.contentGuidelines?.length || '',
+      postingFrequency: brandDna?.contentGuidelines?.postingFrequency || '',
+      contentThemes: parseValues(brandDna?.contentGuidelines?.contentThemes),
+      contentFormats: brandDna?.contentGuidelines?.formats || [],
+      doNotMention: brandDna?.contentGuidelines?.doNotMention || '',
+      includeHashtags: brandDna?.contentGuidelines?.includeHashtags || '',
+    }
+  };
+
+  const handleContentGuidelinesChange = (data: ContentGuidelinesFormData) => {
+    if (!brandDna) return;
+    
+    const updatedBrandDna: BrandDNA = {
+      ...brandDna,
+      contentGuidelines: {
+        contentPurpose: data.contentPurpose,
+        toneOfVoice: data.toneOfVoice,
+        postStructure: data.postStructure,
+        length: data.contentLength,
+        postingFrequency: data.postingFrequency,
+        contentThemes: data.contentThemes.length > 0 ? data.contentThemes.join(', ') : undefined,
+        formats: data.contentFormats,
+        doNotMention: data.doNotMention,
+        includeHashtags: data.includeHashtags,
+      }
+    };
+    setBrandDna(updatedBrandDna);
+  };
+
+  const handleContentGuidelinesSave = async () => {
+    if (!workspaceId || !user || !brandDna) {
+      console.error('[Brand Setup] Missing workspace ID, user, or brand data');
+      setCurrentStep('page-selection');
+      return;
+    }
+
+    try {
+      console.log('[Brand Setup] Saving content guidelines...');
+
+      // Save brand DNA with content guidelines
+      const brandDnaRef = doc(db, 'brand_dna', workspaceId);
+      await setDoc(brandDnaRef, brandDna as unknown as Record<string, unknown>, { merge: true });
+
+      console.log('[Brand Setup] Content guidelines saved successfully');
 
       // Load mapped pages from local storage
       const storedPages = localStorage.getItem(`brand-setup-pages-${workspaceId}`);
@@ -391,7 +406,6 @@ export default function BrandSetupPage() {
             console.log('[Brand Setup] Loaded', pages.length, 'pages from local storage');
             setWebsitePages(pages);
             setCurrentStep('page-selection');
-            toast.success('Brand data saved! Now select pages for your knowledge base.');
             return;
           }
         } catch (err) {
@@ -419,10 +433,9 @@ export default function BrandSetupPage() {
 
       // Move to page selection
       setCurrentStep('page-selection');
-      toast.success('Brand data saved! Now select pages for your knowledge base.');
     } catch (error) {
-      console.error('[Brand Setup] Error saving brand data:', error);
-      toast.warning('Brand information may not have saved completely.');
+      console.error('[Brand Setup] Error saving content guidelines:', error);
+      toast.warning('Content guidelines may not have saved completely.');
       // Continue to page selection anyway
       setCurrentStep('page-selection');
     }
@@ -483,7 +496,6 @@ export default function BrandSetupPage() {
           setProgress(100);
           setMessage('Knowledge base created successfully!');
           await new Promise(resolve => setTimeout(resolve, 1000)); // Brief pause to show success
-          toast.success('Knowledge base created successfully!');
         } else {
           console.warn('[Brand Setup] ⚠️ Knowledge base setup failed');
           setProgress(100);
@@ -548,10 +560,6 @@ export default function BrandSetupPage() {
         .map(p => p.url);
       
       setSelectedPages(new Set(selectedUrls));
-      
-      toast.success(`AI selected ${selectedUrls.length} relevant pages for you. Review and adjust as needed.`, {
-          duration: 5000,
-        });
     } catch (error) {
       console.error('[Brand Setup] Error with AI selection:', error);
       toast.error('Failed to select pages. You can select manually.');
@@ -606,16 +614,18 @@ export default function BrandSetupPage() {
   // Define steps for sidebar
   const setupSteps = [
     { number: 1, title: 'Review Your Brand', step: 'brand-review' as SetupStep },
-    { number: 2, title: 'Select Pages', step: 'page-selection' as SetupStep },
-    { number: 3, title: 'Build Knowledge Base', step: 'datastore-creation' as SetupStep },
+    { number: 2, title: 'Content Guidelines', step: 'content-guidelines' as SetupStep },
+    { number: 3, title: 'Select Pages', step: 'page-selection' as SetupStep },
+    { number: 4, title: 'Build Knowledge Base', step: 'datastore-creation' as SetupStep },
   ];
 
   const getCurrentStepNumber = () => {
     switch (currentStep) {
       case 'brand-review': return 1;
-      case 'page-selection': return 2;
-      case 'datastore-creation': return 3;
-      case 'complete': return 3;
+      case 'content-guidelines': return 2;
+      case 'page-selection': return 3;
+      case 'datastore-creation': return 4;
+      case 'complete': return 4;
       default: return 0;
     }
   };
@@ -790,7 +800,7 @@ export default function BrandSetupPage() {
       )}
 
       {/* Brand Review Step */}
-      {currentStep === 'brand-review' && extractedBrandData && (
+      {currentStep === 'brand-review' && brandDna && (
         <div className="min-h-screen flex flex-col md:flex-row bg-[#222222]">
           {/* Left Sidebar - Navy Blue with Progress */}
           <div className="hidden md:flex w-[400px] bg-palette-navy text-white p-8 flex-col relative overflow-hidden border-r border-palette-cream/10">
@@ -814,7 +824,7 @@ export default function BrandSetupPage() {
                 </div>
                 <h1 className="text-3xl font-bold mb-2">Brand Setup</h1>
                 <p className="text-white/70 text-sm">
-                  Let's configure your brand identity and knowledge base
+                  Let&apos;s configure your brand identity and knowledge base
                 </p>
               </div>
 
@@ -825,12 +835,23 @@ export default function BrandSetupPage() {
                   {setupSteps.map((step) => {
                     const isCurrent = currentStep === step.step;
                     const isCompleted = getCurrentStepNumber() > step.number;
+                    const canNavigate = isCompleted || isCurrent;
                     
                     return (
-                      <div 
+                      <button
                         key={step.number}
-                        className={`flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 ${
-                          isCurrent ? 'bg-white/10' : ''
+                        onClick={() => {
+                          if (canNavigate) {
+                            setCurrentStep(step.step);
+                          }
+                        }}
+                        disabled={!canNavigate}
+                        className={`w-full flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 ${
+                          isCurrent 
+                            ? 'bg-white/10' 
+                            : canNavigate 
+                            ? 'hover:bg-white/5 cursor-pointer' 
+                            : 'cursor-not-allowed'
                         }`}
                       >
                         <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
@@ -842,7 +863,7 @@ export default function BrandSetupPage() {
                         }`}>
                           {isCompleted ? <CheckCircle2 className="w-5 h-5" /> : step.number}
                         </div>
-                        <div className="flex-1">
+                        <div className="flex-1 text-left">
                           <div className={`text-sm font-medium transition-all ${
                             isCurrent
                               ? 'text-white' 
@@ -853,7 +874,7 @@ export default function BrandSetupPage() {
                             {step.title}
                           </div>
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -909,186 +930,172 @@ export default function BrandSetupPage() {
                     Review Your Brand
                   </h2>
                   <p className="text-gray-400">
-                    {extractedBrandData.branding?.logo || extractedBrandData.branding?.colors || extractedBrandData.brandData?.brandName
+                    {brandDna.brandIdentity?.branding?.logo || brandDna.brandIdentity?.branding?.colors || brandDna.brandIdentity?.brandName
                       ? "We've extracted information from your website. Review and edit as needed."
                       : "We couldn't extract all details automatically. Please fill in your brand information below."}
                   </p>
                 </div>
                 
-                <div className="bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-200">
-                  {/* Logo Preview - Hero Section */}
-                  <div className="bg-gradient-to-br from-gray-50 to-gray-100 border-b border-gray-200 py-12 px-8">
-                    <div className="flex flex-col items-center">
-                      {extractedBrandData.branding?.logo ? (
-                        <div className="relative w-40 h-40 rounded-2xl overflow-hidden bg-white shadow-lg p-6 mb-4">
-                          <Image
-                            src={extractedBrandData.branding.logo}
-                            alt="Brand logo"
-                            fill
-                            className="object-contain"
+                <div className="bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-200 p-8">
+                  <BrandIdentityStep
+                    brandDna={brandDna}
+                    onDataChange={setBrandDna}
+                    workspaceId={workspaceId}
+                    disableAutosave={true}
+                    hideTagline={true}
                           />
                         </div>
-                      ) : (
-                        <div className="w-40 h-40 rounded-2xl bg-white shadow-lg flex items-center justify-center mb-4 border-2 border-dashed border-gray-300">
-                          <div className="text-center">
-                            <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-gradient-to-br from-palette-orange to-palette-gold flex items-center justify-center">
-                              <Sparkles className="w-8 h-8 text-white" />
                             </div>
-                            <p className="text-xs text-gray-500 font-medium">Logo</p>
+
                           </div>
+
+            {/* Footer Navigation - Sticky at bottom */}
+            <div className="mt-auto border-t border-palette-cream/10 bg-[#222222] px-4 sm:px-6 md:px-12 py-4 md:py-6">
+              <div className="max-w-3xl mx-auto flex justify-end">
+                <Button
+                  onClick={handleBrandReviewSave}
+                  className="bg-palette-orange text-white hover:bg-palette-orange/90 gap-2"
+                >
+                  Continue to Content Guidelines
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
                         </div>
-                      )}
-                      <p className="text-sm font-medium text-gray-600">
-                        {extractedBrandData.branding?.logo ? 'Your Brand Logo' : 'No logo extracted'}
-                      </p>
                     </div>
                   </div>
+        </div>
+      )}
 
-                  {/* Form Content */}
-                  <div className="p-8 space-y-6">
+      {/* Content Guidelines Step */}
+      {currentStep === 'content-guidelines' && brandDna && (
+        <div className="min-h-screen flex flex-col md:flex-row bg-[#222222]">
+          {/* Left Sidebar - Navy Blue with Progress */}
+          <div className="hidden md:flex w-[400px] bg-palette-navy text-white p-8 flex-col relative overflow-hidden border-r border-palette-cream/10">
+            {/* Decorative background pattern */}
+            <div className="absolute inset-0 opacity-5">
+              <div className="absolute top-0 left-0 w-64 h-64 bg-palette-orange rounded-full -translate-x-1/2 -translate-y-1/2"></div>
+              <div className="absolute bottom-0 right-0 w-96 h-96 bg-palette-blue rounded-full translate-x-1/3 translate-y-1/3"></div>
+            </div>
 
-                    {/* Brand Name */}
-                    <div className="space-y-3">
-                      <Label htmlFor="brandName" className="text-base font-semibold text-gray-800">
-                        Brand Name <span className="text-palette-orange">*</span>
-                      </Label>
-                      <Input
-                        id="brandName"
-                        value={editedBrandName}
-                        onChange={(e) => setEditedBrandName(e.target.value)}
-                        placeholder="e.g., Acme Corp"
-                        className="bg-white border-2 border-gray-200 text-gray-900 placeholder:text-gray-400 h-12 text-base focus:border-palette-orange focus:ring-palette-orange"
-                        required
-                      />
-                      {!editedBrandName && (
-                        <p className="text-xs text-gray-500 italic">Please enter your company or brand name</p>
-                      )}
+            <div className="relative z-10 flex flex-col h-full">
+              {/* Logo and Welcome */}
+              <div className="mb-12">
+                <div className="mb-6">
+                  <Image 
+                    src="/logo.svg" 
+                    alt="Antwork Logo" 
+                    width={48} 
+                    height={48}
+                    className="object-contain brightness-0 invert"
+                  />
+                </div>
+                <h1 className="text-3xl font-bold mb-2">Brand Setup</h1>
+                <p className="text-white/70 text-sm">
+                  Let&apos;s configure your brand identity and knowledge base
+                </p>
                     </div>
 
-                    {/* Website Info */}
-                    {website && (
+              {/* Setup Progress */}
+              <div className="mb-6">
+                <h3 className="text-sm font-semibold mb-4 text-white/90">Setup Progress</h3>
                       <div className="space-y-3">
-                        <Label className="text-base font-semibold text-gray-800">Website</Label>
-                        <div className="flex items-center gap-3 text-sm text-gray-700 bg-gradient-to-r from-gray-50 to-gray-100 border-2 border-gray-200 px-4 py-3 rounded-xl">
-                          <Globe className="w-5 h-5 text-palette-orange" />
-                          <span className="font-medium">{website}</span>
+                  {setupSteps.map((step) => {
+                    const isCurrent = currentStep === step.step;
+                    const isCompleted = getCurrentStepNumber() > step.number;
+                    
+                    return (
+                      <div 
+                        key={step.number}
+                        className={`flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 ${
+                          isCurrent ? 'bg-white/10' : ''
+                        }`}
+                      >
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
+                          isCurrent
+                            ? 'bg-palette-orange text-white' 
+                            : isCompleted
+                            ? 'bg-green-500 text-white'
+                            : 'bg-white/10 text-white/50'
+                        }`}>
+                          {isCompleted ? <CheckCircle2 className="w-5 h-5" /> : step.number}
                         </div>
+                        <div className="flex-1">
+                          <div className={`text-sm font-medium transition-all ${
+                            isCurrent
+                              ? 'text-white' 
+                              : isCompleted
+                              ? 'text-white/80'
+                              : 'text-white/50'
+                          }`}>
+                            {step.title}
                       </div>
-                    )}
+                              </div>
+                            </div>
+                    );
+                  })}
+                </div>
+              </div>
 
-                    {/* Colors - Editable */}
-                    {extractedBrandData.branding?.colors && (
-                      <div className="space-y-4 pt-6 border-t-2 border-gray-100">
-                        <Label className="text-base font-semibold text-gray-800">Brand Colors</Label>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                          {/* Primary Color */}
-                          {extractedBrandData.branding.colors.primary && (
-                            <div className="space-y-3">
-                              <label className="text-sm font-medium text-gray-700">Primary</label>
-                              <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl border-2 border-gray-200">
-                                <input
-                                  type="color"
-                                  value={extractedBrandData.branding.colors.primary}
-                                  onChange={(e) => {
-                                    const newData = { ...extractedBrandData };
-                                    if (newData.branding?.colors) {
-                                      newData.branding.colors.primary = e.target.value;
-                                      setExtractedBrandData(newData);
-                                    }
-                                  }}
-                                  className="w-14 h-14 rounded-lg border-2 border-white shadow-md cursor-pointer"
-                                />
-                                <Input
-                                  value={extractedBrandData.branding.colors.primary}
-                                  onChange={(e) => {
-                                    const newData = { ...extractedBrandData };
-                                    if (newData.branding?.colors) {
-                                      newData.branding.colors.primary = e.target.value;
-                                      setExtractedBrandData(newData);
-                                    }
-                                  }}
-                                  className="flex-1 text-sm font-mono bg-white border-gray-200 text-gray-900 uppercase"
-                                />
+              {/* Progress Bar */}
+              <div className="mt-auto">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm text-white/70">Progress</span>
+                  <span className="text-sm font-semibold text-white">{getCurrentStepNumber()} of {setupSteps.length}</span>
                               </div>
+                <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-palette-orange rounded-full transition-all duration-500 ease-out"
+                    style={{ width: `${(getCurrentStepNumber() / setupSteps.length) * 100}%` }}
+                  ></div>
                             </div>
-                          )}
-                          
-                          {/* Accent Color */}
-                          {extractedBrandData.branding.colors.accent && (
-                            <div className="space-y-3">
-                              <label className="text-sm font-medium text-gray-700">Accent</label>
-                              <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl border-2 border-gray-200">
-                                <input
-                                  type="color"
-                                  value={extractedBrandData.branding.colors.accent}
-                                  onChange={(e) => {
-                                    const newData = { ...extractedBrandData };
-                                    if (newData.branding?.colors) {
-                                      newData.branding.colors.accent = e.target.value;
-                                      setExtractedBrandData(newData);
-                                    }
-                                  }}
-                                  className="w-14 h-14 rounded-lg border-2 border-white shadow-md cursor-pointer"
-                                />
-                                <Input
-                                  value={extractedBrandData.branding.colors.accent}
-                                  onChange={(e) => {
-                                    const newData = { ...extractedBrandData };
-                                    if (newData.branding?.colors) {
-                                      newData.branding.colors.accent = e.target.value;
-                                      setExtractedBrandData(newData);
-                                    }
-                                  }}
-                                  className="flex-1 text-sm font-mono bg-white border-gray-200 text-gray-900 uppercase"
-                                />
-                              </div>
-                            </div>
-                          )}
                         </div>
                       </div>
-                    )}
-              
-                    {/* Typography */}
-                    {extractedBrandData.branding?.typography?.fontFamilies && (
-                      <div className="space-y-4 pt-6 border-t-2 border-gray-100">
-                        <Label className="text-base font-semibold text-gray-800">Typography</Label>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                          {extractedBrandData.branding.typography.fontFamilies.primary && (
-                            <div className="space-y-3">
-                              <label className="text-sm font-medium text-gray-700">Primary Font</label>
-                              <Input
-                                value={extractedBrandData.branding.typography.fontFamilies.primary}
-                                onChange={(e) => {
-                                  const newData = { ...extractedBrandData };
-                                  if (newData.branding?.typography?.fontFamilies) {
-                                    newData.branding.typography.fontFamilies.primary = e.target.value;
-                                    setExtractedBrandData(newData);
-                                  }
-                                }}
-                                className="text-base bg-white border-2 border-gray-200 text-gray-900 h-12 focus:border-palette-orange focus:ring-palette-orange"
-                              />
+          </div>
+
+          {/* Mobile Progress Header */}
+          <div className="md:hidden bg-palette-navy text-white px-4 py-4">
+            <div className="flex items-center gap-3 mb-3">
+              <Image 
+                src="/logo.svg" 
+                alt="Antwork Logo" 
+                width={32} 
+                height={32}
+                className="object-contain brightness-0 invert"
+              />
+              <div className="flex-1">
+                <h1 className="text-lg font-bold">Brand Setup</h1>
+                <p className="text-xs text-white/70">
+                  Step {getCurrentStepNumber()} of {setupSteps.length}
+                </p>
                             </div>
-                          )}
-                          {extractedBrandData.branding.typography.fontFamilies.heading && (
-                            <div className="space-y-3">
-                              <label className="text-sm font-medium text-gray-700">Heading Font</label>
-                              <Input
-                                value={extractedBrandData.branding.typography.fontFamilies.heading}
-                                onChange={(e) => {
-                                  const newData = { ...extractedBrandData };
-                                  if (newData.branding?.typography?.fontFamilies) {
-                                    newData.branding.typography.fontFamilies.heading = e.target.value;
-                                    setExtractedBrandData(newData);
-                                  }
-                                }}
-                                className="text-base bg-white border-2 border-gray-200 text-gray-900 h-12 focus:border-palette-orange focus:ring-palette-orange"
-                              />
                             </div>
-                          )}
+            <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+              <div 
+                className="h-full bg-palette-orange rounded-full transition-all duration-500 ease-out"
+                style={{ width: `${(getCurrentStepNumber() / setupSteps.length) * 100}%` }}
+              ></div>
                         </div>
                       </div>
-                    )}
+
+          {/* Right Content Area */}
+          <div className="flex-1 flex flex-col min-h-screen bg-[#222222]">
+            <div className="flex-1 px-4 sm:px-6 md:px-12 pt-6 md:pt-12 overflow-y-auto">
+              <div className="max-w-3xl mx-auto pb-8">
+                <div className="mb-8 text-center">
+                  <h2 className="text-3xl font-bold text-white mb-2">
+                    Content Guidelines
+                  </h2>
+                  <p className="text-gray-400">
+                    Define how your brand communicates and what content you want to create.
+                  </p>
                   </div>
+                
+                <div className="bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-200 p-8">
+                  <ContentGuidelinesForm
+                    data={getContentGuidelinesFormData()}
+                    onChange={handleContentGuidelinesChange}
+                    showFullForm={true}
+                    showCampaignFields={false}
+                  />
                 </div>
               </div>
 
@@ -1096,9 +1103,17 @@ export default function BrandSetupPage() {
 
             {/* Footer Navigation - Sticky at bottom */}
             <div className="mt-auto border-t border-palette-cream/10 bg-[#222222] px-4 sm:px-6 md:px-12 py-4 md:py-6">
-              <div className="max-w-3xl mx-auto flex justify-end">
+              <div className="max-w-3xl mx-auto flex justify-between">
                 <Button
-                  onClick={handleBrandReviewSave}
+                  variant="ghost"
+                  onClick={() => setCurrentStep('brand-review')}
+                  className="text-palette-cream/70 hover:text-palette-cream hover:bg-palette-cream/10"
+                >
+                  Back
+                </Button>
+                
+                <Button
+                  onClick={handleContentGuidelinesSave}
                   className="bg-palette-orange text-white hover:bg-palette-orange/90 gap-2"
                 >
                   Continue to Page Selection
@@ -1135,7 +1150,7 @@ export default function BrandSetupPage() {
                 </div>
                 <h1 className="text-3xl font-bold mb-2">Brand Setup</h1>
                 <p className="text-white/70 text-sm">
-                  Let's configure your brand identity and knowledge base
+                  Let&apos;s configure your brand identity and knowledge base
                 </p>
               </div>
 
@@ -1146,12 +1161,23 @@ export default function BrandSetupPage() {
                   {setupSteps.map((step) => {
                     const isCurrent = currentStep === step.step;
                     const isCompleted = getCurrentStepNumber() > step.number;
+                    const canNavigate = isCompleted || isCurrent;
                     
                     return (
-                      <div 
+                      <button
                         key={step.number}
-                        className={`flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 ${
-                          isCurrent ? 'bg-white/10' : ''
+                        onClick={() => {
+                          if (canNavigate) {
+                            setCurrentStep(step.step);
+                          }
+                        }}
+                        disabled={!canNavigate}
+                        className={`w-full flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 ${
+                          isCurrent 
+                            ? 'bg-white/10' 
+                            : canNavigate 
+                            ? 'hover:bg-white/5 cursor-pointer' 
+                            : 'cursor-not-allowed'
                         }`}
                       >
                         <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
@@ -1163,7 +1189,7 @@ export default function BrandSetupPage() {
                         }`}>
                           {isCompleted ? <CheckCircle2 className="w-5 h-5" /> : step.number}
                         </div>
-                        <div className="flex-1">
+                        <div className="flex-1 text-left">
                           <div className={`text-sm font-medium transition-all ${
                             isCurrent
                               ? 'text-white' 
@@ -1174,7 +1200,7 @@ export default function BrandSetupPage() {
                             {step.title}
                           </div>
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -1241,7 +1267,7 @@ export default function BrandSetupPage() {
               {isLoadingPages ? (
                 <div className="flex flex-col items-center justify-center py-12">
                   <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-palette-orange mb-4"></div>
-                      <p className="text-gray-600">Loading pages from your website...</p>
+                      <p className="text-palette-cream/70">Loading pages from your website...</p>
                 </div>
               ) : websitePages.length > 0 ? (
                 <PageSelector
@@ -1256,8 +1282,8 @@ export default function BrandSetupPage() {
                 />
               ) : (
                 <div className="text-center py-12">
-                      <Globe className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                      <p className="text-gray-600">
+                      <Globe className="w-12 h-12 text-palette-cream/40 mx-auto mb-4" />
+                      <p className="text-palette-cream/70">
                     No pages found. You can add pages later from your workspace settings.
                   </p>
                 </div>
@@ -1269,8 +1295,18 @@ export default function BrandSetupPage() {
             {/* Footer Navigation - Sticky at bottom */}
             <div className="mt-auto border-t border-palette-cream/10 bg-[#222222] px-4 sm:px-6 md:px-12 py-4 md:py-6">
               <div className="max-w-6xl mx-auto flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <Button
+                    variant="ghost"
+                    onClick={() => setCurrentStep('content-guidelines')}
+                    className="text-palette-cream/70 hover:text-palette-cream hover:bg-palette-cream/10"
+                    disabled={isLoadingPages}
+                  >
+                    Back
+                  </Button>
                 <div className="text-sm text-palette-cream/70">
                   {selectedPages.size} of {Math.min(websitePages.length, 20)} pages selected
+                  </div>
                 </div>
                 
                 <div className="flex gap-3">

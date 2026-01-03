@@ -264,8 +264,7 @@ function fallbackPageSelection(links: MapLink[], maxPages: number = 20): {
 }
 
 export async function POST(
-  request: NextRequest,
-  { params }: { params: { workspaceId: string } }
+  request: NextRequest
 ) {
   try {
     // Verify authentication

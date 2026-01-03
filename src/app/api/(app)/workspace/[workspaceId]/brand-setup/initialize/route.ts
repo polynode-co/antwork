@@ -1,12 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth } from '@/lib/firebase-admin';
-import { getConfig } from '@/lib/config';
 import { 
   getFirecrawl, 
   withTimeout, 
   withRetry,
   normalizeUrl,
-  extractDomain,
   handleExtractionError,
   isInsufficientCreditsError
 } from '@/app/api/(app)/ai/brand/extract/shared';
@@ -14,6 +12,11 @@ import { initializeAdmin, adminDb, admin } from '@/lib/firebase-admin';
 
 interface QuickBrandingInfo {
   logo?: string;
+  images?: {
+    logo?: string;
+    favicon?: string;
+    ogImage?: string;
+  };
   colors?: {
     primary?: string;
     secondary?: string;
@@ -36,7 +39,7 @@ interface QuickBrandingInfo {
  * Check if logo URL is a valid brand logo (not a social media logo)
  * More permissive - accepts any logo that isn't from social media sites
  */
-function isValidBrandLogo(logoUrl: string | undefined, targetDomain: string | null): boolean {
+function isValidBrandLogo(logoUrl: string | undefined): boolean {
   if (!logoUrl) {
     console.log('[Brand Setup] Logo validation: no URL provided');
     return false;
@@ -92,6 +95,9 @@ async function saveLogoToMediaLibrary(
     const response = await fetch(logoUrl);
     if (!response.ok) {
       console.warn('[Brand Setup] Failed to download logo:', response.statusText);
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:94',message:'LOGO_DOWNLOAD_FAILED',data:{logoUrl,statusText:response.statusText,status:response.status},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+      // #endregion
       return null;
     }
 
@@ -122,16 +128,20 @@ async function saveLogoToMediaLibrary(
       },
     });
 
-    // Make the file publicly accessible
-    await file.makePublic();
-
-    // Get the public URL
+    // Get the public URL (bucket should be publicly accessible via Storage rules)
+    // Don't call makePublic() if uniform bucket-level access is enabled
     const publicUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(filePath)}?alt=media`;
     
     console.log('[Brand Setup] Logo saved to media library:', publicUrl);
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:132',message:'LOGO_SAVED_SUCCESS',data:{publicUrl,originalLogoUrl:logoUrl,contentType,extension,filePath},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+    // #endregion
     return publicUrl;
   } catch (error) {
     console.error('[Brand Setup] Error saving logo to media library:', error);
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:137',message:'LOGO_SAVE_ERROR',data:{error:error instanceof Error?error.message:String(error),errorStack:error instanceof Error?error.stack:undefined,logoUrl},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+    // #endregion
     return null;
   }
 }
@@ -139,7 +149,7 @@ async function saveLogoToMediaLibrary(
 /**
  * Map website pages using Firecrawl
  */
-async function mapWebsitePages(url: string, workspaceId: string): Promise<Array<{url: string; title?: string; description?: string}>> {
+async function mapWebsitePages(url: string): Promise<Array<{url: string; title?: string; description?: string}>> {
   const firecrawl = getFirecrawl();
   
   try {
@@ -149,7 +159,9 @@ async function mapWebsitePages(url: string, workspaceId: string): Promise<Array<
       firecrawl.map(url, {
         includeSubdomains: false,
         limit: 100,
-      }) as Promise<{ links?: string[] }>,
+      }).then(result => ({
+        links: result.links?.map(link => typeof link === 'string' ? link : link.url || '') || []
+      })),
       30000,
       'Firecrawl map timeout'
     );
@@ -185,24 +197,55 @@ async function mapWebsitePages(url: string, workspaceId: string): Promise<Array<
 }
 
 /**
+ * Check if error is a DNS resolution error
+ */
+function isDnsResolutionError(error: unknown): boolean {
+  if (error instanceof Error) {
+    const message = error.message.toLowerCase();
+    return message.includes('dns resolution failed') || 
+           message.includes('getaddrinfo') ||
+           message.includes('enotfound');
+  }
+  return false;
+}
+
+/**
+ * Get alternate URL formats (with/without www.) for DNS fallback
+ */
+function getAlternateUrl(url: string): string | null {
+  try {
+    const urlObj = new URL(url);
+    const hostname = urlObj.hostname;
+    
+    // If hostname starts with www., try without it
+    if (hostname.startsWith('www.')) {
+      const withoutWww = hostname.substring(4);
+      return `${urlObj.protocol}//${withoutWww}${urlObj.pathname}${urlObj.search}${urlObj.hash}`;
+    }
+    
+    // If hostname doesn't have www., try with it
+    const withWww = `www.${hostname}`;
+    return `${urlObj.protocol}//${withWww}${urlObj.pathname}${urlObj.search}${urlObj.hash}`;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Extract branding information from website using Firecrawl
  */
 async function extractQuickBrandingFromWebsite(url: string): Promise<QuickBrandingInfo> {
-  const config = getConfig();
   const firecrawl = getFirecrawl();
-  const targetDomain = extractDomain(url);
   
   console.log('[Brand Setup] Scraping website:', url);
   
   // #region agent log
-  fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:190',message:'ENTRY extractQuickBrandingFromWebsite',data:{url,targetDomain},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A,E'})}).catch(()=>{});
+  fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:190',message:'ENTRY extractQuickBrandingFromWebsite',data:{url},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A,E'})}).catch(()=>{});
   // #endregion
   
   try {
     const scrapeResult = await withRetry(
-      async (attemptNum: number) => {
-        console.log(`[Brand Setup] Quick branding scrape - Attempt ${attemptNum}/1`);
-        
+      async () => {
         return await withTimeout(
           firecrawl.scrape(url, {
             formats: ['branding'],
@@ -211,8 +254,10 @@ async function extractQuickBrandingFromWebsite(url: string): Promise<QuickBrandi
           'Firecrawl scrape timeout'
         );
       },
-      1,
-      1000
+      {
+        maxRetries: 1,
+        operation: 'quick-branding-scrape'
+      }
     );
     
     // #region agent log
@@ -233,25 +278,29 @@ async function extractQuickBrandingFromWebsite(url: string): Promise<QuickBrandi
 
     const branding = scrapeResult.branding;
     
-    // Validate logo URL
-    const logoUrl = branding.logo;
+    // Extract logo URL - Firecrawl may return it in branding.logo OR branding.images.logo
+    let logoUrl = branding.logo || branding.images?.logo;
+    
     // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:228',message:'BEFORE logo validation',data:{logoUrl,targetDomain},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:228',message:'BEFORE logo validation',data:{logoUrl,directLogo:branding.logo,imagesLogo:branding.images?.logo},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
     // #endregion
     if (logoUrl) {
-      const isValid = isValidBrandLogo(logoUrl, targetDomain);
+      const isValid = isValidBrandLogo(logoUrl);
       // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:232',message:'AFTER logo validation',data:{logoUrl,isValid,targetDomain},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:232',message:'AFTER logo validation',data:{logoUrl,isValid},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
       // #endregion
       if (!isValid) {
         console.log('[Brand Setup] Logo URL rejected:', logoUrl);
-        branding.logo = undefined;
+        logoUrl = undefined;
       } else {
         console.log('[Brand Setup] Logo URL accepted:', logoUrl);
       }
     } else {
       console.log('[Brand Setup] No logo found in branding data');
     }
+    
+    // Normalize logo to top-level property
+    branding.logo = logoUrl;
     
     // Extract typography if available
     const typography = branding.typography;
@@ -272,8 +321,70 @@ async function extractQuickBrandingFromWebsite(url: string): Promise<QuickBrandi
     console.error('[Brand Setup] Extraction error:', error);
     
     // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:263',message:'EXTRACTION_ERROR',data:{error:error instanceof Error?error.message:String(error),errorStack:error instanceof Error?error.stack:undefined},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:263',message:'EXTRACTION_ERROR',data:{error:error instanceof Error?error.message:String(error),errorStack:error instanceof Error?error.stack:undefined,isDnsError:isDnsResolutionError(error)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
     // #endregion
+    
+    // If DNS resolution failed, try alternate URL format (with/without www.)
+    if (isDnsResolutionError(error)) {
+      const alternateUrl = getAlternateUrl(url);
+      if (alternateUrl && alternateUrl !== url) {
+        console.log('[Brand Setup] DNS resolution failed, trying alternate URL:', alternateUrl);
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:275',message:'DNS_FALLBACK_ATTEMPT',data:{originalUrl:url,alternateUrl},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
+        // #endregion
+        
+        try {
+          const alternateScrapeResult = await withRetry(
+            async () => {
+              return await withTimeout(
+                firecrawl.scrape(alternateUrl, {
+                  formats: ['branding'],
+                }) as Promise<{ branding?: QuickBrandingInfo }>,
+                30000,
+                'Firecrawl scrape timeout'
+              );
+            },
+            {
+              maxRetries: 1,
+              operation: 'alternate-url-scrape'
+            }
+          );
+          
+          // #region agent log
+          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:295',message:'ALTERNATE_URL_SUCCESS',data:{alternateUrl,hasBranding:!!alternateScrapeResult?.branding,logoFromScrape:alternateScrapeResult?.branding?.logo},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
+          // #endregion
+          
+          if (alternateScrapeResult?.branding) {
+            const branding = alternateScrapeResult.branding;
+            
+            // Extract logo URL from alternate scrape - check both locations
+            let logoUrl = branding.logo || branding.images?.logo;
+            if (logoUrl) {
+              const isValid = isValidBrandLogo(logoUrl);
+              if (!isValid) {
+                console.log('[Brand Setup] Logo URL rejected from alternate URL:', logoUrl);
+                logoUrl = undefined;
+              } else {
+                console.log('[Brand Setup] Logo URL accepted from alternate URL:', logoUrl);
+              }
+            }
+            
+            return {
+              logo: logoUrl,
+              colors: branding.colors,
+              typography: branding.typography,
+              brandName: branding.brandName,
+              tagline: branding.tagline,
+            };
+          }
+        } catch (alternateError) {
+          console.error('[Brand Setup] Alternate URL also failed:', alternateError);
+          // #region agent log
+          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:326',message:'ALTERNATE_URL_FAILED',data:{alternateUrl,error:alternateError instanceof Error?alternateError.message:String(alternateError)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
+          // #endregion
+        }
+      }
+    }
     
     if (isInsufficientCreditsError(error)) {
       throw error;
@@ -392,7 +503,7 @@ export async function POST(
     // Run brand extraction and website mapping in parallel
     const [extractedBranding, mappedPages] = await Promise.all([
       extractQuickBrandingFromWebsite(normalizedWebsite),
-      mapWebsitePages(normalizedWebsite, workspaceId)
+      mapWebsitePages(normalizedWebsite)
     ]);
     
     const duration = Date.now() - startTime;
@@ -479,7 +590,9 @@ export async function POST(
       }
       
       // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:449',message:'BEFORE saving to Brand DNA',data:{updateDataKeys:Object.keys(updateData),brandingInUpdate:updateData['brandIdentity.branding'],hasLogoInUpdate:!!(updateData['brandIdentity.branding'] as any)?.logo},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const brandingUpdate = updateData['brandIdentity.branding'] as Record<string, unknown> | undefined;
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:449',message:'BEFORE saving to Brand DNA',data:{updateDataKeys:Object.keys(updateData),brandingInUpdate:brandingUpdate,hasLogoInUpdate:!!brandingUpdate?.logo},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
       // #endregion
       
       // Only save if we have data to save

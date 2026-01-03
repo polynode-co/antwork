@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { SubscriptionService, UserSubscription } from '@/services/subscription-service';
-import { vertexSearchService } from '@/services/vertex-search-service';
 import { DatastoreLimitService } from '@/services/datastore-limit-service';
-import { adminDb } from '@/lib/firebase-admin';
-import { Timestamp } from 'firebase-admin/firestore';
-import type { SearchConfig } from '@/types/database';
 
 // Disable body parsing for webhook route to preserve raw body for signature verification
 export const runtime = 'nodejs';

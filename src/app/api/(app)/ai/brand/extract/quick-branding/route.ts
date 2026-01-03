@@ -23,7 +23,6 @@ import {
   withTimeout, 
   withRetry,
   normalizeUrl,
-  extractDomain,
   handleExtractionError,
   isInsufficientCreditsError
 } from '../shared';
@@ -50,7 +49,7 @@ interface QuickBrandingInfo {
  * Check if logo URL is a valid brand logo (not a social media logo)
  * More permissive - accepts any logo that isn't from social media sites
  */
-function isValidBrandLogo(logoUrl: string | undefined, targetDomain: string | null): boolean {
+function isValidBrandLogo(logoUrl: string | undefined): boolean {
   if (!logoUrl) {
     return false;
   }
@@ -220,11 +219,10 @@ async function extractQuickBrandingFromWebsite(url: string): Promise<QuickBrandi
     };
 
     // Validate logo
-    const targetDomain = extractDomain(normalizedUrl);
     const rawLogoUrl = branding.logo || branding.images?.logo;
     let validatedLogo: string | undefined = undefined;
     
-    if (rawLogoUrl && isValidBrandLogo(rawLogoUrl, targetDomain)) {
+    if (rawLogoUrl && isValidBrandLogo(rawLogoUrl)) {
       validatedLogo = rawLogoUrl;
       console.log('[Quick Extraction] Logo validated:', validatedLogo);
     }

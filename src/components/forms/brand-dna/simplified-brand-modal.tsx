@@ -184,7 +184,7 @@ export function SimplifiedBrandModal({
             Review Your Brand Information
           </DialogTitle>
           <DialogDescription className="text-palette-navy/70">
-            We've extracted your brand information from your website. Review and edit as needed, then save to continue.
+            We&apos;ve extracted your brand information from your website. Review and edit as needed, then save to continue.
           </DialogDescription>
         </DialogHeader>
 

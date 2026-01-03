@@ -124,6 +124,7 @@ interface BrandIdentityStepProps {
   onWebsiteChange?: (value: string) => void
   websiteError?: string | null
   disableAutosave?: boolean
+  hideTagline?: boolean
 }
 
 export function BrandIdentityStep({ 
@@ -131,7 +132,8 @@ export function BrandIdentityStep({
   onDataChange,
   onWebsiteChange,
   websiteError,
-  disableAutosave = false
+  disableAutosave = false,
+  hideTagline = false
 }: BrandIdentityStepProps) {
   const { currentWorkspace, refreshData } = useWorkspace()
   const t = useTranslations('dashboard.brandDna.forms.brandIdentity')
@@ -482,7 +484,7 @@ export function BrandIdentityStep({
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className={hideTagline ? "" : "grid grid-cols-1 md:grid-cols-2 gap-6"}>
           {/* Brand Name */}
           <div className="space-y-2.5">
             <Label htmlFor="brandName" className="text-sm font-medium text-gray-700">
@@ -498,18 +500,20 @@ export function BrandIdentityStep({
           </div>
 
           {/* Tagline */}
-          <div className="space-y-2.5">
-            <Label htmlFor="tagline" className="text-sm font-medium text-gray-700">
-              {t('basicInformation.tagline.label')}
-            </Label>
-            <Input
-              id="tagline"
-              value={brandDna.brandIdentity?.tagline || ''}
-              onChange={(e) => handleChange('tagline', e.target.value)}
-              placeholder={t('basicInformation.tagline.placeholder')}
-              className="border-gray-300 placeholder:text-gray-400 h-11"
-            />
-          </div>
+          {!hideTagline && (
+            <div className="space-y-2.5">
+              <Label htmlFor="tagline" className="text-sm font-medium text-gray-700">
+                {t('basicInformation.tagline.label')}
+              </Label>
+              <Input
+                id="tagline"
+                value={brandDna.brandIdentity?.tagline || ''}
+                onChange={(e) => handleChange('tagline', e.target.value)}
+                placeholder={t('basicInformation.tagline.placeholder')}
+                className="border-gray-300 placeholder:text-gray-400 h-11"
+              />
+            </div>
+          )}
         </div>
 
         {/* Color Palette */}

@@ -64,6 +64,17 @@ export interface DataDeletionConfirmationData {
   statusUrl: string;
 }
 
+export interface DatastoreCreationNotificationData {
+  workspaceId: string;
+  workspaceName: string;
+  domain: string;
+  dataStoreId: string;
+  userEmail: string;
+  userName: string;
+  indexedPagesCount?: number;
+  pageLimit?: number;
+}
+
 export class EmailService {
   // Using notifications.polynode.co subdomain (already configured in DNS and Resend)
   // IMPORTANT: Must use @notifications.polynode.co (the verified subdomain), not @polynode.co
@@ -517,6 +528,87 @@ export class EmailService {
     } catch (error) {
       console.error('❌ Failed to send data deletion confirmation email:', error);
       throw error;
+    }
+  }
+
+  /**
+   * Send admin notification when a new datastore is created
+   */
+  static async sendDatastoreCreationNotification(data: DatastoreCreationNotificationData): Promise<void> {
+    try {
+      const resend = this.getResendClient();
+      
+      const indexInfo = data.indexedPagesCount !== undefined
+        ? `<p style="margin: 8px 0;"><strong>Indexed Pages:</strong> ${data.indexedPagesCount}${data.pageLimit ? ` (limit: ${data.pageLimit})` : ''}</p>`
+        : '';
+
+      const html = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        </head>
+        <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 24px;">
+            <h1 style="color: #10b981; margin-top: 0; font-size: 24px;">🔍 New Datastore Created</h1>
+            
+            <p style="font-size: 16px; margin-bottom: 20px;">
+              A new Vertex AI datastore has been created and requires domain verification before indexing can begin.
+            </p>
+
+            <div style="background: #f0fdf4; border: 1px solid #10b981; border-radius: 4px; padding: 16px; margin-bottom: 20px;">
+              <h2 style="font-size: 18px; margin-top: 0; margin-bottom: 12px; color: #10b981;">Datastore Details</h2>
+              <p style="margin: 8px 0;"><strong>Workspace ID:</strong> ${data.workspaceId}</p>
+              <p style="margin: 8px 0;"><strong>Workspace Name:</strong> ${data.workspaceName}</p>
+              <p style="margin: 8px 0;"><strong>Domain:</strong> <code style="background: #fff; padding: 2px 6px; border-radius: 3px;">${data.domain}</code></p>
+              <p style="margin: 8px 0;"><strong>Datastore ID:</strong> <code style="background: #fff; padding: 2px 6px; border-radius: 3px;">${data.dataStoreId}</code></p>
+              ${indexInfo}
+            </div>
+
+            <div style="background: #f5f5f5; padding: 16px; border-radius: 4px; margin-bottom: 20px;">
+              <h2 style="font-size: 18px; margin-top: 0; margin-bottom: 12px;">User Information</h2>
+              <p style="margin: 8px 0;"><strong>User Name:</strong> ${data.userName}</p>
+              <p style="margin: 8px 0;"><strong>User Email:</strong> ${data.userEmail}</p>
+            </div>
+
+            <div style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 4px; padding: 12px; margin-bottom: 20px;">
+              <p style="margin: 0; font-size: 14px; color: #856404;">
+                <strong>⚠️ Action Required:</strong> You need to manually send an association request via Google Search Console
+                so that the user can validate ownership of the domain and indexing can start.
+              </p>
+            </div>
+
+            <div style="background: #e3f2fd; border: 1px solid #2196f3; border-radius: 4px; padding: 12px; margin-bottom: 20px;">
+              <h3 style="font-size: 16px; margin-top: 0; margin-bottom: 8px; color: #1976d2;">Next Steps:</h3>
+              <ol style="margin: 8px 0; padding-left: 20px; font-size: 14px;">
+                <li>Go to <a href="https://console.cloud.google.com/gen-app-builder/data-stores" style="color: #2196f3;">Google Cloud Discovery Engine</a></li>
+                <li>Find the datastore: <strong>${data.dataStoreId}</strong></li>
+                <li>Send a domain verification request to: <strong>${data.userEmail}</strong></li>
+                <li>User must verify domain ownership via Google Search Console</li>
+                <li>Once verified, indexing will begin automatically</li>
+              </ol>
+            </div>
+
+            <p style="font-size: 14px; color: #666; margin-bottom: 0;">
+              This is an automated notification from Antwork's datastore creation system.
+            </p>
+          </div>
+        </body>
+        </html>
+      `;
+
+      const result = await resend.emails.send({
+        from: this.fromEmail,
+        to: this.adminEmail,
+        subject: `🔍 New Datastore Created - ${data.domain} (${data.workspaceName})`,
+        html,
+      });
+      
+      console.log('✅ Datastore creation notification sent successfully to', this.adminEmail, '- Result:', result);
+    } catch (error) {
+      console.error('❌ Failed to send datastore creation notification:', error);
+      // Don't throw - we don't want email failures to block datastore creation
     }
   }
 

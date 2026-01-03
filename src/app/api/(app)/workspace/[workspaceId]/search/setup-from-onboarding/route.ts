@@ -3,6 +3,7 @@ import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { vertexSearchService } from '@/services/vertex-search-service';
 import { DatastoreLimitService } from '@/services/datastore-limit-service';
+import { EmailService } from '@/services/email-service';
 import type { SearchConfig } from '@/types/database';
 
 // Helper function to serialize dates properly
@@ -100,6 +101,7 @@ export async function POST(
     }
 
     // #region agent log
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const fs = require('fs');
     // #endregion
 
@@ -241,6 +243,28 @@ export async function POST(
     });
 
     console.log(`✅ Vertex AI Search setup complete for workspace ${workspaceId}`);
+
+    // Send admin notification about the new datastore (non-blocking)
+    try {
+      // Get user profile for email notification
+      const userDoc = await adminDb.collection('users').doc(userId).get();
+      const userData = userDoc.data();
+      
+      await EmailService.sendDatastoreCreationNotification({
+        workspaceId,
+        workspaceName: workspaceData?.name || 'Unknown Workspace',
+        domain,
+        dataStoreId,
+        userEmail: userData?.email || decodedToken.email || 'unknown@email.com',
+        userName: userData?.displayName || decodedToken.name || 'Unknown User',
+        indexedPagesCount: pagesToIndex.length,
+        pageLimit,
+      });
+      console.log('[Setup From Onboarding] Admin notification email sent');
+    } catch (emailError) {
+      // Log but don't fail the request
+      console.error('[Setup From Onboarding] Failed to send admin notification:', emailError);
+    }
 
     // Prepare response with limit information
     interface SetupResponse {

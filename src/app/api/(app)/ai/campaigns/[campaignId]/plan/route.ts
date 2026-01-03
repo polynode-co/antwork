@@ -4,7 +4,6 @@ import { Campaign, BrandDNA } from '@/types/database';
 import { VertexAI } from '@google-cloud/vertexai';
 import { getPlatformSpecs, isMediaRequired, getRequiredMediaTypes } from '@/lib/platforms/common/media-specs';
 import { getConfig } from '@/lib/config';
-import { vertexSearchService } from '@/services/vertex-search-service';
 
 const adminDb = getAdminDb();
 
@@ -605,44 +604,26 @@ export async function POST(
     // Build brand context from Brand DNA
     const brandContext = {
       brandName: brandDna.brandIdentity?.brandName || '',
-      mission: brandDna.brandIdentity?.mission || '',
-      values: Array.isArray(brandDna.brandIdentity?.values)
-        ? brandDna.brandIdentity.values.join(', ')
-        : brandDna.brandIdentity?.values || '',
-      industry: brandDna.brandIdentity?.industry || '',
-      tone: brandDna.brandIdentity?.tone || '',
-      energy: brandDna.brandIdentity?.energy || '',
       tagline: brandDna.brandIdentity?.tagline || '',
-      competitiveDifferentiators: brandDna.brandIdentity?.competitiveDifferentiators || '',
       keyMessages: brandDna.contentGuidelines?.keyMessages || '',
     };
 
-    // Build target audience context from Brand DNA
+    // Build target audience context from Campaign settings (targetAudience is not part of BrandDNA)
     const targetAudienceContext = {
-      description: brandDna.targetAudience?.targetAudience || campaign.settings?.targetAudience || '',
+      description: campaign.settings?.targetAudience || '',
       demographics: {
-        ageRange: Array.isArray(brandDna.targetAudience?.ageRange) 
-          ? brandDna.targetAudience.ageRange.join(', ') 
-          : brandDna.targetAudience?.ageRange || '',
-        gender: brandDna.targetAudience?.gender || '',
-        location: Array.isArray(brandDna.targetAudience?.location) 
-          ? brandDna.targetAudience.location.join(', ') 
-          : brandDna.targetAudience?.location || '',
-        incomeLevel: brandDna.targetAudience?.incomeLevel || '',
-        businessType: brandDna.targetAudience?.businessType || '',
+        ageRange: campaign.settings?.ageRange?.join(', ') || '',
+        gender: campaign.settings?.gender || '',
+        location: campaign.settings?.location?.join(', ') || '',
+        incomeLevel: campaign.settings?.incomeLevel || '',
+        businessType: campaign.settings?.businessType || '',
       },
       psychographics: {
-        painPoints: brandDna.targetAudience?.painPoints || '',
-        goals: brandDna.targetAudience?.goals || '',
-        interests: Array.isArray(brandDna.targetAudience?.interests) 
-          ? brandDna.targetAudience.interests.join(', ') 
-          : brandDna.targetAudience?.interests || '',
-        lifestyle: Array.isArray(brandDna.targetAudience?.lifestyle) 
-          ? brandDna.targetAudience.lifestyle.join(', ') 
-          : brandDna.targetAudience?.lifestyle || '',
-        buyingMotivations: Array.isArray(brandDna.targetAudience?.buyingMotivations) 
-          ? brandDna.targetAudience.buyingMotivations.join(', ') 
-          : brandDna.targetAudience?.buyingMotivations || '',
+        painPoints: '',
+        goals: '',
+        interests: '',
+        lifestyle: '',
+        buyingMotivations: ''
       }
     };
 
@@ -683,13 +664,7 @@ CRITICAL RULE: You MUST ONLY use information from the sections below${websiteCon
 
 === BRAND IDENTITY (REQUIRED - USE ONLY THESE VALUES) ===
 - Brand Name: ${brandContext.brandName}
-${brandContext.mission ? `- Mission: ${brandContext.mission}` : ''}
-${brandContext.values ? `- Values: ${brandContext.values}` : ''}
-${brandContext.tone ? `- Tone: ${brandContext.tone}` : ''}
-${brandContext.energy ? `- Energy: ${brandContext.energy}` : ''}
 ${brandContext.tagline ? `- Tagline: ${brandContext.tagline}` : ''}
-${brandContext.industry ? `- Industry: ${brandContext.industry}` : ''}
-${brandContext.competitiveDifferentiators ? `- Competitive Differentiators: ${brandContext.competitiveDifferentiators}` : ''}
 ${brandContext.keyMessages ? `- Key Messages: ${brandContext.keyMessages}` : ''}
 
 CRITICAL: You MUST use ONLY the brand identity provided above. DO NOT invent or modify these values.
@@ -714,7 +689,7 @@ CRITICAL: Use ONLY the target audience description and characteristics provided 
 === CONTENT GUIDELINES (REQUIRED - FOLLOW ONLY THESE) ===
 ${campaignContext.contentTheme ? `- Content Themes: ${campaignContext.contentTheme}` : '- Content Themes: Not provided'}
 ${campaignContext.contentPurpose ? `- Content Purpose: ${campaignContext.contentPurpose}` : '- Content Purpose: Not provided'}
-${campaignContext.toneOfVoice ? `- Tone of Voice: ${campaignContext.toneOfVoice}` : brandContext.tone ? `- Tone of Voice: ${brandContext.tone}` : '- Tone of Voice: Not provided'}
+${campaignContext.toneOfVoice ? `- Tone of Voice: ${campaignContext.toneOfVoice}` : '- Tone of Voice: Not provided'}
 ${campaignContext.postStructure ? `- Post Structure: ${campaignContext.postStructure}` : '- Post Structure: Not provided'}
 ${campaignContext.contentFormats ? `- Content Formats: ${campaignContext.contentFormats}` : '- Content Formats: Not provided'}
 ${campaignContext.contentLength ? `- Content Length: ${campaignContext.contentLength}` : '- Content Length: Not provided'}

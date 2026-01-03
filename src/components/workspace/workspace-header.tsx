@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useMemo } from 'react'
-import { Search, Grid, HelpCircle, Bell, Plus, FileText, Mail, Building2, Target, ArrowRight } from 'lucide-react'
+import { Search, Grid, HelpCircle, Bell, Plus, FileText, Mail, Building2, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useRouter } from 'next/navigation'

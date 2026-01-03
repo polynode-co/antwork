@@ -9,7 +9,6 @@ import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { retryWithBackoff } from '@/lib/utils/retry';
 import { textGenerationLimiter } from '@/lib/utils/rate-limiter';
 import { getLocaleFromRequest, getTranslatedError } from '@/lib/api-i18n';
-import { vertexSearchService } from '@/services/vertex-search-service';
 
 const adminDb = getAdminDb();
 
@@ -461,7 +460,25 @@ CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure
     });
 
     // Build generation request config
-    const generationRequest: any = {
+    interface GenerationRequest {
+      contents: Array<{
+        role: 'user' | 'model';
+        parts: Array<{ text: string }>;
+      }>;
+      generationConfig: {
+        temperature: number;
+        maxOutputTokens: number;
+        topP: number;
+        topK: number;
+      };
+      tools?: Array<{
+        googleSearchRetrieval: {
+          dataStore: string;
+        };
+      }> | undefined;
+    }
+
+    const generationRequest: GenerationRequest = {
       contents: [{
         role: 'user',
         parts: [{ text: prompt }]
@@ -487,7 +504,8 @@ CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure
     // Use rate limiter + retry with truncated exponential backoff as per Google's recommendations
     const result = await textGenerationLimiter.execute(async () => {
       return await retryWithBackoff(async () => {
-        return await model.generateContent(generationRequest);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        return await model.generateContent(generationRequest as any);
       }, {
         maxRetries: 5, // Increased retries as per Google's recommendation
         initialDelayMs: 1000, // Start with 1s delay

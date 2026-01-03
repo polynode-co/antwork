@@ -141,6 +141,8 @@ export interface SearchConfig {
   updatedAt: Date;
   error?: string;                // Error message if status is 'failed'
   lastVerificationCheck?: Date;  // Last time we checked verification status
+  // Track sitemaps added via UI (backup for GCP API listing issues)
+  sitemaps?: string[];           // Array of sitemap URIs
 }
 
 export interface Workspace {

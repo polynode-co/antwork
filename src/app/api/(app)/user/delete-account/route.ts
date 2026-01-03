@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
+import { vertexSearchService } from '@/services/vertex-search-service';
 
 /**
  * User-initiated account deletion endpoint
@@ -75,8 +76,8 @@ async function deleteAllUserData(userId: string): Promise<void> {
     // Delete user posts
     await deleteCollection(db, 'posts', 'userId', userId);
     
-    // Delete user workspaces
-    await deleteCollection(db, 'workspaces', 'userId', userId);
+    // Delete user workspaces (with Vertex AI datastore cleanup)
+    await deleteUserWorkspaces(userId, db);
     
     // Delete user campaigns
     await deleteCollection(db, 'campaigns', 'userId', userId);
@@ -116,6 +117,37 @@ async function deleteUserAccountData(userId: string, db: FirebaseFirestore.Fires
   batch.delete(preferencesRef);
 
   await batch.commit();
+}
+
+/**
+ * Delete user workspaces with proper cleanup of Vertex AI datastores
+ */
+async function deleteUserWorkspaces(userId: string, db: FirebaseFirestore.Firestore): Promise<void> {
+  const workspacesQuery = await db.collection('workspaces')
+    .where('ownerId', '==', userId)
+    .get();
+
+  // Delete each workspace individually to ensure proper cleanup
+  for (const workspaceDoc of workspacesQuery.docs) {
+    const workspaceData = workspaceDoc.data();
+    const workspaceId = workspaceDoc.id;
+    
+    // Delete Vertex AI Search datastore if it exists
+    try {
+      const dataStoreId = workspaceData?.searchConfig?.dataStoreId;
+      if (dataStoreId) {
+        console.log(`[User Account Delete] Deleting Vertex AI datastore: ${dataStoreId} for workspace: ${workspaceId}`);
+        await vertexSearchService.deleteDataStore(dataStoreId);
+        console.log(`[User Account Delete] Successfully deleted Vertex AI datastore: ${dataStoreId}`);
+      }
+    } catch (error) {
+      console.warn(`[User Account Delete] Error deleting Vertex AI datastore for workspace ${workspaceId}:`, error);
+      // Continue with deletion even if datastore deletion fails
+    }
+    
+    // Delete the workspace document
+    await workspaceDoc.ref.delete();
+  }
 }
 
 /**

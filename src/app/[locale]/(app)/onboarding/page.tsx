@@ -2,7 +2,6 @@
 
 import { useAuth } from '@/components/auth/auth-context';
 import { useWorkspace } from '@/contexts/workspace-context';
-import { useBackgroundJobs } from '@/contexts/background-jobs-context';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useCallback, useRef, Suspense } from 'react';
@@ -29,10 +28,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Globe,
-  ChevronRight,
-  ChevronDown,
   Info,
-  Sparkles,
 } from 'lucide-react';
 import {
   Dialog,
@@ -62,7 +58,6 @@ const stripePromise = loadStripe(config.stripe.publishableKey);
 function OnboardingPageContent() {
   const { user, userProfile, updateUserProfile, refreshUserProfile } = useAuth();
   const { refreshData } = useWorkspace();
-  const { addJob, updateJob } = useBackgroundJobs();
   const router = useRouter();
   const searchParams = useSearchParams();
   const isRecoveryMode = searchParams.get('recovery') === 'true';
@@ -769,6 +764,7 @@ function OnboardingPageContent() {
   };
 
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleComplete = async () => {
     if (!user?.uid) {
       toast.error(tToasts('userNotAuthenticated'));
@@ -1144,7 +1140,7 @@ function OnboardingPageContent() {
                         className="max-w-xs bg-palette-navy text-white border-palette-cream/20 p-4"
                       >
                         <p className="text-sm">
-                          We'll use your website to create a personalized knowledge base for AI-powered content generation:
+                          We&apos;ll use your website to create a personalized knowledge base for AI-powered content generation:
                         </p>
                         <ul className="mt-2 space-y-1 text-xs text-white/90 list-disc pl-4">
                           <li>Discover all pages on your website</li>
@@ -1157,7 +1153,7 @@ function OnboardingPageContent() {
                   </TooltipProvider>
                 </div>
                 <p className="text-palette-cream/70 mb-6 md:mb-8 text-sm md:text-base">
-                  We'll analyze your website to create AI-powered, on-brand content.
+                  We&apos;ll analyze your website to create AI-powered, on-brand content.
                 </p>
                 
                 <div className="space-y-4">

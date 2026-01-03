@@ -94,13 +94,6 @@ export async function POST(request: NextRequest) {
     const brandContext = {
       brandName: brandDna.brandIdentity?.brandName || brandName,
       tagline: brandDna.brandIdentity?.tagline || '',
-      mission: brandDna.brandIdentity?.mission || '',
-      values: Array.isArray(brandDna.brandIdentity?.values)
-        ? brandDna.brandIdentity.values.join(', ')
-        : brandDna.brandIdentity?.values || '',
-      tone: brandDna.brandIdentity?.tone || '',
-      energy: brandDna.brandIdentity?.energy || '',
-      industry: brandDna.brandIdentity?.industry || '',
       // Branding elements
       logo: branding?.logo ? 'Brand has a logo (reference brand visual identity)' : '',
       colors: branding?.colors ? {
@@ -128,21 +121,6 @@ export async function POST(request: NextRequest) {
       
       if (brandContext.tagline) {
         sections.push(`- Tagline: ${brandContext.tagline}`);
-      }
-      if (brandContext.mission) {
-        sections.push(`- Mission: ${brandContext.mission}`);
-      }
-      if (brandContext.values) {
-        sections.push(`- Core Values: ${brandContext.values}`);
-      }
-      if (brandContext.tone) {
-        sections.push(`- Brand Tone: ${brandContext.tone}`);
-      }
-      if (brandContext.energy) {
-        sections.push(`- Brand Energy: ${brandContext.energy}`);
-      }
-      if (brandContext.industry) {
-        sections.push(`- Industry: ${brandContext.industry}`);
       }
       
       // Brand colors - CRITICAL for visual consistency
@@ -278,7 +256,7 @@ CRITICAL REQUIREMENTS:
 - MUST use the exact brand colors specified above throughout the image
 - If text appears in the image, use the brand typography specified above
 - Ensure visual consistency with brand identity, logo, and overall brand aesthetic
-- The image must reflect the brand's tone (${brandContext.tone || 'professional'}) and energy (${brandContext.energy || 'dynamic'})
+- The image must reflect a professional and dynamic brand tone
 - Create an engaging, brand-appropriate image that incorporates the user's feedback
 - Generate a square image (1:1 aspect ratio) suitable for social media`;
     } else {
@@ -300,7 +278,7 @@ CRITICAL REQUIREMENTS:
 - MUST use the exact brand colors specified above throughout the image
 - If text appears in the image, use the brand typography specified above
 - Ensure visual consistency with brand identity, logo, and overall brand aesthetic
-- The image must reflect the brand's tone (${brandContext.tone || 'professional'}) and energy (${brandContext.energy || 'dynamic'})
+- The image must reflect a professional and dynamic brand tone
 - Create an engaging, brand-appropriate image that complements the post text
 - The image should be visually appealing, relevant to the content, and instantly recognizable as belonging to this brand
 - Generate a square image (1:1 aspect ratio) suitable for social media

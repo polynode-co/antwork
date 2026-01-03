@@ -25,7 +25,6 @@ import {
   FileText,
   Image as ImageIcon,
   Building2,
-  Target,
   ArrowRight
 } from 'lucide-react'
 import { DatabaseService } from '@/services/database-service'
@@ -92,8 +91,24 @@ export default function WorkspaceDashboard() {
   const workspaceId = params.workspaceId as string
   const [hasPendingInvitations, setHasPendingInvitations] = useState<boolean>(false)
   const [showBrandModal, setShowBrandModal] = useState(false)
-  const [brandData, setBrandData] = useState<any>(null)
-  const isHandlingQueryParam = useRef(false)
+  const [brandData, setBrandData] = useState<{
+    logo?: string;
+    colors?: {
+      primary?: string;
+      secondary?: string;
+      accent?: string;
+      background?: string;
+      textPrimary?: string;
+      textSecondary?: string;
+    };
+    typography?: {
+      primaryFont?: string;
+      headingFont?: string;
+    };
+    brandName?: string;
+    tagline?: string;
+  } | null>(null)
+  const [brandWebsite, setBrandWebsite] = useState<string | undefined>(undefined)
   const hasFetchedBrandData = useRef(false)
   
   // Check for showBrand query param and load brand data
@@ -112,6 +127,9 @@ export default function WorkspaceDashboard() {
           
           if (brandDnaDoc.exists()) {
             const brandDna = brandDnaDoc.data() as BrandDNA
+            
+            // Store website for use in modal
+            setBrandWebsite(brandDna.brandIdentity?.website)
             
             // Check if there's branding data
             if (brandDna.brandIdentity?.branding) {
@@ -170,7 +188,6 @@ export default function WorkspaceDashboard() {
     contentGuidelines: number
   }>({
     brandIdentity: 0,
-    targetAudience: 0,
     contentGuidelines: 0
   })
   
@@ -497,7 +514,7 @@ export default function WorkspaceDashboard() {
           onOpenChange={setShowBrandModal}
           brandingData={brandData}
           workspaceId={workspaceId}
-          website={currentWorkspace?.brandDna?.brandIdentity?.website}
+          website={brandWebsite}
           onSave={() => {
             setShowBrandModal(false)
             // Refresh brand DNA completion
@@ -772,7 +789,6 @@ export default function WorkspaceDashboard() {
                         <div className="text-sm font-medium text-gray-700 mb-2">{tPendingActions('completeBrandProfile')}</div>
                         {incompleteBrandDnaSections.map((section) => {
                           const sectionNameKey = section.name === 'Brand Identity' ? 'brandIdentity' : 
-                                               section.name === 'Target Audience' ? 'targetAudience' : 
                                                'contentGuidelines'
                           return (
                             <button

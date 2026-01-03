@@ -118,9 +118,6 @@ export default function CampaignsPage() {
     if (brandDnaCompletion.brandIdentity < 100) {
       incomplete.push(`${tBrandDna('brandIdentity')} (${brandDnaCompletion.brandIdentity}%)`)
     }
-    if (brandDnaCompletion.targetAudience < 100) {
-      incomplete.push(`${tBrandDna('targetAudience')} (${brandDnaCompletion.targetAudience}%)`)
-    }
     if (brandDnaCompletion.contentGuidelines < 100) {
       incomplete.push(`${tBrandDna('contentGuidelines')} (${brandDnaCompletion.contentGuidelines}%)`)
     }

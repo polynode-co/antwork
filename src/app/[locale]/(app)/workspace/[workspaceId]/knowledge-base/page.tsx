@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/components/auth/auth-context';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { Button } from '@/components/ui/button';
@@ -29,42 +29,7 @@ export default function KnowledgeBasePage() {
   const [website, setWebsite] = useState<string>('');
   const [aiSelectionReason, setAiSelectionReason] = useState<string>('');
 
-  // Load initial data
-  useEffect(() => {
-    if (!workspace?.id || !user) return;
-
-    const loadBrandDNA = async () => {
-      try {
-        const brandDnaRef = doc(db, 'brand_dna', workspace.id);
-        const brandDnaDoc = await getDoc(brandDnaRef);
-        
-        if (brandDnaDoc.exists()) {
-          const brandDna = brandDnaDoc.data() as BrandDNA;
-          const brandDnaData = brandDnaDoc.data();
-          const savedWebsite = brandDna.brandIdentity?.website || '';
-          const savedPages = brandDna.brandIdentity?.selectedPages || [];
-          // pageSelectionReason is not in the BrandIdentity type but may be stored
-          const reason = (brandDnaData?.brandIdentity as any)?.pageSelectionReason || '';
-          
-          setWebsite(savedWebsite);
-          setSelectedPages(new Set(savedPages));
-          setAiSelectionReason(reason);
-          
-          // If we have a website but no pages loaded, trigger mapping
-          if (savedWebsite && savedPages.length === 0) {
-            handleMapWebsite();
-          }
-        }
-      } catch (error) {
-        console.error('Error loading brand DNA:', error);
-        toast.error('Failed to load knowledge base data');
-      }
-    };
-
-    loadBrandDNA();
-  }, [workspace?.id, user]);
-
-  const handleMapWebsite = async () => {
+  const handleMapWebsite = useCallback(async () => {
     if (!website || !workspace?.id || !user) {
       toast.error('Please set a website in Brand DNA first');
       return;
@@ -114,7 +79,43 @@ export default function KnowledgeBasePage() {
     } finally {
       setIsLoadingPages(false);
     }
-  };
+  }, [website, workspace?.id, user, selectedPages.size]);
+
+  // Load initial data
+  useEffect(() => {
+    if (!workspace?.id || !user) return;
+
+    const loadBrandDNA = async () => {
+      try {
+        const brandDnaRef = doc(db, 'brand_dna', workspace.id);
+        const brandDnaDoc = await getDoc(brandDnaRef);
+        
+        if (brandDnaDoc.exists()) {
+          const brandDna = brandDnaDoc.data() as BrandDNA;
+          const brandDnaData = brandDnaDoc.data();
+          const savedWebsite = brandDna.brandIdentity?.website || '';
+          const savedPages = brandDna.brandIdentity?.selectedPages || [];
+          // pageSelectionReason is not in the BrandIdentity type but may be stored
+          const brandIdentityData = brandDnaData?.brandIdentity as BrandDNA['brandIdentity'] & { pageSelectionReason?: string };
+          const reason = brandIdentityData?.pageSelectionReason || '';
+          
+          setWebsite(savedWebsite);
+          setSelectedPages(new Set(savedPages));
+          setAiSelectionReason(reason);
+          
+          // If we have a website but no pages loaded, trigger mapping
+          if (savedWebsite && savedPages.length === 0) {
+            handleMapWebsite();
+          }
+        }
+      } catch (error) {
+        console.error('Error loading brand DNA:', error);
+        toast.error('Failed to load knowledge base data');
+      }
+    };
+
+    loadBrandDNA();
+  }, [workspace?.id, user, handleMapWebsite]);
 
   const handleTogglePage = (url: string) => {
     setSelectedPages(prev => {
@@ -165,7 +166,7 @@ export default function KnowledgeBasePage() {
         brandIdentity: {
           selectedPages: Array.from(selectedPages),
           pageSelectionReason: aiSelectionReason,
-        } as any
+        } as BrandDNA['brandIdentity'] & { pageSelectionReason?: string }
       }, { merge: true });
 
       // Trigger re-indexing

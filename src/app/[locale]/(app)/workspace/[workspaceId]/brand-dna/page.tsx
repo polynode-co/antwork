@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { useAuth } from '@/components/auth/auth-context'
 import { useParams, useSearchParams } from 'next/navigation'
 import { type StepperStep } from '@/components/ui/stepper'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -20,8 +19,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/components/ui/utils'
 
 export default function BrandDnaPage() {
-  const { currentWorkspace, refreshData } = useWorkspace()
-  const { user } = useAuth()
+  const { currentWorkspace } = useWorkspace()
   const params = useParams()
   const searchParams = useSearchParams()
   const workspaceId = params.workspaceId as string

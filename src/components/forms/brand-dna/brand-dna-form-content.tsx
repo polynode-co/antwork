@@ -23,9 +23,7 @@ export function BrandDnaFormContent({
   onDataChange,
   workspaceId,
   onWebsiteChange,
-  onExtractFromWebsite,
   websiteError,
-  isExtracting,
   disableAutosave = false
 }: BrandDnaFormContentProps) {
   // Parse content guidelines data
@@ -77,9 +75,7 @@ export function BrandDnaFormContent({
           onDataChange={handleBrandIdentityChange}
           workspaceId={workspaceId}
           onWebsiteChange={onWebsiteChange}
-          onExtractFromWebsite={onExtractFromWebsite}
           websiteError={websiteError}
-          isExtracting={isExtracting}
           disableAutosave={disableAutosave}
         />
       )

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Users, CheckCircle2, Loader2, Package, Heart } from 'lucide-react'
 import { cn } from '@/components/ui/utils'
 import { BrandDnaFormContent } from '@/components/forms/brand-dna/brand-dna-form-content'
-import { BrandDNA, BrandIdentity, TargetAudience } from '@/types/database'
+import { BrandDNA, BrandIdentity } from '@/types/database'
 
 // Types for extracted data
 interface BrandingColors {
@@ -107,24 +107,14 @@ export function BrandExtractionReviewV2({
     }
     
     if (initialData.brandData) {
-      const { brandName, brandType, industry, tagline, mission, values, competitiveDifferentiators, tone, energy } = initialData.brandData
+      const { brandName, tagline } = initialData.brandData
       if (brandName) brandIdentity.brandName = brandName
-      if (brandType) brandIdentity.brandType = brandType
-      if (industry) brandIdentity.industry = industry
       if (tagline) brandIdentity.tagline = tagline
-      if (mission) brandIdentity.mission = mission
-      if (values && Array.isArray(values)) brandIdentity.values = values
-      if (competitiveDifferentiators) brandIdentity.competitiveDifferentiators = competitiveDifferentiators
-      if (tone) brandIdentity.tone = tone
-      if (energy) brandIdentity.energy = energy
     }
-    
-    const targetAudience: Partial<TargetAudience> = initialData.targetAudience ? { ...initialData.targetAudience } : {}
 
     return {
       workspaceId,
       brandIdentity: brandIdentity as BrandIdentity,
-      targetAudience: targetAudience as TargetAudience,
       contentGuidelines: {}
     }
   })
@@ -138,17 +128,10 @@ export function BrandExtractionReviewV2({
         branding: brandDna.brandIdentity?.branding,
         brandData: {
           brandName: brandDna.brandIdentity?.brandName,
-          brandType: brandDna.brandIdentity?.brandType,
-          industry: brandDna.brandIdentity?.industry,
           tagline: brandDna.brandIdentity?.tagline,
-          mission: brandDna.brandIdentity?.mission,
-          values: brandDna.brandIdentity?.values,
-          tone: brandDna.brandIdentity?.tone,
-          energy: brandDna.brandIdentity?.energy,
-          competitiveDifferentiators: brandDna.brandIdentity?.competitiveDifferentiators,
           website: brandDna.brandIdentity?.website ? normalizeWebsiteUrl(brandDna.brandIdentity.website) : undefined,
         },
-        targetAudience: brandDna.targetAudience,
+        targetAudience: initialData.targetAudience,
         products: initialData.products,
       }
       
@@ -165,15 +148,13 @@ export function BrandExtractionReviewV2({
   // Calculate completion status for each tab
   const hasBrandIdentityData = Boolean(
     brandDna.brandIdentity?.brandName ||
-    brandDna.brandIdentity?.industry ||
-    brandDna.brandIdentity?.tagline ||
-    brandDna.brandIdentity?.mission
+    brandDna.brandIdentity?.tagline
   )
 
   const hasTargetAudienceData = Boolean(
-    brandDna.targetAudience?.targetAudience ||
-    brandDna.targetAudience?.ageRange?.length ||
-    brandDna.targetAudience?.interests?.length
+    initialData.targetAudience?.targetAudience ||
+    initialData.targetAudience?.ageRange?.length ||
+    initialData.targetAudience?.interests?.length
   )
 
   const hasProductsData = Boolean(

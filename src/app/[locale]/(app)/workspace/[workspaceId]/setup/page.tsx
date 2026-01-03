@@ -9,7 +9,7 @@ import type { ExtractedBrandData } from '@/components/forms/brand-extraction/bra
 import { DatabaseService } from '@/services/database-service'
 import { doc, setDoc, Timestamp, onSnapshot } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
-import type { BrandDNA, BrandIdentity, TargetAudience, ContentGuidelines } from '@/types/database'
+import type { BrandDNA, BrandIdentity } from '@/types/database'
 import { toast } from 'sonner'
 
 /**
@@ -207,16 +207,9 @@ export default function WorkspaceSetupPage() {
       }
 
       if (reviewedData.brandData) {
-        const { brandName, brandType, industry, tagline, mission, values, competitiveDifferentiators, tone, energy, website } = reviewedData.brandData
+        const { brandName, tagline, website } = reviewedData.brandData
         if (brandName) brandIdentity.brandName = brandName
-        if (brandType) brandIdentity.brandType = brandType as 'personal' | 'business'
-        if (industry) brandIdentity.industry = industry
         if (tagline) brandIdentity.tagline = tagline
-        if (mission) brandIdentity.mission = mission
-        if (values && Array.isArray(values)) brandIdentity.values = values
-        if (competitiveDifferentiators) brandIdentity.competitiveDifferentiators = competitiveDifferentiators
-        if (tone) brandIdentity.tone = tone
-        if (energy) brandIdentity.energy = energy
         if (website) brandIdentity.website = website
       }
 
@@ -225,22 +218,7 @@ export default function WorkspaceSetupPage() {
       }
 
       // Build Content Guidelines
-      if (reviewedData.brandData?.tone) {
-        const toneOfVoiceArray = typeof reviewedData.brandData.tone === 'string'
-          ? reviewedData.brandData.tone.split(',').map((t: string) => t.trim()).filter((t: string) => t)
-          : []
-
-        if (toneOfVoiceArray.length > 0) {
-          brandDnaData.contentGuidelines = {
-            toneOfVoice: toneOfVoiceArray
-          } as ContentGuidelines
-        }
-      }
-
-      // Save target audience
-      if (reviewedData.targetAudience) {
-        brandDnaData.targetAudience = reviewedData.targetAudience as TargetAudience
-      }
+      // Note: Content guidelines are typically set through the brand DNA form, not during extraction
 
       // Save to Firestore
       await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true })

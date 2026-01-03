@@ -4,11 +4,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Loader2, Globe, CheckCircle2, AlertCircle, RefreshCw, ExternalLink, Info } from 'lucide-react';
+import { Loader2, Globe, CheckCircle2, AlertCircle, ExternalLink, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
 import { PageSelector } from '@/components/website/page-selector';
 import { IndexedPagesTable } from './indexed-pages-table';
+import { VertexDatastoreManager } from './vertex-datastore-manager';
+import { URLCheck } from './url-check';
 import type { SearchConfig, BrandDNA } from '@/types/database';
 import { doc, setDoc, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -24,7 +26,6 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
   const [statusError, setStatusError] = useState<string | null>(null);
   const [allPages, setAllPages] = useState<Array<{url: string; title?: string; description?: string}>>([]);
   const [selectedPages, setSelectedPages] = useState<string[]>([]);
-  const [isSyncing, setIsSyncing] = useState(false);
   const [isSavingPages, setIsSavingPages] = useState(false);
   const [isDiscoveringPages, setIsDiscoveringPages] = useState(false);
   const [indexedPagesCount, setIndexedPagesCount] = useState<number>(0);
@@ -148,36 +149,6 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
       return () => clearInterval(intervalId);
     }
   }, [searchConfig, selectedPages, user, workspaceId]);
-
-  const handleResync = async () => {
-    if (!user || isSyncing) return;
-
-    try {
-      setIsSyncing(true);
-      const token = await user.getIdToken();
-      
-      const response = await fetch(`/api/workspace/${workspaceId}/search/setup-from-onboarding`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setSearchConfig(data.searchConfig);
-        toast.success('Website index re-synced successfully');
-      } else {
-        throw new Error('Failed to re-sync website index');
-      }
-    } catch (error) {
-      console.error('Error re-syncing:', error);
-      toast.error('Failed to re-sync website index');
-    } finally {
-      setIsSyncing(false);
-    }
-  };
 
   const handleDiscoverPages = async () => {
     if (!user || isDiscoveringPages) return;
@@ -483,166 +454,137 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
   // Configured state
   return (
     <div className="space-y-6">
-      {/* Website Index Card */}
-      <Card className="p-6 bg-white border-gray-200">
-        <div className="space-y-6">
-          {/* Header */}
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-blue-50 rounded-lg">
-              <Globe className="w-5 h-5 text-blue-600" />
-            </div>
+      {/* Scorecards - Key Metrics */}
+      <div className="grid grid-cols-2 gap-4">
+        <Card className="p-4 bg-white border-gray-200">
+          <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-lg font-semibold text-gray-900">Website Index</h3>
-              <p className="text-sm text-gray-600">
-                Your website pages indexed for AI-powered content
-              </p>
+              <p className="text-sm font-medium text-gray-900 mb-1">Domain</p>
+              <p className="text-lg font-semibold text-gray-900">{searchConfig.domain}</p>
             </div>
-          </div>
-
-          {/* Status Info */}
-          {searchConfig.status === 'verification_pending' && (
-            <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
-              <h4 className="font-medium text-gray-900 mb-2">Domain Verification Required</h4>
-              <p className="text-sm text-gray-700 mb-3">
-                Google will send a verification email to the owner of <strong>{searchConfig.domain}</strong>.
-                Please check your email and follow the instructions to verify domain ownership.
-              </p>
-            </div>
-          )}
-
-          {/* Error Info */}
-          {statusError && (
-            <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
-              <div className="flex items-start gap-2">
-                <AlertCircle className="w-5 h-5 text-gray-600 flex-shrink-0 mt-0.5" />
-                <div>
-                  <h4 className="font-medium text-gray-900 mb-1">Status Check Error</h4>
-                  <p className="text-sm text-gray-700">
-                    {statusError}
-                  </p>
-                  <p className="text-sm text-gray-600 mt-2">
-                    This may indicate that the datastore hasn&apos;t been created yet or there&apos;s a configuration issue.
-                    Try clicking &quot;Re-sync Pages&quot; to recreate the index.
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-
-          {searchConfig.status === 'active' && (
-            <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
-              <div className="flex items-start gap-2">
-                <CheckCircle2 className="w-5 h-5 text-gray-600 flex-shrink-0 mt-0.5" />
-                <div>
-                  <h4 className="font-medium text-gray-900 mb-1">Index Active</h4>
-                  <p className="text-sm text-gray-700">
-                    Your website content is fully indexed and ready to use for AI-powered content generation.
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Index Details - Two Column Layout */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-              <div>
-                <p className="text-sm font-medium text-gray-900">Domain</p>
-                <p className="text-sm text-gray-600">{searchConfig.domain}</p>
-              </div>
-              <a
-                href={`https://${searchConfig.domain}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-palette-navy hover:text-palette-navy/80"
-              >
-                <ExternalLink className="w-4 h-4" />
-              </a>
-            </div>
-
-            <div className="p-4 bg-gray-50 rounded-lg">
-              <div className="flex items-center gap-2 mb-2">
-                <p className="text-sm font-medium text-gray-900">Status</p>
-                {searchConfig.status === 'indexing' && (
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button className="text-gray-400 hover:text-gray-600 transition-colors">
-                          <Info className="w-4 h-4" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent className="max-w-xs bg-white border border-gray-200 text-gray-700 shadow-md">
-                        <p className="text-xs">
-                          Your domain is verified and pages are being indexed. This process usually takes 1-2 days.
-                          You&apos;ll be notified when the index is ready for AI-powered content generation.
-                        </p>
-                        <p className="text-xs mt-2 text-gray-600">
-                          Check status anytime by clicking &quot;Re-sync Pages&quot; below.
-                        </p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                <div className={`w-2 h-2 rounded-full ${getStatusInfo()?.dotColor || 'bg-gray-400'}`} />
-                <p className="text-sm text-gray-600">{getStatusInfo()?.label || 'Unknown'}</p>
-              </div>
-            </div>
-
-            {selectedPages.length > 0 && (
-              <div className="p-4 bg-gray-50 rounded-lg">
-                <p className="text-sm font-medium text-gray-900 mb-2">Indexed Pages</p>
-                <p className="text-sm text-gray-600">
-                  {searchConfig.status === 'indexing' 
-                    ? `${indexedPagesCount} out of ${selectedPages.length} pages indexed` 
-                    : `${selectedPages.length} pages`}
-                </p>
-              </div>
-            )}
-
-            {searchConfig.createdAt && (
-              <div className="p-4 bg-gray-50 rounded-lg">
-                <p className="text-sm font-medium text-gray-900 mb-1">Created</p>
-                <p className="text-sm text-gray-600">
-                  {(() => {
-                    try {
-                      const dateObj = new Date(searchConfig.createdAt);
-                      return !isNaN(dateObj.getTime()) 
-                        ? dateObj.toLocaleDateString()
-                        : 'N/A';
-                    } catch {
-                      return 'N/A';
-                    }
-                  })()}
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Actions */}
-          <div className="flex gap-3">
-            <Button
-              onClick={handleResync}
-              disabled={isSyncing}
-              className="flex-1 bg-palette-navy hover:bg-palette-navy/90 text-white"
+            <a
+              href={`https://${searchConfig.domain}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-palette-navy hover:text-palette-navy/80"
             >
-              {isSyncing ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Re-syncing...
-                </>
-              ) : (
-                <>
-                  <RefreshCw className="w-4 h-4 mr-2" />
-                  Re-sync Pages
-                </>
-              )}
-            </Button>
+              <ExternalLink className="w-4 h-4" />
+            </a>
           </div>
-        </div>
-      </Card>
+        </Card>
+
+        <Card className="p-4 bg-white border-gray-200">
+          <div className="flex items-center justify-between mb-1">
+            <p className="text-sm font-medium text-gray-900">Status</p>
+            {searchConfig.status === 'indexing' && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button className="text-gray-400 hover:text-gray-600 transition-colors">
+                      <Info className="w-4 h-4" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs bg-white border border-gray-200 text-gray-700 shadow-md">
+                    <p className="text-xs">
+                      Your domain is verified and pages are being indexed. This process usually takes 1-2 days.
+                      You&apos;ll be notified when the index is ready for AI-powered content generation.
+                    </p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <div className={`w-2 h-2 rounded-full ${getStatusInfo()?.dotColor || 'bg-gray-400'}`} />
+            <p className="text-lg font-semibold text-gray-900">{getStatusInfo()?.label || 'Unknown'}</p>
+          </div>
+        </Card>
+
+        {selectedPages.length > 0 && (
+          <Card className="p-4 bg-white border-gray-200">
+            <p className="text-sm font-medium text-gray-900 mb-1">Indexed Pages</p>
+            <p className="text-lg font-semibold text-gray-900">
+              {searchConfig.status === 'indexing' 
+                ? `${indexedPagesCount} / ${selectedPages.length}` 
+                : selectedPages.length}
+            </p>
+          </Card>
+        )}
+
+        {searchConfig.createdAt && (
+          <Card className="p-4 bg-white border-gray-200">
+            <p className="text-sm font-medium text-gray-900 mb-1">Created</p>
+            <p className="text-lg font-semibold text-gray-900">
+              {(() => {
+                try {
+                  const dateObj = new Date(searchConfig.createdAt);
+                  return !isNaN(dateObj.getTime()) 
+                    ? dateObj.toLocaleDateString()
+                    : 'N/A';
+                } catch {
+                  return 'N/A';
+                }
+              })()}
+            </p>
+          </Card>
+        )}
+      </div>
+
+      {/* Status Messages */}
+      {searchConfig.status === 'verification_pending' && (
+        <Card className="p-4 bg-gray-50 border-gray-200">
+          <h4 className="font-medium text-gray-900 mb-2">Domain Verification Required</h4>
+          <p className="text-sm text-gray-700">
+            Google will send a verification email to the owner of <strong>{searchConfig.domain}</strong>.
+            Please check your email and follow the instructions to verify domain ownership.
+          </p>
+        </Card>
+      )}
+
+      {statusError && (
+        <Card className="p-4 bg-gray-50 border-gray-200">
+          <div className="flex items-start gap-2">
+            <AlertCircle className="w-5 h-5 text-gray-600 flex-shrink-0 mt-0.5" />
+            <div>
+              <h4 className="font-medium text-gray-900 mb-1">Status Check Error</h4>
+              <p className="text-sm text-gray-700">
+                {statusError}
+              </p>
+              <p className="text-sm text-gray-600 mt-2">
+                This may indicate that the datastore hasn&apos;t been created yet or there&apos;s a configuration issue.
+              </p>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {searchConfig.status === 'active' && (
+        <Card className="p-4 bg-gray-50 border-gray-200">
+          <div className="flex items-start gap-2">
+            <CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
+            <div>
+              <h4 className="font-medium text-gray-900 mb-1">Index Active</h4>
+              <p className="text-sm text-gray-700">
+                Your website content is fully indexed and ready to use for AI-powered content generation.
+              </p>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {/* Vertex Datastore Manager - GCP Mirror UI */}
+      <VertexDatastoreManager
+        workspaceId={workspaceId}
+        dataStoreId={searchConfig?.dataStoreId || null}
+        domain={searchConfig?.domain || ''}
+      />
+
+      {/* URL Check - Check indexing status of specific URLs */}
+      <URLCheck
+        workspaceId={workspaceId}
+        dataStoreId={searchConfig?.dataStoreId || null}
+        domain={searchConfig?.domain || ''}
+      />
 
       {/* Indexed Pages Table */}
       {selectedPages.length > 0 && searchConfig && (

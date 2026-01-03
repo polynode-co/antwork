@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { useAuth } from '@/components/auth/auth-context'
 import {
   Dialog,
   DialogContent,
@@ -19,7 +18,6 @@ import {
   calculateContentGuidelinesCompletion 
 } from '@/lib/brand-dna-completion'
 import { cn } from '@/components/ui/utils'
-import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 
 interface BrandDnaModalProps {
@@ -30,7 +28,6 @@ interface BrandDnaModalProps {
 
 export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaModalProps) {
   const { currentWorkspace, refreshData } = useWorkspace()
-  const { user } = useAuth()
   const t = useTranslations('dashboard.brandDna')
   
   const [currentStep, setCurrentStep] = useState(initialStep)
@@ -74,7 +71,6 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
             brandIdentity: {
               brandName: currentWorkspace.name || ''
             },
-            targetAudience: {},
             contentGuidelines: {}
           })
           setCompletion({
