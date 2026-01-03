@@ -15,6 +15,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useTranslations } from 'next-intl'
+import { db } from '@/lib/firebase'
+import { doc, setDoc, Timestamp } from 'firebase/firestore'
+import type { BrandDNA } from '@/types/database'
 
 interface CreateWorkspaceDialogProps {
   trigger: React.ReactNode
@@ -168,50 +171,38 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
         }
       }
       
-      // Create workspace first
-      const workspaceId = await DatabaseService.createWorkspace(user.uid, {
-        name: finalWorkspaceName
+      // Create workspace
+      const newWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
+        name: finalWorkspaceName,
+        description: ''
       })
       
-      // Trigger extraction via API if website is provided
-      if (!noWebsite && website.trim()) {
-        // Close dialog
-        if (dialogCloseRef.current) {
-          dialogCloseRef.current(false)
+      console.log('[Create Workspace] Successfully created workspace:', newWorkspaceId)
+      
+      // Save website to Brand DNA if provided
+      const websiteToSave = !noWebsite && website.trim() ? normalizeWebsiteUrl(website.trim()) : null
+      
+      if (websiteToSave) {
+        try {
+          const brandDnaData: Partial<BrandDNA> = {
+            workspaceId: newWorkspaceId,
+            updatedAt: Timestamp.now().toDate(),
+            brandIdentity: {
+              website: websiteToSave
+            }
+          }
+          
+          const brandDnaRef = doc(db, 'brand_dna', newWorkspaceId)
+          await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true })
+          console.log('[Create Workspace] Website saved to Brand DNA')
+        } catch (error) {
+          console.error('[Create Workspace] Error saving website to Brand DNA:', error)
         }
-        
-        // Refresh data in background (non-blocking)
-        refreshData().catch(console.error)
-        
-        // Normalize URL (remove https:// prefix) and add it back for API call
-        const normalizedUrl = normalizeWebsiteUrl(website.trim())
-        const urlString = normalizedUrl.startsWith('http://') || normalizedUrl.startsWith('https://')
-          ? normalizedUrl
-          : `https://${normalizedUrl}`
-        
-        // Reset form state before redirecting
-        setWebsite('')
-        setNoWebsite(false)
-        setWorkspaceName('')
-        setWebsiteError(null)
-        
-        // Trigger extraction via API (non-blocking)
-        fetch(`/api/workspace/${workspaceId}/trigger-extraction`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ website: urlString }),
-        }).catch(error => {
-          console.error('Error triggering extraction:', error)
-        })
-        
-        // Redirect to setup page (extraction will run in background)
-        router.push(`/workspace/${workspaceId}/setup`)
-        
-        onSuccess?.()
-        return // Exit early - setup page will poll for extraction status
+      }
+      
+      // Close dialog
+      if (dialogCloseRef.current) {
+        dialogCloseRef.current(false)
       }
       
       // Reset form state
@@ -220,12 +211,20 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       setWorkspaceName('')
       setWebsiteError(null)
       
-      toast.success('Workspace created successfully!')
-      
-      // Redirect to dashboard (only if no extraction happened)
-      router.push(`/workspace/${workspaceId}/dashboard`)
-      
+      // Refresh workspace context
+      refreshData().catch(console.error)
       onSuccess?.()
+      
+      // Redirect based on whether website was provided
+      if (websiteToSave) {
+        console.log('[Create Workspace] Redirecting to brand setup with website:', websiteToSave)
+        toast.success('Workspace created! Setting up your brand...')
+        router.push(`/brand-setup/${newWorkspaceId}?from=workspace`)
+      } else {
+        console.log('[Create Workspace] No website provided, redirecting to dashboard')
+        toast.success('Workspace created successfully!')
+        router.push(`/workspace/${newWorkspaceId}/dashboard`)
+      }
     } catch (error) {
       console.error('Error creating workspace:', error)
       toast.error(tToasts('failedCreateWorkspace'))

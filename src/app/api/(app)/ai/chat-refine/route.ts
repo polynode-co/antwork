@@ -141,6 +141,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Fetch workspace to get datastore ID
+    const workspaceRef = adminDb.collection('workspaces').doc(workspaceId);
+    const workspaceDoc = await workspaceRef.get();
+
+    if (!workspaceDoc.exists) {
+      return new Response(
+        JSON.stringify({ error: 'Workspace not found' }),
+        { status: 404, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const workspaceData = workspaceDoc.data();
+    
     // Fetch brand DNA
     const brandDnaQuery = await adminDb
       .collection('brand_dna')
@@ -155,10 +168,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // TODO: Fetch workspace to get datastore ID dynamically in the future
-    // For now, using hardcoded Polynode datastore (same as indexed-pages API)
-    const datastoreId = 'example-datastore';
-    const finalDatastoreId = `projects/${PROJECT_ID}/locations/global/collections/default_collection/dataStores/${datastoreId}`;
+    // Get datastore ID dynamically from workspace searchConfig
+    const searchConfig = workspaceData?.searchConfig;
+    let finalDatastoreId: string | undefined = undefined;
+    
+    if (searchConfig && searchConfig.dataStoreId) {
+      const datastoreId = searchConfig.dataStoreId;
+      finalDatastoreId = `projects/${PROJECT_ID}/locations/global/collections/default_collection/dataStores/${datastoreId}`;
+    }
+    // If no datastore configured, tools will be empty array (chat will work without RAG)
 
     // Check AI credits
     const estimatedCredits = 10; // Estimate for chat refinement
@@ -220,7 +238,7 @@ export async function POST(request: NextRequest) {
     // The Gemini model with Vertex AI Search retrieval tool will automatically
     // retrieve and ground content from these URLs    
     let mentionedPagesContext = '';    
-    if (mentionedPages && mentionedPages.length > 0 && datastoreId) {
+    if (mentionedPages && mentionedPages.length > 0 && finalDatastoreId) {
       // Build a context instruction that tells Gemini to use these specific pages
       // The retrieval tool will automatically fetch and ground content from the datastore
       const pagesList = mentionedPages.map((url: string) => `- ${url}`).join('\n');

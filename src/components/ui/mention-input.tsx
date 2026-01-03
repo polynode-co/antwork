@@ -48,6 +48,7 @@ export function MentionInput({
   const [mentionStartPos, setMentionStartPos] = React.useState<number | null>(null)
   const inputRef = React.useRef<HTMLElement | null>(null)
   const popoverRef = React.useRef<HTMLDivElement>(null)
+  const [refUpdateCount, setRefUpdateCount] = React.useState(0)
 
   // Get the input element from children
   React.useEffect(() => {
@@ -112,14 +113,14 @@ export function MentionInput({
 
   // Add event listener to the input
   React.useEffect(() => {
-    const inputElement = inputRef.current as HTMLTextAreaElement | HTMLInputElement
+    const inputElement = inputRef.current as HTMLTextAreaElement | HTMLInputElement | HTMLDivElement
     if (!inputElement) return
 
     inputElement.addEventListener('input', handleInputChange)
     return () => {
       inputElement.removeEventListener('input', handleInputChange)
     }
-  }, [handleInputChange])
+  }, [handleInputChange, refUpdateCount])
 
   const handleSelect = React.useCallback((item: MentionItem) => {
     const inputElement = inputRef.current
@@ -189,6 +190,10 @@ export function MentionInput({
     return React.cloneElement(childElement, {
       ref: (node: HTMLElement) => {
         inputRef.current = node
+        // Trigger effect to re-attach event listener when ref changes
+        if (node) {
+          setRefUpdateCount(prev => prev + 1)
+        }
         // Call original ref if it exists
         if (typeof originalRef === 'function') {
           originalRef(node)

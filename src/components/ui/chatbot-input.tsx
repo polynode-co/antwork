@@ -66,6 +66,12 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
     const [mentionChips, setMentionChips] = React.useState<MentionChip[]>([])
     const [textContent, setTextContent] = React.useState(value)
     const contentEditableRef = React.useRef<HTMLDivElement | null>(null)
+    const elementRef = React.useRef<HTMLDivElement | null>(null) // Store actual element for reliable access
+
+    // Sync textContent state with value prop
+    React.useEffect(() => {
+      setTextContent(value || "")
+    }, [value])
 
     // Cycle through sample prompts when input is empty
     React.useEffect(() => {
@@ -89,23 +95,17 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
 
     const displayPlaceholder = placeholder || samplePrompts[currentPromptIndex]
 
-    // Extract plain text content from contentEditable div
-    const getPlainTextContent = React.useCallback(() => {
-      if (!contentEditableRef.current) return ""
-      return contentEditableRef.current.textContent || ""
-    }, [])
-
     // Handle keyboard events
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault()
-        const text = getPlainTextContent().trim()
+        const text = textContent.trim() // Use state instead of DOM
         const pageUrls = mentionChips.map(c => c.value)        
         if (text && !isGenerating && !disabled) {
           onSend?.(text, mode, pageUrls)
           // Clear content
-          if (contentEditableRef.current) {
-            contentEditableRef.current.innerHTML = ""
+          if (elementRef.current) {
+            elementRef.current.innerHTML = ""
           }
           setMentionChips([])
           setTextContent("")
@@ -115,13 +115,13 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
     }
 
     const handleSend = () => {
-      const text = getPlainTextContent().trim()
-      const pageUrls = mentionChips.map(c => c.value)      
+      const text = textContent.trim() // Use state instead of DOM
+      const pageUrls = mentionChips.map(c => c.value)
       if (text && !isGenerating && !disabled) {
         onSend?.(text, mode, pageUrls)
         // Clear content
-        if (contentEditableRef.current) {
-          contentEditableRef.current.innerHTML = ""
+        if (elementRef.current) {
+          elementRef.current.innerHTML = ""
         }
         setMentionChips([])
         setTextContent("")
@@ -236,16 +236,7 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
       }
     }, [onChange])
 
-    // Handle content changes
-    const handleInput = React.useCallback(() => {
-      if (contentEditableRef.current) {
-        const text = contentEditableRef.current.textContent || ""
-        setTextContent(text)
-        onChange?.(text)
-      }
-    }, [onChange])
-
-    const hasContent = textContent.trim() || mentionChips.length > 0
+    const hasContent = (textContent.trim().length > 0) || (mentionChips.length > 0)
 
     return (
       <>
@@ -324,16 +315,29 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
             >
               <div
                 ref={(node) => {
-                  (contentEditableRef as React.MutableRefObject<HTMLDivElement | null>).current = node
-                  if (typeof ref === 'function') {
-                    ref(node)
-                  } else if (ref) {
-                    (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
+                  if (node) {
+                    elementRef.current = node // Store in reliable ref
+                    contentEditableRef.current = node
+                  } else {
+                    elementRef.current = null
+                    contentEditableRef.current = null
+                  }
+                  // Forward ref to parent component
+                  const refValue = ref as React.Ref<HTMLDivElement>
+                  if (typeof refValue === 'function') {
+                    refValue(node)
+                  } else if (refValue && 'current' in refValue) {
+                    (refValue as React.MutableRefObject<HTMLDivElement | null>).current = node
                   }
                 }}
                 contentEditable={!disabled && !isGenerating}
                 onKeyDown={handleKeyDown}
-                onInput={handleInput}
+                onInput={(e) => {
+                  const target = e.target as HTMLDivElement
+                  const text = target.textContent || ""
+                  setTextContent(text)
+                  onChange?.(text)
+                }}
                 data-placeholder={displayPlaceholder}
                 className={cn(
                   "chatbot-input-contenteditable min-h-[60px] max-h-[150px] overflow-y-auto border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 text-sm py-2",

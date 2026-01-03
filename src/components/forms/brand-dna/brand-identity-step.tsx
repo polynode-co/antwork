@@ -3,41 +3,18 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react'
 import { BrandDNA, BrandIdentity, BrandingInfo } from '@/types/database'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { toast } from 'sonner'
-import { 
-  Building2, Target, Brain, Shield, Camera, 
+import {
+  Building2, Camera, 
   X, Palette, FileText, Copy, Check, AlertCircle
 } from 'lucide-react'
 import Image from 'next/image'
-import { MultiSelectChips } from './multi-select-chips'
 import { useTranslations } from 'next-intl'
-
-const INDUSTRY_OPTIONS = [
-  'Technology', 'Healthcare', 'Finance', 'E-commerce', 'SaaS', 'Education',
-  'Real Estate', 'Fashion', 'Food & Beverage', 'Travel', 'Entertainment',
-  'Professional Services', 'Manufacturing', 'Marketing & Advertising', 'Non-profit', 'Other'
-]
-
-const VALUES_OPTIONS = [
-  'Innovation', 'Integrity', 'Sustainability', 'Customer-first', 'Quality',
-  'Transparency', 'Collaboration', 'Excellence', 'Diversity', 'Growth'
-]
-
-const MAX_CHIP_SELECTIONS = 5
 
 const COMMON_FONTS = [
   'Arial', 'Helvetica', 'Times New Roman', 'Courier New', 'Verdana', 'Georgia',
@@ -145,115 +122,27 @@ interface BrandIdentityStepProps {
   onDataChange: (updatedBrandDna: BrandDNA) => void
   workspaceId: string
   onWebsiteChange?: (value: string) => void
-  onExtractFromWebsite?: () => void
   websiteError?: string | null
-  isExtracting?: boolean
   disableAutosave?: boolean
+  hideTagline?: boolean
 }
 
 export function BrandIdentityStep({ 
   brandDna, 
   onDataChange,
   onWebsiteChange,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  onExtractFromWebsite: _onExtractFromWebsite,
   websiteError,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  isExtracting: _isExtracting,
-  disableAutosave = false
+  disableAutosave = false,
+  hideTagline = false
 }: BrandIdentityStepProps) {
   const { currentWorkspace, refreshData } = useWorkspace()
   const t = useTranslations('dashboard.brandDna.forms.brandIdentity')
-  
-  // Normalize a value that might be a translation key back to English
-  const normalizeValue = (value: string): string => {
-    // Check if it's a translation key (contains dots and 'coreValues.options')
-    if (value.includes('.') && value.includes('coreValues.options.')) {
-      // Extract the key part after 'coreValues.options.'
-      const keyMatch = value.match(/coreValues\.options\.([^.]+)/)
-      if (keyMatch) {
-        const key = keyMatch[1]
-        // Convert key back to English value by looking it up in VALUES_OPTIONS or using the key
-        // Map common keys to their English values
-        const keyToEnglish: Record<string, string> = {
-          'automation': 'Automation',
-          'usercentric': 'User-centric',
-          'efficiency': 'Efficiency',
-          'innovation': 'Innovation',
-          'integrity': 'Integrity',
-          'sustainability': 'Sustainability',
-          'customerfirst': 'Customer-first',
-          'quality': 'Quality',
-          'transparency': 'Transparency',
-          'collaboration': 'Collaboration',
-          'excellence': 'Excellence',
-          'diversity': 'Diversity',
-          'growth': 'Growth',
-        }
-        return keyToEnglish[key] || key.charAt(0).toUpperCase() + key.slice(1)
-      }
-    }
-    // If it's already an English value, return as-is
-    return value
-  }
-  
-  // Create translation mapping for values
-  const translateValue = (englishValue: string): string => {
-    // First normalize in case it's a translation key
-    const normalized = normalizeValue(englishValue)
-    const key = normalized.toLowerCase().replace(/\s+/g, '').replace(/-/g, '')
-    const translated = t(`coreValues.options.${key}`, { defaultValue: normalized })
-    // If translation returns a key path (contains dots), return the normalized English value instead
-    if (translated.includes('.') && translated.includes('coreValues.options.')) {
-      return normalized
-    }
-    return translated
-  }
-  
-  const getEnglishValue = (translatedValue: string): string => {
-    // First check if it's already a translation key
-    if (translatedValue.includes('.') && translatedValue.includes('coreValues.options.')) {
-      return normalizeValue(translatedValue)
-    }
-    // Find the English key that translates to this value
-    // Check all possible values including custom ones that might be extracted
-    const allPossibleValues = [...VALUES_OPTIONS, 'Automation', 'User-centric', 'Efficiency']
-    const found = allPossibleValues.find(opt => {
-      const translated = translateValue(opt)
-      return translated === translatedValue || translated.toLowerCase() === translatedValue.toLowerCase()
-    })
-    if (found) return found
-    // If not found, check if the translated value matches any English value directly
-    const directMatch = allPossibleValues.find(opt => opt === translatedValue || opt.toLowerCase() === translatedValue.toLowerCase())
-    return directMatch || translatedValue // Fallback to original if not found (for custom values)
-  }
-  
-  // Create translated options for display
-  const translatedValuesOptions = VALUES_OPTIONS.map(translateValue)
   
   const [logoUrl, setLogoUrl] = useState<string | undefined>(brandDna.brandIdentity?.branding?.logo)
   const [logoPreview, setLogoPreview] = useState<string | null>(brandDna.brandIdentity?.branding?.logo || null)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [shouldDeleteLogo, setShouldDeleteLogo] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  // Initialize selectedValues - normalize translation keys to English values
-  const getInitialSelectedValues = (): string[] => {
-    const rawValues = Array.isArray(brandDna.brandIdentity?.values) 
-      ? brandDna.brandIdentity.values 
-      : brandDna.brandIdentity?.values 
-        ? String(brandDna.brandIdentity.values).split(',').map(v => v.trim()).filter(v => v)
-        : []
-    // Normalize values that might be translation keys back to English
-    return rawValues.map(normalizeValue)
-  }
-  
-  const [selectedValues, setSelectedValues] = useState<string[]>(getInitialSelectedValues())
-  const [valuesInput, setValuesInput] = useState<string>('')
-  const [industryOtherValue, setIndustryOtherValue] = useState<string>(
-    brandDna.brandIdentity?.industry && !INDUSTRY_OPTIONS.includes(brandDna.brandIdentity.industry)
-      ? brandDna.brandIdentity.industry
-      : ''
-  )
   const [typographyInputs, setTypographyInputs] = useState<{ primary?: string; heading?: string }>({})
   const [copiedHex, setCopiedHex] = useState<string | null>(null)
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null)
@@ -273,19 +162,8 @@ export function BrandIdentityStep({
       setLogoUrl(newLogoUrl)
       setLogoPreview(newLogoUrl)
     }
-    
-    const newValues = Array.isArray(brandDna.brandIdentity?.values) 
-      ? brandDna.brandIdentity.values 
-      : brandDna.brandIdentity?.values 
-        ? String(brandDna.brandIdentity.values).split(',').map(v => v.trim()).filter(v => v)
-        : []
-    const currentValuesStr = JSON.stringify(selectedValues)
-    const newValuesStr = JSON.stringify(newValues)
-    if (currentValuesStr !== newValuesStr) {
-      setSelectedValues(newValues)
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [brandDna.brandIdentity?.branding?.logo, brandDna.brandIdentity?.values])
+  }, [brandDna.brandIdentity?.branding?.logo])
 
   // Autosave function
   const saveData = useCallback(async () => {
@@ -318,14 +196,7 @@ export function BrandIdentityStep({
       const brandIdentity: Partial<BrandIdentity> = {
         ...brandDna.brandIdentity,
         brandName: brandDna.brandIdentity?.brandName,
-        brandType: brandDna.brandIdentity?.brandType,
-        industry: brandDna.brandIdentity?.industry,
         tagline: brandDna.brandIdentity?.tagline,
-        mission: brandDna.brandIdentity?.mission,
-        tone: brandDna.brandIdentity?.tone,
-        energy: brandDna.brandIdentity?.energy,
-        competitiveDifferentiators: brandDna.brandIdentity?.competitiveDifferentiators,
-        values: selectedValues.length > 0 ? selectedValues : undefined,
         website: brandDna.brandIdentity?.website ? normalizeWebsiteUrl(brandDna.brandIdentity.website) : undefined,
         branding: {
           ...brandDna.brandIdentity?.branding,
@@ -356,8 +227,7 @@ export function BrandIdentityStep({
           selectedPages: brandDna.brandIdentity?.selectedPages,
           discoverablePages: brandDna.brandIdentity?.discoverablePages,
         } as BrandIdentity,
-        // Preserve targetAudience and contentGuidelines when saving brandIdentity
-        targetAudience: brandDna.targetAudience,
+        // Preserve contentGuidelines when saving brandIdentity
         contentGuidelines: brandDna.contentGuidelines,
         // Don't set updatedAt - DatabaseService.setDoc handles it automatically
       }
@@ -410,7 +280,7 @@ export function BrandIdentityStep({
     } finally {
       isSaving.current = false
     }
-  }, [brandDna, logoUrl, selectedFile, shouldDeleteLogo, selectedValues, currentWorkspace, onDataChange, refreshData])
+  }, [brandDna, logoUrl, selectedFile, shouldDeleteLogo, currentWorkspace, onDataChange, refreshData])
 
   // Skip autosave on initial mount
   useEffect(() => {
@@ -445,7 +315,7 @@ export function BrandIdentityStep({
         clearTimeout(saveTimeoutRef.current)
       }
     }
-  }, [brandDna.brandIdentity, selectedValues, logoPreview, selectedFile, shouldDeleteLogo, saveData, disableAutosave])
+  }, [brandDna.brandIdentity, logoPreview, selectedFile, shouldDeleteLogo, saveData, disableAutosave])
 
   const updateBrandIdentity = (field: keyof BrandIdentity, value: BrandIdentity[keyof BrandIdentity]) => {
     const updatedBrandDna: BrandDNA = {
@@ -462,15 +332,6 @@ export function BrandIdentityStep({
     updateBrandIdentity(field as keyof BrandIdentity, value)
   }
 
-  const handleIndustryChange = (value: string) => {
-    if (value === 'Other') {
-      updateBrandIdentity('industry', industryOtherValue || 'Other')
-    } else {
-      setIndustryOtherValue('')
-      updateBrandIdentity('industry', value)
-    }
-  }
-
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (file) {
@@ -484,28 +345,6 @@ export function BrandIdentityStep({
         setLogoPreview(reader.result as string)
       }
       reader.readAsDataURL(file)
-    }
-  }
-
-  const handleValuesChipsChange = (selected: string[]) => {
-    const limited = selected.slice(0, MAX_CHIP_SELECTIONS)
-    setSelectedValues(limited)
-    updateBrandIdentity('values', limited)
-  }
-
-  const handleAddValueChip = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && valuesInput.trim()) {
-      e.preventDefault()
-      const newValue = valuesInput.trim()
-      if (!selectedValues.includes(newValue) && selectedValues.length < MAX_CHIP_SELECTIONS) {
-        const updated = [...selectedValues, newValue]
-        setSelectedValues(updated)
-        updateBrandIdentity('values', updated)
-        setValuesInput('')
-      } else if (selectedValues.length >= MAX_CHIP_SELECTIONS) {
-        toast.error(t('errors.maxSelections'))
-        setValuesInput('')
-      }
     }
   }
 
@@ -645,7 +484,7 @@ export function BrandIdentityStep({
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className={hideTagline ? "" : "grid grid-cols-1 md:grid-cols-2 gap-6"}>
           {/* Brand Name */}
           <div className="space-y-2.5">
             <Label htmlFor="brandName" className="text-sm font-medium text-gray-700">
@@ -660,74 +499,21 @@ export function BrandIdentityStep({
             />
           </div>
 
-          {/* Brand Type */}
-          <div className="space-y-2.5">
-            <Label htmlFor="brandType" className="text-sm font-medium text-gray-700">
-              {t('basicInformation.brandType.label')} <span className="text-red-500">*</span>
-            </Label>
-            <Select
-              value={brandDna.brandIdentity?.brandType || ''}
-              onValueChange={(value) => handleChange('brandType', value)}
-            >
-              <SelectTrigger className="border-gray-300 h-11">
-                <SelectValue placeholder={t('basicInformation.brandType.placeholder')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="personal">{t('basicInformation.brandType.personal')}</SelectItem>
-                <SelectItem value="business">{t('basicInformation.brandType.business')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Industry */}
-          <div className="space-y-2.5">
-            <Label htmlFor="industry" className="text-sm font-medium text-gray-700">
-              {t('basicInformation.industry.label')} <span className="text-red-500">*</span>
-            </Label>
-            <Select
-              value={INDUSTRY_OPTIONS.includes(brandDna.brandIdentity?.industry || '') 
-                ? (brandDna.brandIdentity?.industry || '') 
-                : brandDna.brandIdentity?.industry ? 'Other' : ''}
-              onValueChange={handleIndustryChange}
-            >
-              <SelectTrigger className="border-gray-300 h-11">
-                <SelectValue placeholder={t('basicInformation.industry.placeholder')} />
-              </SelectTrigger>
-              <SelectContent>
-                {INDUSTRY_OPTIONS.map((option) => (
-                  <SelectItem key={option} value={option}>
-                    {option}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {(brandDna.brandIdentity?.industry === 'Other' || 
-              (brandDna.brandIdentity?.industry && !INDUSTRY_OPTIONS.includes(brandDna.brandIdentity.industry))) && (
-              <Input
-                value={industryOtherValue}
-                onChange={(e) => {
-                  setIndustryOtherValue(e.target.value)
-                  updateBrandIdentity('industry', e.target.value)
-                }}
-                placeholder={t('basicInformation.industry.otherPlaceholder')}
-                className="border-gray-300 placeholder:text-gray-400 h-11 mt-2"
-              />
-            )}
-          </div>
-
           {/* Tagline */}
-          <div className="space-y-2.5">
-            <Label htmlFor="tagline" className="text-sm font-medium text-gray-700">
-              {t('basicInformation.tagline.label')}
-            </Label>
-            <Input
-              id="tagline"
-              value={brandDna.brandIdentity?.tagline || ''}
-              onChange={(e) => handleChange('tagline', e.target.value)}
-              placeholder={t('basicInformation.tagline.placeholder')}
-              className="border-gray-300 placeholder:text-gray-400 h-11"
-            />
-          </div>
+          {!hideTagline && (
+            <div className="space-y-2.5">
+              <Label htmlFor="tagline" className="text-sm font-medium text-gray-700">
+                {t('basicInformation.tagline.label')}
+              </Label>
+              <Input
+                id="tagline"
+                value={brandDna.brandIdentity?.tagline || ''}
+                onChange={(e) => handleChange('tagline', e.target.value)}
+                placeholder={t('basicInformation.tagline.placeholder')}
+                className="border-gray-300 placeholder:text-gray-400 h-11"
+              />
+            </div>
+          )}
         </div>
 
         {/* Color Palette */}
@@ -914,118 +700,6 @@ export function BrandIdentityStep({
               )
             })}
           </div>
-        </div>
-      </div>
-
-      {/* Brand Story */}
-      <div className="space-y-6">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="p-2 bg-gradient-to-br from-green-50 to-green-100 rounded-lg">
-            <Target className="h-5 w-5 text-green-600" />
-          </div>
-          <h3 className="text-xl font-semibold text-palette-navy">{t('brandStory.title')}</h3>
-        </div>
-        <div className="space-y-6">
-          <div className="space-y-2.5">
-            <Label htmlFor="mission" className="text-sm font-medium text-gray-700">
-              {t('brandStory.missionStatement.label')} <span className="text-red-500">*</span>
-            </Label>
-            <Textarea
-              id="mission"
-              value={brandDna.brandIdentity?.mission || ''}
-              onChange={(e) => handleChange('mission', e.target.value)}
-              placeholder={t('brandStory.missionStatement.placeholder')}
-              rows={5}
-              className="border-gray-300 resize-y placeholder:text-gray-400"
-            />
-          </div>
-          <div className="space-y-2.5">
-            <Label htmlFor="competitiveDifferentiators" className="text-sm font-medium text-gray-700">
-              {t('brandStory.whatMakesYouUnique.label')} <span className="text-red-500">*</span>
-            </Label>
-            <Textarea
-              id="competitiveDifferentiators"
-              value={brandDna.brandIdentity?.competitiveDifferentiators || ''}
-              onChange={(e) => handleChange('competitiveDifferentiators', e.target.value)}
-              placeholder={t('brandStory.whatMakesYouUnique.placeholder')}
-              rows={5}
-              className="border-gray-300 resize-y placeholder:text-gray-400"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Brand Personality */}
-      <div className="space-y-6">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="p-2 bg-gradient-to-br from-orange-50 to-orange-100 rounded-lg">
-            <Brain className="h-5 w-5 text-orange-600" />
-          </div>
-          <h3 className="text-xl font-semibold text-palette-navy">{t('brandPersonality.title')}</h3>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="space-y-2.5">
-            <Label htmlFor="tone" className="text-sm font-medium text-gray-700">
-              {t('brandPersonality.tone.label')} <span className="text-red-500">*</span>
-            </Label>
-            <Textarea
-              id="tone"
-              value={brandDna.brandIdentity?.tone || ''}
-              onChange={(e) => handleChange('tone', e.target.value)}
-              placeholder={t('brandPersonality.tone.placeholder')}
-              rows={4}
-              className="border-gray-300 resize-y placeholder:text-gray-400"
-            />
-          </div>
-          <div className="space-y-2.5">
-            <Label htmlFor="energy" className="text-sm font-medium text-gray-700">
-              {t('brandPersonality.energy.label')} <span className="text-red-500">*</span>
-            </Label>
-            <Textarea
-              id="energy"
-              value={brandDna.brandIdentity?.energy || ''}
-              onChange={(e) => handleChange('energy', e.target.value)}
-              placeholder={t('brandPersonality.energy.placeholder')}
-              rows={4}
-              className="border-gray-300 resize-y placeholder:text-gray-400"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Core Values */}
-      <div className="space-y-6">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-br from-amber-50 to-amber-100 rounded-lg">
-              <Shield className="h-5 w-5 text-amber-600" />
-            </div>
-            <Label className="text-xl font-semibold text-palette-navy">
-              {t('coreValues.title')} <span className="text-red-500">*</span>
-            </Label>
-          </div>
-          <Badge variant="outline" className="text-sm">
-            {selectedValues.length} / {MAX_CHIP_SELECTIONS}
-          </Badge>
-        </div>
-        <div className="space-y-4">
-          <MultiSelectChips
-            options={translatedValuesOptions}
-            selected={selectedValues.map(translateValue)}
-            onChange={(translatedSelected) => {
-              // Convert translated values back to English keys for storage
-              const englishSelected = translatedSelected.map(translated => getEnglishValue(translated))
-              handleValuesChipsChange(englishSelected)
-            }}
-            colorClass="bg-palette-navy"
-          />
-          <Input
-            value={valuesInput}
-            onChange={(e) => setValuesInput(e.target.value)}
-            onKeyDown={handleAddValueChip}
-            placeholder={t('coreValues.customValuePlaceholder')}
-            className="border-gray-300 placeholder:text-gray-400 h-11"
-          />
         </div>
       </div>
     </div>

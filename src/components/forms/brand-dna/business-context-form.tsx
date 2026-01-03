@@ -40,7 +40,39 @@ import {
   PaginationPrevious,
 } from '@/components/ui/pagination'
 import { cn } from '@/lib/utils'
-import { ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset } from '@/types/database'
+// Local types for business context (not part of BrandDNA structure)
+interface ProductService {
+  name: string
+  description: string
+  keyFeatures?: string[]
+  benefits?: string[]
+  pricing?: string
+}
+
+interface CaseStudy {
+  customerName: string
+  industry: string
+  problem: string
+  solution: string
+  results: string
+}
+
+interface BusinessMetric {
+  description: string
+}
+
+interface RecentNews {
+  date: string
+  headline: string
+  details: string
+}
+
+interface ContentAsset {
+  type: 'blog' | 'video' | 'podcast' | 'whitepaper' | 'ebook' | 'infographic' | 'webinar' | 'other'
+  title: string
+  summary: string
+  url?: string
+}
 import { Plus, Package, Award, TrendingUp, Newspaper, FileText, Edit, Trash2, ArrowLeft, ArrowUp, ArrowDown, ArrowUpDown, RefreshCw, Check, X, Filter } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -205,7 +237,7 @@ export function BusinessContextForm({
   const [caseStudyForm, setCaseStudyForm] = useState<CaseStudy>({ customerName: '', industry: '', problem: '', solution: '', results: '' })
   const [metricForm, setMetricForm] = useState<BusinessMetric>({ description: '' })
   const [newsForm, setNewsForm] = useState<RecentNews>({ date: '', headline: '', details: '' })
-  const [assetForm, setAssetForm] = useState<ContentAsset>({ type: 'blog', title: '', summary: '' })
+  const [assetForm, setAssetForm] = useState<ContentAsset>({ type: 'blog', title: '', summary: '', url: '' })
 
   const handleOpenAddDialog = () => {
     setSelectedType(null)

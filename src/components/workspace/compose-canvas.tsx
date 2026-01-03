@@ -669,7 +669,6 @@ export function ComposeCanvas({
             brandIdentity: {
               brandName: 'Brand'
             },
-            targetAudience: {},
             contentGuidelines: {}
           }
         }
@@ -680,7 +679,6 @@ export function ComposeCanvas({
           brandIdentity: {
             brandName: 'Brand'
           },
-          targetAudience: {},
           contentGuidelines: {}
         }
       }

@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { ChevronRight, ChevronDown } from 'lucide-react';
+import { ChevronRight, ChevronDown, Sparkles } from 'lucide-react';
 
 interface PageData {
   url: string;
@@ -21,6 +21,13 @@ interface PageSelectorProps {
   isLoading?: boolean;
   error?: string | null;
   onRetry?: () => void;
+  // Brand DNA specific props
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
+  onSave?: () => void;
+  isSaving?: boolean;
+  showActions?: boolean; // Show refresh and save buttons
+  onAISelect?: () => void; // AI selection handler
 }
 
 interface TreeNode {
@@ -44,8 +51,30 @@ export function PageSelector({
   isLoading = false,
   error = null,
   onRetry,
+  onRefresh,
+  isRefreshing = false,
+  onSave,
+  isSaving = false,
+  showActions = false,
+  onAISelect,
 }: PageSelectorProps) {
   const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
+
+  // Expand root domain nodes by default when pages change
+  useEffect(() => {
+    if (pages.length > 0) {
+      const rootDomainPaths = new Set<string>();
+      pages.forEach(page => {
+        try {
+          const url = new URL(page.url);
+          rootDomainPaths.add(url.origin);
+        } catch (error) {
+          console.error('Error parsing URL:', page.url, error);
+        }
+      });
+      setExpandedNodes(rootDomainPaths);
+    }
+  }, [pages]);
 
   const toggleNodeExpanded = (path: string) => {
     setExpandedNodes(prev => {
@@ -60,6 +89,9 @@ export function PageSelector({
   };
 
   const buildTree = (pages: PageData[]): TreeNode => {
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page-selector.tsx:73',message:'H6: buildTree called',data:{pagesCount:pages.length,samplePages:pages.slice(0,3)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
+    // #endregion
     const root: TreeNode = {
       name: 'root',
       path: '',
@@ -69,6 +101,9 @@ export function PageSelector({
 
     pages.forEach(page => {
       try {
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page-selector.tsx:86',message:'H6: Processing page',data:{pageUrl:page.url,pageTitle:page.title},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
+        // #endregion
         const url = new URL(page.url);
         const pathParts = url.pathname.split('/').filter(Boolean);
         
@@ -119,9 +154,15 @@ export function PageSelector({
         });
       } catch (error) {
         console.error('Error parsing URL:', page.url, error);
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page-selector.tsx:132',message:'H6: ERROR parsing URL',data:{pageUrl:page.url,error:error instanceof Error?error.message:String(error)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
+        // #endregion
       }
     });
 
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page-selector.tsx:138',message:'H6: buildTree completed',data:{rootChildrenCount:root.children.size,rootChildrenKeys:Array.from(root.children.keys())},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
+    // #endregion
     return root;
   };
 
@@ -300,7 +341,7 @@ export function PageSelector({
               </p>
             </div>
             {node.url && (
-              <p className={`${textColorMuted} text-xs truncate mt-0.5`}>
+              <p className={`${textColorMuted} text-xs break-all mt-0.5`}>
                 {node.url}
               </p>
             )}
@@ -336,7 +377,7 @@ export function PageSelector({
     return (
       <div className="flex flex-col items-center justify-center py-12">
         <div className={`animate-spin rounded-full h-12 w-12 border-b-2 ${
-          variant === 'onboarding' ? 'border-palette-gold' : 'border-palette-navy'
+          variant === 'onboarding' ? 'border-palette-orange' : 'border-palette-navy'
         } mb-4`}></div>
         <p className={variant === 'onboarding' ? 'text-palette-cream/70' : 'text-gray-600'}>
           Loading pages from your website...
@@ -365,11 +406,14 @@ export function PageSelector({
   }
 
   if (pages.length === 0) {
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page-selector.tsx:378',message:'H6: PageSelector showing No pages found',data:{pagesLength:pages.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
+    // #endregion
     const emptyBgColor = variant === 'onboarding' ? 'bg-[#222222]' : 'bg-white';
     const emptyBorderColor = variant === 'onboarding' ? 'border-palette-cream/10' : 'border-gray-200';
     const emptyTextColor = variant === 'onboarding' ? 'text-palette-cream/70' : 'text-gray-600';
     return (
-      <div className={`text-center py-12 ${emptyBgColor} border ${emptyBorderColor} rounded-lg`}>
+      <div className={`text-center py-12 ${emptyBgColor} ${variant === 'onboarding' ? '' : 'border'} ${emptyBorderColor} rounded-lg`}>
         <p className={emptyTextColor}>No pages found</p>
       </div>
     );
@@ -384,9 +428,13 @@ export function PageSelector({
     ? 'text-palette-cream hover:bg-palette-cream/10'
     : 'text-gray-700 hover:bg-gray-100';
 
+  // #region agent log
+  fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page-selector.tsx:398',message:'H6: PageSelector rendering main UI',data:{pagesLength:pages.length,selectedPagesSize:selectedPages.size,variant},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
+  // #endregion
+
   return (
     <div className="flex flex-col flex-1 min-h-0 space-y-4">
-      <div className={`flex items-center justify-between ${listBgColor} border ${listBorderColor} rounded-lg p-4 flex-shrink-0`}>
+      <div className={`flex items-center justify-between ${listBgColor} ${variant === 'onboarding' ? '' : 'border'} ${listBorderColor} rounded-lg p-4 flex-shrink-0`}>
         <div>
           <p className={`${listTextColor} font-medium`}>
             {selectedPages.size} of {Math.min(pages.length, maxPages)} pages selected
@@ -396,6 +444,38 @@ export function PageSelector({
           </p>
         </div>
         <div className="flex gap-2">
+          {showActions && onRefresh && (
+            <Button
+              variant={buttonVariant}
+              size="sm"
+              onClick={onRefresh}
+              disabled={isRefreshing}
+              className={buttonClass}
+            >
+              {isRefreshing ? 'Refreshing...' : 'Refresh Pages'}
+            </Button>
+          )}
+          {showActions && onSave && (
+            <Button
+              variant={buttonVariant}
+              size="sm"
+              onClick={onSave}
+              disabled={isSaving}
+              className={buttonClass}
+            >
+              {isSaving ? 'Saving...' : 'Save Changes'}
+            </Button>
+          )}
+          {onAISelect && (
+            <Button
+              size="sm"
+              onClick={onAISelect}
+              className="bg-palette-orange text-white hover:bg-palette-orange/90"
+            >
+              <Sparkles className="w-4 h-4 mr-1.5" />
+              Let AI Select Best Pages
+            </Button>
+          )}
           <Button
             variant={buttonVariant}
             size="sm"
@@ -415,7 +495,7 @@ export function PageSelector({
         </div>
       </div>
 
-      <div className={`flex-1 overflow-y-auto space-y-1 ${listBgColor} border ${listBorderColor} rounded-lg p-4 min-h-0`}>
+      <div className={`flex-1 overflow-y-auto space-y-1 ${listBgColor} ${variant === 'onboarding' ? '' : 'border'} ${listBorderColor} rounded-lg p-4 min-h-0`}>
         <TreeNodeComponent node={buildTree(pages)} />
       </div>
     </div>

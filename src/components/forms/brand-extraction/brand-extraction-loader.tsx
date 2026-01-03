@@ -4,18 +4,22 @@ import React, { useEffect, useState } from 'react'
 import { Sparkles, Check } from 'lucide-react'
 import { cn } from '@/components/ui/utils'
 
+export interface LoaderTask {
+  id: string
+  label: string
+  completed: boolean
+  progress?: number // Optional specific progress for this task
+}
+
 interface BrandExtractionLoaderProps {
   progress?: number
   message?: string
   isComplete?: boolean
   onComplete?: () => void
   className?: string
-}
-
-interface TaskStatus {
-  id: string
-  label: string
-  completed: boolean
+  tasks?: LoaderTask[] // Allow custom tasks to be passed in
+  title?: string // Allow custom title
+  subtitle?: string // Allow custom subtitle/hint
 }
 
 export function BrandExtractionLoader({ 
@@ -23,51 +27,52 @@ export function BrandExtractionLoader({
   message: externalMessage,
   isComplete,
   onComplete, 
-  className 
+  className,
+  tasks: customTasks,
+  title = 'Discovering Your Brand Identity',
+  subtitle = 'This usually takes 30-40 seconds',
 }: BrandExtractionLoaderProps) {
+  const defaultTasks: LoaderTask[] = [
+    { id: 'branding', label: 'Extracting logo, colors, and typography', completed: false },
+  ];
+  
   const [progress, setProgress] = useState(externalProgress || 0)
-  const [currentMessage, setCurrentMessage] = useState(externalMessage || 'Discovering Your Brand Identity...')
-  const [tasks, setTasks] = useState<TaskStatus[]>([
-    { id: 'branding', label: 'Extracting logo and colors', completed: false },
-    { id: 'brand-data', label: 'Analyzing brand personality', completed: false },
-    { id: 'products', label: 'Extracting products & services', completed: false },
-    { id: 'audience', label: 'Identifying target audience', completed: false },
-  ])
+  const [currentMessage, setCurrentMessage] = useState(externalMessage || 'Starting setup...')
+  const [tasks, setTasks] = useState<LoaderTask[]>(customTasks || defaultTasks)
   const [isExiting, setIsExiting] = useState(false)
+
+  // Sync custom tasks when they change
+  useEffect(() => {
+    if (customTasks) {
+      setTasks(customTasks);
+    }
+  }, [customTasks]);
 
   // Update progress from external prop
   useEffect(() => {
     if (externalProgress !== undefined) {
       setProgress(externalProgress)
       
-      // Update task completion based on progress (4 tasks total)
-      setTasks(prevTasks => {
-        const newTasks = [...prevTasks]
-        
-        // Task 1 completes at ~25%
-        if (externalProgress >= 25 && !newTasks[0].completed) {
-          newTasks[0].completed = true
-        }
-        
-        // Task 2 completes at ~50%
-        if (externalProgress >= 50 && !newTasks[1].completed) {
-          newTasks[1].completed = true
-        }
-        
-        // Task 3 completes at ~75%
-        if (externalProgress >= 75 && !newTasks[2].completed) {
-          newTasks[2].completed = true
-        }
-        
-        // Task 4 completes at ~95%
-        if (externalProgress >= 95 && !newTasks[3].completed) {
-          newTasks[3].completed = true
-        }
-        
-        return newTasks
-      })
+      // If no custom tasks, update task completion based on progress automatically
+      if (!customTasks) {
+        setTasks(prevTasks => {
+          const newTasks = [...prevTasks]
+          const taskCount = newTasks.length;
+          const progressPerTask = 100 / taskCount;
+          
+          // Mark tasks as completed based on progress
+          newTasks.forEach((task, index) => {
+            const taskThreshold = (index + 1) * progressPerTask - (progressPerTask * 0.1); // Complete slightly before next task
+            if (externalProgress >= taskThreshold && !task.completed) {
+              newTasks[index].completed = true;
+            }
+          });
+          
+          return newTasks
+        })
+      }
     }
-  }, [externalProgress])
+  }, [externalProgress, customTasks])
 
   // Update message from external prop
   useEffect(() => {
@@ -110,7 +115,7 @@ export function BrandExtractionLoader({
 
         {/* Heading */}
         <h2 className="text-3xl font-bold text-white mb-2 text-center">
-          Discovering Your Brand Identity
+          {title}
         </h2>
         
         {/* Status Message */}
@@ -134,46 +139,63 @@ export function BrandExtractionLoader({
 
         {/* Task List */}
         <div className="w-full space-y-3">
-          {tasks.map((task, index) => (
-            <div
-              key={task.id}
-              className={cn(
-                "flex items-center gap-3 p-3 rounded-lg transition-all duration-300",
-                task.completed
-                  ? "bg-palette-gold/10 border border-palette-gold/20"
-                  : "bg-white/5 border border-white/10"
-              )}
-            >
+          {tasks.map((task, index) => {
+            // Determine if this is the current active task
+            const isActive = !task.completed && (index === 0 || tasks[index - 1]?.completed);
+            
+            return (
               <div
+                key={task.id}
                 className={cn(
-                  "flex items-center justify-center w-6 h-6 rounded-full transition-all duration-300",
+                  "flex items-center gap-3 p-3 rounded-lg transition-all duration-300",
                   task.completed
-                    ? "bg-palette-gold text-palette-navy"
-                    : "bg-white/10 text-white/40"
+                    ? "bg-palette-gold/10 border border-palette-gold/20"
+                    : isActive
+                    ? "bg-palette-orange/10 border border-palette-orange/30"
+                    : "bg-white/5 border border-white/10"
                 )}
               >
-                {task.completed ? (
-                  <Check className="w-4 h-4 animate-in zoom-in duration-300" />
-                ) : (
-                  <span className="text-xs font-semibold">{index + 1}</span>
-                )}
+                <div
+                  className={cn(
+                    "flex items-center justify-center w-6 h-6 rounded-full transition-all duration-300",
+                    task.completed
+                      ? "bg-palette-gold text-palette-navy"
+                      : isActive
+                      ? "bg-palette-orange/20 text-palette-orange"
+                      : "bg-white/10 text-white/40"
+                  )}
+                >
+                  {task.completed ? (
+                    <Check className="w-4 h-4 animate-in zoom-in duration-300" />
+                  ) : isActive ? (
+                    <div className="w-3 h-3 border-2 border-palette-orange border-t-transparent rounded-full animate-spin" />
+                  ) : (
+                    <span className="text-xs font-semibold">{index + 1}</span>
+                  )}
+                </div>
+                <span
+                  className={cn(
+                    "text-sm transition-colors duration-300",
+                    task.completed 
+                      ? "text-white font-medium" 
+                      : isActive
+                      ? "text-white/90 font-medium"
+                      : "text-white/60"
+                  )}
+                >
+                  {task.label}
+                </span>
               </div>
-              <span
-                className={cn(
-                  "text-sm transition-colors duration-300",
-                  task.completed ? "text-white font-medium" : "text-white/60"
-                )}
-              >
-                {task.label}
-              </span>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Subtle hint text */}
-        <p className="text-white/40 text-xs text-center mt-8">
-          This usually takes 30-60 seconds
-        </p>
+        {subtitle && (
+          <p className="text-white/40 text-xs text-center mt-8">
+            {subtitle}
+          </p>
+        )}
       </div>
     </div>
   )

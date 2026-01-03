@@ -170,13 +170,29 @@ export class FacebookDataDeletionService {
       .where('ownerId', '==', userId)
       .get();
 
-    const batch = db.batch();
-    workspacesQuery.docs.forEach(doc => {
-      batch.delete(doc.ref);
-    });
+    // Import vertex search service for datastore deletion
+    const { vertexSearchService } = await import('./vertex-search-service');
 
-    if (!workspacesQuery.empty) {
-      await batch.commit();
+    // Delete each workspace individually to ensure proper cleanup
+    for (const workspaceDoc of workspacesQuery.docs) {
+      const workspaceData = workspaceDoc.data();
+      const workspaceId = workspaceDoc.id;
+      
+      // Delete Vertex AI Search datastore if it exists
+      try {
+        const dataStoreId = workspaceData?.searchConfig?.dataStoreId;
+        if (dataStoreId) {
+          console.log(`[FB Data Deletion] Deleting Vertex AI datastore: ${dataStoreId}`);
+          await vertexSearchService.deleteDataStore(dataStoreId);
+          console.log(`[FB Data Deletion] Successfully deleted Vertex AI datastore: ${dataStoreId}`);
+        }
+      } catch (error) {
+        console.warn(`[FB Data Deletion] Error deleting Vertex AI datastore for workspace ${workspaceId}:`, error);
+        // Continue with deletion even if datastore deletion fails
+      }
+      
+      // Delete the workspace document
+      await workspaceDoc.ref.delete();
     }
   }
 

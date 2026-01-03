@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { vertexSearchService } from '@/services/vertex-search-service';
+import { EmailService } from '@/services/email-service';
 import type { SearchConfig } from '@/types/database';
 
 /**
@@ -92,6 +93,10 @@ export async function POST(
 
     console.log(`[Search Setup] Creating Data Store for workspace ${workspaceId}, domain: ${domain}`);
 
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'search/setup/route.ts:94',message:'H1,H2,H3: API route calling createDataStore (NOT createDataStoreWithUrls)',data:{workspaceId,domain},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1,H2,H3'})}).catch(()=>{});
+    // #endregion
+
     // Create Data Store with advanced site search, target sites, and indexing
     // Note: Data Store ID will be based on the domain name (e.g., "example.com" → "example-com")
     const dataStoreId = await vertexSearchService.createDataStore(workspaceId, domain);
@@ -118,6 +123,26 @@ export async function POST(
     });
 
     console.log(`[Search Setup] Successfully created search config for workspace ${workspaceId}`);
+
+    // Send admin notification about the new datastore (non-blocking)
+    try {
+      // Get user profile for email notification
+      const userDoc = await adminDb.collection('users').doc(userId).get();
+      const userData = userDoc.data();
+      
+      await EmailService.sendDatastoreCreationNotification({
+        workspaceId,
+        workspaceName: workspaceData?.name || 'Unknown Workspace',
+        domain,
+        dataStoreId,
+        userEmail: userData?.email || decodedToken.email || 'unknown@email.com',
+        userName: userData?.displayName || decodedToken.name || 'Unknown User',
+      });
+      console.log('[Search Setup] Admin notification email sent');
+    } catch (emailError) {
+      // Log but don't fail the request
+      console.error('[Search Setup] Failed to send admin notification:', emailError);
+    }
 
     return NextResponse.json({
       success: true,

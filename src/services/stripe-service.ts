@@ -91,7 +91,7 @@ export const PRICING_TIERS: PricingTier[] = [
     },
     features: [
       '15 social accounts',
-      '5 workspaces',
+      '3 workspaces',
       '300 scheduled posts',
       'AntworkAI',
     ],

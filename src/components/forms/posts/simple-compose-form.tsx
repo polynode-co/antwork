@@ -573,7 +573,6 @@ export function SimpleComposeForm({
             brandIdentity: {
               brandName: currentWorkspace.name
             },
-            targetAudience: {},
             contentGuidelines: {}
           })
         }

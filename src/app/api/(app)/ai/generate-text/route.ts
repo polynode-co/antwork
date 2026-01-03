@@ -24,28 +24,21 @@ const vertexAI = new VertexAI({
 });
 
 /**
- * Validate Brand DNA completeness
- * Returns null if valid, error message if invalid
+ * Validate Brand DNA completeness (simplified for new architecture)
+ * Only validates required fields that user must provide
+ * Mission, values, audience will be queried dynamically from Vertex AI Search if available
  */
 function validateBrandDNA(brandDna: BrandDNA): string | null {
   const missing: string[] = [];
   
-  // Check brand identity
+  // Check brand identity - only brand name is required
   if (!brandDna.brandIdentity?.brandName) {
     missing.push('Brand Name');
   }
-  if (!brandDna.brandIdentity?.mission && (!brandDna.brandIdentity?.values || brandDna.brandIdentity.values.length === 0)) {
-    missing.push('Mission or Values');
-  }
   
-  // Check target audience
-  if (!brandDna.targetAudience?.targetAudience || brandDna.targetAudience.targetAudience.trim() === '') {
-    missing.push('Target Audience Description');
-  }
-  
-  // Check content guidelines
-  if (!brandDna.contentGuidelines?.keyMessages && (!brandDna.contentGuidelines?.toneOfVoice || brandDna.contentGuidelines.toneOfVoice.length === 0)) {
-    missing.push('Key Messages or Tone of Voice');
+  // Content Guidelines tone of voice is still required (user-controlled)
+  if (!brandDna.contentGuidelines?.toneOfVoice || brandDna.contentGuidelines.toneOfVoice.length === 0) {
+    missing.push('Tone of Voice in Content Guidelines');
   }
   
   if (missing.length > 0) {
@@ -53,6 +46,122 @@ function validateBrandDNA(brandDna: BrandDNA): string | null {
   }
   
   return null;
+}
+
+/**
+ * Fetch website content using Firecrawl scrape
+ * Returns raw content for AI to analyze - more flexible than rigid extraction
+ */
+async function fetchWebsiteContentWithFirecrawl(website: string): Promise<string | null> {
+  try {
+    console.log('[Firecrawl Fallback] Scraping website content:', website);
+    
+    // Import Firecrawl
+    const Firecrawl = (await import('@mendable/firecrawl-js')).default;
+    const apiKey = process.env.FIRECRAWL_API_KEY;
+    
+    if (!apiKey) {
+      console.log('[Firecrawl Fallback] FIRECRAWL_API_KEY not configured');
+      return null;
+    }
+
+    const firecrawl = new Firecrawl({ apiKey });
+
+    // Use Firecrawl scrape (not extract) to get full content
+    // Let AI decide what's relevant instead of forcing a schema
+    const result = await firecrawl.scrape(website, {
+      formats: ['markdown'],
+      onlyMainContent: true, // Skip nav, footer, etc.
+      timeout: 30000, // 30 seconds
+    });
+
+    // Get markdown content
+    let content = '';
+    if (result && typeof result === 'object') {
+      const resultObj = result as { markdown?: string; content?: string };
+      content = resultObj.markdown || resultObj.content || '';
+    }
+
+    if (content && content.length > 0) {
+      // Limit content to first ~3000 chars to avoid token limits
+      const truncatedContent = content.substring(0, 3000);
+      console.log('[Firecrawl Fallback] Successfully scraped website content (' + truncatedContent.length + ' chars)');
+      return truncatedContent;
+    }
+
+    console.log('[Firecrawl Fallback] No content scraped');
+    return null;
+  } catch (error) {
+    console.error('[Firecrawl Fallback] Error:', error);
+    return null;
+  }
+}
+
+/**
+ * Fetch dynamic website content with two-tier approach:
+ * 1. Vertex AI Search (uses RAG tool during generation - no pre-query needed)
+ * 2. Firecrawl scrape (provides raw website content for AI to analyze)
+ * 
+ * This returns raw content instead of structured data, letting the AI
+ * decide what information is relevant for the specific generation task.
+ */
+async function fetchWebsiteContent(workspaceId: string): Promise<{
+  content: string;
+  source: 'vertex_search' | 'firecrawl';
+  dataStoreId?: string; // For Vertex AI Search RAG tool
+} | null> {
+  try {
+    // Get workspace searchConfig and Brand DNA
+    const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
+    if (!workspaceDoc.exists) {
+      console.log('[Website Content] Workspace not found');
+      return null;
+    }
+
+    const workspace = workspaceDoc.data();
+    const searchConfig = workspace?.searchConfig;
+
+    // TIER 1: Use Vertex AI Search RAG (if indexed)
+    // Note: We don't pre-query - instead we return the dataStoreId
+    // so Gemini can use it as a retrieval tool during generation
+    if (searchConfig?.dataStoreId && searchConfig.status === 'indexed') {
+      console.log('[Website Content] ✓ Tier 1: Vertex AI Search available (will use RAG tool)');
+      return {
+        content: '', // Empty - will use RAG tool instead
+        source: 'vertex_search',
+        dataStoreId: searchConfig.dataStoreId,
+      };
+    }
+
+    console.log('[Website Content] Vertex AI Search not ready (status: ' + searchConfig?.status + '), trying Tier 2');
+
+    // TIER 2: Scrape website with Firecrawl (if website available)
+    const brandDnaQuery = await adminDb.collection('brand_dna').doc(workspaceId).get();
+    if (brandDnaQuery.exists) {
+      const brandDna = brandDnaQuery.data();
+      const website = brandDna?.brandIdentity?.website;
+
+      if (website) {
+        console.log('[Website Content] Tier 2: Scraping website with Firecrawl');
+        const scrapedContent = await fetchWebsiteContentWithFirecrawl(website);
+        
+        if (scrapedContent) {
+          console.log('[Website Content] ✓ Tier 2 Success: Using Firecrawl scraped content');
+          return {
+            content: scrapedContent,
+            source: 'firecrawl',
+          };
+        }
+      }
+    }
+
+    // No website content available
+    console.log('[Website Content] No website content available (will use only Brand DNA)');
+    return null;
+  } catch (error) {
+    console.error('[Website Content] Error fetching website content:', error);
+    return null;
+  }
 }
 
 /**
@@ -184,49 +293,30 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Build enhanced brand context with all Brand DNA fields
+    // Try to fetch website content for additional brand context
+    const websiteContent = await fetchWebsiteContent(workspaceId);
+
+    // Build brand context from Brand DNA
     const brandContext = {
       brandName: brandDna.brandIdentity?.brandName || brandName,
-      mission: brandDna.brandIdentity?.mission || '',
-      values: Array.isArray(brandDna.brandIdentity?.values)
-        ? brandDna.brandIdentity.values.join(', ')
-        : brandDna.brandIdentity?.values || '',
-      tone: brandDna.brandIdentity?.tone || '',
-      energy: brandDna.brandIdentity?.energy || '',
       tagline: brandDna.brandIdentity?.tagline || '',
-      industry: brandDna.brandIdentity?.industry || '',
-      competitiveDifferentiators: brandDna.brandIdentity?.competitiveDifferentiators || '',
       keyMessages: brandDna.contentGuidelines?.keyMessages || '',
     };
 
-    // Build enhanced target audience context with psychographics
-    const targetAudienceContext = {
-      description: brandDna.targetAudience?.targetAudience || targetAudience || '',
-      demographics: {
-        ageRange: Array.isArray(brandDna.targetAudience?.ageRange) 
-          ? brandDna.targetAudience.ageRange.join(', ') 
-          : brandDna.targetAudience?.ageRange || '',
-        gender: brandDna.targetAudience?.gender || '',
-        location: Array.isArray(brandDna.targetAudience?.location) 
-          ? brandDna.targetAudience.location.join(', ') 
-          : brandDna.targetAudience?.location || '',
-        incomeLevel: brandDna.targetAudience?.incomeLevel || '',
-        businessType: brandDna.targetAudience?.businessType || '',
-      },
-      psychographics: {
-        painPoints: brandDna.targetAudience?.painPoints || '',
-        goals: brandDna.targetAudience?.goals || '',
-        interests: Array.isArray(brandDna.targetAudience?.interests) 
-          ? brandDna.targetAudience.interests.join(', ') 
-          : brandDna.targetAudience?.interests || '',
-        lifestyle: Array.isArray(brandDna.targetAudience?.lifestyle) 
-          ? brandDna.targetAudience.lifestyle.join(', ') 
-          : brandDna.targetAudience?.lifestyle || '',
-        buyingMotivations: Array.isArray(brandDna.targetAudience?.buyingMotivations) 
-          ? brandDna.targetAudience.buyingMotivations.join(', ') 
-          : brandDna.targetAudience?.buyingMotivations || '',
-      }
-    };
+    // Target audience context (optional - from campaign settings or parameter)
+    // In new architecture, detailed audience info should come from website via Vertex AI Search
+    const targetAudienceContext = targetAudience ? {
+      description: targetAudience,
+    } : null;
+
+    // Log which tier/source we're using for additional context
+    if (websiteContent?.source === 'vertex_search') {
+      console.log('[Generation] ✓ Tier 1: Vertex AI Search available (will use RAG tool with datastore)');
+    } else if (websiteContent?.source === 'firecrawl') {
+      console.log('[Generation] ✓ Tier 2: Using Firecrawl scraped content as additional context');
+    } else {
+      console.log('[Generation] Using only Brand DNA (no website content available)');
+    }
 
     const previouslyGeneratedContext = formatPreviouslyGeneratedPosts(previouslyGeneratedPosts);
 
@@ -256,7 +346,21 @@ export async function POST(request: NextRequest) {
       
       prompt = `You are refining an existing social media post for ${brandContext.brandName}.
 
-CRITICAL RULE: You MUST ONLY use information provided in the sections below. DO NOT invent, fabricate, or make up ANY information including: brand values, target audience characteristics, products, customers, metrics, news, or content themes.
+${websiteContent?.source === 'vertex_search' && websiteContent.dataStoreId ? `
+INFORMATION SOURCE:
+You have access to the brand's complete website via Vertex AI Search (datastore ID: ${websiteContent.dataStoreId}). 
+Use it to find relevant brand information, products, services, or any details that help fulfill the user's request.
+Query the website whenever you need specific information not provided in the sections below.
+` : ''}
+${websiteContent?.source === 'firecrawl' && websiteContent.content ? `
+WEBSITE CONTENT (Additional Context):
+Below is content from the brand's website. Use this to find relevant information for the post:
+---
+${websiteContent.content}
+---
+` : ''}
+
+CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ' AND the website content/tool provided above' : ''}. DO NOT invent, fabricate, or make up ANY information including: brand values, target audience characteristics, products, customers, metrics, news, or content themes.
 
 
 ${primaryUserRequest ? `USER REQUEST (HIGHEST PRIORITY - FOLLOW THIS EXACTLY):
@@ -270,33 +374,12 @@ ${refinementPrompt}
 
 `}=== BRAND IDENTITY (REQUIRED - USE ONLY THESE VALUES) ===
 - Brand Name: ${brandContext.brandName}
-${brandContext.mission ? `- Mission: ${brandContext.mission}` : ''}
-${brandContext.values ? `- Values: ${brandContext.values}` : ''}
-${brandContext.tone ? `- Tone: ${brandContext.tone}` : ''}
-${brandContext.energy ? `- Energy: ${brandContext.energy}` : ''}
 ${brandContext.tagline ? `- Tagline: ${brandContext.tagline}` : ''}
-${brandContext.industry ? `- Industry: ${brandContext.industry}` : ''}
-${brandContext.competitiveDifferentiators ? `- Competitive Differentiators: ${brandContext.competitiveDifferentiators}` : ''}
 ${brandContext.keyMessages ? `- Key Messages: ${brandContext.keyMessages}` : ''}
 
 CRITICAL: You MUST use ONLY the brand identity provided above. DO NOT invent or modify these values.
 
-=== TARGET AUDIENCE (REQUIRED - USE ONLY THIS DESCRIPTION AND CHARACTERISTICS) ===
-- Description: ${targetAudienceContext.description || targetAudience || 'Not provided'}
-${targetAudienceContext.demographics.ageRange ? `- Age Range: ${targetAudienceContext.demographics.ageRange}` : ''}
-${targetAudienceContext.demographics.gender ? `- Gender: ${targetAudienceContext.demographics.gender}` : ''}
-${targetAudienceContext.demographics.location ? `- Location: ${targetAudienceContext.demographics.location}` : ''}
-${targetAudienceContext.demographics.incomeLevel ? `- Income Level: ${targetAudienceContext.demographics.incomeLevel}` : ''}
-${targetAudienceContext.demographics.businessType ? `- Business Type: ${targetAudienceContext.demographics.businessType}` : ''}
-
-Psychographics (USE ONLY THESE - DO NOT INVENT):
-${targetAudienceContext.psychographics.painPoints ? `- Pain Points: ${targetAudienceContext.psychographics.painPoints}` : '- Pain Points: Not provided - Do not invent pain points'}
-${targetAudienceContext.psychographics.goals ? `- Goals: ${targetAudienceContext.psychographics.goals}` : '- Goals: Not provided - Do not invent goals'}
-${targetAudienceContext.psychographics.interests ? `- Interests: ${targetAudienceContext.psychographics.interests}` : '- Interests: Not provided - Do not invent interests'}
-${targetAudienceContext.psychographics.lifestyle ? `- Lifestyle: ${targetAudienceContext.psychographics.lifestyle}` : '- Lifestyle: Not provided - Do not invent lifestyle characteristics'}
-${targetAudienceContext.psychographics.buyingMotivations ? `- Buying Motivations: ${targetAudienceContext.psychographics.buyingMotivations}` : '- Buying Motivations: Not provided - Do not invent buying motivations'}
-
-CRITICAL: Use ONLY the target audience description and characteristics provided above. Do NOT invent demographics, pain points, goals, interests, lifestyle, buying motivations, decision styles, or brand perceptions not listed.
+${targetAudienceContext ? `=== TARGET AUDIENCE ===\n- Description: ${targetAudienceContext.description}\n\nNote: Use the website content/tool above to find additional audience insights if needed.` : `=== TARGET AUDIENCE ===\nNot specified - refer to website content for audience insights if available, or create general engaging content.`}
 
 
 ${previouslyGeneratedContext}
@@ -306,7 +389,7 @@ ${campaign ? `CAMPAIGN CONTEXT:\n- Name: ${campaign.name}\n${campaign.descriptio
 ${contentTheme ? `CONTENT THEME: ${contentTheme}\n` : ''}
 ${postStructure ? `POST STRUCTURE: ${postStructure}\n` : ''}
 ${primaryPurpose ? `PRIMARY PURPOSE: ${primaryPurpose}\n` : ''}
-${toneOfVoice || brandContext.tone ? `TONE OF VOICE: ${toneOfVoice || brandContext.tone}\n` : ''}
+${toneOfVoice ? `TONE OF VOICE: ${toneOfVoice}\n` : ''}
 ${lengthGuidance ? `LENGTH: ${lengthGuidance}\n` : ''}
 ${includeHashtags === 'always' ? 'INCLUDE HASHTAGS: Yes, add relevant hashtags\n' : includeHashtags === 'never' ? 'INCLUDE HASHTAGS: No, do not include hashtags\n' : ''}
 
@@ -319,7 +402,21 @@ CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure
       // New generation mode
       prompt = `You are creating a social media post for ${brandContext.brandName}.
 
-CRITICAL RULE: You MUST ONLY use information provided in the sections below. DO NOT invent, fabricate, or make up ANY information including: brand values, target audience characteristics, products, customers, metrics, news, or content themes.
+${websiteContent?.source === 'vertex_search' && websiteContent.dataStoreId ? `
+INFORMATION SOURCE:
+You have access to the brand's complete website via Vertex AI Search (datastore ID: ${websiteContent.dataStoreId}). 
+Use it to find relevant brand information, products, services, or any details that help fulfill the user's request.
+Query the website whenever you need specific information not provided in the sections below.
+` : ''}
+${websiteContent?.source === 'firecrawl' && websiteContent.content ? `
+WEBSITE CONTENT (Additional Context):
+Below is content from the brand's website. Use this to find relevant information for the post:
+---
+${websiteContent.content}
+---
+` : ''}
+
+CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ' AND the website content/tool provided above' : ''}. DO NOT invent, fabricate, or make up ANY information including: brand values, target audience characteristics, products, customers, metrics, news, or content themes.
 
 
 ${primaryUserRequest ? `USER REQUEST (HIGHEST PRIORITY - FOLLOW THIS EXACTLY):
@@ -329,33 +426,12 @@ CRITICAL: The user's request above is the PRIMARY directive. Follow it exactly. 
 
 ` : ''}=== BRAND IDENTITY (REQUIRED - USE ONLY THESE VALUES) ===
 - Brand Name: ${brandContext.brandName}
-${brandContext.mission ? `- Mission: ${brandContext.mission}` : ''}
-${brandContext.values ? `- Values: ${brandContext.values}` : ''}
-${brandContext.tone ? `- Tone: ${brandContext.tone}` : ''}
-${brandContext.energy ? `- Energy: ${brandContext.energy}` : ''}
 ${brandContext.tagline ? `- Tagline: ${brandContext.tagline}` : ''}
-${brandContext.industry ? `- Industry: ${brandContext.industry}` : ''}
-${brandContext.competitiveDifferentiators ? `- Competitive Differentiators: ${brandContext.competitiveDifferentiators}` : ''}
 ${brandContext.keyMessages ? `- Key Messages: ${brandContext.keyMessages}` : ''}
 
 CRITICAL: You MUST use ONLY the brand identity provided above. DO NOT invent or modify these values.
 
-=== TARGET AUDIENCE (REQUIRED - USE ONLY THIS DESCRIPTION AND CHARACTERISTICS) ===
-- Description: ${targetAudienceContext.description || targetAudience || 'Not provided'}
-${targetAudienceContext.demographics.ageRange ? `- Age Range: ${targetAudienceContext.demographics.ageRange}` : ''}
-${targetAudienceContext.demographics.gender ? `- Gender: ${targetAudienceContext.demographics.gender}` : ''}
-${targetAudienceContext.demographics.location ? `- Location: ${targetAudienceContext.demographics.location}` : ''}
-${targetAudienceContext.demographics.incomeLevel ? `- Income Level: ${targetAudienceContext.demographics.incomeLevel}` : ''}
-${targetAudienceContext.demographics.businessType ? `- Business Type: ${targetAudienceContext.demographics.businessType}` : ''}
-
-Psychographics (USE ONLY THESE - DO NOT INVENT):
-${targetAudienceContext.psychographics.painPoints ? `- Pain Points: ${targetAudienceContext.psychographics.painPoints}` : '- Pain Points: Not provided - Do not invent pain points'}
-${targetAudienceContext.psychographics.goals ? `- Goals: ${targetAudienceContext.psychographics.goals}` : '- Goals: Not provided - Do not invent goals'}
-${targetAudienceContext.psychographics.interests ? `- Interests: ${targetAudienceContext.psychographics.interests}` : '- Interests: Not provided - Do not invent interests'}
-${targetAudienceContext.psychographics.lifestyle ? `- Lifestyle: ${targetAudienceContext.psychographics.lifestyle}` : '- Lifestyle: Not provided - Do not invent lifestyle characteristics'}
-${targetAudienceContext.psychographics.buyingMotivations ? `- Buying Motivations: ${targetAudienceContext.psychographics.buyingMotivations}` : '- Buying Motivations: Not provided - Do not invent buying motivations'}
-
-CRITICAL: Use ONLY the target audience description and characteristics provided above. Do NOT invent demographics, pain points, goals, interests, lifestyle, buying motivations, decision styles, or brand perceptions not listed.
+${targetAudienceContext ? `=== TARGET AUDIENCE ===\n- Description: ${targetAudienceContext.description}\n\nNote: Use the website content/tool above to find additional audience insights if needed.` : `=== TARGET AUDIENCE ===\nNot specified - refer to website content for audience insights if available, or create general engaging content.`}
 
 
 ${previouslyGeneratedContext}
@@ -365,7 +441,7 @@ ${campaign ? `CAMPAIGN CONTEXT:\n- Name: ${campaign.name}\n${campaign.descriptio
 ${contentTheme ? `CONTENT THEME: ${contentTheme}\n` : ''}
 ${postStructure ? `POST STRUCTURE: ${postStructure}\n` : ''}
 ${primaryPurpose ? `PRIMARY PURPOSE: ${primaryPurpose}\n` : ''}
-${toneOfVoice || brandContext.tone ? `TONE OF VOICE: ${toneOfVoice || brandContext.tone}\n` : ''}
+${toneOfVoice ? `TONE OF VOICE: ${toneOfVoice}\n` : ''}
 ${lengthGuidance ? `LENGTH: ${lengthGuidance}\n` : ''}
 ${includeHashtags === 'always' ? 'INCLUDE HASHTAGS: Yes, add relevant hashtags\n' : includeHashtags === 'never' ? 'INCLUDE HASHTAGS: No, do not include hashtags\n' : includeHashtags === 'sometimes' ? 'INCLUDE HASHTAGS: Include hashtags if appropriate\n' : ''}
 
@@ -383,21 +459,53 @@ CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure
       model: 'gemini-3-flash-preview',
     });
 
+    // Build generation request config
+    interface GenerationRequest {
+      contents: Array<{
+        role: 'user' | 'model';
+        parts: Array<{ text: string }>;
+      }>;
+      generationConfig: {
+        temperature: number;
+        maxOutputTokens: number;
+        topP: number;
+        topK: number;
+      };
+      tools?: Array<{
+        googleSearchRetrieval: {
+          dataStore: string;
+        };
+      }> | undefined;
+    }
+
+    const generationRequest: GenerationRequest = {
+      contents: [{
+        role: 'user',
+        parts: [{ text: prompt }]
+      }],
+      generationConfig: {
+        temperature: 0.9,
+        maxOutputTokens: 8192, // Increased to prevent truncation - Gemini 2.5 Flash supports up to 8192 output tokens
+        topP: 0.95,
+        topK: 40,
+      },
+    };
+
+    // Add Vertex AI Search grounding tool if available (Tier 1)
+    if (websiteContent?.source === 'vertex_search' && websiteContent.dataStoreId) {
+      console.log('[Generation] Enabling Vertex AI Search grounding with datastore:', websiteContent.dataStoreId);
+      generationRequest.tools = [{
+        googleSearchRetrieval: {
+          dataStore: `projects/${process.env.GCP_PROJECT_ID}/locations/${process.env.GCP_LOCATION || 'us-central1'}/collections/default_collection/dataStores/${websiteContent.dataStoreId}`
+        }
+      }];
+    }
+
     // Use rate limiter + retry with truncated exponential backoff as per Google's recommendations
     const result = await textGenerationLimiter.execute(async () => {
       return await retryWithBackoff(async () => {
-        return await model.generateContent({
-          contents: [{
-            role: 'user',
-            parts: [{ text: prompt }]
-          }],
-          generationConfig: {
-            temperature: 0.9,
-            maxOutputTokens: 8192, // Increased to prevent truncation - Gemini 2.5 Flash supports up to 8192 output tokens
-            topP: 0.95,
-            topK: 40,
-          },
-        });
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        return await model.generateContent(generationRequest as any);
       }, {
         maxRetries: 5, // Increased retries as per Google's recommendation
         initialDelayMs: 1000, // Start with 1s delay

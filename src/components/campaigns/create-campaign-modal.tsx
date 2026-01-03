@@ -21,7 +21,6 @@ import Image from 'next/image'
 import { 
   calculateBrandDnaCompletion,
   calculateBrandIdentityCompletion,
-  calculateTargetAudienceCompletion,
   calculateContentGuidelinesCompletion
 } from '@/lib/brand-dna-completion'
 import { BrandDnaModal } from '@/components/forms/brand-dna/brand-dna-modal'
@@ -35,7 +34,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { TargetAudienceForm, TargetAudienceFormData } from '@/components/forms/brand-dna/target-audience-form'
 import { ContentGuidelinesForm, ContentGuidelinesFormData } from '@/components/forms/brand-dna/content-guidelines-form'
 import { ChipInput } from '@/components/ui/chip-input'
 import { useTranslations, useLocale } from 'next-intl'
@@ -57,7 +55,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
 
   // Step management
   const [currentStep, setCurrentStep] = React.useState(1)
-  const totalSteps = 3
+  const totalSteps = 2
 
   // Posting frequency options
   const POSTING_FREQUENCY_OPTIONS = [
@@ -89,11 +87,9 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
   const [brandDna, setBrandDna] = React.useState<BrandDNA | null>(null)
   const [brandDnaCompletion, setBrandDnaCompletion] = React.useState<{
     brandIdentity: number
-    targetAudience: number
     contentGuidelines: number
   }>({
     brandIdentity: 0,
-    targetAudience: 0,
     contentGuidelines: 0
   })
   const [brandDnaModalOpen, setBrandDnaModalOpen] = React.useState(false)
@@ -109,23 +105,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     language: locale || 'en', // Default to current UI locale
   })
 
-  // Step 2: Target Audience (prepopulated from brand DNA, editable)
-  const [targetAudienceData, setTargetAudienceData] = React.useState<TargetAudienceFormData>({
-    targetAudience: '',
-    ageRange: [],
-    gender: '',
-    location: [],
-    incomeLevel: '',
-    businessType: '',
-    platforms: [],
-    painPoints: '',
-    goals: '',
-    interests: [],
-    lifestyle: [],
-    buyingMotivations: [],
-  })
-
-  // Step 3: Content Guidelines (prepopulated from brand DNA, editable)
+  // Step 2: Content Guidelines (prepopulated from brand DNA, editable)
   const [contentGuidelinesData, setContentGuidelinesData] = React.useState<ContentGuidelinesFormData>({
     contentPurpose: [],
     toneOfVoice: [],
@@ -162,7 +142,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
           const loadedBrandDna = snapshot.docs[0].data() as BrandDNA
           const completion = calculateBrandDnaCompletion(loadedBrandDna)
           const brandIdentityCompletion = calculateBrandIdentityCompletion(loadedBrandDna)
-          const targetAudienceCompletion = calculateTargetAudienceCompletion(loadedBrandDna)
           const contentGuidelinesCompletion = calculateContentGuidelinesCompletion(loadedBrandDna)
           const complete = completion === 100
           
@@ -171,7 +150,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
           setBrandDna(loadedBrandDna)
           setBrandDnaCompletion({
             brandIdentity: brandIdentityCompletion,
-            targetAudience: targetAudienceCompletion,
             contentGuidelines: contentGuidelinesCompletion
           })
         } else {
@@ -180,7 +158,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
           setBrandDna(null)
           setBrandDnaCompletion({
             brandIdentity: 0,
-            targetAudience: 0,
             contentGuidelines: 0
           })
         }
@@ -190,7 +167,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         setProfileCompletion(0)
         setBrandDnaCompletion({
           brandIdentity: 0,
-          targetAudience: 0,
           contentGuidelines: 0
         })
       } finally {
@@ -201,30 +177,11 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     checkBrandDna()
   }, [workspaceId])
 
-  // Populate target audience and content guidelines from Brand DNA when brand DNA is loaded
+  // Populate content guidelines from Brand DNA when brand DNA is loaded
   // This happens once when brand DNA is first loaded, and the user can then edit these values
   // without affecting the brand DNA
   React.useEffect(() => {
     if (!brandDna) return
-    
-    // Always populate target audience from Brand DNA
-    if (brandDna.targetAudience) {
-      const targetAudience = brandDna.targetAudience
-      setTargetAudienceData({
-        targetAudience: targetAudience.targetAudience?.trim() || '',
-        ageRange: Array.isArray(targetAudience.ageRange) ? targetAudience.ageRange : [],
-        gender: targetAudience.gender || '',
-        location: Array.isArray(targetAudience.location) ? targetAudience.location : [],
-        incomeLevel: targetAudience.incomeLevel || '',
-        businessType: targetAudience.businessType || '',
-        platforms: Array.isArray(targetAudience.favoritePlatforms) ? targetAudience.favoritePlatforms : [],
-        painPoints: targetAudience.painPoints || '',
-        goals: targetAudience.goals || '',
-        interests: Array.isArray(targetAudience.interests) ? targetAudience.interests : [],
-        lifestyle: Array.isArray(targetAudience.lifestyle) ? targetAudience.lifestyle : [],
-        buyingMotivations: Array.isArray(targetAudience.buyingMotivations) ? targetAudience.buyingMotivations : [],
-      })
-    }
     
     // Always populate content guidelines from Brand DNA
     if (brandDna.contentGuidelines) {
@@ -306,7 +263,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     )
   }, [campaignDetails.startDate, campaignDetails.endDate, campaignDetails.postingFrequency])
 
-  // Validate step 1 (Campaign Details)
+  // Validate step 1 (Campaign Details)  
   const isStep1Valid = React.useMemo(() => {
     if (!campaignDetails.name?.trim() || !campaignDetails.startDate || !campaignDetails.endDate || !campaignDetails.campaignGoals || campaignDetails.campaignGoals.length === 0) {
       return false
@@ -343,22 +300,8 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     return true
   }, [campaignDetails, getMaxDate])
 
-  // Validate step 2 (Target Audience) - check required fields
+  // Validate step 2 (Content Guidelines) - check required fields
   const isStep2Valid = React.useMemo(() => {
-    return !!(
-      targetAudienceData.targetAudience?.trim() &&
-      targetAudienceData.ageRange.length > 0 &&
-      targetAudienceData.location.length > 0 &&
-      targetAudienceData.painPoints?.trim() &&
-      targetAudienceData.goals?.trim() &&
-      targetAudienceData.interests.length > 0 &&
-      targetAudienceData.lifestyle.length > 0 &&
-      targetAudienceData.buyingMotivations.length > 0
-    )
-  }, [targetAudienceData])
-
-  // Validate step 3 (Content Guidelines) - check required fields
-  const isStep3Valid = React.useMemo(() => {
     return !!(
       contentGuidelinesData.toneOfVoice.length > 0 &&
       contentGuidelinesData.postStructure.length > 0 &&
@@ -372,19 +315,16 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
   const isFormValid = React.useMemo(() => {
     // Check that all Brand DNA sections are at 100%
     if (brandDnaCompletion.brandIdentity < 100 || 
-        brandDnaCompletion.targetAudience < 100 || 
         brandDnaCompletion.contentGuidelines < 100) {
       return false
     }
 
-    return isStep1Valid && isStep2Valid && isStep3Valid
+    return isStep1Valid && isStep2Valid
   }, [
     brandDnaCompletion.brandIdentity,
-    brandDnaCompletion.targetAudience,
     brandDnaCompletion.contentGuidelines,
     isStep1Valid,
-    isStep2Valid,
-    isStep3Valid
+    isStep2Valid
   ])
 
   // Navigation handlers
@@ -397,10 +337,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       // Validate current step before proceeding
       if (currentStep === 1 && !isStep1Valid) {
         toast.error(t('errors.completeRequiredFields'))
-        return
-      }
-      if (currentStep === 2 && !isStep2Valid) {
-        toast.error(t('errors.completeTargetAudience'))
         return
       }
       setCurrentStep(currentStep + 1)
@@ -461,14 +397,10 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
 
     // Validate that all Brand DNA sections are at 100%
     if (brandDnaCompletion.brandIdentity < 100 || 
-        brandDnaCompletion.targetAudience < 100 || 
         brandDnaCompletion.contentGuidelines < 100) {
       const incomplete: string[] = []
       if (brandDnaCompletion.brandIdentity < 100) {
         incomplete.push(t('brandDnaWarning.brandIdentity', { percent: brandDnaCompletion.brandIdentity }))
-      }
-      if (brandDnaCompletion.targetAudience < 100) {
-        incomplete.push(t('brandDnaWarning.targetAudience', { percent: brandDnaCompletion.targetAudience }))
       }
       if (brandDnaCompletion.contentGuidelines < 100) {
         incomplete.push(t('brandDnaWarning.contentGuidelines', { percent: brandDnaCompletion.contentGuidelines }))
@@ -542,28 +474,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       }
 
       const settings: Record<string, unknown> = {}
-      
-      // Save Target Audience fields
-      if (targetAudienceData.targetAudience && targetAudienceData.targetAudience.trim()) {
-        settings.targetAudience = targetAudienceData.targetAudience.trim()
-      }
-      
-      // Save demographics fields
-      if (targetAudienceData.ageRange && targetAudienceData.ageRange.length > 0) {
-        settings.ageRange = targetAudienceData.ageRange
-      }
-      if (targetAudienceData.gender) {
-        settings.gender = targetAudienceData.gender
-      }
-      if (targetAudienceData.location && targetAudienceData.location.length > 0) {
-        settings.location = targetAudienceData.location
-      }
-      if (targetAudienceData.incomeLevel) {
-        settings.incomeLevel = targetAudienceData.incomeLevel
-      }
-      if (targetAudienceData.businessType) {
-        settings.businessType = targetAudienceData.businessType
-      }
       
       // Save Content Guidelines fields
       if (contentGuidelinesData.contentThemes && contentGuidelinesData.contentThemes.length > 0) {
@@ -700,7 +610,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
 
           {/* Brand DNA Completion Warning */}
           {!isLoadingBrandDna && (brandDnaCompletion.brandIdentity < 100 || 
-                                  brandDnaCompletion.targetAudience < 100 || 
                                   brandDnaCompletion.contentGuidelines < 100) && (
             <div className="p-4 bg-gradient-to-br from-yellow-50 to-yellow-100 border-2 border-yellow-300 rounded-lg shadow-sm">
               <div className="flex items-start gap-3">
@@ -712,9 +621,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                   <div className="space-y-1 text-xs text-yellow-700">
                     {brandDnaCompletion.brandIdentity < 100 && (
                       <p>• {t('brandDnaWarning.brandIdentity', { percent: brandDnaCompletion.brandIdentity })}</p>
-                    )}
-                    {brandDnaCompletion.targetAudience < 100 && (
-                      <p>• {t('brandDnaWarning.targetAudience', { percent: brandDnaCompletion.targetAudience })}</p>
                     )}
                     {brandDnaCompletion.contentGuidelines < 100 && (
                       <p>• {t('brandDnaWarning.contentGuidelines', { percent: brandDnaCompletion.contentGuidelines })}</p>
@@ -759,7 +665,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
             <div className="space-y-6">
               {/* Step Indicator */}
               <div className="flex items-center justify-between mb-6">
-                {[1, 2, 3].map((step) => (
+                {[1, 2].map((step) => (
                   <React.Fragment key={step}>
                     <div className="flex items-center">
                       <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-all ${
@@ -780,7 +686,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                       <span className={`ml-2 text-sm font-medium ${
                         currentStep === step ? 'text-palette-navy' : currentStep > step ? 'text-green-600' : 'text-gray-400'
                       }`}>
-                        {step === 1 ? t('steps.campaignDetails') : step === 2 ? t('steps.targetAudience') : t('steps.contentGuidelines')}
+                        {step === 1 ? t('steps.campaignDetails') : t('steps.contentGuidelines')}
                       </span>
                     </div>
                     {step < totalSteps && (
@@ -1111,21 +1017,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                       <strong>{t('step2.note')}</strong> {t('step2.noteText')}
                     </p>
                   </div>
-                  <TargetAudienceForm
-                    data={targetAudienceData}
-                    onChange={setTargetAudienceData}
-                    showFullForm={true}
-                  />
-                </div>
-              )}
-
-              {currentStep === 3 && (
-                <div className="space-y-5">
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-                    <p className="text-sm text-blue-800">
-                      <strong>{t('step3.note')}</strong> {t('step3.noteText')}
-                    </p>
-                  </div>
                   <ContentGuidelinesForm
                     data={contentGuidelinesData}
                     onChange={setContentGuidelinesData}
@@ -1166,7 +1057,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                         e.stopPropagation()
                         handleNext(e)
                       }}
-                      disabled={isSubmitting || (currentStep === 1 && !isStep1Valid) || (currentStep === 2 && !isStep2Valid)}
+                      disabled={isSubmitting || (currentStep === 1 && !isStep1Valid)}
                       className="bg-palette-navy hover:bg-palette-navy/90 text-white"
                     >
                       {t('navigation.next')}

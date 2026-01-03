@@ -64,9 +64,20 @@ export async function GET(
       }
     }
 
-    // TODO: Fetch datastore ID dynamically from workspace searchConfig
-    // For now, using hardcoded Polynode datastore for testing
-    const dataStoreId = 'example-datastore';
+    // Fetch datastore ID dynamically from workspace searchConfig
+    const searchConfig = workspaceData?.searchConfig;
+    
+    if (!searchConfig || !searchConfig.dataStoreId) {
+      return NextResponse.json(
+        { 
+          error: 'Search not configured',
+          message: 'Please configure Website Index in Brand DNA settings first'
+        },
+        { status: 404 }
+      );
+    }
+
+    const dataStoreId = searchConfig.dataStoreId;
 
     // Get indexed pages from Vertex AI Search
     const { pages, nextPageToken } = await vertexSearchService.listIndexedPages(

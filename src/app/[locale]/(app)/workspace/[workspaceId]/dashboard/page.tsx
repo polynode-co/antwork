@@ -25,19 +25,18 @@ import {
   FileText,
   Image as ImageIcon,
   Building2,
-  Target,
   ArrowRight
 } from 'lucide-react'
 import { DatabaseService } from '@/services/database-service'
 import { getCampaignStatus } from '@/lib/campaign-status'
 import { 
   calculateBrandIdentityCompletion, 
-  calculateTargetAudienceCompletion, 
   calculateContentGuidelinesCompletion 
 } from '@/lib/brand-dna-completion'
 import { CampaignsPostsChart } from '@/components/workspace/campaigns-posts-chart'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useTranslations } from 'next-intl'
+import { SimplifiedBrandModal } from '@/components/forms/brand-dna/simplified-brand-modal'
 
 // Module-level cache to prevent duplicate API calls across component remounts (React Strict Mode / HMR)
 const mediaFetchCache = new Map<string, { data: { count: number; images: number; videos: number }; timestamp: number }>()
@@ -91,19 +90,78 @@ export default function WorkspaceDashboard() {
   const router = useRouter()
   const workspaceId = params.workspaceId as string
   const [hasPendingInvitations, setHasPendingInvitations] = useState<boolean>(false)
-  const isHandlingQueryParam = useRef(false)
+  const [showBrandModal, setShowBrandModal] = useState(false)
+  const [brandData, setBrandData] = useState<{
+    logo?: string;
+    colors?: {
+      primary?: string;
+      secondary?: string;
+      accent?: string;
+      background?: string;
+      textPrimary?: string;
+      textSecondary?: string;
+    };
+    typography?: {
+      primaryFont?: string;
+      headingFont?: string;
+    };
+    brandName?: string;
+    tagline?: string;
+  } | null>(null)
+  const [brandWebsite, setBrandWebsite] = useState<string | undefined>(undefined)
+  const hasFetchedBrandData = useRef(false)
   
-  // Check for query param to redirect to brand DNA page after extraction
+  // Check for showBrand query param and load brand data
   useEffect(() => {
-    if (!currentWorkspace || isHandlingQueryParam.current) return
+    if (!currentWorkspace || hasFetchedBrandData.current) return
 
-    const shouldOpen = searchParams.get('openBrandDna') === 'true'
+    const shouldShowBrand = searchParams.get('showBrand') === 'true'
 
-    if (shouldOpen) {
-      isHandlingQueryParam.current = true
+    if (shouldShowBrand) {
+      hasFetchedBrandData.current = true
       
-      // Redirect to brand DNA page
-      router.push(`/workspace/${workspaceId}/brand-dna`)
+      // Load brand DNA to check if there's extracted branding
+      const loadBrandData = async () => {
+        try {
+          const brandDnaDoc = await DatabaseService.getDoc(`brand_dna/${workspaceId}`)
+          
+          if (brandDnaDoc.exists()) {
+            const brandDna = brandDnaDoc.data() as BrandDNA
+            
+            // Store website for use in modal
+            setBrandWebsite(brandDna.brandIdentity?.website)
+            
+            // Check if there's branding data
+            if (brandDna.brandIdentity?.branding) {
+              const branding = brandDna.brandIdentity.branding
+              
+              // Format for the modal
+              const quickBranding = {
+                logo: branding.logo,
+                colors: branding.colors,
+                typography: branding.fonts && branding.fonts.length > 0 ? {
+                  primaryFont: branding.fonts[0]?.family,
+                  headingFont: branding.fonts[1]?.family,
+                } : undefined,
+                brandName: brandDna.brandIdentity.brandName,
+                tagline: brandDna.brandIdentity.tagline,
+              }
+              
+              setBrandData(quickBranding)
+              setShowBrandModal(true)
+            }
+          }
+          
+          // Remove query param
+          const newParams = new URLSearchParams(searchParams)
+          newParams.delete('showBrand')
+          router.replace(`/workspace/${workspaceId}/dashboard?${newParams.toString()}`, { scroll: false })
+        } catch (error) {
+          console.error('Error loading brand data:', error)
+        }
+      }
+      
+      loadBrandData()
     }
   }, [currentWorkspace, searchParams, workspaceId, router])
   const [dateRange, setDateRange] = useState<'7' | '30' | '90' | '365'>('30')
@@ -127,11 +185,9 @@ export default function WorkspaceDashboard() {
   // Brand DNA completion data
   const [brandDnaCompletion, setBrandDnaCompletion] = useState<{
     brandIdentity: number
-    targetAudience: number
     contentGuidelines: number
   }>({
     brandIdentity: 0,
-    targetAudience: 0,
     contentGuidelines: 0
   })
   
@@ -266,19 +322,16 @@ export default function WorkspaceDashboard() {
         if (brandDnaDoc.exists()) {
           const brandDna = brandDnaDoc.data() as BrandDNA
           const brandIdentityCompletion = calculateBrandIdentityCompletion(brandDna)
-          const targetAudienceCompletion = calculateTargetAudienceCompletion(brandDna)
           const contentGuidelinesCompletion = calculateContentGuidelinesCompletion(brandDna)
           
           setBrandDnaCompletion({
             brandIdentity: brandIdentityCompletion,
-            targetAudience: targetAudienceCompletion,
             contentGuidelines: contentGuidelinesCompletion
           })
         } else {
           // If no brand DNA exists, all sections are 0% complete
           setBrandDnaCompletion({
             brandIdentity: 0,
-            targetAudience: 0,
             contentGuidelines: 0
           })
         }
@@ -286,7 +339,6 @@ export default function WorkspaceDashboard() {
         console.error('Error loading brand DNA completion:', error)
         setBrandDnaCompletion({
           brandIdentity: 0,
-          targetAudience: 0,
           contentGuidelines: 0
         })
       }
@@ -440,14 +492,6 @@ export default function WorkspaceDashboard() {
       })
     }
     
-    if (brandDnaCompletion.targetAudience < 100) {
-      sections.push({
-        name: 'Target Audience',
-        completion: brandDnaCompletion.targetAudience,
-        icon: <Target className="h-4 w-4 text-blue-600" />
-      })
-    }
-    
     if (brandDnaCompletion.contentGuidelines < 100) {
       sections.push({
         name: 'Content Guidelines',
@@ -463,6 +507,37 @@ export default function WorkspaceDashboard() {
 
   return (
     <>
+      {/* Simplified Brand Modal */}
+      {brandData && (
+        <SimplifiedBrandModal
+          open={showBrandModal}
+          onOpenChange={setShowBrandModal}
+          brandingData={brandData}
+          workspaceId={workspaceId}
+          website={brandWebsite}
+          onSave={() => {
+            setShowBrandModal(false)
+            // Refresh brand DNA completion
+            const loadBrandDnaCompletion = async () => {
+              try {
+                const brandDnaDoc = await DatabaseService.getDoc(`brand_dna/${workspaceId}`)
+                if (brandDnaDoc.exists()) {
+                  const brandDna = brandDnaDoc.data() as BrandDNA
+                  const brandIdentityCompletion = calculateBrandIdentityCompletion(brandDna)
+                  const contentGuidelinesCompletion = calculateContentGuidelinesCompletion(brandDna)
+                  setBrandDnaCompletion({
+                    brandIdentity: brandIdentityCompletion,
+                    contentGuidelines: contentGuidelinesCompletion
+                  })
+                }
+              } catch (error) {
+                console.error('Error reloading brand DNA:', error)
+              }
+            }
+            loadBrandDnaCompletion()
+          }}
+        />
+      )}
       <div className="flex-1 overflow-auto p-4 sm:p-6 bg-white relative">
       {/* Decorative Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -714,7 +789,6 @@ export default function WorkspaceDashboard() {
                         <div className="text-sm font-medium text-gray-700 mb-2">{tPendingActions('completeBrandProfile')}</div>
                         {incompleteBrandDnaSections.map((section) => {
                           const sectionNameKey = section.name === 'Brand Identity' ? 'brandIdentity' : 
-                                               section.name === 'Target Audience' ? 'targetAudience' : 
                                                'contentGuidelines'
                           return (
                             <button

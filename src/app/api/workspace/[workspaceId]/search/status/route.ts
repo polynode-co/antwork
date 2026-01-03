@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { vertexSearchService } from '@/services/vertex-search-service';
+import type { SearchConfig } from '@/types/database';
 
 /**
  * Get Vertex AI Search status for a workspace
@@ -41,7 +42,7 @@ export async function GET(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
-    const searchConfig = workspaceData?.searchConfig;
+    let searchConfig = workspaceData?.searchConfig;
 
     if (!searchConfig) {
       return NextResponse.json({
@@ -50,15 +51,36 @@ export async function GET(
       });
     }
 
-    // If status is verification_pending, check with Vertex AI
-    if (searchConfig.status === 'verification_pending') {
+    // Helper function to serialize dates properly
+    const serializeSearchConfig = (config: SearchConfig | { createdAt?: Date | { toDate?: () => Date }; updatedAt?: Date | { toDate?: () => Date }; lastVerificationCheck?: Date | { toDate?: () => Date } }) => {
+      const serializeDate = (date?: Date | { toDate?: () => Date }): string | undefined => {
+        if (!date) return undefined;
+        if (date instanceof Date) return date.toISOString();
+        if (typeof date === 'object' && 'toDate' in date && typeof date.toDate === 'function') {
+          return date.toDate().toISOString();
+        }
+        return undefined;
+      };
+
+      return {
+        ...config,
+        createdAt: serializeDate(config.createdAt),
+        updatedAt: serializeDate(config.updatedAt),
+        lastVerificationCheck: serializeDate(config.lastVerificationCheck),
+      };
+    };
+
+    searchConfig = serializeSearchConfig(searchConfig);
+
+    // If status is verification_pending or active, check with Vertex AI for latest status
+    if (searchConfig.status === 'verification_pending' || searchConfig.status === 'active') {
       try {
         const verificationStatus = await vertexSearchService.checkVerificationStatus(
           searchConfig.dataStoreId
         );
 
-        // Update status if verified
-        if (verificationStatus.verified) {
+        // Update status if verified and pages are indexed
+        if (verificationStatus.verified && !verificationStatus.isIndexing) {
           const now = Timestamp.now().toDate();
           const updatedConfig = {
             ...searchConfig,
@@ -72,14 +94,38 @@ export async function GET(
             updatedAt: now,
           });
 
-          console.log(`[Search Status] Workspace ${workspaceId} verification completed`);
+          console.log(`[Search Status] Workspace ${workspaceId} is fully indexed and active`);
 
           return NextResponse.json({
+            searchConfig: serializeSearchConfig(updatedConfig),
+            message: 'Your website is indexed and ready for AI-powered content.',
+            indexedPagesCount: verificationStatus.indexedPagesCount || 0,
+          });
+        } else if (verificationStatus.verified && verificationStatus.isIndexing) {
+          // Domain verified but pages still indexing
+          const now = Timestamp.now().toDate();
+          const updatedConfig = {
+            ...searchConfig,
+            status: 'indexing' as const,
+            updatedAt: now,
+            lastVerificationCheck: now,
+          };
+
+          await workspaceRef.update({
             searchConfig: updatedConfig,
-            message: 'Domain verified! Search is now active.',
+            updatedAt: now,
+          });
+
+          console.log(`[Search Status] Workspace ${workspaceId} domain verified, pages indexing`);
+
+          return NextResponse.json({
+            searchConfig: serializeSearchConfig(updatedConfig),
+            message: 'Domain verified. Pages are being indexed. This usually takes 1-2 days.',
+            isIndexing: true,
+            indexedPagesCount: verificationStatus.indexedPagesCount || 0,
           });
         } else {
-          // Still pending, update last check time
+          // Still pending verification
           const now = Timestamp.now().toDate();
           const updatedConfig = {
             ...searchConfig,
@@ -91,9 +137,10 @@ export async function GET(
           });
 
           return NextResponse.json({
-            searchConfig: updatedConfig,
+            searchConfig: serializeSearchConfig(updatedConfig),
             message: 'Verification pending. Please check your email for verification instructions.',
             needsVerification: verificationStatus.needsVerification,
+            indexedPagesCount: 0,
           });
         }
       } catch (error) {
@@ -104,6 +151,7 @@ export async function GET(
           searchConfig,
           message: 'Unable to check verification status. Please try again later.',
           error: error instanceof Error ? error.message : 'Unknown error',
+          indexedPagesCount: 0,
         });
       }
     }
@@ -111,6 +159,7 @@ export async function GET(
     // Return current config for other statuses
     return NextResponse.json({
       searchConfig,
+      indexedPagesCount: 0,
     });
 
   } catch (error) {

@@ -2,22 +2,20 @@
 
 import { useAuth } from '@/components/auth/auth-context';
 import { useWorkspace } from '@/contexts/workspace-context';
-import { useBackgroundJobs } from '@/contexts/background-jobs-context';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useCallback, useRef, Suspense } from 'react';
 import { UserProfileUpdate } from '@/types/user';
 import { DatabaseService } from '@/services/database-service';
+import { getWorkspaceRedirectUrl } from '@/services/workspace-setup-service';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Image from 'next/image';
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, doc, setDoc, getDoc, Timestamp, onSnapshot } from 'firebase/firestore';
-import type { SocialAccount, BrandDNA, BrandIdentity, TargetAudience, BrandExtraction } from '@/types/database';
-import { BrandExtractionFlow } from '@/components/forms/brand-extraction/brand-extraction-flow';
-import type { ExtractedBrandData } from '@/components/forms/brand-extraction/brand-extraction-review-v2';
+import { collection, query, where, getDocs, doc, setDoc, getDoc, Timestamp } from 'firebase/firestore';
+import type { SocialAccount, BrandDNA } from '@/types/database';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import { StripePaymentForm } from '@/components/forms/payment/stripe-payment-form';
@@ -30,8 +28,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Globe,
-  ChevronRight,
-  ChevronDown,
+  Info,
 } from 'lucide-react';
 import {
   Dialog,
@@ -39,12 +36,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { SocialIconButton } from '@/components/socials/social-icon-button';
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account';
 import { PlanCard } from '@/components/pricing/plan-card';
 import { PLANS } from '@/components/pricing/plan-data';
 import { PlanComparisonTable } from '@/components/pricing/plan-comparison-table';
-import { PageSelector } from '@/components/website/page-selector';
 import { getConfig } from '@/lib/config';
 
 // Initialize Stripe
@@ -56,7 +58,6 @@ const stripePromise = loadStripe(config.stripe.publishableKey);
 function OnboardingPageContent() {
   const { user, userProfile, updateUserProfile, refreshUserProfile } = useAuth();
   const { refreshData } = useWorkspace();
-  const { addJob, updateJob } = useBackgroundJobs();
   const router = useRouter();
   const searchParams = useSearchParams();
   const isRecoveryMode = searchParams.get('recovery') === 'true';
@@ -77,23 +78,11 @@ function OnboardingPageContent() {
   const [formData, setFormData] = useState({
     website: userProfile?.website || '',
   });
-  const [isExtracting, setIsExtracting] = useState(false);
-  const [showExtractionLoading, setShowExtractionLoading] = useState(false);
   const [websiteError, setWebsiteError] = useState<string | null>(null);
   const websiteValidationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const [extractedBrandData, setExtractedBrandData] = useState<ExtractedBrandData | null>(null);
-  const [extractionJobId, setExtractionJobId] = useState<string | null>(null);
-  const [extractionProgress, setExtractionProgress] = useState<number>(0);
-  const [extractionMessage, setExtractionMessage] = useState<string>('Starting...');
   
-  // Page selection state
-  const [websitePages, setWebsitePages] = useState<Array<{url: string; title?: string; description?: string}>>([]);
-  const [selectedPages, setSelectedPages] = useState<Set<string>>(new Set());
-  const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
-  const [isLoadingPages, setIsLoadingPages] = useState(false);
-  const [pagesError, setPagesError] = useState<string | null>(null);
-
-  const totalSteps = 4;
+  
+  const totalSteps = 3;
 
   // Website URL validation
   const validateWebsite = (url: string): string | null => {
@@ -183,8 +172,8 @@ function OnboardingPageContent() {
   }, []);
 
   useEffect(() => {
-    // Prevent redirect loop during onboarding completion or brand extraction
-    if (isCompletingOnboarding.current || hasCompletedRef.current || isExtracting || showExtractionLoading) return;
+    // Prevent redirect loop during onboarding completion
+    if (isCompletingOnboarding.current || hasCompletedRef.current) return;
     
     // Skip redirect if in recovery mode (user is being sent back to fix missing workspace)
     if (isRecoveryMode) {
@@ -201,7 +190,7 @@ function OnboardingPageContent() {
       console.log('[Onboarding] User has completed onboarding, redirecting to home');
       router.push('/home');
     }
-  }, [user, userProfile, router, workspaceId, isRecoveryMode, isExtracting, showExtractionLoading]);
+  }, [user, userProfile, router, workspaceId, isRecoveryMode]);
 
   // Check for existing workspace on mount (for users returning to onboarding)
   useEffect(() => {
@@ -351,9 +340,9 @@ function OnboardingPageContent() {
     }
   }, [user?.uid, workspaceId]);
 
-  // Load accounts when workspace is created or step changes to 3
+  // Load accounts when workspace is created or step changes to 2 (social connections)
   useEffect(() => {
-    if (workspaceId && currentStep === 3) {
+    if (workspaceId && currentStep === 2) {
       loadConnectedAccounts();
     }
   }, [workspaceId, currentStep, loadConnectedAccounts]);
@@ -377,9 +366,9 @@ function OnboardingPageContent() {
     if (error && !returnStep && currentStep === 1) {
       console.log('[Onboarding] Error detected without return step, restoring to step 3');
       setCurrentStep(3);
-      setVisitedSteps(prev => new Set([...Array.from(prev), 3]));
+      setVisitedSteps(prev => new Set([...Array.from(prev), 2]));
       // Save the return step so it persists across reloads
-      setUserLocalStorage('onboarding_return_step', '3');
+      setUserLocalStorage('onboarding_return_step', '2');
     } else if (returnStep) {
       console.log('[Onboarding] Restoring to step:', returnStep);
       const stepNum = parseInt(returnStep);
@@ -458,7 +447,7 @@ function OnboardingPageContent() {
     
     const shouldReload = getUserLocalStorage('reload_social_accounts');
     console.log('OAuth reload check:', { shouldReload, workspaceId, currentStep });
-    if (shouldReload && workspaceId && currentStep === 3) {
+    if (shouldReload && workspaceId && currentStep === 2) {
       console.log('Triggering account reload after OAuth success');
       removeUserLocalStorage('reload_social_accounts');
       loadConnectedAccounts();
@@ -497,10 +486,8 @@ function OnboardingPageContent() {
       case 1:
         return true; // Website is optional
       case 2:
-        return selectedPages.size > 0 && selectedPages.size <= 20; // Must select 1-20 pages
-      case 3:
         return true; // Social accounts are optional
-      case 4:
+      case 3:
         return true; // Plans have individual buttons
       default:
         return false;
@@ -510,11 +497,10 @@ function OnboardingPageContent() {
   const handleNext = async () => {
     if (!canProceedStep() || currentStep >= totalSteps) return;
     
-    // Handle step 1: website entry - create workspace and map pages if website provided
-    if (currentStep === 1 && formData.website) {
-      // Create workspace if it doesn't exist
+    // Handle step 1: website entry - create workspace if needed and save website
+    if (currentStep === 1) {
       if (!workspaceId && user?.uid) {
-        console.log('[Onboarding] Creating workspace before mapping pages...');
+        console.log('[Onboarding] Creating workspace...');
         setIsCreatingWorkspace(true);
         
         try {
@@ -527,22 +513,21 @@ function OnboardingPageContent() {
           setUserLocalStorage('onboarding_workspace_id', newWorkspaceId);
           setUserLocalStorage('is_onboarding', 'true');
           
-          // Save website to brand DNA
-          const brandDnaData: Partial<BrandDNA> = {
-            workspaceId: newWorkspaceId,
-            updatedAt: Timestamp.now().toDate(),
-            brandIdentity: {
-              website: normalizeWebsiteUrl(formData.website)
-            }
-          };
-          
-          console.log('[Onboarding] Saving brand DNA data:', brandDnaData);
-          const brandDnaRef = doc(db, 'brand_dna', newWorkspaceId);
-          await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true });
-          console.log('[Onboarding] Brand DNA data saved successfully');
-          
-          // Map website immediately after creating workspace
-          await handleMapWebsite(newWorkspaceId);
+          // Save website to brand DNA if provided
+          if (formData.website) {
+            const brandDnaData: Partial<BrandDNA> = {
+              workspaceId: newWorkspaceId,
+              updatedAt: Timestamp.now().toDate(),
+              brandIdentity: {
+                website: normalizeWebsiteUrl(formData.website)
+              }
+            };
+            
+            console.log('[Onboarding] Saving brand DNA data:', brandDnaData);
+            const brandDnaRef = doc(db, 'brand_dna', newWorkspaceId);
+            await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true });
+            console.log('[Onboarding] Brand DNA data saved successfully');
+          }
         } catch (error) {
           console.error('[Onboarding] Error creating workspace:', error);
           toast.error(tToasts('failedCreateWorkspace'));
@@ -551,19 +536,29 @@ function OnboardingPageContent() {
         } finally {
           setIsCreatingWorkspace(false);
         }
-      } else if (workspaceId) {
-        // Workspace already exists, just map the website
-        await handleMapWebsite(workspaceId);
+      } else if (workspaceId && formData.website) {
+        // Update existing workspace with website
+        try {
+          const brandDnaData: Partial<BrandDNA> = {
+            workspaceId: workspaceId,
+            updatedAt: Timestamp.now().toDate(),
+            brandIdentity: {
+              website: normalizeWebsiteUrl(formData.website)
+            }
+          };
+          
+          const brandDnaRef = doc(db, 'brand_dna', workspaceId);
+          await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true });
+          console.log('[Onboarding] Website saved to brand DNA');
+        } catch (error) {
+          console.error('Error saving website:', error);
+        }
       }
-      
-      setCurrentStep(2);
-      return;
     }
     
-    // Create workspace before moving to step 3 (social connections) if it doesn't exist
-    if (currentStep === 2 && !workspaceId && user?.uid) {
-      console.log('[Onboarding] Creating workspace before social connections step...');
-      console.log('[Onboarding] Current formData:', formData);
+    // Create workspace before moving to step 2 (social connections) if it doesn't exist
+    if (currentStep === 1 && !workspaceId && user?.uid) {
+      console.log('[Onboarding] Creating workspace before proceeding...');
       setIsCreatingWorkspace(true);
       
       try {
@@ -575,25 +570,6 @@ function OnboardingPageContent() {
         setWorkspaceId(newWorkspaceId);
         setUserLocalStorage('onboarding_workspace_id', newWorkspaceId);
         setUserLocalStorage('is_onboarding', 'true');
-        
-        // Save website to brand DNA
-        const brandDnaData: Partial<BrandDNA> = {
-          workspaceId: newWorkspaceId,
-          updatedAt: Timestamp.now().toDate(),
-          brandIdentity: {}
-        };
-        
-        // Only add website if it has a value
-        if (formData.website) {
-          brandDnaData.brandIdentity = {
-            website: normalizeWebsiteUrl(formData.website)
-          };
-        }
-        
-        console.log('[Onboarding] Saving brand DNA data:', brandDnaData);
-        const brandDnaRef = doc(db, 'brand_dna', newWorkspaceId);
-        await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true });
-        console.log('[Onboarding] Brand DNA data saved successfully');
       } catch (error) {
         console.error('[Onboarding] Error creating workspace:', error);
         toast.error(tToasts('failedCreateWorkspace'));
@@ -601,28 +577,6 @@ function OnboardingPageContent() {
         return;
       } finally {
         setIsCreatingWorkspace(false);
-      }
-    } else if (currentStep === 2 && workspaceId) {
-      // Save website and selected pages when leaving step 2 if workspace already exists
-      console.log('[Onboarding] Updating existing workspace brand DNA with selected pages');
-      console.log('[Onboarding] Current formData:', formData);
-      console.log('[Onboarding] Selected pages:', Array.from(selectedPages));
-      try {
-        const brandDnaData: Partial<BrandDNA> = {
-          workspaceId: workspaceId,
-          updatedAt: Timestamp.now().toDate(),
-          brandIdentity: {
-            ...(formData.website ? { website: normalizeWebsiteUrl(formData.website) } : {}),
-            ...(selectedPages.size > 0 ? { selectedPages: Array.from(selectedPages) } : {})
-          }
-        };
-        
-        console.log('[Onboarding] Saving brand DNA data:', brandDnaData);
-        const brandDnaRef = doc(db, 'brand_dna', workspaceId);
-        await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true });
-        console.log('[Onboarding] Brand DNA data saved successfully');
-      } catch (error) {
-        console.error('Error saving brand DNA data:', error);
       }
     }
     
@@ -637,340 +591,8 @@ function OnboardingPageContent() {
 
   const handleSkip = () => {
     if (currentStep < totalSteps) {
-      // If skipping step 1 (website), clear pages
-      if (currentStep === 1) {
-        setWebsitePages([]);
-        setSelectedPages(new Set());
-      }
       setCurrentStep(currentStep + 1);
     }
-  };
-
-  const handleMapWebsite = async (targetWorkspaceId?: string) => {
-    const wsId = targetWorkspaceId || workspaceId;
-    
-    if (!formData.website || !wsId) {
-      console.log('[Onboarding] No website or workspace to map', { website: formData.website, wsId });
-      return;
-    }
-
-    setIsLoadingPages(true);
-    setPagesError(null);
-
-    try {
-      const token = await user?.getIdToken();
-      if (!token) {
-        throw new Error('Not authenticated');
-      }
-
-      console.log('[Onboarding] Calling map-website API for workspace:', wsId);
-      const response = await fetch(`/api/workspace/${wsId}/map-website`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          website: formData.website,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to map website');
-      }
-
-      const data = await response.json();
-      console.log('[Onboarding] Mapped pages:', data.links?.length || 0);
-
-      setWebsitePages(data.links || []);
-      
-      // Auto-expand root domains
-      if (data.links && data.links.length > 0) {
-        const rootDomains = new Set<string>();
-        data.links.forEach((page: {url: string}) => {
-          try {
-            const url = new URL(page.url);
-            rootDomains.add(url.origin);
-          } catch (error) {
-            console.error('Error parsing URL for expansion:', page.url, error);
-          }
-        });
-        setExpandedNodes(new Set(rootDomains));
-      }
-      
-      // Auto-select the first page (usually homepage)
-      if (data.links && data.links.length > 0) {
-        const firstPage = data.links[0].url;
-        setSelectedPages(new Set([firstPage]));
-      }
-
-    } catch (error) {
-      console.error('[Onboarding] Error mapping website:', error);
-      setPagesError('Failed to load pages from website. Please try again.');
-      toast.error(tToasts('failedLoadPages'));
-    } finally {
-      setIsLoadingPages(false);
-    }
-  };
-
-  const handleTogglePage = (url: string) => {
-    setSelectedPages(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(url)) {
-        newSet.delete(url);
-      } else {
-        // Limit to 20 pages
-        if (newSet.size >= 20) {
-          toast.error('Maximum 20 pages can be selected during onboarding');
-          return prev;
-        }
-        newSet.add(url);
-      }
-      return newSet;
-    });
-  };
-
-  const handleSelectAll = () => {
-    const pagesToSelect = websitePages.slice(0, 20).map(p => p.url);
-    setSelectedPages(new Set(pagesToSelect));
-  };
-
-  const handleDeselectAll = () => {
-    setSelectedPages(new Set());
-  };
-
-  const toggleNodeExpanded = (path: string) => {
-    setExpandedNodes(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(path)) {
-        newSet.delete(path);
-      } else {
-        newSet.add(path);
-      }
-      return newSet;
-    });
-  };
-
-
-  // Build tree structure from URLs
-  interface TreeNode {
-    name: string;
-    path: string;
-    url?: string;
-    title?: string;
-    description?: string;
-    children: Map<string, TreeNode>;
-    isLeaf: boolean;
-  }
-
-  // Recursive tree node component
-  const TreeNodeComponent = ({ node, depth = 0, isLastChild = false }: { node: TreeNode; depth?: number; isLastChild?: boolean }) => {
-    const isExpanded = expandedNodes.has(node.path);
-    const hasChildren = node.children.size > 0;
-    const isSelected = node.url ? selectedPages.has(node.url) : false;
-    const isDisabled = !!(node.url && !isSelected && selectedPages.size >= 20);
-
-    const handleFolderClick = () => {
-      // Only folders can be clicked to expand/collapse
-      if (hasChildren && !node.isLeaf) {
-        toggleNodeExpanded(node.path);
-      }
-    };
-
-    // Don't render root node
-    if (node.name === 'root') {
-      // Helper to check if a domain is a root domain (not a subdomain)
-      const isRootDomain = (domainName: string, allDomains: TreeNode[]): boolean => {
-        // If it's the shortest domain, it's likely the root
-        const isShortest = allDomains.every(d => d.name.length >= domainName.length);
-        if (isShortest) return true;
-        
-        // If other domains end with this domain (with a dot prefix), it's the root
-        // e.g., "app.feedhive.com" ends with ".feedhive.com", so "feedhive.com" is root
-        const isSuffixOfOthers = allDomains.some(d => 
-          d.name !== domainName && d.name.endsWith('.' + domainName)
-        );
-        
-        // Root domains typically have 1 dot (like "feedhive.com") while subdomains have 2+ (like "app.feedhive.com")
-        const dotCount = (domainName.match(/\./g) || []).length;
-        
-        return (dotCount <= 1 && isSuffixOfOthers) || isShortest;
-      };
-      
-      const allChildren = Array.from(node.children.values());
-      
-      // Sort children: root domains first, then subdomains, then folders, then files
-      const sortedChildren = allChildren.sort((a, b) => {
-        const aIsRoot = isRootDomain(a.name, allChildren);
-        const bIsRoot = isRootDomain(b.name, allChildren);
-        
-        // Root domains before subdomains
-        if (aIsRoot && !bIsRoot) return -1;
-        if (!aIsRoot && bIsRoot) return 1;
-        
-        // Root domains (nodes with URL at depth 0) first within same type
-        if (a.url && !b.url) return -1;
-        if (!a.url && b.url) return 1;
-        
-        // Folders before files
-        if (!a.isLeaf && b.isLeaf) return -1;
-        if (a.isLeaf && !b.isLeaf) return 1;
-        
-        // Alphabetical within same type
-        return a.name.localeCompare(b.name);
-      });
-      
-      return (
-        <>
-          {sortedChildren.map((child, index) => (
-            <TreeNodeComponent 
-              key={child.path} 
-              node={child} 
-              depth={0}
-              isLastChild={index === sortedChildren.length - 1}
-            />
-          ))}
-        </>
-      );
-    }
-
-    return (
-      <div className="relative">
-        {/* Hierarchy bar */}
-        {depth > 0 && (
-          <>
-            {/* Vertical line connecting to parent - only if not last child */}
-            {!isLastChild && (
-              <div 
-                className="absolute top-0 bottom-0 border-l-2 border-palette-cream/10"
-                style={{ left: `${(depth - 1) * 24 + 12}px` }}
-              />
-            )}
-            {/* Horizontal line to node */}
-            <div 
-              className="absolute top-5 border-t-2 border-palette-cream/10"
-              style={{ 
-                left: `${(depth - 1) * 24 + 12}px`,
-                width: '12px'
-              }}
-            />
-            {/* Vertical line from parent to this node (short segment) */}
-            <div 
-              className="absolute top-0 border-l-2 border-palette-cream/10"
-              style={{ 
-                left: `${(depth - 1) * 24 + 12}px`,
-                height: '20px'
-              }}
-            />
-          </>
-        )}
-        
-        <div
-          className={`flex items-start gap-2 p-2 rounded-lg transition-all bg-[#222222] ${
-            hasChildren && !node.isLeaf 
-              ? 'cursor-pointer'
-              : node.isLeaf && node.url
-              ? 'cursor-pointer'
-              : ''
-          }`}
-          style={{ marginLeft: `${depth * 24}px` }}
-          onClick={
-            hasChildren && !node.isLeaf 
-              ? handleFolderClick 
-              : node.isLeaf && node.url && !isDisabled
-              ? () => handleTogglePage(node.url!)
-              : undefined
-          }
-        >
-          {/* Expand/Collapse Button */}
-          {hasChildren && (
-            <div className="flex-shrink-0 mt-0.5 text-palette-cream/60">
-              {isExpanded ? (
-                <ChevronDown className="w-4 h-4" />
-              ) : (
-                <ChevronRight className="w-4 h-4" />
-              )}
-            </div>
-          )}
-
-          {/* Content */}
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              {/* Checkbox aligned with title */}
-              {node.url && (
-                <label 
-                  className="relative flex items-center cursor-pointer"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={isSelected}
-                    onChange={(e) => {
-                      e.stopPropagation();
-                      if (!isDisabled) {
-                        handleTogglePage(node.url!);
-                      }
-                    }}
-                    disabled={isDisabled}
-                    className="sr-only"
-                  />
-                  <div className={`w-3.5 h-3.5 rounded border-2 flex items-center justify-center transition-all flex-shrink-0 ${
-                    isSelected
-                      ? 'bg-palette-orange border-palette-orange'
-                      : isDisabled
-                      ? 'border-palette-cream/20 bg-[#222222] opacity-50 cursor-not-allowed'
-                      : 'border-palette-cream/40 bg-[#222222] hover:border-palette-cream/60 hover:bg-palette-cream/5'
-                  }`}>
-                    {isSelected && (
-                      <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                      </svg>
-                    )}
-                  </div>
-                </label>
-              )}
-              <p className={`text-sm font-medium truncate ${
-                node.isLeaf ? 'text-palette-cream' : 'text-palette-cream/80'
-              }`}>
-                {node.name}
-              </p>
-            </div>
-            {node.url && (
-              <p className="text-palette-cream/40 text-xs truncate mt-0.5">
-                {node.url}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Children */}
-        {hasChildren && isExpanded && (
-          <div className="mt-1 space-y-1">
-            {Array.from(node.children.values())
-              .sort((a, b) => {
-                // Root domains (nodes with URL) first
-                if (a.url && !b.url) return -1;
-                if (!a.url && b.url) return 1;
-                // Folders before files
-                if (!a.isLeaf && b.isLeaf) return -1;
-                if (a.isLeaf && !b.isLeaf) return 1;
-                // Alphabetical within same type
-                return a.name.localeCompare(b.name);
-              })
-              .map((child, index, array) => (
-                <TreeNodeComponent 
-                  key={child.path} 
-                  node={child} 
-                  depth={depth + 1}
-                  isLastChild={index === array.length - 1}
-                />
-              ))}
-          </div>
-        )}
-      </div>
-    );
   };
 
   const handleStartTrial = async (plan: string) => {
@@ -1038,417 +660,111 @@ function OnboardingPageContent() {
   };
 
   const handlePaymentSuccess = async () => {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:734',message:'Payment success handler entry',data:{workspaceId,hasWebsite:!!formData.website,website:formData.website},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
-    // #endregion
     setShowPaymentModal(false);
     
-    // Refresh user profile to ensure paymentMethodCollected is updated
-    // This prevents the payment guard from redirecting back to onboarding
-    await refreshUserProfile();
-    
-    // Try to get website from formData, or load from brand profile if workspace exists
-    let websiteToExtract = formData.website?.trim();
-    
-    // Normalize the URL if present
-    if (websiteToExtract) {
-      websiteToExtract = normalizeWebsiteUrl(websiteToExtract);
-    }
-    
-    if (!websiteToExtract && workspaceId) {
-      try {
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:751',message:'Loading website from brand DNA',data:{workspaceId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
-        // #endregion
-        // Try to load website from brand DNA
-        const brandDnaRef = doc(db, 'brand_dna', workspaceId);
-        const brandDnaSnap = await getDoc(brandDnaRef);
-        if (brandDnaSnap.exists()) {
-          const brandData = brandDnaSnap.data();
-          websiteToExtract = brandData?.brandIdentity?.website?.trim();
-          // Update formData with loaded website
-          if (websiteToExtract) {
-            setFormData(prev => ({ ...prev, website: websiteToExtract! }));
-          }
-        }
-      } catch (error) {
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:763',message:'Error loading brand DNA',data:{error:error instanceof Error ? error.message : String(error)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
-        // #endregion
-        console.error('[Onboarding] Error loading brand profile:', error);
-      }
-    }
-    
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:770',message:'Before extraction decision',data:{websiteToExtract,hasWebsite:!!websiteToExtract,workspaceId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H3'})}).catch(()=>{});
-    // #endregion
-    
-    console.log('[Onboarding] Payment success - checking for website extraction', {
-      websiteFromFormData: formData.website,
-      websiteToExtract: websiteToExtract,
-      workspaceId: workspaceId,
-    });
-    
-    // If website is provided, extract brand information
-    if (websiteToExtract && websiteToExtract.length > 0) {
-      console.log('[Onboarding] Website found, starting brand extraction');
-      // Update formData with the website for consistency
-      setFormData(prev => ({ ...prev, website: websiteToExtract! }));
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:787',message:'About to call handleExtractBrandInfo',data:{websiteToExtract},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
-      // #endregion
-      await handleExtractBrandInfo(websiteToExtract);
-    } else {
-      console.log('[Onboarding] No website provided, skipping extraction');
-      // No website, skip to completion
-      await handleComplete();
-    }
-  };
-
-  const handleSaveReviewedBrandData = async (reviewedData: ExtractedBrandData) => {
-    if (!workspaceId || !user) {
-      console.error('[Brand Extraction] Missing workspace ID or user');
+    if (!user?.uid || !workspaceId) {
+      console.error('[Onboarding] Missing user or workspace after payment');
+      toast.error('Something went wrong. Please refresh and try again.');
       return;
     }
-
+    
+    // Mark onboarding as completed - payment setup is the final step
+    console.log('[Onboarding] Marking onboarding as completed after payment success...');
+    isCompletingOnboarding.current = true;
+    hasCompletedRef.current = true;
+    
     try {
-      console.log('[Brand Extraction] Saving reviewed brand data...');
-
-      const brandDnaData: Partial<BrandDNA> = {
-        workspaceId,
-        updatedAt: Timestamp.now().toDate(),
-      };
-
-      // Build Brand Identity from reviewed data
-      const brandIdentity: Partial<BrandIdentity> = {};
-
-      if (formData.website) {
-        brandIdentity.website = normalizeWebsiteUrl(formData.website);
-      }
-
-      if (reviewedData.branding) {
-        brandIdentity.branding = reviewedData.branding;
-      }
-
-      if (reviewedData.brandData) {
-        const brandData = reviewedData.brandData;
-        if (brandData.brandName) brandIdentity.brandName = brandData.brandName;
-        if (brandData.brandType) brandIdentity.brandType = brandData.brandType;
-        if (brandData.industry) brandIdentity.industry = brandData.industry;
-        if (brandData.tagline) brandIdentity.tagline = brandData.tagline;
-        if (brandData.mission) brandIdentity.mission = brandData.mission;
-        if (brandData.values) brandIdentity.values = brandData.values;
-        if (brandData.competitiveDifferentiators) {
-          brandIdentity.competitiveDifferentiators = brandData.competitiveDifferentiators;
-        }
-        if (brandData.tone) brandIdentity.tone = brandData.tone;
-        if (brandData.energy) brandIdentity.energy = brandData.energy;
-      }
-
-      if (Object.keys(brandIdentity).length > 0) {
-        brandDnaData.brandIdentity = brandIdentity;
-      }
-
-      // Build Target Audience from reviewed data
-      if (reviewedData.targetAudience) {
-        const audienceData = reviewedData.targetAudience;
-        const targetAudienceFields: Partial<TargetAudience> = {};
-
-        // Handle flat structure from ExtractedBrandData
-        if (audienceData.targetAudience) {
-          targetAudienceFields.targetAudience = audienceData.targetAudience;
-        }
-        if (audienceData.ageRange) {
-          targetAudienceFields.ageRange = audienceData.ageRange;
-        }
-        if (audienceData.gender) {
-          targetAudienceFields.gender = audienceData.gender;
-        }
-        if (audienceData.location) {
-          targetAudienceFields.location = audienceData.location;
-        }
-        if (audienceData.incomeLevel) {
-          targetAudienceFields.incomeLevel = audienceData.incomeLevel;
-        }
-        if (audienceData.businessType) {
-          targetAudienceFields.businessType = audienceData.businessType;
-        }
-        if (audienceData.interests) {
-          targetAudienceFields.interests = audienceData.interests;
-        }
-        if (audienceData.lifestyle) {
-          targetAudienceFields.lifestyle = audienceData.lifestyle;
-        }
-        if (audienceData.painPoints) {
-          targetAudienceFields.painPoints = audienceData.painPoints;
-        }
-        if (audienceData.goals) {
-          targetAudienceFields.goals = audienceData.goals;
-        }
-        if (audienceData.buyingMotivations) {
-          targetAudienceFields.buyingMotivations = audienceData.buyingMotivations;
-        }
-        if (audienceData.favoritePlatforms) {
-          targetAudienceFields.favoritePlatforms = audienceData.favoritePlatforms;
-        }
-
-        if (Object.keys(targetAudienceFields).length > 0) {
-          brandDnaData.targetAudience = targetAudienceFields;
-        }
-      }
-
-      // Update workspace name
-      let workspaceName = 'My Workspace';
-      if (reviewedData.brandData?.brandName) {
-        workspaceName = reviewedData.brandData.brandName;
-      }
-
-      await DatabaseService.updateWorkspace(workspaceId, {
-        name: workspaceName,
-        ...(reviewedData.branding?.logo ? { logoUrl: reviewedData.branding.logo } : {}),
-      });
-
-      // Save brand DNA
-      const brandDnaRef = doc(db, 'brand_dna', workspaceId);
-      await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true });
-
-      console.log('[Brand Extraction] Brand DNA saved successfully');
-
-      // Refresh workspace data
-      await refreshData();
-
-      // Clear extraction state
-      setExtractedBrandData(null);
-      setExtractionJobId(null);
-
-      // Continue with onboarding
-      await handleComplete();
-    } catch (error) {
-      console.error('[Brand Extraction] Error saving reviewed brand data:', error);
-      toast.error('Failed to save brand information');
-    }
-  };
-
-  const handleExtractBrandInfo = async (website?: string) => {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:919',message:'handleExtractBrandInfo entry',data:{website,formDataWebsite:formData.website,workspaceId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
-    // #endregion
-    // Use provided website or fallback to formData
-    let websiteToExtract = website || formData.website?.trim();
-    
-    // Normalize the URL
-    if (websiteToExtract) {
-      websiteToExtract = normalizeWebsiteUrl(websiteToExtract);
-    }
-    
-    if (!websiteToExtract || websiteToExtract.length === 0) {
-      console.log('[Brand Extraction] No website provided, skipping extraction');
-      await handleComplete();
-      return;
-    }
-    
-    if (!user?.uid) {
-      console.error('[Brand Extraction] Missing user');
-      await handleComplete();
-      return;
-    }
-
-    console.log('[Brand Extraction] Starting extraction', {
-      website: websiteToExtract,
-      currentWorkspaceId: workspaceId,
-    });
-
-    // Ensure workspace exists before extraction
-    let targetWorkspaceId = workspaceId;
-    if (!targetWorkspaceId) {
-      try {
-        console.log('[Brand Extraction] Creating workspace before extraction');
-        targetWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
-          name: 'My Workspace',
-          description: ''
-        });
-        setWorkspaceId(targetWorkspaceId);
-        setUserLocalStorage('onboarding_workspace_id', targetWorkspaceId);
-        console.log('[Brand Extraction] Workspace created:', targetWorkspaceId);
-      } catch (error) {
-        console.error('[Brand Extraction] Failed to create workspace:', error);
-        toast.error(tToasts('failedCreateWorkspaceNoExtraction'));
-        await handleComplete();
-        return;
-      }
-    }
-
-    // Show full-screen loader during extraction
-    console.log('[Brand Extraction] Starting extraction with loader');
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:967',message:'Before setIsExtracting(true)',data:{targetWorkspaceId,websiteToExtract},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H5'})}).catch(()=>{});
-    // #endregion
-    setIsExtracting(true);
-    setExtractionProgress(10);
-    setExtractionMessage('Starting extraction...');
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:972',message:'After setIsExtracting(true)',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H5'})}).catch(()=>{});
-    // #endregion
-
-    try {
-      const token = await user.getIdToken();
+      await updateUserProfile({
+        onboardingCompleted: true
+      } as UserProfileUpdate);
       
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:979',message:'Before trigger-extraction API call',data:{targetWorkspaceId,websiteToExtract},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
-      // #endregion
-      // Use trigger-extraction API which handles Firestore progress tracking
-      const triggerResponse = await fetch(`/api/workspace/${targetWorkspaceId}/trigger-extraction`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ 
-          website: websiteToExtract.startsWith('http://') || websiteToExtract.startsWith('https://')
-            ? websiteToExtract
-            : `https://${websiteToExtract}`
-        }),
-      });
-
-      if (!triggerResponse.ok) {
-        throw new Error('Failed to trigger extraction');
-      }
-
-      const triggerResult = await triggerResponse.json();
-      console.log('[Brand Extraction] Extraction triggered:', triggerResult);
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:1001',message:'After trigger-extraction API call',data:{triggerResult},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
-      // #endregion
-
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:1006',message:'Before creating extractionRef with static imports',data:{hasDb:!!db,hasDoc:!!doc,hasOnSnapshot:!!onSnapshot},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H3',runId:'post-fix'})}).catch(()=>{});
-      // #endregion
-      // Now listen to Firestore for progress updates (using static imports)
-      const extractionRef = doc(db, 'brand_extractions', targetWorkspaceId);
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:1011',message:'After creating extractionRef',data:{extractionRefPath:`brand_extractions/${targetWorkspaceId}`},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H3',runId:'post-fix'})}).catch(()=>{});
-      // #endregion
+      // Refresh user profile to ensure paymentMethodCollected is updated
+      await refreshUserProfile();
       
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:1020',message:'Before addJob for background tracking',data:{targetWorkspaceId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
-      // #endregion
-      // Add background job for UI tracking
-      const jobId = addJob({
-        type: 'brand-extraction',
-        title: 'Extracting brand information',
-        description: 'Starting...',
-        progress: 10,
-        workspaceId: targetWorkspaceId,
-      });
-      setExtractionJobId(jobId);
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:1031',message:'After addJob, before onSnapshot',data:{jobId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
-      // #endregion
-
-      return new Promise((resolve, reject) => {
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:1037',message:'Inside Promise, before onSnapshot call',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H5'})}).catch(()=>{});
-        // #endregion
-        const unsubscribe = onSnapshot(
-          extractionRef,
-          (docSnapshot) => {
-            // #region agent log
-            fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'onboarding/page.tsx:1044',message:'onSnapshot callback triggered',data:{exists:docSnapshot.exists()},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H5'})}).catch(()=>{});
-            // #endregion
-            if (!docSnapshot.exists()) {
-              return;
+      // Clean up onboarding localStorage
+      console.log('[Onboarding] Cleaning up localStorage...');
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('antwork_tour_completed');
+        removeUserLocalStorage('onboarding_workspace_id');
+        removeUserLocalStorage('is_onboarding');
+      }
+      
+      console.log('[Onboarding] ✅ Onboarding completed successfully');
+      
+      // Try to get website from formData, or load from brand profile if workspace exists
+      let websiteToExtract = formData.website?.trim();
+      
+      // Normalize the URL if present
+      if (websiteToExtract) {
+        websiteToExtract = normalizeWebsiteUrl(websiteToExtract);
+      }
+      
+      if (!websiteToExtract && workspaceId) {
+        try {
+          const brandDnaRef = doc(db, 'brand_dna', workspaceId);
+          const brandDnaSnap = await getDoc(brandDnaRef);
+          if (brandDnaSnap.exists()) {
+            const brandData = brandDnaSnap.data();
+            websiteToExtract = brandData?.brandIdentity?.website?.trim();
+            if (websiteToExtract) {
+              setFormData(prev => ({ ...prev, website: websiteToExtract! }));
             }
-
-            const extractionData = docSnapshot.data();
-            console.log('[Brand Extraction] Firestore update:', extractionData);
-
-            // Update background job with Firestore progress
-            if (extractionData.progress !== undefined) {
-              updateJob(jobId, {
-                progress: extractionData.progress,
-                description: extractionData.message || 'Extracting...',
-              });
-              // Also update local state for the extraction flow component
-              setExtractionProgress(extractionData.progress);
-              setExtractionMessage(extractionData.message || 'Extracting...');
-            }
-
-            if (extractionData.status === 'completed') {
-              unsubscribe();
-              console.log('[Brand Extraction] Extraction completed');
-              resolve(extractionData.data);
-            } else if (extractionData.status === 'failed') {
-              unsubscribe();
-              console.error('[Brand Extraction] Extraction failed:', extractionData.error);
-              reject(new Error(extractionData.error || 'Extraction failed'));
-            }
-          },
-          (error) => {
-            console.error('[Brand Extraction] Firestore listener error:', error);
-            unsubscribe();
-            reject(error);
           }
-        );
-      }).then((data) => {
-        const extractionData = data as BrandExtraction['data'];
-        // Data is from Firestore extraction result
-        const brandingData = extractionData?.branding || null;
-        const brandData = extractionData?.brandData || null;
-        const targetAudienceData = extractionData?.targetAudience || null;
-
-        console.log('[Brand Extraction] Received data from Firestore:', {
-          hasBranding: !!brandingData,
-          hasBrandData: !!brandData,
-          hasTargetAudience: !!targetAudienceData,
-        });
-
-        // Ensure we have at least some data
-        if (!brandingData && !brandData && !targetAudienceData) {
-          updateJob(jobId, { 
-            status: 'failed', 
-            error: 'No brand information could be extracted',
-            progress: 100 
-          });
-          throw new Error('No brand information could be extracted');
+        } catch (error) {
+          console.error('[Onboarding] Error loading brand profile:', error);
         }
-
-        // Prepare data for review flow
-        const reviewData: ExtractedBrandData = {
-          branding: brandingData || undefined,
-          brandData: brandData || undefined,
-          targetAudience: targetAudienceData || undefined,
-        };
-
-        setExtractedBrandData(reviewData);
-
-        // Mark job as complete
-        updateJob(jobId, { 
-          status: 'completed', 
-          description: 'Brand extraction complete!',
-          progress: 100 
-        });
-
-        // Stop extraction state to trigger review flow
-        setIsExtracting(false);
-
-        console.log('[Brand Extraction] Extraction flow completed successfully');
-
-        // Don't save or redirect yet - let the review flow handle it
-        return;
-      });
-    } catch (error) {
-      console.error('[Brand Extraction] Error:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Failed to extract brand information';
+      }
       
-      toast.error(errorMessage);
-      // Close loading modal and continue with onboarding
-      setShowExtractionLoading(false);
-      setIsExtracting(false);
-      await handleComplete();
+      console.log('[Onboarding] Payment success - checking for website', {
+        websiteFromFormData: formData.website,
+        websiteToExtract: websiteToExtract,
+        workspaceId: workspaceId,
+      });
+      
+      // If website is provided, redirect to centralized brand setup flow
+      if (websiteToExtract && websiteToExtract.length > 0 && workspaceId) {
+        console.log('[Onboarding] Redirecting to brand setup with website:', websiteToExtract);
+        
+        // Save website to Brand DNA before redirecting
+        try {
+          const brandDnaRef = doc(db, 'brand_dna', workspaceId);
+          await setDoc(
+            brandDnaRef,
+            {
+              workspaceId,
+              brandIdentity: {
+                website: websiteToExtract,
+              },
+              updatedAt: Timestamp.now(),
+            },
+            { merge: true }
+          );
+          console.log('[Onboarding] ✅ Website saved to Brand DNA');
+        } catch (error) {
+          console.error('[Onboarding] Error saving website to Brand DNA:', error);
+        }
+        
+        toast.success('Payment setup complete! Setting up your workspace...');
+        
+        // Redirect to brand setup page
+        router.push(`/brand-setup/${workspaceId}?from=onboarding`);
+      } else {
+        console.log('[Onboarding] No website provided, redirecting to dashboard');
+        toast.success('Welcome to Antwork! 🎉');
+        
+        // Redirect directly to dashboard
+        const redirectUrl = await getWorkspaceRedirectUrl(workspaceId, '/dashboard');
+        router.replace(redirectUrl);
+      }
+    } catch (error) {
+      console.error('[Onboarding] Error during payment success handling:', error);
+      toast.error('Setup complete, but something went wrong. Please refresh.');
+      isCompletingOnboarding.current = false;
     }
   };
 
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleComplete = async () => {
     if (!user?.uid) {
       toast.error(tToasts('userNotAuthenticated'));
@@ -1537,34 +853,26 @@ function OnboardingPageContent() {
         removeUserLocalStorage('is_onboarding');
       }
       
-      // Step 6: Trigger Vertex AI Search datastore creation (non-blocking)
-      console.log('[Onboarding] Triggering Vertex AI Search setup...');
-      if (user) {
-        const token = await user.getIdToken();
-        // Fire and forget - don't wait for this to complete
-        fetch(`/api/workspace/${finalWorkspaceId}/search/setup-from-onboarding`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        }).then(async (response) => {
-          if (response.ok) {
-            console.log('[Onboarding] ✅ Vertex AI Search setup initiated successfully');
-          } else {
-            const error = await response.json().catch(() => ({}));
-            console.warn('[Onboarding] ⚠️ Vertex AI Search setup failed:', error);
-          }
-        }).catch((error) => {
-          console.warn('[Onboarding] ⚠️ Error triggering Vertex AI Search setup:', error);
-        });
+      // Step 6: Check if branding data was extracted and add query param to show modal
+      let redirectUrl = `/workspace/${finalWorkspaceId}/dashboard`;
+      try {
+        redirectUrl = await getWorkspaceRedirectUrl(finalWorkspaceId, '/dashboard');
+        if (redirectUrl.includes('showBrand=true')) {
+          console.log('[Onboarding] Branding data found, will show brand modal');
+        }
+      } catch (error) {
+        console.error('[Onboarding] Error checking branding data:', error);
+        // Continue with redirect even if check fails
       }
+      
+      // Note: Vertex AI Search datastore creation is now triggered after payment confirmation
+      // See stripe-payment-form.tsx for the setup trigger (happens in Step 4)
       
       toast.success(tToasts('welcome'));
       
-      console.log('[Onboarding] Redirecting to workspace dashboard...');
+      console.log('[Onboarding] Redirecting to workspace dashboard...', { redirectUrl });
       // Use replace instead of push to avoid back button issues
-      router.replace(`/workspace/${finalWorkspaceId}/dashboard`);
+      router.replace(redirectUrl);
     } catch (error) {
       console.error('[Onboarding] Error during onboarding completion:', error);
       toast.error(tToasts('failedCompleteSetup'));
@@ -1653,7 +961,7 @@ function OnboardingPageContent() {
 
     try {
       // Store current step so we can return here after OAuth
-      setUserLocalStorage('onboarding_return_step', '3');
+      setUserLocalStorage('onboarding_return_step', '2');
       
       if (apiPlatform === 'threads') {
         const token = await user.getIdToken();
@@ -1682,10 +990,9 @@ function OnboardingPageContent() {
   }
 
   const steps = [
-    { number: 1, title: t('steps.step3.title') },
-    { number: 2, title: t('steps.step2.title') },
-    { number: 3, title: t('steps.step4.title') },
-    { number: 4, title: t('steps.step5.title') },
+    { number: 1, title: t('steps.step3.title') }, // Website
+    { number: 2, title: t('steps.step4.title') }, // Social connections
+    { number: 3, title: t('steps.step5.title') }, // Plan selection
   ];
 
   return (
@@ -1814,14 +1121,39 @@ function OnboardingPageContent() {
       {/* Right Content Area */}
       <div className="flex-1 flex flex-col">
         {/* Main Content */}
-        <div className={`flex-1 flex px-4 sm:px-6 md:px-12 pb-12 pt-6 md:pt-12 ${currentStep === 2 ? '' : 'items-center justify-center'}`}>
-          <div className={`w-full ${currentStep === 4 ? 'max-w-7xl' : currentStep === 3 ? 'max-w-5xl' : currentStep === 2 ? '' : 'max-w-2xl'}`}>
+        <div className="flex-1 flex px-4 sm:px-6 md:px-12 pb-12 pt-6 md:pt-12 items-center justify-center">
+          <div className={`w-full ${currentStep === 3 ? 'max-w-7xl' : currentStep === 2 ? 'max-w-5xl' : 'max-w-2xl'}`}>
             {/* Step 1: Website */}
             {currentStep === 1 && (
               <div className="animate-in fade-in duration-300">
-                <h2 className="text-2xl md:text-3xl font-bold text-palette-cream mb-3">{t('steps.step3.title')}</h2>
+                <div className="flex items-center gap-2 mb-3">
+                  <h2 className="text-2xl md:text-3xl font-bold text-palette-cream">{t('steps.step3.title')}</h2>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button className="text-palette-cream/60 hover:text-palette-cream transition-colors">
+                          <Info className="w-5 h-5" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent 
+                        side="right" 
+                        className="max-w-xs bg-palette-navy text-white border-palette-cream/20 p-4"
+                      >
+                        <p className="text-sm">
+                          We&apos;ll use your website to create a personalized knowledge base for AI-powered content generation:
+                        </p>
+                        <ul className="mt-2 space-y-1 text-xs text-white/90 list-disc pl-4">
+                          <li>Discover all pages on your website</li>
+                          <li>AI selects the most relevant pages for social media content</li>
+                          <li>Index selected pages for brand-accurate content generation</li>
+                          <li>You can review and adjust pages anytime in your Knowledge Base</li>
+                        </ul>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
                 <p className="text-palette-cream/70 mb-6 md:mb-8 text-sm md:text-base">
-                  {t('steps.step3.description')}
+                  We&apos;ll analyze your website to create AI-powered, on-brand content.
                 </p>
                 
                 <div className="space-y-4">
@@ -1929,31 +1261,8 @@ function OnboardingPageContent() {
               </div>
             )}
 
-            {/* Step 2: Page Selection */}
+            {/* Step 2: Social Media Accounts (previously step 3) */}
             {currentStep === 2 && (
-              <div className="animate-in fade-in duration-300 flex flex-col h-full">
-                <h2 className="text-2xl md:text-3xl font-bold text-palette-cream mb-3">{t('steps.step2.title')}</h2>
-                <p className="text-palette-cream/70 mb-6 text-sm md:text-base">
-                  {t('steps.step2.description')}
-                </p>
-
-                <PageSelector
-                  pages={websitePages}
-                  selectedPages={selectedPages}
-                  onTogglePage={handleTogglePage}
-                  onSelectAll={handleSelectAll}
-                  onDeselectAll={handleDeselectAll}
-                  maxPages={20}
-                  variant="onboarding"
-                  isLoading={isLoadingPages}
-                  error={pagesError}
-                  onRetry={handleMapWebsite}
-                />
-              </div>
-            )}
-
-            {/* Step 3: Social Media Accounts */}
-            {currentStep === 3 && (
               <div className="animate-in fade-in duration-300">
                 <div className="mb-4 md:mb-6 p-3 md:p-4 bg-[#222222] border border-palette-cream/10 rounded-lg">
                   <p className="text-xs md:text-sm text-palette-cream/80">
@@ -2040,8 +1349,8 @@ function OnboardingPageContent() {
               </div>
             )}
 
-            {/* Step 4: Choose Plan */}
-            {currentStep === 4 && (
+            {/* Step 3: Choose Plan (previously step 4) */}
+            {currentStep === 3 && (
               <div className="animate-in fade-in duration-300 mt-4 md:mt-20">
                 <h2 className="text-2xl md:text-3xl font-bold text-palette-cream mb-2">{t('steps.step5.subtitle')}</h2>
                 <p className="text-palette-cream/70 mb-6 md:mb-8 text-sm md:text-base">
@@ -2266,7 +1575,7 @@ function OnboardingPageContent() {
             </div>
 
             <div className="flex items-center gap-2 md:gap-3">
-              {(currentStep === 1 || currentStep === 2 || currentStep === 3) && (
+              {(currentStep === 1 || currentStep === 2) && (
                 <Button
                   variant="ghost"
                   onClick={handleSkip}
@@ -2293,18 +1602,6 @@ function OnboardingPageContent() {
         </div>
       </div>
 
-      {/* Brand Extraction Flow - Full-screen loader + review */}
-      {(isExtracting || extractedBrandData) && workspaceId && (
-        <BrandExtractionFlow
-          jobId={extractionJobId || undefined}
-          extractedData={extractedBrandData}
-          isExtracting={isExtracting}
-          progress={extractionProgress}
-          message={extractionMessage}
-          workspaceId={workspaceId}
-          onSave={handleSaveReviewedBrandData}
-        />
-      )}
     </div>
   );
 }

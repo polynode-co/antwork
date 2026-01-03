@@ -32,7 +32,6 @@ import { DatabaseService } from '@/services/database-service'
 import { BrandDNA } from '@/types/database'
 import { 
   calculateBrandIdentityCompletion, 
-  calculateTargetAudienceCompletion, 
   calculateContentGuidelinesCompletion 
 } from '@/lib/brand-dna-completion'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -54,11 +53,9 @@ export default function CampaignsPage() {
   // Brand DNA completion state
   const [brandDnaCompletion, setBrandDnaCompletion] = React.useState<{
     brandIdentity: number
-    targetAudience: number
     contentGuidelines: number
   }>({
     brandIdentity: 0,
-    targetAudience: 0,
     contentGuidelines: 0
   })
 
@@ -84,19 +81,16 @@ export default function CampaignsPage() {
         if (brandDnaDoc.exists()) {
           const brandDna = brandDnaDoc.data() as BrandDNA
           const brandIdentityCompletion = calculateBrandIdentityCompletion(brandDna)
-          const targetAudienceCompletion = calculateTargetAudienceCompletion(brandDna)
           const contentGuidelinesCompletion = calculateContentGuidelinesCompletion(brandDna)
           
           setBrandDnaCompletion({
             brandIdentity: brandIdentityCompletion,
-            targetAudience: targetAudienceCompletion,
             contentGuidelines: contentGuidelinesCompletion
           })
         } else {
           // If no brand DNA exists, all sections are 0% complete
           setBrandDnaCompletion({
             brandIdentity: 0,
-            targetAudience: 0,
             contentGuidelines: 0
           })
         }
@@ -104,7 +98,6 @@ export default function CampaignsPage() {
         console.error('Error loading brand DNA completion:', error)
         setBrandDnaCompletion({
           brandIdentity: 0,
-          targetAudience: 0,
           contentGuidelines: 0
         })
       }
@@ -113,10 +106,9 @@ export default function CampaignsPage() {
     loadBrandDnaCompletion()
   }, [currentWorkspace])
 
-  // Check if campaign creation is enabled (all three sections must be at 100%)
+  // Check if campaign creation is enabled (all sections must be at 100%)
   const isCampaignCreationEnabled = React.useMemo(() => {
     return brandDnaCompletion.brandIdentity === 100 &&
-           brandDnaCompletion.targetAudience === 100 &&
            brandDnaCompletion.contentGuidelines === 100
   }, [brandDnaCompletion])
 
@@ -125,9 +117,6 @@ export default function CampaignsPage() {
     const incomplete: string[] = []
     if (brandDnaCompletion.brandIdentity < 100) {
       incomplete.push(`${tBrandDna('brandIdentity')} (${brandDnaCompletion.brandIdentity}%)`)
-    }
-    if (brandDnaCompletion.targetAudience < 100) {
-      incomplete.push(`${tBrandDna('targetAudience')} (${brandDnaCompletion.targetAudience}%)`)
     }
     if (brandDnaCompletion.contentGuidelines < 100) {
       incomplete.push(`${tBrandDna('contentGuidelines')} (${brandDnaCompletion.contentGuidelines}%)`)
