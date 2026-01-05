@@ -219,17 +219,28 @@ export async function POST(
       };
     });
 
-    // Update url_maps with page statuses
+    // Create/update url_maps with full data
     const urlMapsRef = adminDb.collection('url_maps').doc(workspaceId);
+    const now = Timestamp.now().toDate();
+    
+    // Get existing url_maps data (if any) to preserve discoverable pages
+    const existingUrlMaps = await urlMapsRef.get();
+    const existingData = existingUrlMaps.data();
+    
     await urlMapsRef.set({
+      workspaceId,
+      website,
+      selectedPages: pagesToIndex,
+      discoverablePages: existingData?.discoverablePages || [], // Preserve if exists, otherwise empty
       pageStatuses,
-      updatedAt: Timestamp.now().toDate(),
-    }, { merge: true });
+      lastMappedAt: existingData?.lastMappedAt || null,
+      updatedAt: now,
+      createdAt: existingData?.createdAt || now,
+    }, { merge: false }); // Use merge: false to ensure all fields are set
 
-    console.log(`[Setup From Onboarding] Initialized status for ${pagesToIndex.length} pages`);
+    console.log(`[Setup From Onboarding] Created url_maps with ${pagesToIndex.length} pages`);
 
     // Update workspace with search config
-    const now = Timestamp.now().toDate();
     const searchConfig: SearchConfig = {
       dataStoreId,
       status: 'verification_pending',

@@ -545,6 +545,43 @@ export async function POST(
       // Continue anyway - client can still use the returned data
     }
     
+    // Save mapped pages to url_maps collection
+    if (mappedPages.length > 0) {
+      try {
+        const urlMapsRef = adminDb.collection('url_maps').doc(workspaceId);
+        const existingUrlMaps = await urlMapsRef.get();
+        const now = admin.firestore.Timestamp.now().toDate();
+        
+        // Clean mappedPages to remove undefined values (Firestore Admin SDK doesn't accept them)
+        const cleanedPages = mappedPages.map(page => {
+          const cleaned: { url: string; title?: string; description?: string } = { url: page.url };
+          if (page.title !== undefined && page.title !== null) {
+            cleaned.title = page.title;
+          }
+          if (page.description !== undefined && page.description !== null) {
+            cleaned.description = page.description;
+          }
+          return cleaned;
+        });
+        
+        await urlMapsRef.set({
+          workspaceId,
+          website: normalizedWebsite,
+          discoverablePages: cleanedPages,
+          selectedPages: existingUrlMaps.data()?.selectedPages || [], // Preserve existing selections
+          pageStatuses: existingUrlMaps.data()?.pageStatuses || {},
+          lastMappedAt: now.toISOString(),
+          updatedAt: now,
+          createdAt: existingUrlMaps.data()?.createdAt || now,
+        }, { merge: false }); // Use merge: false to ensure all fields are set
+        
+        console.log(`[Brand Setup] Saved ${cleanedPages.length} discovered pages to url_maps`);
+      } catch (error) {
+        console.error('[Brand Setup] Error saving to url_maps:', error);
+        // Continue anyway - client can still use the returned data
+      }
+    }
+    
     
     return NextResponse.json({
       success: true,
