@@ -88,10 +88,6 @@ export interface PageStatus {
 // Brand Identity block - simplified to only extracted fields
 export interface BrandIdentity {
   website?: string;
-  selectedPages?: string[]; // URLs of pages selected during onboarding for Vertex AI indexing
-  discoverablePages?: Array<{url: string; title?: string; description?: string}>; // Full list of pages discovered from website
-  pageLimit?: number; // Maximum number of pages that can be indexed based on subscription plan
-  pageStatuses?: Record<string, PageStatus>; // Status of each page in Vertex AI datastore
   brandName?: string;
   branding?: BrandingInfo; // Logo, colors, fonts, typography
 }
@@ -103,6 +99,18 @@ export interface BrandDNA {
   contentGuidelines?: ContentGuidelines;
   updatedAt?: Date;
   createdAt?: Date;
+}
+
+// URL Maps - separate collection for website URL management
+export interface URLMaps {
+  workspaceId: string;
+  website: string; // Domain/website URL
+  selectedPages: string[]; // URLs of pages selected for Vertex AI indexing
+  discoverablePages: Array<{url: string; title?: string; description?: string}>; // Full list of pages discovered from website
+  pageStatuses?: Record<string, PageStatus>; // Status of each page in Vertex AI datastore
+  lastMappedAt?: Date; // Timestamp of when pages were last discovered/mapped
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 // Brand Extraction Status

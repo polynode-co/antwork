@@ -190,18 +190,15 @@ export async function POST(
       }
     }
 
-    // Update Brand DNA with selected pages and status
-    const brandDnaRef = adminDb.collection('brand_dna').doc(workspaceId);
-    await brandDnaRef.set({
-      workspaceId,
-      brandIdentity: {
-        selectedPages,
-        pageStatuses,
-      },
+    // Update url_maps with selected pages and status
+    const urlMapsRef = adminDb.collection('url_maps').doc(workspaceId);
+    await urlMapsRef.set({
+      selectedPages,
+      pageStatuses,
       updatedAt: Timestamp.now().toDate(),
     }, { merge: true });
 
-    console.log(`[Sync Pages] Updated Brand DNA with ${selectedPages.length} selected pages`);
+    console.log(`[Sync Pages] Updated url_maps with ${selectedPages.length} selected pages`);
 
     return NextResponse.json({
       success: true,
@@ -285,11 +282,11 @@ export async function GET(
       );
     }
 
-    // Get Brand DNA to retrieve page statuses
-    const brandDnaRef = adminDb.collection('brand_dna').doc(workspaceId);
-    const brandDnaDoc = await brandDnaRef.get();
+    // Get url_maps to retrieve page statuses
+    const urlMapsRef = adminDb.collection('url_maps').doc(workspaceId);
+    const urlMapsDoc = await urlMapsRef.get();
 
-    if (!brandDnaDoc.exists) {
+    if (!urlMapsDoc.exists) {
       return NextResponse.json({
         success: true,
         pageStatuses: {},
@@ -303,8 +300,8 @@ export async function GET(
       });
     }
 
-    const brandDna = brandDnaDoc.data();
-    const pageStatuses = brandDna?.brandIdentity?.pageStatuses || {};
+    const urlMaps = urlMapsDoc.data();
+    const pageStatuses = urlMaps?.pageStatuses || {};
 
     return NextResponse.json({
       success: true,

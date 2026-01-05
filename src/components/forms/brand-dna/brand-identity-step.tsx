@@ -218,12 +218,7 @@ export function BrandIdentityStep({
       const updatedBrandDna: BrandDNA = {
         ...brandDna,
         workspaceId: currentWorkspace.id,
-        brandIdentity: {
-          ...cleanedBrandIdentity,
-          // Preserve selectedPages and discoverablePages (managed by website-index-content)
-          selectedPages: brandDna.brandIdentity?.selectedPages,
-          discoverablePages: brandDna.brandIdentity?.discoverablePages,
-        } as BrandIdentity,
+        brandIdentity: cleanedBrandIdentity as BrandIdentity,
         // Preserve contentGuidelines when saving brandIdentity
         contentGuidelines: brandDna.contentGuidelines,
         // Don't set updatedAt - DatabaseService.setDoc handles it automatically

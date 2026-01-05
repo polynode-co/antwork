@@ -219,11 +219,12 @@ export async function POST(
       };
     });
 
-    // Update Brand DNA with page statuses
-    await brandDnaRef.update({
-      'brandIdentity.pageStatuses': pageStatuses,
-      updatedAt: Timestamp.now(),
-    });
+    // Update url_maps with page statuses
+    const urlMapsRef = adminDb.collection('url_maps').doc(workspaceId);
+    await urlMapsRef.set({
+      pageStatuses,
+      updatedAt: Timestamp.now().toDate(),
+    }, { merge: true });
 
     console.log(`[Setup From Onboarding] Initialized status for ${pagesToIndex.length} pages`);
 

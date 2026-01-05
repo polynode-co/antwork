@@ -134,11 +134,13 @@ export class VertexSearchService {
           parent,
           dataStoreId,
           dataStore: {
-            displayName: `Workspace ${workspaceId} - ${domain}`,
+            displayName: `${domain}-${workspaceId}`,
             industryVertical: protos.google.cloud.discoveryengine.v1.IndustryVertical.GENERIC,
             solutionTypes: [protos.google.cloud.discoveryengine.v1.SolutionType.SOLUTION_TYPE_SEARCH],
             contentConfig: protos.google.cloud.discoveryengine.v1.DataStore.ContentConfig.PUBLIC_WEBSITE,
           },
+          // Enable Advanced Site Search features (summarization, follow-ups, extractive answers)
+          createAdvancedSiteSearch: true,
         };
           
         const [operation] = await retryWithBackoff(
@@ -246,11 +248,13 @@ export class VertexSearchService {
           parent,
           dataStoreId,
           dataStore: {
-            displayName: `Workspace ${workspaceId} - ${domain}`,
+            displayName: `${domain}-${workspaceId}`,
             industryVertical: protos.google.cloud.discoveryengine.v1.IndustryVertical.GENERIC,
             solutionTypes: [protos.google.cloud.discoveryengine.v1.SolutionType.SOLUTION_TYPE_SEARCH],
             contentConfig: protos.google.cloud.discoveryengine.v1.DataStore.ContentConfig.PUBLIC_WEBSITE,
           },
+          // Enable Advanced Site Search features (summarization, follow-ups, extractive answers)
+          createAdvancedSiteSearch: true,
         };
         
         const [operation] = await retryWithBackoff(
@@ -349,7 +353,7 @@ export class VertexSearchService {
           engineId,
           engine: {
             name: `${parent}/engines/${engineId}`,
-            displayName: `Workspace ${workspaceId} Engine`,
+            displayName: `${workspaceId}-engine`,
             solutionType: 'SOLUTION_TYPE_SEARCH',
             searchEngineConfig: {
               searchTier: 'SEARCH_TIER_ENTERPRISE',

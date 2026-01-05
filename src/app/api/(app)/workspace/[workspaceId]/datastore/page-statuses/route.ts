@@ -91,11 +91,11 @@ export async function GET(
       );
     }
 
-    // Get Brand DNA to retrieve selected pages
-    const brandDnaRef = adminDb.collection('brand_dna').doc(workspaceId);
-    const brandDnaDoc = await brandDnaRef.get();
+    // Get url_maps to retrieve selected pages
+    const urlMapsRef = adminDb.collection('url_maps').doc(workspaceId);
+    const urlMapsDoc = await urlMapsRef.get();
 
-    if (!brandDnaDoc.exists) {
+    if (!urlMapsDoc.exists) {
       return NextResponse.json({
         success: true,
         pageStatuses: {},
@@ -110,8 +110,8 @@ export async function GET(
       });
     }
 
-    const brandDna = brandDnaDoc.data();
-    const selectedPages = brandDna?.brandIdentity?.selectedPages || [];
+    const urlMaps = urlMapsDoc.data();
+    const selectedPages = urlMaps?.selectedPages || [];
 
     if (selectedPages.length === 0) {
       return NextResponse.json({

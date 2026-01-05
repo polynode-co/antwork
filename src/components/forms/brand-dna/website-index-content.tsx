@@ -18,10 +18,6 @@ interface WebsiteIndexContentProps {
 }
 
 export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
-  // #region agent log
-  console.log('[DEBUG] WebsiteIndexContent RENDER', {workspaceId});
-  fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:20',message:'COMPONENT RENDER',data:{workspaceId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6',runId:'persist-debug3'})}).catch((e)=>{console.error('[DEBUG] Log fetch failed:',e);});
-  // #endregion
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [searchConfig, setSearchConfig] = useState<SearchConfig | null>(null);
@@ -35,6 +31,7 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
   const [indexedPagesCount, setIndexedPagesCount] = useState<number>(0);
   const [pageStatuses, setPageStatuses] = useState<Record<string, PageStatus>>({});
   const [isRefreshingStatuses, setIsRefreshingStatuses] = useState(false);
+  const [lastMappedAt, setLastMappedAt] = useState<Date | null>(null);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Load search config and brand DNA (including selected + discoverable pages)
@@ -73,33 +70,63 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
           setStatusError(errorData.error || `Status load failed with code ${response.status}`);
         }
 
-        // Load brand DNA to get selected pages AND discoverable pages
-        const brandResponse = await fetch(`/api/workspace/${workspaceId}/brand-dna`);
-        if (brandResponse.ok) {
-          const brandData = await brandResponse.json();
-          const pages = brandData.brandIdentity?.selectedPages || [];
-          const discoverable = brandData.brandIdentity?.discoverablePages || [];
+        // Load url_maps to get selected pages AND discoverable pages
+        const urlMapsResponse = await fetch(`/api/workspace/${workspaceId}/url-maps`);
+        let pages: string[] = [];
+        let discoverable: Array<{url: string; title?: string; description?: string}> = [];
+        let lastMapped: Date | null = null;
+        let website: string | undefined;
+        let statuses: Record<string, PageStatus> = {};
+        
+        if (urlMapsResponse.ok) {
+          const urlMapsData = await urlMapsResponse.json();
+          pages = urlMapsData.selectedPages || [];
+          discoverable = urlMapsData.discoverablePages || [];
+          statuses = urlMapsData.pageStatuses || {};
+          lastMapped = urlMapsData.lastMappedAt 
+            ? new Date(urlMapsData.lastMappedAt) 
+            : null;
+          website = urlMapsData.website;
           
-          // #region agent log
-          console.log('[DEBUG] DATA LOAD - Brand DNA loaded', {selectedPagesCount: pages.length, selectedPages: pages.slice(0,3), discoverableCount: discoverable.length});
-          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:83',message:'DATA LOAD - Brand DNA loaded',data:{selectedPagesCount:pages.length,selectedPages:pages.slice(0,5),discoverablePagesCount:discoverable.length,website:brandData.brandIdentity?.website},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4',runId:'persist-debug3'})}).catch((e)=>{console.error('[DEBUG] Log fetch failed:',e);});
-          // #endregion
-          
-          setSelectedPages(pages);
-          setOriginalSelectedPages(pages); // Store original for comparison
-          
-          // #region agent log
-          console.log('[DEBUG] DATA LOAD - State updated', {selectedPagesSet: pages.length});
-          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:91',message:'DATA LOAD - State updated',data:{selectedPagesSet:pages.length,originalPagesSet:pages.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4',runId:'persist-debug3'})}).catch((e)=>{console.error('[DEBUG] Log fetch failed:',e);});
-          // #endregion
-
-          // Use stored discoverable pages if available, otherwise fallback to selected pages
-          if (discoverable.length > 0) {
-            setAllPages(discoverable);
-          } else if (pages.length > 0) {
-            // Fallback: Use selected pages as the available pages list
-            setAllPages(pages.map((url: string) => ({ url })));
+          console.log('[URL Maps] Loaded data', {
+            selectedPagesCount: pages.length,
+            discoverableCount: discoverable.length,
+            pageStatusesCount: Object.keys(statuses).length,
+            website
+          });
+        } else {
+          // If url_maps doesn't exist yet, check brand_dna for legacy data
+          const brandResponse = await fetch(`/api/workspace/${workspaceId}/brand-dna`);
+          if (brandResponse.ok) {
+            const brandData = await brandResponse.json();
+            pages = brandData.brandIdentity?.selectedPages || [];
+            discoverable = brandData.brandIdentity?.discoverablePages || [];
+            statuses = brandData.brandIdentity?.pageStatuses || {};
+            lastMapped = brandData.brandIdentity?.lastMappedAt 
+              ? new Date(brandData.brandIdentity.lastMappedAt) 
+              : null;
+            website = brandData.brandIdentity?.website;
+            
+            console.log('[URL Maps] No url_maps found, loaded from brand_dna (legacy)', {
+              selectedPagesCount: pages.length,
+              discoverableCount: discoverable.length,
+              pageStatusesCount: Object.keys(statuses).length
+            });
           }
+        }
+        
+        setSelectedPages(pages);
+        setOriginalSelectedPages(pages); // Store original for comparison
+        setLastMappedAt(lastMapped);
+        setPageStatuses(statuses);
+
+        // Use stored discoverable pages if available, otherwise fallback to selected pages
+        if (discoverable.length > 0) {
+          setAllPages(discoverable);
+        } else if (pages.length > 0) {
+          // Fallback: Use selected pages as the available pages list
+          const fallbackPages = pages.map((url: string) => ({ url }));
+          setAllPages(fallbackPages);
         }
       } catch (error) {
         console.error('Error loading website index data:', error);
@@ -178,7 +205,7 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
       }
       
 
-      const mapResponse = await fetch(`/api/workspace/${workspaceId}/intelligent-map-website`, {
+      const mapResponse = await fetch(`/api/workspace/${workspaceId}/map-website`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -192,26 +219,28 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
       }
 
       const mapData = await mapResponse.json();
-      const discoveredPages = mapData.allLinks || [];
-      const recommendedUrls = mapData.recommendedUrls || [];
+      const discoveredPages = mapData.links || [];
       
-
-      // Save discovered pages to brand DNA using dot notation to preserve other fields
-      const brandDnaRef = doc(db, 'brand_dna', workspaceId);
-      const updateData = {
-        'brandIdentity.discoverablePages': discoveredPages,
-        'brandIdentity.selectedPages': recommendedUrls, // Auto-select AI-recommended pages
-        updatedAt: Timestamp.now().toDate(),
-      };
-      await setDoc(brandDnaRef, updateData, { merge: true });
+      // #region agent log
+      console.log('[DEBUG REFRESH] Discovered pages from API (API already saved to DB)', {count: discoveredPages.length, first3: discoveredPages.slice(0, 3)});
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:220',message:'Discovered and saved by API',data:{count:discoveredPages.length,first3:discoveredPages.slice(0,3)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'REFRESH',runId:'manual-refresh3'})}).catch((e)=>{console.error('[DEBUG] Log fetch failed:',e);});
+      // #endregion
       
-      // Update UI state
+      // The map-website API has already saved the discovered pages to Firestore
+      // using the Admin SDK. We just need to update the local UI state.
+      const now = new Date();
+      
       setAllPages(discoveredPages);
-      setSelectedPages(recommendedUrls); // Auto-select recommended pages in UI
-      setOriginalSelectedPages(recommendedUrls); // Update original since we saved
+      setLastMappedAt(now);
+      // Don't change selected pages - keep user's current selection
       setHasUnsavedChanges(false); // Clear unsaved changes flag
       
-      toast.success(`Discovered ${discoveredPages.length} pages (${recommendedUrls.length} recommended by AI)`);
+      // #region agent log
+      console.log('[DEBUG REFRESH] UI state updated', {allPagesCount: discoveredPages.length});
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:235',message:'UI state updated',data:{allPagesCount:discoveredPages.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'REFRESH',runId:'manual-refresh3'})}).catch((e)=>{console.error('[DEBUG] Log fetch failed:',e);});
+      // #endregion
+      
+      toast.success(`Discovered ${discoveredPages.length} pages`);
     } catch (error) {
       console.error('Error discovering pages:', error);
       toast.error('Failed to discover pages');
@@ -221,52 +250,22 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
   };
 
   const saveSelectedPages = async (pages: string[]) => {
-    // #region agent log
-    console.log('[DEBUG] saveSelectedPages ENTRY', {pagesCount: pages.length, pages: pages.slice(0,5), allPagesCount: allPages.length, hasUser: !!user, workspaceId});
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:253',message:'saveSelectedPages ENTRY',data:{pagesCount:pages.length,pages:pages.slice(0,5),allPagesCount:allPages.length,hasUser:!!user,workspaceId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2',runId:'persist-debug3'})}).catch((e)=>{console.error('[DEBUG] Log fetch failed:',e);});
-    // #endregion
-    
     if (!user) {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:259',message:'saveSelectedPages ABORTED - no user',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2',runId:'persist-debug1'})}).catch(()=>{});
-      // #endregion
       return;
     }
 
     try {
       setIsSavingPages(true);
       
-      // Use dot notation to update nested fields without replacing the entire brandIdentity object
-      // This preserves other brandIdentity fields (brandName, website, branding, etc.)
-      const brandDnaRef = doc(db, 'brand_dna', workspaceId);
+      // Save to url_maps collection (separate from brand_dna)
+      const urlMapsRef = doc(db, 'url_maps', workspaceId);
       
       const updateData = {
-        'brandIdentity.selectedPages': pages,
-        'brandIdentity.discoverablePages': allPages,
+        selectedPages: pages,
         updatedAt: Timestamp.now().toDate(),
       };
       
-      // #region agent log
-      console.log('[DEBUG] BEFORE setDoc (dot notation)', {workspaceId, selectedPagesCount: pages.length, pagesArray: pages.slice(0, 3)});
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:290',message:'BEFORE setDoc dot notation',data:{workspaceId,selectedPagesCount:pages.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2',runId:'persist-fix1'})}).catch((e)=>{console.error('[DEBUG] Log fetch failed:',e);});
-      // #endregion
-      await setDoc(brandDnaRef, updateData, { merge: true });
-      
-      // #region agent log
-      console.log('[DEBUG] AFTER setDoc SUCCESS (dot notation)');
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:295',message:'AFTER setDoc SUCCESS dot notation',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2',runId:'persist-fix2'})}).catch((e)=>{console.error('[DEBUG] Log fetch failed:',e);});
-      // #endregion
-      
-      // Verify the save by reading back from Firestore immediately
-      // #region agent log
-      const verifyDoc = await getDoc(brandDnaRef);
-      const verifyData = verifyDoc.data();
-      console.log('[DEBUG] VERIFY - Read back from Firestore after save', {
-        selectedPagesInFirestore: verifyData?.brandIdentity?.selectedPages?.length,
-        firstFewPages: verifyData?.brandIdentity?.selectedPages?.slice(0, 3)
-      });
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:302',message:'VERIFY read back',data:{selectedPagesInFirestore:verifyData?.brandIdentity?.selectedPages?.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H7',runId:'persist-fix2'})}).catch((e)=>{console.error('[DEBUG] Log fetch failed:',e);});
-      // #endregion
+      await setDoc(urlMapsRef, updateData, { merge: true });
       
       // If datastore exists, sync the changes to update target sites
       if (searchConfig?.dataStoreId) {
@@ -302,19 +301,10 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
       }
       
       // Update original selected pages and clear unsaved changes flag
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:318',message:'BEFORE state update',data:{pagesLength:pages.length,aboutToSetOriginal:pages.slice(0,3)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H3',runId:'persist-debug1'})}).catch(()=>{});
-      // #endregion
       setOriginalSelectedPages(pages);
       setHasUnsavedChanges(false);
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:323',message:'AFTER state update',data:{hasUnsavedChangesNowFalse:true},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H3',runId:'persist-debug1'})}).catch(()=>{});
-      // #endregion
     } catch (error) {
       console.error('Error saving pages:', error);
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:328',message:'Save EXCEPTION caught',data:{error:String(error),errorStack:error instanceof Error?error.stack:undefined},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2',runId:'persist-debug1'})}).catch(()=>{});
-      // #endregion
       toast.error('Failed to save selected pages');
     } finally {
       setIsSavingPages(false);
@@ -322,11 +312,6 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
   };
 
   const handleTogglePage = (url: string) => {
-    // #region agent log
-    console.log('[DEBUG] handleTogglePage', {url, currentCount: selectedPages.length});
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:340',message:'handleTogglePage ENTRY',data:{url,currentCount:selectedPages.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H3',runId:'persist-debug3'})}).catch((e)=>{console.error('[DEBUG] Log fetch failed:',e);});
-    // #endregion
-    
     setSelectedPages(prev => {
       const newPages = prev.includes(url)
         ? prev.filter(p => p !== url)
@@ -334,9 +319,6 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
         ? [...prev, url]
         : prev;
       
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'website-index-content.tsx:350',message:'handleTogglePage - setting hasUnsavedChanges',data:{prevCount:prev.length,newCount:newPages.length,wasAdded:!prev.includes(url)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H3',runId:'persist-debug1'})}).catch(()=>{});
-      // #endregion
       // Mark as having unsaved changes
       setHasUnsavedChanges(true);
       
@@ -345,7 +327,7 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
   };
 
   const handleSelectAll = () => {
-    
+    // Select first 20 pages only (Vertex AI datastore limit)
     const allUrls = allPages.slice(0, 20).map(p => p.url);
     setSelectedPages(allUrls);
     setHasUnsavedChanges(true); // Mark as having unsaved changes
@@ -685,28 +667,54 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
         return null;
       })()}
       {allPages.length > 0 ? (
-        <div className="h-[500px]">
-          <PageSelector
-            pages={allPages}
-            selectedPages={new Set(selectedPages)}
-            onTogglePage={handleTogglePage}
-            onSelectAll={handleSelectAll}
-            onDeselectAll={handleDeselectAll}
-            maxPages={20}
-            variant="brand-dna"
-            isLoading={false}
-            showActions={true}
-            onRefresh={handleDiscoverPages}
-            isRefreshing={isDiscoveringPages}
-            onSave={handleManualSave}
-            isSaving={isSavingPages}
-            hasUnsavedChanges={hasUnsavedChanges}
-            workspaceId={workspaceId}
-            pageStatuses={pageStatuses}
-            showStatuses={true}
-            onRefreshStatuses={handleRefreshStatuses}
-            isRefreshingStatuses={isRefreshingStatuses}
-          />
+        <div className="space-y-2">
+          {/* Last Updated Indicator */}
+          {lastMappedAt && (
+            <div className="flex items-center justify-between px-4 py-2 bg-gray-50 rounded-lg border border-gray-200">
+              <div className="flex items-center gap-2">
+                <Globe className="w-4 h-4 text-gray-500" />
+                <p className="text-sm text-gray-600">
+                  Pages last discovered: {' '}
+                  <span className="font-medium text-gray-900">
+                    {(() => {
+                      const daysAgo = Math.floor((Date.now() - lastMappedAt.getTime()) / (1000 * 60 * 60 * 24));
+                      if (daysAgo === 0) return 'Today';
+                      if (daysAgo === 1) return 'Yesterday';
+                      if (daysAgo < 7) return `${daysAgo} days ago`;
+                      return lastMappedAt.toLocaleDateString();
+                    })()}
+                  </span>
+                </p>
+              </div>
+              <p className="text-xs text-gray-500">
+                Click "Refresh Pages" to update
+              </p>
+            </div>
+          )}
+          
+          <div className="h-[500px]">
+            <PageSelector
+              pages={allPages}
+              selectedPages={new Set(selectedPages)}
+              onTogglePage={handleTogglePage}
+              onSelectAll={handleSelectAll}
+              onDeselectAll={handleDeselectAll}
+              maxPages={20}
+              variant="brand-dna"
+              isLoading={false}
+              showActions={true}
+              onRefresh={handleDiscoverPages}
+              isRefreshing={isDiscoveringPages}
+              onSave={handleManualSave}
+              isSaving={isSavingPages}
+              hasUnsavedChanges={hasUnsavedChanges}
+              workspaceId={workspaceId}
+              pageStatuses={pageStatuses}
+              showStatuses={true}
+              onRefreshStatuses={handleRefreshStatuses}
+              isRefreshingStatuses={isRefreshingStatuses}
+            />
+          </div>
         </div>
       ) : selectedPages.length > 0 ? (
         <div className="space-y-4">
@@ -733,6 +741,31 @@ export function WebsiteIndexContent({ workspaceId }: WebsiteIndexContentProps) {
               </Button>
             </div>
           </div>
+          
+          {/* Last Updated Indicator */}
+          {lastMappedAt && (
+            <div className="flex items-center justify-between px-4 py-2 bg-gray-50 rounded-lg border border-gray-200">
+              <div className="flex items-center gap-2">
+                <Globe className="w-4 h-4 text-gray-500" />
+                <p className="text-sm text-gray-600">
+                  Pages last discovered: {' '}
+                  <span className="font-medium text-gray-900">
+                    {(() => {
+                      const daysAgo = Math.floor((Date.now() - lastMappedAt.getTime()) / (1000 * 60 * 60 * 24));
+                      if (daysAgo === 0) return 'Today';
+                      if (daysAgo === 1) return 'Yesterday';
+                      if (daysAgo < 7) return `${daysAgo} days ago`;
+                      return lastMappedAt.toLocaleDateString();
+                    })()}
+                  </span>
+                </p>
+              </div>
+              <p className="text-xs text-gray-500">
+                Click "Refresh Pages" to update
+              </p>
+            </div>
+          )}
+          
           <div className="h-[500px]">
             <PageSelector
               pages={selectedPages.map(url => ({ url }))}
