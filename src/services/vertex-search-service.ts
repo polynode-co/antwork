@@ -80,9 +80,11 @@ export class VertexSearchService {
   private vertexAI: VertexAI;
 
   constructor() {
-    // Configure clients with increased timeouts (90 seconds instead of default 30)
+    // Configure clients with increased timeouts for long-running operations
+    // Google Discovery Engine datastore creation can take 60-120 seconds
     const clientConfig = {
-      timeout: 90000, // 90 seconds in milliseconds
+      // Increase timeout from default 30s to 3 minutes for long-running operations
+      timeout: 180000, // 3 minutes in milliseconds
     };
     
     this.dataStoreClient = new v1.DataStoreServiceClient(clientConfig);
@@ -146,6 +148,9 @@ export class VertexSearchService {
         const [operation] = await retryWithBackoff(
           () => this.dataStoreClient.createDataStore(createDataStoreRequest)
         );
+        
+        // Wait for the long-running operation to complete (can take 60-120 seconds)
+        // The operation.promise() will use the client timeout (180s) configured in constructor
         const [dataStore] = await operation.promise();
         
         console.log(`[VertexSearchService] Created Data Store with sitemap-only mode: ${dataStore.name}`);
@@ -260,6 +265,9 @@ export class VertexSearchService {
         const [operation] = await retryWithBackoff(
           () => this.dataStoreClient.createDataStore(createDataStoreRequest)
         );
+        
+        // Wait for the long-running operation to complete (can take 60-120 seconds)
+        // The operation.promise() will use the client timeout (180s) configured in constructor
         const [dataStore] = await operation.promise();
         
         console.log(`[VertexSearchService] Created Data Store with sitemap-only mode: ${dataStore.name}`);

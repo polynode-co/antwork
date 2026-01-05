@@ -10,7 +10,7 @@ import { UserInvitationsBanner } from '@/components/workspace/user-invitations-b
 import { DomainVerificationBanner } from '@/components/workspace/domain-verification-banner'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { BrandDNA, SocialAccount, ScheduledPost } from '@/types/database'
+import { BrandDNA, SocialAccount, ScheduledPost, SearchConfig } from '@/types/database'
 import { collection, query, where, getDocs } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { useAuth } from '@/components/auth/auth-context'
@@ -36,8 +36,9 @@ import {
 } from '@/lib/brand-dna-completion'
 import { CampaignsPostsChart } from '@/components/workspace/campaigns-posts-chart'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useTranslations } from 'next-intl'
+import { useTranslations, useLocale } from 'next-intl'
 import { SimplifiedBrandModal } from '@/components/forms/brand-dna/simplified-brand-modal'
+import { ConnectedSocialAccountsCard } from '@/components/workspace/connected-social-accounts-card'
 
 // Module-level cache to prevent duplicate API calls across component remounts (React Strict Mode / HMR)
 const mediaFetchCache = new Map<string, { data: { count: number; images: number; videos: number }; timestamp: number }>()
@@ -89,6 +90,7 @@ export default function WorkspaceDashboard() {
   const params = useParams()
   const searchParams = useSearchParams()
   const router = useRouter()
+  const locale = useLocale()
   const workspaceId = params.workspaceId as string
   const [hasPendingInvitations, setHasPendingInvitations] = useState<boolean>(false)
   const [showBrandModal, setShowBrandModal] = useState(false)
@@ -109,6 +111,7 @@ export default function WorkspaceDashboard() {
     brandName?: string;
   } | null>(null)
   const [brandWebsite, setBrandWebsite] = useState<string | undefined>(undefined)
+  const [searchConfig, setSearchConfig] = useState<SearchConfig | null>(null)
   const hasFetchedBrandData = useRef(false)
   
   // Check for showBrand query param and load brand data
@@ -371,6 +374,18 @@ export default function WorkspaceDashboard() {
 
     checkPendingInvitations()
   }, [user?.email])
+
+  // Load searchConfig from workspace
+  useEffect(() => {
+    if (!currentWorkspace) {
+      setSearchConfig(null)
+      return
+    }
+
+    // Get searchConfig from currentWorkspace
+    const config = currentWorkspace.searchConfig || null
+    setSearchConfig(config)
+  }, [currentWorkspace])
 
   // Calculate media stats from posts (no API call needed for post media)
   const postMediaStats = useMemo(() => {
@@ -781,11 +796,28 @@ export default function WorkspaceDashboard() {
                   </CardHeader>
                   <CardContent className="space-y-4 max-h-[280px] overflow-y-auto flex-1">
                     <UserInvitationsBanner />
-                    <DomainVerificationBanner />
+                    <DomainVerificationBanner searchConfig={searchConfig} workspaceId={workspaceId} />
+                    
+                    {/* Datastore Verification Pending */}
+                    {searchConfig?.status === 'verification_pending' && (
+                      <Link
+                        href={locale === 'en' ? '/docs/domain-verification' : `/${locale}/docs/domain-verification`}
+                        className="flex items-center justify-between p-3 rounded-lg border border-gray-200 hover:bg-gray-50 hover:border-gray-300 transition-colors group"
+                      >
+                        <div className="flex items-center gap-3">
+                          <AlertCircle className="h-4 w-4 text-amber-600" />
+                          <div>
+                            <div className="text-sm font-medium text-gray-900">{tPendingActions('domainVerification')}</div>
+                            <div className="text-xs text-gray-500">{tPendingActions('verifyDomain')} - {searchConfig.domain}</div>
+                          </div>
+                        </div>
+                        <ArrowRight className="h-4 w-4 text-gray-400 group-hover:text-gray-600 transition-colors" />
+                      </Link>
+                    )}
                     
                     {/* Incomplete Brand DNA Sections */}
                     {incompleteBrandDnaSections.length > 0 && (
-                      <div className={`space-y-3 ${hasPendingInvitations ? 'pt-4 border-t border-gray-200' : ''}`}>
+                      <div className={`space-y-3 ${(hasPendingInvitations || searchConfig?.status === 'verification_pending') ? 'pt-4 border-t border-gray-200' : ''}`}>
                         <div className="text-sm font-medium text-gray-700 mb-2">{tPendingActions('completeBrandProfile')}</div>
                         {incompleteBrandDnaSections.map((section) => {
                           const sectionNameKey = section.name === 'Brand Identity' ? 'brandIdentity' : 
@@ -811,6 +843,14 @@ export default function WorkspaceDashboard() {
                     )}
                   </CardContent>
                 </Card>
+              </div>
+
+              {/* Connected Social Accounts Card - Full Width */}
+              <div className="mt-4 sm:mt-6">
+                <ConnectedSocialAccountsCard 
+                  workspaceId={workspaceId}
+                  socialAccounts={allSocialAccounts}
+                />
               </div>
             </div>
       </div>

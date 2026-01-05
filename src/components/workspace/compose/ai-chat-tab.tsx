@@ -154,7 +154,6 @@ export function AIChatTab({
   const pendingTextSuggestion = loadPendingTextSuggestion()
   
   const [input, setInput] = useState('')
-  const [mode, setMode] = useState<'text' | 'image'>('text')
   const [isGenerating, setIsGenerating] = useState(false)
   const [currentSuggestion, setCurrentSuggestion] = useState<string | null>(pendingTextSuggestion)
   const [currentCitations, setCurrentCitations] = useState<Citation[]>([])
@@ -238,9 +237,11 @@ export function AIChatTab({
     }))
   }, [indexedPages])
 
-  const handleSend = async (prompt: string, sendMode: 'text' | 'image', mentionedPageUrls?: string[]) => {
+  const handleSend = async (prompt: string, mentionedPageUrls?: string[], selectedTool?: string | null) => {
     if (!prompt.trim() || isGenerating) return
 
+    // Determine mode from selected tool
+    const sendMode: 'text' | 'image' = selectedTool === 'image-generation' ? 'image' : 'text'
 
     // Preserve pending suggestions in chat history before clearing them
     const updatedMessages = [...messages]
@@ -369,7 +370,8 @@ export function AIChatTab({
           workspaceId,
             currentPost: baseText,
             messages: updatedMessages,
-            mentionedPages: mentionedPageUrls
+            mentionedPages: mentionedPageUrls,
+            selectedTool: selectedTool
         }),
       })
       if (!response.ok) {
@@ -763,12 +765,10 @@ export function AIChatTab({
         <ChatbotInput
             value={input}
           onChange={setInput}
-          mode={mode}
-          onModeChange={setMode}
           onSend={handleSend}
           isGenerating={isGenerating}
             disabled={isGenerating}
-          placeholder={mode === 'image' ? t('imagePlaceholder') : t('placeholder')}
+          placeholder={t('placeholder')}
           mentionItems={mentionItems}
           mentionLoading={pagesLoading}
         />

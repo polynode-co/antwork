@@ -5,6 +5,7 @@ import * as React from "react"
 interface Citation {
   index: number
   uri: string
+  displayUrl?: string
   title?: string
 }
 
@@ -60,7 +61,7 @@ export function CitationText({ text, citations = [], className = "" }: CitationT
                   rel="noopener noreferrer"
                   className="text-blue-600 hover:underline break-all"
                 >
-                  {citation.uri}
+                  {citation.displayUrl || citation.uri}
                 </a>
               </li>
             ))}

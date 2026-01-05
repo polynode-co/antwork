@@ -100,6 +100,35 @@ export async function POST(
       );
     }
 
+    // Wait briefly for background AI selection to complete if no pages are selected yet
+    // This helps avoid duplicate intelligent mapping
+    if (!selectedPages || selectedPages.length === 0) {
+      console.log('[Setup From Onboarding] No pages selected yet, waiting briefly for background AI selection...');
+      
+      // Wait up to 45 seconds for AI selection to complete (checking every 3 seconds)
+      const maxWaitTime = 45000; // 45 seconds
+      const checkInterval = 3000; // 3 seconds
+      const startTime = Date.now();
+      
+      while (Date.now() - startTime < maxWaitTime) {
+        // Wait for a bit
+        await new Promise(resolve => setTimeout(resolve, checkInterval));
+        
+        // Check if pages have been selected
+        const updatedBrandDnaDoc = await brandDnaRef.get();
+        const updatedBrandDna = updatedBrandDnaDoc.data();
+        selectedPages = updatedBrandDna?.brandIdentity?.selectedPages || [];
+        
+        if (selectedPages && selectedPages.length > 0) {
+          console.log(`[Setup From Onboarding] AI selection completed! Found ${selectedPages.length} pages after ${Math.round((Date.now() - startTime) / 1000)}s`);
+          break;
+        }
+      }
+      
+      if (!selectedPages || selectedPages.length === 0) {
+        console.log(`[Setup From Onboarding] Timeout waiting for AI selection after ${Math.round((Date.now() - startTime) / 1000)}s, proceeding with fallback...`);
+      }
+    }
 
     // Check if user has already selected pages - if so, skip intelligent mapping
     if (selectedPages && selectedPages.length > 0) {

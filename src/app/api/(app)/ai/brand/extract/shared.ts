@@ -2,21 +2,8 @@
  * Shared utilities for brand extraction endpoints
  */
 
-import Firecrawl from '@mendable/firecrawl-js';
-
-// Lazy-initialize Firecrawl client to avoid build-time errors
-let firecrawlInstance: Firecrawl | null = null;
-
-export function getFirecrawl(): Firecrawl {
-  if (!firecrawlInstance) {
-    const apiKey = process.env.FIRECRAWL_API_KEY;
-    if (!apiKey) {
-      throw new Error('FIRECRAWL_API_KEY environment variable is not set');
-    }
-    firecrawlInstance = new Firecrawl({ apiKey });
-  }
-  return firecrawlInstance;
-}
+// Re-export getFirecrawl from centralized lib
+export { getFirecrawl } from '@/lib/firecrawl';
 
 // Request deduplication map to prevent multiple simultaneous requests for the same URL + type
 const pendingExtractions = new Map<string, Promise<unknown>>();

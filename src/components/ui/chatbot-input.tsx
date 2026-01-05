@@ -2,19 +2,19 @@
 
 import * as React from "react"
 import { useTranslations } from 'next-intl'
-import { ArrowUp, Image as ImageIcon, Type } from "lucide-react"
+import { Image as ImageIcon, Search, Database } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { MentionInput, type MentionItem } from "@/components/ui/mention-input"
+
+export type ToolType = 'brand-search' | 'web-search' | 'image-generation' | null
 
 export interface ChatbotInputProps
   extends Omit<React.ComponentProps<"div">, "value" | "onChange"> {
   value?: string
   onChange?: (value: string) => void
-  onSend?: (prompt: string, mode: 'text' | 'image', mentionedPages?: string[]) => void
+  onSend?: (prompt: string, mentionedPages?: string[], selectedTool?: ToolType) => void
   onAutoClick?: () => void
-  mode?: 'text' | 'image'
-  onModeChange?: (mode: 'text' | 'image') => void
   isGenerating?: boolean
   disabled?: boolean
   mentionItems?: MentionItem[]
@@ -35,8 +35,6 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
       value = "",
       onChange,
       onSend,
-      mode = 'text',
-      onModeChange,
       isGenerating = false,
       disabled = false,
       placeholder,
@@ -65,6 +63,7 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
     const [isAnimating, setIsAnimating] = React.useState(false)
     const [mentionChips, setMentionChips] = React.useState<MentionChip[]>([])
     const [textContent, setTextContent] = React.useState(value)
+    const [selectedTool, setSelectedTool] = React.useState<ToolType>(null)
     const contentEditableRef = React.useRef<HTMLDivElement | null>(null)
     const elementRef = React.useRef<HTMLDivElement | null>(null) // Store actual element for reliable access
 
@@ -102,7 +101,7 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
         const text = textContent.trim() // Use state instead of DOM
         const pageUrls = mentionChips.map(c => c.value)        
         if (text && !isGenerating && !disabled) {
-          onSend?.(text, mode, pageUrls)
+          onSend?.(text, pageUrls, selectedTool)
           // Clear content
           if (elementRef.current) {
             elementRef.current.innerHTML = ""
@@ -113,19 +112,27 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
         }
       }
     }
-
-    const handleSend = () => {
-      const text = textContent.trim() // Use state instead of DOM
-      const pageUrls = mentionChips.map(c => c.value)
-      if (text && !isGenerating && !disabled) {
-        onSend?.(text, mode, pageUrls)
-        // Clear content
-        if (elementRef.current) {
-          elementRef.current.innerHTML = ""
-        }
-        setMentionChips([])
-        setTextContent("")
-        onChange?.("")
+    
+    const getToolConfig = (tool: ToolType) => {
+      switch (tool) {
+        case 'brand-search':
+          return { label: 'Brand Search', icon: Database, color: 'text-blue-600 bg-blue-50 border-blue-200' }
+        case 'web-search':
+          return { label: 'Web Search', icon: Search, color: 'text-green-600 bg-green-50 border-green-200' }
+        case 'image-generation':
+          return { label: 'Create Images', icon: ImageIcon, color: 'text-purple-600 bg-purple-50 border-purple-200' }
+        default:
+          return null
+      }
+    }
+    
+    const toolConfig = selectedTool ? getToolConfig(selectedTool) : null
+    
+    const toggleTool = (tool: 'brand-search' | 'web-search' | 'image-generation') => {
+      if (selectedTool === tool) {
+        setSelectedTool(null) // Disable if already selected
+      } else {
+        setSelectedTool(tool) // Enable if not selected
       }
     }
 
@@ -236,8 +243,6 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
       }
     }, [onChange])
 
-    const hasContent = (textContent.trim().length > 0) || (mentionChips.length > 0)
-
     return (
       <>
         <style dangerouslySetInnerHTML={{
@@ -264,49 +269,27 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
         }} />
         <div
           className={cn(
-            "flex items-start gap-3 rounded-xl border p-3 shadow-sm transition-all duration-200",
+            "relative rounded-xl border p-3 pb-12 shadow-sm transition-all duration-200",
             isGenerating ? "bg-gray-200 border-gray-300" : "bg-gray-100 border-gray-300 hover:border-palette-orange/40 hover:shadow-md",
             className
           )}
         >
-          {/* Left side: Mode selector (Text/Image) */}
-          <div className="flex flex-col items-center gap-1.5 pt-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className={cn(
-                "h-9 w-9 rounded-full transition-all duration-200",
-                mode === 'text' 
-                  ? "bg-palette-orange/10 text-palette-orange hover:bg-palette-orange/20 ring-2 ring-palette-orange/20" 
-                  : "text-gray-500 hover:bg-gray-200 hover:text-gray-700"
-              )}
-              onClick={() => onModeChange?.('text')}
-              disabled={disabled || isGenerating}
-              title={tTooltips('textMode')}
-            >
-              <Type className="h-4 w-4" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className={cn(
-                "h-9 w-9 rounded-full transition-all duration-200",
-                mode === 'image' 
-                  ? "bg-palette-orange/10 text-palette-orange hover:bg-palette-orange/20 ring-2 ring-palette-orange/20" 
-                  : "text-gray-500 hover:bg-gray-200 hover:text-gray-700"
-              )}
-              onClick={() => onModeChange?.('image')}
-              disabled={disabled || isGenerating}
-              title={tTooltips('imageMode')}
-            >
-              <ImageIcon className="h-4 w-4" />
-            </Button>
-          </div>
-
-          {/* Middle: ContentEditable field with inline mention chips */}
-          <div className="flex-1">
+          {/* Main content area */}
+          <div className="w-full">
+            {/* Tool Chip - only show if a tool is selected (not null) */}
+            {selectedTool && toolConfig && (
+              <div className="mb-2">
+                <span className={cn(
+                  "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border",
+                  toolConfig.color
+                )}>
+                  <toolConfig.icon className="h-3.5 w-3.5" />
+                  {toolConfig.label}
+                </span>
+              </div>
+            )}
+            
+            {/* Input Field */}
             <MentionInput
               items={mentionItems}
               isLoading={mentionLoading}
@@ -351,22 +334,60 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
             </MentionInput>
           </div>
 
-          {/* Right side: Send button */}
-          <div className="flex items-center pt-1">
+          {/* Bottom bar with tools (icon only) */}
+          <div className="absolute bottom-3 left-3 flex items-center gap-2">
+            {/* Brand Search */}
             <Button
               type="button"
               variant="ghost"
               size="icon"
               className={cn(
-                "h-9 w-9 rounded-full transition-all duration-200",
-                hasContent && !isGenerating && !disabled
-                  ? "bg-palette-orange hover:bg-palette-orange/90 text-white shadow-md hover:shadow-lg"
-                  : "bg-gray-300 text-gray-500 cursor-not-allowed"
+                "h-8 w-8 rounded-md transition-all duration-200",
+                selectedTool === 'brand-search'
+                  ? "bg-blue-100 text-blue-700 ring-2 ring-blue-300"
+                  : "text-gray-500 hover:bg-blue-50 hover:text-blue-700"
               )}
-              onClick={handleSend}
-              disabled={!hasContent || isGenerating || disabled}
+              onClick={() => toggleTool('brand-search')}
+              disabled={disabled || isGenerating}
+              title="Brand Search"
             >
-              <ArrowUp className="h-4 w-4" />
+              <Database className="h-4 w-4" />
+            </Button>
+
+            {/* Web Search */}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className={cn(
+                "h-8 w-8 rounded-md transition-all duration-200",
+                selectedTool === 'web-search'
+                  ? "bg-green-100 text-green-700 ring-2 ring-green-300"
+                  : "text-gray-500 hover:bg-green-50 hover:text-green-700"
+              )}
+              onClick={() => toggleTool('web-search')}
+              disabled={disabled || isGenerating}
+              title="Web Search"
+            >
+              <Search className="h-4 w-4" />
+            </Button>
+
+            {/* Create Images */}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className={cn(
+                "h-8 w-8 rounded-md transition-all duration-200",
+                selectedTool === 'image-generation'
+                  ? "bg-purple-100 text-purple-700 ring-2 ring-purple-300"
+                  : "text-gray-500 hover:bg-purple-50 hover:text-purple-700"
+              )}
+              onClick={() => toggleTool('image-generation')}
+              disabled={disabled || isGenerating}
+              title="Create Images"
+            >
+              <ImageIcon className="h-4 w-4" />
             </Button>
           </div>
         </div>

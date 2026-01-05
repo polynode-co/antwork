@@ -1,52 +1,16 @@
 "use client"
 
 import { useState, useEffect } from 'react';
-import { useAuth } from '@/components/auth/auth-context';
 import { AlertCircle, X } from 'lucide-react';
-import { useParams } from 'next/navigation';
 import type { SearchConfig } from '@/types/database';
 
-export function DomainVerificationBanner() {
-  const { user } = useAuth();
-  const params = useParams();
-  const workspaceId = params.workspaceId as string;
-  
-  const [searchConfig, setSearchConfig] = useState<SearchConfig | null>(null);
-  const [loading, setLoading] = useState(true);
+interface DomainVerificationBannerProps {
+  searchConfig: SearchConfig | null;
+  workspaceId: string;
+}
+
+export function DomainVerificationBanner({ searchConfig, workspaceId }: DomainVerificationBannerProps) {
   const [dismissed, setDismissed] = useState(false);
-
-  useEffect(() => {
-    const fetchSearchConfig = async () => {
-      if (!user || !workspaceId) {
-        setLoading(false);
-        return;
-      }
-
-      try {
-        setLoading(true);
-        const token = await user.getIdToken();
-        
-        const response = await fetch(`/api/workspace/${workspaceId}/search/status`, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-          },
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          if (data.searchConfig) {
-            setSearchConfig(data.searchConfig);
-          }
-        }
-      } catch (error) {
-        console.error('Error fetching search config for banner:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchSearchConfig();
-  }, [user, workspaceId]);
 
   const handleDismiss = () => {
     setDismissed(true);
@@ -62,8 +26,8 @@ export function DomainVerificationBanner() {
     }
   }, [workspaceId]);
 
-  // Don't show banner if loading, dismissed, or not in verification_pending status
-  if (loading || dismissed || !searchConfig || searchConfig.status !== 'verification_pending') {
+  // Don't show banner if dismissed or not in verification_pending status
+  if (dismissed || !searchConfig || searchConfig.status !== 'verification_pending') {
     return null;
   }
 

@@ -1160,6 +1160,18 @@
       "domainVerification": "Domain Verification",
       "verifyDomain": "Verify your domain to enable website indexing"
     },
+    "connectedAccounts": {
+      "title": "Connected Social Accounts",
+      "description": "Social accounts linked to this workspace",
+      "addNew": "Add New",
+      "noAccounts": "No social accounts connected yet",
+      "connectFirst": "Connect Your First Account",
+      "totalConnected": "Total Connected",
+      "platforms": "platforms",
+      "accounts": "accounts",
+      "more": "more",
+      "viewAll": "View All Accounts"
+    },
     "postsByPlatform": {
       "title": "Posts by Platform",
       "description": "Posts status (published, scheduled, failed) across social platforms over the last {dateRange} days",

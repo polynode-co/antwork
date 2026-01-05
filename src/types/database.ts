@@ -80,7 +80,7 @@ export interface ContentGuidelines {
 // Page indexing status for Vertex AI datastore
 export interface PageStatus {
   url: string;
-  status: 'indexed' | 'pending' | 'indexing' | 'failed' | 'not_indexed';
+  status: 'indexed' | 'not_in_index' | 'error';
   lastUpdated?: Date;
   error?: string;
 }

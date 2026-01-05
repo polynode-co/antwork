@@ -164,6 +164,8 @@ export async function POST(
 
     // Build page statuses based on real indexing data
     const pageStatuses: Record<string, PageStatus> = {};
+    const isDomainVerificationPending = searchConfig.status === 'verification_pending';
+    
     for (const result of indexingStatusResults) {
       if (result.status === 'indexed') {
         pageStatuses[result.url] = {
@@ -172,11 +174,13 @@ export async function POST(
           lastUpdated: new Date(),
         };
       } else if (result.status === 'not_in_index') {
-        // Check if this was just added - if so, mark as pending
+        // If domain verification is pending, all non-indexed pages should show as "pending"
+        // since they're all waiting for verification to complete before indexing can start
+        // Otherwise, check if this was just added - if so, mark as pending
         const wasJustAdded = pagesToAdd.includes(result.url);
         pageStatuses[result.url] = {
           url: result.url,
-          status: wasJustAdded ? 'pending' : 'not_indexed',
+          status: (isDomainVerificationPending || wasJustAdded) ? 'pending' : 'not_indexed',
           lastUpdated: new Date(),
         };
       } else {

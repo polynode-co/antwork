@@ -6,7 +6,7 @@ const adminDb = getAdminDb();
 
 export interface PageStatus {
   url: string;
-  status: 'indexed' | 'pending' | 'indexing' | 'failed' | 'not_indexed';
+  status: 'indexed' | 'not_in_index' | 'error';
   lastUpdated?: Date;
   error?: string;
 }
@@ -81,10 +81,8 @@ export async function GET(
           summary: {
             total: 0,
             indexed: 0,
-            pending: 0,
-            indexing: 0,
-            failed: 0,
             not_indexed: 0,
+            error: 0,
           }
         },
         { status: 200 }
@@ -120,10 +118,8 @@ export async function GET(
         summary: {
           total: 0,
           indexed: 0,
-          pending: 0,
-          indexing: 0,
-          failed: 0,
           not_indexed: 0,
+          error: 0,
         },
       });
     }
@@ -137,40 +133,24 @@ export async function GET(
       selectedPages
     );
 
-    // Build page statuses based on real indexing data
+    // Build page statuses based on real indexing data from Vertex AI
     const pageStatuses: Record<string, PageStatus> = {};
+    
     for (const result of indexingStatusResults) {
-      if (result.status === 'indexed') {
-        pageStatuses[result.url] = {
-          url: result.url,
-          status: 'indexed',
-          lastUpdated: new Date(),
-        };
-      } else if (result.status === 'not_in_index') {
-        pageStatuses[result.url] = {
-          url: result.url,
-          status: 'not_indexed',
-          lastUpdated: new Date(),
-        };
-      } else {
-        // Error status
-        pageStatuses[result.url] = {
-          url: result.url,
-          status: 'failed',
-          lastUpdated: new Date(),
-          error: 'Error checking indexing status',
-        };
-      }
+      pageStatuses[result.url] = {
+        url: result.url,
+        status: result.status, // Use raw Vertex AI status: 'indexed', 'not_in_index', or 'error'
+        lastUpdated: new Date(),
+        error: result.status === 'error' ? 'Error checking indexing status' : undefined,
+      };
     }
 
     // Calculate summary
     const summary = {
       total: Object.keys(pageStatuses).length,
       indexed: Object.values(pageStatuses).filter(s => s.status === 'indexed').length,
-      pending: Object.values(pageStatuses).filter(s => s.status === 'pending').length,
-      indexing: Object.values(pageStatuses).filter(s => s.status === 'indexing').length,
-      failed: Object.values(pageStatuses).filter(s => s.status === 'failed').length,
-      not_indexed: Object.values(pageStatuses).filter(s => s.status === 'not_indexed').length,
+      not_indexed: Object.values(pageStatuses).filter(s => s.status === 'not_in_index').length,
+      error: Object.values(pageStatuses).filter(s => s.status === 'error').length,
     };
 
     console.log(`[Page Statuses] Summary:`, summary);

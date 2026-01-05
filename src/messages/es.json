@@ -1160,6 +1160,18 @@
       "domainVerification": "Verificación de Dominio",
       "verifyDomain": "Verifica tu dominio para habilitar la indexación del sitio web"
     },
+    "connectedAccounts": {
+      "title": "Cuentas Sociales Conectadas",
+      "description": "Cuentas sociales vinculadas a este espacio de trabajo",
+      "addNew": "Agregar Nueva",
+      "noAccounts": "Aún no hay cuentas sociales conectadas",
+      "connectFirst": "Conecta Tu Primera Cuenta",
+      "totalConnected": "Total Conectadas",
+      "platforms": "plataformas",
+      "accounts": "cuentas",
+      "more": "más",
+      "viewAll": "Ver Todas las Cuentas"
+    },
     "postsByPlatform": {
       "title": "Posts por Plataforma",
       "description": "Estado de posts (publicados, programados, fallidos) en plataformas sociales durante los últimos {dateRange} días",

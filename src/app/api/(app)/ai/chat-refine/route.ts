@@ -26,6 +26,7 @@ interface GroundingChunk {
   web?: {
     uri?: string;
     title?: string;
+    domain?: string;
   };
   retrievedContext?: {
     uri?: string;
@@ -39,6 +40,125 @@ interface GroundingMetadata {
 }
 
 const adminDb = getAdminDb();
+
+/**
+ * Check if grounding metadata is insufficient
+ * Returns true if the response lacks sufficient grounding data from Vertex AI Search
+ */
+function hasInsufficientGrounding(groundingMetadata: GroundingMetadata[]): boolean {
+  if (!groundingMetadata || groundingMetadata.length === 0) {
+    return true;
+  }
+  
+  // Check if we have meaningful grounding chunks
+  const totalChunks = groundingMetadata.reduce((sum, metadata) => {
+    return sum + (metadata.groundingChunks?.length || 0);
+  }, 0);
+  
+  // Consider grounding insufficient if we have fewer than 2 chunks
+  return totalChunks < 2;
+}
+
+
+/**
+ * Generate content with Google Search grounding using Vertex AI
+ * Fallback when Vertex AI Search Datastore has insufficient data
+ */
+async function generateWithGoogleSearch(
+  vertexAI: VertexAI,
+  conversationHistory: any[],
+  messageWithContext: string,
+  modelName: string,
+  systemInstruction: any
+): Promise<{ success: boolean; content?: string; groundingMetadata?: GroundingMetadata[] }> {
+  try {
+    console.log('[Chat Refine - Google Search Fallback] Starting Google Search generation');
+    
+    // Create a model with Google Search grounding tool
+    const googleSearchModel = vertexAI.getGenerativeModel({
+      model: modelName,
+      safetySettings: [
+        {
+          category: HarmCategory.HARM_CATEGORY_HATE_SPEECH,
+          threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH,
+        },
+        {
+          category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
+          threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH,
+        },
+        {
+          category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
+          threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH,
+        },
+        {
+          category: HarmCategory.HARM_CATEGORY_HARASSMENT,
+          threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH,
+        }
+      ],
+      systemInstruction: systemInstruction,
+      tools: [
+        {
+          google_search: {}
+        }
+      ] as any,
+    });
+
+    // Update conversation with explicit search instruction
+    const searchConversation = [...conversationHistory];
+    searchConversation[searchConversation.length - 1] = {
+      role: 'user',
+      parts: [{
+        text: `${messageWithContext}\n\nIMPORTANT: Use Google Search to find current, relevant information about this topic. Search for facts and details that will make the response more accurate and specific.`
+      }]
+    };
+
+    // Generate with Google Search
+    const result = await googleSearchModel.generateContent({
+      contents: searchConversation,
+      generationConfig: {
+        temperature: 0.4,
+        topP: 0.95,
+        maxOutputTokens: 2048,
+      },
+    });
+
+    const candidate = result.response.candidates?.[0];
+    
+    // Get the full response text
+    let responseText = '';
+    if (candidate?.content?.parts) {
+      for (const part of candidate.content.parts) {
+        if (part.text) {
+          responseText += part.text;
+        }
+      }
+    }
+
+    // Check if we got grounding from Google Search
+    const groundingMetadata = candidate?.groundingMetadata;
+    const hasGrounding = groundingMetadata && 
+                        groundingMetadata.groundingChunks && 
+                        groundingMetadata.groundingChunks.length > 0;
+
+    if (hasGrounding && responseText.length > 100) {
+      console.log('[Chat Refine - Google Search Fallback] Success:', 
+                  groundingMetadata.groundingChunks?.length, 'grounding chunks');
+      
+      return {
+        success: true,
+        content: responseText,
+        groundingMetadata: groundingMetadata ? [groundingMetadata] : []
+      };
+    }
+
+    console.log('[Chat Refine - Google Search Fallback] Insufficient grounding from search');
+    return { success: false };
+    
+  } catch (error) {
+    console.error('[Chat Refine - Google Search Fallback] Error:', error);
+    return { success: false };
+  }
+}
 
 // Initialize Vertex AI
 const PROJECT_ID = process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01';
@@ -66,15 +186,30 @@ Radical Simplicity: Explain ideas like you would to a friend over coffee. Choose
 
 <knowledge_and_grounding>
 
-CRITICAL: You have access to a private datastore containing brand-specific knowledge. You MUST proactively search this datastore whenever the user asks about brand features, services, security, pricing, or any brand-specific information.
+CRITICAL TOOL USAGE: You have access to a retrieval tool. Be extremely selective about when you use it.
 
-Primary Source: ALWAYS prioritize information retrieved from the datastore over your general training data. Search the datastore first before answering.
+STRICT RULES FOR TOOL USAGE:
 
-Accuracy: Only include specific facts, prices, or feature details found in the provided context. Do not fabricate brand history or product capabilities. If you cannot find specific information in the datastore, acknowledge it naturally.
+DO NOT USE RETRIEVAL TOOL for:
+- Editing existing content (shorter, longer, rewrite, rephrase)
+- Tone/style changes (more casual, more professional, friendlier)
+- Removing or adding elements (remove fluff, add humor, simplify)
+- Structural changes (reorganize, split, combine)
+- Any request that starts with "make", "change", "sound", "be", "write" when editing existing content
 
-Evidence: Use "here's what I mean" or "you know that moment when" to bridge between a retrieved fact and a relatable human experience.
+ONLY USE RETRIEVAL TOOL for:
+- Creating completely NEW content from scratch
+- User explicitly asks about specific brand facts, features, or pricing
+- User mentions pages with @ symbol
+- You genuinely need NEW information not present in existing content
 
-Citations: When you retrieve information from the datastore, you MUST include inline citation markers in your response. Add [cite: N] immediately after ANY statement that uses retrieved information, where N is the citation number (1, 2, 3, etc.). These citations will be shown as interactive references to users. Example: "We use end-to-end encryption for all data [cite: 1] and conduct regular security audits [cite: 2]." DO NOT skip citations - they are required for all grounded facts. </knowledge_and_grounding>
+Default behavior: If editing existing content, DO NOT search. Just edit what's there.
+
+When you DO use retrieval: Prioritize retrieved information over your training data. Always add [cite: N] markers immediately after statements using retrieved facts.
+
+Citations format: "Statement here [cite: 1] another fact [cite: 2]."
+
+</knowledge_and_grounding>
 
 <human_writing_markers>
 
@@ -130,7 +265,8 @@ export async function POST(request: NextRequest) {
       workspaceId,
       currentPost,
       messages, // Array of {role: 'user' | 'assistant', content: string, mentionedPages?: string[]}
-      mentionedPages // Optional array of page URLs mentioned with @
+      mentionedPages, // Optional array of page URLs mentioned with @
+      selectedTool = null // Selected tool: 'brand-search', 'web-search', 'image-generation', or null
     } = body;
 
     // Validate required fields
@@ -189,16 +325,59 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Set up tools with datastore if available
-    const tools = finalDatastoreId ? [
-      {
+    // Build history from previous messages (excluding the last user message)
+    // Map 'assistant' to 'model' for Vertex AI
+    const history = messages.slice(0, -1).map((msg: ChatMessage) => ({
+      role: msg.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: msg.content }]
+    }));
+
+    // Get the latest user message
+    const latestMessage = messages[messages.length - 1];
+    
+    // Build context instruction for mentioned pages
+    let mentionedPagesContext = '';    
+    if (mentionedPages && mentionedPages.length > 0 && finalDatastoreId) {
+      const pagesList = mentionedPages.map((url: string) => `- ${url}`).join('\n');
+      mentionedPagesContext = `\n\nIMPORTANT - REFERENCED PAGES:\nThe user has specifically mentioned the following pages. Please retrieve and use information from these exact pages as the primary source for your response:\n${pagesList}\n\nUse the content from these pages to inform your response.\n`;
+    }
+
+    // Decide whether to provide tools based on user selection and context
+    // User can select: 'brand-search', 'web-search', 'image-generation', or null (no tools)
+    const userSelectedBrandSearch = selectedTool === 'brand-search';
+    const userSelectedWebSearch = selectedTool === 'web-search';
+    
+    // Auto-enable brand search if user mentioned pages with @
+    const shouldUseBrandSearch = userSelectedBrandSearch || (mentionedPages && mentionedPages.length > 0);
+    
+    // Build tools array based on user selection and availability
+    const tools: any[] = [];
+    
+    // Add Vertex AI Search datastore if user selected brand search and datastore is available
+    if (finalDatastoreId && shouldUseBrandSearch) {
+      tools.push({
         retrieval: {
           vertexAiSearch: {
             datastore: finalDatastoreId,
           },
         },
-      },
-    ] : [];
+      });
+    }
+    
+    // Add Google Search if user selected web search
+    if (userSelectedWebSearch) {
+      tools.push({
+        google_search: {}
+      } as any);
+    }
+    
+    console.log('[Chat Refine] Tool decision:', {
+      selectedTool,
+      hasMentionedPages: mentionedPages?.length > 0,
+      shouldUseBrandSearch,
+      willHaveTools: tools.length > 0,
+      toolType: tools.length > 0 ? (tools[0].retrieval ? 'brand-search' : 'web-search') : 'none'
+    });
 
     // Initialize model with tools (tools must be in getGenerativeModel, not startChat)
     const generativeModel = vertexAI.getGenerativeModel({
@@ -224,25 +403,6 @@ export async function POST(request: NextRequest) {
       systemInstruction: systemInstruction,
       tools: tools.length > 0 ? tools : undefined,
     });
-    // Build history from previous messages (excluding the last user message)
-    // Map 'assistant' to 'model' for Vertex AI
-    const history = messages.slice(0, -1).map((msg: ChatMessage) => ({
-      role: msg.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: msg.content }]
-    }));
-
-    // Get the latest user message
-    const latestMessage = messages[messages.length - 1];
-    
-    // Build context instruction for mentioned pages
-    // The Gemini model with Vertex AI Search retrieval tool will automatically
-    // retrieve and ground content from these URLs    
-    let mentionedPagesContext = '';    
-    if (mentionedPages && mentionedPages.length > 0 && finalDatastoreId) {
-      // Build a context instruction that tells Gemini to use these specific pages
-      // The retrieval tool will automatically fetch and ground content from the datastore
-      const pagesList = mentionedPages.map((url: string) => `- ${url}`).join('\n');
-      mentionedPagesContext = `\n\nIMPORTANT - REFERENCED PAGES:\nThe user has specifically mentioned the following pages. Please retrieve and use information from these exact pages as the primary source for your response:\n${pagesList}\n\nUse the content from these pages to inform your response.\n`;    }
     
     // Build conversation history for direct generateContent call (includes all messages)
     const conversationHistory = history.concat([{
@@ -254,12 +414,12 @@ export async function POST(request: NextRequest) {
     let messageWithContext = latestMessage.content;
     if (currentPost && currentPost.trim()) {
       // Refinement mode: there's existing content to refine
-      messageWithContext = `Current post:\n"${currentPost}"\n\nUser request: ${latestMessage.content}${mentionedPagesContext}\n\nIMPORTANT: Use your retrieval tool to search the private datastore for any additional brand-specific facts that would improve this post. Then refine the post based on the user's request and any relevant facts you retrieve. Return ONLY the refined post text with [cite: N] markers for retrieved facts.`;
+      messageWithContext = `Current post:\n"${currentPost}"\n\nUser request: ${latestMessage.content}${mentionedPagesContext}\n\nIMPORTANT INSTRUCTIONS:\n- If the user is asking for simple editing (shorter, longer, tone changes, style adjustments, removing fluff, etc.), DO NOT use your retrieval tool. Simply edit the existing text directly.\n- ONLY use your retrieval tool if the user is asking for NEW information, facts, or details that aren't in the current post.\n- For editing requests, work with the existing content without searching.\n\nNow refine the post and return ONLY the refined post text.`;
     } else {
       // Generation mode: creating new content from scratch
       messageWithContext = `${latestMessage.content}${mentionedPagesContext}
 
-MANDATORY REQUIREMENT: Before writing anything, you MUST use your retrieval tool to search the private datastore. This is not optional - you cannot proceed without searching first.
+IMPORTANT: You are creating NEW content. Use your retrieval tool to search the private datastore for brand-specific information. This will help you create authentic content grounded in real facts.
 
 Search the datastore for:
 - Brand name and what they do
@@ -269,16 +429,35 @@ Search the datastore for:
 - Concrete metrics, case studies, or achievements
 - Any specific facts about features, pricing, or capabilities
 
-After retrieving information from the datastore, create an engaging social media post using ONLY the specific facts you found. DO NOT use generic statements or make assumptions. If the datastore doesn't contain specific information, acknowledge that naturally.
-
-Return ONLY the post text with [cite: N] markers for any retrieved facts.`;
+After retrieving information from the datastore, create an engaging social media post using the specific facts you found. Return ONLY the post text with [cite: N] markers for any retrieved facts.`;
     }
 
     // Use generateContentStream directly instead of chat (better tools support)
     // Update the last message with context
     conversationHistory[conversationHistory.length - 1].parts[0].text = messageWithContext;
+
+    // Start Google Search Fallback in parallel only if brand search is enabled but web search is not
+    // This ensures we don't wait sequentially if the datastore returns insufficient results
+    let googleSearchPromise: Promise<{ success: boolean; content?: string; groundingMetadata?: GroundingMetadata[] }> | null = null;
     
-    const result = await generativeModel.generateContentStream({
+    // Only use fallback if:
+    // 1. Brand search is enabled (user wants search)
+    // 2. Web search is NOT already enabled (to avoid duplicate searches)
+    // 3. Datastore is available
+    if (finalDatastoreId && shouldUseBrandSearch && !userSelectedWebSearch) {
+      console.log('[Chat Refine] Starting speculative Google Search fallback in parallel with Datastore search');
+      
+      googleSearchPromise = generateWithGoogleSearch(
+        vertexAI,
+        conversationHistory,
+        messageWithContext,
+        modelName,
+        systemInstruction
+      );
+    }
+    
+    // First attempt: Use Vertex AI Search datastore (if configured)
+    let result = await generativeModel.generateContentStream({
       contents: conversationHistory,
       generationConfig: {
         temperature: 0.4,
@@ -287,7 +466,7 @@ Return ONLY the post text with [cite: N] markers for any retrieved facts.`;
       },
       tools: tools.length > 0 ? tools : undefined,
     });
-
+    
     let totalInputTokens = 0;
     let totalOutputTokens = 0;
 
@@ -299,6 +478,7 @@ Return ONLY the post text with [cite: N] markers for any retrieved facts.`;
     const stream = new ReadableStream({
       async start(controller) {
         try {
+          // First pass: collect all chunks and metadata
           for await (const chunk of result.stream) {
             // Track tokens
             if (chunk.usageMetadata?.promptTokenCount) {
@@ -320,6 +500,51 @@ Return ONLY the post text with [cite: N] markers for any retrieved facts.`;
               accumulatedText += text; // Accumulate for citation insertion
               const data = JSON.stringify({ text });
               controller.enqueue(encoder.encode(`data: ${data}\n\n`));
+            }
+          }
+          
+          // Check if grounding was insufficient and we should try Google Search fallback
+          if (finalDatastoreId && shouldUseBrandSearch && !userSelectedWebSearch && hasInsufficientGrounding(accumulatedGroundingMetadata)) {
+            console.log('[Chat Refine] Insufficient grounding detected, using parallel Google Search result');
+            
+            // Notify user about fallback
+            const fallbackMessage = JSON.stringify({ 
+              enhancing: true,
+              message: 'Searching web for additional information...'
+            });
+            controller.enqueue(encoder.encode(`data: ${fallbackMessage}\n\n`));
+            
+            // Await the parallel promise instead of starting a new call
+            let googleSearchResult;
+            if (googleSearchPromise) {
+                googleSearchResult = await googleSearchPromise;
+            } else {
+                // Fallback if promise wasn't started (shouldn't happen with current logic but good for safety)
+                googleSearchResult = await generateWithGoogleSearch(
+                  vertexAI,
+                  conversationHistory,
+                  messageWithContext,
+                  modelName,
+                  systemInstruction
+                );
+            }
+            
+            if (googleSearchResult.success && googleSearchResult.content) {
+              console.log('[Chat Refine] Google Search provided sufficient results');
+              
+              // Update content with Google Search results
+              accumulatedText = googleSearchResult.content;
+              // Clear and repopulate grounding metadata
+              accumulatedGroundingMetadata.length = 0;
+              if (googleSearchResult.groundingMetadata) {
+                accumulatedGroundingMetadata.push(...googleSearchResult.groundingMetadata);
+              }
+              
+              // Stream the Google Search response
+              const data = JSON.stringify({ text: googleSearchResult.content });
+              controller.enqueue(encoder.encode(`data: ${data}\n\n`));
+            } else {
+              console.log('[Chat Refine] Google Search fallback also returned insufficient results');
             }
           }
 
@@ -367,28 +592,63 @@ Return ONLY the post text with [cite: N] markers for any retrieved facts.`;
           await recordAICreditUsage(userId, credits);
 
           // Merge all grounding metadata and extract citations
-          const citations: Array<{ index: number; uri: string; title?: string }> = [];
+          const citations: Array<{ index: number; uri: string; displayUrl?: string; title?: string }> = [];
+          
           accumulatedGroundingMetadata.forEach((metadata) => {
             if (metadata.groundingChunks) {
               metadata.groundingChunks.forEach((chunk: GroundingChunk) => {
                 // Handle both web search (chunk.web) and datastore retrieval (chunk.retrievedContext)
                 if (chunk.web) {
                   // Web search result
+                  const webUri = chunk.web.uri || '';
+                  const webTitle = chunk.web.title || '';
+                  let displayUrl = webUri; // Default to same as URI
+                  
+                  // For Vertex AI redirect URLs, create a clean display URL from the domain
+                  // Keep the redirect URL for href (it redirects to the actual page)
+                  // Show the clean domain URL for display (better UX)
+                  if (webUri.includes('vertexaisearch.cloud.google.com/grounding-api-redirect')) {
+                    const domain = chunk.web.domain || webTitle;
+                    if (domain) {
+                      // Construct display URL from domain (add https:// if not present)
+                      displayUrl = domain.startsWith('http') ? domain : `https://${domain}`;
+                    }
+                  }
+                  
                   citations.push({
                     index: citations.length + 1,
-                    uri: chunk.web.uri || '',
-                    title: chunk.web.title || ''
+                    uri: webUri, // Keep redirect URL for href
+                    displayUrl: displayUrl, // Clean domain URL for display
+                    title: webTitle
                   });
                 } else if (chunk.retrievedContext) {
                   // Vertex AI Search datastore result
                   const uri = chunk.retrievedContext.uri || '';
                   const title = chunk.retrievedContext.title || '';
+                  let displayUrl = uri; // Default to same as URI
                   
+                  // Clean up Vertex AI redirect URLs to show actual source domain
+                  // The redirect URL format: https://vertexaisearch.cloud.google.com/grounding-api-redirect/...
+                  // Google doesn't provide the full target URL in the response, only the domain
+                  if (uri.includes('vertexaisearch.cloud.google.com/grounding-api-redirect')) {
+                    // Use title as the domain and construct a clean display URL
+                    // The title typically contains the page title or domain
+                    if (title) {
+                      // If title looks like a domain, use it for display
+                      // Check if title contains a domain pattern
+                      const domainMatch = title.match(/([a-z0-9-]+\.[a-z]{2,})/i);
+                      if (domainMatch) {
+                        displayUrl = `https://${domainMatch[0]}`;
+                      }
+                    }
+                  }
+
                   // Only add if not a duplicate URI
                   if (uri && !citations.some(c => c.uri === uri)) {
                     citations.push({
                       index: citations.length + 1,
-                      uri,
+                      uri, // Keep redirect URL for href
+                      displayUrl: displayUrl, // Clean domain URL for display
                       title
                     });
                   }
@@ -403,7 +663,8 @@ Return ONLY the post text with [cite: N] markers for any retrieved facts.`;
             tokens: { input: totalInputTokens, output: totalOutputTokens },
             credits,
             citations: citations.length > 0 ? citations : undefined
-          });          
+          });
+          
           controller.enqueue(encoder.encode(`data: ${finalData}\n\n`));
           controller.close();
         } catch (error) {
