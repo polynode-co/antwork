@@ -126,12 +126,21 @@ export class VertexSearchService {
     
     const parent = `projects/${this.projectId}/locations/${this.location}/collections/default_collection`;
 
-
     try {
       // Create an Advanced Site Search data store with sitemap-only refresh
       // This disables automatic URL discovery and uses only sitemap + manually specified URLs
       try {
-        
+        const createDataStoreRequest = {
+          parent,
+          dataStoreId,
+          dataStore: {
+            displayName: `Workspace ${workspaceId} - ${domain}`,
+            industryVertical: protos.google.cloud.discoveryengine.v1.IndustryVertical.GENERIC,
+            solutionTypes: [protos.google.cloud.discoveryengine.v1.SolutionType.SOLUTION_TYPE_SEARCH],
+            contentConfig: protos.google.cloud.discoveryengine.v1.DataStore.ContentConfig.PUBLIC_WEBSITE,
+          },
+        };
+          
         const [operation] = await retryWithBackoff(
           () => this.dataStoreClient.createDataStore(createDataStoreRequest)
         );
@@ -229,11 +238,20 @@ export class VertexSearchService {
     
     const parent = `projects/${this.projectId}/locations/${this.location}/collections/default_collection`;
 
-
     try {
       // Create an Advanced Site Search data store with sitemap-only refresh
       // This disables automatic URL discovery and uses only sitemap + manually specified URLs
       try {
+        const createDataStoreRequest = {
+          parent,
+          dataStoreId,
+          dataStore: {
+            displayName: `Workspace ${workspaceId} - ${domain}`,
+            industryVertical: protos.google.cloud.discoveryengine.v1.IndustryVertical.GENERIC,
+            solutionTypes: [protos.google.cloud.discoveryengine.v1.SolutionType.SOLUTION_TYPE_SEARCH],
+            contentConfig: protos.google.cloud.discoveryengine.v1.DataStore.ContentConfig.PUBLIC_WEBSITE,
+          },
+        };
         
         const [operation] = await retryWithBackoff(
           () => this.dataStoreClient.createDataStore(createDataStoreRequest)
