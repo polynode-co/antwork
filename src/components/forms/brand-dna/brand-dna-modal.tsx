@@ -242,19 +242,19 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent 
         className={cn(
-          "max-w-[90vw] w-full max-h-[90vh] p-0 gap-0",
+          "max-w-[90vw] w-full max-h-[90vh] p-0 gap-0 bg-white dark:bg-[#222222] border-gray-300 dark:border-border",
           "sm:max-w-5xl"
         )}
       >
-        <DialogHeader className="px-6 pt-6 pb-4 border-b border-gray-200">
-          <DialogTitle className="text-2xl font-bold text-palette-navy">
+        <DialogHeader className="px-6 pt-6 pb-4 border-b border-gray-200 dark:border-border">
+          <DialogTitle className="text-2xl font-bold text-palette-navy dark:text-palette-cream">
             {t('title')}
           </DialogTitle>
         </DialogHeader>
 
         <div className="flex flex-col md:flex-row h-[calc(90vh-120px)] overflow-hidden">
           {/* Sidebar with Stepper - Hidden on mobile, shown on desktop */}
-          <div className="hidden md:flex flex-col w-64 border-r border-gray-200 bg-gray-50 p-6">
+          <div className="hidden md:flex flex-col w-64 border-r border-gray-200 dark:border-border bg-gray-50 dark:bg-[#222222] p-6">
             <Stepper
               steps={steps}
               currentStep={currentStep}
@@ -264,14 +264,14 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
             />
             
             {/* Progress Bar */}
-            <div className="mt-auto pt-6 border-t border-gray-200">
+            <div className="mt-auto pt-6 border-t border-gray-200 dark:border-border">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-600">{t('overallProgress')}</span>
-                <span className="text-sm font-semibold text-palette-navy">
+                <span className="text-sm text-gray-600 dark:text-palette-cream/70">{t('overallProgress')}</span>
+                <span className="text-sm font-semibold text-palette-navy dark:text-palette-cream">
                   {Math.round((completion.brandIdentity + completion.contentGuidelines) / 2)}%
                 </span>
               </div>
-              <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+              <div className="h-2 bg-gray-200 dark:bg-[#333333] rounded-full overflow-hidden">
                 <div 
                   className="h-full bg-palette-gold rounded-full transition-all duration-500 ease-out"
                   style={{ 
@@ -285,16 +285,16 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
           {/* Main Content Area */}
           <div className="flex-1 flex flex-col overflow-hidden">
             {/* Mobile Step Indicator */}
-            <div className="md:hidden px-6 py-4 border-b border-gray-200 bg-gray-50">
+            <div className="md:hidden px-6 py-4 border-b border-gray-200 dark:border-border bg-gray-50 dark:bg-[#222222]">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-gray-700">
+                <span className="text-sm font-medium text-gray-700 dark:text-palette-cream">
                   Step {currentStep} of {steps.length}
                 </span>
-                <span className="text-sm text-gray-500">
+                <span className="text-sm text-gray-500 dark:text-palette-cream/70">
                   {steps[currentStep - 1]?.title}
                 </span>
               </div>
-              <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
+              <div className="h-1.5 bg-gray-200 dark:bg-[#333333] rounded-full overflow-hidden">
                 <div 
                   className="h-full bg-palette-gold rounded-full transition-all duration-500 ease-out"
                   style={{ width: `${(currentStep / steps.length) * 100}%` }}
@@ -303,10 +303,10 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
             </div>
 
             {/* Form Content - Scrollable */}
-            <div className="flex-1 overflow-y-auto px-6 py-6 [&_input]:border-gray-300 [&_textarea]:border-gray-300 [&_select]:border-gray-300">
+            <div className="flex-1 overflow-y-auto px-6 py-6 [&_input]:border-gray-300 [&_input]:dark:border-border [&_textarea]:border-gray-300 [&_textarea]:dark:border-border [&_select]:border-gray-300 [&_select]:dark:border-border">
               {isLoading ? (
                 <div className="flex items-center justify-center h-full">
-                  <Loader2 className="w-8 h-8 animate-spin text-palette-navy" />
+                  <Loader2 className="w-8 h-8 animate-spin text-palette-navy dark:text-palette-cream" />
                 </div>
               ) : brandDna ? (
                 <BrandDnaFormContent

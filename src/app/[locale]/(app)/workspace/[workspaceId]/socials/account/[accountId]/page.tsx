@@ -253,7 +253,7 @@ export default function SocialAccountPage() {
   // Calculate post platform counts and color map for publications view
   const getPostColorMap = (rows: PostPlatformRow[]) => {
     const postColorMap = new Map<string, string>();
-    const colors = ['border-l-yellow-400', 'border-l-blue-900'];
+    const colors = ['border-l-green-400 dark:border-l-green-500', 'border-l-blue-900'];
     let colorIndex = 0;
     const seenPostIds = new Set<string>();
     
@@ -538,7 +538,7 @@ export default function SocialAccountPage() {
 
   if (!account) {
     return (
-      <div className="flex items-center justify-center h-screen w-full bg-white">
+      <div className="flex items-center justify-center h-screen w-full bg-white dark:bg-[#222222]">
         <EmptyState
           icon={AlertCircle}
           title="Account not found"
@@ -556,7 +556,7 @@ export default function SocialAccountPage() {
   const platformIcon = getPlatformIcon(account.platform);
 
   return (
-    <div className="min-h-screen bg-white p-4 md:p-8">
+    <div className="min-h-screen bg-white dark:bg-[#222222] p-4 md:p-8">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-6">
@@ -570,23 +570,23 @@ export default function SocialAccountPage() {
           </Button>
 
           {/* Account Header Card */}
-          <Card className="border-gray-300 bg-white mb-6">
+          <Card className="border-gray-300 dark:border-palette-cream/20 bg-white dark:bg-[#222222] mb-6">
             <CardContent className="p-6">
               <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
                 {/* Profile Picture */}
                 <div className="relative">
-                  <Avatar className="w-24 h-24 border-2 border-gray-200 shadow-md">
+                  <Avatar className="w-24 h-24 border-2 border-gray-200 dark:border-palette-cream/20 shadow-md">
                     <AvatarImage src={account.profileImageUrl} alt={account.accountName} />
-                    <AvatarFallback className="bg-gradient-to-br from-gray-400 to-gray-600 text-white font-bold text-2xl">
+                    <AvatarFallback className="bg-gradient-to-br from-gray-400 to-gray-600 dark:from-gray-600 dark:to-gray-800 text-white font-bold text-2xl">
                       {account.accountName.charAt(0).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
                   {/* Platform Badge */}
                   <div
-                    className={`absolute -bottom-1 -right-1 rounded-full flex items-center justify-center border-2 border-white shadow-md w-8 h-8 ${
+                    className={`absolute -bottom-1 -right-1 rounded-full flex items-center justify-center border-2 border-white dark:border-[#222222] shadow-md w-8 h-8 ${
                       platformIcon.isImage
                         ? (account.platform === 'youtube' || account.platform === 'reddit' || account.platform === 'pinterest')
-                          ? 'bg-white p-1'
+                          ? 'bg-white dark:bg-palette-cream/20 p-1'
                           : `${platformIcon.color} p-1`
                         : `${platformIcon.color}`
                     }`}
@@ -610,12 +610,12 @@ export default function SocialAccountPage() {
                 {/* Account Info */}
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2 flex-wrap">
-                    <h1 className="text-2xl md:text-3xl font-bold text-palette-navy">
+                    <h1 className="text-2xl md:text-3xl font-bold text-palette-navy dark:text-palette-cream">
                       {account.accountName}
                     </h1>
                     <Badge
                       variant={account.isActive ? 'default' : 'secondary'}
-                      className={account.isActive ? 'bg-green-100 text-green-800' : ''}
+                      className={account.isActive ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300' : ''}
                     >
                       {account.isActive ? 'Active' : 'Inactive'}
                     </Badge>
@@ -623,11 +623,11 @@ export default function SocialAccountPage() {
                     <div className="ml-auto">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="outline" size="sm" className="border-gray-300">
+                          <Button variant="outline" size="sm" className="border-gray-300 dark:border-palette-cream/20">
                             Actions
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="bg-white border-gray-300">
+                        <DropdownMenuContent align="end" className="bg-white dark:bg-[#222222] border-gray-300 dark:border-palette-cream/20">
                           {account.refreshToken && 
                            account.platform !== 'facebook' && 
                            account.platform !== 'threads' && (
@@ -651,7 +651,7 @@ export default function SocialAccountPage() {
                           )}
                           <DropdownMenuItem
                             onClick={handleDisconnectAccount}
-                            className="cursor-pointer text-red-600 focus:text-red-700 focus:bg-red-50"
+                            className="cursor-pointer text-red-600 dark:text-red-400 focus:text-red-700 dark:focus:text-red-300 focus:bg-red-50 dark:focus:bg-red-900/20"
                           >
                             <Unlink className="w-4 h-4 mr-2" />
                             Disconnect
@@ -661,9 +661,9 @@ export default function SocialAccountPage() {
                     </div>
                   </div>
                   {account.accountHandle && (
-                    <p className="text-gray-600 text-lg mb-2">@{account.accountHandle}</p>
+                    <p className="text-gray-600 dark:text-palette-cream/70 text-lg mb-2">@{account.accountHandle}</p>
                   )}
-                  <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500 mt-3">
+                  <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500 dark:text-palette-cream/70 mt-3">
                     <div className="flex items-center gap-1">
                       <Globe className="w-4 h-4" />
                       <span className="capitalize">{account.platform}</span>
@@ -710,54 +710,54 @@ export default function SocialAccountPage() {
           {/* Statistics */}
           {stats && (
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-              <Card className="border-gray-300 bg-white">
+              <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                 <CardContent className="pt-6">
                   <div className="flex items-center gap-3">
                     <div className={`w-12 h-12 ${POST_STATUS_COLORS.draft.bg} rounded-lg flex items-center justify-center`}>
                       <FileText className={`h-6 w-6 ${POST_STATUS_COLORS.draft.icon}`} />
                     </div>
                     <div>
-                      <p className="text-2xl font-bold text-palette-navy">{stats.draft}</p>
-                      <p className="text-sm text-gray-500">Drafts</p>
+                      <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{stats.draft}</p>
+                      <p className="text-sm text-gray-500 dark:text-palette-cream/70">Drafts</p>
                     </div>
                   </div>
                 </CardContent>
               </Card>
-              <Card className="border-gray-300 bg-white">
+              <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                 <CardContent className="pt-6">
                   <div className="flex items-center gap-3">
                     <div className={`w-12 h-12 ${POST_STATUS_COLORS.scheduled.bg} rounded-lg flex items-center justify-center`}>
                       <Clock className={`h-6 w-6 ${POST_STATUS_COLORS.scheduled.icon}`} />
                     </div>
                     <div>
-                      <p className="text-2xl font-bold text-palette-navy">{stats.scheduled}</p>
-                      <p className="text-sm text-gray-500">Scheduled</p>
+                      <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{stats.scheduled}</p>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">Scheduled</p>
                     </div>
                   </div>
                 </CardContent>
               </Card>
-              <Card className="border-gray-300 bg-white">
+              <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                 <CardContent className="pt-6">
                   <div className="flex items-center gap-3">
                     <div className={`w-12 h-12 ${POST_STATUS_COLORS.published.bg} rounded-lg flex items-center justify-center`}>
                       <CheckCircle2 className={`h-6 w-6 ${POST_STATUS_COLORS.published.icon}`} />
                     </div>
                     <div>
-                      <p className="text-2xl font-bold text-palette-navy">{stats.published}</p>
-                      <p className="text-sm text-gray-500">Published</p>
+                      <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{stats.published}</p>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">Published</p>
                     </div>
                   </div>
                 </CardContent>
               </Card>
-              <Card className="border-gray-300 bg-white">
+              <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                 <CardContent className="pt-6">
                   <div className="flex items-center gap-3">
                     <div className={`w-12 h-12 ${POST_STATUS_COLORS.failed.bg} rounded-lg flex items-center justify-center`}>
                       <AlertCircle className={`h-6 w-6 ${POST_STATUS_COLORS.failed.icon}`} />
                     </div>
                     <div>
-                      <p className="text-2xl font-bold text-palette-navy">{stats.failed}</p>
-                      <p className="text-sm text-gray-500">Failed</p>
+                      <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{stats.failed}</p>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">Failed</p>
                     </div>
                   </div>
                 </CardContent>
@@ -768,7 +768,7 @@ export default function SocialAccountPage() {
 
         {/* Posts Section */}
         {posts.length === 0 ? (
-          <Card className="border-gray-300 bg-white">
+          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
             <CardContent className="p-8">
               <EmptyState
                 icon={FileText}
@@ -791,14 +791,14 @@ export default function SocialAccountPage() {
                   onClick={() => toggleGroup('scheduled')}
                   className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
                 >
-                  <Clock className="h-5 w-5 text-blue-600" />
-                  <h2 className="text-lg font-semibold text-palette-navy flex-1">
+                  <Clock className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                  <h2 className="text-lg font-semibold text-palette-navy dark:text-palette-cream flex-1">
                     Scheduled ({groupedPosts.scheduled.length})
                   </h2>
                   {collapsedGroups.scheduled ? (
-                    <ChevronDown className="h-5 w-5 text-palette-navy/60" />
+                    <ChevronDown className="h-5 w-5 text-palette-navy/60 dark:text-palette-cream/70" />
                   ) : (
-                    <ChevronUp className="h-5 w-5 text-palette-navy/60" />
+                    <ChevronUp className="h-5 w-5 text-palette-navy/60 dark:text-palette-cream/70" />
                   )}
                 </button>
                 {!collapsedGroups.scheduled && renderPostsTable(groupedPosts.scheduled)}
@@ -812,14 +812,14 @@ export default function SocialAccountPage() {
                   onClick={() => toggleGroup('published')}
                   className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
                 >
-                  <CheckCircle2 className="h-5 w-5 text-green-600" />
-                  <h2 className="text-lg font-semibold text-palette-navy flex-1">
+                  <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
+                  <h2 className="text-lg font-semibold text-palette-navy dark:text-palette-cream flex-1">
                     Published ({groupedPosts.published.length})
                   </h2>
                   {collapsedGroups.published ? (
-                    <ChevronDown className="h-5 w-5 text-palette-navy/60" />
+                    <ChevronDown className="h-5 w-5 text-palette-navy/60 dark:text-palette-cream/70" />
                   ) : (
-                    <ChevronUp className="h-5 w-5 text-palette-navy/60" />
+                    <ChevronUp className="h-5 w-5 text-palette-navy/60 dark:text-palette-cream/70" />
                   )}
                 </button>
                 {!collapsedGroups.published && renderPostsTable(groupedPosts.published)}
@@ -833,14 +833,14 @@ export default function SocialAccountPage() {
                   onClick={() => toggleGroup('draft')}
                   className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
                 >
-                  <FileText className="h-5 w-5 text-gray-600" />
-                  <h2 className="text-lg font-semibold text-palette-navy flex-1">
+                  <FileText className="h-5 w-5 text-gray-600 dark:text-palette-cream/70" />
+                  <h2 className="text-lg font-semibold text-palette-navy dark:text-palette-cream flex-1">
                     Drafts ({groupedPosts.draft.length})
                   </h2>
                   {collapsedGroups.draft ? (
-                    <ChevronDown className="h-5 w-5 text-palette-navy/60" />
+                    <ChevronDown className="h-5 w-5 text-palette-navy/60 dark:text-palette-cream/70" />
                   ) : (
-                    <ChevronUp className="h-5 w-5 text-palette-navy/60" />
+                    <ChevronUp className="h-5 w-5 text-palette-navy/60 dark:text-palette-cream/70" />
                   )}
                 </button>
                 {!collapsedGroups.draft && renderPostsTable(groupedPosts.draft)}
@@ -854,14 +854,14 @@ export default function SocialAccountPage() {
                   onClick={() => toggleGroup('failed')}
                   className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
                 >
-                  <AlertCircle className="h-5 w-5 text-red-600" />
-                  <h2 className="text-lg font-semibold text-palette-navy flex-1">
+                  <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
+                  <h2 className="text-lg font-semibold text-palette-navy dark:text-palette-cream flex-1">
                     Failed ({groupedPosts.failed.length})
                   </h2>
                   {collapsedGroups.failed ? (
-                    <ChevronDown className="h-5 w-5 text-palette-navy/60" />
+                    <ChevronDown className="h-5 w-5 text-palette-navy/60 dark:text-palette-cream/70" />
                   ) : (
-                    <ChevronUp className="h-5 w-5 text-palette-navy/60" />
+                    <ChevronUp className="h-5 w-5 text-palette-navy/60 dark:text-palette-cream/70" />
                   )}
                 </button>
                 {!collapsedGroups.failed && renderPostsTable(groupedPosts.failed)}

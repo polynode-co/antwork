@@ -69,31 +69,31 @@ const getTokenHealthBadge = (status?: string, tHealth?: ReturnType<typeof useTra
     switch (status) {
       case 'healthy':
         return (
-          <Badge className="bg-green-100 text-green-700 border-green-200 hover:bg-green-100">
+          <Badge className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 border-green-200 dark:border-green-700 hover:bg-green-100 dark:hover:bg-green-900/30">
             Healthy
           </Badge>
         );
       case 'expiring_soon':
         return (
-          <Badge className="bg-yellow-100 text-yellow-700 border-yellow-200 hover:bg-yellow-100">
+          <Badge className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-700 hover:bg-yellow-100 dark:hover:bg-yellow-900/30">
             Expiring Soon
           </Badge>
         );
       case 'expired':
         return (
-          <Badge className="bg-red-100 text-red-700 border-red-200 hover:bg-red-100">
+          <Badge className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-700 hover:bg-red-100 dark:hover:bg-red-900/30">
             Expired
           </Badge>
         );
       case 'needs_reconnection':
         return (
-          <Badge className="bg-orange-100 text-orange-700 border-orange-200 hover:bg-orange-100">
+          <Badge className="bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-700 hover:bg-orange-100 dark:hover:bg-orange-900/30">
             Needs Reconnection
           </Badge>
         );
       default:
         return (
-          <Badge variant="outline" className="bg-gray-50 text-gray-600 border-gray-200">
+          <Badge variant="outline" className="bg-gray-50 dark:bg-[#222222] text-gray-600 dark:text-palette-cream/70 border-gray-200 dark:border-palette-cream/20">
             Unknown
           </Badge>
         );
@@ -103,31 +103,31 @@ const getTokenHealthBadge = (status?: string, tHealth?: ReturnType<typeof useTra
   switch (status) {
     case 'healthy':
       return (
-        <Badge className="bg-green-100 text-green-700 border-green-200 hover:bg-green-100">
+        <Badge className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 border-green-200 dark:border-green-700 hover:bg-green-100 dark:hover:bg-green-900/30">
           {tHealth('healthy')}
         </Badge>
       );
     case 'expiring_soon':
       return (
-        <Badge className="bg-yellow-100 text-yellow-700 border-yellow-200 hover:bg-yellow-100">
+        <Badge className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-700 hover:bg-yellow-100 dark:hover:bg-yellow-900/30">
           {tHealth('expiringSoon')}
         </Badge>
       );
     case 'expired':
       return (
-        <Badge className="bg-red-100 text-red-700 border-red-200 hover:bg-red-100">
+        <Badge className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-700 hover:bg-red-100 dark:hover:bg-red-900/30">
           {tHealth('expired')}
         </Badge>
       );
     case 'needs_reconnection':
       return (
-        <Badge className="bg-orange-100 text-orange-700 border-orange-200 hover:bg-orange-100">
+        <Badge className="bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-700 hover:bg-orange-100 dark:hover:bg-orange-900/30">
           {tHealth('needsReconnection')}
         </Badge>
       );
     default:
       return (
-        <Badge variant="outline" className="bg-gray-50 text-gray-600 border-gray-200">
+        <Badge variant="outline" className="bg-gray-50 dark:bg-[#222222] text-gray-600 dark:text-palette-cream/70 border-gray-200 dark:border-palette-cream/20">
           {tHealth('unknown')}
         </Badge>
       );
@@ -140,19 +140,19 @@ const getAccountTypeBadge = (type?: string, tTypes?: ReturnType<typeof useTransl
     switch (type) {
       case 'personal':
         return (
-          <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">
+          <Badge variant="outline" className="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700">
             Personal
           </Badge>
         );
       case 'organization':
         return (
-          <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">
+          <Badge variant="outline" className="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700">
             Organization
           </Badge>
         );
       case 'page':
         return (
-          <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">
+          <Badge variant="outline" className="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700">
             Page
           </Badge>
         );
@@ -164,19 +164,19 @@ const getAccountTypeBadge = (type?: string, tTypes?: ReturnType<typeof useTransl
   switch (type) {
     case 'personal':
       return (
-        <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">
+        <Badge variant="outline" className="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700">
           {tTypes('personal')}
         </Badge>
       );
     case 'organization':
       return (
-        <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">
+        <Badge variant="outline" className="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700">
           {tTypes('organization')}
         </Badge>
       );
     case 'page':
       return (
-        <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">
+        <Badge variant="outline" className="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700">
           {tTypes('page')}
         </Badge>
       );
@@ -211,12 +211,12 @@ const getSortIcon = (
   sortOrder: SortOrder
 ) => {
   if (sortBy !== column) {
-    return <ArrowUpDown className="h-4 w-4 text-gray-400" />;
+        return <ArrowUpDown className="h-4 w-4 text-gray-400 dark:text-palette-cream/50" />;
   }
   return sortOrder === 'asc' ? (
-    <ArrowUp className="h-4 w-4 text-palette-navy" />
+    <ArrowUp className="h-4 w-4 text-palette-navy dark:text-palette-cream/90" />
   ) : (
-    <ArrowDown className="h-4 w-4 text-palette-navy" />
+    <ArrowDown className="h-4 w-4 text-palette-navy dark:text-palette-cream/90" />
   );
 };
 
@@ -299,20 +299,20 @@ export function ConnectedAccountsTable({
   };
 
   return (
-    <div className="w-full overflow-x-auto border border-gray-200 rounded-lg bg-white">
-      <Table className="[&_tbody_tr]:border-gray-200 [&_thead_tr]:border-gray-200">
+    <div className="w-full overflow-x-auto border border-gray-200 dark:border-palette-cream/20 rounded-lg bg-white dark:bg-[#222222]">
+      <Table className="[&_tbody_tr]:border-gray-200 dark:[&_tbody_tr]:border-palette-cream/20 [&_thead_tr]:border-gray-200 dark:[&_thead_tr]:border-palette-cream/20">
         <TableHeader>
-          <TableRow className="bg-gray-50 hover:bg-gray-50 border-b border-gray-200">
+          <TableRow className="bg-gray-50 dark:bg-[#222222] hover:bg-gray-50 dark:hover:bg-[#222222] border-b border-gray-200 dark:border-palette-cream/20">
             <TableHead className="w-[120px]">
               <div className="flex items-center gap-2">
-                <span>{t('account')}</span>
+                <span className="font-semibold text-gray-700 dark:text-palette-cream/90">{t('account')}</span>
               </div>
             </TableHead>
             <TableHead>
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-auto p-0 font-semibold text-gray-700 hover:text-palette-navy"
+                className="h-auto p-0 font-semibold text-gray-700 dark:text-palette-cream/90 hover:text-palette-navy dark:hover:text-palette-cream"
                 onClick={() => handleSort('name')}
               >
                 <div className="flex items-center gap-1">
@@ -321,13 +321,17 @@ export function ConnectedAccountsTable({
                 </div>
               </Button>
             </TableHead>
-            <TableHead className="hidden lg:table-cell">{t('accountType')}</TableHead>
-            <TableHead>{t('connectionHealth')}</TableHead>
+            <TableHead className="hidden lg:table-cell">
+              <span className="font-semibold text-gray-700 dark:text-palette-cream/90">{t('accountType')}</span>
+            </TableHead>
+            <TableHead>
+              <span className="font-semibold text-gray-700 dark:text-palette-cream/90">{t('connectionHealth')}</span>
+            </TableHead>
             <TableHead>
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-auto p-0 font-semibold text-gray-700 hover:text-palette-navy"
+                className="h-auto p-0 font-semibold text-gray-700 dark:text-palette-cream/90 hover:text-palette-navy dark:hover:text-palette-cream"
                 onClick={() => handleSort('connectedDate')}
               >
                 <div className="flex items-center gap-1">
@@ -340,7 +344,7 @@ export function ConnectedAccountsTable({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-auto p-0 font-semibold text-gray-700 hover:text-palette-navy"
+                className="h-auto p-0 font-semibold text-gray-700 dark:text-palette-cream/90 hover:text-palette-navy dark:hover:text-palette-cream"
                 onClick={() => handleSort('lastSync')}
               >
                 <div className="flex items-center gap-1">
@@ -349,14 +353,18 @@ export function ConnectedAccountsTable({
                 </div>
               </Button>
             </TableHead>
-            <TableHead className="hidden xl:table-cell">{t('connectionExpiration')}</TableHead>
-            <TableHead className="w-[80px] text-right">{t('actions')}</TableHead>
+            <TableHead className="hidden xl:table-cell">
+              <span className="font-semibold text-gray-700 dark:text-palette-cream/90">{t('connectionExpiration')}</span>
+            </TableHead>
+            <TableHead className="w-[80px] text-right">
+              <span className="font-semibold text-gray-700 dark:text-palette-cream/90">{t('actions')}</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {sortedAccounts.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={8} className="text-center py-8 text-gray-500">
+              <TableCell colSpan={8} className="text-center py-8 text-gray-500 dark:text-palette-cream/70">
                 {tEmpty('noAccounts')}
               </TableCell>
             </TableRow>
@@ -381,14 +389,14 @@ export function ConnectedAccountsTable({
               return (
                 <TableRow
                   key={account.id}
-                  className="cursor-pointer hover:bg-gray-50 transition-colors border-b border-gray-200"
+                  className="cursor-pointer hover:bg-gray-50 dark:hover:bg-palette-cream/5 transition-colors border-b border-gray-200 dark:border-palette-cream/20"
                   onClick={() => handleRowClick(account.id)}
                 >
                   {/* Profile/Platform */}
                   <TableCell>
                     <div className="flex items-center gap-3">
                       <div className="relative">
-                        <Avatar className="w-10 h-10 border-2 border-gray-200">
+                        <Avatar className="w-10 h-10 border-2 border-gray-200 dark:border-palette-cream/20">
                           {profileImageUrl ? (
                             shouldUseUnoptimized ? (
                               // For TikTok and Instagram, use regular img tag to bypass Next.js optimization
@@ -458,9 +466,9 @@ export function ConnectedAccountsTable({
                   {/* Username (Account Name + Handle) */}
                   <TableCell>
                     <div className="flex flex-col">
-                      <div className="font-medium text-gray-900">{account.accountName}</div>
+                      <div className="font-medium text-gray-900 dark:text-palette-cream">{account.accountName}</div>
                       {account.accountHandle && account.accountHandle !== account.accountName && (
-                        <div className="text-sm text-gray-600 truncate max-w-[200px]">
+                        <div className="text-sm text-gray-600 dark:text-palette-cream/70 truncate max-w-[200px]">
                           {account.accountHandle}
                         </div>
                       )}
@@ -479,21 +487,21 @@ export function ConnectedAccountsTable({
 
                   {/* Connected Date */}
                   <TableCell>
-                    <div className="text-sm text-gray-600">
+                    <div className="text-sm text-gray-600 dark:text-palette-cream/70">
                       {formatDate(account.connectedAt, locale)}
                     </div>
                   </TableCell>
 
                   {/* Last Sync */}
                   <TableCell className="hidden lg:table-cell">
-                    <div className="text-sm text-gray-600">
+                    <div className="text-sm text-gray-600 dark:text-palette-cream/70">
                       {formatDateTime(account.lastSyncAt, locale)}
                     </div>
                   </TableCell>
 
                   {/* Connection Expiration */}
                   <TableCell className="hidden xl:table-cell">
-                    <div className="text-sm text-gray-600">
+                    <div className="text-sm text-gray-600 dark:text-palette-cream/70">
                       {formatDateTime(account.expiresAt, locale)}
                     </div>
                   </TableCell>
@@ -509,10 +517,10 @@ export function ConnectedAccountsTable({
                             className="h-8 w-8 p-0"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <MoreVertical className="h-4 w-4 text-gray-600" />
+                            <MoreVertical className="h-4 w-4 text-gray-600 dark:text-palette-cream/70" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="bg-white border-gray-300">
+                        <DropdownMenuContent align="end" className="bg-white dark:bg-[#222222] border-gray-300 dark:border-palette-cream/20">
                           {onRefresh &&
                             account.refreshToken &&
                             account.platform !== 'facebook' &&
@@ -552,7 +560,7 @@ export function ConnectedAccountsTable({
                                   e.stopPropagation();
                                   onDisconnect(account.id, account.accountName, account.platform);
                                 }}
-                                className="cursor-pointer text-red-600 focus:text-red-700 focus:bg-red-50"
+                                className="cursor-pointer text-red-600 dark:text-red-400 focus:text-red-700 dark:focus:text-red-300 focus:bg-red-50 dark:focus:bg-red-900/20"
                               >
                                 <Unlink className="w-4 h-4 mr-2" />
                                 {tActions('disconnect')}

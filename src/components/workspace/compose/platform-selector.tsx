@@ -152,7 +152,7 @@ export function PlatformSelector({
               "relative transition-all rounded-lg border-2 px-3 py-1.5 cursor-pointer",
               isSelected 
                 ? "ring-2 ring-palette-gold border-palette-gold bg-palette-gold/10 shadow-md" 
-                : "border-gray-300 bg-white hover:border-palette-gold/50 hover:bg-gray-50 opacity-70 hover:opacity-100"
+                : "border-gray-300 bg-white dark:bg-[#222222] hover:border-[#ff6d1f]/50 dark:hover:border-[#ff6d1f]/50 hover:bg-gray-50 dark:hover:bg-[#222222]/80 opacity-70 hover:opacity-100"
             )}
             title={`View ${platformName} optimized text`}
           >

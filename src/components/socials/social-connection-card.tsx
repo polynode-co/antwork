@@ -142,7 +142,7 @@ export function SocialConnectionCard({
 
   return (
     <Card 
-      className={`p-3 border-2 ${isConnected ? config.color : 'border-palette-navy/20'} bg-white transition-all ${!isConnected ? 'cursor-pointer hover:bg-white/80' : ''}`}
+      className={`p-3 border-2 ${isConnected ? config.color : 'border-palette-navy/20 dark:border-palette-cream/20'} bg-white dark:bg-[#222222] transition-all ${!isConnected ? 'cursor-pointer hover:bg-white/80 dark:hover:bg-palette-cream/5' : ''}`}
       onClick={handleClick}
     >
       <div className="flex items-center gap-3">
@@ -155,11 +155,11 @@ export function SocialConnectionCard({
 
         {/* Platform Info */}
         <div className="flex flex-col flex-1">
-          <h3 className="text-base font-semibold text-gray-900">{config.name}</h3>
+          <h3 className="text-base font-semibold text-gray-900 dark:text-palette-cream">{config.name}</h3>
           
           {isConnected ? (
             <div className="flex flex-col gap-0.5">
-              <div className="flex items-center gap-2 text-green-600">
+              <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
                 <Check className="w-4 h-4" />
                 <span className="text-sm font-medium">Connected</span>
               </div>
@@ -175,16 +175,16 @@ export function SocialConnectionCard({
                     />
                   )}
                   <div>
-                    <p className="text-sm font-medium text-gray-900">{accountName}</p>
+                    <p className="text-sm font-medium text-gray-900 dark:text-palette-cream">{accountName}</p>
                     {accountHandle && (
-                      <p className="text-xs text-gray-500">{accountHandle}</p>
+                      <p className="text-xs text-gray-500 dark:text-palette-cream/70">{accountHandle}</p>
                     )}
                   </div>
                 </div>
               )}
             </div>
           ) : (
-            <p className="text-sm text-gray-500">{config.description}</p>
+            <p className="text-sm text-gray-500 dark:text-palette-cream/70">{config.description}</p>
           )}
         </div>
 
@@ -203,7 +203,7 @@ export function SocialConnectionCard({
               variant="ghost"
               size="sm"
               onClick={handleDisconnect}
-              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+              className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20"
             >
               <Unlink className="w-4 h-4 mr-2" />
               Disconnect

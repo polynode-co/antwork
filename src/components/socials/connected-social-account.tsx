@@ -141,11 +141,11 @@ export function ConnectedSocialAccount({
               ? borderColor
               : (selectable
                 ? selected
-                  ? 'border-palette-navy ring-2 ring-palette-navy/30'
+                  ? 'border-palette-navy dark:border-gray-300 ring-2 ring-palette-navy/30 dark:ring-gray-300/30'
                   : disabled
-                  ? 'border-gray-200 opacity-50 cursor-not-allowed'
-                  : 'border-gray-200 hover:border-palette-navy/50 cursor-pointer'
-                : 'border-gray-200 group-hover:shadow-lg'),
+                  ? 'border-gray-200 dark:border-palette-cream/20 opacity-50 cursor-not-allowed'
+                  : 'border-gray-200 dark:border-palette-cream/20 hover:border-palette-navy/50 dark:hover:border-palette-cream/40 cursor-pointer'
+                : 'border-gray-200 dark:border-palette-cream/20 group-hover:shadow-lg'),
             selectable && !disabled && 'cursor-pointer'
           )}
           onClick={selectable && !disabled ? handleClick : undefined}
@@ -180,26 +180,26 @@ export function ConnectedSocialAccount({
               />
             )
           ) : null}
-          <AvatarFallback className="bg-gradient-to-br from-gray-400 to-gray-600 text-white font-bold">
+          <AvatarFallback className="bg-gradient-to-br from-gray-400 to-gray-600 dark:from-palette-cream/20 dark:to-palette-cream/10 text-white dark:text-palette-cream font-bold">
             {getIcon(account.accountName)}
           </AvatarFallback>
         </Avatar>
         {/* Platform Icon Badge */}
         <div
           className={cn(
-            `absolute -bottom-1 -right-1 rounded-full flex items-center justify-center border-2 border-white shadow-md transition-all`,
+            `absolute -bottom-1 -right-1 rounded-full flex items-center justify-center border-2 border-white dark:border-[#222222] shadow-md transition-all`,
             sizes.badge,
             platformIcon.isImage 
               ? (account.platform === 'youtube' || account.platform === 'reddit' || account.platform === 'pinterest')
                 ? isSelected 
-                  ? 'bg-white p-0.5' 
-                  : 'bg-gray-300 p-0.5'
+                  ? 'bg-white dark:bg-palette-cream/20 p-0.5' 
+                  : 'bg-gray-300 dark:bg-palette-cream/20 p-0.5'
                 : isSelected
                   ? `${platformIcon.color} p-0.5`
-                  : 'bg-gray-400 p-0.5'
+                  : 'bg-gray-400 dark:bg-palette-cream/20 p-0.5'
               : isSelected
                 ? `${platformIcon.color}`
-                : 'bg-gray-400'
+                : 'bg-gray-400 dark:bg-palette-cream/20'
           )}
         >
           {platformIcon.isImage ? (
@@ -218,7 +218,7 @@ export function ConnectedSocialAccount({
             <span className={cn(
               'font-bold',
               sizes.badgeText,
-              isSelected ? 'text-white' : 'text-gray-600'
+              isSelected ? 'text-white' : 'text-gray-600 dark:text-palette-cream/70'
             )}>
               {platformIcon.icon}
             </span>
@@ -240,16 +240,16 @@ export function ConnectedSocialAccount({
       {/* Account Info */}
       {!hideAccountInfo && !selectable && (
         <div className="mt-2 text-center w-full">
-          <p className={cn('font-medium text-gray-900 truncate w-full mx-auto', sizes.name, sizes.maxWidth)}>
+          <p className={cn('font-medium text-gray-900 dark:text-palette-cream truncate w-full mx-auto', sizes.name, sizes.maxWidth)}>
             {account.accountName}
           </p>
           {account.accountHandle && (
-            <p className={cn('text-gray-500 truncate w-full mx-auto', sizes.handle, sizes.maxWidth)}>
+            <p className={cn('text-gray-500 dark:text-palette-cream/70 truncate w-full mx-auto', sizes.handle, sizes.maxWidth)}>
               {account.accountHandle}
             </p>
           )}
           {showConnectedDate && (
-            <p className="text-xs text-gray-400 mt-1">
+            <p className="text-xs text-gray-400 dark:text-palette-cream/60 mt-1">
               {account.connectedAt?.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
             </p>
           )}
@@ -263,13 +263,13 @@ export function ConnectedSocialAccount({
             <DropdownMenuTrigger asChild>
               <button
                 onClick={(e) => e.stopPropagation()}
-                className="text-xs text-gray-600 hover:text-gray-900 p-1 rounded hover:bg-gray-100"
+                className="text-xs text-gray-600 dark:text-palette-cream/70 hover:text-gray-900 dark:hover:text-palette-cream p-1 rounded hover:bg-gray-100 dark:hover:bg-palette-cream/10"
                 aria-label={`Manage ${account.accountName}`}
               >
                 <MoreVertical className="w-4 h-4" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-white border-gray-300">
+            <DropdownMenuContent align="end" className="bg-white dark:bg-[#222222] border-gray-300 dark:border-palette-cream/20">
               {onRefresh && account.refreshToken && 
                account.platform !== 'facebook' && 
                account.platform !== 'threads' && (
@@ -304,7 +304,7 @@ export function ConnectedSocialAccount({
                       e.stopPropagation();
                       onDisconnect(account.id, account.accountName, account.platform);
                     }}
-                    className="cursor-pointer text-red-600 focus:text-red-700 focus:bg-red-50"
+                    className="cursor-pointer text-red-600 dark:text-red-400 focus:text-red-700 dark:focus:text-red-300 focus:bg-red-50 dark:focus:bg-red-900/20"
                   >
                     <Unlink className="w-4 h-4 mr-2" />
                     Disconnect
@@ -323,7 +323,7 @@ export function ConnectedSocialAccount({
             e.stopPropagation();
             onDisconnect(account.id, account.accountName, account.platform);
           }}
-          className="mt-2 text-xs text-red-600 hover:text-red-700 opacity-0 group-hover:opacity-100 transition-opacity"
+          className="mt-2 text-xs text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 opacity-0 group-hover:opacity-100 transition-opacity"
           aria-label={`Disconnect ${account.accountName}`}
         >
           Disconnect

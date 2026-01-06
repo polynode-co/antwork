@@ -127,7 +127,7 @@ export function MobileBottomNav() {
   }
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-white border-t border-gray-300 shadow-lg" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+    <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-white dark:bg-card border-t border-gray-300 dark:border-border shadow-lg" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <div className="flex items-center justify-around h-16 px-2">
         {navItems.map((item) => {
           const Icon = item.icon
@@ -141,8 +141,8 @@ export function MobileBottomNav() {
                 'flex flex-col items-center justify-center flex-1 h-full transition-colors',
                 'min-w-0 px-1',
                 active
-                  ? 'text-gray-900'
-                  : 'text-gray-500'
+                  ? 'text-gray-900 dark:text-foreground'
+                  : 'text-gray-500 dark:text-muted-foreground'
               )}
               aria-label={item.label}
             >
@@ -150,8 +150,8 @@ export function MobileBottomNav() {
                 className={cn(
                   'flex items-center justify-center w-10 h-10 rounded-lg transition-all',
                   active
-                    ? 'bg-gray-100'
-                    : 'hover:bg-gray-100'
+                    ? 'bg-gray-100 dark:bg-accent'
+                    : 'hover:bg-gray-100 dark:hover:bg-accent'
                 )}
               >
                 <Icon
@@ -164,7 +164,7 @@ export function MobileBottomNav() {
               <span
                 className={cn(
                   'text-xs mt-0.5 font-medium truncate w-full text-center',
-                  active ? 'text-gray-900 font-medium' : 'text-gray-500'
+                  active ? 'text-gray-900 dark:text-foreground font-medium' : 'text-gray-500 dark:text-muted-foreground'
                 )}
               >
                 {item.label}
@@ -180,29 +180,29 @@ export function MobileBottomNav() {
               className={cn(
                 'flex flex-col items-center justify-center flex-1 h-full transition-colors',
                 'min-w-0 px-1',
-                'text-gray-500 hover:text-gray-900'
+                'text-gray-500 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-foreground'
               )}
               aria-label="User menu"
             >
-              <div className="flex items-center justify-center w-10 h-10 rounded-lg transition-all hover:bg-gray-100">
+              <div className="flex items-center justify-center w-10 h-10 rounded-lg transition-all hover:bg-gray-100 dark:hover:bg-accent">
                 {userAvatar ? (
                   <Avatar className="h-8 w-8 rounded-lg">
                     <AvatarImage src={userAvatar} alt={displayName} />
                     <AvatarFallback className="rounded-lg text-xs">{getInitials(displayName)}</AvatarFallback>
                   </Avatar>
                 ) : (
-                  <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100">
-                    <User className="w-4 h-4 text-gray-900" />
+                  <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 dark:bg-accent">
+                    <User className="w-4 h-4 text-gray-900 dark:text-foreground" />
                   </div>
                 )}
               </div>
-              <span className="text-xs mt-0.5 font-medium truncate w-full text-center text-gray-500">
+              <span className="text-xs mt-0.5 font-medium truncate w-full text-center text-gray-500 dark:text-muted-foreground">
                 Profile
               </span>
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className="w-[calc(100vw-2rem)] max-w-[280px] rounded-lg bg-white border border-gray-300 shadow-lg mb-2"
+            className="w-[calc(100vw-2rem)] max-w-[280px] rounded-lg shadow-lg mb-2"
             side="top"
             align="end"
             sideOffset={8}
@@ -239,7 +239,7 @@ export function MobileBottomNav() {
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleLogout} disabled={logoutLoading} className="cursor-pointer text-red-600 focus:text-red-600">
+            <DropdownMenuItem onClick={handleLogout} disabled={logoutLoading} className="cursor-pointer text-red-600 dark:text-red-400 focus:text-red-600 dark:focus:text-red-400">
               <LogOutIcon className="w-4 h-4 mr-2" />
               {logoutLoading ? "Logging out..." : "Log out"}
             </DropdownMenuItem>

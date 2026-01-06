@@ -60,7 +60,7 @@ export default function SupportPage() {
   };
 
   return (
-    <div className="flex-1 overflow-auto py-4 sm:py-6 bg-white relative">
+    <div className="flex-1 overflow-auto py-4 sm:py-6 bg-background relative">
       {/* Decorative Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Scattered Ants Decoration - Hidden on mobile */}

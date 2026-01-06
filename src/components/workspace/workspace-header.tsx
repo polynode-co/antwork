@@ -18,6 +18,8 @@ import {
 } from '@/lib/brand-dna-completion'
 import { useTranslations } from 'next-intl'
 import { CommandPalette } from '@/components/workspace/command-palette'
+import { BrandDnaModal } from '@/components/forms/brand-dna/brand-dna-modal'
+import { ThemeToggle } from '@/components/ui/theme-toggle'
 
 export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignSidebar?: boolean }) {
   const t = useTranslations('common')
@@ -36,6 +38,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
     brandIdentity: 0,
     contentGuidelines: 0
   })
+  const [brandDnaModalOpen, setBrandDnaModalOpen] = useState(false)
   const router = useRouter()
   const { currentWorkspace } = useWorkspace()
   const { user } = useAuth()
@@ -175,10 +178,10 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
   // Don't render until mounted to avoid SSR/hydration issues
   if (!mounted) {
     return (
-      <header className="sticky top-0 z-40 w-full bg-white">
+      <header className="sticky top-0 z-40 w-full bg-background">
         <div className="flex h-20 items-center justify-between px-16 xl:px-20 2xl:px-24">
           <div className="flex items-center flex-1 max-w-md">
-            <div className="w-full h-9 rounded-md" style={{ backgroundColor: '#f5f6f8' }} />
+            <div className="w-full h-9 rounded-md bg-muted" />
           </div>
           <div className="flex items-center gap-1 md:gap-2">
             <div className="h-9 w-9 rounded-md bg-gray-100" />
@@ -194,7 +197,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
 
   return (
     <>
-      <header className={`sticky top-0 z-40 w-full bg-white ${showCampaignSidebar ? 'md:ml-[20rem]' : ''}`}>
+      <header className={`sticky top-0 z-40 w-full bg-background ${showCampaignSidebar ? 'md:ml-[20rem]' : ''}`}>
         <div className="flex h-20 items-center justify-between px-16 xl:px-20 2xl:px-24">
           {/* Left: Search Bar */}
           <div className="flex items-center flex-1 max-w-md relative">
@@ -208,7 +211,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                   e.preventDefault()
                   e.stopPropagation()
                 }}>
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 pointer-events-none z-10" />
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground dark:text-palette-cream/50 pointer-events-none z-10" />
                   <Input
                     type="search"
                     placeholder={t('search')}
@@ -229,10 +232,9 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                       e.stopPropagation()
                       setCommandPaletteOpen(true)
                     }}
-                    className="w-full pl-9 pr-16 h-9 border-0 focus:bg-white placeholder:text-gray-500 relative z-10"
-                    style={{ backgroundColor: '#f5f6f8' }}
+                    className="w-full pl-9 pr-16 h-9 border-0 bg-muted dark:bg-[#2a2a2a] focus:bg-muted dark:focus:bg-[#2a2a2a] placeholder:text-muted-foreground dark:placeholder:text-palette-cream/50 relative z-10"
                   />
-                  <kbd className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:inline-flex h-5 select-none items-center gap-1 rounded border border-gray-300 bg-white px-1.5 font-mono text-[10px] font-medium text-gray-600 opacity-100 z-10">
+                  <kbd className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:inline-flex h-5 select-none items-center gap-1 rounded border border-border dark:border-palette-cream/10 bg-background dark:bg-[#2a2a2a] px-1.5 font-mono text-[10px] font-medium text-muted-foreground dark:text-palette-cream/70 opacity-100 z-10">
                     <span className="text-xs">⌘</span>K
                   </kbd>
                 </div>
@@ -245,7 +247,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9 text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+            className="h-9 w-9 text-foreground/60 hover:text-foreground hover:bg-accent"
             title="Dashboard"
             onClick={() => {
               if (currentWorkspace) {
@@ -259,7 +261,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9 text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+            className="h-9 w-9 text-foreground/60 hover:text-foreground hover:bg-accent"
             title="Support"
             onClick={() => {
               if (currentWorkspace) {
@@ -270,12 +272,14 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
             <HelpCircle className="h-5 w-5" />
           </Button>
 
+          <ThemeToggle />
+
           <Popover open={notificationsOpen} onOpenChange={setNotificationsOpen}>
             <PopoverTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-9 w-9 text-gray-600 hover:text-gray-900 hover:bg-gray-100 relative"
+                className="h-9 w-9 text-foreground/60 hover:text-foreground hover:bg-accent relative"
                 title={tTooltips('notifications')}
               >
                 <Bell className="h-5 w-5" />
@@ -286,7 +290,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                 )}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-80 p-0 bg-white border border-gray-300" align="end">
+            <PopoverContent className="w-80 p-0 bg-popover border border-border" align="end">
               <div className="p-4">
                 <h3 className="font-semibold text-sm mb-3">{tPendingActions('title')}</h3>
                 <div className="space-y-2 max-h-[400px] overflow-y-auto">
@@ -299,14 +303,14 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                         }
                         setNotificationsOpen(false)
                       }}
-                      className="w-full flex items-center gap-3 p-2 rounded-md hover:bg-gray-100 text-left"
+                      className="w-full flex items-center gap-3 p-2 rounded-md hover:bg-accent text-left"
                     >
-                      <Mail className="h-4 w-4 text-gray-600" />
+                      <Mail className="h-4 w-4 text-muted-foreground" />
                       <div className="flex-1">
-                        <div className="text-sm font-medium">
+                        <div className="text-sm font-medium text-foreground">
                           {pendingInvitations.length} {pendingInvitations.length === 1 ? tPendingActions('pendingInvitation') : tPendingActions('pendingInvitations')}
                         </div>
-                        <div className="text-xs text-gray-500">{tPendingActions('workspaceInvitations')}</div>
+                        <div className="text-xs text-muted-foreground">{tPendingActions('workspaceInvitations')}</div>
                       </div>
                     </button>
                   )}
@@ -315,53 +319,49 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                   {isDomainVerificationPending && (
                     <button
                       onClick={() => {
-                        if (currentWorkspace) {
-                          router.push(`/workspace/${currentWorkspace.id}/brand-dna`)
-                        }
+                        setBrandDnaModalOpen(true)
                         setNotificationsOpen(false)
                       }}
-                      className={`w-full flex items-center justify-between p-2 rounded-md hover:bg-gray-100 text-left group ${pendingInvitations.length > 0 ? 'pt-2 border-t border-gray-200' : ''}`}
+                      className={`w-full flex items-center justify-between p-2 rounded-md hover:bg-accent text-left group ${pendingInvitations.length > 0 ? 'pt-2 border-t border-border' : ''}`}
                     >
                       <div className="flex items-center gap-3">
                         <Globe className="h-4 w-4 text-blue-600" />
                         <div>
-                          <div className="text-sm font-medium text-gray-900">{tPendingActions('domainVerification')}</div>
-                          <div className="text-xs text-gray-500">{tPendingActions('verifyDomain')}</div>
+                          <div className="text-sm font-medium text-foreground">{tPendingActions('domainVerification')}</div>
+                          <div className="text-xs text-muted-foreground">{tPendingActions('verifyDomain')}</div>
                         </div>
                       </div>
-                      <ArrowRight className="h-4 w-4 text-gray-400 group-hover:text-gray-600 transition-colors" />
+                      <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors" />
                     </button>
                   )}
                   
                   {/* Incomplete Brand DNA Sections */}
                   {incompleteBrandDnaSections.length > 0 && (
-                    <div className={`space-y-2 ${(pendingInvitations.length > 0 || isDomainVerificationPending) ? 'pt-2 border-t border-gray-200' : ''}`}>
+                    <div className={`space-y-2 ${(pendingInvitations.length > 0 || isDomainVerificationPending) ? 'pt-2 border-t border-border' : ''}`}>
                       {incompleteBrandDnaSections.map((section) => (
                         <button
                           key={section.nameKey}
                           onClick={() => {
-                            if (currentWorkspace) {
-                              router.push(`/workspace/${currentWorkspace.id}/brand-dna`)
-                            }
+                            setBrandDnaModalOpen(true)
                             setNotificationsOpen(false)
                           }}
-                          className="w-full flex items-center justify-between p-2 rounded-md hover:bg-gray-100 text-left group"
+                          className="w-full flex items-center justify-between p-2 rounded-md hover:bg-accent text-left group"
                         >
                           <div className="flex items-center gap-3">
                             {section.icon}
                             <div>
-                              <div className="text-sm font-medium text-gray-900">{section.name}</div>
-                              <div className="text-xs text-gray-500">{section.completion} {tPendingActions('complete')}</div>
+                              <div className="text-sm font-medium text-foreground">{section.name}</div>
+                              <div className="text-xs text-muted-foreground">{section.completion} {tPendingActions('complete')}</div>
                             </div>
                           </div>
-                          <ArrowRight className="h-4 w-4 text-gray-400 group-hover:text-gray-600 transition-colors" />
+                          <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors" />
                         </button>
                       ))}
                     </div>
                   )}
                   
                   {pendingActionsCount === 0 && (
-                    <div className="text-sm text-gray-500 text-center py-4">
+                    <div className="text-sm text-muted-foreground text-center py-4">
                       {tPendingActions('noPendingActions')}
                     </div>
                   )}
@@ -372,7 +372,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
 
           <Button
             size="icon"
-            className="h-9 w-9 bg-palette-dark hover:bg-palette-dark/90 text-white rounded-full ml-1"
+            className="h-9 w-9 bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/90 dark:hover:bg-palette-orange/90 text-white rounded-full ml-1"
             title="Compose"
             onClick={() => {
               if (currentWorkspace) {
@@ -385,6 +385,14 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
         </div>
       </div>
       </header>
+      
+      {/* Brand DNA Modal */}
+      {currentWorkspace && (
+        <BrandDnaModal
+          open={brandDnaModalOpen}
+          onOpenChange={setBrandDnaModalOpen}
+        />
+      )}
     </>
   )
 }

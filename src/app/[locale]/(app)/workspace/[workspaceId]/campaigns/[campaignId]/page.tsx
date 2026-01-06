@@ -340,7 +340,7 @@ export default function CampaignDetailsPage() {
     }
   }
 
-  const campaignStatus = campaign ? getCampaignStatus(campaign) : { status: 'planning', label: 'Planning', color: 'bg-yellow-100 text-yellow-700' }
+  const campaignStatus = campaign ? getCampaignStatus(campaign) : { status: 'planning', label: 'Planning', color: 'bg-yellow-100 dark:bg-blue-900/30 text-yellow-700 dark:text-blue-300' }
 
   const handleDeleteCampaign = async () => {
     if (!campaign || !user?.uid) return
@@ -415,7 +415,7 @@ export default function CampaignDetailsPage() {
 
   return (
     <>
-      <div className="flex-1 overflow-auto bg-white">
+      <div className="flex-1 overflow-auto bg-background">
         <div className="max-w-[1600px] mx-auto p-6 md:p-8">
           {/* Header with Back Button */}
           <div className="mb-8">
@@ -480,7 +480,7 @@ export default function CampaignDetailsPage() {
                   onClick={() => {
                     router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
                   }}
-                  className="bg-palette-dark hover:bg-palette-dark/90 text-white font-semibold"
+                  className="bg-palette-dark hover:bg-palette-dark/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white font-semibold"
                 >
                   <Sparkles className="h-4 w-4 mr-2" />
                   Edit Plan
@@ -492,7 +492,7 @@ export default function CampaignDetailsPage() {
                     router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
                   }}
                   disabled={!!activeJob}
-                  className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="bg-palette-navy hover:bg-palette-navy/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                   title={activeJob ? 'Please wait for post generation to complete' : undefined}
                 >
                   <Sparkles className="h-4 w-4 mr-2" />

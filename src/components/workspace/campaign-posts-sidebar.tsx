@@ -151,7 +151,7 @@ export function CampaignPostsSidebar({
               onClick={onSelectAll}
               className={`flex-1 border-2 transition-all ${
                 selectedPostsCount === totalDraftPosts && totalDraftPosts > 0
-                  ? 'bg-palette-navy border-palette-navy text-white hover:bg-palette-navy/90'
+                  ? 'bg-palette-navy border-palette-navy dark:bg-palette-orange dark:border-palette-orange text-white hover:bg-palette-navy/90 dark:hover:bg-palette-orange/90'
                   : 'border-gray-300 bg-gray-50 text-palette-navy hover:bg-gray-100'
               }`}
               size="sm"
@@ -230,7 +230,7 @@ export function CampaignPostsSidebar({
             >
               <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                 currentView === 'summary' && selectedPostId === null
-                  ? 'bg-palette-navy text-white' 
+                  ? 'bg-palette-navy dark:bg-palette-orange text-white' 
                   : 'bg-gray-100 text-gray-600'
               }`}>
                 <Sparkles className="h-4 w-4" />
@@ -257,7 +257,7 @@ export function CampaignPostsSidebar({
               >
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                   currentView === 'calendar' && selectedPostId === null
-                    ? 'bg-palette-navy text-white' 
+                    ? 'bg-palette-navy dark:bg-palette-orange text-white' 
                     : 'bg-gray-100 text-gray-600'
                 }`}>
                   <Calendar className="h-4 w-4" />
@@ -287,7 +287,7 @@ export function CampaignPostsSidebar({
             >
               <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                 selectedPostId === null
-                  ? 'bg-palette-navy text-white' 
+                  ? 'bg-palette-navy dark:bg-palette-orange text-white' 
                   : 'bg-gray-100 text-gray-600'
               }`}>
                 <Calendar className="h-4 w-4" />
@@ -331,7 +331,7 @@ export function CampaignPostsSidebar({
                 >
                   <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all flex-shrink-0 ${
                     isSelected
-                      ? 'bg-palette-navy text-white' 
+                      ? 'bg-palette-navy dark:bg-palette-orange text-white' 
                       : decision === 'approve'
                       ? 'bg-green-100 text-green-700'
                       : decision === 'discard'

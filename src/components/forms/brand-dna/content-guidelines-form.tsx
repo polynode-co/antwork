@@ -141,17 +141,17 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
       {/* Tone & Voice Section */}
       <div className="space-y-6">
         <div className="flex items-center gap-3 mb-2">
-          <div className="p-2 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg">
-            <Megaphone className="h-5 w-5 text-blue-600" />
+          <div className="p-2 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/30 dark:to-blue-800/30 rounded-lg">
+            <Megaphone className="h-5 w-5 text-blue-600 dark:text-blue-400" />
           </div>
           <div className="flex-1">
-            <h3 className="text-xl font-semibold text-palette-navy flex items-center gap-2">
+            <h3 className="text-xl font-semibold text-palette-navy dark:text-palette-cream flex items-center gap-2">
               {t('toneAndVoice.title')}
               <span className="text-red-500 font-semibold">*</span>
             </h3>
-            <p className="text-sm text-gray-500 mt-1">{t('toneAndVoice.description')}</p>
+            <p className="text-sm text-gray-500 dark:text-palette-cream/70 mt-1">{t('toneAndVoice.description')}</p>
           </div>
-          <Badge variant="outline" className="text-sm font-medium border-gray-300 bg-gray-50">
+          <Badge variant="outline" className="text-sm font-medium border-gray-300 dark:border-border bg-gray-50 dark:bg-[#333333] text-gray-700 dark:text-palette-cream">
             {data.toneOfVoice.length} / {MAX_CHIP_SELECTIONS}
           </Badge>
         </div>
@@ -162,13 +162,13 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
             onChange={handleToneOfVoiceChange}
             colorClass="bg-palette-navy"
           />
-          <div className="pt-2 border-t border-gray-100">
+          <div className="pt-2 border-t border-gray-100 dark:border-border">
             <Input
               value={tonesInput}
               onChange={(e) => setTonesInput(e.target.value)}
               onKeyDown={handleAddToneChip}
               placeholder={t('toneAndVoice.placeholder')}
-              className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 placeholder:text-gray-400 transition-all h-10"
+              className="!border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream h-10"
             />
           </div>
         </div>
@@ -177,15 +177,15 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
       {/* Content Structure Section */}
       <div className="space-y-6">
         <div className="flex items-center gap-3 mb-2">
-          <div className="p-2 bg-gradient-to-br from-green-50 to-green-100 rounded-lg">
-            <FileText className="h-5 w-5 text-green-600" />
+          <div className="p-2 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/30 dark:to-green-800/30 rounded-lg">
+            <FileText className="h-5 w-5 text-green-600 dark:text-green-400" />
           </div>
-          <h3 className="text-xl font-semibold text-palette-navy">{t('contentStructure.title')}</h3>
+          <h3 className="text-xl font-semibold text-palette-navy dark:text-palette-cream">{t('contentStructure.title')}</h3>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Preferred Post Structure */}
           <div className="space-y-3">
-            <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+            <Label className="text-sm font-semibold text-gray-700 dark:text-palette-cream flex items-center gap-2">
               {t('contentStructure.postStructure.label')}
               <span className="text-red-500 font-semibold">*</span>
             </Label>
@@ -200,7 +200,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
 
           {/* Preferred Content Length */}
           <div className="space-y-3">
-            <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+            <Label className="text-sm font-semibold text-gray-700 dark:text-palette-cream flex items-center gap-2">
               {t('contentStructure.contentLength.label')}
               <span className="text-red-500 font-semibold">*</span>
             </Label>
@@ -208,7 +208,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
               value={data.contentLength}
               onValueChange={(value) => updateData({ contentLength: value })}
             >
-              <SelectTrigger className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 h-11 transition-all">
+              <SelectTrigger className="!border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 text-palette-navy dark:text-palette-cream h-11">
                 <SelectValue placeholder={t('contentStructure.contentLength.placeholder')} />
               </SelectTrigger>
               <SelectContent>
@@ -231,17 +231,17 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
       {/* Content Themes Section */}
       <div className="space-y-6">
         <div className="flex items-center gap-3 mb-2">
-          <div className="p-2 bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg">
-            <Lightbulb className="h-5 w-5 text-purple-600" />
+          <div className="p-2 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/30 dark:to-purple-800/30 rounded-lg">
+            <Lightbulb className="h-5 w-5 text-purple-600 dark:text-purple-400" />
           </div>
           <div className="flex-1">
-            <h3 className="text-xl font-semibold text-palette-navy flex items-center gap-2">
+            <h3 className="text-xl font-semibold text-palette-navy dark:text-palette-cream flex items-center gap-2">
               {t('contentThemes.title')}
               <span className="text-red-500 font-semibold">*</span>
             </h3>
-            <p className="text-sm text-gray-500 mt-1">{t('contentThemes.description')}</p>
+            <p className="text-sm text-gray-500 dark:text-palette-cream/70 mt-1">{t('contentThemes.description')}</p>
           </div>
-          <Badge variant="outline" className="text-sm font-medium border-gray-300 bg-gray-50">
+          <Badge variant="outline" className="text-sm font-medium border-gray-300 dark:border-border bg-gray-50 dark:bg-[#333333] text-gray-700 dark:text-palette-cream">
             {data.contentThemes.length} / {MAX_CHIP_SELECTIONS}
           </Badge>
         </div>
@@ -252,14 +252,14 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
             onChange={handleContentThemesChange}
             colorClass="bg-palette-navy"
           />
-          <div className="pt-2 border-t border-gray-100">
+          <div className="pt-2 border-t border-gray-100 dark:border-border">
             <Input
               id="contentThemes"
               value={contentThemesInput}
               onChange={(e) => setContentThemesInput(e.target.value)}
               onKeyDown={handleAddContentThemeChip}
               placeholder={t('contentThemes.placeholder')}
-              className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 placeholder:text-gray-400 transition-all h-10"
+              className="!border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream h-10"
             />
           </div>
         </div>
@@ -268,13 +268,13 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
       {/* Content Formats Section */}
       <div className="space-y-6">
         <div className="flex items-center gap-3 mb-2">
-          <div className="p-2 bg-gradient-to-br from-yellow-50 to-yellow-100 rounded-lg">
-            <ImageIcon className="h-5 w-5 text-yellow-600" />
+          <div className="p-2 bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-900/30 dark:to-yellow-800/30 rounded-lg">
+            <ImageIcon className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
           </div>
-          <h3 className="text-xl font-semibold text-palette-navy">{t('contentFormats.title')}</h3>
+          <h3 className="text-xl font-semibold text-palette-navy dark:text-palette-cream">{t('contentFormats.title')}</h3>
         </div>
         <div className="space-y-4">
-          <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+          <Label className="text-sm font-semibold text-gray-700 dark:text-palette-cream flex items-center gap-2">
             {t('contentFormats.label')}
             <span className="text-red-500 font-semibold">*</span>
           </Label>
@@ -286,7 +286,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
             bypassLimitOptions={CONTENT_FORMAT_OPTIONS}
             disabledOptions={[t('contentFormats.video')]}
           />
-          <p className="text-xs text-gray-500 mt-2">
+          <p className="text-xs text-gray-500 dark:text-palette-cream/70 mt-2">
             <strong>{t('contentFormats.textImage')}:</strong> {t('contentFormats.textImageDescription')}
           </p>
         </div>
@@ -295,17 +295,17 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
       {/* Content Guidelines Section */}
       <div className="space-y-6">
         <div className="flex items-center gap-3 mb-2">
-          <div className="p-2 bg-gradient-to-br from-red-50 to-red-100 rounded-lg">
-            <AlertCircle className="h-5 w-5 text-red-600" />
+          <div className="p-2 bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900/30 dark:to-red-800/30 rounded-lg">
+            <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
           </div>
-          <h3 className="text-xl font-semibold text-palette-navy">{t('guidelines.title')}</h3>
+          <h3 className="text-xl font-semibold text-palette-navy dark:text-palette-cream">{t('guidelines.title')}</h3>
         </div>
         <div className="space-y-6">
           {/* Topics to Avoid */}
           <div className="space-y-3">
-            <Label htmlFor="doNotMention" className="text-sm font-semibold text-gray-700 flex items-center justify-between">
+            <Label htmlFor="doNotMention" className="text-sm font-semibold text-gray-700 dark:text-palette-cream flex items-center justify-between">
               {t('guidelines.topicsToAvoid.label')}
-              <Badge variant="outline" className="text-xs bg-gray-50 text-gray-500 border-gray-200 font-normal">
+              <Badge variant="outline" className="text-xs bg-gray-50 dark:bg-[#333333] text-gray-500 dark:text-palette-cream/70 border-gray-200 dark:border-border font-normal">
                 {t('guidelines.topicsToAvoid.optional')}
               </Badge>
             </Label>
@@ -314,15 +314,15 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
               value={data.doNotMention}
               onChange={(e) => updateData({ doNotMention: e.target.value })}
               placeholder={t('guidelines.topicsToAvoid.placeholder')}
-              className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y"
+              className="!border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream min-h-[100px] resize-y"
             />
           </div>
 
           {/* Include Hashtags - Shown in campaign creation mode */}
           {showCampaignFields && (
-            <div className="pt-6 border-t border-gray-100">
+            <div className="pt-6 border-t border-gray-100 dark:border-border">
               <div className="space-y-3">
-                <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                <Label className="text-sm font-semibold text-gray-700 dark:text-palette-cream flex items-center gap-2">
                   {t('guidelines.includeHashtags.label')}
                   <span className="text-red-500 font-semibold">*</span>
                 </Label>
@@ -330,7 +330,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
                   value={data.includeHashtags || ''}
                   onValueChange={(value) => updateData({ includeHashtags: value })}
                 >
-                  <SelectTrigger className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 h-11 transition-all">
+                  <SelectTrigger className="!border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 text-palette-navy dark:text-palette-cream h-11">
                     <SelectValue placeholder={t('guidelines.includeHashtags.placeholder')} />
                   </SelectTrigger>
                   <SelectContent>

@@ -1594,9 +1594,9 @@ export function ComposeCanvas({
   // In compose mode, we always show the canvas even if draftPost is empty
   if (!displayPost && mode === 'review') {
     return (
-      <div className="flex items-center justify-center h-full text-gray-500">
+      <div className="flex items-center justify-center h-full text-gray-500 dark:text-muted-foreground">
         <div className="text-center">
-          <FileText className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+          <FileText className="h-12 w-12 mx-auto mb-4 text-gray-400 dark:text-muted-foreground" />
           <p className="text-sm">No post selected</p>
         </div>
       </div>
@@ -1620,11 +1620,11 @@ export function ComposeCanvas({
               selectedPlatforms={editPlatforms}
               socialAccounts={socialAccounts}
               platformTexts={displayPost?.platformTexts}
-              onValidationChange={setIsContentValid}
+              onValidationChange={(hasErrors) => setIsContentValid(!hasErrors)}
             />
           )}
 
-          <Card className="bg-white border-0 shadow-none flex-1 min-h-0">
+          <Card className="bg-white dark:bg-[#222222] border-0 shadow-none flex-1 min-h-0">
             <CardContent className="p-0 h-full flex flex-col">
               <div className="flex flex-col h-full gap-6">
                 {/* Post Content */}
@@ -1641,7 +1641,7 @@ export function ComposeCanvas({
                 if (suggestions && suggestions.chunks.length > 0) {
                   const savedHeight = textareaHeightRef.current.get(postId) || 350
                   return (
-                    <div className="border border-gray-300 bg-gray-100 rounded-lg p-4 pr-0 pb-0 relative overflow-visible">
+                    <div className="border border-gray-300 dark:border-palette-cream/10 bg-gray-100 dark:bg-muted rounded-lg p-4 pr-0 pb-0 relative overflow-visible">
                       <TextSuggestionsView
                         suggestions={suggestions}
                         onAcceptChunk={(chunkId) => handleAcceptChunk(postId, chunkId)}
@@ -1723,15 +1723,15 @@ export function ComposeCanvas({
                   <div className="flex flex-col gap-3 h-full">
                     {/* Media Section Header */}
                     <div className="flex items-center gap-2 px-1">
-                      <div className="flex items-center gap-2 text-palette-dark">
-                        <div className="p-1.5 rounded-md bg-palette-orange/10 border border-palette-orange/20">
+                      <div className="flex items-center gap-2 text-palette-dark dark:text-palette-cream">
+                        <div className="p-1.5 rounded-md bg-palette-orange/10 dark:bg-palette-orange/20 border border-palette-orange/20 dark:border-palette-orange/30">
                           <ImageIcon className="h-4 w-4 text-palette-orange" />
                         </div>
                         <div className="flex flex-col">
-                          <label className="text-sm font-semibold text-palette-dark leading-tight">
+                          <label className="text-sm font-semibold text-palette-dark dark:text-palette-cream leading-tight">
                             {tMedia('title')}
                           </label>
-                          <span className="text-xs text-palette-dark/60 font-normal">
+                          <span className="text-xs text-palette-dark/60 dark:text-palette-cream/60 font-normal">
                             {tMedia('subtitle')}
                           </span>
                         </div>

@@ -57,40 +57,44 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
-  --ring: oklch(0.439 0 0);
+  /* Dark mode using palette colors - dark background, cream foreground, orange accents */
+  --background: 0 0% 13%; /* palette-dark (#222222) */
+  --foreground: 45 67% 94%; /* palette-cream (#FAF3E1) */
+  --card: 0 0% 13%; /* palette-dark (#222222) - consistent with background */
+  --card-foreground: 45 67% 94%; /* palette-cream */
+  --popover: 0 0% 13%; /* palette-dark (#222222) - consistent with background */
+  --popover-foreground: 45 67% 94%; /* palette-cream */
+  --primary: 18 100% 56%; /* palette-orange (#FF6D1F) */
+  --primary-foreground: 45 67% 94%; /* palette-cream for contrast */
+  --secondary: 45 30% 20%; /* warm-beige darkened */
+  --secondary-foreground: 45 67% 94%; /* palette-cream */
+  --muted: 45 25% 18%; /* warm-beige darkened */
+  --muted-foreground: 45 50% 70%; /* cream muted */
+  --accent: 18 100% 56%; /* palette-orange */
+  --accent-foreground: 45 67% 94%; /* palette-cream */
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 45 20% 25%; /* cream darkened for borders */
+    --input: 0 0% 13%; /* palette-dark (#222222) - consistent with background */
+    --input-background: 0 0% 13%;
+    --switch-background: 45 20% 30%;
+  --ring: 18 100% 56%; /* palette-orange */
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.269 0 0);
-  --sidebar-ring: oklch(0.439 0 0);
+  --chart-1: 18 100% 56%; /* palette-orange */
+  --chart-2: 45 60% 88%; /* palette-warm-beige */
+  --chart-3: 45 67% 94%; /* palette-cream */
+  --chart-4: 43 74% 66%;
+  --chart-5: 27 87% 67%;
+  --radius: 0.625rem;
+    --sidebar: 0 0% 13%; /* palette-dark (#222222) - consistent with background */
+    --sidebar-foreground: 45 67% 94%; /* palette-cream */
+  --sidebar-primary: 18 100% 56%; /* palette-orange */
+  --sidebar-primary-foreground: 45 67% 94%; /* palette-cream */
+  --sidebar-accent: 45 30% 20%; /* warm-beige darkened */
+  --sidebar-accent-foreground: 45 67% 94%; /* palette-cream */
+  --sidebar-border: 45 20% 25%; /* cream darkened */
+  --sidebar-ring: 18 100% 56%; /* palette-orange */
 }
 
 /* Ensure sidebar is always on top */
@@ -184,38 +188,40 @@
     --sidebar-ring: 18 100% 56%; /* palette-orange */
   }
   .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
+    /* Dark mode using palette colors - dark background, cream foreground, orange accents */
+    --background: 0 0% 13%; /* palette-dark (#222222) */
+    --foreground: 45 67% 94%; /* palette-cream (#FAF3E1) */
+    --card: 0 0% 13%; /* palette-dark (#222222) - consistent with background */
+    --card-foreground: 45 67% 94%; /* palette-cream */
+    --popover: 0 0% 13%; /* palette-dark (#222222) - consistent with background */
+    --popover-foreground: 45 67% 94%; /* palette-cream */
+    --primary: 18 100% 56%; /* palette-orange (#FF6D1F) */
+    --primary-foreground: 45 67% 94%; /* palette-cream for contrast */
+    --secondary: 45 30% 20%; /* warm-beige darkened */
+    --secondary-foreground: 45 67% 94%; /* palette-cream */
+    --muted: 45 25% 18%; /* warm-beige darkened */
+    --muted-foreground: 45 50% 70%; /* cream muted */
+    --accent: 18 100% 56%; /* palette-orange */
+    --accent-foreground: 45 67% 94%; /* palette-cream */
+    --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --border: 45 20% 25%; /* cream darkened for borders */
+    --input: 0 0% 15%; /* slightly lighter than background */
+    --ring: 18 100% 56%; /* palette-orange */
+    --chart-1: 18 100% 56%; /* palette-orange */
+    --chart-2: 45 60% 88%; /* palette-warm-beige */
+    --chart-3: 45 67% 94%; /* palette-cream */
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+    --radius: 0.5rem;
+    --sidebar-background: 0 0% 13%; /* palette-dark (#222222) - consistent with background */
+    --sidebar-foreground: 45 67% 94%; /* palette-cream */
+    --sidebar-primary: 18 100% 56%; /* palette-orange */
+    --sidebar-primary-foreground: 45 67% 94%; /* palette-cream */
+    --sidebar-accent: 45 30% 20%; /* warm-beige darkened */
+    --sidebar-accent-foreground: 45 67% 94%; /* palette-cream */
+    --sidebar-border: 45 20% 25%; /* cream darkened */
+    --sidebar-ring: 18 100% 56%; /* palette-orange */
   }
 }
 
@@ -402,6 +408,90 @@ html {
   .textarea-smooth-resize {
     transition: height 0.2s ease-out;
   }
+
+  /* Remove yellow borders from autofilled inputs */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active,
+  textarea:-webkit-autofill,
+  textarea:-webkit-autofill:hover,
+  textarea:-webkit-autofill:focus,
+  textarea:-webkit-autofill:active,
+  select:-webkit-autofill,
+  select:-webkit-autofill:hover,
+  select:-webkit-autofill:focus,
+  select:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 30px white inset !important;
+    -webkit-text-fill-color: #222222 !important;
+    border-color: rgb(209, 213, 219) !important; /* border-gray-300 */
+    box-shadow: 0 0 0 30px white inset !important;
+  }
+
+  .dark input:-webkit-autofill,
+  .dark input:-webkit-autofill:hover,
+  .dark input:-webkit-autofill:focus,
+  .dark input:-webkit-autofill:active,
+  .dark textarea:-webkit-autofill,
+  .dark textarea:-webkit-autofill:hover,
+  .dark textarea:-webkit-autofill:focus,
+  .dark textarea:-webkit-autofill:active,
+  .dark select:-webkit-autofill,
+  .dark select:-webkit-autofill:hover,
+  .dark select:-webkit-autofill:focus,
+  .dark select:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 30px #2a2a2a inset !important;
+    -webkit-text-fill-color: #FAF3E1 !important; /* palette-cream */
+    border-color: rgba(250, 243, 225, 0.1) !important; /* dark:border-palette-cream/10 */
+    box-shadow: 0 0 0 30px #2a2a2a inset !important;
+  }
+
+  /* Override yellow borders specifically in brand DNA modal */
+  [data-radix-dialog-content] input[type="text"],
+  [data-radix-dialog-content] input[type="url"],
+  [data-radix-dialog-content] input[type="text"]:focus,
+  [data-radix-dialog-content] input[type="text"]:focus-visible,
+  [data-radix-dialog-content] input[type="url"]:focus,
+  [data-radix-dialog-content] input[type="url"]:focus-visible,
+  [data-radix-dialog-content] textarea,
+  [data-radix-dialog-content] textarea:focus,
+  [data-radix-dialog-content] textarea:focus-visible {
+    border-color: rgb(209, 213, 219) !important; /* border-gray-300 */
+    outline: none !important;
+  }
+
+  [data-radix-dialog-content] input[type="text"]:focus,
+  [data-radix-dialog-content] input[type="text"]:focus-visible,
+  [data-radix-dialog-content] input[type="url"]:focus,
+  [data-radix-dialog-content] input[type="url"]:focus-visible,
+  [data-radix-dialog-content] textarea:focus,
+  [data-radix-dialog-content] textarea:focus-visible {
+    border-color: rgb(156, 163, 175) !important; /* border-gray-400 */
+    box-shadow: 0 0 0 2px rgba(229, 231, 235, 0.5) !important; /* ring-gray-200 */
+  }
+
+  .dark [data-radix-dialog-content] input[type="text"],
+  .dark [data-radix-dialog-content] input[type="url"],
+  .dark [data-radix-dialog-content] input[type="text"]:focus,
+  .dark [data-radix-dialog-content] input[type="text"]:focus-visible,
+  .dark [data-radix-dialog-content] input[type="url"]:focus,
+  .dark [data-radix-dialog-content] input[type="url"]:focus-visible,
+  .dark [data-radix-dialog-content] textarea,
+  .dark [data-radix-dialog-content] textarea:focus,
+  .dark [data-radix-dialog-content] textarea:focus-visible {
+    border-color: rgba(250, 243, 225, 0.1) !important; /* dark:border-palette-cream/10 */
+    outline: none !important;
+  }
+
+  .dark [data-radix-dialog-content] input[type="text"]:focus,
+  .dark [data-radix-dialog-content] input[type="text"]:focus-visible,
+  .dark [data-radix-dialog-content] input[type="url"]:focus,
+  .dark [data-radix-dialog-content] input[type="url"]:focus-visible,
+  .dark [data-radix-dialog-content] textarea:focus,
+  .dark [data-radix-dialog-content] textarea:focus-visible {
+    border-color: rgba(250, 243, 225, 0.2) !important; /* dark:border-palette-cream/20 */
+    box-shadow: 0 0 0 2px rgba(255, 109, 31, 0.2) !important; /* ring-[#ff6d1f]/20 */
+  }
 }
 /*---break---
  */
@@ -487,7 +577,7 @@ html {
   /* Thin scrollbar integrated with background */
   .scrollbar-thin {
     scrollbar-width: thin; /* Firefox */
-    scrollbar-color: rgba(34, 34, 34, 0.2) #FAF3E1; /* Firefox: thumb (dark with opacity) and track (cream) */
+    scrollbar-color: hsl(var(--border)) hsl(var(--background)); /* Theme-aware colors */
   }
 
   .scrollbar-thin::-webkit-scrollbar {
@@ -496,18 +586,18 @@ html {
   }
 
   .scrollbar-thin::-webkit-scrollbar-track {
-    background: #FAF3E1 !important; /* palette-cream */
+    background: hsl(var(--background)) !important; /* Theme-aware background */
     border-radius: 1px;
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: rgba(34, 34, 34, 0.2) !important; /* palette-dark with 20% opacity */
+    background: hsl(var(--border)) !important; /* Theme-aware border color */
     border-radius: 1px;
     min-height: 2px; /* Ensure minimum height */
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-    background: rgba(34, 34, 34, 0.3) !important; /* palette-dark with 30% opacity on hover */
+    background: hsl(var(--border) / 0.5) !important; /* Slightly more opaque on hover */
   }
 
   /* Hide date/time picker icons */

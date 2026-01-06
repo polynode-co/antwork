@@ -303,10 +303,10 @@ export function ComposeActions({
       {/* Review Actions - Only show in review mode */}
       {mode === 'review' && (
         <div className="flex flex-col gap-4 w-full min-w-0">
-          <span className="text-sm font-semibold text-gray-900 uppercase tracking-wide">{t('reviewDecision')}</span>
+          <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('reviewDecision')}</span>
           {reviewDecision ? (
             <div className="flex flex-col gap-3">
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-50 border border-gray-200">
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-50 dark:bg-[#222222]/50 border border-gray-200 dark:border-palette-cream/10">
                 {reviewDecision === 'approve' && (
                   <span className="text-green-700 bg-green-100 px-3 py-1.5 rounded-full text-sm font-medium flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4" />
@@ -330,7 +330,7 @@ export function ComposeActions({
                     variant="ghost"
                     size="sm"
                     onClick={onClearDecision}
-                    className="ml-auto h-7 px-2 text-xs hover:bg-gray-200"
+                    className="ml-auto h-7 px-2 text-xs hover:bg-gray-200 dark:hover:bg-[#222222]/80"
                   >
                     {t('clear')}
                   </Button>
@@ -374,7 +374,7 @@ export function ComposeActions({
       {/* PUBLISH POST Section - Show in both compose and review modes */}
       {(mode === 'compose' || mode === 'review') && (
         <div className="flex flex-col gap-4 w-full min-w-0">
-          <span className="text-sm font-semibold text-gray-900 uppercase tracking-wide">{t('publishPost')}</span>
+          <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('publishPost')}</span>
           <div className="flex items-center gap-5 flex-wrap">
             {postAccounts.map((account) => {
               // Check if account is selected in POST section
@@ -431,7 +431,7 @@ export function ComposeActions({
                   </button>
                   <span className={cn(
                     "text-xs text-center max-w-[60px] truncate",
-                    isDisabled ? "text-gray-400" : "text-gray-700"
+                    isDisabled ? "text-gray-400 dark:text-palette-cream/50" : "text-gray-700 dark:text-palette-cream"
                   )}>
                     {account.accountName || account.platform}
                   </span>
@@ -445,7 +445,7 @@ export function ComposeActions({
       {/* PUBLISH REEL/SHORT Section - Show in both compose and review modes */}
       {(mode === 'compose' || mode === 'review') && (
         <div className="flex flex-col gap-4 w-full min-w-0">
-          <span className="text-sm font-semibold text-gray-900 uppercase tracking-wide">{t('publishReelShort')}</span>
+          <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('publishReelShort')}</span>
           <div className="flex items-center gap-5 flex-wrap">
             {reelsShortsAccounts.map((account) => {
               // Check if account is selected in REELS section
@@ -502,7 +502,7 @@ export function ComposeActions({
                   </button>
                   <span className={cn(
                     "text-xs text-center max-w-[60px] truncate",
-                    isDisabled ? "text-gray-400" : "text-gray-700"
+                    isDisabled ? "text-gray-400 dark:text-palette-cream/50" : "text-gray-700 dark:text-palette-cream"
                   )}>
                     {account.accountName || account.platform}
                   </span>
@@ -521,7 +521,7 @@ export function ComposeActions({
             <Button
               variant="outline"
               onClick={onShowDraftSelection}
-              className="flex items-center justify-start gap-2 h-11 px-5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 hover:border-gray-400 shadow-sm font-medium flex-1 min-w-0"
+              className="flex items-center justify-start gap-2 h-11 px-5 border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#222222] text-gray-700 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#222222]/80 hover:border-gray-400 dark:hover:border-palette-cream/20 shadow-sm font-medium flex-1 min-w-0"
               disabled={isLoadingDrafts}
             >
               <FileTextIcon className="h-4 w-4 flex-shrink-0" />
@@ -535,7 +535,7 @@ export function ComposeActions({
               variant="outline"
               onClick={onSaveDraft}
               disabled={isSavingDraft}
-              className="flex items-center justify-start gap-2 h-11 px-5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 hover:border-gray-400 shadow-sm font-medium flex-1 min-w-0"
+              className="flex items-center justify-start gap-2 h-11 px-5 border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#222222] text-gray-700 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#222222]/80 hover:border-gray-400 dark:hover:border-palette-cream/20 shadow-sm font-medium flex-1 min-w-0"
             >
               {isSavingDraft ? (
                 <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />
@@ -553,7 +553,7 @@ export function ComposeActions({
         <div className="flex flex-col gap-4 w-full min-w-0">
           {/* Publish Mode Toggle */}
           {onPublishModeChange && (
-            <div className="flex items-center gap-1 border border-gray-300 rounded-md p-1 bg-gray-100 w-full min-w-0 -mr-1">
+            <div className="flex items-center gap-1 border border-gray-300 dark:border-palette-cream/10 rounded-md p-1 bg-gray-100 dark:bg-[#222222]/50 w-full min-w-0 -mr-1">
               <Button
                 variant="ghost"
                 size="sm"
@@ -561,8 +561,8 @@ export function ComposeActions({
                 className={cn(
                   "h-9 px-3 text-sm font-medium transition-all flex-1 min-w-0 rounded-md",
                   publishMode === 'schedule' 
-                    ? "bg-white text-gray-900 font-semibold border border-gray-300 shadow-sm" 
-                    : "bg-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+                    ? "bg-white dark:bg-[#222222] text-gray-900 dark:text-palette-cream font-semibold border border-gray-300 dark:border-palette-cream/10 shadow-sm" 
+                    : "bg-transparent text-gray-500 dark:text-palette-cream/70 hover:text-gray-700 dark:hover:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#222222]/80"
                 )}
               >
                 <span className="truncate">{t('schedule')}</span>
@@ -574,8 +574,8 @@ export function ComposeActions({
                 className={cn(
                   "h-9 px-3 text-sm font-medium transition-all flex-1 min-w-0 rounded-md",
                   publishMode === 'now' 
-                    ? "bg-white text-gray-900 font-semibold border border-gray-300 shadow-sm" 
-                    : "bg-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+                    ? "bg-white dark:bg-[#222222] text-gray-900 dark:text-palette-cream font-semibold border border-gray-300 dark:border-palette-cream/10 shadow-sm" 
+                    : "bg-transparent text-gray-500 dark:text-palette-cream/70 hover:text-gray-700 dark:hover:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#222222]/80"
                 )}
               >
                 <span className="truncate">{t('now')}</span>
@@ -601,7 +601,7 @@ export function ComposeActions({
             <Button
               onClick={onSchedule}
               disabled={!scheduledDate || !scheduledTime || isSavingDraft || !isContentValid}
-              className="flex items-center justify-center gap-2 h-11 px-5 bg-black hover:bg-gray-900 text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center justify-center gap-2 h-11 px-5 bg-black dark:bg-foreground hover:bg-gray-900 dark:hover:bg-foreground/90 text-white dark:text-background font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Calendar className="h-4 w-4 flex-shrink-0" />
               <span className="truncate">{t('schedule')}</span>
@@ -613,7 +613,7 @@ export function ComposeActions({
             <Button
               onClick={onPostNow}
               disabled={isPosting || isSavingDraft || !isContentValid}
-              className="flex items-center justify-center gap-2 h-11 px-5 bg-black hover:bg-gray-900 text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center justify-center gap-2 h-11 px-5 bg-black dark:bg-foreground hover:bg-gray-900 dark:hover:bg-foreground/90 text-white dark:text-background font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isPosting ? (
                 <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />

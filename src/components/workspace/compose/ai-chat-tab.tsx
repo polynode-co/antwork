@@ -588,7 +588,7 @@ export function AIChatTab({
             variant="ghost"
             size="sm"
             onClick={handleClearChat}
-            className="text-gray-500 hover:text-gray-700"
+            className="text-gray-500 dark:text-palette-cream/70 hover:text-gray-700 dark:hover:text-palette-cream"
           >
             <Trash2 className="h-4 w-4 mr-1" />
             {t('clearChat')}
@@ -597,14 +597,14 @@ export function AIChatTab({
       )}
       
       {/* Chat Messages */}
-      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 scrollbar-thin">
         {messages.length === 0 && !currentSuggestion && !currentImageUrl && (
           <div className="flex items-center justify-center h-full">
             <div className="text-center px-6 max-w-sm">
-              <p className="text-gray-700 text-base font-medium mb-2">
+              <p className="text-gray-700 dark:text-palette-cream text-base font-medium mb-2">
                 {t('welcome')}
               </p>
-              <p className="text-gray-400 text-sm">
+              <p className="text-gray-400 dark:text-palette-cream/70 text-sm">
                 {t('description')}
               </p>
             </div>
@@ -622,7 +622,7 @@ export function AIChatTab({
               className={`max-w-[85%] rounded-lg px-4 py-3 ${
                 message.role === 'user'
                   ? 'bg-palette-orange text-white'
-                  : 'bg-gray-100 text-gray-900 border border-gray-200'
+                  : 'bg-gray-100 dark:bg-[#222222] text-gray-900 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10'
               }`}
             >
               {message.imageUrl ? (
@@ -671,7 +671,7 @@ export function AIChatTab({
         {/* Current streaming text suggestion */}
         {currentSuggestion && currentMode === 'text' && (
           <div className="flex justify-start">
-            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-purple-50 text-gray-900 border border-purple-200">
+            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-purple-50 dark:bg-purple-900/30 text-gray-900 dark:text-palette-cream border border-purple-200 dark:border-purple-800">
               <CitationText text={currentSuggestion} citations={currentCitations} />
               {!isGenerating && (
                 <div className="flex gap-2 mt-3 pt-3 border-t border-purple-200">
@@ -701,7 +701,7 @@ export function AIChatTab({
         {/* Current image suggestion */}
         {currentImageUrl && currentMode === 'image' && (
           <div className="flex justify-start">
-            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-purple-50 text-gray-900 border border-purple-200">
+            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-purple-50 dark:bg-purple-900/30 text-gray-900 dark:text-palette-cream border border-purple-200 dark:border-purple-800">
               <div 
                 className="relative w-full h-64 rounded-md overflow-hidden mb-2 cursor-pointer hover:opacity-90 transition-opacity bg-gray-100"
                 onClick={() => setPreviewImageUrl(currentImageUrl)}
@@ -763,8 +763,8 @@ export function AIChatTab({
           <div className="flex justify-start">
             <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 border border-gray-200">
               <div className="flex items-center gap-2">
-                <Loader2 className="h-4 w-4 animate-spin text-gray-500" />
-                <p className="text-sm text-gray-500">
+                <Loader2 className="h-4 w-4 animate-spin text-gray-500 dark:text-palette-cream/70" />
+                <p className="text-sm text-gray-500 dark:text-palette-cream/70">
                   {currentMode === 'image' ? t('generatingImage') : t('thinking')}
                 </p>
               </div>
@@ -776,7 +776,7 @@ export function AIChatTab({
       </div>
 
       {/* Input Area */}
-      <div className="border-t border-gray-200 p-4 bg-gray-50">
+      <div className="border-t border-gray-200 dark:border-palette-cream/10 p-4 bg-gray-50 dark:bg-[#222222]">
         <ChatbotInput
             value={input}
           onChange={setInput}

@@ -36,7 +36,7 @@ export function ChipInput({ value, onChange, placeholder, className }: ChipInput
 
   return (
     <div
-      className={`min-h-[40px] max-h-[200px] overflow-y-auto w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm focus-within:border-transparent focus-within:ring-0 focus-within:shadow-[0_0_0_4px_rgba(0,0,0,0.15)] shadow-none ${className}`}
+      className={`min-h-[40px] max-h-[200px] overflow-y-auto w-full rounded-md border border-gray-200 dark:border-border bg-gray-50 dark:bg-muted px-3 py-2 text-sm focus-within:border-transparent focus-within:ring-0 focus-within:shadow-[0_0_0_4px_rgba(0,0,0,0.15)] dark:focus-within:shadow-[0_0_0_4px_rgba(255,255,255,0.1)] shadow-none ${className}`}
       onClick={() => inputRef.current?.focus()}
       style={{ boxShadow: 'none' }}
     >
@@ -45,7 +45,7 @@ export function ChipInput({ value, onChange, placeholder, className }: ChipInput
           <Badge
             key={index}
             variant="secondary"
-            className="bg-gray-200 text-gray-800 hover:bg-gray-300 pl-2.5 pr-1.5 py-1 flex items-center gap-1 shadow-none"
+            className="bg-gray-200 dark:bg-muted text-gray-800 dark:text-foreground hover:bg-gray-300 dark:hover:bg-muted/80 pl-2.5 pr-1.5 py-1 flex items-center gap-1 shadow-none"
           >
             <span>{chip}</span>
             <button
@@ -54,7 +54,7 @@ export function ChipInput({ value, onChange, placeholder, className }: ChipInput
                 e.stopPropagation();
                 removeChip(index);
               }}
-              className="rounded-full hover:bg-gray-400 p-0.5"
+              className="rounded-full hover:bg-gray-400 dark:hover:bg-muted-foreground/20 p-0.5"
             >
               <X className="h-3 w-3" />
             </button>
@@ -67,7 +67,7 @@ export function ChipInput({ value, onChange, placeholder, className }: ChipInput
           onChange={(e) => setInputValue(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={value.length === 0 ? placeholder : ""}
-          className="flex-1 min-w-[120px] border-0 bg-transparent p-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:shadow-none shadow-none placeholder:text-gray-400"
+          className="flex-1 min-w-[120px] border-0 bg-transparent p-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:shadow-none shadow-none placeholder:text-gray-400 dark:placeholder:text-muted-foreground"
           style={{ boxShadow: 'none' }}
         />
       </div>

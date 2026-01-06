@@ -1132,6 +1132,12 @@
         "images": "Imágenes:",
         "videos": "Videos:"
       },
+      "socialAccounts": {
+        "label": "Cuentas Sociales",
+        "total": "Total de cuentas",
+        "platforms": "Plataformas:",
+        "accounts": "Cuentas:"
+      },
       "datastore": {
         "label": "Datastore",
         "title": "Estado del Datastore",
@@ -1144,7 +1150,15 @@
         "failed": "Fallido",
         "domain": "Dominio:",
         "indexedPages": "Páginas:",
-        "setupDatastore": "Configura el datastore para habilitar la generación de contenido impulsado por IA desde tu sitio web"
+        "setupDatastore": "Configura el datastore para habilitar la generación de contenido impulsado por IA desde tu sitio web",
+        "statusInfo": {
+          "active": "Tu datastore está listo. La IA ahora puede generar contenido usando los datos de tu sitio web.",
+          "indexing": "Las páginas de tu sitio web se están indexando. Esto generalmente toma 24-48 horas.",
+          "verificationPending": "Google enviará un correo electrónico de verificación al propietario del dominio. Revisa tu correo electrónico y sigue las instrucciones.",
+          "provisioning": "Configurando tu datastore. Esto puede tomar unos minutos.",
+          "failed": "La configuración del datastore encontró un error. Por favor intenta configurarlo nuevamente.",
+          "notConfigured": "Configura el datastore para habilitar la generación de contenido impulsado por IA desde tu sitio web"
+        }
       }
     },
     "publicationStatus": {
@@ -1749,10 +1763,7 @@
         "language": "Idioma del Contenido",
         "languageHelp": "Selecciona el idioma en el que se crearán los posts generados por IA. Esto determina el idioma de todos los posts de la campaña."
       },
-      "step2": {
-        "note": "Nota:",
-        "noteText": "La audiencia objetivo está prellenada desde tu ADN de Marca. Puedes personalizar estos valores para esta campaña específica sin afectar tu configuración general del ADN de Marca."
-      },
+      "step2": {},
       "step3": {
         "note": "Nota:",
         "noteText": "Las pautas de contenido están prellenadas desde tu ADN de Marca. Puedes personalizar estos valores para esta campaña específica sin afectar tu configuración general del ADN de Marca."

@@ -39,7 +39,7 @@ export function PostCard({ post, onClick, className = '' }: PostCardProps) {
 
   return (
     <div 
-      className={`bg-palette-navy text-white p-3 rounded cursor-pointer hover:bg-palette-navy/90 hover:shadow-md transition-all duration-200 ${className}`}
+      className={`bg-[#2a2a2a] dark:bg-[#2a2a2a] text-palette-cream dark:text-palette-cream p-3 rounded cursor-pointer hover:bg-[#2a2a2a]/80 dark:hover:bg-[#2a2a2a]/80 hover:shadow-md transition-all duration-200 border border-palette-cream/10 dark:border-palette-cream/10 ${className}`}
       onClick={onClick}
     >
       <div className="flex items-center justify-between mb-2">
@@ -73,7 +73,7 @@ export function PostCard({ post, onClick, className = '' }: PostCardProps) {
       
       {/* Display hashtags */}
       {post.content.hashtags && post.content.hashtags.length > 0 && (
-        <div className="text-xs text-gray-600 mt-1">
+        <div className="text-xs text-palette-cream/70 dark:text-palette-cream/70 mt-1">
           {post.content.hashtags.join(' ')}
         </div>
       )}
@@ -81,7 +81,7 @@ export function PostCard({ post, onClick, className = '' }: PostCardProps) {
       {/* Display media files */}
       {post.content.mediaUrls && post.content.mediaUrls.length > 0 && (
         <div className="mt-2 space-y-1">
-          <div className="text-xs text-gray-600 font-medium">
+          <div className="text-xs text-palette-cream/70 dark:text-palette-cream/70 font-medium">
             Media ({post.content.mediaUrls.length}):
           </div>
           <div className="flex flex-wrap gap-1">
@@ -101,7 +101,7 @@ export function PostCard({ post, onClick, className = '' }: PostCardProps) {
                       alt={`Media ${index + 1}`}
                       width={40}
                       height={40}
-                      className="rounded object-cover border border-gray-300"
+                      className="rounded object-cover border border-palette-cream/10 dark:border-palette-cream/10"
                       unoptimized
                       onError={(e) => {
                         const target = e.target as HTMLImageElement;
@@ -109,11 +109,11 @@ export function PostCard({ post, onClick, className = '' }: PostCardProps) {
                       }}
                     />
                   ) : isVideo ? (
-                    <div className="w-10 h-10 bg-gray-200 rounded flex items-center justify-center border border-gray-300">
+                    <div className="w-10 h-10 bg-[#2a2a2a] dark:bg-[#2a2a2a] rounded flex items-center justify-center border border-palette-cream/10 dark:border-palette-cream/10">
                       <span className="text-xs">🎥</span>
                     </div>
                   ) : (
-                    <div className="w-10 h-10 bg-gray-200 rounded flex items-center justify-center border border-gray-300">
+                    <div className="w-10 h-10 bg-[#2a2a2a] dark:bg-[#2a2a2a] rounded flex items-center justify-center border border-palette-cream/10 dark:border-palette-cream/10">
                       <span className="text-xs">📎</span>
                     </div>
                   )}

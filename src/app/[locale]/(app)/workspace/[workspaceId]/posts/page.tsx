@@ -304,7 +304,7 @@ export default function PostsPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-white">
+    <div className="flex-1 overflow-auto bg-[#222222] dark:bg-[#222222]">
       <div className="max-w-[1600px] mx-auto py-6 md:py-8">
         {/* Header */}
         <PageHeader
@@ -362,7 +362,7 @@ export default function PostsPage() {
         {!loading && !campaignsLoading && sortedRows.length > 0 && (
           <div className="mt-6 flex items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="text-sm text-gray-700 font-medium whitespace-nowrap">
+              <div className="text-sm text-palette-cream/70 dark:text-palette-cream/70 font-medium whitespace-nowrap">
                 {t('pagination.showing', {
                   start: startIndex + 1,
                   end: Math.min(endIndex, sortedRows.length),
@@ -371,9 +371,9 @@ export default function PostsPage() {
                 })}
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-sm text-gray-600 whitespace-nowrap">{t('pagination.rowsPerPage')}</span>
+                <span className="text-sm text-palette-cream/70 dark:text-palette-cream/70 whitespace-nowrap">{t('pagination.rowsPerPage')}</span>
                 <Select value={rowsPerPage.toString()} onValueChange={(value) => setRowsPerPage(Number(value))}>
-                  <SelectTrigger className="w-20 h-8 text-sm border-gray-300 hover:border-gray-400 transition-colors">
+                  <SelectTrigger className="w-20 h-8 text-sm border-palette-cream/20 dark:border-palette-cream/20 hover:border-palette-cream/30 dark:hover:border-palette-cream/30 transition-colors bg-[#2a2a2a] dark:bg-[#2a2a2a] text-palette-cream dark:text-palette-cream">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -465,8 +465,8 @@ export default function PostsPage() {
                             className={cn(
                               "cursor-pointer",
                               currentPage === page 
-                                ? "bg-gray-200 text-gray-900 border-0 shadow-sm hover:bg-gray-300 font-semibold" 
-                                : "hover:bg-gray-100"
+                                ? "bg-[#ff6d1f] text-palette-cream border-0 shadow-sm hover:bg-[#ff6d1f]/90 dark:bg-[#ff6d1f] dark:text-palette-cream dark:hover:bg-[#ff6d1f]/90 font-semibold" 
+                                : "hover:bg-[#2a2a2a] dark:hover:bg-[#2a2a2a] text-palette-cream/70 dark:text-palette-cream/70"
                             )}
                           >
                             {page}

@@ -93,10 +93,10 @@ export function PendingInvitations({ workspaceId, refreshTrigger }: PendingInvit
 
   if (invitations.length === 0) {
     return (
-      <div className="rounded-lg border border-gray-300 bg-white p-12 text-center shadow-sm">
-        <Mail className="mx-auto h-16 w-16 text-gray-300 mb-4" />
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">{tEmpty('noInvitations')}</h3>
-        <p className="text-sm text-gray-500">
+      <div className="rounded-lg border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] p-12 text-center shadow-sm">
+        <Mail className="mx-auto h-16 w-16 text-gray-300 dark:text-palette-cream/30 mb-4" />
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-palette-cream mb-2">{tEmpty('noInvitations')}</h3>
+        <p className="text-sm text-gray-500 dark:text-palette-cream/70">
           {tEmpty('noInvitationsDescription')}
         </p>
       </div>
@@ -104,23 +104,23 @@ export function PendingInvitations({ workspaceId, refreshTrigger }: PendingInvit
   }
 
   return (
-    <div className="rounded-lg border border-gray-300 bg-white shadow-sm overflow-hidden">
+    <div className="rounded-lg border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] shadow-sm overflow-hidden">
       <Table>
         <TableHeader>
-          <TableRow className="border-gray-300 bg-gray-50/50 hover:bg-gray-50/50">
-            <TableHead className="font-semibold text-gray-900">{t('email')}</TableHead>
-            <TableHead className="font-semibold text-gray-900">{tTable('role')}</TableHead>
-            <TableHead className="font-semibold text-gray-900">{t('invitedBy')}</TableHead>
-            <TableHead className="font-semibold text-gray-900">{t('status')}</TableHead>
+          <TableRow className="border-gray-300 dark:border-palette-cream/10 bg-gray-50/50 dark:bg-[#2a2a2a]/50 hover:bg-gray-50/50 dark:hover:bg-[#2a2a2a]/70">
+            <TableHead className="font-semibold text-gray-900 dark:text-palette-cream">{t('email')}</TableHead>
+            <TableHead className="font-semibold text-gray-900 dark:text-palette-cream">{tTable('role')}</TableHead>
+            <TableHead className="font-semibold text-gray-900 dark:text-palette-cream">{t('invitedBy')}</TableHead>
+            <TableHead className="font-semibold text-gray-900 dark:text-palette-cream">{t('status')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {invitations.map((invitation) => (
             <TableRow 
               key={invitation.id} 
-              className="border-gray-300 hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-purple-50/50 transition-colors duration-200"
+              className="border-gray-300 dark:border-palette-cream/10 hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-purple-50/50 dark:hover:from-blue-950/20 dark:hover:to-purple-950/20 transition-colors duration-200"
             >
-              <TableCell className="py-4 font-medium text-gray-900">
+              <TableCell className="py-4 font-medium text-gray-900 dark:text-palette-cream">
                 {invitation.invitedEmail}
               </TableCell>
               <TableCell className="py-4">
@@ -128,20 +128,20 @@ export function PendingInvitations({ workspaceId, refreshTrigger }: PendingInvit
                   variant="outline"
                   className={`${
                     invitation.role === 'admin'
-                      ? 'bg-blue-100 text-blue-800 border-blue-200'
-                      : 'bg-gray-100 text-gray-700 border-gray-200'
+                      ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800'
+                      : 'bg-gray-100 dark:bg-muted text-gray-700 dark:text-palette-cream/70 border-gray-200 dark:border-palette-cream/10'
                   }`}
                 >
                   {tRoles(invitation.role)}
                 </Badge>
               </TableCell>
-              <TableCell className="py-4 text-sm text-gray-600">
+              <TableCell className="py-4 text-sm text-gray-600 dark:text-palette-cream/70">
                 {invitation.invitedByName}
               </TableCell>
               <TableCell className="py-4">
                 <div className="flex items-center gap-2 text-sm">
-                  <Clock className="h-4 w-4 text-gray-400" />
-                  <span className="text-gray-600">{getTimeRemaining(invitation.expiresAt)}</span>
+                  <Clock className="h-4 w-4 text-gray-400 dark:text-palette-cream/70" />
+                  <span className="text-gray-600 dark:text-palette-cream/70">{getTimeRemaining(invitation.expiresAt)}</span>
                 </div>
               </TableCell>
             </TableRow>

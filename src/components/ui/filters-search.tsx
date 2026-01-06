@@ -162,19 +162,20 @@ export function FiltersSearch({
       {/* Search Bar */}
       {!hideSearchBar && (
         <div className="relative group">
-          <div className="absolute inset-0 bg-gradient-to-r from-palette-gold/5 via-transparent to-palette-gold/5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#ff6d1f]/5 via-transparent to-[#ff6d1f]/5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
           <div className="relative">
-            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 text-palette-navy/50 group-hover:text-palette-navy transition-colors" />
+            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 text-palette-navy/50 dark:text-palette-cream/50 group-hover:text-palette-navy dark:group-hover:text-palette-cream transition-colors" />
             <Input
               placeholder={defaultSearchPlaceholder}
               value={searchValue}
               onChange={(e) => onSearchChange(e.target.value)}
               className={cn(
-                "pl-11 pr-4 h-11 border-gray-300 bg-white",
-                "focus:border-gray-400 focus:ring-2 focus:ring-gray-200",
+                "pl-11 pr-4 h-11 border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]",
+                "focus:border-gray-400 dark:focus:border-palette-cream/20 focus:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20",
                 "transition-all duration-200",
-                "placeholder:text-gray-400",
-                searchValue && "border-gray-400 bg-gray-100"
+                "placeholder:text-gray-400 dark:placeholder:text-palette-cream/50",
+                "text-palette-navy dark:text-palette-cream",
+                searchValue && "border-gray-400 dark:border-palette-cream/20 bg-gray-100 dark:bg-[#2a2a2a]/80"
               )}
             />
           </div>
@@ -185,8 +186,8 @@ export function FiltersSearch({
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {allFilters.map((filter, index) => (
             <div key={index} className="space-y-2">
-              <Label className="text-sm font-semibold text-palette-navy flex items-center gap-1.5">
-                <div className="w-1 h-4 bg-gradient-to-b from-palette-gold to-palette-gold/50 rounded-full" />
+              <Label className="text-sm font-semibold text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
+                <div className="w-1 h-4 bg-gradient-to-b from-[#ff6d1f] to-[#ff6d1f]/50 rounded-full" />
                 {filter.label}
               </Label>
               <DropdownMenu>
@@ -194,10 +195,11 @@ export function FiltersSearch({
                   <Button
                     variant="outline"
                     className={cn(
-                      "w-full justify-between h-10 border-gray-300 bg-white",
-                      "hover:border-gray-400 hover:bg-gray-50",
+                      "w-full justify-between h-10 border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]",
+                      "hover:border-gray-400 dark:hover:border-palette-cream/20 hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/80",
                       "transition-all duration-200",
-                      filter.selected.length > 0 && "border-gray-400 bg-gray-100"
+                      "text-palette-navy dark:text-palette-cream",
+                      filter.selected.length > 0 && "border-gray-400 dark:border-palette-cream/20 bg-gray-100 dark:bg-[#2a2a2a]/80"
                     )}
                   >
                     <span className="truncate text-sm">
@@ -222,8 +224,9 @@ export function FiltersSearch({
                 <DropdownMenuContent
                   align="start"
                   className={cn(
-                    "bg-white border-gray-300 min-w-[200px]",
-                    "shadow-lg shadow-palette-navy/5"
+                    "bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 min-w-[200px]",
+                    "shadow-lg shadow-palette-navy/5",
+                    "text-palette-navy dark:text-palette-cream"
                   )}
                 >
                   {filter.options.map((option) => {
@@ -273,8 +276,8 @@ export function FiltersSearch({
                         }}
                         className={cn(
                           "cursor-pointer flex items-center justify-between px-3 py-2",
-                          "hover:bg-white/50 transition-colors",
-                          isSelected && "bg-palette-gold/10"
+                          "hover:bg-white/50 dark:hover:bg-[#2a2a2a]/80 transition-colors",
+                          isSelected && "bg-[#ff6d1f]/10 dark:bg-[#ff6d1f]/20"
                         )}
                       >
                         <div className="flex items-center gap-2">
@@ -294,13 +297,13 @@ export function FiltersSearch({
                               {getStatusIcon(option.value)}
                             </div>
                           )}
-                          <Label className="cursor-pointer text-sm capitalize font-medium">
+                          <Label className="cursor-pointer text-sm capitalize font-medium text-gray-700 dark:text-palette-cream">
                             {option.label}
                           </Label>
                         </div>
-                        {isSelected && (
-                          <Check className="h-4 w-4 text-palette-navy" />
-                        )}
+                          {isSelected && (
+                            <Check className="h-4 w-4 text-palette-navy dark:text-[#ff6d1f]" />
+                          )}
                       </DropdownMenuItem>
                     )
                   })}
@@ -336,7 +339,8 @@ export function FiltersSearch({
                       <span
                         key={selectedValue}
                         className={cn(
-                          "inline-flex items-center rounded-md bg-gray-100 border border-gray-300",
+                          "inline-flex items-center rounded-md bg-gray-100 dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10",
+                          "text-palette-navy dark:text-palette-cream",
                           (logoPath || (isStatusFilter && option)) ? "p-1.5" : "px-2 py-0.5 gap-1"
                         )}
                         title={option?.label}
@@ -357,7 +361,7 @@ export function FiltersSearch({
                           </div>
                         ) : (
                           <>
-                            <span className="text-xs font-medium text-palette-navy">
+                            <span className="text-xs font-medium text-palette-navy dark:text-palette-cream">
                               {option?.label}
                             </span>
                           </>
@@ -373,27 +377,28 @@ export function FiltersSearch({
           {/* Sort By */}
           {sortOptions && onSortChange && (
             <div className="space-y-2">
-              <Label className="text-sm font-semibold text-palette-navy flex items-center gap-1.5">
-                <div className="w-1 h-4 bg-gradient-to-b from-palette-gold to-palette-gold/50 rounded-full" />
+              <Label className="text-sm font-semibold text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
+                <div className="w-1 h-4 bg-gradient-to-b from-[#ff6d1f] to-[#ff6d1f]/50 rounded-full" />
                 {sortByLabel || 'Sort By'}
               </Label>
               <Select value={sortValue} onValueChange={onSortChange}>
                 <SelectTrigger
                   className={cn(
-                    "h-10 border-gray-300 bg-white",
-                    "hover:border-palette-gold/50 hover:bg-white/20",
+                    "h-10 border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]",
+                    "hover:border-[#ff6d1f]/50 dark:hover:border-[#ff6d1f]/50 hover:bg-white/20 dark:hover:bg-[#2a2a2a]/80",
                     "transition-all duration-200",
-                    "focus:border-palette-gold focus:ring-2 focus:ring-palette-gold/20"
+                    "focus:border-[#ff6d1f] focus:ring-2 focus:ring-[#ff6d1f]/20",
+                    "text-palette-navy dark:text-palette-cream"
                   )}
                 >
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-white border-gray-300 shadow-lg shadow-palette-navy/5">
+                <SelectContent className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 shadow-lg shadow-palette-navy/5">
                   {sortOptions.map((option) => (
                     <SelectItem
                       key={option.value}
                       value={option.value}
-                      className="hover:bg-white/50 focus:bg-white/50"
+                      className="hover:bg-white/50 dark:hover:bg-[#2a2a2a]/80 focus:bg-white/50 dark:focus:bg-[#2a2a2a]/80"
                     >
                       {option.label}
                     </SelectItem>
@@ -407,37 +412,37 @@ export function FiltersSearch({
   )
 
   const headerContent = !hideTitle ? (
-    <div className="flex items-center justify-between">
-      <div className="text-lg font-bold text-palette-navy flex items-center gap-2">
-        <div className="p-1.5 rounded-lg bg-gradient-to-br from-palette-gold/20 to-palette-gold/10 border border-palette-gold/30">
-          <Filter className="h-4 w-4 text-palette-navy" />
+      <div className="flex items-center justify-between">
+        <div className="text-lg font-bold text-palette-navy dark:text-palette-cream flex items-center gap-2">
+          <div className="p-1.5 rounded-lg bg-gradient-to-br from-[#ff6d1f]/20 to-[#ff6d1f]/10 border border-[#ff6d1f]/30">
+            <Filter className="h-4 w-4 text-palette-navy dark:text-[#ff6d1f]" />
+          </div>
+          Filters & Search
         </div>
-        Filters & Search
+        {showClearButton && hasActiveFilters && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleClear}
+            className="text-palette-navy/70 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream hover:bg-[#ff6d1f]/10 h-8 px-3"
+          >
+            <X className="h-3.5 w-3.5 mr-1.5" />
+            Clear all
+          </Button>
+        )}
       </div>
-      {showClearButton && hasActiveFilters && (
+    ) : showClearButton && hasActiveFilters ? (
+      <div className="flex items-center justify-end">
         <Button
           variant="ghost"
           size="sm"
           onClick={handleClear}
-          className="text-palette-navy/70 hover:text-palette-navy hover:bg-palette-gold/10 h-8 px-3"
+          className="text-palette-navy/70 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream hover:bg-[#ff6d1f]/10 h-8 px-3"
         >
           <X className="h-3.5 w-3.5 mr-1.5" />
           Clear all
         </Button>
-      )}
-    </div>
-  ) : showClearButton && hasActiveFilters ? (
-    <div className="flex items-center justify-end">
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={handleClear}
-        className="text-palette-navy/70 hover:text-palette-navy hover:bg-palette-gold/10 h-8 px-3"
-      >
-        <X className="h-3.5 w-3.5 mr-1.5" />
-        Clear all
-      </Button>
-    </div>
+      </div>
   ) : null
 
   if (hideCardWrapper) {

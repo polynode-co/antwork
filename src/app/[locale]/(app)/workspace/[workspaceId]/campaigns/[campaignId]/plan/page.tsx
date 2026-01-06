@@ -196,13 +196,13 @@ function ScheduleOverviewCalendar({
                       <div className="flex items-center justify-center gap-1 flex-wrap">
                         {dayPosts.slice(0, 8).map(p => {
                           const postColor = p.isPlanned 
-                            ? 'bg-yellow-500' 
+                            ? 'bg-yellow-500 dark:bg-blue-500' 
                             : (p.campaignId ? (campaignColors.get(p.campaignId) || 'bg-gray-400') : 'bg-gray-400')
                           const isCurrentCampaign = p.campaignId === campaignId
                           const postDot = (
                             <div
                               title={p.isPlanned ? 'Planned post' : 'Scheduled post'}
-                              className={`h-2.5 w-2.5 rounded-full shadow ${postColor} ${p.isPlanned ? 'ring-2 ring-yellow-700' : isCurrentCampaign ? 'ring-2 ring-palette-gold' : ''} ${p.isPlanned ? '' : 'cursor-pointer'}`}
+                              className={`h-2.5 w-2.5 rounded-full shadow ${postColor} ${p.isPlanned ? 'ring-2 ring-yellow-700 dark:ring-blue-700' : isCurrentCampaign ? 'ring-2 ring-palette-gold' : ''} ${p.isPlanned ? '' : 'cursor-pointer'}`}
                             />
                           )
                           
@@ -1810,7 +1810,7 @@ export default function CampaignPlanPage() {
               </p>
               <Button
                 onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns?create=true`)}
-                className="bg-palette-navy text-white hover:bg-palette-navy/90"
+                className="bg-palette-navy text-white hover:bg-palette-navy/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90"
               >
                 Create New Campaign
               </Button>
@@ -1846,7 +1846,7 @@ export default function CampaignPlanPage() {
   }
 
   return (
-    <div ref={scrollContainerRef} className="flex-1 h-full overflow-y-auto bg-white md:ml-[20rem]">
+    <div ref={scrollContainerRef} className="flex-1 h-full overflow-y-auto bg-background md:ml-[20rem]">
       <div className="px-16 xl:px-20 2xl:px-24 py-8 pb-32">
           {/* Header */}
           <div className="mb-6">
@@ -2014,8 +2014,8 @@ export default function CampaignPlanPage() {
                         <CardContent className="p-6">
                           <div className="flex items-start justify-between mb-3">
                             <p className="text-sm font-semibold text-gray-700">Format</p>
-                            <div className="p-3 bg-amber-100 rounded-lg">
-                              <FileText className="h-5 w-5 text-amber-600" />
+                            <div className="p-3 bg-amber-100 dark:bg-blue-900/30 rounded-lg">
+                              <FileText className="h-5 w-5 text-amber-600 dark:text-blue-400" />
                             </div>
                           </div>
                           <div className="space-y-2">
@@ -2038,7 +2038,7 @@ export default function CampaignPlanPage() {
                 <Card className="bg-white border-0 shadow-none">
                   <CardHeader className="pb-3 px-0">
                     <CardTitle className="flex items-center gap-2 text-lg font-semibold text-gray-700">
-                      <Sparkles className="h-5 w-5 text-yellow-500" />
+                      <Sparkles className="h-5 w-5 text-yellow-500 dark:text-blue-400" />
                       {tDescription('title')}
                     </CardTitle>
                   </CardHeader>

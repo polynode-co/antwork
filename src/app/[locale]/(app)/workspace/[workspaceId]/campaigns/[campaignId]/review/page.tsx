@@ -2047,7 +2047,7 @@ export default function CampaignReviewPage() {
 
   if (reviewPosts.length === 0) {
     return (
-      <div className="flex-1 overflow-auto bg-white">
+      <div className="flex-1 overflow-auto bg-background">
         <div className="max-w-7xl mx-auto p-6 md:p-8">
           <Button
             variant="ghost"
@@ -2071,7 +2071,7 @@ export default function CampaignReviewPage() {
                 {t('noPostsDescription', { defaultValue: 'There are no draft or scheduled posts for this campaign yet.' })}
               </p>
               <Button 
-                className="bg-palette-dark hover:bg-palette-dark/90 text-white"
+                className="bg-palette-dark hover:bg-palette-dark/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white"
                 onClick={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
               >
                 {t('viewCampaign', { defaultValue: 'View Campaign' })}
@@ -2086,7 +2086,7 @@ export default function CampaignReviewPage() {
   // Block access if post generation job is active
   if (activeJob) {
     return (
-      <div className="flex-1 overflow-hidden bg-white h-full flex items-center justify-center">
+      <div className="flex-1 overflow-hidden bg-background h-full flex items-center justify-center">
         <CampaignGenerationOverlay
           open={true}
           totalPosts={activeJob.total}
@@ -2101,7 +2101,7 @@ export default function CampaignReviewPage() {
   }
 
   return (
-    <div className="flex-1 overflow-hidden bg-white h-full">
+    <div className="flex-1 overflow-hidden bg-background h-full">
       {/* Main Content */}
       <div className="flex-1 overflow-auto h-full">
       <div className="max-w-7xl mx-auto px-6 md:px-8 pt-6 md:pt-8 pb-0">
@@ -2157,11 +2157,11 @@ export default function CampaignReviewPage() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-sm text-gray-600 mb-1">Pending Review</p>
-                        <p className="text-3xl font-bold text-amber-600">{summaryMetrics.pendingReview}</p>
+                        <p className="text-3xl font-bold text-amber-600 dark:text-blue-400">{summaryMetrics.pendingReview}</p>
                         <p className="text-xs text-gray-500 mt-1">{summaryMetrics.draftPostsCount} drafts</p>
                       </div>
-                      <div className="p-3 bg-amber-100 rounded-lg">
-                        <Clock className="h-6 w-6 text-amber-600" />
+                      <div className="p-3 bg-amber-100 dark:bg-blue-900/30 rounded-lg">
+                        <Clock className="h-6 w-6 text-amber-600 dark:text-blue-400" />
                       </div>
                     </div>
                   </CardContent>

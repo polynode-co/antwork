@@ -219,11 +219,11 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
     const getToolConfig = (tool: ToolType) => {
       switch (tool) {
         case 'brand-search':
-          return { label: 'Brand Search', icon: Database, color: 'text-blue-600 bg-blue-50 border-blue-200' }
+          return { label: 'Brand Search', icon: Database, color: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 border-blue-200 dark:border-blue-700' }
         case 'web-search':
-          return { label: 'Web Search', icon: Search, color: 'text-green-600 bg-green-50 border-green-200' }
+          return { label: 'Web Search', icon: Search, color: 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/30 border-green-200 dark:border-green-700' }
         case 'image-generation':
-          return { label: 'Create Images', icon: ImageIcon, color: 'text-purple-600 bg-purple-50 border-purple-200' }
+          return { label: 'Create Images', icon: ImageIcon, color: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/30 border-purple-200 dark:border-purple-700' }
         default:
           return null
       }
@@ -355,6 +355,9 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
               color: rgb(156 163 175);
               pointer-events: none;
             }
+            .dark .chatbot-input-contenteditable:empty:before {
+              color: rgba(250, 243, 225, 0.5);
+            }
             .chatbot-input-placeholder-animating:empty:before {
               opacity: 0 !important;
               transform: translateY(10px) !important;
@@ -373,7 +376,9 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
         <div
           className={cn(
             "relative rounded-xl border p-3 pb-12 shadow-sm transition-all duration-200",
-            isGenerating ? "bg-gray-200 border-gray-300" : "bg-gray-100 border-gray-300 hover:border-palette-orange/40 hover:shadow-md",
+            isGenerating 
+              ? "bg-gray-200 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10" 
+              : "bg-gray-100 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-palette-orange/40 dark:hover:border-palette-orange/40 hover:shadow-md",
             className
           )}
         >
@@ -442,7 +447,7 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
                 }}
                 data-placeholder={displayPlaceholder}
                 className={cn(
-                  "chatbot-input-contenteditable min-h-[60px] max-h-[150px] overflow-y-auto border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 text-sm py-2",
+                  "chatbot-input-contenteditable min-h-[60px] max-h-[150px] overflow-y-auto border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 text-sm py-2 text-gray-900 dark:text-palette-cream scrollbar-thin",
                   isAnimating ? "chatbot-input-placeholder-animating" : "chatbot-input-placeholder-normal",
                   disabled || isGenerating ? "opacity-50 cursor-not-allowed" : ""
                 )}
@@ -463,8 +468,8 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
               className={cn(
                 "h-8 w-8 rounded-md transition-all duration-200",
                 selectedTool === 'brand-search'
-                  ? "bg-blue-100 text-blue-700 ring-2 ring-blue-300"
-                  : "text-gray-500 hover:bg-blue-50 hover:text-blue-700"
+                  ? "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 ring-2 ring-blue-300 dark:ring-blue-700"
+                  : "text-gray-500 dark:text-palette-cream/70 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-700 dark:hover:text-blue-400"
               )}
               onClick={() => toggleTool('brand-search')}
               disabled={disabled || isGenerating}
@@ -481,8 +486,8 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
               className={cn(
                 "h-8 w-8 rounded-md transition-all duration-200",
                 selectedTool === 'web-search'
-                  ? "bg-green-100 text-green-700 ring-2 ring-green-300"
-                  : "text-gray-500 hover:bg-green-50 hover:text-green-700"
+                  ? "bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 ring-2 ring-green-300 dark:ring-green-700"
+                  : "text-gray-500 dark:text-palette-cream/70 hover:bg-green-50 dark:hover:bg-green-900/20 hover:text-green-700 dark:hover:text-green-400"
               )}
               onClick={() => toggleTool('web-search')}
               disabled={disabled || isGenerating}
@@ -499,8 +504,8 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
               className={cn(
                 "h-8 w-8 rounded-md transition-all duration-200",
                 selectedTool === 'image-generation'
-                  ? "bg-purple-100 text-purple-700 ring-2 ring-purple-300"
-                  : "text-gray-500 hover:bg-purple-50 hover:text-purple-700"
+                  ? "bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 ring-2 ring-purple-300 dark:ring-purple-700"
+                  : "text-gray-500 dark:text-palette-cream/70 hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-700 dark:hover:text-purple-400"
               )}
               onClick={() => toggleTool('image-generation')}
               disabled={disabled || isGenerating}

@@ -47,10 +47,10 @@ export function MultiSelectChips({ options, selected, onChange, colorClass = 'bg
                   variant="outline"
                   className={`transition-all duration-200 border ${
                     isDisabled
-                      ? 'bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed opacity-60'
+                      ? 'bg-gray-100 dark:bg-[#333333] border-gray-200 dark:border-border text-gray-400 dark:text-palette-cream/40 cursor-not-allowed opacity-60'
                       : isSelected 
                         ? `${colorClass} text-white hover:brightness-110 border-transparent shadow-sm cursor-pointer hover:scale-105 active:scale-95` 
-                        : 'bg-white border-gray-300 text-palette-navy hover:border-gray-400 hover:bg-gray-50/80 hover:shadow-sm cursor-pointer hover:scale-105 active:scale-95'
+                        : 'bg-white dark:bg-[#333333] border-gray-300 dark:border-border text-palette-navy dark:text-palette-cream hover:border-gray-400 dark:hover:border-border/50 hover:bg-gray-50/80 dark:hover:bg-[#444444] hover:shadow-sm cursor-pointer hover:scale-105 active:scale-95'
                   } px-3 py-1.5 text-sm font-medium`}
                   onClick={() => toggleOption(item)}
                 >
@@ -59,7 +59,7 @@ export function MultiSelectChips({ options, selected, onChange, colorClass = 'bg
                 </Badge>
               </TooltipTrigger>
               {isDisabled && (
-                <TooltipContent className="bg-gray-800 text-white" side="top">
+                <TooltipContent className="bg-gray-800 dark:bg-[#333333] text-white dark:text-palette-cream" side="top">
                   <p>Coming soon</p>
                 </TooltipContent>
               )}
