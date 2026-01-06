@@ -35,6 +35,7 @@ interface Message {
 
 interface AIChatTabProps {
   workspaceId: string
+  postId?: string | null // Optional post ID for per-post chat history
   currentPost: string
   onAcceptSuggestion: (text: string) => void
   onApplySuggestionWithDiff?: (text: string) => void
@@ -44,6 +45,7 @@ interface AIChatTabProps {
 
 export function AIChatTab({ 
   workspaceId, 
+  postId,
   currentPost, 
   onAcceptSuggestion,
   onApplySuggestionWithDiff,
@@ -51,25 +53,45 @@ export function AIChatTab({
   currentMediaUrls = []
 }: AIChatTabProps) {
   const t = useTranslations('compose.aiChat')
-  const storageKey = `ai-chat-messages-${workspaceId}`
-  const pendingSuggestionKey = `ai-chat-pending-${workspaceId}`
+  // Use post-specific storage key if postId is provided, otherwise use workspace-level key
+  const storageKey = postId ? `ai-chat-messages-${workspaceId}-${postId}` : `ai-chat-messages-${workspaceId}`
+  const pendingSuggestionKey = postId ? `ai-chat-pending-${workspaceId}-${postId}` : `ai-chat-pending-${workspaceId}`
+  
+  // #region agent log
+  fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:component-render',message:'Component render - postId and storageKey',data:{postId,storageKey,workspaceId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+  // #endregion
   
   // Fetch indexed pages for mentions
   const { pages: indexedPages, isLoading: pagesLoading } = useIndexedPages(workspaceId)
   
   // Load messages from localStorage on mount
   const [messages, setMessages] = useState<Message[]>(() => {
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:useState-init',message:'useState initializer - loading messages',data:{storageKey,postId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+    // #endregion
     if (typeof window !== 'undefined') {
       try {
         const stored = localStorage.getItem(storageKey)
+        // #region agent log
+        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:useState-init-stored',message:'localStorage.getItem result',data:{storageKey,hasStored:!!stored,storedLength:stored?.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+        // #endregion
         if (stored) {
           const parsed = JSON.parse(stored)
+          // #region agent log
+          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:useState-init-parsed',message:'Parsed messages from localStorage',data:{storageKey,messageCount:parsed?.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+          // #endregion
           return parsed
         }
       } catch (error) {
         console.error('Error loading chat messages:', error)
+        // #region agent log
+        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:useState-init-error',message:'Error loading messages',data:{storageKey,error:String(error)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+        // #endregion
       }
     }
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:useState-init-empty',message:'Returning empty messages array',data:{storageKey},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+    // #endregion
     return []
   })
   
@@ -159,6 +181,7 @@ export function AIChatTab({
   const [currentCitations, setCurrentCitations] = useState<Citation[]>([])
   const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(null)
   const [currentMode, setCurrentMode] = useState<'text' | 'image'>('text')
+  const isReloadingRef = useRef<boolean>(false)
   
   // Load pending image from IndexedDB on mount
   useEffect(() => {
@@ -171,18 +194,117 @@ export function AIChatTab({
     }
     loadPendingImage()
   }, [workspaceId, loadImageFromIndexedDB])
+
+  // Reload messages and pending suggestions when postId changes
+  useEffect(() => {
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:useEffect-postId',message:'useEffect triggered - postId changed',data:{postId,storageKey,pendingSuggestionKey,currentMessageCount:messages.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+    // #endregion
+    // Set flag to prevent save effect from overwriting during reload
+    isReloadingRef.current = true
+    if (typeof window !== 'undefined') {
+      try {
+        // Reload messages for the new postId
+        const stored = localStorage.getItem(storageKey)
+        // #region agent log
+        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:useEffect-postId-stored',message:'Loading messages for new postId',data:{storageKey,hasStored:!!stored},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+        // #endregion
+        if (stored) {
+          const parsed = JSON.parse(stored)
+          setMessages(parsed)
+          // #region agent log
+          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:useEffect-postId-setMessages',message:'setMessages called with loaded messages',data:{storageKey,messageCount:parsed.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+          // #endregion
+        } else {
+          setMessages([])
+          // #region agent log
+          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:useEffect-postId-empty',message:'No stored messages, setting empty array',data:{storageKey},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+          // #endregion
+        }
+
+        // Reload pending text suggestion
+        const pendingStored = localStorage.getItem(pendingSuggestionKey)
+        if (pendingStored) {
+          const pendingParsed = JSON.parse(pendingStored)
+          if (pendingParsed.type === 'text') {
+            setCurrentSuggestion(pendingParsed.content)
+            // #region agent log
+            fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:useEffect-postId-pending-text',message:'Loaded pending text suggestion',data:{pendingSuggestionKey},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+            // #endregion
+          }
+        } else {
+          setCurrentSuggestion(null)
+          // #region agent log
+          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:useEffect-postId-pending-empty',message:'No pending suggestion, clearing',data:{pendingSuggestionKey},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+          // #endregion
+        }
+
+        // Reload pending image (post-specific)
+        const imageKey = postId ? `pending-image-${workspaceId}-${postId}` : `pending-image-${workspaceId}`
+        loadImageFromIndexedDB(imageKey).then((imageUrl) => {
+          if (imageUrl) {
+            setCurrentImageUrl(imageUrl)
+            setCurrentMode('image')
+            // #region agent log
+            fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:useEffect-postId-pending-image',message:'Loaded pending image',data:{imageKey},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+            // #endregion
+          } else {
+            setCurrentImageUrl(null)
+            setCurrentMode('text')
+            // #region agent log
+            fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:useEffect-postId-pending-image-empty',message:'No pending image, clearing',data:{imageKey},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+            // #endregion
+          }
+        })
+      } catch (error) {
+        console.error('Error reloading chat data:', error)
+        // #region agent log
+        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:useEffect-postId-error',message:'Error reloading chat data',data:{storageKey,error:String(error)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+        // #endregion
+      } finally {
+        // Reset reload flag and update storage key ref at the end of reload
+        isReloadingRef.current = false
+        previousStorageKeyRef.current = storageKey
+        // #region agent log
+        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:useEffect-postId-complete',message:'Reload complete, resetting flags',data:{storageKey},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+        // #endregion
+      }
+    }
+  }, [postId, storageKey, pendingSuggestionKey, workspaceId, loadImageFromIndexedDB])
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null)
   const [isAccepting, setIsAccepting] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const previousStorageKeyRef = useRef<string>(storageKey)
 
-  // Save messages to localStorage whenever they change
+  // Save messages to localStorage whenever they change (but not when storageKey changes)
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    // Skip saving if we're currently reloading messages due to storageKey change
+    if (isReloadingRef.current) {
+      // #region agent log
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:useEffect-save-messages-skip-reload',message:'Skipping save - reloading messages',data:{storageKey},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+      // #endregion
+      return
+    }
+
+    // Only save if storageKey hasn't changed (i.e., only when messages actually change)
+    if (previousStorageKeyRef.current === storageKey && typeof window !== 'undefined') {
       try {
         localStorage.setItem(storageKey, JSON.stringify(messages))
+        // #region agent log
+        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:useEffect-save-messages',message:'Saving messages to localStorage',data:{storageKey,messageCount:messages.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+        // #endregion
       } catch (error) {
         console.error('Error saving chat messages:', error)
+        // #region agent log
+        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:useEffect-save-messages-error',message:'Error saving messages',data:{storageKey,error:String(error)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+        // #endregion
       }
+    } else if (previousStorageKeyRef.current !== storageKey) {
+      // StorageKey changed but we're not reloading (shouldn't happen, but handle it)
+      // Don't update ref here - reload effect will do it
+      // #region agent log
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:useEffect-save-messages-skip',message:'Skipping save - storageKey changed',data:{oldStorageKey:previousStorageKeyRef.current,newStorageKey:storageKey},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+      // #endregion
     }
   }, [messages, storageKey])
 
@@ -481,7 +603,6 @@ export function AIChatTab({
       if (typeof window !== 'undefined') {
         localStorage.removeItem(pendingSuggestionKey)
       }
-    toast.success(t('suggestionAccepted'))
     } else if (currentMode === 'image' && currentImageUrl && onMediaUpdate) {
       // Handle image suggestion - upload to Firebase Storage first
       setIsAccepting(true)
@@ -540,7 +661,6 @@ export function AIChatTab({
           localStorage.removeItem(pendingSuggestionKey)
           await clearImageFromIndexedDB(`pending-image-${workspaceId}`)
         }
-        toast.success(t('imageAdded'))
       } catch (error) {
         console.error('Error uploading image:', error)
         toast.error('Failed to upload image')
@@ -761,7 +881,7 @@ export function AIChatTab({
 
         {isGenerating && !currentSuggestion && !currentImageUrl && (
           <div className="flex justify-start">
-            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 border border-gray-200">
+            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 dark:bg-[#222222] border border-gray-200 dark:border-palette-cream/10">
               <div className="flex items-center gap-2">
                 <Loader2 className="h-4 w-4 animate-spin text-gray-500 dark:text-palette-cream/70" />
                 <p className="text-sm text-gray-500 dark:text-palette-cream/70">

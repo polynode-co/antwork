@@ -1907,7 +1907,12 @@
           "purpose": "Propósito:",
           "tone": "Tono:",
           "audience": "Audiencia:",
-          "hashtags": "Hashtags:"
+          "hashtags": "Hashtags:",
+          "additionalInstructions": "Instrucciones Adicionales",
+          "postFocus": "Enfoque del Post",
+          "goal": "Objetivo",
+          "voice": "Voz",
+          "opinionStrength": "Fuerza de Opinión"
         },
         "placeholders": {
           "selectStructure": "Seleccionar estructura...",
@@ -1916,7 +1921,15 @@
           "selectPurpose": "Seleccionar propósito...",
           "selectTone": "Seleccionar tono...",
           "select": "Seleccionar...",
-          "enterAudience": "Ingresar segmentos de audiencia..."
+          "enterAudience": "Ingresar segmentos de audiencia...",
+          "selectAudience": "Seleccionar audiencia...",
+          "enterCustomAudience": "Ingresar audiencia personalizada...",
+          "additionalInstructionsPlaceholder": "Agregar instrucciones específicas para este post...",
+          "additionalInstructionsHint": "Proporciona instrucciones específicas para este post (ej: \"menciona nuestra nueva función\", \"usa un formato de pregunta\", \"incluye una llamada a la acción\")",
+          "postFocus": "Una idea sobre cómo los fundadores malutilizan las herramientas de IA",
+          "selectGoal": "Seleccionar objetivo...",
+          "selectVoice": "Seleccionar voz...",
+          "whatsThisPostAbout": "¿De qué trata este post?"
         },
         "hashtags": {
           "yes": "Sí",

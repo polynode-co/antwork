@@ -27,8 +27,12 @@ const vertexAI = new VertexAI({
  * Validate Brand DNA completeness (simplified for new architecture)
  * Only validates required fields that user must provide
  * Brand information (mission, values, audience) will be queried dynamically from Vertex AI Search if available
+ * 
+ * @param brandDna - The brand DNA data
+ * @param toneOfVoiceParam - Optional tone of voice parameter that can override Brand DNA
+ * @returns Error message if validation fails, null otherwise
  */
-function validateBrandDNA(brandDna: BrandDNA): string | null {
+function validateBrandDNA(brandDna: BrandDNA, toneOfVoiceParam?: string): string | null {
   const missing: string[] = [];
   
   // Check brand identity - only brand name is required
@@ -36,8 +40,14 @@ function validateBrandDNA(brandDna: BrandDNA): string | null {
     missing.push('Brand Name');
   }
   
-  // Content Guidelines tone of voice is still required (user-controlled)
-  if (!brandDna.contentGuidelines?.toneOfVoice || brandDna.contentGuidelines.toneOfVoice.length === 0) {
+  // Content Guidelines tone of voice is required UNLESS provided as parameter
+  // This allows campaigns to override the Brand DNA tone of voice
+  const hasToneInBrandDna = brandDna.contentGuidelines?.toneOfVoice && 
+                            Array.isArray(brandDna.contentGuidelines.toneOfVoice) && 
+                            brandDna.contentGuidelines.toneOfVoice.length > 0;
+  const hasToneParam = toneOfVoiceParam && toneOfVoiceParam.trim().length > 0;
+  
+  if (!hasToneInBrandDna && !hasToneParam) {
     missing.push('Tone of Voice in Content Guidelines');
   }
   
@@ -213,7 +223,7 @@ export async function POST(request: NextRequest) {
     const internalUserId = request.headers.get('X-Internal-User-Id');
     let userId: string;
 
-    if (internalUserId) {
+    if (internalUserId && internalUserId.trim() !== '') {
       // Internal server call - use provided userId
       userId = internalUserId;
     } else {
@@ -223,6 +233,15 @@ export async function POST(request: NextRequest) {
         return authResult; // Return error response
       }
       userId = authResult.userId;
+    }
+
+    // Validate userId is present
+    if (!userId || userId.trim() === '') {
+      const locale = getLocaleFromRequest(request);
+      return NextResponse.json(
+        { error: getTranslatedError(locale, 'unauthorized'), message: 'User ID is required' },
+        { status: 401 }
+      );
     }
 
     const body = await request.json();
@@ -272,11 +291,16 @@ export async function POST(request: NextRequest) {
     const brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
 
     // Validate Brand DNA completeness
-    const brandDnaValidationError = validateBrandDNA(brandDna);
+    // Pass toneOfVoice parameter so it can override Brand DNA requirement
+    const brandDnaValidationError = validateBrandDNA(brandDna, toneOfVoice);
     if (brandDnaValidationError) {
       const locale = getLocaleFromRequest(request)
       return NextResponse.json(
-        { error: getTranslatedError(locale, 'invalid_request', brandDnaValidationError) },
+        { 
+          error: getTranslatedError(locale, 'invalid_request'),
+          message: brandDnaValidationError,
+          details: brandDnaValidationError
+        },
         { status: 400 }
       );
     }

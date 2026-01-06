@@ -18,25 +18,28 @@ const vertexAI = new VertexAI({
 });
 
 /**
- * Validate Brand DNA completeness (simplified for new architecture)
- * Only validates required fields that user must provide
- * Brand information (mission, values, audience) will be queried dynamically from Vertex AI Search if available
+ * Validate campaign settings completeness
+ * Only validates required fields that must be provided in the campaign create modal
+ * Campaign plan endpoint uses ONLY campaign settings, not Brand DNA
  */
-function validateBrandDNA(brandDna: BrandDNA): string | null {
+function validateCampaignSettings(campaign: Campaign & { id?: string }): string | null {
   const missing: string[] = []
   
-  // Check brand identity - only brand name is required
-  if (!brandDna.brandIdentity?.brandName) {
-    missing.push('Brand Name')
-  }
+  // Check brand identity - only brand name is required (from Brand DNA, but we still need it for identification)
+  // This is just for the error message context, but we don't validate it here since it's not from campaign
   
-  // Content Guidelines tone of voice is still required (user-controlled)
-  if (!brandDna.contentGuidelines?.toneOfVoice || brandDna.contentGuidelines.toneOfVoice.length === 0) {
-    missing.push('Tone of Voice in Content Guidelines')
+  // Content Guidelines tone of voice is required from campaign settings
+  const toneOfVoice = campaign?.settings?.toneOfVoice &&
+    (Array.isArray(campaign.settings.toneOfVoice)
+      ? campaign.settings.toneOfVoice.length > 0
+      : !!campaign.settings.toneOfVoice)
+  
+  if (!toneOfVoice) {
+    missing.push('Tone of Voice')
   }
   
   if (missing.length > 0) {
-    return `Brand DNA incomplete. Please complete the following fields: ${missing.join(', ')}`
+    return `Campaign settings incomplete. Please complete the following fields in the campaign: ${missing.join(', ')}`
   }
   
   return null
@@ -238,15 +241,90 @@ interface PlannedPost {
   platforms: string[]; // e.g., ["x", "linkedin"]
   length: string; // e.g., "Medium (1-2 paragraphs)"
   targetAudience: string[]; // Subset of main target audience
-  primaryPurpose: string[]; // e.g., ["Educate", "Inspire"]
-  toneOfVoice: string[]; // e.g., ["Professional", "Friendly"]
+  primaryPurpose: string[]; // e.g., ["Educate", "Inspire"] - Legacy field, kept for backward compatibility
+  toneOfVoice: string[]; // e.g., ["Professional", "Friendly"] - Legacy field, kept for backward compatibility
+  goal?: string; // New field: replaces primaryPurpose - must be one of: 'Entertain', 'Educate', 'Start a conversation', 'Build authority', 'Promote (soft)', 'Promote (direct)'
+  voice?: string; // New field: replaces toneOfVoice - must be one of: 'Founder-to-founder', 'Expert', 'Casual', 'Bold / opinionated', 'Calm & reflective'
   includeHashtags?: boolean; // Whether to include hashtags in the post
+  postFocus?: string; // Free text (1-2 sentences) describing the post focus
+  topics?: string[]; // Proposed topics for this post focus based on campaign goals and brand data
 }
 
 interface CampaignPlan {
   posts: PlannedPost[];
   description: string; // Overall campaign description
   estimatedPosts: number;
+}
+
+// Goal options matching plan page
+const GOAL_OPTIONS = [
+  'Entertain',
+  'Educate',
+  'Start a conversation',
+  'Build authority',
+  'Promote (soft)',
+  'Promote (direct)',
+]
+
+// Voice options matching plan page
+const VOICE_OPTIONS = [
+  'Founder-to-founder',
+  'Expert',
+  'Casual',
+  'Bold / opinionated',
+  'Calm & reflective',
+]
+
+/**
+ * Map campaign goal/purpose to plan page goal option
+ * Maps common campaign goals to the standardized goal options
+ */
+function mapToGoalOption(campaignGoal: string): string {
+  const goalLower = campaignGoal.toLowerCase().trim()
+  
+  // Direct matches
+  if (goalLower.includes('entertain') || goalLower === 'entertain') return 'Entertain'
+  if (goalLower.includes('educate') || goalLower === 'educate') return 'Educate'
+  if (goalLower.includes('conversation') || goalLower.includes('start a conversation')) return 'Start a conversation'
+  if (goalLower.includes('authority') || goalLower.includes('build authority')) return 'Build authority'
+  if (goalLower.includes('promote') && goalLower.includes('soft')) return 'Promote (soft)'
+  if (goalLower.includes('promote') && goalLower.includes('direct')) return 'Promote (direct)'
+  if (goalLower.includes('promote')) return 'Promote (soft)' // Default promote to soft
+  
+  // Semantic mappings
+  if (goalLower.includes('sell') || goalLower.includes('sales')) return 'Promote (direct)'
+  if (goalLower.includes('awareness') || goalLower.includes('brand')) return 'Build authority'
+  if (goalLower.includes('lead') || goalLower.includes('generate')) return 'Promote (soft)'
+  if (goalLower.includes('community') || goalLower.includes('engage')) return 'Start a conversation'
+  if (goalLower.includes('inspire') || goalLower.includes('motivate')) return 'Educate'
+  if (goalLower.includes('showcase') || goalLower.includes('product')) return 'Promote (soft)'
+  
+  // Default fallback
+  return 'Educate'
+}
+
+/**
+ * Map campaign toneOfVoice to plan page voice option
+ * Maps common tone values to the standardized voice options
+ */
+function mapToVoiceOption(tone: string): string {
+  const toneLower = tone.toLowerCase().trim()
+  
+  // Direct matches
+  if (toneLower.includes('founder') || toneLower.includes('founder-to-founder')) return 'Founder-to-founder'
+  if (toneLower.includes('expert') || toneLower.includes('authoritative')) return 'Expert'
+  if (toneLower.includes('casual') || toneLower.includes('friendly') || toneLower.includes('conversational')) return 'Casual'
+  if (toneLower.includes('bold') || toneLower.includes('opinionated') || toneLower.includes('strong')) return 'Bold / opinionated'
+  if (toneLower.includes('calm') || toneLower.includes('reflective') || toneLower.includes('empathetic')) return 'Calm & reflective'
+  
+  // Semantic mappings
+  if (toneLower.includes('professional')) return 'Expert'
+  if (toneLower.includes('playful') || toneLower.includes('fun')) return 'Casual'
+  if (toneLower.includes('inspirational') || toneLower.includes('motivational')) return 'Calm & reflective'
+  if (toneLower.includes('educational')) return 'Expert'
+  
+  // Default fallback
+  return 'Expert'
 }
 
 // Helper function to calculate posting dates based on posting frequency
@@ -379,11 +457,39 @@ export async function POST(
 
     const brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
 
-    // Validate Brand DNA completeness
-    const brandDnaValidationError = validateBrandDNA(brandDna);
-    if (brandDnaValidationError) {
+    // Fetch knowledge base data (products/services) - check both brandIdentity.products and knowledge_base collection
+    let knowledgeBaseData: {
+      products?: Array<{ name: string; description: string; keyFeatures?: string[]; pricing?: string }>;
+      metrics?: Array<{ description: string }>;
+    } | null = null;
+    
+    try {
+      // First, check if products are in brandIdentity
+      const brandIdentity = brandDna.brandIdentity as { products?: Array<{ name: string; description: string; keyFeatures?: string[]; pricing?: string }> } | undefined;
+      if (brandIdentity?.products && Array.isArray(brandIdentity.products) && brandIdentity.products.length > 0) {
+        knowledgeBaseData = { products: brandIdentity.products };
+      } else {
+        // Try knowledge_base collection
+        const knowledgeBaseDoc = await adminDb.collection('knowledge_base').doc(workspaceId).get();
+        if (knowledgeBaseDoc.exists) {
+          const kbData = knowledgeBaseDoc.data();
+          if (kbData?.products || kbData?.metrics) {
+            knowledgeBaseData = {
+              products: kbData.products || [],
+              metrics: kbData.metrics || [],
+            };
+          }
+        }
+      }
+    } catch (error) {
+      console.warn('[Campaign Plan] Failed to fetch knowledge base data:', error);
+    }
+
+    // Validate campaign settings completeness (campaign plan uses ONLY campaign settings, not Brand DNA)
+    const campaignValidationError = validateCampaignSettings(campaign);
+    if (campaignValidationError) {
       return NextResponse.json(
-        { error: brandDnaValidationError },
+        { error: campaignValidationError },
         { status: 400 }
       );
     }
@@ -601,10 +707,12 @@ export async function POST(
     // Try to fetch website content for additional brand context
     const websiteContent = await fetchWebsiteContent(workspaceId);
 
-    // Build brand context from Brand DNA
+    // Build brand context - only use brand name from Brand DNA (for identification)
+    // All content guidelines come from campaign settings only
     const brandContext = {
       brandName: brandDna.brandIdentity?.brandName || '',
-      keyMessages: brandDna.contentGuidelines?.keyMessages || '',
+      // keyMessages comes from campaign settings, not Brand DNA
+      knowledgeBase: knowledgeBaseData,
     };
 
     // Build target audience context from Campaign settings (targetAudience is not part of BrandDNA)
@@ -663,9 +771,25 @@ CRITICAL RULE: You MUST ONLY use information from the sections below${websiteCon
 
 === BRAND IDENTITY (REQUIRED - USE ONLY THESE VALUES) ===
 - Brand Name: ${brandContext.brandName}
-${brandContext.keyMessages ? `- Key Messages: ${brandContext.keyMessages}` : ''}
 
-CRITICAL: You MUST use ONLY the brand identity provided above. DO NOT invent or modify these values.
+${brandContext.knowledgeBase?.products && brandContext.knowledgeBase.products.length > 0 ? `
+=== BRAND PRODUCTS/SERVICES (USE THIS TO PROPOSE TOPICS) ===
+${brandContext.knowledgeBase.products.map((product, idx) => `
+${idx + 1}. ${product.name}
+   - Description: ${product.description}
+   ${product.keyFeatures && product.keyFeatures.length > 0 ? `- Key Features: ${product.keyFeatures.join(', ')}` : ''}
+   ${product.pricing ? `- Pricing: ${product.pricing}` : ''}
+`).join('')}
+` : ''}
+
+${brandContext.knowledgeBase?.metrics && brandContext.knowledgeBase.metrics.length > 0 ? `
+=== BRAND BUSINESS METRICS (USE THIS TO PROPOSE TOPICS) ===
+${brandContext.knowledgeBase.metrics.map((metric, idx) => `
+${idx + 1}. ${metric.description}
+`).join('')}
+` : ''}
+
+CRITICAL: You MUST use ONLY the brand identity and knowledge base data provided above. DO NOT invent or modify these values.
 
 === TARGET AUDIENCE (REQUIRED - USE ONLY THIS DESCRIPTION AND CHARACTERISTICS) ===
 - Description: ${targetAudienceContext.description || campaignContext.targetAudience || 'Not provided'}
@@ -691,7 +815,7 @@ ${campaignContext.toneOfVoice ? `- Tone of Voice: ${campaignContext.toneOfVoice}
 ${campaignContext.postStructure ? `- Post Structure: ${campaignContext.postStructure}` : '- Post Structure: Not provided'}
 ${campaignContext.contentFormats ? `- Content Formats: ${campaignContext.contentFormats}` : '- Content Formats: Not provided'}
 ${campaignContext.contentLength ? `- Content Length: ${campaignContext.contentLength}` : '- Content Length: Not provided'}
-${campaignContext.keyMessages || brandContext.keyMessages ? `- Key Messages: ${campaignContext.keyMessages || brandContext.keyMessages}` : '- Key Messages: Not provided'}
+${campaignContext.keyMessages ? `- Key Messages: ${campaignContext.keyMessages}` : '- Key Messages: Not provided'}
 ${campaignContext.doNotMention ? `- Topics to Avoid: ${campaignContext.doNotMention}` : '- Topics to Avoid: Not provided'}
 
 CRITICAL: Follow ONLY these content guidelines. DO NOT add messages or topics not explicitly provided.
@@ -716,7 +840,7 @@ ${existingPosts.map((post, idx) => `${idx + 1}. ${post.scheduledFor.toISOString(
 
 Create a strategic campaign plan with the following structure:
 
-1. Campaign Description: ${campaignContext.description ? `Use this exact description: "${campaignContext.description}"` : 'A brief description of the campaign and approach.'}
+1. Campaign Goals: ${campaignContext.description ? `Use this exact description: "${campaignContext.description}"` : 'A brief description of the campaign and approach.'}
 
 2. Post Schedule: For each of the ${campaignContext.numberOfPosts} posting dates, provide labels/categories:
    - scheduledFor: ISO date string (must match one of the posting dates)
@@ -751,7 +875,34 @@ Example: If purposes are ["Publicly launch the product", "Generate first leads",
 - Post 5: ["Generate first leads"]
 - Post 6: ["Educate about value proposition"]` : campaignContext.contentPurpose ? `The campaign purpose description is: "${campaignContext.contentPurpose}". Parse this into distinct purposes and distribute them evenly across posts.` : 'Use a variety of purposes, distributing them evenly across posts.'}
    - toneOfVoice: Array of 1-2 tones from: ${campaignContext.toneOfVoice || 'Professional, Casual, Friendly, Authoritative, Conversational, Playful, Inspirational, Educational, Empathetic, Bold'}
+   - goal: REQUIRED - Single goal value (string, not array). MUST be one of: ${GOAL_OPTIONS.map(g => `"${g}"`).join(', ')}. 
+     CRITICAL: Map the post's primaryPurpose to the closest matching goal option:
+     * "Educate" or educational purposes → "Educate"
+     * "Entertain" or entertainment purposes → "Entertain"
+     * Community building, engagement → "Start a conversation"
+     * Brand awareness, thought leadership → "Build authority"
+     * Soft promotion, lead generation, showcasing → "Promote (soft)"
+     * Direct sales, selling → "Promote (direct)"
+     * Distribute goals evenly across posts based on the campaign purposes provided above
+   - voice: REQUIRED - Single voice value (string, not array). MUST be one of: ${VOICE_OPTIONS.map(v => `"${v}"`).join(', ')}.
+     CRITICAL: Map the post's toneOfVoice to the closest matching voice option:
+     * Professional, Authoritative, Expert, Educational → "Expert"
+     * Casual, Friendly, Conversational, Playful → "Casual"
+     * Bold, Strong, Opinionated → "Bold / opinionated"
+     * Calm, Reflective, Empathetic, Inspirational → "Calm & reflective"
+     * Founder-focused content → "Founder-to-founder"
+     * Use the campaign's toneOfVoice setting: ${campaignContext.toneOfVoice || 'Not provided - default to "Expert"'}
+     * Distribute voices evenly across posts, but prioritize matching the campaign's toneOfVoice setting
    - includeHashtags: Boolean indicating whether to include hashtags in this post${campaign.settings?.includeHashtags === 'never' ? '. MUST be false' : campaign.settings?.includeHashtags === 'always' ? '. MUST be true' : '. Set to true or false based on whether hashtags are appropriate for this post'}
+   - postFocus: A 1-2 sentence description of what this specific post should focus on. This should align with the post's theme, primaryPurpose, and campaign goals. Be specific and actionable.
+   - topics: Array of 3-5 specific topics for this post focus. CRITICAL: These topics MUST be based on:
+     * The campaign goals and description
+     * The brand's products/services (if provided in BRAND PRODUCTS/SERVICES section above)
+     * The brand's value proposition and key features
+     * The post's theme and primaryPurpose
+     * The target audience's interests and pain points
+     * DO NOT invent topics - use only information from the brand data, campaign goals, and target audience provided above
+     * Topics should be specific and relevant to the post focus (e.g., "How to use [Product Feature]", "Benefits of [Service]", "[Industry Trend] impact on [Target Audience]")
 
 Return your response as a JSON object with this exact structure:
 {
@@ -768,7 +919,11 @@ Return your response as a JSON object with this exact structure:
       "targetAudience": ["Young professionals"],
       "primaryPurpose": ["Educate"],
       "toneOfVoice": ["Professional"],
-      "includeHashtags": true
+      "goal": "Educate",
+      "voice": "Expert",
+      "includeHashtags": true,
+      "postFocus": "Educate young professionals about how our product solves their specific pain points",
+      "topics": ["Product feature: Automated workflow", "Time-saving benefits", "ROI for small businesses", "Case study: 30% efficiency gain"]
     },
     ...
   ]
@@ -776,9 +931,17 @@ Return your response as a JSON object with this exact structure:
 
 IMPORTANT REQUIREMENTS:
 - Create EXACTLY ${campaignContext.numberOfPosts} posts (one for each posting date)
-- Each post should ONLY have labels/chips - NO descriptions or content
-- Use ALL the provided information from Brand DNA section above
+- Each post should ONLY have labels/chips - NO descriptions or content (except postFocus which is a 1-2 sentence description)
+- Use ALL the provided information from Brand DNA section above, including products/services and metrics
 - Before using any value, verify it exists in the provided sections above.
+- CRITICAL FOR TOPICS: For each post, you MUST propose 3-5 specific topics based on:
+  * The campaign goals and description provided
+  * The brand's products/services (from BRAND PRODUCTS/SERVICES section if available)
+  * The brand's value proposition, key features, and business metrics
+  * The post's theme, primaryPurpose, and targetAudience
+  * DO NOT invent topics - only use information from the brand data, campaign goals, and target audience provided above
+  * Topics should be specific, actionable, and relevant to the post focus
+  * Vary topics across posts to cover different aspects of the brand and campaign
 - Distribute themes and purposes evenly across the campaign. CRITICAL FOR PURPOSES: 
   * INTELLIGENTLY analyze the campaign purpose description to identify ALL distinct purposes, whether comma-separated or in natural language
   * Look for connecting words ("and", "also", "plus", etc.) to identify multiple purposes even without commas
@@ -923,6 +1086,10 @@ IMPORTANT REQUIREMENTS:
           targetAudience: [campaign.settings?.targetAudience || 'General audience'],
           primaryPurpose: [defaultPurposes[idx % defaultPurposes.length]],
           toneOfVoice: [defaultTones[idx % defaultTones.length]],
+          goal: mapToGoalOption(defaultPurposes[idx % defaultPurposes.length]),
+          voice: mapToVoiceOption(defaultTones[idx % defaultTones.length]),
+          postFocus: undefined, // Will be generated by AI in normal flow
+          topics: undefined, // Will be generated by AI in normal flow
         })),
         estimatedPosts: postingDates.length,
       };
@@ -1014,6 +1181,10 @@ IMPORTANT REQUIREMENTS:
         targetAudience: [campaign.settings?.targetAudience || 'General audience'],
         primaryPurpose: [purposesToDistribute[idx % purposesToDistribute.length]],
         toneOfVoice: [defaultTones[idx % defaultTones.length]],
+        goal: mapToGoalOption(purposesToDistribute[idx % purposesToDistribute.length]),
+        voice: mapToVoiceOption(defaultTones[idx % defaultTones.length]),
+        postFocus: undefined, // Will be generated by AI in normal flow
+        topics: undefined, // Will be generated by AI in normal flow
       }));
     }
 
@@ -1222,6 +1393,44 @@ IMPORTANT REQUIREMENTS:
         toneOfVoice: Array.isArray(post.toneOfVoice) && post.toneOfVoice.length > 0
           ? post.toneOfVoice
           : [defaultTones[idx % defaultTones.length]],
+        goal: (() => {
+          // Use goal if provided by AI, otherwise map from primaryPurpose or campaign settings
+          if (typeof post.goal === 'string' && post.goal.trim() !== '') {
+            const goalValue = post.goal.trim()
+            // Validate it's a valid goal option
+            if (GOAL_OPTIONS.includes(goalValue)) {
+              return goalValue
+            }
+            // If not valid, try to map it
+            return mapToGoalOption(goalValue)
+          }
+          // Map from primaryPurpose if available
+          const purposeValue = Array.isArray(post.primaryPurpose) && post.primaryPurpose.length > 0
+            ? post.primaryPurpose[0]
+            : typeof post.primaryPurpose === 'string'
+            ? post.primaryPurpose
+            : purposesToDistribute[idx % purposesToDistribute.length]
+          return mapToGoalOption(purposeValue)
+        })(),
+        voice: (() => {
+          // Use voice if provided by AI, otherwise map from toneOfVoice or campaign settings
+          if (typeof post.voice === 'string' && post.voice.trim() !== '') {
+            const voiceValue = post.voice.trim()
+            // Validate it's a valid voice option
+            if (VOICE_OPTIONS.includes(voiceValue)) {
+              return voiceValue
+            }
+            // If not valid, try to map it
+            return mapToVoiceOption(voiceValue)
+          }
+          // Map from toneOfVoice if available
+          const toneValue = Array.isArray(post.toneOfVoice) && post.toneOfVoice.length > 0
+            ? post.toneOfVoice[0]
+            : typeof post.toneOfVoice === 'string'
+            ? post.toneOfVoice
+            : defaultTones[idx % defaultTones.length]
+          return mapToVoiceOption(toneValue)
+        })(),
         includeHashtags: typeof post.includeHashtags === 'boolean' 
           ? post.includeHashtags
           : campaign.settings?.includeHashtags === 'never' 
@@ -1229,6 +1438,12 @@ IMPORTANT REQUIREMENTS:
             : campaign.settings?.includeHashtags === 'always'
               ? true
               : undefined,
+        postFocus: typeof post.postFocus === 'string' && post.postFocus.trim() !== ''
+          ? post.postFocus.trim()
+          : undefined,
+        topics: Array.isArray(post.topics) && post.topics.length > 0
+          ? post.topics.filter((t): t is string => typeof t === 'string' && t.trim() !== '')
+          : undefined,
       }
     });
 

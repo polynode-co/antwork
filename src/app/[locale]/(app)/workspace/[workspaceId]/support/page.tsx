@@ -102,7 +102,7 @@ export default function SupportPage() {
                     <MessageSquare className="w-6 h-6 text-palette-navy relative z-10" />
                   </div>
                   <div>
-                    <CardTitle className="text-2xl font-bold text-palette-navy">{t('title')}</CardTitle>
+                    <CardTitle className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{t('title')}</CardTitle>
                     <CardDescription className="text-base mt-1 text-gray-600">
                       {t('subtitle')}
                     </CardDescription>

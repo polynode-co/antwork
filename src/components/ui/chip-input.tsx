@@ -36,7 +36,7 @@ export function ChipInput({ value, onChange, placeholder, className }: ChipInput
 
   return (
     <div
-      className={`min-h-[40px] max-h-[200px] overflow-y-auto w-full rounded-md border border-gray-200 dark:border-border bg-gray-50 dark:bg-muted px-3 py-2 text-sm focus-within:border-transparent focus-within:ring-0 focus-within:shadow-[0_0_0_4px_rgba(0,0,0,0.15)] dark:focus-within:shadow-[0_0_0_4px_rgba(255,255,255,0.1)] shadow-none ${className}`}
+      className={`min-h-[40px] max-h-[200px] overflow-y-auto w-full rounded-md border border-gray-200 dark:border-palette-cream/10 bg-palette-cream dark:bg-[#2a2a2a] px-3 py-2 text-sm focus-within:border-transparent focus-within:ring-0 focus-within:shadow-[0_0_0_4px_rgba(0,0,0,0.15)] dark:focus-within:shadow-[0_0_0_4px_rgba(255,255,255,0.1)] shadow-none ${className}`}
       onClick={() => inputRef.current?.focus()}
       style={{ boxShadow: 'none' }}
     >
@@ -67,8 +67,8 @@ export function ChipInput({ value, onChange, placeholder, className }: ChipInput
           onChange={(e) => setInputValue(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={value.length === 0 ? placeholder : ""}
-          className="flex-1 min-w-[120px] border-0 bg-transparent p-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:shadow-none shadow-none placeholder:text-gray-400 dark:placeholder:text-muted-foreground"
-          style={{ boxShadow: 'none' }}
+          className="flex-1 min-w-[120px] border-0 bg-transparent p-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:shadow-none shadow-none placeholder:text-gray-400 dark:placeholder:text-muted-foreground [&:-webkit-autofill]:!bg-transparent [&:-webkit-autofill]:!shadow-[0_0_0_30px_white_inset] dark:[&:-webkit-autofill]:!shadow-[0_0_0_30px_#2a2a2a_inset]"
+          style={{ boxShadow: 'none', backgroundColor: 'transparent' }}
         />
       </div>
     </div>

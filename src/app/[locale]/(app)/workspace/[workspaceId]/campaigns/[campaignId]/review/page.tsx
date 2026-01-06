@@ -37,6 +37,7 @@ import { Image as ImageIcon } from 'lucide-react'
 import { useCampaignSidebar } from '@/components/workspace/campaign-sidebar-provider'
 import { BulkActionConfirmationDialog } from '@/components/ui/bulk-action-confirmation-dialog'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
+import { useSidebar } from '@/components/ui/sidebar'
 import { useActiveCampaignJob } from '@/hooks/use-active-campaign-job'
 import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
 import { useTranslations, useLocale } from 'next-intl'
@@ -257,6 +258,8 @@ export default function CampaignReviewPage() {
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
   const { setSidebarProps } = useCampaignSidebar()
+  const { state: sidebarState } = useSidebar()
+  const isSidebarCollapsed = sidebarState === 'collapsed'
   
   // Check for active post generation job - block access if job is running
   const { activeJob, loading: jobLoading } = useActiveCampaignJob(campaignId)
@@ -276,6 +279,7 @@ export default function CampaignReviewPage() {
   const [, setIsSaved] = React.useState(false)
   const autosaveTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
   const lastSavedStateRef = React.useRef<string>('')
+  const lastAttemptedStateRef = React.useRef<string>('')
   const [, setIsAutoSavingDecisions] = React.useState(false)
   const [, setIsDecisionsSaved] = React.useState(false)
   const decisionsAutosaveTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
@@ -890,10 +894,19 @@ export default function CampaignReviewPage() {
       newMediaFilesCount: newMediaFiles.length
     })
 
-    // Skip if nothing changed
+    // Skip if nothing changed (successfully saved)
     if (currentState === lastSavedStateRef.current) {
       return
     }
+
+    // Skip if we already attempted to save this exact state and it failed
+    // This prevents infinite loops on validation errors
+    if (currentState === lastAttemptedStateRef.current) {
+      return
+    }
+
+    // Track that we're attempting to save this state
+    lastAttemptedStateRef.current = currentState
 
     // Track that we're saving (including media changes)
     const hasMediaChanges = newMediaFiles.length > 0 || 
@@ -1048,7 +1061,7 @@ export default function CampaignReviewPage() {
       if (response.ok) {
         // Update last saved state
         // Note: keptMediaUrls order matters, so don't sort it
-        lastSavedStateRef.current = JSON.stringify({
+        const savedState = JSON.stringify({
           content: editContent,
           date: editDate,
           time: editTime,
@@ -1056,6 +1069,9 @@ export default function CampaignReviewPage() {
           keptMediaUrls: finalKeptMediaUrls, // Preserve order for media URLs
           newMediaFilesCount: 0
         })
+        lastSavedStateRef.current = savedState
+        // Also update lastAttemptedStateRef to match, so we don't retry unnecessarily
+        lastAttemptedStateRef.current = savedState
         
         // Ensure keptMediaUrls state is updated before refreshing to prevent race condition
         // This ensures the effect doesn't reset keptMediaUrls to old values
@@ -1071,6 +1087,9 @@ export default function CampaignReviewPage() {
       } else {
         const data = await response.json()
         console.error('Autosave failed:', data.error)
+        // For validation errors (400), keep lastAttemptedStateRef.current set to prevent infinite loops
+        // The state comparison will skip autosave if currentState === lastAttemptedStateRef.current
+        // If user fixes the validation error, the state will change and autosave will retry
         setIsSaved(false)
         // Clear upload and save flags on failure
         isUploadingMediaRef.current = false
@@ -1093,6 +1112,7 @@ export default function CampaignReviewPage() {
   React.useEffect(() => {
     if (!editingPost) {
       lastSavedStateRef.current = ''
+      lastAttemptedStateRef.current = ''
       setIsSaved(false)
       return
     }
@@ -2103,15 +2123,17 @@ export default function CampaignReviewPage() {
   return (
     <div className="flex-1 overflow-hidden bg-background h-full">
       {/* Main Content */}
-      <div className="flex-1 overflow-auto h-full">
-      <div className="max-w-7xl mx-auto px-6 md:px-8 pt-6 md:pt-8 pb-0">
+      <div className={`flex-1 h-full ${currentView === 'post' ? 'overflow-hidden relative' : 'overflow-auto'}`}>
+      {/* Use different wrappers based on current view */}
+      {(currentView === 'summary' || currentView === 'calendar') ? (
+        <div className="max-w-7xl mx-auto px-6 md:px-8 pt-6 md:pt-8 pb-0">
         {/* Summary View */}
         {currentView === 'summary' && (
           <div className="flex flex-col items-center w-full">
             <div className="w-full max-w-6xl space-y-6">
               {/* Page Title */}
               <div className="mb-2">
-                <h1 className="text-3xl font-bold text-palette-navy">{t('summaryTitle')}</h1>
+                <h1 className="text-3xl font-bold text-palette-navy dark:text-palette-cream">{t('summaryTitle')}</h1>
                 <p className="text-gray-600 mt-1">
                   {campaign?.name && `${campaign.name} • `}
                   {t('overview')}
@@ -2387,16 +2409,12 @@ export default function CampaignReviewPage() {
           </div>
         )}
 
-        {/* Calendar or Post View */}
-        {(currentView === 'calendar' || currentView === 'post') && (
-          <>
-            {/* Show Calendar or Selected Post */}
-        {selectedPostId === null ? (
-          /* Calendar View */
+        {/* Calendar View */}
+        {currentView === 'calendar' && (
           <div className="mb-6 w-full">
             {/* Page Title */}
             <div className="mb-6">
-              <h1 className="text-3xl font-bold text-palette-navy">{tCalendar('title')}</h1>
+              <h1 className="text-3xl font-bold text-palette-navy dark:text-palette-cream">{tCalendar('title')}</h1>
               <p className="text-gray-600 mt-1">
                 {campaign?.name && `${campaign.name} • `}
                 Schedule overview and post timeline
@@ -2418,58 +2436,59 @@ export default function CampaignReviewPage() {
               className="mt-6 mb-6" 
             />
           </div>
-        ) : selectedPost ? (
-          /* Single Post View - Using ComposeCanvas */
-          <div className="w-full h-full">
-            <ComposeCanvas
-              workspaceId={workspaceId}
-              campaignId={campaignId}
-              campaign={campaign}
-              reviewPosts={reviewPosts}
-              scheduledPosts={scheduledPosts}
-              campaigns={campaigns}
-              socialAccounts={socialAccounts}
-              currentView={currentView}
-              selectedPostId={selectedPostId}
-              onPostSelect={handlePostSelect}
-              onViewChange={handleViewChange}
-              refreshPosts={refreshPosts}
-              user={user}
-              mode="review"
-              reviewDecision={getPostReviewDecision(selectedPostId || '')}
-              onApprove={selectedPostId ? () => handleMarkPostForApproval(selectedPostId) : undefined}
-              onMarkAsDraft={selectedPostId ? () => handleMarkPostAsDraft(selectedPostId) : undefined}
-              onDiscard={selectedPostId ? () => handleMarkPostForDiscard(selectedPostId) : undefined}
-              onClearDecision={selectedPostId ? () => handleClearDecision(selectedPostId) : undefined}
-            />
-          </div>
-        ) : null}
-          </>
-        )}
-
-        {/* Bulk Action Confirmation Dialog */}
-        <BulkActionConfirmationDialog
-          open={bulkActionDialog.open}
-          onOpenChange={(open) => setBulkActionDialog({ ...bulkActionDialog, open })}
-          onConfirm={bulkActionDialog.action === 'approve' ? confirmApproveAll : bulkActionDialog.action === 'discard' ? confirmDiscardAll : confirmClearAll}
-          action={bulkActionDialog.action}
-          count={bulkActionDialog.count}
-        />
-
-        {/* Fixed Finish Review Button - Bottom Right (shown in all views) */}
-        {allPostsResolved && draftPosts.length > 0 && (
-          <FixedActionButton
-            onClick={handleFinishReview}
-            disabled={isFinishingReview}
-            loading={isFinishingReview}
-            icon={<CheckCheck className="h-6 w-6" />}
-            title="Finish review and process all decisions"
-            className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white"
-          >
-            {isFinishingReview ? 'Processing...' : `Finish Review (${pendingDecisionsCount} decision${pendingDecisionsCount === 1 ? '' : 's'})`}
-          </FixedActionButton>
         )}
         </div>
+      ) : null}
+      
+      {/* Single Post View - Using ComposeCanvas with compose page layout */}
+      {currentView === 'post' && selectedPost ? (
+        <div className="w-full h-full py-3 sm:py-4 md:py-6 lg:py-8 pl-[calc(20rem+4rem)] overflow-hidden transition-all duration-200">
+          <ComposeCanvas
+            workspaceId={workspaceId}
+            campaignId={campaignId}
+            campaign={campaign}
+            reviewPosts={reviewPosts}
+            scheduledPosts={scheduledPosts}
+            campaigns={campaigns}
+            socialAccounts={socialAccounts}
+            currentView={currentView}
+            selectedPostId={selectedPostId}
+            onPostSelect={handlePostSelect}
+            onViewChange={handleViewChange}
+            refreshPosts={refreshPosts}
+            user={user}
+            mode="review"
+            reviewDecision={getPostReviewDecision(selectedPostId || '')}
+            onApprove={selectedPostId ? () => handleMarkPostForApproval(selectedPostId) : undefined}
+            onMarkAsDraft={selectedPostId ? () => handleMarkPostAsDraft(selectedPostId) : undefined}
+            onDiscard={selectedPostId ? () => handleMarkPostForDiscard(selectedPostId) : undefined}
+            onClearDecision={selectedPostId ? () => handleClearDecision(selectedPostId) : undefined}
+          />
+        </div>
+      ) : null}
+      
+      {/* Bulk Action Confirmation Dialog */}
+      <BulkActionConfirmationDialog
+        open={bulkActionDialog.open}
+        onOpenChange={(open) => setBulkActionDialog({ ...bulkActionDialog, open })}
+        onConfirm={bulkActionDialog.action === 'approve' ? confirmApproveAll : bulkActionDialog.action === 'discard' ? confirmDiscardAll : confirmClearAll}
+        action={bulkActionDialog.action}
+        count={bulkActionDialog.count}
+      />
+
+      {/* Fixed Finish Review Button - Bottom Right (shown in all views) */}
+      {allPostsResolved && draftPosts.length > 0 && (
+        <FixedActionButton
+          onClick={handleFinishReview}
+          disabled={isFinishingReview}
+          loading={isFinishingReview}
+          icon={<CheckCheck className="h-6 w-6" />}
+          title="Finish review and process all decisions"
+          className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white"
+        >
+          {isFinishingReview ? 'Processing...' : `Finish Review (${pendingDecisionsCount} decision${pendingDecisionsCount === 1 ? '' : 's'})`}
+        </FixedActionButton>
+      )}
       </div>
     </div>
   )

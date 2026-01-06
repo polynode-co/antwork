@@ -110,11 +110,11 @@ export function CampaignPostsSidebar({
   }
 
   return (
-    <div className="hidden md:flex fixed top-0 left-0 z-50 w-[20rem] h-screen bg-white border-r border-gray-300 text-palette-navy p-6 flex-col overflow-hidden">
+    <div className="hidden md:flex fixed top-0 left-0 z-50 w-[20rem] h-screen bg-sidebar border-r border-gray-200 dark:border-sidebar-border text-sidebar-foreground p-6 flex-col overflow-hidden">
       {/* Decorative background pattern */}
-      <div className="absolute inset-0 opacity-[0.02]">
-        <div className="absolute top-0 left-0 w-64 h-64 bg-palette-gold rounded-full -translate-x-1/2 -translate-y-1/2"></div>
-        <div className="absolute bottom-0 right-0 w-96 h-96 bg-palette-blue rounded-full translate-x-1/3 translate-y-1/3"></div>
+      <div className="absolute inset-0 opacity-[0.02] dark:opacity-[0.05]">
+        <div className="absolute top-0 left-0 w-64 h-64 bg-palette-orange rounded-full -translate-x-1/2 -translate-y-1/2"></div>
+        <div className="absolute bottom-0 right-0 w-96 h-96 bg-palette-orange rounded-full translate-x-1/3 translate-y-1/3"></div>
       </div>
 
       <div className="relative z-10 flex flex-col h-full min-h-0">
@@ -125,7 +125,7 @@ export function CampaignPostsSidebar({
               variant="ghost"
               size="sm"
               onClick={onBack}
-              className="text-palette-navy hover:bg-gray-100 hover:text-palette-navy w-full justify-start"
+              className="text-sidebar-foreground hover:bg-black/5 hover:shadow-sm w-full justify-start"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
               {backLabel}
@@ -135,9 +135,9 @@ export function CampaignPostsSidebar({
 
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-2xl font-bold mb-2 text-palette-navy">{title}</h1>
+          <h1 className="text-2xl font-bold mb-2 text-sidebar-foreground">{title}</h1>
           {subtitle && (
-            <p className="text-gray-600 text-sm">
+            <p className="text-sidebar-foreground/70 text-sm">
               {subtitle}
             </p>
           )}
@@ -151,12 +151,12 @@ export function CampaignPostsSidebar({
               onClick={onSelectAll}
               className={`flex-1 border-2 transition-all ${
                 selectedPostsCount === totalDraftPosts && totalDraftPosts > 0
-                  ? 'bg-palette-navy border-palette-navy dark:bg-palette-orange dark:border-palette-orange text-white hover:bg-palette-navy/90 dark:hover:bg-palette-orange/90'
-                  : 'border-gray-300 bg-gray-50 text-palette-navy hover:bg-gray-100'
+                  ? 'bg-sidebar-primary border-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary/90'
+                  : 'border-sidebar-border bg-background text-sidebar-foreground hover:bg-black/5'
               }`}
               size="sm"
             >
-              <CheckCheck className={`h-4 w-4 mr-2 ${selectedPostsCount === totalDraftPosts && totalDraftPosts > 0 ? 'text-white' : 'text-palette-navy'}`} />
+              <CheckCheck className={`h-4 w-4 mr-2 ${selectedPostsCount === totalDraftPosts && totalDraftPosts > 0 ? 'text-sidebar-primary-foreground' : 'text-sidebar-foreground'}`} />
               {selectedPostsCount > 0 
                 ? `${selectedPostsCount} selected` 
                 : 'Select All'}
@@ -170,7 +170,7 @@ export function CampaignPostsSidebar({
             <Button
               onClick={onAddPost}
               size="sm"
-              className="w-full bg-gray-500 text-white hover:bg-gray-600 font-semibold shadow-sm hover:shadow-md transition-all"
+              className="w-full bg-palette-orange text-white hover:bg-palette-orange/90 font-semibold shadow-sm hover:shadow-md transition-all"
             >
               <Plus className="h-4 w-4 mr-2" />
               {tSidebar('addPost')}
@@ -225,21 +225,21 @@ export function CampaignPostsSidebar({
                 onPostSelect(null)
               }}
               className={`flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 cursor-pointer ${
-                currentView === 'summary' && selectedPostId === null ? 'bg-gray-100' : ''
-              } hover:bg-gray-50`}
+                currentView === 'summary' && selectedPostId === null ? 'bg-black/10' : ''
+              } hover:bg-black/5 hover:shadow-sm`}
             >
               <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                 currentView === 'summary' && selectedPostId === null
-                  ? 'bg-palette-navy dark:bg-palette-orange text-white' 
-                  : 'bg-gray-100 text-gray-600'
+                  ? 'bg-sidebar-primary text-sidebar-primary-foreground' 
+                  : 'bg-palette-orange/20 text-palette-orange'
               }`}>
                 <Sparkles className="h-4 w-4" />
               </div>
               <div className="flex-1">
                 <div className={`text-sm font-medium transition-all ${
                   currentView === 'summary' && selectedPostId === null
-                    ? 'text-palette-navy' 
-                    : 'text-gray-700'
+                    ? 'text-sidebar-foreground font-semibold' 
+                    : 'text-sidebar-foreground'
                 }`}>
                   {tSidebar('summary')}
                 </div>
@@ -252,21 +252,21 @@ export function CampaignPostsSidebar({
                   onCalendarSelect()
                 }}
                 className={`flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 cursor-pointer ${
-                  currentView === 'calendar' && selectedPostId === null ? 'bg-gray-100' : ''
-                } hover:bg-gray-50`}
+                  currentView === 'calendar' && selectedPostId === null ? 'bg-black/10' : ''
+                } hover:bg-black/5 hover:shadow-sm`}
               >
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                   currentView === 'calendar' && selectedPostId === null
-                    ? 'bg-palette-navy dark:bg-palette-orange text-white' 
-                    : 'bg-gray-100 text-gray-600'
+                    ? 'bg-sidebar-primary text-sidebar-primary-foreground' 
+                    : 'bg-palette-orange/20 text-palette-orange'
                 }`}>
                   <Calendar className="h-4 w-4" />
                 </div>
                 <div className="flex-1">
                   <div className={`text-sm font-medium transition-all ${
                     currentView === 'calendar' && selectedPostId === null
-                      ? 'text-palette-navy' 
-                      : 'text-gray-700'
+                      ? 'text-sidebar-foreground font-semibold' 
+                      : 'text-sidebar-foreground'
                   }`}>
                     {tSidebar('calendarView')}
                   </div>
@@ -282,21 +282,21 @@ export function CampaignPostsSidebar({
             <div 
               onClick={onCalendarSelect}
               className={`flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 cursor-pointer ${
-                selectedPostId === null ? 'bg-gray-100' : ''
-              } hover:bg-gray-50`}
+                selectedPostId === null ? 'bg-black/10' : ''
+              } hover:bg-black/5 hover:shadow-sm`}
             >
               <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                 selectedPostId === null
-                  ? 'bg-palette-navy dark:bg-palette-orange text-white' 
-                  : 'bg-gray-100 text-gray-600'
+                  ? 'bg-sidebar-primary text-sidebar-primary-foreground' 
+                  : 'bg-palette-orange/20 text-palette-orange'
               }`}>
                 <Calendar className="h-4 w-4" />
               </div>
               <div className="flex-1">
                 <div className={`text-sm font-medium transition-all ${
                   selectedPostId === null
-                    ? 'text-palette-navy' 
-                    : 'text-gray-700'
+                    ? 'text-sidebar-foreground font-semibold' 
+                    : 'text-sidebar-foreground'
                 }`}>
                   {tSidebar('calendarView')}
                 </div>
@@ -308,7 +308,7 @@ export function CampaignPostsSidebar({
 
         {/* Posts List */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 sidebar-scrollbar">
-          <h3 className="text-sm font-semibold mb-4 text-palette-navy">{tSidebar('posts')}</h3>
+          <h3 className="text-sm font-semibold mb-4 text-sidebar-foreground">{tSidebar('posts')}</h3>
           <div className="space-y-2 pb-4">
             {/* Post Entries */}
             {sortedPosts.map((post, index) => {
@@ -326,19 +326,19 @@ export function CampaignPostsSidebar({
                     }
                   }}
                   className={`flex items-center gap-2 transition-all rounded-lg p-2 -mx-2 cursor-pointer ${
-                    isSelected ? 'bg-gray-100' : ''
-                  } hover:bg-gray-50`}
+                    isSelected ? 'bg-black/10' : ''
+                  } hover:bg-black/5 hover:shadow-sm`}
                 >
                   <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all flex-shrink-0 ${
                     isSelected
-                      ? 'bg-palette-navy dark:bg-palette-orange text-white' 
+                      ? 'bg-sidebar-primary text-sidebar-primary-foreground' 
                       : decision === 'approve'
-                      ? 'bg-green-100 text-green-700'
+                      ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
                       : decision === 'discard'
-                      ? 'bg-red-100 text-red-700'
+                      ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
                       : decision === 'draft'
-                      ? 'bg-blue-100 text-blue-700'
-                      : 'bg-gray-100 text-gray-500'
+                      ? 'bg-palette-orange/20 dark:bg-palette-orange/30 text-palette-orange dark:text-palette-orange'
+                      : 'bg-palette-orange/20 text-palette-orange'
                   }`}>
                     {decision === 'approve' ? (
                       <CheckCircle2 className="h-3 w-3" />
@@ -353,12 +353,12 @@ export function CampaignPostsSidebar({
                   <div className="flex-1 min-w-0 flex items-center gap-2 overflow-hidden">
                     <div className={`text-xs font-medium transition-all truncate flex-1 min-w-0 ${
                       isSelected
-                        ? 'text-palette-navy' 
-                        : 'text-gray-700'
+                        ? 'text-sidebar-foreground font-semibold' 
+                        : 'text-sidebar-foreground'
                     }`}>
                       {truncateText(postText, 35)}
                     </div>
-                    <div className="text-xs text-gray-500 flex items-center gap-1 flex-shrink-0 whitespace-nowrap">
+                    <div className="text-xs text-sidebar-foreground/70 flex items-center gap-1 flex-shrink-0 whitespace-nowrap">
                       <span>{formatPostDate(post.scheduledFor)}</span>
                     </div>
                   </div>
@@ -369,7 +369,7 @@ export function CampaignPostsSidebar({
         </div>
 
         {/* Footer Stats */}
-        <div className="mt-auto pt-4 border-t border-gray-300 flex-shrink-0">
+        <div className="mt-auto pt-4 border-t border-gray-200 dark:border-sidebar-border flex-shrink-0" style={{ borderTopWidth: '0.5px' }}>
           {!showNavigation && (() => {
             const approvedCount = Array.from(reviewDecisions.values()).filter(d => d === 'approve').length
             const discardedCount = Array.from(reviewDecisions.values()).filter(d => d === 'discard').length
@@ -380,39 +380,39 @@ export function CampaignPostsSidebar({
                 <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4 text-green-600" />
-                    <span className="text-gray-600">{tSidebar('approved')}</span>
+                    <span className="text-sidebar-foreground/70">{tSidebar('approved')}</span>
                   </div>
-                  <span className="font-semibold text-palette-navy">{approvedCount}</span>
+                  <span className="font-semibold text-sidebar-foreground">{approvedCount}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2">
-                    <XCircle className="h-4 w-4 text-red-600" />
-                    <span className="text-gray-600">{tSidebar('discarded')}</span>
+                    <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
+                    <span className="text-sidebar-foreground/70">{tSidebar('discarded')}</span>
                   </div>
-                  <span className="font-semibold text-palette-navy">{discardedCount}</span>
+                  <span className="font-semibold text-sidebar-foreground">{discardedCount}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-blue-600" />
-                    <span className="text-gray-600">{tSidebar('markedAsDraft')}</span>
+                    <FileText className="h-4 w-4 text-palette-orange dark:text-palette-orange" />
+                    <span className="text-sidebar-foreground/70">{tSidebar('markedAsDraft')}</span>
                   </div>
-                  <span className="font-semibold text-palette-navy">{draftCount}</span>
+                  <span className="font-semibold text-sidebar-foreground">{draftCount}</span>
                 </div>
               </div>
             )
           })()}
           <div className="flex items-center justify-between text-sm mb-2">
-            <span className="text-gray-600">{tSidebar('pendingReview')}</span>
-            <span className="font-semibold text-palette-navy">{Math.max(0, totalDraftPosts - reviewDecisions.size)}</span>
+            <span className="text-sidebar-foreground/70">{tSidebar('pendingReview')}</span>
+            <span className="font-semibold text-sidebar-foreground">{Math.max(0, totalDraftPosts - reviewDecisions.size)}</span>
           </div>
           <div className="flex items-center justify-between text-sm">
-            <span className="text-gray-600">{tSidebar('totalPosts')}</span>
-            <span className="font-semibold text-palette-navy">{posts.length}</span>
+            <span className="text-sidebar-foreground/70">{tSidebar('totalPosts')}</span>
+            <span className="font-semibold text-sidebar-foreground">{posts.length}</span>
           </div>
           {totalPublications !== undefined && (
             <div className="flex items-center justify-between text-sm mt-2">
-              <span className="text-gray-600">{tSidebar('totalPublications')}</span>
-              <span className="font-semibold text-palette-navy">{totalPublications}</span>
+              <span className="text-sidebar-foreground/70">{tSidebar('totalPublications')}</span>
+              <span className="font-semibold text-sidebar-foreground">{totalPublications}</span>
             </div>
           )}
         </div>
@@ -423,6 +423,9 @@ export function CampaignPostsSidebar({
           scrollbar-width: thin;
           scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
           padding-right: 0;
+        }
+        .dark .sidebar-scrollbar {
+          scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
         }
         .sidebar-scrollbar::-webkit-scrollbar {
           width: 4px;
@@ -438,6 +441,12 @@ export function CampaignPostsSidebar({
         }
         .sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
           background-color: rgba(0, 0, 0, 0.25);
+        }
+        .dark .sidebar-scrollbar::-webkit-scrollbar-thumb {
+          background-color: rgba(255, 255, 255, 0.15);
+        }
+        .dark .sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(255, 255, 255, 0.25);
         }
       `}} />
     </div>

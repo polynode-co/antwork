@@ -67,6 +67,7 @@ export interface ContentGuidelines {
   contentThemes?: string;
   doNotMention?: string;
   toneOfVoice?: string[]; // Brand tone of voice (moved from BrandIdentity) - array like other chip-based fields
+  targetAudience?: string[]; // e.g., ['Entrepreneurs', 'Small business owners', 'Marketing professionals']
   
   // Content format preferences
   formats?: string[]; // e.g., ['Image', 'Video', 'Carousel', 'Story', 'Reel']

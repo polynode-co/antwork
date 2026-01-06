@@ -431,13 +431,27 @@ export function BrandIdentityStep({
           </div>
         </div>
 
-        {/* Website URL */}
-        <div className="space-y-2.5">
-          <Label htmlFor="website" className="text-sm font-medium text-gray-700 dark:text-palette-cream">
-            {t('basicInformation.website.label')}
-          </Label>
-          <div className="flex items-center gap-3">
-            <div className="relative flex-1">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Brand Name */}
+          <div className="space-y-2.5">
+            <Label htmlFor="brandName" className="text-sm font-medium text-gray-700 dark:text-palette-cream">
+              {t('basicInformation.brandName.label')} <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              id="brandName"
+              value={brandDna.brandIdentity?.brandName || ''}
+              onChange={(e) => handleChange('brandName', e.target.value)}
+              placeholder={t('basicInformation.brandName.placeholder')}
+              className="!border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream h-11"
+            />
+          </div>
+
+          {/* Website URL */}
+          <div className="space-y-2.5">
+            <Label htmlFor="website" className="text-sm font-medium text-gray-700 dark:text-palette-cream">
+              {t('basicInformation.website.label')}
+            </Label>
+            <div className="relative">
               <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 dark:text-palette-cream/50 text-sm pointer-events-none">
                 https://
               </div>
@@ -464,33 +478,16 @@ export function BrandIdentityStep({
                 }}
                 placeholder="example.com"
                 disabled={disableAutosave}
-                className={`pl-20 !border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream ${websiteError ? '!border-red-300 dark:!border-red-500' : ''} ${disableAutosave ? 'bg-gray-50 dark:bg-[#333333] cursor-not-allowed' : ''}`}
+                className={`pl-20 !border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream h-11 ${websiteError ? '!border-red-300 dark:!border-red-500' : ''} ${disableAutosave ? 'bg-gray-50 dark:bg-[#333333] cursor-not-allowed' : ''}`}
               />
             </div>
+            {websiteError && (
+              <p className="text-xs text-red-600 dark:text-red-400 flex items-center gap-1">
+                <AlertCircle className="w-3 h-3" />
+                {websiteError}
+              </p>
+            )}
           </div>
-          {websiteError && (
-            <p className="text-xs text-red-600 dark:text-red-400 flex items-center gap-1">
-              <AlertCircle className="w-3 h-3" />
-              {websiteError}
-            </p>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Brand Name */}
-          <div className="space-y-2.5">
-            <Label htmlFor="brandName" className="text-sm font-medium text-gray-700 dark:text-palette-cream">
-              {t('basicInformation.brandName.label')} <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="brandName"
-              value={brandDna.brandIdentity?.brandName || ''}
-              onChange={(e) => handleChange('brandName', e.target.value)}
-              placeholder={t('basicInformation.brandName.placeholder')}
-              className="!border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream h-11"
-            />
-          </div>
-
         </div>
 
         {/* Color Palette */}

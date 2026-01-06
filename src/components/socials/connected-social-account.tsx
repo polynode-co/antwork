@@ -141,10 +141,10 @@ export function ConnectedSocialAccount({
               ? borderColor
               : (selectable
                 ? selected
-                  ? 'border-palette-navy dark:border-gray-300 ring-2 ring-palette-navy/30 dark:ring-gray-300/30'
+                  ? 'border-gray-300 dark:border-gray-300 ring-2 ring-gray-300 dark:ring-gray-300/30'
                   : disabled
                   ? 'border-gray-200 dark:border-palette-cream/20 opacity-50 cursor-not-allowed'
-                  : 'border-gray-200 dark:border-palette-cream/20 hover:border-palette-navy/50 dark:hover:border-palette-cream/40 cursor-pointer'
+                  : 'border-gray-200 dark:border-palette-cream/20 hover:border-gray-300 dark:hover:border-palette-cream/40 cursor-pointer'
                 : 'border-gray-200 dark:border-palette-cream/20 group-hover:shadow-lg'),
             selectable && !disabled && 'cursor-pointer'
           )}
@@ -228,9 +228,7 @@ export function ConnectedSocialAccount({
         {(selectable && selected) || borderColor ? (
           <div className={cn(
             "absolute top-0 right-0 rounded-full flex items-center justify-center border-2 border-white shadow-md z-10",
-            borderColor 
-              ? "w-5 h-5 bg-palette-gold"
-              : "w-5 h-5 bg-palette-navy"
+            "w-5 h-5 bg-gray-500 dark:bg-gray-600"
           )}>
             <Check className="w-3 h-3 text-white" />
           </div>

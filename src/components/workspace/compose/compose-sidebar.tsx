@@ -450,6 +450,7 @@ export function ComposeSidebar({
           {workspaceId && onAcceptAISuggestion ? (
             <AIChatTab
               workspaceId={workspaceId}
+              postId={mode === 'review' ? displayPost?.id : draftPost?.id}
               currentPost={editContent}
               onAcceptSuggestion={onAcceptAISuggestion}
               onApplySuggestionWithDiff={onAcceptAISuggestion}

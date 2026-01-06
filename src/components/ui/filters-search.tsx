@@ -276,7 +276,8 @@ export function FiltersSearch({
                         }}
                         className={cn(
                           "cursor-pointer flex items-center justify-between px-3 py-2",
-                          "hover:bg-white/50 dark:hover:bg-[#2a2a2a]/80 transition-colors",
+                          "hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/80 transition-colors",
+                          "text-gray-900 dark:text-palette-cream",
                           isSelected && "bg-[#ff6d1f]/10 dark:bg-[#ff6d1f]/20"
                         )}
                       >
@@ -297,12 +298,12 @@ export function FiltersSearch({
                               {getStatusIcon(option.value)}
                             </div>
                           )}
-                          <Label className="cursor-pointer text-sm capitalize font-medium text-gray-700 dark:text-palette-cream">
+                          <Label className="cursor-pointer text-sm capitalize font-medium text-gray-900 dark:text-palette-cream">
                             {option.label}
                           </Label>
                         </div>
                           {isSelected && (
-                            <Check className="h-4 w-4 text-palette-navy dark:text-[#ff6d1f]" />
+                            <Check className="h-4 w-4 text-palette-navy dark:text-[#ff6d1f] dark:text-orange-400" />
                           )}
                       </DropdownMenuItem>
                     )
@@ -393,12 +394,12 @@ export function FiltersSearch({
                 >
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 shadow-lg shadow-palette-navy/5">
+                <SelectContent className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 shadow-lg shadow-palette-navy/5 text-gray-900 dark:text-palette-cream">
                   {sortOptions.map((option) => (
                     <SelectItem
                       key={option.value}
                       value={option.value}
-                      className="hover:bg-white/50 dark:hover:bg-[#2a2a2a]/80 focus:bg-white/50 dark:focus:bg-[#2a2a2a]/80"
+                      className="hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/80 focus:bg-gray-50 dark:focus:bg-[#2a2a2a]/80 text-gray-900 dark:text-palette-cream"
                     >
                       {option.label}
                     </SelectItem>

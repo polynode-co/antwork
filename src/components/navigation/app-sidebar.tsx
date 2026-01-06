@@ -188,7 +188,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar collapsible="icon" {...props}>
       <TooltipProvider delayDuration={0}>
-        <SidebarHeader className="relative flex flex-row items-center gap-2 p-4 pr-12 border-b border-sidebar-border">
+        <SidebarHeader className="relative flex flex-row items-center gap-2 p-4 pr-12 border-b border-gray-200 dark:border-sidebar-border">
           {/* Workspace Selector */}
           <div className="flex-1 min-w-0">
             <DropdownMenu>
@@ -636,7 +636,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       
       <SidebarFooter className="p-4 pt-0">
         {/* Horizontal separator */}
-        <div className="border-t border-sidebar-border mb-4" style={{ borderTopWidth: '0.5px' }}></div>
+        <div className="border-t border-gray-200 dark:border-sidebar-border mb-4" style={{ borderTopWidth: '0.5px' }}></div>
         
         <NavUser />
       </SidebarFooter>

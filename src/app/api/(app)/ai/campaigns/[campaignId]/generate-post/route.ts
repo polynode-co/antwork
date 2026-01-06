@@ -33,6 +33,7 @@ async function generateAIContent(
     targetAudience?: string[];
     length?: string;
     format?: string[];
+    additionalInstructions?: string; // User-provided additional instructions
   },
   includeHashtags?: string,
   previouslyGeneratedPosts?: Array<{
@@ -54,12 +55,18 @@ async function generateAIContent(
     
     // First generate the text content
     // For internal server-to-server calls, pass userId in header
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    
+    // Only include userId header if it's actually present
+    if (userId && userId.trim() !== '') {
+      headers['X-Internal-User-Id'] = userId;
+    }
+    
     const textResponse = await fetch(`${baseUrl}/api/ai/generate-text`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Internal-User-Id': userId || '', // Pass userId for internal calls
-      },
+      headers,
       body: JSON.stringify({
         workspaceId: brandContext.workspaceId,
         brandName: brandContext.brandName,
@@ -77,6 +84,7 @@ async function generateAIContent(
         format: ['Text-only'], // Always generate text first
         previouslyGeneratedPosts: previouslyGeneratedPosts || [], // Pass previously generated posts
         language: language || campaign.settings?.language || 'en', // Pass language for content generation
+        userPrompt: planDetails?.additionalInstructions || undefined, // Pass additional instructions as userPrompt (takes highest priority)
       }),
     });
 
@@ -102,7 +110,9 @@ async function generateAIContent(
       // Try to parse as JSON if it's not HTML
       try {
         const errorJson = JSON.parse(errorText);
-        throw new Error(`AI generation failed: ${errorJson.error || errorJson.message || textResponse.statusText}`);
+        // Prioritize detailed message or details over generic error
+        const errorMessage = errorJson.details || errorJson.message || errorJson.error || textResponse.statusText;
+        throw new Error(`AI generation failed: ${errorMessage}`);
       } catch {
         // If parsing fails, use the text as-is but truncate if too long
         const truncatedError = errorText.length > 200 ? errorText.substring(0, 200) + '...' : errorText;
@@ -552,11 +562,17 @@ export async function POST(
       const platformsArray = Array.from(uniquePlatformNames);
 
       // Use plan details for the combined generation
+      // Support new fields (goal, voice, postFocus) with fallback to legacy fields
       const basePlanDetails = {
         postStructure: Array.isArray(planPost.postStructure) ? planPost.postStructure[0] : planPost.postStructure,
         theme: Array.isArray(planPost.theme) ? planPost.theme[0] : planPost.theme,
-        primaryPurpose: Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose,
-        toneOfVoice: Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice,
+        // New fields with fallback to legacy
+        postFocus: planPost.postFocus || undefined,
+        goal: planPost.goal || (Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose) || undefined,
+        voice: planPost.voice || (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice) || undefined,
+        // Legacy fields (kept for backward compatibility)
+        primaryPurpose: planPost.goal || (Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose) || undefined,
+        toneOfVoice: planPost.voice || (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice) || undefined,
         targetAudience: Array.isArray(planPost.targetAudience) 
           ? planPost.targetAudience.filter((aud: unknown): aud is string => typeof aud === 'string')
           : planPost.targetAudience 
@@ -760,6 +776,10 @@ export async function POST(
         postContent.mediaUrls = [sharedImageUrl as string];
       }
       
+      // Extract new fields with fallback to legacy
+      const goal = planPost.goal || (Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose) || null;
+      const voice = planPost.voice || (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice) || null;
+      
       const postData = {
         workspaceId,
         campaignId,
@@ -768,10 +788,15 @@ export async function POST(
         scheduledFor: admin.firestore.Timestamp.fromDate(scheduledDate),
         platforms: postPlatforms, // All platforms for this post
         status: 'draft',
-        primaryPurpose: Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose || null,
+        // New fields
+        postFocus: planPost.postFocus || null,
+        goal,
+        voice,
+        // Legacy fields (for backward compatibility)
+        primaryPurpose: goal || (Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose) || null,
         postStructure: Array.isArray(planPost.postStructure) ? planPost.postStructure[0] : planPost.postStructure || null,
         theme: Array.isArray(planPost.theme) ? planPost.theme[0] : planPost.theme || null,
-        toneOfVoice: Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice || null,
+        toneOfVoice: voice || (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice) || null,
         platformTexts: platformTexts, // Store platform-specific text variations
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -823,8 +848,13 @@ export async function POST(
     const planDetails = {
       postStructure: Array.isArray(planPost.postStructure) ? planPost.postStructure[0] : planPost.postStructure,
       theme: Array.isArray(planPost.theme) ? planPost.theme[0] : planPost.theme,
-      primaryPurpose: Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose,
-      toneOfVoice: Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice,
+      // New fields with fallback to legacy
+      postFocus: planPost.postFocus || undefined,
+      goal: planPost.goal || (Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose) || undefined,
+      voice: planPost.voice || (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice) || undefined,
+      // Legacy fields (kept for backward compatibility)
+      primaryPurpose: planPost.goal || (Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose) || undefined,
+      toneOfVoice: planPost.voice || (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice) || undefined,
       targetAudience: Array.isArray(planPost.targetAudience) 
         ? planPost.targetAudience.filter((aud: unknown): aud is string => typeof aud === 'string')
         : planPost.targetAudience 
@@ -832,6 +862,7 @@ export async function POST(
         : undefined,
       length: planPost.length,
       format: Array.isArray(planPost.format) ? planPost.format : planPost.format ? [planPost.format] : ['Text-only'],
+      additionalInstructions: planPost.additionalInstructions || undefined, // User-provided additional instructions
     };
 
     // Determine includeHashtags: use plan setting, then campaign setting
@@ -869,6 +900,7 @@ export async function POST(
       targetAudience: planDetails.targetAudience,
       length: planDetails.length,
       format: planDetails.format,
+      additionalInstructions: planDetails.additionalInstructions || 'None',
       scheduledFor: scheduledDate.toISOString(),
       platforms: postPlatforms,
       previouslyGeneratedCount: previouslyGeneratedPosts.length,
@@ -898,9 +930,21 @@ export async function POST(
     }
     
     // Extract characteristics from plan post, handling both string and array formats
-    const primaryPurpose = Array.isArray(planPost.primaryPurpose) && planPost.primaryPurpose.length > 0
+    // Support new fields with fallback to legacy fields
+    const goal = planPost.goal || (Array.isArray(planPost.primaryPurpose) && planPost.primaryPurpose.length > 0
       ? planPost.primaryPurpose[0]
-      : planPost.primaryPurpose || planDetails.primaryPurpose || null;
+      : planPost.primaryPurpose) || planDetails.goal || null;
+    
+    const voice = planPost.voice || (Array.isArray(planPost.toneOfVoice) && planPost.toneOfVoice.length > 0
+      ? planPost.toneOfVoice[0]
+      : planPost.toneOfVoice) || planDetails.voice || null;
+    
+    const postFocus = planPost.postFocus || planDetails.postFocus || null;
+    
+    // Legacy fields (kept for backward compatibility)
+    const primaryPurpose = goal || (Array.isArray(planPost.primaryPurpose) && planPost.primaryPurpose.length > 0
+      ? planPost.primaryPurpose[0]
+      : planPost.primaryPurpose) || planDetails.primaryPurpose || null;
     
     const postStructure = Array.isArray(planPost.postStructure) && planPost.postStructure.length > 0
       ? planPost.postStructure[0]
@@ -910,9 +954,9 @@ export async function POST(
       ? planPost.theme[0]
       : planPost.theme || planDetails.theme || null;
     
-    const toneOfVoice = Array.isArray(planPost.toneOfVoice) && planPost.toneOfVoice.length > 0
+    const toneOfVoice = voice || (Array.isArray(planPost.toneOfVoice) && planPost.toneOfVoice.length > 0
       ? planPost.toneOfVoice[0]
-      : planPost.toneOfVoice || planDetails.toneOfVoice || null;
+      : planPost.toneOfVoice) || planDetails.toneOfVoice || null;
     
     const targetAudience = Array.isArray(planPost.targetAudience) && planPost.targetAudience.length > 0
       ? planPost.targetAudience[0]
@@ -928,7 +972,11 @@ export async function POST(
       scheduledFor: admin.firestore.Timestamp.fromDate(scheduledDate),
       platforms: postPlatforms,
       status: 'draft',
-      // Save planning labels from plan details
+      // Save new planning labels
+      postFocus,
+      goal,
+      voice,
+      // Save legacy planning labels (for backward compatibility)
       primaryPurpose,
       postStructure,
       theme,

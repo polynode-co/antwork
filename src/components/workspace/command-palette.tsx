@@ -15,10 +15,9 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { 
+import {
   FileText, 
   Megaphone, 
-  Image as ImageIcon, 
   CheckCircle2,
   Clock,
   XCircle,
@@ -27,14 +26,6 @@ import {
 import { db } from '@/lib/firebase'
 import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore'
 import { Campaign, ScheduledPost } from '@/types/database'
-
-interface Media {
-  id: string
-  filename: string
-  type: string
-  url: string
-  uploadedAt: Date | { toDate: () => Date; seconds?: number } | { seconds: number } | null | undefined
-}
 
 interface CommandPaletteProps {
   open: boolean
@@ -60,7 +51,6 @@ export function CommandPalette({
   const triggerRef = useRef<HTMLDivElement>(null)
   const [posts, setPosts] = useState<ScheduledPost[]>([])
   const [campaigns, setCampaigns] = useState<Campaign[]>([])
-  const [media, setMedia] = useState<Media[]>([])
   const [selectedPost, setSelectedPost] = useState<ScheduledPost | null>(null)
   const [postDetailsOpen, setPostDetailsOpen] = useState(false)
 
@@ -127,28 +117,6 @@ export function CommandPalette({
     }
   }, [currentWorkspace, user?.uid])
 
-  const loadMedia = useCallback(async () => {
-    if (!currentWorkspace) return
-
-    try {
-      const mediaRef = collection(db, 'media')
-      const q = query(
-        mediaRef,
-        where('workspaceId', '==', currentWorkspace.id),
-        orderBy('uploadedAt', 'desc'),
-        limit(50)
-      )
-      const snapshot = await getDocs(q)
-      const mediaList = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-      })) as Media[]
-      setMedia(mediaList)
-    } catch (error) {
-      console.error('Error loading media:', error)
-      setMedia([])
-    }
-  }, [currentWorkspace])
 
   // Load data when palette opens
   useEffect(() => {
@@ -156,13 +124,12 @@ export function CommandPalette({
       setLoading(true)
       Promise.all([
         loadPosts(),
-        loadCampaigns(),
-        loadMedia()
+        loadCampaigns()
       ]).finally(() => {
         setLoading(false)
       })
     }
-  }, [open, currentWorkspace, loadPosts, loadCampaigns, loadMedia])
+  }, [open, currentWorkspace, loadPosts, loadCampaigns])
 
   // Filter results based on search query
   const filteredCampaigns = useMemo(() => {
@@ -182,15 +149,6 @@ export function CommandPalette({
     return result;
   }, [posts, searchQuery])
 
-  const filteredMedia = useMemo(() => {
-    if (!searchQuery.trim()) return media.slice(0, 10) // Show first 10 when no search
-    const query = searchQuery.toLowerCase()
-    return media.filter(item => 
-      item.filename?.toLowerCase().includes(query) ||
-      item.type?.toLowerCase().includes(query)
-    )
-  }, [media, searchQuery])
-
   const handleSelect = useCallback((callback: () => void) => {
     onOpenChange(false)
     onSearchQueryChange('')
@@ -205,13 +163,13 @@ export function CommandPalette({
 
   const getPostStatusIcon = (post: ScheduledPost) => {
     if (post.status === 'published') {
-      return <CheckCircle2 className="h-4 w-4 text-green-600" />
+      return <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />
     } else if (post.status === 'scheduled') {
-      return <Clock className="h-4 w-4 text-blue-600" />
+      return <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" />
     } else if (post.status === 'failed') {
-      return <XCircle className="h-4 w-4 text-red-600" />
+      return <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
     }
-    return <FileText className="h-4 w-4 text-gray-400" />
+    return <FileText className="h-4 w-4 text-gray-400 dark:text-palette-cream/50" />
   }
 
   const getPostPreview = (post: ScheduledPost) => {
@@ -226,8 +184,7 @@ export function CommandPalette({
   }
 
   const hasResults = filteredCampaigns.length > 0 || 
-                     filteredPosts.length > 0 || 
-                     filteredMedia.length > 0
+                     filteredPosts.length > 0
   
 
 
@@ -242,7 +199,7 @@ export function CommandPalette({
         </div>
       </PopoverTrigger>
       <PopoverContent 
-        className="p-0" 
+        className="p-0 bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10" 
         style={{ width: triggerWidth ? `${triggerWidth}px` : '100%' }}
         align="start"
         side="bottom"
@@ -256,16 +213,16 @@ export function CommandPalette({
           }
         }}
       >
-        <Command className="rounded-lg border-none" shouldFilter={false}>
+        <Command className="rounded-lg border-none bg-transparent" shouldFilter={false}>
           <CommandList className="max-h-[400px]">
             {loading ? (
               <div className="flex items-center justify-center py-6">
-                <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+                <Loader2 className="h-6 w-6 animate-spin text-gray-400 dark:text-palette-cream/50" />
               </div>
             ) : (
               <>
                 {!loading && !hasResults && (
-                  <CommandEmpty>
+                  <CommandEmpty className="text-gray-600 dark:text-palette-cream/70">
                     {searchQuery.trim() ? 'No results found.' : 'Start typing to search...'}
                   </CommandEmpty>
                 )}
@@ -284,17 +241,17 @@ export function CommandPalette({
                             )
                           }
                         >
-                          <Megaphone className="mr-2 h-4 w-4 text-purple-600" />
+                          <Megaphone className="mr-2 h-4 w-4 text-purple-600 dark:text-purple-400" />
                           <div className="flex flex-col flex-1 overflow-hidden">
-                            <span className="font-medium truncate">{campaign.name}</span>
-                            <span className="text-xs text-gray-500 truncate">
+                            <span className="font-medium truncate text-gray-900 dark:text-palette-cream">{campaign.name}</span>
+                            <span className="text-xs text-gray-500 dark:text-palette-cream/70 truncate">
                               {getCampaignPreview(campaign)}
                             </span>
                           </div>
                         </CommandItem>
                       ))}
                     </CommandGroup>
-                    {hasResults && (filteredPosts.length > 0 || filteredMedia.length > 0) && (
+                    {hasResults && filteredPosts.length > 0 && (
                       <CommandSeparator />
                     )}
                   </>
@@ -312,40 +269,12 @@ export function CommandPalette({
                         >
                           {getPostStatusIcon(post)}
                           <div className="ml-2 flex flex-col flex-1 overflow-hidden">
-                            <span className="text-sm truncate">{getPostPreview(post)}</span>
-                            <span className="text-xs text-gray-500">
+                            <span className="text-sm truncate text-gray-900 dark:text-palette-cream">{getPostPreview(post)}</span>
+                            <span className="text-xs text-gray-500 dark:text-palette-cream/70">
                               {post.status === 'scheduled' && post.scheduledFor
                                 ? `Scheduled for ${new Date(post.scheduledFor).toLocaleDateString()}`
                                 : post.status}
                             </span>
-                          </div>
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                    {filteredMedia.length > 0 && (
-                      <CommandSeparator />
-                    )}
-                  </>
-                )}
-
-                {/* Media */}
-                {filteredMedia.length > 0 && (
-                  <>
-                    <CommandGroup heading="Media">
-                      {filteredMedia.map((item) => (
-                        <CommandItem
-                          key={item.id}
-                          value={`media-${item.filename}-${item.type}`}
-                          onSelect={() =>
-                            handleSelect(() =>
-                              router.push(`/workspace/${currentWorkspace?.id}/media`)
-                            )
-                          }
-                        >
-                          <ImageIcon className="mr-2 h-4 w-4 text-blue-600" />
-                          <div className="flex flex-col flex-1 overflow-hidden">
-                            <span className="text-sm truncate">{item.filename}</span>
-                            <span className="text-xs text-gray-500">{item.type}</span>
                           </div>
                         </CommandItem>
                       ))}

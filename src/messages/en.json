@@ -1866,7 +1866,7 @@
         "format": "Format"
       },
       "description": {
-        "title": "Campaign Description",
+        "title": "Campaign Goals",
         "placeholder": "Describe your campaign and approach..."
       },
       "calendar": {
@@ -1907,7 +1907,12 @@
           "purpose": "Purpose:",
           "tone": "Tone:",
           "audience": "Audience:",
-          "hashtags": "Hashtags:"
+          "hashtags": "Hashtags:",
+          "additionalInstructions": "Additional Instructions",
+          "postFocus": "Post Focus",
+          "goal": "Goal",
+          "voice": "Voice",
+          "opinionStrength": "Opinion Strength"
         },
         "placeholders": {
           "selectStructure": "Select structure...",
@@ -1916,7 +1921,15 @@
           "selectPurpose": "Select purpose...",
           "selectTone": "Select tone...",
           "select": "Select...",
-          "enterAudience": "Enter audience segments..."
+          "enterAudience": "Enter audience segments...",
+          "selectAudience": "Select audience...",
+          "enterCustomAudience": "Enter custom audience...",
+          "additionalInstructionsPlaceholder": "Add specific instructions for this post...",
+          "additionalInstructionsHint": "Provide specific instructions for this post (e.g., \"mention our new feature\", \"use a question format\", \"include a call-to-action\")",
+          "postFocus": "An insight about how founders misuse AI tools",
+          "selectGoal": "Select goal...",
+          "selectVoice": "Select voice...",
+          "whatsThisPostAbout": "What's this post about?"
         },
         "hashtags": {
           "yes": "Yes",

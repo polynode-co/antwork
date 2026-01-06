@@ -22,7 +22,6 @@ import {
   Palette,
   MessageSquare,
   Users,
-  Hash,
   CheckCircle2,
   XCircle
 } from 'lucide-react'
@@ -38,8 +37,10 @@ import { ConnectedSocialAccount } from '@/components/socials/connected-social-ac
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { Slider } from '@/components/ui/slider'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { useCampaignSidebar } from '@/components/workspace/campaign-sidebar-provider'
+import { WorkspaceHeader } from '@/components/workspace/workspace-header'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -55,6 +56,48 @@ import { isMediaRequired, getRequiredMediaTypes, getPlatformSpecs } from '@/lib/
 import { Calendar as CalendarComponent } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslations, useLocale } from 'next-intl'
+import { ChatbotInput } from '@/components/ui/chatbot-input'
+
+// Wrapper component to manage ChatbotInput state locally and avoid parent re-renders
+const DebouncedChatbotInput = React.memo(({ 
+  index, 
+  value: initialValue, 
+  onChange, 
+  placeholder, 
+  disabled, 
+  className 
+}: {
+  index: number
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+  disabled?: boolean
+  className?: string
+}) => {
+  const [localValue, setLocalValue] = React.useState(initialValue)
+  
+  // Sync with prop changes (when plan loads/updates)
+  React.useEffect(() => {
+    setLocalValue(initialValue)
+  }, [initialValue])
+  
+  return (
+    <ChatbotInput
+      value={localValue}
+      onChange={(value) => {
+        setLocalValue(value) // Update local state immediately
+        // #region agent log
+        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'DebouncedChatbotInput',message:'Local onChange - should not cause parent render',data:{index,valueLength:value.length},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix-v2',hypothesisId:'F'})}).catch(()=>{});
+        // #endregion
+        onChange(value) // Call debounced parent onChange
+      }}
+      placeholder={placeholder}
+      disabled={disabled}
+      className={className}
+    />
+  )
+})
+DebouncedChatbotInput.displayName = 'DebouncedChatbotInput'
 
 interface PlannedPost {
   scheduledFor: string
@@ -65,9 +108,13 @@ interface PlannedPost {
   platforms: string[]
   length: string
   targetAudience: string[]
-  primaryPurpose: string // Single selection
-  toneOfVoice: string // Single selection
+  primaryPurpose?: string // Legacy field - kept for backward compatibility
+  toneOfVoice?: string // Legacy field - kept for backward compatibility
+  goal?: string // New field: replaces primaryPurpose
+  voice?: string // New field: replaces toneOfVoice
+  postFocus?: string // New field: free text (1-2 sentences)
   includeHashtags?: boolean
+  additionalInstructions?: string // User-provided additional instructions for AI
 }
 
 interface CampaignPlan {
@@ -159,25 +206,25 @@ function ScheduleOverviewCalendar({
   }, [allPosts, campaigns, campaignId])
 
   return (
-    <Card className={`border-0 bg-white shadow-none ${className}`}>
+    <Card className={`border-0 border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] shadow-none ${className}`}>
       <CardHeader className="py-3">
-        <CardTitle className="text-base text-palette-navy flex items-center justify-between">
-          <button aria-label="Previous month" onClick={goPrev} className="p-1 rounded hover:bg-gray-100 border border-gray-200">
+        <CardTitle className="text-base text-gray-900 dark:text-palette-cream flex items-center justify-between">
+          <button aria-label="Previous month" onClick={goPrev} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 border border-gray-200 dark:border-palette-cream/10">
             <ChevronLeft className="h-4 w-4" />
           </button>
           <span>{monthLabel}</span>
-          <button aria-label="Next month" onClick={goNext} className="p-1 rounded hover:bg-gray-100 border border-gray-200">
+          <button aria-label="Next month" onClick={goNext} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 border border-gray-200 dark:border-palette-cream/10">
             <ChevronRight className="h-4 w-4" />
           </button>
         </CardTitle>
       </CardHeader>
       <CardContent className="pt-0 pb-4">
-        <div className="grid grid-cols-7 text-xs text-gray-600 mb-2">
+        <div className="grid grid-cols-7 text-xs text-gray-500 dark:text-palette-cream/70 mb-2">
           {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => (
             <div key={d} className="text-center py-1 font-medium">{d}</div>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-0 border-t border-gray-300">
+        <div className="grid grid-cols-7 gap-0 border-t border-gray-200 dark:border-palette-cream/10">
           {weeks.map((week, wi) => (
             <React.Fragment key={wi}>
               {week.map((cell, ci) => {
@@ -189,9 +236,9 @@ function ScheduleOverviewCalendar({
                 return (
                   <div
                     key={key}
-                    className={`h-16 border-b ${rightBorder} border-gray-300 bg-white flex flex-col items-center justify-between p-1 ${isToday ? 'ring-1 ring-palette-gold' : ''}`}
+                    className={`h-16 border-b ${rightBorder} border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] flex flex-col items-center justify-between p-1 ${isToday ? 'ring-1 ring-palette-orange' : ''}`}
                   >
-                    <div className="self-start text-[10px] text-gray-500">{cell.day || ''}</div>
+                    <div className="self-start text-[10px] text-gray-500 dark:text-palette-cream/70">{cell.day || ''}</div>
                     {dayPosts.length > 0 ? (
                       <div className="flex items-center justify-center gap-1 flex-wrap">
                         {dayPosts.slice(0, 8).map(p => {
@@ -202,7 +249,7 @@ function ScheduleOverviewCalendar({
                           const postDot = (
                             <div
                               title={p.isPlanned ? 'Planned post' : 'Scheduled post'}
-                              className={`h-2.5 w-2.5 rounded-full shadow ${postColor} ${p.isPlanned ? 'ring-2 ring-yellow-700 dark:ring-blue-700' : isCurrentCampaign ? 'ring-2 ring-palette-gold' : ''} ${p.isPlanned ? '' : 'cursor-pointer'}`}
+                              className={`h-2.5 w-2.5 rounded-full shadow ${postColor} ${p.isPlanned ? 'ring-2 ring-gray-700 dark:ring-gray-700' : isCurrentCampaign ? 'ring-2 ring-palette-gold' : ''} ${p.isPlanned ? '' : 'cursor-pointer'}`}
                             />
                           )
                           
@@ -222,7 +269,7 @@ function ScheduleOverviewCalendar({
                           )
                         })}
                         {dayPosts.length > 8 && (
-                          <span className="text-[10px] text-gray-600 ml-1">+{dayPosts.length - 8}</span>
+                          <span className="text-[10px] text-gray-500 dark:text-palette-cream/70 ml-1">+{dayPosts.length - 8}</span>
                         )}
                       </div>
                     ) : <div />}
@@ -234,20 +281,20 @@ function ScheduleOverviewCalendar({
         </div>
         
         {/* Legend */}
-        <div className="flex items-center gap-4 flex-wrap mt-4 pt-4 border-t border-gray-200">
+        <div className="flex items-center gap-4 flex-wrap mt-4 pt-4 border-t border-gray-100 dark:border-palette-cream/10">
           {campaignsWithPosts.campaigns.map(campaign => {
             const isCurrentCampaign = campaign.id === campaignId
             return (
               <div key={campaign.id} className="flex items-center gap-1.5">
-                <div className={`h-2.5 w-2.5 rounded-full shadow ${campaignColors.get(campaign.id) || 'bg-gray-400'} ${isCurrentCampaign ? 'ring-2 ring-palette-gold' : ''}`} />
-                <span className="text-xs text-gray-700 font-medium">{campaign.name}</span>
+                <div className={`h-2.5 w-2.5 rounded-full shadow ${campaignColors.get(campaign.id) || 'bg-gray-400'} ${isCurrentCampaign ? 'ring-2 ring-palette-orange' : ''}`} />
+                <span className="text-xs text-gray-900 dark:text-palette-cream font-medium">{campaign.name}</span>
               </div>
             )
           })}
           {campaignsWithPosts.hasNoCampaignPosts && (
             <div className="flex items-center gap-1.5">
               <div className="h-2.5 w-2.5 rounded-full shadow bg-gray-400" />
-              <span className="text-xs text-gray-700 font-medium">No Campaign</span>
+              <span className="text-xs text-gray-900 dark:text-palette-cream font-medium">No Campaign</span>
             </div>
           )}
         </div>
@@ -297,6 +344,7 @@ const CONTENT_LENGTH_OPTIONS = [
   'Mix'
 ]
 
+// Legacy options - kept for backward compatibility
 const CONTENT_PURPOSE_OPTIONS = [
   'Educate', 'Inspire', 'Entertain', 'Sell', 'Build community', 'Build brand awareness',
   'Generate leads', 'Showcase products',
@@ -305,6 +353,32 @@ const CONTENT_PURPOSE_OPTIONS = [
 const TONE_OPTIONS = [
   'Professional', 'Casual', 'Friendly', 'Authoritative', 'Conversational',
   'Playful', 'Inspirational', 'Educational', 'Empathetic', 'Bold'
+]
+
+// New options for redesigned post cards
+const GOAL_OPTIONS = [
+  'Entertain',
+  'Educate',
+  'Start a conversation',
+  'Build authority',
+  'Promote (soft)',
+  'Promote (direct)',
+]
+
+const VOICE_OPTIONS = [
+  'Founder-to-founder',
+  'Expert',
+  'Casual',
+  'Bold / opinionated',
+  'Calm & reflective',
+]
+
+const AUDIENCE_OPTIONS = [
+  'Founders',
+  'Business owners',
+  'Marketers',
+  'Developers',
+  'Custom',
 ]
 
 export default function CampaignPlanPage() {
@@ -322,7 +396,6 @@ export default function CampaignPlanPage() {
   const tActions = useTranslations('campaigns.plan.actions')
   const tPostLabels = useTranslations('campaigns.plan.postPreview.labels')
   const tPostPlaceholders = useTranslations('campaigns.plan.postPreview.placeholders')
-  const tPostHashtags = useTranslations('campaigns.plan.postPreview.hashtags')
   const tPostTooltips = useTranslations('campaigns.plan.postPreview.tooltips')
   const tPostToasts = useTranslations('campaigns.plan.postPreview.toasts')
   const tLoaders = useTranslations('loaders')
@@ -346,6 +419,13 @@ export default function CampaignPlanPage() {
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
   const [selectedPostIndex, setSelectedPostIndex] = React.useState<number | null>(null)
   const [currentView, setCurrentView] = React.useState<'summary' | 'calendar' | 'post'>('summary')
+  
+  // Use refs instead of state for debounced text fields to avoid re-renders on every keystroke
+  const textareaRefs = React.useRef<Map<string, HTMLTextAreaElement | null>>(new Map())
+  const chatbotInputRefs = React.useRef<Map<number, { getValue: () => string, setValue: (val: string) => void } | null>>(new Map())
+  
+  // Debounce timers for text fields (using string keys: "index-field")
+  const textFieldDebounceTimers = React.useRef<Map<string, NodeJS.Timeout>>(new Map())
   const [, setIsAutoSaving] = React.useState(false)
   const [, setIsSaved] = React.useState(false)
   const [bulkActionDialog, setBulkActionDialog] = React.useState<{ open: boolean; action: 'approve' | 'discard' | 'clear'; count: number }>({ open: false, action: 'approve', count: 0 })
@@ -396,7 +476,7 @@ export default function CampaignPlanPage() {
     return Array.from(new Set([...CONTENT_THEME_OPTIONS, ...customThemes]))
   }, [campaign?.settings?.contentTheme])
 
-  // Merge custom purpose values from campaign settings with default options
+  // Merge custom purpose values from campaign settings with default options (legacy)
   const availablePurposes = React.useMemo(() => {
     const customPurpose = campaign?.settings?.contentPurpose
       ? Array.isArray(campaign.settings.contentPurpose)
@@ -406,7 +486,7 @@ export default function CampaignPlanPage() {
     return Array.from(new Set([...CONTENT_PURPOSE_OPTIONS, ...customPurpose]))
   }, [campaign?.settings?.contentPurpose])
 
-  // Merge custom tone values from campaign settings with default options
+  // Merge custom tone values from campaign settings with default options (legacy)
   const availableTones = React.useMemo(() => {
     const customTones: string[] = Array.isArray(campaign?.settings?.toneOfVoice) && campaign.settings.toneOfVoice.length > 0
       ? campaign.settings.toneOfVoice.filter((t): t is string => typeof t === 'string')
@@ -417,6 +497,16 @@ export default function CampaignPlanPage() {
         : []
     return Array.from(new Set([...TONE_OPTIONS, ...customTones])) as string[]
   }, [campaign?.settings?.toneOfVoice])
+
+  // New: Available goals (replaces purposes)
+  const availableGoals = React.useMemo(() => {
+    return GOAL_OPTIONS
+  }, [])
+
+  // New: Available voices (replaces tones)
+  const availableVoices = React.useMemo(() => {
+    return VOICE_OPTIONS
+  }, [])
 
   // Reset hasLoadedPlan when campaignId changes
   useEffect(() => {
@@ -497,6 +587,7 @@ export default function CampaignPlanPage() {
                 length?: string;
                 targetAudience?: string | string[];
                 includeHashtags?: boolean;
+                additionalInstructions?: string;
               }) => ({
                 ...post,
                 postStructure: Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || '',
@@ -512,6 +603,7 @@ export default function CampaignPlanPage() {
                 toneOfVoice: Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || '',
                 format: Array.isArray(post.format) ? post.format[0] || '' : post.format || '',
                 includeHashtags: typeof post.includeHashtags === 'boolean' ? post.includeHashtags : undefined,
+                additionalInstructions: post.additionalInstructions || '',
               }))
             }
             setPlan(normalizedPlan)
@@ -609,6 +701,7 @@ export default function CampaignPlanPage() {
                   length?: string;
                   targetAudience?: string | string[];
                   includeHashtags?: boolean;
+                  additionalInstructions?: string;
                 }) => ({
                   ...post,
                   postStructure: Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || '',
@@ -624,6 +717,7 @@ export default function CampaignPlanPage() {
                   toneOfVoice: Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || '',
                   format: Array.isArray(post.format) ? post.format[0] || '' : post.format || '',
                   includeHashtags: typeof post.includeHashtags === 'boolean' ? post.includeHashtags : undefined,
+                  additionalInstructions: post.additionalInstructions || '',
                 }))
               }
               setPlan(normalizedPlan)
@@ -1228,6 +1322,73 @@ export default function CampaignPlanPage() {
     setPlan({ ...plan, posts: updatedPosts })
   }
 
+  // Debounced update for text fields (postFocus, additionalInstructions) to prevent excessive autosaves
+  // Using direct DOM manipulation to avoid re-renders
+  const updatePostDebounced = React.useCallback((index: number, field: 'postFocus' | 'additionalInstructions', value: string) => {
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1292',message:'updatePostDebounced called',data:{index,field,valueLength:value.length,timerKey:`${index}-${field}`},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix-v2',hypothesisId:'F'})}).catch(()=>{});
+    // #endregion
+    
+    // No state update needed - the input is already updated via its own onChange
+    // We just need to schedule the debounced plan update
+    
+    // Clear existing timer for this field
+    const timerKey = `${index}-${field}`
+    const existingTimer = textFieldDebounceTimers.current.get(timerKey)
+    if (existingTimer) {
+      // #region agent log
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1303',message:'Clearing existing timer',data:{timerKey},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix-v2',hypothesisId:'F'})}).catch(()=>{});
+      // #endregion
+      clearTimeout(existingTimer)
+    }
+    
+    // Set new debounced timer (2000ms = 2 seconds)
+    const timer = setTimeout(() => {
+      // #region agent log
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1310',message:'Timer fired - calling updatePost',data:{index,field,valueLength:value.length},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix-v2',hypothesisId:'F'})}).catch(()=>{});
+      // #endregion
+      updatePost(index, { [field]: value })
+      textFieldDebounceTimers.current.delete(timerKey)
+    }, 2000)
+    
+    textFieldDebounceTimers.current.set(timerKey, timer)
+  }, [])
+
+  // Sync textarea values when plan changes (e.g., after loading or external updates)
+  // Using refs instead of state to avoid re-renders
+  React.useEffect(() => {
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1320',message:'Sync useEffect triggered',data:{hasPlan:!!plan,postCount:plan?.posts?.length},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix-v2',hypothesisId:'F'})}).catch(()=>{});
+    // #endregion
+    if (plan) {
+      plan.posts.forEach((post, index) => {
+        // Update textarea refs with plan values
+        const textareaKey = `${index}-postFocus`
+        const textarea = textareaRefs.current.get(textareaKey)
+        if (textarea && post.postFocus !== undefined && textarea.value !== post.postFocus) {
+          textarea.value = post.postFocus
+        }
+        
+        // Update chatbot input refs with plan values
+        const chatbotInputRef = chatbotInputRefs.current.get(index)
+        if (chatbotInputRef && post.additionalInstructions !== undefined) {
+          const currentValue = chatbotInputRef.getValue()
+          if (currentValue !== post.additionalInstructions) {
+            chatbotInputRef.setValue(post.additionalInstructions)
+          }
+        }
+      })
+    }
+  }, [plan?.posts.map((p, i) => `${i}-${p.postFocus || ''}-${p.additionalInstructions || ''}`).join('|')]) // Sync when either field changes
+
+  // Cleanup timers on unmount
+  React.useEffect(() => {
+    return () => {
+      textFieldDebounceTimers.current.forEach(timer => clearTimeout(timer))
+      textFieldDebounceTimers.current.clear()
+    }
+  }, [])
+
   const addPost = useCallback(() => {
     if (!plan || !campaign) return
     
@@ -1240,8 +1401,11 @@ export default function CampaignPlanPage() {
       platforms: [], // Empty array
       length: '', // Empty
       targetAudience: [], // Empty array
-      primaryPurpose: '', // Empty
-      toneOfVoice: '', // Empty
+      postFocus: '', // New field
+      goal: '', // New field
+      voice: '', // New field
+      primaryPurpose: '', // Legacy - Empty
+      toneOfVoice: '', // Legacy - Empty
       includeHashtags: undefined, // Empty
     }
     
@@ -1387,44 +1551,32 @@ export default function CampaignPlanPage() {
       const postNumber = index + 1
       
       // Check all required fields
-      // Structure: string (single selection, but may come as array)
-      const structureValue = getStringValue(post.postStructure)
-      if (!structureValue.trim()) return `Post ${postNumber} is missing post structure`
-      
-      // Format: string (single selection)
-      const formatValue = Array.isArray(post.format) ? post.format[0] || '' : (post.format || '')
-      if (!formatValue.trim()) return `Post ${postNumber} is missing format`
-      
-      // Theme: string (single selection, but may come as array)
-      const themeValue = getStringValue(post.theme)
-      if (!themeValue.trim()) return `Post ${postNumber} is missing theme`
+      // Note: Structure, Format, and Theme are no longer required fields
       
       // Platforms: string[] (array, must have at least one)
       const hasPlatforms = Array.isArray(post.platforms) && post.platforms.length > 0 && post.platforms.some(p => p && p.trim() !== '')
       if (!hasPlatforms) {
-        const formatLower = formatValue.toLowerCase()
-        if (formatLower === 'text-only') {
-          return `Post ${postNumber} has no platforms selected. Text-only format requires at least one platform that doesn't require media (e.g., X, LinkedIn, Facebook, Threads, Reddit).`
-        }
         return `Post ${postNumber} is missing platforms`
       }
       
-      // Length: string
-      if (!post.length || typeof post.length !== 'string' || !post.length.trim()) {
-        return `Post ${postNumber} is missing length`
-      }
+      // Length: string (removed from UI - AI will infer based on user preferences and platforms)
+      // Validation removed - AI will set this automatically
       
       // Target Audience: string[] (array, must have at least one)
       const hasAudience = Array.isArray(post.targetAudience) && post.targetAudience.length > 0 && post.targetAudience.some(a => a && a.trim() !== '')
       if (!hasAudience) return `Post ${postNumber} is missing target audience`
       
-      // Primary Purpose: string (single selection, but may come as array)
-      const purposeValue = getStringValue(post.primaryPurpose)
-      if (!purposeValue.trim()) return `Post ${postNumber} is missing primary purpose`
+      // Post Focus: string (required, 1-2 sentences)
+      const postFocusValue = post.postFocus || ''
+      if (!postFocusValue.trim()) return `Post ${postNumber} is missing post focus`
       
-      // Tone of Voice: string (single selection, but may come as array)
-      const toneValue = getStringValue(post.toneOfVoice)
-      if (!toneValue.trim()) return `Post ${postNumber} is missing tone of voice`
+      // Goal: string (required, replaces primaryPurpose)
+      const goalValue = post.goal || getStringValue(post.primaryPurpose) // Fallback to legacy field
+      if (!goalValue.trim()) return `Post ${postNumber} is missing goal`
+      
+      // Voice: string (required, replaces toneOfVoice)
+      const voiceValue = post.voice || getStringValue(post.toneOfVoice) // Fallback to legacy field
+      if (!voiceValue.trim()) return `Post ${postNumber} is missing voice`
       
       // Scheduled For: string (ISO date string)
       if (!post.scheduledFor || typeof post.scheduledFor !== 'string' || !post.scheduledFor.trim()) {
@@ -1499,12 +1651,16 @@ export default function CampaignPlanPage() {
           console.log(`📤 Sending planPost ${index + 1}:`, {
             postStructure: planPost.postStructure,
             theme: planPost.theme,
-            primaryPurpose: planPost.primaryPurpose,
-            toneOfVoice: planPost.toneOfVoice,
+            postFocus: planPost.postFocus,
+            goal: planPost.goal,
+            voice: planPost.voice,
             length: planPost.length,
             targetAudience: planPost.targetAudience,
             platforms: planPost.platforms,
             scheduledFor: planPost.scheduledFor,
+            // Legacy fields for backward compatibility
+            primaryPurpose: planPost.primaryPurpose,
+            toneOfVoice: planPost.toneOfVoice,
           })
           
           const response = await fetch(`/api/ai/campaigns/${campaignId}/generate-post`, {
@@ -1804,8 +1960,8 @@ export default function CampaignPlanPage() {
         <Card>
           <CardContent className="pt-6">
             <div className="text-center space-y-4">
-              <h2 className="text-2xl font-bold text-palette-navy">{t('planAlreadyApproved')}</h2>
-              <p className="text-gray-600">
+              <h2 className="text-2xl font-bold text-sidebar-foreground">{t('planAlreadyApproved')}</h2>
+              <p className="text-sidebar-foreground/70">
                 {t('planAlreadyApprovedDescription')}
               </p>
               <Button
@@ -1838,7 +1994,7 @@ export default function CampaignPlanPage() {
         </Button>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-center text-gray-600">{t('noPlan')}</p>
+            <p className="text-center text-sidebar-foreground/70">{t('noPlan')}</p>
           </CardContent>
         </Card>
       </div>
@@ -1847,13 +2003,14 @@ export default function CampaignPlanPage() {
 
   return (
     <div ref={scrollContainerRef} className="flex-1 h-full overflow-y-auto bg-background md:ml-[20rem]">
+      <WorkspaceHeader showCampaignSidebar={true} />
       <div className="px-16 xl:px-20 2xl:px-24 py-8 pb-32">
           {/* Header */}
           <div className="mb-6">
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-3xl font-bold text-palette-navy mb-2">{t('title')}</h1>
-                <p className="text-gray-600">{campaign.name}</p>
+                <h1 className="text-3xl font-bold text-sidebar-foreground mb-2">{t('title')}</h1>
+                <p className="text-sidebar-foreground/70">{campaign.name}</p>
               </div>
             </div>
           </div>
@@ -1907,19 +2064,19 @@ export default function CampaignPlanPage() {
                   return (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                       {/* Structure Summary */}
-                      <Card className="bg-white border border-gray-300">
+                      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                         <CardContent className="p-6">
                           <div className="flex items-start justify-between mb-3">
-                            <p className="text-sm font-semibold text-gray-700">{tSummary('structure')}</p>
-                            <div className="p-3 bg-purple-100 rounded-lg">
-                              <Layout className="h-5 w-5 text-purple-600" />
+                            <p className="text-sm font-semibold text-gray-900 dark:text-palette-cream">{tSummary('structure')}</p>
+                            <div className="p-3 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
+                              <Layout className="h-5 w-5 text-purple-600 dark:text-purple-400" />
                             </div>
                           </div>
                           <div className="space-y-2">
                             {Object.entries(structureCounts).map(([structure, count]) => (
                               <div key={structure} className="flex items-center justify-between text-sm">
-                                <span className="text-gray-700 truncate">{structure}</span>
-                                <span className="font-bold text-palette-navy ml-2">{count}</span>
+                                <span className="text-gray-900 dark:text-palette-cream truncate">{structure}</span>
+                                <span className="font-bold text-gray-900 dark:text-palette-cream ml-2">{count}</span>
                               </div>
                             ))}
                           </div>
@@ -1927,19 +2084,19 @@ export default function CampaignPlanPage() {
                       </Card>
                       
                       {/* Theme Summary */}
-                      <Card className="bg-white border border-gray-300">
+                      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                         <CardContent className="p-6">
                           <div className="flex items-start justify-between mb-3">
-                            <p className="text-sm font-semibold text-gray-700">{tSummary('theme')}</p>
-                            <div className="p-3 bg-pink-100 rounded-lg">
-                              <Palette className="h-5 w-5 text-pink-600" />
+                            <p className="text-sm font-semibold text-gray-900 dark:text-palette-cream">{tSummary('theme')}</p>
+                            <div className="p-3 bg-pink-100 dark:bg-pink-900/30 rounded-lg">
+                              <Palette className="h-5 w-5 text-pink-600 dark:text-pink-400" />
                             </div>
                           </div>
                           <div className="space-y-2">
                             {Object.entries(themeCounts).map(([theme, count]) => (
                               <div key={theme} className="flex items-center justify-between text-sm">
-                                <span className="text-gray-700 truncate">{theme}</span>
-                                <span className="font-bold text-palette-navy ml-2">{count}</span>
+                                <span className="text-gray-900 dark:text-palette-cream truncate">{theme}</span>
+                                <span className="font-bold text-gray-900 dark:text-palette-cream ml-2">{count}</span>
                               </div>
                             ))}
                           </div>
@@ -1947,19 +2104,19 @@ export default function CampaignPlanPage() {
                       </Card>
                       
                       {/* Purpose Summary */}
-                      <Card className="bg-white border border-gray-300">
+                      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                         <CardContent className="p-6">
                           <div className="flex items-start justify-between mb-3">
-                            <p className="text-sm font-semibold text-gray-700">{tSummary('purpose')}</p>
-                            <div className="p-3 bg-green-100 rounded-lg">
-                              <Target className="h-5 w-5 text-green-600" />
+                            <p className="text-sm font-semibold text-gray-900 dark:text-palette-cream">{tSummary('purpose')}</p>
+                            <div className="p-3 bg-green-100 dark:bg-green-900/30 rounded-lg">
+                              <Target className="h-5 w-5 text-green-600 dark:text-green-400" />
                             </div>
                           </div>
                           <div className="space-y-2">
                             {Object.entries(purposeCounts).map(([purpose, count]) => (
                               <div key={purpose} className="flex items-center justify-between text-sm">
-                                <span className="text-gray-700 truncate">{purpose}</span>
-                                <span className="font-bold text-palette-navy ml-2">{count}</span>
+                                <span className="text-gray-900 dark:text-palette-cream truncate">{purpose}</span>
+                                <span className="font-bold text-gray-900 dark:text-palette-cream ml-2">{count}</span>
                               </div>
                             ))}
                           </div>
@@ -1967,19 +2124,19 @@ export default function CampaignPlanPage() {
                       </Card>
                       
                       {/* Tone Summary */}
-                      <Card className="bg-white border border-gray-300">
+                      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                         <CardContent className="p-6">
                           <div className="flex items-start justify-between mb-3">
-                            <p className="text-sm font-semibold text-gray-700">{tSummary('tone')}</p>
-                            <div className="p-3 bg-orange-100 rounded-lg">
-                              <MessageSquare className="h-5 w-5 text-orange-600" />
+                            <p className="text-sm font-semibold text-gray-900 dark:text-palette-cream">{tSummary('tone')}</p>
+                            <div className="p-3 bg-orange-100 dark:bg-orange-900/30 rounded-lg">
+                              <MessageSquare className="h-5 w-5 text-orange-600 dark:text-orange-400" />
                             </div>
                           </div>
                           <div className="space-y-2">
                             {Object.entries(toneCounts).map(([tone, count]) => (
                               <div key={tone} className="flex items-center justify-between text-sm">
-                                <span className="text-gray-700 truncate">{tone}</span>
-                                <span className="font-bold text-palette-navy ml-2">{count}</span>
+                                <span className="text-gray-900 dark:text-palette-cream truncate">{tone}</span>
+                                <span className="font-bold text-gray-900 dark:text-palette-cream ml-2">{count}</span>
                               </div>
                             ))}
                           </div>
@@ -1987,12 +2144,12 @@ export default function CampaignPlanPage() {
                       </Card>
                       
                       {/* Platform Summary */}
-                      <Card className="bg-white border border-gray-300">
+                      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                         <CardContent className="p-6">
                           <div className="flex items-start justify-between mb-3">
-                            <p className="text-sm font-semibold text-gray-700">{tSummary('platforms')}</p>
-                            <div className="p-3 bg-cyan-100 rounded-lg">
-                              <Users className="h-5 w-5 text-cyan-600" />
+                            <p className="text-sm font-semibold text-gray-900 dark:text-palette-cream">{tSummary('platforms')}</p>
+                            <div className="p-3 bg-cyan-100 dark:bg-cyan-900/30 rounded-lg">
+                              <Users className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
                             </div>
                           </div>
                           <div className="space-y-2">
@@ -2000,8 +2157,8 @@ export default function CampaignPlanPage() {
                               const platformLabel = PLATFORM_OPTIONS.find(p => p.value === platform)?.label || platform
                               return (
                                 <div key={platform} className="flex items-center justify-between text-sm">
-                                  <span className="text-gray-700 truncate">{platformLabel}</span>
-                                  <span className="font-bold text-palette-navy ml-2">{count}</span>
+                                  <span className="text-gray-900 dark:text-palette-cream truncate">{platformLabel}</span>
+                                  <span className="font-bold text-gray-900 dark:text-palette-cream ml-2">{count}</span>
                                 </div>
                               )
                             })}
@@ -2010,19 +2167,19 @@ export default function CampaignPlanPage() {
                       </Card>
                       
                       {/* Format Summary */}
-                      <Card className="bg-white border border-gray-300">
+                      <Card className="bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
                         <CardContent className="p-6">
                           <div className="flex items-start justify-between mb-3">
-                            <p className="text-sm font-semibold text-gray-700">Format</p>
-                            <div className="p-3 bg-amber-100 dark:bg-blue-900/30 rounded-lg">
-                              <FileText className="h-5 w-5 text-amber-600 dark:text-blue-400" />
+                            <p className="text-sm font-semibold text-gray-700 dark:text-palette-cream">Format</p>
+                            <div className="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-lg">
+                              <FileText className="h-5 w-5 text-amber-600 dark:text-amber-400" />
                             </div>
                           </div>
                           <div className="space-y-2">
                             {Object.entries(formatCounts).map(([format, count]) => (
                               <div key={format} className="flex items-center justify-between text-sm">
-                                <span className="text-gray-700 truncate">{format}</span>
-                                <span className="font-bold text-palette-navy ml-2">{count}</span>
+                                <span className="text-gray-700 dark:text-palette-cream truncate">{format}</span>
+                                <span className="font-bold text-palette-navy dark:text-palette-cream ml-2">{count}</span>
                               </div>
                             ))}
                           </div>
@@ -2035,10 +2192,10 @@ export default function CampaignPlanPage() {
 
               {/* Campaign Description */}
               <div className="mt-6">
-                <Card className="bg-white border-0 shadow-none">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] border-0 shadow-none">
                   <CardHeader className="pb-3 px-0">
-                    <CardTitle className="flex items-center gap-2 text-lg font-semibold text-gray-700">
-                      <Sparkles className="h-5 w-5 text-yellow-500 dark:text-blue-400" />
+                    <CardTitle className="flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-palette-cream">
+                      <Sparkles className="h-5 w-5 text-palette-orange" />
                       {tDescription('title')}
                     </CardTitle>
                   </CardHeader>
@@ -2046,7 +2203,7 @@ export default function CampaignPlanPage() {
                     <Textarea
                       value={plan.description}
                       onChange={(e) => setPlan({ ...plan, description: e.target.value })}
-                      className="w-full min-h-[120px] text-sm leading-relaxed resize-none border border-gray-300 bg-gray-100 focus:border-palette-gold focus:ring-palette-gold/20 focus:bg-gray-50 rounded-lg"
+                      className="w-full min-h-[120px] text-sm leading-relaxed resize-none border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:border-palette-orange focus:ring-palette-orange/20 focus:bg-white dark:focus:bg-[#2a2a2a] rounded-lg text-gray-900 dark:text-palette-cream"
                       placeholder={tDescription('placeholder')}
                     />
                   </CardContent>
@@ -2057,8 +2214,8 @@ export default function CampaignPlanPage() {
           {/* Calendar View */}
           <div ref={calendarRef} className="space-y-6 mt-8">
             <div className="pb-3">
-              <h2 className="flex items-center gap-2 text-lg font-bold text-palette-navy">
-                <Calendar className="h-5 w-5 text-palette-navy" />
+              <h2 className="flex items-center gap-2 text-lg font-bold text-gray-900 dark:text-palette-cream">
+                <Calendar className="h-5 w-5 text-gray-900 dark:text-palette-cream" />
                 {tCalendar('title')}
               </h2>
             </div>
@@ -2075,8 +2232,8 @@ export default function CampaignPlanPage() {
           {/* Posts Section */}
           <div ref={postsRef} className="space-y-6 mt-8">
             <div className="pb-3">
-              <h2 className="flex items-center gap-2 text-lg font-bold text-palette-navy">
-                <FileText className="h-5 w-5 text-palette-navy" />
+              <h2 className="flex items-center gap-2 text-lg font-bold text-gray-900 dark:text-palette-cream">
+                <FileText className="h-5 w-5 text-gray-900 dark:text-palette-cream" />
                 Posts ({plan.posts.length})
               </h2>
             </div>
@@ -2094,24 +2251,24 @@ export default function CampaignPlanPage() {
                         postRefs.current[index] = el
                       }
                     }}
-                    className={`border-2 ${isAccepted ? 'border-green-200 bg-green-50' : isDiscarded ? 'border-red-200 bg-red-50' : 'border-gray-200 bg-gradient-to-br from-white to-gray-50/50'} shadow-md hover:shadow-lg transition-all duration-200 ${isBlocked ? '' : 'hover:border-palette-gold/30'} relative`}>
+                    className={`border-2 ${isAccepted ? 'border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/20' : isDiscarded ? 'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20' : 'border-sidebar-border bg-sidebar'} shadow-md hover:shadow-lg transition-all duration-200 ${isBlocked ? '' : 'hover:border-palette-orange/30'} relative`}>
                     {/* Post Number Badge */}
-                    <div className="absolute -top-3 -left-3 bg-palette-gold text-palette-navy rounded-full min-w-[2rem] h-8 px-2 flex items-center justify-center font-bold text-sm shadow-md border-2 border-white z-10">
+                    <div className="absolute -top-3 -left-3 bg-palette-orange text-white rounded-full min-w-[2rem] h-8 px-2 flex items-center justify-center font-bold text-sm shadow-md border-2 border-sidebar z-10">
                       {index + 1}
                     </div>
                     <CardContent className="py-4 px-5">
                       {/* Header: Date, Time, Delete */}
-                      <div className="flex items-center gap-3 mb-4 pb-4 border-b-2 border-gray-100">
+                      <div className="flex items-center gap-3 mb-4 pb-4 border-b-2 border-sidebar-border" style={{ borderBottomWidth: '0.5px' }}>
                         {/* Date - Show calendar dropdown */}
                         <Popover>
                           <PopoverTrigger asChild>
                             <Button
                               variant="outline"
-                              className={`flex items-center gap-2 text-sm rounded-lg px-3 py-1.5 h-auto bg-white text-gray-700 border border-gray-200 shadow-sm hover:shadow-md transition-shadow ${isBlocked ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              className={`flex items-center gap-2 text-sm rounded-lg px-3 py-1.5 h-auto bg-white dark:bg-[#2a2a2a] text-gray-700 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow ${isBlocked ? 'opacity-50 cursor-not-allowed' : ''}`}
                               disabled={isBlocked}
                               title={isBlocked ? (isAccepted ? tPostTooltips('postAccepted') : tPostTooltips('postDiscarded')) : tPostTooltips('clickToEditDate')}
                             >
-                              <Calendar className={`h-4 w-4 ${isAccepted ? 'text-gray-400' : 'text-gray-500'}`} />
+                              <Calendar className={`h-4 w-4 ${isAccepted ? 'text-gray-400 dark:text-palette-cream/50' : 'text-gray-500 dark:text-palette-cream/70'}`} />
                               <span className="font-medium">
                                 {new Date(post.scheduledFor).toLocaleDateString(locale, { 
                                   weekday: 'short',
@@ -2122,7 +2279,7 @@ export default function CampaignPlanPage() {
                               </span>
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0 bg-white border border-gray-200" align="start">
+                          <PopoverContent className="w-auto p-0 bg-white dark:bg-[#2a2a2a] border border-gray-200 dark:border-palette-cream/10" align="start">
                             <CalendarComponent
                               mode="single"
                               selected={new Date(post.scheduledFor)}
@@ -2149,7 +2306,7 @@ export default function CampaignPlanPage() {
                                 return compareDate < today
                               }}
                               initialFocus
-                              className="rounded-md border-0 bg-white"
+                              className="rounded-md border-0 bg-sidebar"
                             />
                           </PopoverContent>
                         </Popover>
@@ -2159,11 +2316,11 @@ export default function CampaignPlanPage() {
                           <PopoverTrigger asChild>
                             <Button
                               variant="outline"
-                              className={`flex items-center gap-2 text-sm rounded-lg px-3 py-1.5 h-auto bg-white text-gray-700 border border-gray-200 shadow-sm hover:shadow-md transition-shadow ${isBlocked ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              className={`flex items-center gap-2 text-sm rounded-lg px-3 py-1.5 h-auto bg-white dark:bg-[#2a2a2a] text-gray-700 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow ${isBlocked ? 'opacity-50 cursor-not-allowed' : ''}`}
                               disabled={isBlocked}
                               title={isBlocked ? (isAccepted ? "Post is accepted - clear to edit" : "Post is discarded - clear to edit") : "Click to edit time"}
                             >
-                              <Clock className={`h-4 w-4 ${isAccepted ? 'text-gray-400' : 'text-gray-500'}`} />
+                              <Clock className={`h-4 w-4 ${isAccepted ? 'text-gray-400 dark:text-palette-cream/50' : 'text-gray-500 dark:text-palette-cream/70'}`} />
                               <span className="font-medium">
                                 {new Date(post.scheduledFor).toLocaleTimeString(locale, { 
                                   hour: '2-digit', 
@@ -2172,8 +2329,8 @@ export default function CampaignPlanPage() {
                               </span>
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0 bg-white border border-gray-200" align="start">
-                            <div className="max-h-[300px] overflow-y-auto bg-white">
+                          <PopoverContent className="w-auto p-0 bg-white dark:bg-[#2a2a2a] border border-gray-200 dark:border-palette-cream/10" align="start">
+                            <div className="max-h-[300px] overflow-y-auto bg-sidebar">
                               {Array.from({ length: 24 }, (_, hour) => 
                                 Array.from({ length: 4 }, (_, quarter) => {
                                   const minutes = quarter * 15
@@ -2196,12 +2353,12 @@ export default function CampaignPlanPage() {
                                           suggestedTime: timeValue
                                         })
                                       }}
-                                      className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 transition-colors flex items-center justify-between bg-white ${
-                                        isSelected ? 'bg-gray-100 font-medium' : ''
+                                      className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-[#333333] transition-colors flex items-center justify-between bg-white dark:bg-[#2a2a2a] text-gray-900 dark:text-palette-cream ${
+                                        isSelected ? 'bg-gray-100 dark:bg-[#333333] font-medium' : ''
                                       }`}
                                     >
                                       <span>{displayTime}</span>
-                                      {isSelected && <CheckCircle2 className="h-4 w-4 text-gray-600" />}
+                                      {isSelected && <CheckCircle2 className="h-4 w-4 text-gray-600 dark:text-gray-400" />}
                                     </button>
                                   )
                                 })
@@ -2356,214 +2513,182 @@ export default function CampaignPlanPage() {
                         </div>
                       </div>
 
-                      {/* Grid Layout: 2 columns for better space utilization */}
-                      <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 ${isBlocked ? 'pointer-events-none' : ''}`}>
-                        {/* Left Column */}
+                      {/* Single Column Layout - removed Structure, Format, Theme */}
+                      <div className={`${isBlocked ? 'pointer-events-none' : ''}`}>
+                        {/* Right Column - now full width */}
                         <div className="space-y-3">
-                          {/* Structure */}
-                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                              <Layout className="h-3.5 w-3.5" />
-                              {tPostLabels('structure')}
-                            </span>
-                            <Select
-                              value={Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || ''}
-                              onValueChange={(value) => updatePost(index, { postStructure: value })}
-                              disabled={isBlocked}
-                            >
-                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                                <SelectValue placeholder={tPostPlaceholders('selectStructure')} />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {availablePostStructures.map(structure => (
-                                  <SelectItem key={structure} value={structure}>{structure}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-
-                          {/* Format */}
-                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                          {/* STEP 1 — THE IDEA */}
+                          
+                          {/* Post Focus (Required) */}
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-bold text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
                               <FileText className="h-3.5 w-3.5" />
-                              {tPostLabels('format')}
-                            </span>
-                            <Select
-                              value={Array.isArray(post.format) ? post.format[0] || '' : post.format || ''}
-                              onValueChange={(value) => {
-                                const currentFormat = Array.isArray(post.format) ? post.format[0] || '' : post.format || ''
-                                const isTextOnly = value === 'Text-only'
-                                const wasTextOnly = currentFormat === 'Text-only'
-                                
-                                // If switching to Text-only, remove platforms that require media
-                                if (isTextOnly && !wasTextOnly) {
-                                  const updatedPlatforms = post.platforms.filter((platformIdOrName: string) => {
-                                    // Find the account or platform name
-                                    const account = socialAccounts.find(acc => acc.id === platformIdOrName || acc.platform === platformIdOrName)
-                                    const platformName = account ? account.platform : platformIdOrName
-                                    // Check if this platform requires media
-                                    return !isMediaRequired(platformName.toLowerCase())
-                                  })
-                                  
-                                  // If we removed platforms and there are none left, show a warning
-                                  if (updatedPlatforms.length === 0 && post.platforms.length > 0) {
-                                    toast.warning(tPostToasts('platformsRemovedMedia'))
-                                  } else if (updatedPlatforms.length < post.platforms.length) {
-                                    toast.info(tToasts('platformsRemoved', { count: post.platforms.length - updatedPlatforms.length }))
-                                  }
-                                  
-                                  updatePost(index, { format: value, platforms: updatedPlatforms })
-                                } else {
-                                  updatePost(index, { format: value })
-                                }
+                              {tPostLabels('postFocus') || 'Post Focus'}
+                              <span className="text-red-500">*</span>
+                            </label>
+                            <Textarea
+                              ref={(el) => {
+                                const key = `${index}-postFocus`
+                                textareaRefs.current.set(key, el)
                               }}
-                              disabled={isBlocked}
-                            >
-                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                                <SelectValue placeholder={tPostPlaceholders('selectFormat')} />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {CONTENT_FORMAT_OPTIONS.filter(option => !DISABLED_CONTENT_FORMATS.includes(option)).map((option) => (
-                                  <SelectItem key={option} value={option}>
-                                    {option}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-
-                          {/* Theme */}
-                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                              <Palette className="h-3.5 w-3.5" />
-                              {tPostLabels('theme')}
-                            </span>
-                            <Select
-                              value={Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || ''}
-                              onValueChange={(value) => updatePost(index, { theme: value })}
-                              disabled={isBlocked}
-                            >
-                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                                <SelectValue placeholder={tPostPlaceholders('selectTheme')} />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {availableThemes.map(theme => (
-                                  <SelectItem key={theme} value={theme}>{theme}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-
-                          {/* Length */}
-                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                              <FileText className="h-3.5 w-3.5" />
-                              {tPostLabels('length')}
-                            </span>
-                            <Select
-                              value={post.length}
-                              onValueChange={(value) => updatePost(index, { length: value })}
-                              disabled={isBlocked}
-                            >
-                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {CONTENT_LENGTH_OPTIONS.map(length => (
-                                  <SelectItem key={length} value={length}>{length}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        </div>
-
-                        {/* Right Column */}
-                        <div className="space-y-3">
-                          {/* Purpose */}
-                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                              <Target className="h-3.5 w-3.5" />
-                              {tPostLabels('purpose')}
-                            </span>
-                            <Select
-                              value={Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || ''}
-                              onValueChange={(value) => updatePost(index, { primaryPurpose: value })}
-                              disabled={isBlocked}
-                            >
-                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                                <SelectValue placeholder={tPostPlaceholders('selectPurpose')} />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {availablePurposes.map(purpose => (
-                                  <SelectItem key={purpose} value={purpose}>{purpose}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-
-                          {/* Tone */}
-                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                              <MessageSquare className="h-3.5 w-3.5" />
-                              {tPostLabels('tone')}
-                            </span>
-                            <Select
-                              value={Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || ''}
-                              onValueChange={(value) => updatePost(index, { toneOfVoice: value })}
-                              disabled={isBlocked}
-                            >
-                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                                <SelectValue placeholder={tPostPlaceholders('selectTone')} />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {availableTones.map(tone => (
-                                  <SelectItem key={tone} value={tone}>{tone}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-
-                          {/* Audience - Full width in right column */}
-                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                              <Users className="h-3.5 w-3.5" />
-                              {tPostLabels('audience')}
-                            </span>
-                            <Input
-                              value={post.targetAudience.join(', ')}
+                              defaultValue={post.postFocus || ''}
                               onChange={(e) => {
-                                const audiences = e.target.value.split(',').map(a => a.trim()).filter(a => a)
-                                updatePost(index, { targetAudience: audiences })
+                                // #region agent log
+                                fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:2535',message:'PostFocus onChange - NO RENDER',data:{index,valueLength:e.target.value.length},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix-v2',hypothesisId:'F'})}).catch(()=>{});
+                                // #endregion
+                                updatePostDebounced(index, 'postFocus', e.target.value)
                               }}
-                              placeholder={tPostPlaceholders('enterAudience')}
-                              className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500"
+                              placeholder={tPostPlaceholders('postFocus') || 'An insight about how founders misuse AI tools'}
+                              className="min-h-[60px] text-xs bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream resize-none"
                               disabled={isBlocked}
+                              maxLength={300}
                             />
                           </div>
 
-                          {/* Include Hashtags - Full width in right column */}
-                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                              <Hash className="h-3.5 w-3.5" />
-                              {tPostLabels('hashtags')}
-                            </span>
-                            <Select
-                              value={post.includeHashtags === true ? 'yes' : post.includeHashtags === false ? 'no' : ''}
-                              onValueChange={(value) => {
-                                updatePost(index, { includeHashtags: value === 'yes' })
-                              }}
-                              disabled={isBlocked}
-                            >
-                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                                <SelectValue placeholder={tPostPlaceholders('select')} />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="yes">{tPostHashtags('yes')}</SelectItem>
-                                <SelectItem value="no">{tPostHashtags('no')}</SelectItem>
-                              </SelectContent>
-                            </Select>
+                          {/* Goal, Audience, and Voice on the same row */}
+                          <div className="space-y-1.5">
+                            <div className="flex gap-3">
+                              {/* Goal (Required) - replaces Purpose */}
+                              <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10 flex-1">
+                                <span className="text-xs font-bold text-palette-navy dark:text-palette-cream whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                                  <Target className="h-3.5 w-3.5" />
+                                  {tPostLabels('goal') || 'Goal'}
+                                  <span className="text-red-500">*</span>
+                                </span>
+                                <Select
+                                  value={post.goal || (Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || '')}
+                                  onValueChange={(value) => updatePost(index, { goal: value })}
+                                  disabled={isBlocked}
+                                >
+                                  <SelectTrigger className="flex-1 h-9 text-xs bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
+                                    <SelectValue placeholder={tPostPlaceholders('selectGoal') || 'Select goal...'} />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {availableGoals.map(goal => (
+                                      <SelectItem key={goal} value={goal}>{goal}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+
+                              {/* Who It's For (Required) - dropdown */}
+                              {(() => {
+                                // Get current audience value (first item from array, or empty)
+                                const currentAudience = post.targetAudience && post.targetAudience.length > 0 
+                                  ? post.targetAudience[0] 
+                                  : ''
+                                // Check if it's a predefined option or custom
+                                const isCustom = currentAudience && !AUDIENCE_OPTIONS.slice(0, -1).includes(currentAudience)
+                                const selectedValue = isCustom ? 'Custom' : currentAudience
+                                
+                                return (
+                                  <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10 flex-1">
+                                    <span className="text-xs font-bold text-palette-navy dark:text-palette-cream whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                                      <Users className="h-3.5 w-3.5" />
+                                      {tPostLabels('audience')}
+                                      <span className="text-red-500">*</span>
+                                    </span>
+                                    <Select
+                                      value={selectedValue}
+                                      onValueChange={(value) => {
+                                        if (value === 'Custom') {
+                                          // Keep the current custom value if it exists, otherwise set empty
+                                          const customValue = isCustom ? currentAudience : ''
+                                          updatePost(index, { targetAudience: customValue ? [customValue] : [] })
+                                        } else {
+                                          // Set the selected predefined option
+                                          updatePost(index, { targetAudience: [value] })
+                                        }
+                                      }}
+                                      disabled={isBlocked}
+                                    >
+                                      <SelectTrigger className="flex-1 h-9 text-xs bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
+                                        <SelectValue placeholder={tPostPlaceholders('selectAudience') || 'Select audience...'} />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {AUDIENCE_OPTIONS.map(audience => (
+                                          <SelectItem key={audience} value={audience}>
+                                            {audience === 'Custom' ? 'Custom…' : audience}
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                )
+                              })()}
+
+                              {/* Voice (Required) - replaces Tone */}
+                              <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10 flex-1">
+                                <span className="text-xs font-bold text-palette-navy dark:text-palette-cream whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                                  <MessageSquare className="h-3.5 w-3.5" />
+                                  {tPostLabels('voice') || 'Voice'}
+                                  <span className="text-red-500">*</span>
+                                </span>
+                                <Select
+                                  value={post.voice || (Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || '')}
+                                  onValueChange={(value) => updatePost(index, { voice: value })}
+                                  disabled={isBlocked}
+                                >
+                                  <SelectTrigger className="flex-1 h-9 text-xs bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
+                                    <SelectValue placeholder={tPostPlaceholders('selectVoice') || 'Select voice...'} />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {availableVoices.map(voice => (
+                                      <SelectItem key={voice} value={voice}>{voice}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            </div>
+
+                            {/* Custom Audience Input - appears below when Custom is selected */}
+                            {(() => {
+                              const currentAudience = post.targetAudience && post.targetAudience.length > 0 
+                                ? post.targetAudience[0] 
+                                : ''
+                              const isCustom = currentAudience && !AUDIENCE_OPTIONS.slice(0, -1).includes(currentAudience)
+                              const selectedValue = isCustom ? 'Custom' : currentAudience
+                              
+                              return selectedValue === 'Custom' ? (
+                                <div className="p-2.5 rounded-lg bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                                  <Input
+                                    value={isCustom ? currentAudience : ''}
+                                    onChange={(e) => {
+                                      const customValue = e.target.value.trim()
+                                      updatePost(index, { targetAudience: customValue ? [customValue] : [] })
+                                    }}
+                                    placeholder={tPostPlaceholders('enterCustomAudience') || 'Enter custom audience...'}
+                                    className="w-full h-9 text-xs bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream"
+                                    disabled={isBlocked}
+                                  />
+                                </div>
+                              ) : null
+                            })()}
                           </div>
+
+                          {/* STEP 2 — HOW IT SHOULD SOUND */}
                         </div>
+                      </div>
+
+                      {/* Additional Instructions - Chatbot Input */}
+                      <div className={`mt-4 pt-4 border-t border-sidebar-border ${isBlocked ? 'pointer-events-none opacity-50' : ''}`}>
+                        <div className="mb-2">
+                          <label className="text-xs font-semibold text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
+                            <Sparkles className="h-3.5 w-3.5" />
+                            {tPostLabels('additionalInstructions') || 'Additional Instructions'}
+                          </label>
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            {tPostPlaceholders('additionalInstructionsHint') || 'Provide specific instructions for this post (e.g., "mention our new feature", "use a question format", "include a call-to-action")'}
+                          </p>
+                        </div>
+                        <DebouncedChatbotInput
+                          index={index}
+                          value={post.additionalInstructions || ''}
+                          onChange={(value) => updatePostDebounced(index, 'additionalInstructions', value)}
+                          placeholder={tPostPlaceholders('additionalInstructionsPlaceholder') || 'Add specific instructions for this post...'}
+                          disabled={isBlocked}
+                          className="mt-2"
+                        />
                       </div>
                     </CardContent>
                   </Card>

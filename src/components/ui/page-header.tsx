@@ -41,7 +41,7 @@ export function PageHeader({
         <div className="flex items-center gap-3 sm:gap-4">
           {/* Title only - icon and subtitle removed */}
           <div>
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-palette-navy tracking-tight leading-tight">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-palette-navy dark:text-palette-cream tracking-tight leading-tight">
               {title}
             </h1>
           </div>

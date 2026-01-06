@@ -316,6 +316,7 @@ export default function BrandSetupPage() {
       contentFormats: brandDna?.contentGuidelines?.formats || [],
       doNotMention: brandDna?.contentGuidelines?.doNotMention || '',
       includeHashtags: brandDna?.contentGuidelines?.includeHashtags || '',
+      targetAudience: parseValues(brandDna?.contentGuidelines?.targetAudience),
     }
   };
 
@@ -334,6 +335,7 @@ export default function BrandSetupPage() {
         formats: data.contentFormats,
         doNotMention: data.doNotMention,
         includeHashtags: data.includeHashtags,
+        targetAudience: data.targetAudience,
       }
     };
     setBrandDna(updatedBrandDna);
