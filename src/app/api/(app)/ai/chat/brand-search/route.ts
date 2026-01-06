@@ -152,7 +152,7 @@ export async function POST(request: NextRequest) {
     let messageWithContext = latestMessage.content;
     if (currentPost && currentPost.trim()) {
       // Refinement mode
-      messageWithContext = `Current post:\n"${currentPost}"\n\nUser request: ${latestMessage.content}${mentionedPagesContext}\n\nRefine the post according to the user's request. Search the brand knowledge base for specific details to enhance accuracy and specificity. Return ONLY the refined post text.`;
+      messageWithContext = `Current post:\n"${currentPost}"\n\nUser request: ${latestMessage.content}${mentionedPagesContext}\n\nRefine the post according to the user's request. Search the brand knowledge base for specific details to enhance accuracy and specificity. Return ONLY the refined post text.\n\nCRITICAL: Do NOT use asterisks (*), underscores (_), or any markdown formatting. Social media platforms reject posts with these characters. Write in pure plain text only.`;
     } else {
       // Generation mode
       messageWithContext = `${latestMessage.content}${mentionedPagesContext}
@@ -164,7 +164,9 @@ CRITICAL: You have a retrieval tool. Search the brand knowledge base for relevan
 - Achievements, metrics, case studies
 - Pricing or capabilities
 
-After retrieving brand information, write the social media post using those specific facts. Add [cite: N] markers for facts you retrieved. Return ONLY the final post text.`;
+After retrieving brand information, write the social media post using those specific facts. Add [cite: N] markers for facts you retrieved. Return ONLY the final post text.
+
+CRITICAL: Do NOT use asterisks (*), underscores (_), or any markdown formatting. Social media platforms reject posts with these characters. Write in pure plain text only.`;
     }
 
     // Build conversation history for generation

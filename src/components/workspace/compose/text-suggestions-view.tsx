@@ -9,78 +9,18 @@ interface TextSuggestionsViewProps {
   suggestions: TextSuggestions
   onAcceptChunk: (chunkId: string) => void
   onDiscardChunk?: (chunkId: string) => void
-  onAcceptAll?: () => void
-  onDiscardAll?: () => void
   hasPendingChanges: boolean
   minHeight?: number
-  onHeightChange?: (height: number) => void
 }
 
 export function TextSuggestionsView({
   suggestions,
   onAcceptChunk,
   onDiscardChunk,
-  onAcceptAll,
-  onDiscardAll,
   hasPendingChanges,
-  minHeight = 350,
-  onHeightChange,
+  minHeight = 500,
 }: TextSuggestionsViewProps) {
-  const [currentHeight, setCurrentHeight] = React.useState(minHeight)
-  const [isResizing, setIsResizing] = React.useState(false)
   const containerRef = React.useRef<HTMLDivElement>(null)
-  const resizeHandleRef = React.useRef<HTMLDivElement>(null)
-  const currentHeightRef = React.useRef(currentHeight)
-
-  // Update current height when minHeight prop changes
-  React.useEffect(() => {
-    setCurrentHeight(minHeight)
-    currentHeightRef.current = minHeight
-  }, [minHeight])
-
-  // Sync ref with state
-  React.useEffect(() => {
-    currentHeightRef.current = currentHeight
-  }, [currentHeight])
-
-  // Handle resize drag
-  React.useEffect(() => {
-    if (!isResizing) return
-
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!containerRef.current) return
-
-      const containerRect = containerRef.current.getBoundingClientRect()
-      const newHeight = e.clientY - containerRect.top
-      const minAllowedHeight = 200
-      const maxAllowedHeight = 1000
-      const constrainedHeight = Math.max(minAllowedHeight, Math.min(maxAllowedHeight, newHeight))
-      
-      setCurrentHeight(constrainedHeight)
-      currentHeightRef.current = constrainedHeight
-    }
-
-    const handleMouseUp = () => {
-      setIsResizing(false)
-      if (onHeightChange) {
-        onHeightChange(currentHeightRef.current)
-      }
-    }
-
-    document.addEventListener('mousemove', handleMouseMove)
-    document.addEventListener('mouseup', handleMouseUp)
-
-    return () => {
-      document.removeEventListener('mousemove', handleMouseMove)
-      document.removeEventListener('mouseup', handleMouseUp)
-    }
-  }, [isResizing, onHeightChange])
-
-  const handleResizeStart = (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setIsResizing(true)
-  }
   // Group chunks into sections for better display
   const sections: Array<{
     type: 'unchanged' | 'change'
@@ -115,11 +55,17 @@ export function TextSuggestionsView({
   return (
     <div 
       ref={containerRef}
-      className="flex flex-col relative pb-6" 
-      style={{ minHeight: `${currentHeight}px`, maxHeight: `${currentHeight}px` }}
+      className="flex flex-col relative" 
+      style={{ height: `${minHeight}px` }}
     >
-      <div className="post-textarea-scrollbar flex-1 overflow-y-auto pr-6 py-2 relative" style={{ minHeight: 0 }}>
-        <div className="text-palette-navy text-base md:text-sm leading-relaxed relative z-0">
+      <div 
+        className="post-textarea-scrollbar overflow-y-auto pr-6 py-2 relative" 
+        style={{ 
+          height: `${minHeight}px`,
+          maxHeight: `${minHeight}px`
+        }}
+      >
+        <div className="text-palette-navy dark:text-palette-cream text-base md:text-sm leading-relaxed relative z-0">
           {sections.map((section, sectionIdx) => {
             if (section.type === 'unchanged') {
               return (
@@ -147,12 +93,12 @@ export function TextSuggestionsView({
             return (
               <div 
                 key={`section-${sectionIdx}`}
-                className="my-2 border border-gray-300 rounded bg-white"
+                className="my-2 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-[#2a2a2a]"
               >
                 {/* Old text (removed) */}
                 {removedChunk && (
-                  <div className="px-3 py-2 bg-red-50 border-b border-gray-200">
-                    <div className="text-red-600 line-through whitespace-pre-wrap">
+                  <div className="px-3 py-2 bg-red-50 dark:bg-red-900/30 border-b border-gray-200 dark:border-gray-600">
+                    <div className="text-red-600 dark:text-red-400 line-through whitespace-pre-wrap">
                       {removedChunk.text}
                     </div>
                   </div>
@@ -160,9 +106,9 @@ export function TextSuggestionsView({
 
                 {/* New text (added) */}
                 {addedChunk && (
-                  <div className="px-3 py-2 bg-green-50">
+                  <div className="px-3 py-2 bg-green-50 dark:bg-green-900/30">
                     <div className="flex items-center justify-between">
-                      <div className="flex-1 text-green-700 whitespace-pre-wrap pr-2">
+                      <div className="flex-1 text-green-700 dark:text-green-400 whitespace-pre-wrap pr-2">
                         {addedChunk.text}
                       </div>
                       <div 
@@ -188,7 +134,7 @@ export function TextSuggestionsView({
                             }
                             onAcceptChunk(addedChunk.id)
                           }}
-                          className="inline-flex items-center justify-center w-6 h-6 rounded bg-green-600 hover:bg-green-700 text-white transition-colors"
+                          className="inline-flex items-center justify-center w-6 h-6 rounded bg-green-600 dark:bg-green-700 hover:bg-green-700 dark:hover:bg-green-600 text-white transition-colors"
                           title="Accept suggestion"
                         >
                           <Check className="w-3.5 h-3.5" />
@@ -208,7 +154,7 @@ export function TextSuggestionsView({
                               }
                               onDiscardChunk(addedChunk.id)
                             }}
-                            className="inline-flex items-center justify-center w-6 h-6 rounded bg-red-600 hover:bg-red-700 text-white transition-colors text-xs font-bold"
+                            className="inline-flex items-center justify-center w-6 h-6 rounded bg-red-600 dark:bg-red-700 hover:bg-red-700 dark:hover:bg-red-600 text-white transition-colors text-xs font-bold"
                             title="Discard suggestion"
                           >
                             ✕
@@ -221,7 +167,7 @@ export function TextSuggestionsView({
 
                 {/* Just a removal with no replacement */}
                 {!addedChunk && removedChunk && (
-                  <div className="px-3 py-1 text-xs text-gray-600 italic">
+                  <div className="px-3 py-1 text-xs text-gray-600 dark:text-gray-400 italic">
                     This text will be removed
                   </div>
                 )}
@@ -230,72 +176,28 @@ export function TextSuggestionsView({
           })}
         </div>
       </div>
-      
-      {/* Reserve space for buttons to prevent height changes */}
-      <div className="mt-2 flex gap-2 h-[36px]">
-        {hasPendingChanges && (
-          <>
-            {onAcceptAll && (
-              <Button
-                onClick={onAcceptAll}
-                className="text-sm px-3 py-1 bg-green-600 hover:bg-green-700 text-white"
-              >
-                Apply All Changes
-              </Button>
-            )}
-            {onDiscardAll && (
-              <Button
-                onClick={onDiscardAll}
-                className="text-sm px-3 py-1 bg-gray-500 hover:bg-gray-600 text-white"
-              >
-                Discard All
-              </Button>
-            )}
-          </>
-        )}
-      </div>
-      
-      {/* Resize Handle - positioned at bottom of container */}
-      {onHeightChange && (
-        <div
-          ref={resizeHandleRef}
-          onMouseDown={handleResizeStart}
-          className={`
-            absolute bottom-0 left-0 right-0 h-6 cursor-ns-resize 
-            bg-gray-200 hover:bg-gray-300 active:bg-gray-400 
-            transition-colors flex items-center justify-center group select-none
-            border-t-2 border-gray-400
-          `}
-          style={{ zIndex: 30, userSelect: 'none', WebkitUserSelect: 'none' }}
-          title="⬍ Drag to resize height ⬍"
-        >
-          <div className="flex items-center gap-1 pointer-events-none">
-            <span className="text-xs text-gray-600 font-medium">⬍⬍⬍</span>
-          </div>
-        </div>
-      )}
     </div>
   )
 }
 
 export function TextSuggestionsSkeleton() {
   return (
-    <div className="post-textarea-scrollbar min-h-[350px] max-h-[350px] overflow-y-auto pr-6 space-y-3 py-2">
-      <div className="h-4 w-full bg-gray-300 rounded animate-pulse" />
-      <div className="h-4 w-full bg-gray-300 rounded animate-pulse" />
-      <div className="h-4 w-5/6 bg-gray-300 rounded animate-pulse" />
-      <div className="h-4 w-full bg-gray-300 rounded animate-pulse" />
-      <div className="h-4 w-4/5 bg-gray-300 rounded animate-pulse" />
-      <div className="h-4 w-full bg-gray-300 rounded animate-pulse" />
-      <div className="h-4 w-3/4 bg-gray-300 rounded animate-pulse" />
-      <div className="h-4 w-full bg-gray-300 rounded animate-pulse" />
-      <div className="h-4 w-5/6 bg-gray-300 rounded animate-pulse" />
-      <div className="h-4 w-full bg-gray-300 rounded animate-pulse" />
-      <div className="h-4 w-4/5 bg-gray-300 rounded animate-pulse" />
-      <div className="h-4 w-full bg-gray-300 rounded animate-pulse" />
-      <div className="h-4 w-3/4 bg-gray-300 rounded animate-pulse" />
-      <div className="h-4 w-full bg-gray-300 rounded animate-pulse" />
-      <div className="h-4 w-5/6 bg-gray-300 rounded animate-pulse" />
+    <div className="post-textarea-scrollbar min-h-[500px] max-h-[500px] overflow-y-auto pr-6 space-y-3 py-2">
+      <div className="h-4 w-full bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
+      <div className="h-4 w-full bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
+      <div className="h-4 w-5/6 bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
+      <div className="h-4 w-full bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
+      <div className="h-4 w-4/5 bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
+      <div className="h-4 w-full bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
+      <div className="h-4 w-3/4 bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
+      <div className="h-4 w-full bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
+      <div className="h-4 w-5/6 bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
+      <div className="h-4 w-full bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
+      <div className="h-4 w-4/5 bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
+      <div className="h-4 w-full bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
+      <div className="h-4 w-3/4 bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
+      <div className="h-4 w-full bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
+      <div className="h-4 w-5/6 bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
     </div>
   )
 }

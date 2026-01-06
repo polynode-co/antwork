@@ -6,10 +6,18 @@ import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/t
 
 const adminDb = getAdminDb();
 
+let requestCounter = 0;
+
 export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
     const { postId, content, scheduledFor, platforms, userId, textSuggestions, platformTexts } = body;
+
+    // #region agent log
+    requestCounter += 1;
+    const reqId = `req-${Date.now()}-${requestCounter}`;
+    await fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api/posts/update:entry',message:'PUT /api/posts/update received',data:{reqId,requestCount:requestCounter,postId,hasContent:!!content,hasTextSuggestions:!!textSuggestions,contentTextLength:content?.text?.length||0},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
+    // #endregion
 
     if (!postId) {
       return NextResponse.json(
@@ -85,13 +93,13 @@ export async function PUT(request: NextRequest) {
       updateData.platforms = platforms;
     }
 
-    // CRITICAL: Validate content (media and text) if content or platforms are being updated
-    // This must happen BEFORE updating the post in Firestore or Cloud Tasks
-    // If validation fails, we return early and NO post update occurs, NO Cloud Tasks are updated
+    // Validate content (media and text) if content or platforms are being updated
+    // Collect warnings but don't block the save - posts should be saved regardless of validation errors
     const isUpdatingContent = content !== undefined;
     const isUpdatingPlatforms = platforms !== undefined;
     const platformsToValidate = platforms !== undefined ? platforms : postData?.platforms || [];
     const contentToValidate = content !== undefined ? content : postData?.content;
+    const validationWarnings: string[] = [];
     
     if ((isUpdatingContent || isUpdatingPlatforms) && Array.isArray(platformsToValidate) && platformsToValidate.length > 0) {
       // Validate media requirements
@@ -130,22 +138,14 @@ export async function PUT(request: NextRequest) {
         }
       }
       
-      // If validation fails, return BEFORE updating post in Firestore
-      // This ensures NO post document is updated in the database
+      // Collect media validation warnings instead of blocking
       if (platformsMissingMedia.length > 0) {
         const platformList = platformsMissingMedia.join(', ');
-        return NextResponse.json(
-          { 
-            error: `${platformList} requires an image or video to be attached`,
-            details: `The following platform(s) require media: ${platformList}. Please add media to your post.`
-          },
-          { status: 400 }
-        );
+        validationWarnings.push(`${platformList} requires an image or video to be attached`);
       }
       
       // Validate text length for all platforms
       const postText = contentToValidate?.text?.trim() || '';
-      const textValidationErrors: string[] = [];
       
       for (const platformOrId of platformsToValidate) {
         if (typeof platformOrId !== 'string') continue;
@@ -176,28 +176,12 @@ export async function PUT(request: NextRequest) {
         const validation = validateTextForPlatform(platformName, postText);
         if (!validation.valid) {
           const displayName = accountName || platformName.charAt(0).toUpperCase() + platformName.slice(1);
-          textValidationErrors.push(`${displayName}: ${validation.error || `Text exceeds ${platformName} character limit`}`);
+          validationWarnings.push(`${displayName}: ${validation.error || `Text exceeds ${platformName} character limit`}`);
         }
-      }
-      
-      // If validation fails, return BEFORE updating post in Firestore
-      // This ensures NO post document is updated in the database
-      if (textValidationErrors.length > 0) {
-        const errorMessage = textValidationErrors.length === 1
-          ? textValidationErrors[0]
-          : `Text validation failed for ${textValidationErrors.length} platform(s): ${textValidationErrors.join('; ')}`;
-        return NextResponse.json(
-          { 
-            error: errorMessage,
-            details: textValidationErrors.join('; ')
-          },
-          { status: 400 }
-        );
       }
     }
 
-    // Only reach this point if all validations passed
-    // Update the post in Firestore - this will only execute if validation succeeded
+    // Update the post in Firestore - posts are saved regardless of validation warnings
     if (textSuggestions !== undefined) {
       if (textSuggestions === null) {
         // Explicitly delete the textSuggestions field
@@ -209,6 +193,14 @@ export async function PUT(request: NextRequest) {
 
     if (platformTexts !== undefined) {
       updateData.platformTexts = platformTexts;
+    }
+    
+    // Store validation warnings in the post document for reference
+    if (validationWarnings.length > 0) {
+      updateData.validationWarnings = validationWarnings;
+    } else {
+      // Clear validation warnings if there are none
+      updateData.validationWarnings = admin.firestore.FieldValue.delete();
     }
 
     // Handle schedule time update
@@ -313,6 +305,7 @@ export async function PUT(request: NextRequest) {
       success: true,
       postId,
       taskNames: newTaskNames,
+      warnings: validationWarnings.length > 0 ? validationWarnings : undefined,
     });
 
   } catch (error) {

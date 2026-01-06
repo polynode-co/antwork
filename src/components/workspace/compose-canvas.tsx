@@ -424,6 +424,9 @@ export function ComposeCanvas({
     if (mode === 'compose') return
     
     if (displayPost) {
+      // #region agent log
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:useEffect-displayPost-sync',message:'Syncing editContent with displayPost',data:{displayPostId:displayPost.id,currentEditContentLength:editContent.length,postTextLength:getPostText(displayPost).length,textSuggestionsMapSize:textSuggestions.size},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+      // #endregion
       setEditingPost(displayPost)
       const postText = getPostText(displayPost)
       setEditContent(postText)
@@ -949,6 +952,9 @@ export function ComposeCanvas({
             } else if (mode === 'review' && post) {
               // In review mode, save the refined image to the post via API
               try {
+                // #region agent log
+                fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleRefineImage-api-call',message:'handleRefineImage calling /api/posts/update',data:{postId:post.id},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
+                // #endregion
                 const response = await fetch('/api/posts/update', {
                   method: 'PUT',
                   headers: { 'Content-Type': 'application/json' },
@@ -983,6 +989,9 @@ export function ComposeCanvas({
             } else if (mode === 'review' && post) {
               // In review mode, save the new image to the post via API
               try {
+                // #region agent log
+                fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleGenerateImage-api-call',message:'handleGenerateImage calling /api/posts/update',data:{postId:post.id},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
+                // #endregion
                 const response = await fetch('/api/posts/update', {
                   method: 'PUT',
                   headers: { 'Content-Type': 'application/json' },
@@ -1048,13 +1057,24 @@ export function ComposeCanvas({
     // Build final text by accepting all pending chunks
     const finalText = rebuildTextFromChunks(suggestions.chunks)
 
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleAcceptAll-start',message:'handleAcceptAll called',data:{postId,finalTextLength:finalText.length,currentEditContentLength:editContent.length,hasSuggestions:!!suggestions,textSuggestionsMapSize:textSuggestions.size},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+    // #endregion
+
     // Update editContent immediately
     setEditContent(finalText.trim())
+
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleAcceptAll-after-setEditContent',message:'After setEditContent',data:{postId,finalTextLength:finalText.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+    // #endregion
 
     // Clear suggestions
     setTextSuggestions(prev => {
       const newMap = new Map(prev)
       newMap.delete(postId)
+      // #region agent log
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleAcceptAll-clearing-suggestions',message:'Clearing textSuggestions',data:{postId,prevSize:prev.size,newMapSize:newMap.size},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+      // #endregion
       return newMap
     })
 
@@ -1079,6 +1099,10 @@ export function ComposeCanvas({
     } else if (mode === 'review') {
       // In review mode, save to post
       try {
+        // #region agent log
+        const callId = `handleAcceptAll-main-${Date.now()}-${postId}`;
+        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleAcceptAll-main-api-call',message:'handleAcceptAll MAIN calling /api/posts/update',data:{callId,postId,textLength:finalText.trim().length,stackTrace:new Error().stack?.split('\n').slice(1,6).join('|')},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
+        // #endregion
         const response = await fetch('/api/posts/update', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -1092,9 +1116,18 @@ export function ComposeCanvas({
             userId: user?.uid
           })
         })
+        // #region agent log
+        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleAcceptAll-main-api-response',message:'/api/posts/update response from handleAcceptAll MAIN',data:{callId,postId,responseOk:response.ok,status:response.status},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
+        // #endregion
 
         if (response.ok) {
+          // #region agent log
+          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleAcceptAll-before-refreshPosts',message:'Before refreshPosts',data:{postId,editContentLength:editContent.length,finalTextLength:finalText.trim().length,displayPostId:displayPost?.id},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+          // #endregion
           await refreshPosts()
+          // #region agent log
+          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleAcceptAll-after-refreshPosts',message:'After refreshPosts',data:{postId,editContentLength:editContent.length,displayPostId:displayPost?.id,displayPostTextLength:displayPost?.content?.text?.length||0},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+          // #endregion
           toast.success(tToasts('allChangesApplied'))
         } else {
           toast.error(tToasts('failedApplyChanges'))
@@ -1145,6 +1178,10 @@ export function ComposeCanvas({
     } else if (mode === 'review') {
       // In review mode, save to post
       try {
+        // #region agent log
+        const callId = `handleDiscardAll-${Date.now()}-${postId}`;
+        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleDiscardAll-api-call',message:'handleDiscardAll calling /api/posts/update',data:{callId,postId,textLength:originalText.trim().length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
+        // #endregion
         const response = await fetch('/api/posts/update', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -1189,16 +1226,30 @@ export function ComposeCanvas({
   }, [mode, draftPost, onDraftUpdate])
 
   // Handle accepting AI chat suggestions
+  // Create suggestions to show them, but editor always remains editable
+  const handleAcceptAISuggestionCallCountRef = React.useRef(0);
+  
   const handleAcceptAISuggestion = React.useCallback(async (text: string) => {
+    // #region agent log
+    handleAcceptAISuggestionCallCountRef.current += 1;
+    const callId = `accept-${Date.now()}-${handleAcceptAISuggestionCallCountRef.current}`;
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleAcceptAISuggestion-entry',message:'handleAcceptAISuggestion called - creating suggestions',data:{callId,callCount:handleAcceptAISuggestionCallCountRef.current,textLength:text.length,textPreview:text.substring(0,50),postId:displayPost?.id || draftPost?.id || 'draft-preview',mode,editContentLength:editContent.length,stackTrace:new Error().stack?.split('\n').slice(1,6).join('|')},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H3'})}).catch(()=>{});
+    // #endregion
     
     const postId = displayPost?.id || draftPost?.id || 'draft-preview'
     const trimmedText = text.trim()
     const originalText = editContent
 
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleAcceptAISuggestion-before-diff',message:'Before creating text diff',data:{originalTextLength:originalText.length,trimmedTextLength:trimmedText.length,postId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
+    // #endregion
 
     // Create text diff to show suggestions
     const chunks = createTextDiff(originalText, trimmedText)
 
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleAcceptAISuggestion-after-diff',message:'After creating text diff',data:{chunksCount:chunks.length,postId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
+    // #endregion
 
     const suggestions: TextSuggestions = {
       original: originalText,
@@ -1210,11 +1261,17 @@ export function ComposeCanvas({
     setTextSuggestions(prev => {
       const newMap = new Map(prev)
       newMap.set(postId, suggestions)
+      // #region agent log
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleAcceptAISuggestion-setTextSuggestions',message:'Setting textSuggestions state',data:{postId,prevSize:prev.size,newMapSize:newMap.size},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
+      // #endregion
       return newMap
     })
 
-    // Update editContent to show the new text immediately
+    // Update editContent to show the new text immediately (editor always editable)
     setEditContent(trimmedText)
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleAcceptAISuggestion-setEditContent',message:'Setting editContent state',data:{trimmedTextLength:trimmedText.length,postId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
+    // #endregion
 
     // Get current media URLs
     const mediaUrls = mode === 'compose' 
@@ -1222,7 +1279,6 @@ export function ComposeCanvas({
       : (editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
           ? keptMediaUrls
           : (displayPost?.content?.mediaUrls || []))
-
 
     // Update draft if in compose mode
     if (mode === 'compose' && onDraftUpdate && draftPost) {
@@ -1237,6 +1293,10 @@ export function ComposeCanvas({
     } else if (mode === 'review' && displayPost) {
       // In review mode, save to post
       try {
+        // #region agent log
+        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleAcceptAISuggestion-api-call',message:'About to call /api/posts/update',data:{callId,postId:displayPost.id,textLength:trimmedText.length,mediaUrlsCount:mediaUrls.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H3'})}).catch(()=>{});
+        // #endregion
+        
         const response = await fetch('/api/posts/update', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -1250,6 +1310,10 @@ export function ComposeCanvas({
             userId: user?.uid
           })
         })
+
+        // #region agent log
+        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleAcceptAISuggestion-api-response',message:'/api/posts/update response received',data:{callId,postId:displayPost.id,responseOk:response.ok,status:response.status},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H3'})}).catch(()=>{});
+        // #endregion
 
         if (response.ok) {
           await refreshPosts()
@@ -1267,6 +1331,10 @@ export function ComposeCanvas({
   const handleDiscardChunk = React.useCallback(async (postId: string, chunkId: string) => {
     const suggestions = textSuggestions.get(postId)
     if (!suggestions) return
+
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleDiscardChunk-entry',message:'handleDiscardChunk called',data:{postId,chunkId,initialChunksCount:suggestions.chunks.length,initialAddedChunksCount:suggestions.chunks.filter(c=>c.type==='added'&&c.accepted!==true).length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
+    // #endregion
 
     setTextSuggestions(prev => {
       const newMap = new Map(prev)
@@ -1311,6 +1379,10 @@ export function ComposeCanvas({
 
       // Check if all changes are now accepted
       const allAccepted = !updatedChunks.some(c => c.type === 'added' && c.accepted !== true)
+      
+      // #region agent log
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleDiscardChunk-after-update',message:'After chunk discard',data:{postId,chunkId,updatedChunksCount:updatedChunks.length,updatedAddedChunksCount:updatedChunks.filter(c=>c.type==='added'&&c.accepted!==true).length,allAccepted},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
+      // #endregion
 
       // Rebuild editable text
       const rebuiltEditableText = rebuildTextFromChunks(updatedChunks)
@@ -1356,6 +1428,11 @@ export function ComposeCanvas({
             ? keptMediaUrls
             : (displayPost?.content?.mediaUrls || [])
           
+          // #region agent log
+          const callId = `handleAcceptAll-${Date.now()}-${postId}`;
+          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleAcceptAll-api-call',message:'handleAcceptAll about to call /api/posts/update (ALL CHUNKS ACCEPTED)',data:{callId,postId,textLength:rebuiltEditableText.trim().length,mediaUrlsCount:mediaUrls.length,stackTrace:new Error().stack?.split('\n').slice(1,6).join('|')},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H5'})}).catch(()=>{});
+          // #endregion
+          
           fetch('/api/posts/update', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
@@ -1369,6 +1446,9 @@ export function ComposeCanvas({
               userId: user?.uid
             })
           }).then(async () => {
+            // #region agent log
+            fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleAcceptAll-api-response',message:'/api/posts/update response from handleAcceptAll',data:{callId,postId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H5'})}).catch(()=>{});
+            // #endregion
             await refreshPosts()
             setTimeout(() => {
               setTextSuggestions(prev => {
@@ -1393,6 +1473,10 @@ export function ComposeCanvas({
   const handleAcceptChunk = React.useCallback(async (postId: string, chunkId: string) => {
     const suggestions = textSuggestions.get(postId)
     if (!suggestions) return
+
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleAcceptChunk-entry',message:'handleAcceptChunk called',data:{postId,chunkId,initialChunksCount:suggestions.chunks.length,initialAddedChunksCount:suggestions.chunks.filter(c=>c.type==='added'&&c.accepted!==true).length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+    // #endregion
 
     setTextSuggestions(prev => {
       const newMap = new Map(prev)
@@ -1433,6 +1517,10 @@ export function ComposeCanvas({
 
       // Check if all changes are now accepted
       const allAccepted = !updatedChunks.some(c => c.type === 'added' && c.accepted !== true)
+      
+      // #region agent log
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleAcceptChunk-after-update',message:'After chunk update',data:{postId,chunkId,updatedChunksCount:updatedChunks.length,updatedAddedChunksCount:updatedChunks.filter(c=>c.type==='added'&&c.accepted!==true).length,allAccepted},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+      // #endregion
 
       // Rebuild editable text
       const rebuiltEditableText = rebuildTextFromChunks(updatedChunks)
@@ -1484,6 +1572,10 @@ export function ComposeCanvas({
     scheduledFor.setHours(parseInt(hours), parseInt(minutes), 0, 0)
 
     try {
+      // #region agent log
+      const callId = `handleSchedule-${Date.now()}`;
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleSchedule-api-call',message:'handleSchedule calling /api/posts/update',data:{callId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
+      // #endregion
       const response = await fetch('/api/posts/update', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -1637,31 +1729,58 @@ export function ComposeCanvas({
                 const suggestions = textSuggestions.get(postId)
                 const hasPending = hasPendingChanges(suggestions)
 
-                // Show suggestions if available (even if all accepted, to show the consolidated view)
-                if (suggestions && suggestions.chunks.length > 0) {
-                  const savedHeight = textareaHeightRef.current.get(postId) || 350
+                // #region agent log
+                fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:render-suggestions-check',message:'Checking suggestions for render',data:{postId,hasSuggestions:!!suggestions,suggestionsChunksLength:suggestions?.chunks?.length||0,textSuggestionsMapSize:textSuggestions.size,hasPending},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'G'})}).catch(()=>{});
+                // #endregion
+
+                // Get saved height - lock it when suggestions exist to prevent height changes
+                const savedHeight = textareaHeightRef.current.get(postId) || 500
+                const hasAnySuggestions = suggestions && suggestions.chunks && suggestions.chunks.length > 0
+                // Check for pending changes more carefully - ensure we have added chunks that aren't accepted
+                const hasPendingAddedChunks = hasAnySuggestions && suggestions?.chunks?.some(c => c.type === 'added' && c.accepted !== true) || false
+                // #region agent log
+                fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:render-get-savedHeight',message:'Retrieved savedHeight for rendering',data:{postId,savedHeight,hasAnySuggestions,hasPending,hasPendingAddedChunks,suggestionsExists:!!suggestions,chunksLength:suggestions?.chunks?.length||0,addedChunksCount:suggestions?.chunks?.filter(c=>c.type==='added').length||0,refMapSize:textareaHeightRef.current.size,allRefHeights:Array.from(textareaHeightRef.current.entries())},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H5'})}).catch(()=>{});
+                // #endregion
+
+                // Show suggestions if available AND there are pending changes (in same location as editor)
+                // Once all suggestions are resolved, automatically switch back to editable editor
+                // Use hasPendingAddedChunks as the primary check since it's more explicit
+                if (hasAnySuggestions && hasPendingAddedChunks) {
+                  // #region agent log
+                  fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:render-showing-suggestions',message:'Rendering TextSuggestionsView (pending changes)',data:{postId,chunksLength:suggestions.chunks.length,savedHeight,hasSuggestions:true},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+                  // #endregion
+                  const suggestionsContainerHeight = savedHeight + 86
                   return (
-                    <div className="border border-gray-300 dark:border-palette-cream/10 bg-gray-100 dark:bg-muted rounded-lg p-4 pr-0 pb-0 relative overflow-visible">
+                    <div 
+                      className="border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#222222] rounded-lg pt-4 px-4 pb-2 pr-0 relative overflow-visible flex flex-col"
+                      style={{ 
+                        height: `${suggestionsContainerHeight}px`,
+                        minHeight: `${suggestionsContainerHeight}px`,
+                        maxHeight: `${suggestionsContainerHeight}px`
+                      }}
+                    >
                       <TextSuggestionsView
                         suggestions={suggestions}
                         onAcceptChunk={(chunkId) => handleAcceptChunk(postId, chunkId)}
                         onDiscardChunk={(chunkId) => handleDiscardChunk(postId, chunkId)}
-                        onAcceptAll={hasPending ? () => handleAcceptAll(postId) : undefined}
-                        onDiscardAll={hasPending ? () => handleDiscardAll(postId) : undefined}
                         hasPendingChanges={hasPending}
                         minHeight={savedHeight}
-                        onHeightChange={(height) => {
-                          textareaHeightRef.current.set(postId, height)
-                        }}
                       />
                     </div>
                   )
                 }
 
-                // Show editor (with loader overlay when refining text)
-                const savedHeight = textareaHeightRef.current.get(postId)
+                // Show editor (editable) when no pending suggestions
+                // #region agent log
+                fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:render-showing-editor',message:'Rendering PostContentEditor (editable)',data:{postId,hasSuggestions:false,savedHeight,isGenerating,editContentLength:editContent.length,hasAnySuggestions},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+                // #endregion
+                // Use fixed height to match suggestions container height
+                const editorContainerHeight = savedHeight + 86
                 return (
-                  <div className="flex-[3] min-h-0 flex flex-col">
+                  <div 
+                    className="flex flex-col"
+                    style={{ height: `${editorContainerHeight}px`, minHeight: `${editorContainerHeight}px`, maxHeight: `${editorContainerHeight}px` }}
+                  >
                       <PostContentEditor
                     content={editContent}
                     onChange={(newValue) => {
@@ -1697,7 +1816,16 @@ export function ComposeCanvas({
                     isGenerating={isRefiningText && !isRefiningImage}
                     refinementMode={refinementMode}
                     onHeightChange={(height) => {
-                      textareaHeightRef.current.set(postId, height)
+                      // #region agent log
+                      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:onHeightChange',message:'onHeightChange callback called',data:{postId,height,hasAnySuggestions,currentSavedHeight:textareaHeightRef.current.get(postId),willUpdate:!hasAnySuggestions},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
+                      // #endregion
+                      // Only allow height changes when there are no suggestions to maintain consistent height
+                      if (!hasAnySuggestions) {
+                        textareaHeightRef.current.set(postId, height)
+                        // #region agent log
+                        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:onHeightChange-updated',message:'Updated textareaHeightRef',data:{postId,newHeight:height,refMapSize:textareaHeightRef.current.size},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
+                        // #endregion
+                      }
                     }}
                     initialHeight={savedHeight}
                   />
@@ -1834,6 +1962,8 @@ export function ComposeCanvas({
           workspaceId={workspaceId}
           onAcceptAISuggestion={handleAcceptAISuggestion}
           onMediaUpdate={handleMediaUpdate}
+          onAcceptAllSuggestions={(postId) => handleAcceptAll(postId)}
+          onDiscardAllSuggestions={(postId) => handleDiscardAll(postId)}
           onPlatformSelect={(platformId) => {
             const postId = displayPost?.id || draftPost?.id || 'draft-preview'
             setSelectedPlatformForView(prev => {

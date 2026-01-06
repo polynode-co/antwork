@@ -137,7 +137,7 @@ export async function POST(request: NextRequest) {
     let messageWithContext = latestMessage.content;
     if (currentPost && currentPost.trim()) {
       // Refinement mode
-      messageWithContext = `Current post:\n"${currentPost}"\n\nUser request: ${latestMessage.content}\n\nRefine the post according to the user's request. Use Google Search to find current, relevant information to enhance the post. Return ONLY the refined post text.`;
+      messageWithContext = `Current post:\n"${currentPost}"\n\nUser request: ${latestMessage.content}\n\nRefine the post according to the user's request. Use Google Search to find current, relevant information to enhance the post. Return ONLY the refined post text.\n\nCRITICAL: Do NOT use asterisks (*), underscores (_), or any markdown formatting. Social media platforms reject posts with these characters. Write in pure plain text only.`;
     } else {
       // Generation mode
       messageWithContext = `${latestMessage.content}
@@ -148,7 +148,9 @@ CRITICAL: Use Google Search to find relevant, current information. Search the we
 - Real-world examples
 - Expert insights
 
-After searching and finding relevant information, write the social media post using those specific facts. Add [cite: N] markers for facts from search results. Return ONLY the final post text.`;
+After searching and finding relevant information, write the social media post using those specific facts. Add [cite: N] markers for facts from search results. Return ONLY the final post text.
+
+CRITICAL: Do NOT use asterisks (*), underscores (_), or any markdown formatting. Social media platforms reject posts with these characters. Write in pure plain text only.`;
     }
 
     // Build conversation history for generation

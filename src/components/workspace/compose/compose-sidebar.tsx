@@ -74,6 +74,8 @@ interface ComposeSidebarProps {
   workspaceId?: string
   onAcceptAISuggestion?: (text: string) => void
   onMediaUpdate?: (mediaUrls: string[]) => void
+  onAcceptAllSuggestions?: (postId: string) => void
+  onDiscardAllSuggestions?: (postId: string) => void
 }
 
 export function ComposeSidebar({
@@ -133,6 +135,8 @@ export function ComposeSidebar({
   workspaceId,
   onAcceptAISuggestion,
   onMediaUpdate,
+  onAcceptAllSuggestions,
+  onDiscardAllSuggestions,
 }: ComposeSidebarProps) {
   const t = useTranslations('compose.sidebar')
   
@@ -456,6 +460,22 @@ export function ComposeSidebar({
               onApplySuggestionWithDiff={onAcceptAISuggestion}
               onMediaUpdate={onMediaUpdate}
               currentMediaUrls={currentMediaUrls}
+              textSuggestions={(() => {
+                const postId = mode === 'review' ? displayPost?.id : draftPost?.id
+                const result = postId ? textSuggestions.get(postId) : undefined
+                // #region agent log
+                fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-sidebar.tsx:compute-textSuggestions-prop',message:'Computing textSuggestions prop for AIChatTab',data:{postId,mode,hasTextSuggestions:!!result,textSuggestionsChunksCount:result?.chunks?.length||0,addedChunksCount:result?.chunks?.filter(c=>c.type==='added'&&c.accepted!==true).length||0,textSuggestionsMapSize:textSuggestions.size},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
+                // #endregion
+                return result
+              })()}
+              onAcceptAll={(() => {
+                const postId = mode === 'review' ? displayPost?.id : draftPost?.id
+                return postId && onAcceptAllSuggestions ? () => onAcceptAllSuggestions(postId) : undefined
+              })()}
+              onDiscardAll={(() => {
+                const postId = mode === 'review' ? displayPost?.id : draftPost?.id
+                return postId && onDiscardAllSuggestions ? () => onDiscardAllSuggestions(postId) : undefined
+              })()}
             />
           ) : (
             <div className="flex items-center justify-center h-full">

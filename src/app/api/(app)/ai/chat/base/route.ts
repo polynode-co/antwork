@@ -98,6 +98,10 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { currentPost, messages } = body;
 
+    // #region agent log
+    await fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api/ai/chat/base:entry',message:'API route entry',data:{hasCurrentPost:!!currentPost,currentPostLength:currentPost?.length||0,currentPostPreview:currentPost?.substring(0,50)||'',messagesLength:messages?.length||0},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'F'})}).catch(()=>{});
+    // #endregion
+
     // Validate messages
     if (!messages || !Array.isArray(messages)) {
       return new Response(
@@ -121,17 +125,32 @@ export async function POST(request: NextRequest) {
     }
 
     // Build conversation history
-    const history = buildConversationHistory(messages.slice(0, -1));
+    // For refinement mode with currentPost, only include history if there are previous user messages
+    // This ensures the first iteration focuses solely on refining the currentPost
+    const historyMessages = messages.slice(0, -1);
+    const history = currentPost && currentPost.trim() && historyMessages.length === 0 
+      ? [] // No history for first iteration - focus on currentPost only
+      : buildConversationHistory(historyMessages);
     const latestMessage = messages[messages.length - 1] as ChatMessage;
+
+    // #region agent log
+    await fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api/ai/chat/base:before-context',message:'Before building message context',data:{historyLength:history.length,historyMessagesLength:historyMessages.length,latestMessageContent:latestMessage.content.substring(0,50),hasCurrentPost:!!currentPost,currentPostLength:currentPost?.length||0,isFirstIteration:currentPost && currentPost.trim() && historyMessages.length === 0},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'G'})}).catch(()=>{});
+    // #endregion
 
     // Build message with context
     let messageWithContext = latestMessage.content;
     if (currentPost && currentPost.trim()) {
       // Refinement mode
-      messageWithContext = `Current post:\n"${currentPost}"\n\nUser request: ${latestMessage.content}\n\nRefine the post according to the user's request. Focus on improving the writing, tone, and structure. Return ONLY the refined post text.`;
+      messageWithContext = `Current post:\n"${currentPost}"\n\nUser request: ${latestMessage.content}\n\nIMPORTANT: You must preserve the original post content and structure. Only make the specific change requested by the user. Do NOT rewrite or regenerate the post. Keep all original text, formatting, and structure exactly as it is, except for the specific modification requested. Return ONLY the refined post text with the requested change applied.\n\nCRITICAL: Do NOT use asterisks (*), underscores (_), or any markdown formatting. Social media platforms reject posts with these characters. Write in pure plain text only.`;
+      // #region agent log
+      await fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api/ai/chat/base:refinement-mode',message:'Using refinement mode with currentPost',data:{messageWithContextLength:messageWithContext.length,messageWithContextPreview:messageWithContext.substring(0,300),currentPostIncluded:messageWithContext.includes(currentPost.substring(0,50)),historyLength:history.length,userRequest:latestMessage.content,fullPrompt:messageWithContext},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'G'})}).catch(()=>{});
+      // #endregion
     } else {
       // Generation mode
-      messageWithContext = `${latestMessage.content}\n\nWrite a social media post based on this request. Use your knowledge and writing expertise to create an authentic, engaging post. Return ONLY the final post text.`;
+      messageWithContext = `${latestMessage.content}\n\nWrite a social media post based on this request. Use your knowledge and writing expertise to create an authentic, engaging post. Return ONLY the final post text.\n\nCRITICAL: Do NOT use asterisks (*), underscores (_), or any markdown formatting. Social media platforms reject posts with these characters. Write in pure plain text only.`;
+      // #region agent log
+      await fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api/ai/chat/base:generation-mode',message:'Using generation mode (no currentPost)',data:{messageWithContextLength:messageWithContext.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'F'})}).catch(()=>{});
+      // #endregion
     }
 
     // Build conversation history for generation

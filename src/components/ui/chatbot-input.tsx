@@ -210,8 +210,16 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
           fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'chatbot-input.tsx:handleKeyDown:after-onChange',message:'After onChange called with empty string',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E',runId:'post-fix'})}).catch(()=>{});
           // #endregion
           
+          // #region agent log
+          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'chatbot-input.tsx:handleKeyDown:calling-onSend',message:'About to call onSend callback',data:{textLength:text.length,textPreview:text.substring(0,50),pageUrlsCount:pageUrls.length,selectedTool,stackTrace:new Error().stack?.split('\n').slice(1,6).join('|')},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H8'})}).catch(()=>{});
+          // #endregion
+          
           // Send the message
           onSend?.(text, pageUrls, selectedTool)
+          
+          // #region agent log
+          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'chatbot-input.tsx:handleKeyDown:after-onSend',message:'After onSend callback completed',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H8'})}).catch(()=>{});
+          // #endregion
         }
       }
     }

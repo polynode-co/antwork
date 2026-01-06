@@ -17,6 +17,7 @@ import { StorageService } from '@/services/storage-service'
 import { useIndexedPages } from '@/hooks/use-indexed-pages'
 import { type MentionItem } from '@/components/ui/mention-input'
 import { CitationText } from '@/components/ui/citation-text'
+import { TextSuggestions, hasPendingChanges } from '@/lib/text-refinement'
 
 interface Citation {
   index: number
@@ -41,6 +42,9 @@ interface AIChatTabProps {
   onApplySuggestionWithDiff?: (text: string) => void
   onMediaUpdate?: (mediaUrls: string[]) => void // For adding generated images to post
   currentMediaUrls?: string[] // Current media in the post
+  textSuggestions?: TextSuggestions // Current text suggestions for the post
+  onAcceptAll?: () => void // Accept all pending suggestions
+  onDiscardAll?: () => void // Discard all pending suggestions
 }
 
 export function AIChatTab({ 
@@ -50,7 +54,10 @@ export function AIChatTab({
   onAcceptSuggestion,
   onApplySuggestionWithDiff,
   onMediaUpdate,
-  currentMediaUrls = []
+  currentMediaUrls = [],
+  textSuggestions,
+  onAcceptAll,
+  onDiscardAll
 }: AIChatTabProps) {
   const t = useTranslations('compose.aiChat')
   // Use post-specific storage key if postId is provided, otherwise use workspace-level key
@@ -183,6 +190,45 @@ export function AIChatTab({
   const [currentMode, setCurrentMode] = useState<'text' | 'image'>('text')
   const isReloadingRef = useRef<boolean>(false)
   
+  // #region agent log
+  React.useEffect(() => {
+    const hasPending = hasPendingChanges(textSuggestions)
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:render-check',message:'AIChatTab render - checking props and conditions',data:{hasTextSuggestions:!!textSuggestions,textSuggestionsChunksCount:textSuggestions?.chunks?.length||0,hasOnAcceptAll:!!onAcceptAll,hasOnDiscardAll:!!onDiscardAll,hasPendingChanges:hasPending,currentSuggestion:!!currentSuggestion,currentMode,shouldShowButtons:!currentSuggestion && !!textSuggestions && hasPending && !!onAcceptAll && !!onDiscardAll,postId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+  }, [textSuggestions, onAcceptAll, onDiscardAll, currentSuggestion, currentMode, postId]);
+  // #endregion
+  
+  // Clear currentSuggestion when textSuggestions has no more pending changes
+  // This allows the "Apply All"/"Discard All" buttons to show when chunks are individually processed
+  React.useEffect(() => {
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:clear-suggestion-effect',message:'Checking if should clear currentSuggestion',data:{hasCurrentSuggestion:!!currentSuggestion,hasTextSuggestions:!!textSuggestions,hasPendingChanges:hasPendingChanges(textSuggestions),textSuggestionsChunksCount:textSuggestions?.chunks?.length||0,isGenerating},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'F'})}).catch(()=>{});
+    // #endregion
+    
+    // Don't clear currentSuggestion while streaming is in progress
+    if (currentSuggestion && textSuggestions && !hasPendingChanges(textSuggestions) && !isGenerating) {
+      // All chunks have been processed, clear the current suggestion
+      // #region agent log
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:clear-suggestion-effect-clearing',message:'Clearing currentSuggestion - all chunks processed',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'F'})}).catch(()=>{});
+      // #endregion
+      
+      // Move to chat history
+      const assistantMessage: Message = { 
+        role: 'assistant', 
+        content: currentSuggestion,
+        mode: 'text',
+        citations: currentCitations.length > 0 ? currentCitations : undefined
+      }
+      setMessages(prev => [...prev, assistantMessage])
+      setCurrentSuggestion(null)
+      setCurrentCitations([])
+      
+      // Clear from storage
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem(pendingSuggestionKey)
+      }
+    }
+  }, [currentSuggestion, textSuggestions, currentCitations, pendingSuggestionKey, isGenerating])
+  
   // Load pending image from IndexedDB on mount
   useEffect(() => {
     const loadPendingImage = async () => {
@@ -271,6 +317,9 @@ export function AIChatTab({
       }
     }
   }, [postId, storageKey, pendingSuggestionKey, workspaceId, loadImageFromIndexedDB])
+
+  // Note: We don't prepopulate currentPost as a suggestion. The AI chat always uses currentPost
+  // as the base reference for iteration, but it's not shown as a prepopulated suggestion.
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null)
   const [isAccepting, setIsAccepting] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -348,6 +397,49 @@ export function AIChatTab({
     scrollToBottom()
   }, [messages, currentSuggestion, currentImageUrl])
 
+  // Auto-apply suggestion when streaming completes
+  const lastAutoAppliedSuggestionRef = useRef<string | null>(null)
+  const autoApplyCallCountRef = useRef(0);
+  useEffect(() => {
+    // #region agent log
+    const effectRunId = `effect-${Date.now()}-${Math.random().toString(36).substr(2,9)}`;
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:auto-apply-effect-check',message:'Auto-apply effect running - checking conditions',data:{effectRunId,isGenerating,hasCurrentSuggestion:!!currentSuggestion,currentSuggestionLength:currentSuggestion?.length||0,currentSuggestionPreview:currentSuggestion?.substring(0,50)||null,currentMode,hasOnApplySuggestionWithDiff:!!onApplySuggestionWithDiff,onApplySuggestionWithDiffIdentity:onApplySuggestionWithDiff?.toString().substring(0,100)||null,lastAutoApplied:lastAutoAppliedSuggestionRef.current?.substring(0,50)||null,isMatch:lastAutoAppliedSuggestionRef.current === currentSuggestion},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
+    // #endregion
+    
+    // Only auto-apply if:
+    // 1. Not currently generating (streaming is complete)
+    // 2. We have a text suggestion
+    // 3. We're in text mode
+    // 4. We have the callback function
+    // 5. We haven't already auto-applied this exact suggestion
+    if (!isGenerating && currentSuggestion && currentMode === 'text' && onApplySuggestionWithDiff && lastAutoAppliedSuggestionRef.current !== currentSuggestion) {
+      // #region agent log
+      autoApplyCallCountRef.current += 1;
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:auto-apply-effect',message:'Auto-applying suggestion after streaming completes',data:{effectRunId,autoApplyCount:autoApplyCallCountRef.current,currentSuggestionLength:currentSuggestion.length,currentMode,hasOnApplySuggestionWithDiff:!!onApplySuggestionWithDiff,stackTrace:new Error().stack?.split('\n').slice(1,6).join('|')},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
+      // #endregion
+      
+      // Strip citation markers from the text before applying to post
+      const textWithoutCitations = currentSuggestion.replace(/\s*\[cite:\s*\d+(?:\s+[^\]]+)?\]/gi, '')
+      
+      // Mark this suggestion as auto-applied
+      lastAutoAppliedSuggestionRef.current = currentSuggestion
+      
+      // Auto-apply the suggestion
+      onApplySuggestionWithDiff(textWithoutCitations)
+    } else {
+      // #region agent log
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:auto-apply-effect-skipped',message:'Auto-apply skipped - conditions not met',data:{isGenerating,hasCurrentSuggestion:!!currentSuggestion,currentMode,hasOnApplySuggestionWithDiff:!!onApplySuggestionWithDiff,alreadyApplied:lastAutoAppliedSuggestionRef.current === currentSuggestion},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'F'})}).catch(()=>{});
+      // #endregion
+    }
+  }, [isGenerating, currentSuggestion, currentMode, onApplySuggestionWithDiff])
+
+  // Reset auto-applied ref when suggestion changes (new suggestion generated)
+  useEffect(() => {
+    if (!currentSuggestion) {
+      lastAutoAppliedSuggestionRef.current = null
+    }
+  }, [currentSuggestion])
+
   // Convert indexed pages to mention items
   const mentionItems: MentionItem[] = React.useMemo(() => {
     return indexedPages.map(page => ({
@@ -358,23 +450,41 @@ export function AIChatTab({
     }))
   }, [indexedPages])
 
+  const handleSendCallCountRef = useRef(0);
+  
   const handleSend = async (prompt: string, mentionedPageUrls?: string[], selectedTool?: string | null) => {
     if (!prompt.trim() || isGenerating) return
 
     // Determine mode from selected tool
     const sendMode: 'text' | 'image' = selectedTool === 'image-generation' ? 'image' : 'text'
 
+    // #region agent log
+    handleSendCallCountRef.current += 1;
+    const callId = `call-${Date.now()}-${handleSendCallCountRef.current}`;
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:handleSend:entry',message:'handleSend called',data:{callId,callCount:handleSendCallCountRef.current,promptLength:prompt.trim().length,promptPreview:prompt.trim().substring(0,50),sendMode,currentSuggestionExists:!!currentSuggestion,currentSuggestionLength:currentSuggestion?.length||0,currentMode,messagesLength:messages.length,currentPostExists:!!currentPost,currentPostLength:currentPost?.length||0,stackTrace:new Error().stack?.split('\n').slice(1,6).join('|')},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
+    // #endregion
+
     // Preserve pending suggestions in chat history before clearing them
     const updatedMessages = [...messages]
     
     // If there's a pending text suggestion, add it to history
     if (currentSuggestion && currentMode === 'text') {
+      // #region agent log
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:handleSend:adding-suggestion',message:'Adding currentSuggestion to messages',data:{currentSuggestionLength:currentSuggestion.length,currentSuggestionPreview:currentSuggestion.substring(0,50),updatedMessagesLengthBefore:updatedMessages.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+      // #endregion
       const assistantMessage: Message = {
         role: 'assistant',
         content: currentSuggestion,
         mode: 'text'
       }
       updatedMessages.push(assistantMessage)
+      // #region agent log
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:handleSend:added-suggestion',message:'Added suggestion to messages',data:{updatedMessagesLengthAfter:updatedMessages.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+      // #endregion
+    } else {
+      // #region agent log
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:handleSend:not-adding-suggestion',message:'NOT adding suggestion to messages',data:{hasCurrentSuggestion:!!currentSuggestion,currentMode,conditionMet:currentSuggestion && currentMode === 'text'},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+      // #endregion
     }
     
     // If there's a pending image suggestion, add it to history
@@ -482,13 +592,43 @@ export function AIChatTab({
       } else {
         // Handle text generation/refinement
         // Find the most recent assistant text message for base text
+        // Always default to currentPost - it's the original post content that should be the base reference
         let baseText = currentPost
-        for (let i = updatedMessages.length - 1; i >= 0; i--) {
-          if (updatedMessages[i].role === 'assistant' && updatedMessages[i].mode === 'text' && updatedMessages[i].content) {
-            baseText = updatedMessages[i].content
-            break
+        // Only use assistant messages from the conversation history (not pending suggestions that were just added)
+        // Look for accepted assistant messages that are already in the messages array (before we added the pending suggestion)
+        // Search only in the original messages array, not in updatedMessages which may include the pending suggestion
+        // IMPORTANT: For the first user-initiated iteration, always use currentPost as the base reference
+        // This ensures the AI always iterates on the original post content, not on any stored suggestions
+        const hasAcceptedAssistantMessages = messages.some(m => m.role === 'assistant' && m.mode === 'text' && m.content)
+        const hasUserMessages = messages.some(m => m.role === 'user')
+        
+        // #region agent log
+        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:handleSend:baseText-search',message:'Starting baseText search',data:{updatedMessagesLength:updatedMessages.length,currentPostExists:!!currentPost,currentPostLength:currentPost?.length||0,originalMessagesLength:messages.length,hasAcceptedAssistantMessages,hasUserMessages,updatedMessages:updatedMessages.map((m,i)=>({index:i,role:m.role,mode:m.mode,hasContent:!!m.content,contentLength:m.content?.length||0}))},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+        // #endregion
+        
+        // Only use assistant messages if:
+        // 1. There are accepted assistant messages in the conversation
+        // 2. AND there are user messages (meaning this is a continuation of an existing conversation)
+        // For the first user message (no user messages in stored history), always use currentPost
+        if (hasAcceptedAssistantMessages && hasUserMessages) {
+          // Only search for assistant messages if there are already accepted ones in the conversation
+          // AND there are user messages, meaning this is a continuation, not the first iteration
+          for (let i = messages.length - 1; i >= 0; i--) {
+            if (messages[i].role === 'assistant' && messages[i].mode === 'text' && messages[i].content) {
+              baseText = messages[i].content
+              // #region agent log
+              fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:handleSend:baseText-found',message:'Found assistant message for baseText',data:{index:i,baseTextLength:baseText.length,baseTextPreview:baseText.substring(0,50)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+              // #endregion
+              break
+            }
           }
         }
+        // If no user messages in history (first iteration) OR no accepted assistant messages, baseText remains as currentPost (already set above)
+        // #region agent log
+        if (baseText === currentPost) {
+          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:handleSend:baseText-fallback',message:'Using currentPost as baseText (no assistant message found in original messages)',data:{baseTextLength:baseText?.length||0,baseTextPreview:baseText?.substring(0,50)||'',originalMessagesLength:messages.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+        }
+        // #endregion
         
       // Determine endpoint based on selected tool
       let endpoint = '/api/ai/chat/base' // Default to base (no tools)
@@ -498,6 +638,9 @@ export function AIChatTab({
         endpoint = '/api/ai/chat/web-search'
       }
 
+      // #region agent log
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:handleSend:api-request-before-fetch',message:'About to POST to API endpoint',data:{callId,endpoint,baseTextLength:baseText?.length||0,baseTextPreview:baseText?.substring(0,50)||'',updatedMessagesLength:updatedMessages.length,updatedMessagesSummary:updatedMessages.map((m,i)=>({index:i,role:m.role,mode:m.mode,contentLength:m.content?.length||0}))},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H7'})}).catch(()=>{});
+      // #endregion
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: {
@@ -511,6 +654,9 @@ export function AIChatTab({
             mentionedPages: mentionedPageUrls,
         }),
       })
+      // #region agent log
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:handleSend:api-response-received',message:'Received response from API endpoint',data:{callId,endpoint,responseOk:response.ok,responseStatus:response.status},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H7'})}).catch(()=>{});
+      // #endregion
       if (!response.ok) {
         throw new Error('Failed to get response')
       }
@@ -549,17 +695,30 @@ export function AIChatTab({
               if (data.text) {
                 accumulatedText += data.text
                 setCurrentSuggestion(accumulatedText)
+                // #region agent log
+                fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:streaming-text',message:'Streaming text chunk received',data:{accumulatedTextLength:accumulatedText.length,isDone:data.done,hasOnApplySuggestionWithDiff:!!onApplySuggestionWithDiff},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+                // #endregion
               }
               
               // Handle text with citations (replaces previous accumulated text)
               if (data.textWithCitations) {
                 accumulatedText = data.textWithCitations
-                setCurrentSuggestion(accumulatedText)              }
+                setCurrentSuggestion(accumulatedText)
+                // #region agent log
+                fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:streaming-textWithCitations',message:'Streaming textWithCitations received',data:{accumulatedTextLength:accumulatedText.length,isDone:data.done,hasOnApplySuggestionWithDiff:!!onApplySuggestionWithDiff},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+                // #endregion
+              }
               
               // Capture citations from final message
               if (data.done && data.citations) {
                 setCurrentCitations(data.citations)
+                // #region agent log
+                fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:streaming-done-citations',message:'Streaming done with citations',data:{accumulatedTextLength:accumulatedText.length,hasOnApplySuggestionWithDiff:!!onApplySuggestionWithDiff,currentMode},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+                // #endregion
               } else if (data.done) {
+                // #region agent log
+                fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:streaming-done',message:'Streaming done without citations',data:{accumulatedTextLength:accumulatedText.length,hasOnApplySuggestionWithDiff:!!onApplySuggestionWithDiff,currentMode},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+                // #endregion
               }
               } catch (parseError) {
                 console.error('Failed to parse SSE message:', line, parseError)
@@ -574,6 +733,9 @@ export function AIChatTab({
       setMessages(prev => prev.slice(0, -1))
     } finally {
       setIsGenerating(false)
+      // #region agent log
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:handleSend-finally',message:'Streaming complete - setIsGenerating(false)',data:{hasCurrentSuggestion:!!currentSuggestion,currentSuggestionLength:currentSuggestion?.length||0,currentMode,hasOnApplySuggestionWithDiff:!!onApplySuggestionWithDiff},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+      // #endregion
     }
   }
 
@@ -582,6 +744,10 @@ export function AIChatTab({
       // Strip citation markers from the text before applying to post
       // This removes [cite: N] patterns so they don't appear in the post text area
       const textWithoutCitations = currentSuggestion.replace(/\s*\[cite:\s*\d+(?:\s+[^\]]+)?\]/gi, '')
+      
+      // #region agent log
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:handleAccept',message:'User clicked Accept button',data:{textWithoutCitationsLength:textWithoutCitations.length,hasOnApplySuggestionWithDiff:!!onApplySuggestionWithDiff,hasOnAcceptSuggestion:!!onAcceptSuggestion},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
+      // #endregion
       
       // Handle text suggestion
     if (onApplySuggestionWithDiff) {
@@ -603,6 +769,10 @@ export function AIChatTab({
       if (typeof window !== 'undefined') {
         localStorage.removeItem(pendingSuggestionKey)
       }
+      
+      // #region agent log
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:handleAccept-cleared',message:'Cleared currentSuggestion after accept',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'F'})}).catch(()=>{});
+      // #endregion
     } else if (currentMode === 'image' && currentImageUrl && onMediaUpdate) {
       // Handle image suggestion - upload to Firebase Storage first
       setIsAccepting(true)
@@ -683,8 +853,6 @@ export function AIChatTab({
 
   const handleClearChat = async () => {
     if (messages.length > 0 || currentSuggestion || currentImageUrl) {
-      const confirmed = window.confirm(t('clearChatConfirm'))
-      if (confirmed) {
       setMessages([])
       setCurrentSuggestion(null)
       setCurrentImageUrl(null)
@@ -694,28 +862,11 @@ export function AIChatTab({
         localStorage.removeItem(pendingSuggestionKey)
         await clearImageFromIndexedDB(`pending-image-${workspaceId}`)
       }
-        toast.success(t('conversationCleared'))
-      }
     }
   }
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header with Clear Button */}
-      {(messages.length > 0 || currentSuggestion || currentImageUrl) && (
-        <div className="border-b border-gray-200 px-6 py-3 flex justify-end">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleClearChat}
-            className="text-gray-500 dark:text-palette-cream/70 hover:text-gray-700 dark:hover:text-palette-cream"
-          >
-            <Trash2 className="h-4 w-4 mr-1" />
-            {t('clearChat')}
-          </Button>
-        </div>
-      )}
-      
       {/* Chat Messages */}
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 scrollbar-thin">
         {messages.length === 0 && !currentSuggestion && !currentImageUrl && (
@@ -791,26 +942,28 @@ export function AIChatTab({
         {/* Current streaming text suggestion */}
         {currentSuggestion && currentMode === 'text' && (
           <div className="flex justify-start">
-            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-purple-50 dark:bg-purple-900/30 text-gray-900 dark:text-palette-cream border border-purple-200 dark:border-purple-800">
+            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 dark:bg-[#2a2a2a] text-gray-900 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10">
               <CitationText text={currentSuggestion} citations={currentCitations} />
-              {!isGenerating && (
-                <div className="flex gap-2 mt-3 pt-3 border-t border-purple-200">
+              {/* Only show Accept/Discard buttons if auto-apply is NOT enabled (no onApplySuggestionWithDiff callback).
+                  When auto-apply is active, suggestions are automatically applied as diffs in the text area,
+                  so these buttons are redundant and clicking them would cause duplicate API calls. */}
+              {!isGenerating && !onApplySuggestionWithDiff && (
+                <div className="flex gap-2 mt-3 pt-3 border-t border-gray-200 dark:border-palette-cream/10">
                   <Button
                     size="sm"
                     onClick={handleAccept}
-                    className="bg-palette-orange hover:bg-palette-orange/90 text-white"
+                    className="bg-green-600 hover:bg-green-700 text-white flex-1"
                   >
                     <Check className="h-4 w-4 mr-1" />
-                    {t('accept')}
+                    Apply All Changes
                   </Button>
                   <Button
                     size="sm"
-                    variant="outline"
                     onClick={handleReject}
-                    className="border-gray-300"
+                    className="bg-gray-500 hover:bg-gray-600 text-white flex-1"
                   >
                     <X className="h-4 w-4 mr-1" />
-                    {t('reject')}
+                    Discard All
                   </Button>
                 </div>
               )}
@@ -821,7 +974,7 @@ export function AIChatTab({
         {/* Current image suggestion */}
         {currentImageUrl && currentMode === 'image' && (
           <div className="flex justify-start">
-            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-purple-50 dark:bg-purple-900/30 text-gray-900 dark:text-palette-cream border border-purple-200 dark:border-purple-800">
+            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 dark:bg-[#2a2a2a] text-gray-900 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10">
               <div 
                 className="relative w-full h-64 rounded-md overflow-hidden mb-2 cursor-pointer hover:opacity-90 transition-opacity bg-gray-100"
                 onClick={() => setPreviewImageUrl(currentImageUrl)}
@@ -844,12 +997,12 @@ export function AIChatTab({
                 )}
               </div>
               {!isGenerating && (
-                <div className="flex gap-2 pt-2 border-t border-purple-200">
+                <div className="flex gap-2 pt-2 border-t border-gray-200 dark:border-palette-cream/10">
                   <Button
                     size="sm"
                     onClick={handleAccept}
                     disabled={isAccepting}
-                    className="bg-palette-orange hover:bg-palette-orange/90 text-white"
+                    className="bg-green-600 hover:bg-green-700 text-white flex-1"
                   >
                     {isAccepting ? (
                       <>
@@ -859,22 +1012,57 @@ export function AIChatTab({
                     ) : (
                       <>
                         <Check className="h-4 w-4 mr-1" />
-                        {t('accept')}
+                        Apply All Changes
                       </>
                     )}
                   </Button>
                   <Button
                     size="sm"
-                    variant="outline"
                     onClick={handleReject}
                     disabled={isAccepting}
-                    className="border-gray-300"
+                    className="bg-gray-500 hover:bg-gray-600 text-white flex-1"
                   >
                     <X className="h-4 w-4 mr-1" />
-                    {t('reject')}
+                    Discard All
                   </Button>
                 </div>
               )}
+            </div>
+          </div>
+        )}
+
+        {/* Pending text suggestions from post text area */}
+        {(() => {
+          // #region agent log
+          const hasPending = hasPendingChanges(textSuggestions)
+          const shouldShow = !currentSuggestion && !!textSuggestions && hasPending && !!onAcceptAll && !!onDiscardAll
+          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:render-buttons-condition',message:'Evaluating button render condition',data:{hasCurrentSuggestion:!!currentSuggestion,hasTextSuggestions:!!textSuggestions,hasPending,hasOnAcceptAll:!!onAcceptAll,hasOnDiscardAll:!!onDiscardAll,shouldShow,textSuggestionsChunksCount:textSuggestions?.chunks?.length||0,addedChunksCount:textSuggestions?.chunks?.filter(c=>c.type==='added'&&c.accepted!==true).length||0},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+          // #endregion
+          return shouldShow
+        })() && (
+          <div className="flex justify-start">
+            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-purple-50 dark:bg-purple-900/30 text-gray-900 dark:text-palette-cream border border-purple-200 dark:border-purple-800">
+              <p className="text-sm text-gray-700 dark:text-palette-cream/80 mb-3">
+                You have pending changes in the post text area. Apply or discard all changes at once.
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  onClick={onAcceptAll}
+                  className="bg-green-600 hover:bg-green-700 text-white flex-1"
+                >
+                  <Check className="h-4 w-4 mr-1" />
+                  Apply All Changes
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={onDiscardAll}
+                  className="bg-gray-500 hover:bg-gray-600 text-white flex-1"
+                >
+                  <X className="h-4 w-4 mr-1" />
+                  Discard All
+                </Button>
+              </div>
             </div>
           </div>
         )}
@@ -896,7 +1084,7 @@ export function AIChatTab({
       </div>
 
       {/* Input Area */}
-      <div className="border-t border-gray-200 dark:border-palette-cream/10 p-4 bg-gray-50 dark:bg-[#222222]">
+      <div className="border-t border-gray-200 dark:border-palette-cream/10 p-4 bg-gray-50 dark:bg-[#222222] relative">
         <ChatbotInput
             value={input}
           onChange={setInput}
@@ -907,6 +1095,18 @@ export function AIChatTab({
           mentionItems={mentionItems}
           mentionLoading={pagesLoading}
         />
+        {/* Clear Chat Button - Bottom Right */}
+        {(messages.length > 0 || currentSuggestion || currentImageUrl) && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleClearChat}
+            className="absolute bottom-6 right-6 h-8 w-8 text-gray-500 dark:text-palette-cream/70 hover:text-gray-700 dark:hover:text-palette-cream"
+            title={t('clearChat')}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        )}
       </div>
 
       {/* Image Preview Dialog */}
