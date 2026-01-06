@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Users, CheckCircle2, Loader2, Package, Heart } from 'lucide-react'
+import { CheckCircle2, Loader2, Package, Heart } from 'lucide-react'
 import { cn } from '@/components/ui/utils'
 import { BrandDnaFormContent } from '@/components/forms/brand-dna/brand-dna-form-content'
 import { BrandDNA, BrandIdentity } from '@/types/database'

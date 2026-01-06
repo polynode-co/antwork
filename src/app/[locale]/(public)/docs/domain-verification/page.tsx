@@ -91,7 +91,7 @@ export default async function DomainVerificationDocsPage({
                 <p className="text-palette-cream/70 leading-relaxed">
                   When you add your website to Antwork, we create a Vertex AI Search datastore that needs to verify domain ownership 
                   before it can begin indexing your pages. This verification process protects your content and ensures compliance with 
-                  Google's security policies.
+                  Google&apos;s security policies.
                 </p>
               </CardContent>
             </Card>
@@ -106,7 +106,7 @@ export default async function DomainVerificationDocsPage({
               </CardHeader>
               <CardContent className="space-y-4 pt-6">
                 <ul className="list-disc pl-6 space-y-2 text-palette-cream/70">
-                  <li><strong className="text-palette-cream">Security:</strong> Prevents unauthorized indexing of websites you don't own</li>
+                  <li><strong className="text-palette-cream">Security:</strong> Prevents unauthorized indexing of websites you don&apos;t own</li>
                   <li><strong className="text-palette-cream">Content Protection:</strong> Ensures only legitimate website owners can use their content for AI training</li>
                   <li><strong className="text-palette-cream">Compliance:</strong> Meets Google Cloud Platform security requirements</li>
                   <li><strong className="text-palette-cream">Data Integrity:</strong> Guarantees that indexed content comes from verified sources</li>
@@ -143,7 +143,7 @@ export default async function DomainVerificationDocsPage({
                       Google Cloud Platform automatically sends a verification email to the domain owner. The email is sent to:
                     </p>
                     <ul className="list-disc pl-6 space-y-1 text-palette-cream/70 mb-3">
-                      <li>The email address associated with your domain's WHOIS record</li>
+                      <li>The email address associated with your domain&apos;s WHOIS record</li>
                       <li>Common administrative email addresses (admin@, webmaster@, etc.)</li>
                       <li>The email address registered with your domain registrar</li>
                     </ul>
@@ -278,10 +278,10 @@ export default async function DomainVerificationDocsPage({
               </CardHeader>
               <CardContent className="space-y-4 pt-6">
                 <div>
-                  <h3 className="text-lg font-semibold mb-2 text-palette-cream">I didn't receive the verification email</h3>
+                  <h3 className="text-lg font-semibold mb-2 text-palette-cream">I didn&apos;t receive the verification email</h3>
                   <ul className="list-disc pl-6 space-y-1 text-palette-cream/70">
                     <li>Check your spam/junk folder</li>
-                    <li>Verify the email address associated with your domain's WHOIS record</li>
+                    <li>Verify the email address associated with your domain&apos;s WHOIS record</li>
                     <li>Check common administrative email addresses (admin@, webmaster@, etc.)</li>
                     <li>Wait a few hours - emails can sometimes be delayed</li>
                     <li>Contact your domain registrar to verify the registered email address</li>
@@ -301,17 +301,17 @@ export default async function DomainVerificationDocsPage({
                 </div>
 
                 <div>
-                  <h3 className="text-lg font-semibold mb-2 text-palette-cream">Status shows "verification_pending" but I verified</h3>
+                  <h3 className="text-lg font-semibold mb-2 text-palette-cream">Status shows &quot;verification_pending&quot; but I verified</h3>
                   <p className="text-palette-cream/70 mb-2">
                     This can happen if:
                   </p>
                   <ul className="list-disc pl-6 space-y-1 text-palette-cream/70">
-                    <li>The status check hasn't refreshed yet (check again in a few minutes)</li>
+                    <li>The status check hasn&apos;t refreshed yet (check again in a few minutes)</li>
                     <li>You verified a different domain than the one configured</li>
-                    <li>There's a delay in Google's status update system</li>
+                    <li>There&apos;s a delay in Google&apos;s status update system</li>
                   </ul>
                   <p className="text-palette-cream/70 mt-3">
-                    Try clicking "Check Status" in the dashboard to manually refresh the verification status.
+                    Try clicking &quot;Check Status&quot; in the dashboard to manually refresh the verification status.
                   </p>
                 </div>
               </CardContent>
@@ -385,8 +385,8 @@ export default async function DomainVerificationDocsPage({
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 pt-6">
-                <p className="text-palette-cream/70">
-                  If you're experiencing issues with domain verification or have questions about the process, 
+                  <p className="text-palette-cream/70">
+                  If you&apos;re experiencing issues with domain verification or have questions about the process, 
                   please contact our support team:
                 </p>
                 <div className="bg-gradient-to-r from-[#2a2a2a] to-[#2a2a2a] p-6 rounded-lg border border-palette-cream/10">

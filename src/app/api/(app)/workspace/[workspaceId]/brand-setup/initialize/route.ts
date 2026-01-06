@@ -52,7 +52,6 @@ function isValidBrandLogo(logoUrl: string | undefined): boolean {
   ];
   
   try {
-    const logoUrl_lower = logoUrl.toLowerCase();
     const urlObj = new URL(logoUrl);
     const logoHostname = urlObj.hostname.toLowerCase();
     const logoPath = urlObj.pathname.toLowerCase();

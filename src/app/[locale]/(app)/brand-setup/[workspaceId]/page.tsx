@@ -2,9 +2,9 @@
 
 import { useAuth } from '@/components/auth/auth-context';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { db } from '@/lib/firebase';
-import { doc, setDoc, getDoc, Timestamp } from 'firebase/firestore';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
 import type { BrandDNA } from '@/types/database';
 import { Button } from '@/components/ui/button';
 import { Globe, Sparkles, ChevronRight, CheckCircle2 } from 'lucide-react';
@@ -54,9 +54,7 @@ export default function BrandSetupPage() {
   const [message, setMessage] = useState('Starting...');
   const [brandDna, setBrandDna] = useState<BrandDNA | null>(null);
   const [website, setWebsite] = useState<string>('');
-  const [hasDatastore, setHasDatastore] = useState(false);
   const [extractionAttempted, setExtractionAttempted] = useState(false);
-  const [websitePages, setWebsitePages] = useState<Array<{url: string; title?: string; description?: string}>>([]);
   
   // Ref to prevent duplicate extraction calls (React Strict Mode runs effects twice)
   const extractionInProgress = useRef(false);
@@ -125,14 +123,13 @@ export default function BrandSetupPage() {
           
           setBrandDna(loadedBrandDna);
           
-          // Load mapped pages from local storage
+          // Load mapped pages from local storage (for reference, not stored in state)
           const storedPages = localStorage.getItem(`brand-setup-pages-${workspaceId}`);
           if (storedPages) {
             try {
               const pages = JSON.parse(storedPages);
               if (Array.isArray(pages)) {
                 console.log('[Brand Setup] Loaded', pages.length, 'pages from local storage');
-                setWebsitePages(pages);
               }
             } catch (err) {
               console.error('[Brand Setup] Error parsing stored pages:', err);
@@ -203,7 +200,6 @@ export default function BrandSetupPage() {
               if (result.mappedPages && Array.isArray(result.mappedPages)) {
                 console.log('[Brand Setup] Storing', result.mappedPages.length, 'pages in local storage');
                 localStorage.setItem(`brand-setup-pages-${workspaceId}`, JSON.stringify(result.mappedPages));
-                setWebsitePages(result.mappedPages);
               }
               
               // AI selection happens in background during initialization
@@ -256,7 +252,7 @@ export default function BrandSetupPage() {
       // Reset extraction flag on cleanup
       extractionInProgress.current = false;
     };
-  }, [user, workspaceId, router, website]);
+  }, [user, workspaceId, router, website, extractionAttempted]);
 
   // Removed: mapWebsite function (no longer needed - AI handles page selection in background)
 

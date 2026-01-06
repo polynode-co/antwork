@@ -5,7 +5,7 @@ import { Stepper, StepperStep } from '@/components/ui/stepper'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { ChevronLeft, ChevronRight, Sparkles, Palette, Building2, Users, Upload } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Sparkles, Palette, Building2, Upload } from 'lucide-react'
 import { cn } from '@/components/ui/utils'
 import Image from 'next/image'
 

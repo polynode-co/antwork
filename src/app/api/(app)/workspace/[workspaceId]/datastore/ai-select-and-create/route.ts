@@ -233,6 +233,8 @@ export async function POST(
   { params }: { params: { workspaceId: string } }
 ) {
   try {
+    const { workspaceId } = params;
+    
     // Verify authentication - support both user tokens and internal secret
     const authHeader = request.headers.get('Authorization');
     const internalSecret = request.headers.get('x-internal-secret');
@@ -279,7 +281,6 @@ export async function POST(
       userId = decodedToken.uid;
     }
 
-    const { workspaceId } = params;
     const body = await request.json();
     const { urls, maxUrls, scrapeContent, skipDatastoreCreation } = body as { 
       urls: string[] | UrlWithMetadata[]; 

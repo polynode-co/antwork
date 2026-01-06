@@ -97,18 +97,30 @@ export async function POST(
     // Handle different response structures from Firecrawl
     let links: MapLink[] = [];
 
+    interface FirecrawlLinkItem {
+      url?: string;
+      title?: string;
+      description?: string;
+    }
+
+    interface FirecrawlMapResponse {
+      links?: FirecrawlLinkItem[] | string[];
+      data?: FirecrawlLinkItem[] | string[];
+    }
+
     if (Array.isArray(mapResponse)) {
       // If mapResponse is already an array of links
-      links = mapResponse.map((item: any) => ({
-        url: typeof item === 'string' ? item : item.url,
+      links = mapResponse.map((item: string | FirecrawlLinkItem) => ({
+        url: typeof item === 'string' ? item : item.url || '',
         title: typeof item === 'object' ? item.title : undefined,
         description: typeof item === 'object' ? item.description : undefined,
       }));
     } else if (mapResponse && typeof mapResponse === 'object') {
       // If mapResponse is an object with a links property
-      const responseLinks = (mapResponse as any).links || (mapResponse as any).data || [];
-      links = responseLinks.map((item: any) => ({
-        url: typeof item === 'string' ? item : item.url,
+      const responseObj = mapResponse as FirecrawlMapResponse;
+      const responseLinks = responseObj.links || responseObj.data || [];
+      links = responseLinks.map((item: string | FirecrawlLinkItem) => ({
+        url: typeof item === 'string' ? item : item.url || '',
         title: typeof item === 'object' ? item.title : undefined,
         description: typeof item === 'object' ? item.description : undefined,
       }));
@@ -161,14 +173,14 @@ export async function POST(
 
     // Clean the data by removing undefined/null fields (Firestore doesn't accept undefined)
     const cleanedLinks = validLinks.map(link => {
-      const cleaned: any = { url: link.url };
+      const cleaned: MapLink = { url: link.url };
       if (link.title !== undefined && link.title !== null) {
         cleaned.title = link.title;
       }
       if (link.description !== undefined && link.description !== null) {
         cleaned.description = link.description;
       }
-      return cleaned as MapLink;
+      return cleaned;
     });
 
     console.log('[Map Website] Cleaned', cleanedLinks.length, 'pages, sample:', JSON.stringify(cleanedLinks.slice(0, 3)));

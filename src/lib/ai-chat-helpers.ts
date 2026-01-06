@@ -45,10 +45,12 @@ export interface Citation {
   title?: string;
 }
 
+import type { Workspace } from '@/types/database';
+
 export interface AuthResult {
   userId: string;
   workspaceId: string;
-  workspaceData: any;
+  workspaceData: Workspace;
   datastoreId?: string;
 }
 
@@ -57,9 +59,14 @@ const adminDb = getAdminDb();
 /**
  * Verify authentication and fetch workspace data
  */
+interface RequestBody {
+  workspaceId?: string;
+  [key: string]: unknown;
+}
+
 export async function verifyAuthAndWorkspace(
   request: NextRequest,
-  body: any
+  body: RequestBody
 ): Promise<{ success: false; response: Response } | { success: true; data: AuthResult }> {
   // Verify authentication
   const authResult = await verifyAuthOrRespond(request);
@@ -95,7 +102,7 @@ export async function verifyAuthAndWorkspace(
     };
   }
 
-  const workspaceData = workspaceDoc.data();
+  const workspaceData = workspaceDoc.data() as Workspace;
 
   // Get datastore ID if available
   const PROJECT_ID = process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01';
@@ -137,10 +144,15 @@ export async function verifyAICredits(
   }
 }
 
+interface ConversationMessage {
+  role: 'user' | 'model';
+  parts: Array<{ text: string }>;
+}
+
 /**
  * Build conversation history from messages
  */
-export function buildConversationHistory(messages: ChatMessage[]): any[] {
+export function buildConversationHistory(messages: ChatMessage[]): ConversationMessage[] {
   return messages.map((msg) => ({
     role: msg.role === 'assistant' ? 'model' : 'user',
     parts: [{ text: msg.content }],
@@ -269,11 +281,28 @@ export function insertCitationMarkers(
   return annotatedText;
 }
 
+interface StreamChunk {
+  usageMetadata?: {
+    promptTokenCount?: number;
+    candidatesTokenCount?: number;
+  };
+  candidates?: Array<{
+    content?: {
+      parts?: Array<{ text?: string }>;
+    };
+    groundingMetadata?: GroundingMetadata;
+  }>;
+}
+
+interface StreamingResult {
+  stream: AsyncIterable<StreamChunk>;
+}
+
 /**
  * Create a streaming response handler
  */
 export function createStreamHandler(
-  result: any,
+  result: StreamingResult,
   userId: string,
   onComplete?: (data: {
     totalInputTokens: number;

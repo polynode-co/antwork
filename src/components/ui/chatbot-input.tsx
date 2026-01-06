@@ -44,7 +44,6 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
     ref
   ) => {
     const t = useTranslations('compose.editor.refinementPrompts')
-    const tTooltips = useTranslations('compose.editor.tooltips')
     const samplePrompts = React.useMemo(() => [
       t('moreEngaging'),
       t('friendlyCasual'),
@@ -62,6 +61,7 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
     const [currentPromptIndex, setCurrentPromptIndex] = React.useState(0)
     const [isAnimating, setIsAnimating] = React.useState(false)
     const [mentionChips, setMentionChips] = React.useState<MentionChip[]>([])
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const [textContent, setTextContent] = React.useState(value)
     const [selectedTool, setSelectedTool] = React.useState<ToolType>(null)
     const [isCleared, setIsCleared] = React.useState(false) // Track if we manually cleared

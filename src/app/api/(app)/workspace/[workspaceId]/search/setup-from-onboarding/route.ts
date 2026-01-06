@@ -243,7 +243,7 @@ export async function POST(
     pagesToIndex.forEach(url => {
       pageStatuses[url] = {
         url,
-        status: 'pending', // Pages will be indexed by Vertex AI within 24-48 hours
+        status: 'not_in_index', // Pages will be indexed by Vertex AI within 24-48 hours
         lastUpdated: new Date(),
       };
     });

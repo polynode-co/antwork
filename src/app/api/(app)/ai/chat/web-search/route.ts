@@ -194,8 +194,9 @@ After searching and finding relevant information, write the social media post us
       tools: [
         {
           google_search: {},
-        } as any,
-      ],
+        },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ] as any,
     });
 
     // Create and return stream

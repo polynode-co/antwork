@@ -122,7 +122,7 @@ export async function POST(request: NextRequest) {
     if (!authResult.success) {
       return authResult.response;
     }
-    const { userId, workspaceId, datastoreId } = authResult.data;
+    const { userId, datastoreId } = authResult.data;
 
     // Check if datastore is available
     if (!datastoreId) {
