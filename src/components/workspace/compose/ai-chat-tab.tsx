@@ -167,7 +167,6 @@ export function AIChatTab({
       if (imageUrl) {
         setCurrentImageUrl(imageUrl)
         setCurrentMode('image')
-        setMode('image')
       }
     }
     loadPendingImage()
@@ -276,7 +275,17 @@ export function AIChatTab({
     updatedMessages.push(userMessage)
     
     setMessages(updatedMessages)
+    
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:handleSend:before-setInput',message:'Before setInput empty string',data:{currentInput:input},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
+    // #endregion
+    
     setInput('')
+    
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:handleSend:after-setInput',message:'After setInput empty string',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
+    // #endregion
+    
     setIsGenerating(true)
     setCurrentSuggestion(null)
     setCurrentImageUrl(null)
@@ -359,8 +368,15 @@ export function AIChatTab({
           }
         }
         
+      // Determine endpoint based on selected tool
+      let endpoint = '/api/ai/chat/base' // Default to base (no tools)
+      if (selectedTool === 'brand-search') {
+        endpoint = '/api/ai/chat/brand-search'
+      } else if (selectedTool === 'web-search') {
+        endpoint = '/api/ai/chat/web-search'
+      }
 
-      const response = await fetch('/api/ai/chat-refine', {
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -371,7 +387,6 @@ export function AIChatTab({
             currentPost: baseText,
             messages: updatedMessages,
             mentionedPages: mentionedPageUrls,
-            selectedTool: selectedTool
         }),
       })
       if (!response.ok) {

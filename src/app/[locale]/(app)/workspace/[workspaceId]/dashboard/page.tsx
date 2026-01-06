@@ -26,7 +26,8 @@ import {
   FileText,
   Image as ImageIcon,
   Building2,
-  ArrowRight
+  ArrowRight,
+  Database
 } from 'lucide-react'
 import { DatabaseService } from '@/services/database-service'
 import { getCampaignStatus } from '@/lib/campaign-status'
@@ -169,6 +170,7 @@ export default function WorkspaceDashboard() {
   const [dateRange, setDateRange] = useState<'7' | '30' | '90' | '365'>('30')
   const tQuickStats = useTranslations('dashboard.quickStats')
   const tScorecards = useTranslations('dashboard.scorecards')
+  const tDatastore = useTranslations('dashboard.scorecards.datastore')
   const tPublicationStatus = useTranslations('dashboard.publicationStatus')
   const tRecentActivity = useTranslations('dashboard.recentActivity')
   const tPendingActions = useTranslations('dashboard.pendingActions')
@@ -686,6 +688,74 @@ export default function WorkspaceDashboard() {
                             <span className="ml-1 font-semibold text-gray-700">{mediaStats.videos}</span>
                           </div>
                         </div>
+                      </CardContent>
+                    </Card>
+                  </Link>
+
+                  {/* Datastore Scorecard */}
+                  <Link href={`/workspace/${workspaceId}/brand-dna`} className="block">
+                    <Card className="bg-white border border-gray-200 hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className={`p-2 rounded-lg ${
+                            searchConfig?.status === 'active' ? 'bg-green-100' :
+                            searchConfig?.status === 'indexing' ? 'bg-blue-100' :
+                            searchConfig?.status === 'verification_pending' ? 'bg-amber-100' :
+                            searchConfig?.status === 'provisioning' ? 'bg-yellow-100' :
+                            searchConfig?.status === 'failed' ? 'bg-red-100' :
+                            'bg-gray-100'
+                          }`}>
+                            <Database className={`h-5 w-5 ${
+                              searchConfig?.status === 'active' ? 'text-green-600' :
+                              searchConfig?.status === 'indexing' ? 'text-blue-600' :
+                              searchConfig?.status === 'verification_pending' ? 'text-amber-600' :
+                              searchConfig?.status === 'provisioning' ? 'text-yellow-600' :
+                              searchConfig?.status === 'failed' ? 'text-red-600' :
+                              'text-gray-600'
+                            }`} />
+                          </div>
+                          <span className="text-xs text-gray-500">{tDatastore('label')}</span>
+                        </div>
+                        <div className="mb-1">
+                          <Badge variant="secondary" className={`${
+                            searchConfig?.status === 'active' ? 'bg-green-100 text-green-800' :
+                            searchConfig?.status === 'indexing' ? 'bg-blue-100 text-blue-800' :
+                            searchConfig?.status === 'verification_pending' ? 'bg-amber-100 text-amber-800' :
+                            searchConfig?.status === 'provisioning' ? 'bg-yellow-100 text-yellow-800' :
+                            searchConfig?.status === 'failed' ? 'bg-red-100 text-red-800' :
+                            'bg-gray-100 text-gray-800'
+                          }`}>
+                            {searchConfig?.status === 'active' ? tDatastore('active') :
+                             searchConfig?.status === 'indexing' ? tDatastore('indexing') :
+                             searchConfig?.status === 'verification_pending' ? tDatastore('verificationPending') :
+                             searchConfig?.status === 'provisioning' ? tDatastore('provisioning') :
+                             searchConfig?.status === 'failed' ? tDatastore('failed') :
+                             tDatastore('notConfigured')}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-gray-600">{tDatastore('description')}</p>
+                        {searchConfig && (
+                          <div className="mt-3 pt-3 border-t border-gray-100 space-y-1 text-xs">
+                            <div>
+                              <span className="text-gray-500">{tDatastore('domain')}</span>
+                              <span className="ml-1 font-semibold text-gray-700 truncate block">{searchConfig.domain}</span>
+                            </div>
+                            {searchConfig.indexedPagesCount !== undefined && (
+                              <div>
+                                <span className="text-gray-500">{tDatastore('indexedPages')}</span>
+                                <span className="ml-1 font-semibold text-gray-700">
+                                  {searchConfig.indexedPagesCount}
+                                  {searchConfig.pageLimit && ` / ${searchConfig.pageLimit}`}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        {!searchConfig && (
+                          <div className="mt-3 pt-3 border-t border-gray-100 text-xs text-gray-500">
+                            {tDatastore('setupDatastore')}
+                          </div>
+                        )}
                       </CardContent>
                     </Card>
                   </Link>

@@ -1131,6 +1131,20 @@
         "total": "Total de medios",
         "images": "Imágenes:",
         "videos": "Videos:"
+      },
+      "datastore": {
+        "label": "Datastore",
+        "title": "Estado del Datastore",
+        "description": "Estado de indexación del contenido de tu sitio web",
+        "notConfigured": "No Configurado",
+        "provisioning": "Aprovisionando",
+        "verificationPending": "Verificación Pendiente",
+        "indexing": "Indexando",
+        "active": "Activo",
+        "failed": "Fallido",
+        "domain": "Dominio:",
+        "indexedPages": "Páginas:",
+        "setupDatastore": "Configura el datastore para habilitar la generación de contenido impulsado por IA desde tu sitio web"
       }
     },
     "publicationStatus": {

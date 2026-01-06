@@ -1,3 +1,19 @@
+/**
+ * @deprecated This endpoint is deprecated and will be removed in a future version.
+ * Please migrate to the new specialized endpoints:
+ * 
+ * - /api/ai/chat/brand-search - For brand-specific content with Vertex AI Search
+ * - /api/ai/chat/web-search - For web-grounded content with Google Search
+ * - /api/ai/chat/base - For content without external tools
+ * - /api/ai/chat/create-image - For image generation (coming soon)
+ * 
+ * Benefits of the new endpoints:
+ * - Optimized prompts for each tool type
+ * - Better performance (no unnecessary fallback logic)
+ * - Clearer intent and more predictable behavior
+ * - Easier to test and maintain
+ */
+
 import { NextRequest } from 'next/server';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { getAdminDb } from '@/lib/firebase-admin';
@@ -55,8 +71,14 @@ function hasInsufficientGrounding(groundingMetadata: GroundingMetadata[]): boole
     return sum + (metadata.groundingChunks?.length || 0);
   }, 0);
   
-  // Consider grounding insufficient if we have fewer than 2 chunks
-  return totalChunks < 2;
+  // Check if we have grounding supports (indicates actual grounded content)
+  const totalSupports = groundingMetadata.reduce((sum, metadata) => {
+    return sum + (metadata.groundingSupports?.length || 0);
+  }, 0);
+  
+  // Consider grounding sufficient if we have at least 1 chunk with supports
+  // A single chunk with multiple supports is valuable
+  return totalChunks === 0 || totalSupports === 0;
 }
 
 
@@ -96,11 +118,6 @@ async function generateWithGoogleSearch(
         }
       ],
       systemInstruction: systemInstruction,
-      tools: [
-        {
-          google_search: {}
-        }
-      ] as any,
     });
 
     // Update conversation with explicit search instruction
@@ -108,7 +125,7 @@ async function generateWithGoogleSearch(
     searchConversation[searchConversation.length - 1] = {
       role: 'user',
       parts: [{
-        text: `${messageWithContext}\n\nIMPORTANT: Use Google Search to find current, relevant information about this topic. Search for facts and details that will make the response more accurate and specific.`
+        text: `${messageWithContext}\n\nCRITICAL: Use Google Search to find relevant information. Search the web for facts about the topic and use those facts in your response. Add [cite: N] markers for any facts you find.`
       }]
     };
 
@@ -120,6 +137,11 @@ async function generateWithGoogleSearch(
         topP: 0.95,
         maxOutputTokens: 2048,
       },
+      tools: [
+        {
+          google_search: {}
+        }
+      ] as any,
     });
 
     const candidate = result.response.candidates?.[0];
@@ -139,6 +161,10 @@ async function generateWithGoogleSearch(
     const hasGrounding = groundingMetadata && 
                         groundingMetadata.groundingChunks && 
                         groundingMetadata.groundingChunks.length > 0;
+
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:143',message:'Google Search fallback result',data:{hasGrounding,groundingChunksCount:groundingMetadata?.groundingChunks?.length||0,responseTextLength:responseText.length,hasCandidate:!!candidate},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
+    // #endregion
 
     if (hasGrounding && responseText.length > 100) {
       console.log('[Chat Refine - Google Search Fallback] Success:', 
@@ -186,28 +212,13 @@ Radical Simplicity: Explain ideas like you would to a friend over coffee. Choose
 
 <knowledge_and_grounding>
 
-CRITICAL TOOL USAGE: You have access to a retrieval tool. Be extremely selective about when you use it.
-
-STRICT RULES FOR TOOL USAGE:
-
-DO NOT USE RETRIEVAL TOOL for:
-- Editing existing content (shorter, longer, rewrite, rephrase)
-- Tone/style changes (more casual, more professional, friendlier)
-- Removing or adding elements (remove fluff, add humor, simplify)
-- Structural changes (reorganize, split, combine)
-- Any request that starts with "make", "change", "sound", "be", "write" when editing existing content
-
-ONLY USE RETRIEVAL TOOL for:
-- Creating completely NEW content from scratch
-- User explicitly asks about specific brand facts, features, or pricing
-- User mentions pages with @ symbol
-- You genuinely need NEW information not present in existing content
-
-Default behavior: If editing existing content, DO NOT search. Just edit what's there.
-
-When you DO use retrieval: Prioritize retrieved information over your training data. Always add [cite: N] markers immediately after statements using retrieved facts.
-
-Citations format: "Statement here [cite: 1] another fact [cite: 2]."
+RETRIEVAL TOOL USAGE:
+- When you have a retrieval or search tool available, USE IT to find brand-specific information
+- Search for factual details about the brand/company
+- Ground your response in the retrieved information
+- Add [cite: N] markers immediately after any statement using retrieved facts
+- Citations format: "Statement here [cite: 1] another fact [cite: 2]"
+- Prioritize retrieved information over your general knowledge
 
 </knowledge_and_grounding>
 
@@ -252,6 +263,12 @@ When refining an existing post:
 };
 
 export async function POST(request: NextRequest) {
+  // Log deprecation warning
+  console.warn('[DEPRECATED] /api/ai/chat-refine is deprecated. Please migrate to:');
+  console.warn('  - /api/ai/chat/brand-search (for brand-specific content)');
+  console.warn('  - /api/ai/chat/web-search (for web-grounded content)');
+  console.warn('  - /api/ai/chat/base (for content without external tools)');
+  
   try {
     // Verify authentication
     const authResult = await verifyAuthOrRespond(request);
@@ -308,11 +325,19 @@ export async function POST(request: NextRequest) {
     const searchConfig = workspaceData?.searchConfig;
     let finalDatastoreId: string | undefined = undefined;
     
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:308',message:'Workspace searchConfig check',data:{hasSearchConfig:!!searchConfig,dataStoreId:searchConfig?.dataStoreId,workspaceId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+    // #endregion
+    
     if (searchConfig && searchConfig.dataStoreId) {
       const datastoreId = searchConfig.dataStoreId;
       finalDatastoreId = `projects/${PROJECT_ID}/locations/global/collections/default_collection/dataStores/${datastoreId}`;
     }
     // If no datastore configured, tools will be empty array (chat will work without RAG)
+    
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:319',message:'Final datastore ID resolved',data:{finalDatastoreId,projectId:PROJECT_ID},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+    // #endregion
 
     // Check AI credits
     const estimatedCredits = 10; // Estimate for chat refinement
@@ -341,6 +366,10 @@ export async function POST(request: NextRequest) {
       const pagesList = mentionedPages.map((url: string) => `- ${url}`).join('\n');
       mentionedPagesContext = `\n\nIMPORTANT - REFERENCED PAGES:\nThe user has specifically mentioned the following pages. Please retrieve and use information from these exact pages as the primary source for your response:\n${pagesList}\n\nUse the content from these pages to inform your response.\n`;
     }
+    
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:348',message:'User message and context',data:{latestMessageContent:latestMessage.content.substring(0,200),hasMentionedPages:mentionedPages?.length>0,mentionedPagesCount:mentionedPages?.length||0,hasCurrentPost:!!currentPost},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
+    // #endregion
 
     // Decide whether to provide tools based on user selection and context
     // User can select: 'brand-search', 'web-search', 'image-generation', or null (no tools)
@@ -355,13 +384,17 @@ export async function POST(request: NextRequest) {
     
     // Add Vertex AI Search datastore if user selected brand search and datastore is available
     if (finalDatastoreId && shouldUseBrandSearch) {
-      tools.push({
+      const retrievalTool = {
         retrieval: {
           vertexAiSearch: {
             datastore: finalDatastoreId,
           },
         },
-      });
+      };
+      tools.push(retrievalTool);
+      // #region agent log
+      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:368',message:'Brand search tool added',data:{datastoreId:finalDatastoreId,shouldUseBrandSearch,retrievalConfig:JSON.stringify(retrievalTool)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+      // #endregion
     }
     
     // Add Google Search if user selected web search
@@ -376,10 +409,11 @@ export async function POST(request: NextRequest) {
       hasMentionedPages: mentionedPages?.length > 0,
       shouldUseBrandSearch,
       willHaveTools: tools.length > 0,
-      toolType: tools.length > 0 ? (tools[0].retrieval ? 'brand-search' : 'web-search') : 'none'
+      toolType: tools.length > 0 ? (tools[0].retrieval ? 'brand-search' : 'web-search') : 'none',
+      forcingToolUse: tools.length > 0 // toolConfig mode: ANY
     });
 
-    // Initialize model with tools (tools must be in getGenerativeModel, not startChat)
+    // Initialize model (tools will be passed in generateContentStream call)
     const generativeModel = vertexAI.getGenerativeModel({
       model: modelName,
       safetySettings: [
@@ -401,7 +435,6 @@ export async function POST(request: NextRequest) {
         }
       ],
       systemInstruction: systemInstruction,
-      tools: tools.length > 0 ? tools : undefined,
     });
     
     // Build conversation history for direct generateContent call (includes all messages)
@@ -414,27 +447,33 @@ export async function POST(request: NextRequest) {
     let messageWithContext = latestMessage.content;
     if (currentPost && currentPost.trim()) {
       // Refinement mode: there's existing content to refine
-      messageWithContext = `Current post:\n"${currentPost}"\n\nUser request: ${latestMessage.content}${mentionedPagesContext}\n\nIMPORTANT INSTRUCTIONS:\n- If the user is asking for simple editing (shorter, longer, tone changes, style adjustments, removing fluff, etc.), DO NOT use your retrieval tool. Simply edit the existing text directly.\n- ONLY use your retrieval tool if the user is asking for NEW information, facts, or details that aren't in the current post.\n- For editing requests, work with the existing content without searching.\n\nNow refine the post and return ONLY the refined post text.`;
+      messageWithContext = `Current post:\n"${currentPost}"\n\nUser request: ${latestMessage.content}${mentionedPagesContext}\n\nRefine the post according to the user's request. If you have a retrieval or search tool available, use it to enhance the content with accurate information. Return ONLY the refined post text.`;
     } else {
       // Generation mode: creating new content from scratch
-      messageWithContext = `${latestMessage.content}${mentionedPagesContext}
+      // Build explicit instruction based on whether tools are available
+      if (tools.length > 0 && tools.some(t => t.retrieval)) {
+        messageWithContext = `${latestMessage.content}${mentionedPagesContext}
 
-IMPORTANT: You are creating NEW content. Use your retrieval tool to search the private datastore for brand-specific information. This will help you create authentic content grounded in real facts.
+CRITICAL: You have a retrieval tool. Search the brand knowledge base for relevant information. Find facts about:
+- Company/brand name and what they do
+- Products, services, features
+- Target audience
+- Achievements, metrics, case studies
+- Pricing or capabilities
 
-Search the datastore for:
-- Brand name and what they do
-- Specific products/services they offer
-- Target audience and customers
-- Unique value propositions
-- Concrete metrics, case studies, or achievements
-- Any specific facts about features, pricing, or capabilities
-
-After retrieving information from the datastore, create an engaging social media post using the specific facts you found. Return ONLY the post text with [cite: N] markers for any retrieved facts.`;
+After retrieving brand information, write the social media post using those specific facts. Add [cite: N] markers for facts you retrieved. Return ONLY the final post text.`;
+      } else {
+        messageWithContext = `${latestMessage.content}${mentionedPagesContext}\n\nReturn ONLY the post text.`;
+      }
     }
 
     // Use generateContentStream directly instead of chat (better tools support)
     // Update the last message with context
     conversationHistory[conversationHistory.length - 1].parts[0].text = messageWithContext;
+    
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:453',message:'Final message sent to Vertex AI',data:{fullMessage:messageWithContext,toolsCount:tools.length,hasDatastoreTool:tools.some(t=>t.retrieval),currentPost:currentPost||'none'},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
+    // #endregion
 
     // Start Google Search Fallback in parallel only if brand search is enabled but web search is not
     // This ensures we don't wait sequentially if the datastore returns insufficient results
@@ -457,15 +496,25 @@ After retrieving information from the datastore, create an engaging social media
     }
     
     // First attempt: Use Vertex AI Search datastore (if configured)
-    let result = await generativeModel.generateContentStream({
+    const generateConfig: any = {
       contents: conversationHistory,
       generationConfig: {
         temperature: 0.4,
         topP: 0.95,
         maxOutputTokens: 2048,
       },
-      tools: tools.length > 0 ? tools : undefined,
-    });
+    };
+    
+    // Add tools if available
+    if (tools.length > 0) {
+      generateConfig.tools = tools;
+    }
+    
+    // #region agent log
+    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:468',message:'Generate config before API call',data:{hasTools:!!generateConfig.tools,toolsLength:generateConfig.tools?.length||0,toolsDetails:JSON.stringify(generateConfig.tools)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'G'})}).catch(()=>{});
+    // #endregion
+    
+    let result = await generativeModel.generateContentStream(generateConfig);
     
     let totalInputTokens = 0;
     let totalOutputTokens = 0;
@@ -478,8 +527,14 @@ After retrieving information from the datastore, create an engaging social media
     const stream = new ReadableStream({
       async start(controller) {
         try {
+          // #region agent log
+          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:493',message:'Starting stream processing',data:{hasTools:tools.length>0,hasBrandSearch:tools.some(t=>t.retrieval)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+          // #endregion
+          
           // First pass: collect all chunks and metadata
+          let chunkCount = 0;
           for await (const chunk of result.stream) {
+            chunkCount++;
             // Track tokens
             if (chunk.usageMetadata?.promptTokenCount) {
               totalInputTokens = chunk.usageMetadata.promptTokenCount;
@@ -490,10 +545,20 @@ After retrieving information from the datastore, create an engaging social media
 
             const text = chunk.candidates?.[0]?.content?.parts?.[0]?.text;
             const groundingMetadata = chunk.candidates?.[0]?.groundingMetadata;
+            const candidateContent = chunk.candidates?.[0]?.content;
+            
+            // #region agent log
+            fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:504',message:'Received chunk from Vertex AI',data:{chunkIndex:chunkCount,hasText:!!text,textLength:text?.length||0,hasGroundingMetadata:!!groundingMetadata,groundingChunksCount:groundingMetadata?.groundingChunks?.length||0,groundingSupportsCount:groundingMetadata?.groundingSupports?.length||0,contentPartsCount:candidateContent?.parts?.length||0},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+            // #endregion
             
             // Accumulate grounding metadata
             if (groundingMetadata) {
               accumulatedGroundingMetadata.push(groundingMetadata);
+              // #region agent log
+              if (groundingMetadata.groundingChunks && groundingMetadata.groundingChunks.length > 0) {
+                fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:516',message:'Grounding chunks details',data:{chunkIndex:chunkCount,chunks:groundingMetadata.groundingChunks.map(c=>({hasWeb:!!c.web,hasRetrievedContext:!!c.retrievedContext,uri:c.web?.uri||c.retrievedContext?.uri,title:c.web?.title||c.retrievedContext?.title}))},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+              }
+              // #endregion
             }
             
             if (text) {
@@ -503,8 +568,16 @@ After retrieving information from the datastore, create an engaging social media
             }
           }
           
+          // #region agent log
+          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:521',message:'Stream processing completed',data:{chunkCount,accumulatedMetadataLength:accumulatedGroundingMetadata.length,accumulatedTextLength:accumulatedText.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+          // #endregion
+          
           // Check if grounding was insufficient and we should try Google Search fallback
-          if (finalDatastoreId && shouldUseBrandSearch && !userSelectedWebSearch && hasInsufficientGrounding(accumulatedGroundingMetadata)) {
+          const insufficientGrounding = hasInsufficientGrounding(accumulatedGroundingMetadata);
+          // #region agent log
+          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:518',message:'Grounding check after datastore search',data:{insufficientGrounding,accumulatedMetadataLength:accumulatedGroundingMetadata.length,totalChunks:accumulatedGroundingMetadata.reduce((sum,m)=>sum+(m.groundingChunks?.length||0),0),hasDatastore:!!finalDatastoreId,shouldUseBrandSearch,userSelectedWebSearch},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
+          // #endregion
+          if (finalDatastoreId && shouldUseBrandSearch && !userSelectedWebSearch && insufficientGrounding) {
             console.log('[Chat Refine] Insufficient grounding detected, using parallel Google Search result');
             
             // Notify user about fallback

@@ -1131,6 +1131,20 @@
         "total": "Total media",
         "images": "Images:",
         "videos": "Videos:"
+      },
+      "datastore": {
+        "label": "Datastore",
+        "title": "Datastore Status",
+        "description": "Your website content indexing status",
+        "notConfigured": "Not Configured",
+        "provisioning": "Provisioning",
+        "verificationPending": "Verification Pending",
+        "indexing": "Indexing",
+        "active": "Active",
+        "failed": "Failed",
+        "domain": "Domain:",
+        "indexedPages": "Pages:",
+        "setupDatastore": "Set up datastore to enable AI-powered content generation from your website"
       }
     },
     "publicationStatus": {

@@ -1,0 +1,373 @@
+import { NextRequest } from 'next/server';
+import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { calculateCreditsFromTokens } from '@/lib/ai-credits';
+import { checkAICredits } from '@/lib/quota-helpers';
+import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
+
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+  mentionedPages?: string[];
+}
+
+export interface GroundingSegment {
+  endIndex?: number;
+  startIndex?: number;
+}
+
+export interface GroundingSupport {
+  segment?: GroundingSegment;
+  groundingChunkIndices?: number[];
+}
+
+export interface GroundingChunk {
+  web?: {
+    uri?: string;
+    title?: string;
+    domain?: string;
+  };
+  retrievedContext?: {
+    uri?: string;
+    title?: string;
+  };
+}
+
+export interface GroundingMetadata {
+  groundingSupports?: GroundingSupport[];
+  groundingChunks?: GroundingChunk[];
+}
+
+export interface Citation {
+  index: number;
+  uri: string;
+  displayUrl?: string;
+  title?: string;
+}
+
+export interface AuthResult {
+  userId: string;
+  workspaceId: string;
+  workspaceData: any;
+  datastoreId?: string;
+}
+
+const adminDb = getAdminDb();
+
+/**
+ * Verify authentication and fetch workspace data
+ */
+export async function verifyAuthAndWorkspace(
+  request: NextRequest,
+  body: any
+): Promise<{ success: false; response: Response } | { success: true; data: AuthResult }> {
+  // Verify authentication
+  const authResult = await verifyAuthOrRespond(request);
+  if (authResult instanceof Response) {
+    return { success: false, response: authResult };
+  }
+  const userId = authResult.userId;
+
+  const { workspaceId } = body;
+
+  // Validate workspace ID
+  if (!workspaceId) {
+    return {
+      success: false,
+      response: new Response(
+        JSON.stringify({ error: 'workspaceId is required' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      ),
+    };
+  }
+
+  // Fetch workspace
+  const workspaceRef = adminDb.collection('workspaces').doc(workspaceId);
+  const workspaceDoc = await workspaceRef.get();
+
+  if (!workspaceDoc.exists) {
+    return {
+      success: false,
+      response: new Response(
+        JSON.stringify({ error: 'Workspace not found' }),
+        { status: 404, headers: { 'Content-Type': 'application/json' } }
+      ),
+    };
+  }
+
+  const workspaceData = workspaceDoc.data();
+
+  // Get datastore ID if available
+  const PROJECT_ID = process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01';
+  const searchConfig = workspaceData?.searchConfig;
+  let datastoreId: string | undefined = undefined;
+
+  if (searchConfig && searchConfig.dataStoreId) {
+    datastoreId = `projects/${PROJECT_ID}/locations/global/collections/default_collection/dataStores/${searchConfig.dataStoreId}`;
+  }
+
+  return {
+    success: true,
+    data: {
+      userId,
+      workspaceId,
+      workspaceData,
+      datastoreId,
+    },
+  };
+}
+
+/**
+ * Check if user has sufficient AI credits
+ */
+export async function verifyAICredits(
+  userId: string,
+  estimatedCredits: number
+): Promise<Response | null> {
+  try {
+    await checkAICredits(userId, estimatedCredits);
+    return null;
+  } catch (error) {
+    return new Response(
+      JSON.stringify({
+        error: error instanceof Error ? error.message : 'Insufficient AI credits',
+      }),
+      { status: 402, headers: { 'Content-Type': 'application/json' } }
+    );
+  }
+}
+
+/**
+ * Build conversation history from messages
+ */
+export function buildConversationHistory(messages: ChatMessage[]): any[] {
+  return messages.map((msg) => ({
+    role: msg.role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: msg.content }],
+  }));
+}
+
+/**
+ * Build context for mentioned pages
+ */
+export function buildMentionedPagesContext(mentionedPages?: string[]): string {
+  if (!mentionedPages || mentionedPages.length === 0) {
+    return '';
+  }
+
+  const pagesList = mentionedPages.map((url: string) => `- ${url}`).join('\n');
+  return `\n\nIMPORTANT - REFERENCED PAGES:\nThe user has specifically mentioned the following pages. Please retrieve and use information from these exact pages as the primary source for your response:\n${pagesList}\n\nUse the content from these pages to inform your response.\n`;
+}
+
+/**
+ * Extract citations from grounding metadata
+ */
+export function extractCitations(groundingMetadata: GroundingMetadata[]): Citation[] {
+  const citations: Citation[] = [];
+
+  groundingMetadata.forEach((metadata) => {
+    if (metadata.groundingChunks) {
+      metadata.groundingChunks.forEach((chunk: GroundingChunk) => {
+        // Handle both web search (chunk.web) and datastore retrieval (chunk.retrievedContext)
+        if (chunk.web) {
+          // Web search result
+          const webUri = chunk.web.uri || '';
+          const webTitle = chunk.web.title || '';
+          let displayUrl = webUri;
+
+          // For Vertex AI redirect URLs, create a clean display URL from the domain
+          if (webUri.includes('vertexaisearch.cloud.google.com/grounding-api-redirect')) {
+            const domain = chunk.web.domain || webTitle;
+            if (domain) {
+              displayUrl = domain.startsWith('http') ? domain : `https://${domain}`;
+            }
+          }
+
+          citations.push({
+            index: citations.length + 1,
+            uri: webUri,
+            displayUrl: displayUrl,
+            title: webTitle,
+          });
+        } else if (chunk.retrievedContext) {
+          // Vertex AI Search datastore result
+          const uri = chunk.retrievedContext.uri || '';
+          const title = chunk.retrievedContext.title || '';
+          let displayUrl = uri;
+
+          // Clean up Vertex AI redirect URLs
+          if (uri.includes('vertexaisearch.cloud.google.com/grounding-api-redirect')) {
+            if (title) {
+              const domainMatch = title.match(/([a-z0-9-]+\.[a-z]{2,})/i);
+              if (domainMatch) {
+                displayUrl = `https://${domainMatch[0]}`;
+              }
+            }
+          }
+
+          // Only add if not a duplicate URI
+          if (uri && !citations.some((c) => c.uri === uri)) {
+            citations.push({
+              index: citations.length + 1,
+              uri,
+              displayUrl: displayUrl,
+              title,
+            });
+          }
+        }
+      });
+    }
+  });
+
+  return citations;
+}
+
+/**
+ * Insert citation markers into text based on grounding supports
+ */
+export function insertCitationMarkers(
+  text: string,
+  groundingMetadata: GroundingMetadata[]
+): string {
+  const finalMetadata = groundingMetadata.find(
+    (m) => m.groundingSupports && m.groundingSupports.length > 0
+  );
+
+  if (!finalMetadata || !finalMetadata.groundingSupports) {
+    return text;
+  }
+
+  // Sort supports by endIndex in descending order (insert from end to start to preserve indices)
+  const sortedSupports = [...finalMetadata.groundingSupports].sort(
+    (a: GroundingSupport, b: GroundingSupport) =>
+      (b.segment?.endIndex || 0) - (a.segment?.endIndex || 0)
+  );
+
+  let annotatedText = text;
+
+  for (const support of sortedSupports) {
+    if (
+      support.segment &&
+      support.groundingChunkIndices &&
+      support.groundingChunkIndices.length > 0
+    ) {
+      const chunkIndex = support.groundingChunkIndices[0];
+
+      // Verify we have the actual chunk data for this index
+      if (finalMetadata.groundingChunks && finalMetadata.groundingChunks[chunkIndex]) {
+        const endIndex = support.segment.endIndex;
+        const citationIndex = chunkIndex + 1; // Convert 0-based to 1-based
+        const citationMarker = ` [cite: ${citationIndex}]`;
+
+        // Insert citation marker at the end of the grounded segment
+        annotatedText =
+          annotatedText.slice(0, endIndex) + citationMarker + annotatedText.slice(endIndex);
+      }
+    }
+  }
+
+  return annotatedText;
+}
+
+/**
+ * Create a streaming response handler
+ */
+export function createStreamHandler(
+  result: any,
+  userId: string,
+  onComplete?: (data: {
+    totalInputTokens: number;
+    totalOutputTokens: number;
+    credits: number;
+    citations: Citation[];
+    fullText: string;
+  }) => void
+): ReadableStream {
+  const encoder = new TextEncoder();
+  const accumulatedGroundingMetadata: GroundingMetadata[] = [];
+  let accumulatedText = '';
+  let totalInputTokens = 0;
+  let totalOutputTokens = 0;
+
+  return new ReadableStream({
+    async start(controller) {
+      try {
+        // Stream chunks
+        for await (const chunk of result.stream) {
+          // Track tokens
+          if (chunk.usageMetadata?.promptTokenCount) {
+            totalInputTokens = chunk.usageMetadata.promptTokenCount;
+          }
+          if (chunk.usageMetadata?.candidatesTokenCount) {
+            totalOutputTokens = chunk.usageMetadata.candidatesTokenCount;
+          }
+
+          const text = chunk.candidates?.[0]?.content?.parts?.[0]?.text;
+          const groundingMetadata = chunk.candidates?.[0]?.groundingMetadata;
+
+          // Accumulate grounding metadata
+          if (groundingMetadata) {
+            accumulatedGroundingMetadata.push(groundingMetadata);
+          }
+
+          if (text) {
+            accumulatedText += text;
+            const data = JSON.stringify({ text });
+            controller.enqueue(encoder.encode(`data: ${data}\n\n`));
+          }
+        }
+
+        // Insert citation markers
+        const annotatedText = insertCitationMarkers(accumulatedText, accumulatedGroundingMetadata);
+
+        // Send annotated text if different
+        if (annotatedText !== accumulatedText) {
+          const correctionData = JSON.stringify({
+            textWithCitations: annotatedText,
+            replacePrevious: true,
+          });
+          controller.enqueue(encoder.encode(`data: ${correctionData}\n\n`));
+        }
+
+        // Calculate credits
+        const credits = calculateCreditsFromTokens(totalInputTokens, totalOutputTokens);
+
+        // Record usage
+        await recordAICreditUsage(userId, credits);
+
+        // Extract citations
+        const citations = extractCitations(accumulatedGroundingMetadata);
+
+        // Call completion callback if provided
+        if (onComplete) {
+          onComplete({
+            totalInputTokens,
+            totalOutputTokens,
+            credits,
+            citations,
+            fullText: annotatedText || accumulatedText,
+          });
+        }
+
+        // Send final message with token info and citations
+        const finalData = JSON.stringify({
+          done: true,
+          tokens: { input: totalInputTokens, output: totalOutputTokens },
+          credits,
+          citations: citations.length > 0 ? citations : undefined,
+        });
+
+        controller.enqueue(encoder.encode(`data: ${finalData}\n\n`));
+        controller.close();
+      } catch (error) {
+        console.error('Error in stream:', error);
+        const errorData = JSON.stringify({
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+        controller.enqueue(encoder.encode(`data: ${errorData}\n\n`));
+        controller.close();
+      }
+    },
+  });
+}
+
