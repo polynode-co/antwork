@@ -1633,7 +1633,7 @@
     "failedToLoad": "Error al cargar los datos de uso. Por favor intenta de nuevo más tarde.",
     "socialAccounts": {
       "title": "Cuentas Sociales",
-      "description": "Cuentas de redes sociales conectadas",
+      "description": "Cuentas de redes sociales conectadas en todos los espacios de trabajo (límite por cuenta)",
       "accounts": "cuentas",
       "limitReached": "Has alcanzado el límite de cuentas sociales. Actualiza para conectar más cuentas."
     },

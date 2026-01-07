@@ -51,6 +51,7 @@ export default function SocialsPage() {
   
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [accountsLoading, setAccountsLoading] = useState(true);
+  const [totalAccountCount, setTotalAccountCount] = useState<number>(0); // Total across all workspaces
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
   const [pendingDisconnect, setPendingDisconnect] = useState<{
     accountId: string;
@@ -62,7 +63,8 @@ export default function SocialsPage() {
   const currentPlan = getCurrentPlan();
   const planLimits = getSubscriptionLimits();
   const maxSocialAccounts = planLimits.maxSocialAccounts;
-  const connectedCount = accounts.length;
+  const workspaceAccountCount = accounts.length; // Accounts in current workspace
+  const connectedCount = totalAccountCount; // Total accounts across all workspaces (for limit checking)
   // Only calculate limit if subscription is loaded to prevent flickering
   const isLimitReached = (!subscriptionLoading && maxSocialAccounts) ? connectedCount >= maxSocialAccounts : false;
 
@@ -75,16 +77,18 @@ export default function SocialsPage() {
     try {
       setAccountsLoading(true);
       const accountsRef = collection(db, 'social_accounts');
-      const q = query(
+      
+      // Load accounts for current workspace (for table display)
+      const workspaceQuery = query(
         accountsRef,
         where('workspaceId', '==', currentWorkspace.id),
         where('ownerId', '==', user.uid),
         where('isActive', '==', true)
       );
-      const snapshot = await getDocs(q);
+      const workspaceSnapshot = await getDocs(workspaceQuery);
 
       const accountsData: SocialAccount[] = [];
-      snapshot.docs.forEach((docSnap) => {
+      workspaceSnapshot.docs.forEach((docSnap) => {
         const data = docSnap.data();
         const account = {
           id: docSnap.id,
@@ -97,6 +101,15 @@ export default function SocialsPage() {
       });
 
       setAccounts(accountsData);
+
+      // Load total count across all workspaces (for limit checking)
+      const totalQuery = query(
+        accountsRef,
+        where('ownerId', '==', user.uid),
+        where('isActive', '==', true)
+      );
+      const totalSnapshot = await getDocs(totalQuery);
+      setTotalAccountCount(totalSnapshot.size);
     } catch (error) {
       console.error('Error loading social accounts:', error);
       toast.error(tToasts('loadError'));
@@ -282,6 +295,9 @@ export default function SocialsPage() {
 
       // Remove from local state
       setAccounts(prev => prev.filter(acc => acc.id !== accountId));
+      
+      // Update total count
+      setTotalAccountCount(prev => Math.max(0, prev - 1));
 
       toast.success(tToasts('disconnectSuccess', { accountName: pendingDisconnect.accountName }));
     } catch (error) {
@@ -547,7 +563,7 @@ export default function SocialsPage() {
                 </div>
               </div>
               <p className="text-gray-600 dark:text-palette-cream/70 text-sm">
-                {accounts.length === 1 ? tConnected('summary', { count: accounts.length }) : tConnected('summaryPlural', { count: accounts.length })}
+                {workspaceAccountCount === 1 ? tConnected('summary', { count: workspaceAccountCount }) : tConnected('summaryPlural', { count: workspaceAccountCount })}
                 <span className="ml-2 inline-block min-h-[20px] align-middle">
                   {subscriptionLoading ? (
                     <Skeleton className="h-5 w-[140px] rounded bg-palette-gold/20 dark:bg-palette-gold/10" />
@@ -581,7 +597,7 @@ export default function SocialsPage() {
                 {!subscriptionLoading && maxSocialAccounts && (
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium text-gray-600 dark:text-palette-cream/70">
-                      0 / {maxSocialAccounts}
+                      {connectedCount} / {maxSocialAccounts}
                     </span>
                     <span className="text-xs text-gray-500 dark:text-palette-cream/70 capitalize">
                       ({currentPlan} plan)
