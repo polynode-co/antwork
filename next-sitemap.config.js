@@ -11,6 +11,7 @@ module.exports = {
     '/temp/*',
     '/draft/*',
     '/test/*',
+    // Exclude all authenticated app routes (signed-in pages)
     '/en/billing',
     '/es/billing',
     '/en/home',
@@ -25,8 +26,12 @@ module.exports = {
     '/es/settings/*',
     '/en/workspace/*',
     '/es/workspace/*',
+    '/en/brand-setup/*',
+    '/es/brand-setup/*',
     '/en/data-deletion-status',
     '/es/data-deletion-status',
+    '/en/usage',
+    '/es/usage',
     // Also exclude non-locale paths (will be redirected)
     '/billing',
     '/home',
@@ -35,7 +40,9 @@ module.exports = {
     '/settings',
     '/settings/*',
     '/workspace/*',
+    '/brand-setup/*',
     '/data-deletion-status',
+    '/usage',
   ],
   robotsTxtOptions: {
     policies: [
@@ -55,6 +62,10 @@ module.exports = {
           '/home',
           '/onboarding',
           '/workspace/*',
+          '/brand-setup/*',
+          '/settings',
+          '/settings/*',
+          '/usage',
           '/data-deletion-status',
         ],
       }] : []),
@@ -78,33 +89,14 @@ module.exports = {
             '/billing',
             '/home',
             '/onboarding',
+            '/workspace/*',
+            '/brand-setup/*',
+            '/settings',
+            '/settings/*',
+            '/usage',
+            '/data-deletion-status',
           ],
         }),
-      },
-      // Block specific bots that might cause issues
-      {
-        userAgent: 'GPTBot',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'ChatGPT-User',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'CCBot',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'anthropic-ai',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'Claude-Web',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'Google-Extended',
-        disallow: ['/'],
       },
     ],
     // For dev and stg environments: add noindex meta tag
@@ -140,7 +132,6 @@ module.exports = {
         '/pricing',
         '/privacy',
         '/terms',
-        '/usage',
         '/data-deletion-request',
         '/blog', // Add blog listing page
       ];
