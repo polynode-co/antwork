@@ -238,7 +238,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   </button>
                 </DropdownMenuTrigger>
               )}
-              <DropdownMenuContent align="start" className="w-64 bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 max-h-96 flex flex-col p-0 overflow-hidden">
+              <DropdownMenuContent align="start" className="w-64 bg-sidebar border-gray-300 dark:border-gray-700 max-h-96 flex flex-col p-0 overflow-hidden">
                 <div className="p-1 overflow-y-auto flex-1 min-h-0 mention-dropdown-scrollbar">
                   {loading ? (
                     <div className="text-center py-4 text-sm text-sidebar-foreground">{t('loading')}</div>
@@ -248,7 +248,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     workspaces.map((workspace) => (
                       <div key={workspace.id} className="flex items-center justify-between px-2 py-1.5 min-w-0 group hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 rounded transition-colors">
                         <DropdownMenuItem 
-                          className="flex items-center gap-2 cursor-pointer flex-1 p-0 hover:bg-transparent focus:bg-transparent data-[highlighted]:bg-transparent"
+                          className="flex items-center gap-2 cursor-pointer flex-1 p-0 hover:!bg-transparent focus:!bg-transparent data-[highlighted]:!bg-transparent dark:hover:!bg-transparent dark:focus:!bg-transparent"
                           onClick={() => handleWorkspaceClick(workspace)}
                         >
                           <Avatar className="w-6 h-6 flex-shrink-0 rounded-lg">
@@ -281,7 +281,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 </div>
                 
                 {/* Create Workspace Button */}
-                <div className="border-t border-gray-300 dark:border-palette-cream/10 p-2 flex-shrink-0">
+                <div className="border-t border-gray-300 dark:border-gray-700 p-2 flex-shrink-0">
                   <CreateWorkspaceDialog
                     onSuccess={handleWorkspaceCreated}
                     trigger={

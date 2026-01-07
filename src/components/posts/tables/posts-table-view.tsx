@@ -646,7 +646,7 @@ export function PostsTableView({
                   <TableRow 
                     key={post.id}
                     className={cn(
-                      "border-b border-gray-200 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/50 transition-all duration-200 group",
+                      "border-b border-gray-200 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-[#222222] transition-all duration-200 group",
                       onRowClick && "cursor-pointer"
                     )}
                     onClick={onRowClick ? () => onRowClick(post) : undefined}

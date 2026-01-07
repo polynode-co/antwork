@@ -499,7 +499,7 @@ export function CampaignsTableView({
               <TableRow 
                 key={campaign.id}
                 className={cn(
-                  "border-b border-gray-200 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/50 transition-all duration-200 group",
+                  "border-b border-gray-200 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-[#222222] transition-all duration-200 group",
                   onCampaignClick && "cursor-pointer"
                 )}
                 onClick={onCampaignClick ? () => onCampaignClick(campaign) : undefined}
@@ -515,7 +515,7 @@ export function CampaignsTableView({
                       <Megaphone className="h-4 w-4 text-palette-navy dark:text-palette-cream" />
                     </div>
                     <div>
-                      <div className="text-sm font-semibold text-palette-dark dark:text-palette-cream hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                      <div className="text-sm font-semibold text-palette-dark dark:text-palette-cream transition-colors">
                         {campaign.name}
                       </div>
                       {campaign.description && (
