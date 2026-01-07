@@ -77,17 +77,17 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   return (
     <WorkspaceErrorBoundary>
       <CampaignSidebarProvider>
-        <SidebarProvider className="bg-white">
+        <SidebarProvider className="bg-background">
           {shouldHideAppSidebar ? (
             <CampaignSidebarRenderer />
           ) : (
             <AppSidebar variant="inset" />
           )}
-          <SidebarInset className="bg-white">
+          <SidebarInset className="bg-background">
             {/* Workspace Header - shown for all pages except compose, calendar, plan, and review */}
             {mounted && !isComposePage && !isCalendarPage && !isPlanPage && !isReviewPage && <WorkspaceHeader showCampaignSidebar={shouldHideAppSidebar} />}
             
-            <div className={`flex flex-1 flex-col ${isFullWidthPage ? 'overflow-hidden h-screen' : 'overflow-auto'} w-full pb-16 md:pb-0 bg-white`}>
+            <div className={`flex flex-1 flex-col ${isFullWidthPage ? 'overflow-hidden h-screen' : 'overflow-auto'} w-full pb-16 md:pb-0 bg-background`}>
               {isFullWidthPage ? (
                 children
               ) : (

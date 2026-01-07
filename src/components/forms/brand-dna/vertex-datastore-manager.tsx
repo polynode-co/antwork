@@ -37,6 +37,9 @@ interface TargetSite {
 
 interface SitemapEntry {
   uri: string;
+  siteVerificationState?: 'VERIFIED' | 'UNVERIFIED' | 'EXEMPTED' | 'SITE_VERIFICATION_STATE_UNSPECIFIED';
+  indexingStatus?: 'SUCCEEDED' | 'PENDING' | 'FAILED' | 'DELETING' | 'CANCELLABLE' | 'CANCELLED';
+  updateTime?: string;
 }
 
 interface VertexDatastoreManagerProps {
@@ -58,8 +61,6 @@ export function VertexDatastoreManager({
   const [addingSitemap, setAddingSitemap] = useState(false);
   const [deletingItem, setDeletingItem] = useState<string | null>(null);
   const [filterText, setFilterText] = useState('');
-  const [documentCount, setDocumentCount] = useState<number | null>(null);
-  const [datastoreSize, setDatastoreSize] = useState<string | null>(null);
 
   // Dialog states
   const [showAddSiteDialog, setShowAddSiteDialog] = useState(false);
@@ -110,24 +111,6 @@ export function VertexDatastoreManager({
       if (sitemapsResponse.ok) {
         const sitemapsData = await sitemapsResponse.json();
         setSitemaps(sitemapsData.sitemaps || []);
-      }
-
-      // Fetch datastore statistics
-      const statsResponse = await fetch(
-        `/api/workspace/${workspaceId}/vertex/stats`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      if (statsResponse.ok) {
-        const statsData = await statsResponse.json();
-        setDocumentCount(statsData.documentCount);
-        setDatastoreSize(statsData.datastoreSize);
-      } else {
-        console.error('Failed to load datastore stats');
       }
     } catch (error) {
       console.error('Error loading datastore config:', error);
@@ -359,32 +342,6 @@ export function VertexDatastoreManager({
 
   return (
     <div className="space-y-6">
-      {/* Datastore Statistics */}
-      <Card className="bg-white border-gray-200">
-        <div className="p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Datastore Information</h3>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-              <p className="text-sm font-medium text-gray-900 mb-1">Number of datastore documents</p>
-              <p className="text-2xl font-semibold text-gray-900">
-                {documentCount !== null ? documentCount.toLocaleString() : '-'}
-              </p>
-            </div>
-            <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-              <p className="text-sm font-medium text-gray-900 mb-1">Datastore size</p>
-              <p className="text-2xl font-semibold text-gray-900">
-                {datastoreSize || '-'}
-              </p>
-              {!datastoreSize && documentCount !== null && (
-                <p className="text-xs text-gray-500 mt-1">
-                  Size information not available via API
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-      </Card>
-
       {/* Sites Section */}
       <Card className="bg-white border-gray-200">
         <div className="p-6 border-b border-gray-200">
@@ -500,10 +457,11 @@ export function VertexDatastoreManager({
           </div>
 
           {/* Sitemaps Table Header */}
-          <div className="border-y border-gray-200 px-4 py-2 bg-gray-50">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-gray-700">URL</span>
-            </div>
+          <div className="grid grid-cols-12 gap-4 px-4 py-2 bg-gray-50 border-y border-gray-200 text-sm font-medium text-gray-700">
+            <div className="col-span-4">URL pattern</div>
+            <div className="col-span-3">Included or excluded</div>
+            <div className="col-span-3">Status</div>
+            <div className="col-span-2">Last pattern edit</div>
           </div>
 
           {/* Sitemaps List */}
@@ -516,24 +474,45 @@ export function VertexDatastoreManager({
               filteredSitemaps.map((sitemap) => (
                 <div
                   key={sitemap.uri}
-                  className="flex items-center justify-between px-4 py-3 hover:bg-gray-50"
+                  className="grid grid-cols-12 gap-4 px-4 py-3 items-center hover:bg-gray-50"
                 >
-                  <span className="text-sm text-gray-900 font-mono">
+                  <div className="col-span-4 text-sm text-gray-900 font-mono">
                     {sitemap.uri}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleDeleteSitemap(sitemap.uri)}
-                    disabled={deletingItem === sitemap.uri}
-                    className="text-gray-600 hover:text-red-600"
-                  >
-                    {deletingItem === sitemap.uri ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Trash2 className="w-4 h-4" />
-                    )}
-                  </Button>
+                  </div>
+                  <div className="col-span-3">
+                    <span className="inline-flex items-center gap-1 text-sm text-green-700">
+                      <Plus className="w-3 h-3" />
+                      Included
+                    </span>
+                  </div>
+                  <div className="col-span-3">
+                    {getStatusBadge({ 
+                      uriPattern: sitemap.uri, 
+                      type: 'INCLUDE', 
+                      exactMatch: true,
+                      siteVerificationState: sitemap.siteVerificationState,
+                      indexingStatus: sitemap.indexingStatus,
+                      updateTime: sitemap.updateTime
+                    })}
+                  </div>
+                  <div className="col-span-1 text-sm text-gray-600">
+                    {formatDate(sitemap.updateTime)}
+                  </div>
+                  <div className="col-span-1 flex justify-end">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleDeleteSitemap(sitemap.uri)}
+                      disabled={deletingItem === sitemap.uri}
+                      className="text-gray-600 hover:text-red-600"
+                    >
+                      {deletingItem === sitemap.uri ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="w-4 h-4" />
+                      )}
+                    </Button>
+                  </div>
                 </div>
               ))
             )}

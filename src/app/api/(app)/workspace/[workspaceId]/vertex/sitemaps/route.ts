@@ -59,14 +59,26 @@ export async function GET(
       sitemaps = await vertexSearchService.listSitemaps(searchConfig.dataStoreId);
     } catch (error) {
       console.error('[API] Error fetching sitemaps from GCP, using Firestore backup:', error);
-      // Fall back to Firestore tracking
-      sitemaps = (searchConfig.sitemaps || []).map((uri: string) => ({ uri }));
+      // Fall back to Firestore tracking (without status - only basic info)
+      sitemaps = (searchConfig.sitemaps || []).map((uri: string) => ({ 
+        uri,
+        // Status will be undefined when falling back to Firestore
+        siteVerificationState: undefined,
+        indexingStatus: undefined,
+        updateTime: undefined,
+      }));
     }
 
     // If GCP returned nothing but we have Firestore tracking, use that
     if (sitemaps.length === 0 && searchConfig.sitemaps && searchConfig.sitemaps.length > 0) {
       console.log('[API] GCP returned no sitemaps, using Firestore backup');
-      sitemaps = searchConfig.sitemaps.map((uri: string) => ({ uri }));
+      sitemaps = searchConfig.sitemaps.map((uri: string) => ({ 
+        uri,
+        // Status will be undefined when falling back to Firestore
+        siteVerificationState: undefined,
+        indexingStatus: undefined,
+        updateTime: undefined,
+      }));
     }
 
     return NextResponse.json({ sitemaps });

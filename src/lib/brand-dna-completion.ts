@@ -15,7 +15,6 @@ export function calculateBrandDnaCompletion(brandDna: BrandDNA): number {
   // Check only existing fields
   const brandIdentityFields = {
     brandName: !!(brandIdentity.brandName?.trim()),
-    tagline: !!(brandIdentity.tagline?.trim()),
     website: !!(brandIdentity.website?.trim()),
     branding: !!(brandIdentity.branding),
   }
@@ -57,25 +56,12 @@ export function calculateBrandIdentityCompletion(brandDna: BrandDNA): number {
   
   const brandIdentityFields = {
     brandName: !!(brandIdentity.brandName?.trim()),
-    tagline: !!(brandIdentity.tagline?.trim()),
     website: !!(brandIdentity.website?.trim()),
     branding: !!(brandIdentity.branding),
   }
   const brandIdentityProgress = Object.values(brandIdentityFields).reduce((a, b) => a + (b ? 1 : 0), 0) / Object.keys(brandIdentityFields).length
 
   return Math.round(brandIdentityProgress * 100)
-}
-
-/**
- * Calculate Target Audience completion percentage
- * 
- * @param _brandDna - The brand DNA data (unused - targetAudience is not part of BrandDNA)
- * @returns Completion percentage (0-100) - always returns 0 as targetAudience is not part of BrandDNA
- */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function calculateTargetAudienceCompletion(_brandDna: BrandDNA): number {
-  // Target audience is not part of BrandDNA structure, always return 0
-  return 0
 }
 
 /**

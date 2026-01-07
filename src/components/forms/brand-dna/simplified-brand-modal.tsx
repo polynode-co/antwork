@@ -12,7 +12,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { BrandingInfo, BrandIdentity } from '@/types/database'
 import { doc, setDoc, Timestamp } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
@@ -36,7 +35,6 @@ interface QuickBrandingData {
     headingFont?: string
   }
   brandName?: string
-  tagline?: string
 }
 
 interface SimplifiedBrandModalProps {
@@ -117,9 +115,6 @@ export function SimplifiedBrandModal({
         brandIdentity.brandName = editedData.brandName
       }
 
-      if (editedData.tagline) {
-        brandIdentity.tagline = editedData.tagline
-      }
 
       if (website) {
         brandIdentity.website = website
@@ -167,7 +162,7 @@ export function SimplifiedBrandModal({
                 },
               }))
             }}
-            className="h-8 text-xs font-mono bg-white border-palette-navy/20 focus:border-palette-navy/20 focus:ring-1 focus:ring-palette-navy/20 mt-1"
+            className="h-8 text-xs font-mono !border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream mt-1"
             placeholder="#000000"
           />
         </div>
@@ -217,7 +212,7 @@ export function SimplifiedBrandModal({
                       setEditedData((prev) => ({ ...prev, logo: e.target.value }))
                     }
                     placeholder="Logo URL"
-                    className="font-mono text-sm bg-white border-palette-navy/20 focus:border-palette-navy/20 focus:ring-1 focus:ring-palette-navy/20"
+                    className="font-mono text-sm !border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream"
                   />
                   <p className="text-xs text-palette-navy/60 mt-1">
                     Logo has been saved to your media library
@@ -239,26 +234,10 @@ export function SimplifiedBrandModal({
                 setEditedData((prev) => ({ ...prev, brandName: e.target.value }))
               }
               placeholder="Enter your brand name"
-              className="bg-white border-palette-navy/20 focus:border-palette-navy/20 focus:ring-1 focus:ring-palette-navy/20"
+              className="!border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream"
             />
           </div>
 
-          {/* Tagline Section */}
-          <div className="space-y-3">
-            <Label htmlFor="tagline" className="text-sm font-semibold text-palette-navy">
-              Tagline
-            </Label>
-            <Textarea
-              id="tagline"
-              value={editedData.tagline || ''}
-              onChange={(e) =>
-                setEditedData((prev) => ({ ...prev, tagline: e.target.value }))
-              }
-              placeholder="Enter your brand tagline"
-              className="bg-white border-palette-navy/20 focus:border-palette-navy/20 focus:ring-1 focus:ring-palette-navy/20 min-h-[80px]"
-              rows={3}
-            />
-          </div>
 
           {/* Colors Section */}
           {editedData.colors && Object.values(editedData.colors).some(Boolean) && (
@@ -300,7 +279,7 @@ export function SimplifiedBrandModal({
                           },
                         }))
                       }
-                      className="h-9 text-sm bg-white border-palette-navy/20 focus:border-palette-navy/20 focus:ring-1 focus:ring-palette-navy/20 mt-1.5"
+                      className="h-9 text-sm border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:border-gray-400 dark:focus:border-palette-cream/20 focus:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream mt-1.5"
                       placeholder="Primary font family"
                     />
                   </div>
@@ -319,7 +298,7 @@ export function SimplifiedBrandModal({
                           },
                         }))
                       }
-                      className="h-9 text-sm bg-white border-palette-navy/20 focus:border-palette-navy/20 focus:ring-1 focus:ring-palette-navy/20 mt-1.5"
+                      className="h-9 text-sm border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:border-gray-400 dark:focus:border-palette-cream/20 focus:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream mt-1.5"
                       placeholder="Heading font family"
                     />
                   </div>

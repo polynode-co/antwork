@@ -464,7 +464,7 @@ export default function MediaPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-white">
+    <div className="flex-1 overflow-auto bg-background">
       <div className="max-w-[1600px] mx-auto py-6 md:py-8">
         {/* Header */}
         <PageHeader
@@ -537,14 +537,14 @@ export default function MediaPage() {
               return (
                 <Card 
                   key={file.id} 
-                  className="border-gray-300 bg-white overflow-hidden group cursor-pointer hover:shadow-lg transition-shadow"
+                  className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] overflow-hidden group cursor-pointer hover:shadow-lg transition-shadow"
                   onClick={() => {
                     // Open preview dialog directly, like in posts table
                     setPreviewMediaUrls([file.url])
                     setPreviewMediaIndex(0)
                   }}
                 >
-                  <div className="relative aspect-square bg-gray-100 flex items-center justify-center overflow-hidden">
+                  <div className="relative aspect-square bg-gray-100 dark:bg-muted flex items-center justify-center overflow-hidden">
                     {file.type === 'image' ? (
                       (() => {
                         // Check if it's already a proxy URL (old records)
@@ -618,7 +618,7 @@ export default function MediaPage() {
                         );
                       })()
                     ) : (
-                      <Icon className="w-16 h-16 text-gray-400" />
+                      <Icon className="w-16 h-16 text-gray-400 dark:text-muted-foreground" />
                     )}
                     
                     {/* Overlay on hover */}
@@ -653,10 +653,10 @@ export default function MediaPage() {
                   </div>
                   
                   <CardContent className="p-3">
-                    <p className="text-sm font-medium text-palette-navy truncate mb-1">
+                    <p className="text-sm font-medium text-palette-navy dark:text-palette-cream truncate mb-1">
                       {file.name}
                     </p>
-                    <div className="flex items-center justify-between text-xs text-gray-500 mb-2">
+                    <div className="flex items-center justify-between text-xs text-gray-500 dark:text-muted-foreground mb-2">
                       <span className="capitalize">{file.type === 'image' ? tFilters('image') : file.type === 'video' ? tFilters('video') : tFilters('other')}</span>
                       {file.usedInPosts > 0 && (
                         <Badge variant="secondary" className="text-xs">
@@ -667,12 +667,12 @@ export default function MediaPage() {
                     {file.tags && file.tags.length > 0 && (
                       <div className="flex flex-wrap gap-1">
                         {file.tags.slice(0, 2).map((tag, idx) => (
-                          <Badge key={idx} variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-300">
+                          <Badge key={idx} variant="outline" className="text-xs bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-700">
                             {tag}
                           </Badge>
                         ))}
                         {file.tags.length > 2 && (
-                          <Badge variant="outline" className="text-xs bg-gray-50 text-gray-600 border-gray-300">
+                          <Badge variant="outline" className="text-xs bg-gray-50 dark:bg-muted text-gray-600 dark:text-muted-foreground border-gray-300 dark:border-palette-cream/10">
                             +{file.tags.length - 2}
                           </Badge>
                         )}
@@ -688,13 +688,13 @@ export default function MediaPage() {
             {!loading && filteredMedia.length > 0 && (
               <div className="mt-6 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <div className="text-sm text-gray-700 font-medium whitespace-nowrap">
-                    {tPagination('showing')} <span className="text-palette-navy font-semibold">{startIndex + 1}</span> {tPagination('to')} <span className="text-palette-navy font-semibold">{Math.min(endIndex, filteredMedia.length)}</span> {tPagination('of')} <span className="text-palette-navy font-semibold">{filteredMedia.length}</span> {filteredMedia.length === 1 ? tPagination('item') : tPagination('items')}
+                  <div className="text-sm text-gray-700 dark:text-palette-cream font-medium whitespace-nowrap">
+                    {tPagination('showing')} <span className="text-palette-navy dark:text-palette-cream font-semibold">{startIndex + 1}</span> {tPagination('to')} <span className="text-palette-navy dark:text-palette-cream font-semibold">{Math.min(endIndex, filteredMedia.length)}</span> {tPagination('of')} <span className="text-palette-navy dark:text-palette-cream font-semibold">{filteredMedia.length}</span> {filteredMedia.length === 1 ? tPagination('item') : tPagination('items')}
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-gray-600 whitespace-nowrap">{tPagination('itemsPerPage')}</span>
+                    <span className="text-sm text-gray-600 dark:text-muted-foreground whitespace-nowrap">{tPagination('itemsPerPage')}</span>
                     <Select value={itemsPerPage.toString()} onValueChange={(value) => setItemsPerPage(Number(value))}>
-                      <SelectTrigger className="w-20 h-8 text-sm border-gray-300 hover:border-gray-400 transition-colors">
+                      <SelectTrigger className="w-20 h-8 text-sm border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-border transition-colors">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -786,8 +786,8 @@ export default function MediaPage() {
                                   className={cn(
                                     "cursor-pointer",
                                     currentPage === page 
-                                      ? "bg-gray-200 text-gray-900 border-0 shadow-sm hover:bg-gray-300 font-semibold" 
-                                      : "hover:bg-gray-100"
+                                      ? "bg-gray-200 dark:bg-muted text-gray-900 dark:text-palette-cream border-0 shadow-sm hover:bg-gray-300 dark:hover:bg-muted/80 font-semibold" 
+                                      : "hover:bg-gray-100 dark:hover:bg-muted"
                                   )}
                                 >
                                   {page}
@@ -842,9 +842,9 @@ export default function MediaPage() {
 
       {/* Upload Dialog */}
       <Dialog open={uploadDialogOpen} onOpenChange={setUploadDialogOpen}>
-        <DialogContent className="bg-white border-gray-300">
+        <DialogContent className="bg-white dark:bg-[#222222] border-gray-300 dark:border-border">
           <DialogHeader>
-            <DialogTitle className="text-palette-navy">{tUpload('title')}</DialogTitle>
+            <DialogTitle className="text-palette-navy dark:text-palette-cream">{tUpload('title')}</DialogTitle>
             <DialogDescription>
               {tUpload('description')}
             </DialogDescription>
@@ -852,7 +852,7 @@ export default function MediaPage() {
           
           <div className="space-y-4 py-4">
             <div>
-              <Label htmlFor="media-upload" className="text-palette-navy mb-2 block">
+              <Label htmlFor="media-upload" className="text-palette-navy dark:text-palette-cream mb-2 block">
                 {tUpload('selectFiles')}
               </Label>
               <Input
@@ -861,12 +861,12 @@ export default function MediaPage() {
                 multiple
                 accept="image/jpeg,image/jpg,image/png,image/gif,image/avif,image/apng,video/*"
                 onChange={handleFileSelect}
-                className="border-gray-300"
+                className="border-gray-300 dark:border-border"
               />
             </div>
 
             <div>
-              <Label htmlFor="tags" className="text-palette-navy mb-2 block">
+              <Label htmlFor="tags" className="text-palette-navy dark:text-palette-cream mb-2 block">
                 {tUpload('tags')}
               </Label>
               <Input
@@ -875,26 +875,26 @@ export default function MediaPage() {
                 value={uploadTags}
                 onChange={(e) => setUploadTags(e.target.value)}
                 placeholder={tUpload('tagsPlaceholder')}
-                className="border-gray-300"
+                className="border-gray-300 dark:border-border"
               />
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-gray-500 dark:text-muted-foreground mt-1">
                 {tUpload('tagsHelp')}
               </p>
             </div>
 
             {selectedFiles.length > 0 && (
               <div className="space-y-2">
-                <Label className="text-palette-navy">{tUpload('selectedFiles', { count: selectedFiles.length })}</Label>
+                <Label className="text-palette-navy dark:text-palette-cream">{tUpload('selectedFiles', { count: selectedFiles.length })}</Label>
                 <div className="max-h-48 overflow-y-auto space-y-2">
                   {selectedFiles.map((file, index) => (
-                    <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded border border-gray-200">
+                    <div key={index} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-muted rounded border border-gray-200 dark:border-border">
                       <div className="flex items-center gap-2 flex-1 min-w-0">
                         {file.type.startsWith('image/') ? (
-                          <ImageIcon className="h-4 w-4 text-blue-600 flex-shrink-0" />
+                          <ImageIcon className="h-4 w-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />
                         ) : (
-                          <FileVideo className="h-4 w-4 text-purple-600 flex-shrink-0" />
+                          <FileVideo className="h-4 w-4 text-purple-600 dark:text-purple-400 flex-shrink-0" />
                         )}
-                        <span className="text-sm text-palette-navy truncate">{file.name}</span>
+                        <span className="text-sm text-palette-navy dark:text-palette-cream truncate">{file.name}</span>
                       </div>
                       <Button
                         size="sm"
@@ -919,7 +919,7 @@ export default function MediaPage() {
                 setUploadTags('')
               }}
               disabled={uploading}
-              className="border-gray-300"
+              className="border-gray-300 dark:border-border"
             >
               {tUpload('cancel')}
             </Button>
@@ -937,34 +937,34 @@ export default function MediaPage() {
       {/* View Media Dialog - Details Only */}
       {selectedMedia && (
         <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
-          <DialogContent className="bg-white border-gray-300 max-w-3xl">
+          <DialogContent className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 max-w-3xl">
             <DialogHeader>
-              <DialogTitle className="text-palette-navy">{tDetails('title')}</DialogTitle>
+              <DialogTitle className="text-palette-navy dark:text-palette-cream">{tDetails('title')}</DialogTitle>
             </DialogHeader>
             
             <div className="space-y-4 py-4">
               {/* Details */}
               <div className="space-y-3">
                 <div>
-                  <Label className="text-sm text-gray-500">{tDetails('filename')}</Label>
-                  <p className="text-palette-navy font-medium">{selectedMedia.name}</p>
+                  <Label className="text-sm text-gray-500 dark:text-muted-foreground">{tDetails('filename')}</Label>
+                  <p className="text-palette-navy dark:text-palette-cream font-medium">{selectedMedia.name}</p>
                 </div>
                 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label className="text-sm text-gray-500">{tDetails('type')}</Label>
-                    <p className="text-palette-navy font-medium capitalize">{selectedMedia.type === 'image' ? tFilters('image') : selectedMedia.type === 'video' ? tFilters('video') : tFilters('other')}</p>
+                    <Label className="text-sm text-gray-500 dark:text-muted-foreground">{tDetails('type')}</Label>
+                    <p className="text-palette-navy dark:text-palette-cream font-medium capitalize">{selectedMedia.type === 'image' ? tFilters('image') : selectedMedia.type === 'video' ? tFilters('video') : tFilters('other')}</p>
                   </div>
                   
                   <div>
-                    <Label className="text-sm text-gray-500">{tDetails('usedInPosts')}</Label>
-                    <p className="text-palette-navy font-medium">{selectedMedia.usedInPosts} {selectedMedia.usedInPosts === 1 ? tDetails('post') : tDetails('posts')}</p>
+                    <Label className="text-sm text-gray-500 dark:text-muted-foreground">{tDetails('usedInPosts')}</Label>
+                    <p className="text-palette-navy dark:text-palette-cream font-medium">{selectedMedia.usedInPosts} {selectedMedia.usedInPosts === 1 ? tDetails('post') : tDetails('posts')}</p>
                   </div>
                 </div>
 
                 <div>
-                  <Label className="text-sm text-gray-500">{tDetails('uploaded')}</Label>
-                  <p className="text-palette-navy font-medium">
+                  <Label className="text-sm text-gray-500 dark:text-muted-foreground">{tDetails('uploaded')}</Label>
+                  <p className="text-palette-navy dark:text-palette-cream font-medium">
                     {selectedMedia.uploadedAt.toLocaleDateString(locale, { 
                       weekday: 'long', 
                       year: 'numeric', 
@@ -976,10 +976,10 @@ export default function MediaPage() {
 
                 {selectedMedia.tags && selectedMedia.tags.length > 0 && (
                   <div>
-                    <Label className="text-sm text-gray-500">{tDetails('tags')}</Label>
+                    <Label className="text-sm text-gray-500 dark:text-muted-foreground">{tDetails('tags')}</Label>
                     <div className="flex flex-wrap gap-2 mt-1">
                       {selectedMedia.tags.map((tag, idx) => (
-                        <Badge key={idx} variant="outline" className="bg-blue-50 text-blue-700 border-blue-300">
+                        <Badge key={idx} variant="outline" className="bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-700">
                           {tag}
                         </Badge>
                       ))}
@@ -993,7 +993,7 @@ export default function MediaPage() {
               <Button
                 variant="outline"
                 onClick={() => handleDownload(selectedMedia)}
-                className="border-gray-300"
+                className="border-gray-300 dark:border-palette-cream/10"
               >
                 <Download className="h-4 w-4 mr-2" />
                 {tDetails('download')}

@@ -179,8 +179,8 @@ export function MediaUpload({
       <div
         className={`relative border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
           dragActive
-            ? 'border-palette-navy bg-white/50'
-            : 'border-palette-navy/20 hover:border-palette-navy/40'
+            ? 'border-palette-navy dark:border-palette-navy bg-white/50 dark:bg-card/50'
+            : 'border-palette-navy/20 dark:border-palette-navy/40 hover:border-palette-navy/40 dark:hover:border-palette-navy/60'
         } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
         onDragEnter={handleDrag}
         onDragLeave={handleDrag}
@@ -199,16 +199,16 @@ export function MediaUpload({
         />
         
         <div className="space-y-2">
-          <Upload className="w-8 h-8 mx-auto text-palette-navy/60" />
-          <div className="text-sm text-palette-navy/80">
+          <Upload className="w-8 h-8 mx-auto text-palette-navy/60 dark:text-foreground/60" />
+          <div className="text-sm text-palette-navy/80 dark:text-foreground/80">
             <span className="font-medium">Click to upload</span> or drag and drop
           </div>
-          <div className="text-xs text-palette-navy/60">
+          <div className="text-xs text-palette-navy/60 dark:text-muted-foreground">
             {acceptedTypes.some(t => t.includes('pdf')) 
               ? 'Images, videos, and PDFs up to' 
               : 'Images and videos up to'} {maxFileSize}MB each
           </div>
-          <div className="text-xs text-palette-navy/60">
+          <div className="text-xs text-palette-navy/60 dark:text-muted-foreground">
             Maximum {maxFiles} files
           </div>
         </div>
@@ -217,10 +217,10 @@ export function MediaUpload({
       {/* File List */}
       {value.length > 0 && (
         <div className="space-y-2">
-          <Label className="text-sm font-medium">Selected Files ({value.length}/{maxFiles})</Label>
+          <Label className="text-sm font-medium text-foreground">Selected Files ({value.length}/{maxFiles})</Label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {value.map((mediaFile, index) => (
-              <Card key={index} className="p-3 bg-white border border-gray-200">
+              <Card key={index} className="p-3 bg-white dark:bg-card border border-gray-200 dark:border-border">
                 <div className="flex items-center gap-3">
                   {/* Preview */}
                   <div className="flex-shrink-0">
@@ -233,7 +233,7 @@ export function MediaUpload({
                         className="rounded object-cover"
                       />
                     ) : (
-                      <div className="w-10 h-10 bg-white rounded flex items-center justify-center">
+                      <div className="w-10 h-10 bg-white dark:bg-muted rounded flex items-center justify-center">
                         {getFileIcon(mediaFile.type)}
                       </div>
                     )}
@@ -241,10 +241,10 @@ export function MediaUpload({
                   
                   {/* File Info */}
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium text-palette-navy truncate">
+                    <div className="text-sm font-medium text-palette-navy dark:text-foreground truncate">
                       {mediaFile.file.name}
                     </div>
-                    <div className="text-xs text-palette-navy/60">
+                    <div className="text-xs text-palette-navy/60 dark:text-muted-foreground">
                       {(mediaFile.file.size / 1024 / 1024).toFixed(1)} MB
                     </div>
                   </div>
@@ -256,7 +256,7 @@ export function MediaUpload({
                     size="sm"
                     onClick={() => removeFile(index)}
                     disabled={disabled}
-                    className="h-8 w-8 p-0 text-palette-navy/60 hover:text-red-500 hover:bg-red-50"
+                    className="h-8 w-8 p-0 text-palette-navy/60 dark:text-muted-foreground hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20"
                   >
                     <Trash2 className="w-4 h-4" />
                   </Button>

@@ -18,6 +18,16 @@ export class WorkspaceErrorBoundary extends React.Component<
   }
 
   static getDerivedStateFromError(error: Error): WorkspaceErrorBoundaryState {
+    // Check if it's a Next.js internal error that should be ignored
+    const isNextJsContextError = error?.message?.includes('useContext') || 
+                                 error?.message?.includes('Cannot read properties of null') ||
+                                 error?.message?.includes('usePathname')
+    
+    // If it's a Next.js internal error, don't show error UI
+    if (isNextJsContextError) {
+      return { hasError: false, error: null }
+    }
+    
     return { hasError: true, error }
   }
 

@@ -28,13 +28,6 @@ import { ScheduledPost } from '@/types/database'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { getCampaignStatus } from '@/lib/campaign-status'
 import { CreateCampaignModal } from '@/components/campaigns/create-campaign-modal'
-import { DatabaseService } from '@/services/database-service'
-import { BrandDNA } from '@/types/database'
-import { 
-  calculateBrandIdentityCompletion, 
-  calculateContentGuidelinesCompletion 
-} from '@/lib/brand-dna-completion'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 
 export default function CampaignsPage() {
@@ -46,18 +39,8 @@ export default function CampaignsPage() {
   const searchParams = useSearchParams()
   const workspaceId = params.workspaceId as string
   const t = useTranslations('campaigns')
-  const tBrandDna = useTranslations('dashboard.brandDna')
   const [deletingCampaign, setDeletingCampaign] = React.useState<{ id: string; name: string } | null>(null)
   const [isCreateModalOpen, setIsCreateModalOpen] = React.useState(false)
-  
-  // Brand DNA completion state
-  const [brandDnaCompletion, setBrandDnaCompletion] = React.useState<{
-    brandIdentity: number
-    contentGuidelines: number
-  }>({
-    brandIdentity: 0,
-    contentGuidelines: 0
-  })
 
   // Auto-open modal if create query parameter is present
   React.useEffect(() => {
@@ -68,63 +51,6 @@ export default function CampaignsPage() {
     }
   }, [searchParams, router, workspaceId])
 
-  // Load Brand DNA completion data
-  React.useEffect(() => {
-    const loadBrandDnaCompletion = async () => {
-      if (!currentWorkspace) return
-      
-      try {
-        const brandDnaDoc = await DatabaseService.getDoc(
-          `brand_dna/${currentWorkspace.id}`
-        )
-        
-        if (brandDnaDoc.exists()) {
-          const brandDna = brandDnaDoc.data() as BrandDNA
-          const brandIdentityCompletion = calculateBrandIdentityCompletion(brandDna)
-          const contentGuidelinesCompletion = calculateContentGuidelinesCompletion(brandDna)
-          
-          setBrandDnaCompletion({
-            brandIdentity: brandIdentityCompletion,
-            contentGuidelines: contentGuidelinesCompletion
-          })
-        } else {
-          // If no brand DNA exists, all sections are 0% complete
-          setBrandDnaCompletion({
-            brandIdentity: 0,
-            contentGuidelines: 0
-          })
-        }
-      } catch (error) {
-        console.error('Error loading brand DNA completion:', error)
-        setBrandDnaCompletion({
-          brandIdentity: 0,
-          contentGuidelines: 0
-        })
-      }
-    }
-    
-    loadBrandDnaCompletion()
-  }, [currentWorkspace])
-
-  // Check if campaign creation is enabled (all sections must be at 100%)
-  const isCampaignCreationEnabled = React.useMemo(() => {
-    return brandDnaCompletion.brandIdentity === 100 &&
-           brandDnaCompletion.contentGuidelines === 100
-  }, [brandDnaCompletion])
-
-  // Get incomplete sections for tooltip message
-  const getIncompleteSectionsMessage = React.useMemo(() => {
-    const incomplete: string[] = []
-    if (brandDnaCompletion.brandIdentity < 100) {
-      incomplete.push(`${tBrandDna('brandIdentity')} (${brandDnaCompletion.brandIdentity}%)`)
-    }
-    if (brandDnaCompletion.contentGuidelines < 100) {
-      incomplete.push(`${tBrandDna('contentGuidelines')} (${brandDnaCompletion.contentGuidelines}%)`)
-    }
-    
-    if (incomplete.length === 0) return ''
-    return t('noCampaigns.incompleteSections', { sections: incomplete.join(', ') })
-  }, [brandDnaCompletion, t, tBrandDna])
   
   // Selected post for preview
   const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
@@ -332,7 +258,7 @@ export default function CampaignsPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-white">
+    <div className="flex-1 overflow-auto bg-background">
       <div className="max-w-[1600px] mx-auto py-4 sm:py-6 md:py-8">
         {/* Header */}
         <PageHeader
@@ -340,27 +266,13 @@ export default function CampaignsPage() {
           subtitle={t('subtitle')}
           icon={Megaphone}
           action={
-          <TooltipProvider delayDuration={200}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div>
-                  <Button
-                    onClick={() => setIsCreateModalOpen(true)}
-                    disabled={!isCampaignCreationEnabled}
-                    className="bg-palette-dark hover:bg-palette-dark/90 text-white font-semibold text-sm sm:text-base w-full sm:w-auto py-2.5 h-auto disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <Plus className="h-4 w-4 mr-2" />
-                    <span>{t('createCampaign')}</span>
-                  </Button>
-                </div>
-              </TooltipTrigger>
-              {!isCampaignCreationEnabled && (
-                <TooltipContent className="bg-gray-800 text-white max-w-md">
-                  <p>{getIncompleteSectionsMessage}</p>
-                </TooltipContent>
-              )}
-            </Tooltip>
-          </TooltipProvider>
+            <Button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="bg-palette-dark hover:bg-palette-dark/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white font-semibold text-sm sm:text-base w-full sm:w-auto py-2.5 h-auto"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              <span>{t('createCampaign')}</span>
+            </Button>
           }
         />
 
@@ -388,16 +300,12 @@ export default function CampaignsPage() {
           <EmptyState
             icon={Megaphone}
             title={t('noCampaigns.title')}
-            description={
-              isCampaignCreationEnabled 
-                ? t('noCampaigns.description')
-                : getIncompleteSectionsMessage || t('noCampaigns.completeBrandDna')
-            }
-            action={isCampaignCreationEnabled ? {
+            description={t('noCampaigns.description')}
+            action={{
               label: t('createCampaign'),
               onClick: () => setIsCreateModalOpen(true),
               icon: Plus,
-            } : undefined}
+            }}
           />
         ) : (
           <EmptyState
@@ -405,10 +313,8 @@ export default function CampaignsPage() {
             title={searchQuery || statusFilter.length > 0 || platformFilter.length > 0 ? t('noMatches.title') : t('noCampaigns.title')}
             description={searchQuery || statusFilter.length > 0 || platformFilter.length > 0 
               ? t('noMatches.description')
-              : isCampaignCreationEnabled 
-                ? t('noCampaigns.description')
-                : getIncompleteSectionsMessage || t('noCampaigns.completeBrandDna')}
-            action={searchQuery || statusFilter.length > 0 || platformFilter.length > 0 || !isCampaignCreationEnabled ? undefined : {
+              : t('noCampaigns.description')}
+            action={searchQuery || statusFilter.length > 0 || platformFilter.length > 0 ? undefined : {
               label: t('createCampaign'),
               icon: Plus,
               onClick: () => setIsCreateModalOpen(true),
@@ -420,21 +326,23 @@ export default function CampaignsPage() {
 
       {/* Delete Campaign Confirmation Dialog */}
       <AlertDialog open={!!deletingCampaign} onOpenChange={(open) => !open && setDeletingCampaign(null)}>
-        <AlertDialogContent className="bg-white border-gray-200">
+        <AlertDialogContent className="bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
           <AlertDialogHeader>
-            <AlertDialogTitle>{t('delete.title')}</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle className="text-palette-navy dark:text-palette-cream">
+              {t('delete.title')}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-gray-600 dark:text-palette-cream/70">
               {t('delete.confirm', { name: deletingCampaign?.name || '' })} 
               {' '}{t('delete.description')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="bg-white border-palette-navy/20 text-palette-navy hover:bg-white/80">
+            <AlertDialogCancel className="bg-white dark:bg-[#2a2a2a] border-palette-navy/20 dark:border-palette-cream/10 text-palette-navy dark:text-palette-cream hover:bg-white/80 dark:hover:bg-[#2a2a2a]/50">
               {t('delete.cancel')}
             </AlertDialogCancel>
             <AlertDialogAction 
               onClick={handleDeleteCampaign}
-              className="bg-red-600 text-white hover:bg-red-700"
+              className="bg-red-600 text-white hover:bg-red-700 dark:hover:bg-red-600/90"
             >
               {t('delete.delete')}
             </AlertDialogAction>

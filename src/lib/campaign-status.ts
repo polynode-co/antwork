@@ -19,7 +19,7 @@ export function getCampaignStatus(
   const status = campaign.status || 'planning'
   
   const statusMap: Record<string, { label: string; color: string }> = {
-    planning: { label: 'Planning', color: 'bg-yellow-100 text-yellow-700' },
+    planning: { label: 'Planning', color: 'bg-yellow-100 dark:bg-blue-900/30 text-yellow-700 dark:text-blue-300' },
     in_review: { label: 'In Review', color: 'bg-purple-100 text-purple-700' },
     scheduled: { label: 'Scheduled', color: 'bg-blue-100 text-blue-700' },
     running: { label: 'Running', color: 'bg-green-100 text-green-700' },

@@ -101,8 +101,8 @@ export function NavUser() {
                 <AvatarFallback className="rounded-lg">{getInitials(displayName)}</AvatarFallback>
               </Avatar>
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">{displayName}</span>
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="truncate font-medium text-sidebar-foreground">{displayName}</span>
+                <span className="truncate text-xs text-sidebar-foreground/80">
                   {userEmail}
                 </span>
               </div>
@@ -110,7 +110,7 @@ export function NavUser() {
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg bg-white border border-gray-300 shadow-lg"
+            className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg shadow-lg"
             side={isMobile ? "bottom" : "right"}
             align="end"
             sideOffset={4}
@@ -127,8 +127,8 @@ export function NavUser() {
                   <AvatarFallback className="rounded-lg">{getInitials(displayName)}</AvatarFallback>
                 </Avatar>
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-medium">{displayName}</span>
-                  <span className="truncate text-xs text-muted-foreground">
+                  <span className="truncate font-medium text-sidebar-foreground">{displayName}</span>
+                  <span className="truncate text-xs text-sidebar-foreground/80">
                     {userEmail}
                   </span>
                 </div>

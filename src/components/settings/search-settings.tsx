@@ -246,15 +246,24 @@ export function SearchSettings({ workspaceId, initialDomain }: SearchSettingsPro
         {/* Verification Pending State */}
         {searchConfig?.status === 'verification_pending' && (
           <div className="space-y-4">
-            <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-              <h4 className="font-medium text-yellow-900 mb-2">Domain Verification Required</h4>
-              <p className="text-sm text-yellow-800 mb-3">
-                Google has sent a verification email to the owner of <strong>{searchConfig.domain}</strong>.
-                Please check your email and follow the instructions to verify domain ownership.
-              </p>
-              <p className="text-xs text-yellow-700">
-                Verification methods: HTML file upload, DNS record, Google Analytics, or Google Tag Manager
-              </p>
+            <div className="p-4 bg-yellow-50 border-l-4 border-yellow-400 rounded-lg">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="h-5 w-5 text-yellow-600 flex-shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="font-semibold text-yellow-900 mb-2">Domain Verification Required</h4>
+                  <p className="text-sm text-yellow-800 mb-3">
+                    <strong>Important:</strong> Your website indexing cannot start until you verify ownership of{' '}
+                    <strong>{searchConfig.domain}</strong>. Google has sent a verification email to the domain owner.
+                    Please check your email and follow the instructions to verify domain ownership.
+                  </p>
+                  <p className="text-xs text-yellow-700 mb-2">
+                    <strong>Verification methods:</strong> HTML file upload, DNS record, Google Analytics, or Google Tag Manager
+                  </p>
+                  <p className="text-xs text-yellow-700">
+                    <strong>After verification:</strong> It takes 24-48 hours for Google to index your pages.
+                  </p>
+                </div>
+              </div>
             </div>
 
             <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">

@@ -67,6 +67,7 @@ export interface ContentGuidelines {
   contentThemes?: string;
   doNotMention?: string;
   toneOfVoice?: string[]; // Brand tone of voice (moved from BrandIdentity) - array like other chip-based fields
+  targetAudience?: string[]; // e.g., ['Entrepreneurs', 'Small business owners', 'Marketing professionals']
   
   // Content format preferences
   formats?: string[]; // e.g., ['Image', 'Video', 'Carousel', 'Story', 'Reel']
@@ -77,14 +78,18 @@ export interface ContentGuidelines {
   postStructure?: string[]; // e.g., ['Hook', 'Body', 'CTA']
 }
 
+// Page indexing status for Vertex AI datastore
+export interface PageStatus {
+  url: string;
+  status: 'indexed' | 'not_in_index' | 'error';
+  lastUpdated?: Date;
+  error?: string;
+}
+
 // Brand Identity block - simplified to only extracted fields
 export interface BrandIdentity {
   website?: string;
-  selectedPages?: string[]; // URLs of pages selected during onboarding for Vertex AI indexing
-  discoverablePages?: Array<{url: string; title?: string; description?: string}>; // Full list of pages discovered from website
-  pageLimit?: number; // Maximum number of pages that can be indexed based on subscription plan
   brandName?: string;
-  tagline?: string;
   branding?: BrandingInfo; // Logo, colors, fonts, typography
 }
 
@@ -95,6 +100,18 @@ export interface BrandDNA {
   contentGuidelines?: ContentGuidelines;
   updatedAt?: Date;
   createdAt?: Date;
+}
+
+// URL Maps - separate collection for website URL management
+export interface URLMaps {
+  workspaceId: string;
+  website: string; // Domain/website URL
+  selectedPages: string[]; // URLs of pages selected for Vertex AI indexing
+  discoverablePages: Array<{url: string; title?: string; description?: string}>; // Full list of pages discovered from website
+  pageStatuses?: Record<string, PageStatus>; // Status of each page in Vertex AI datastore
+  lastMappedAt?: Date; // Timestamp of when pages were last discovered/mapped
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 // Brand Extraction Status

@@ -35,3 +35,7 @@ if __name__ == "__main__":
     find_and_remove_empty_dirs(root)
 
 
+
+
+
+

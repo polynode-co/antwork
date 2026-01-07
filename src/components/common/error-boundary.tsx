@@ -19,6 +19,16 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   static getDerivedStateFromError(error: Error): State {
+    // Check if it's a Next.js internal error that should be ignored
+    const isNextJsContextError = error?.message?.includes('useContext') || 
+                                 error?.message?.includes('Cannot read properties of null') ||
+                                 error?.message?.includes('usePathname');
+    
+    // If it's a Next.js internal error, don't show error UI
+    if (isNextJsContextError) {
+      return { hasError: false, error: null };
+    }
+    
     return { hasError: true, error };
   }
 
@@ -26,7 +36,8 @@ export class ErrorBoundary extends Component<Props, State> {
     // Suppress Next.js internal useContext errors in error boundaries
     // This is a known issue where Next.js tries to use usePathname in error boundaries
     const isNextJsContextError = error?.message?.includes('useContext') || 
-                                 error?.message?.includes('Cannot read properties of null');
+                                 error?.message?.includes('Cannot read properties of null') ||
+                                 error?.message?.includes('usePathname');
     
     if (!isNextJsContextError) {
       console.error('ErrorBoundary caught an error:', error, errorInfo);

@@ -44,13 +44,11 @@ export function RefineSection({
         <ChatbotInput
           value={aiPrompt}
           onChange={onPromptChange}
-          mode={refinementMode}
-          onModeChange={onRefinementModeChange}
-          onSend={(prompt, sendMode) => {
+          onSend={(prompt) => {
             if (prompt.trim() && !isGenerating) {
               if (onChatbotSend) {
                 // Use the new handler that directly calls the appropriate endpoint
-                onChatbotSend(prompt, sendMode)
+                onChatbotSend(prompt, refinementMode)
               } else {
                 // Fallback to old behavior
                 onPromptChange(prompt)

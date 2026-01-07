@@ -340,7 +340,7 @@ export default function CampaignDetailsPage() {
     }
   }
 
-  const campaignStatus = campaign ? getCampaignStatus(campaign) : { status: 'planning', label: 'Planning', color: 'bg-yellow-100 text-yellow-700' }
+  const campaignStatus = campaign ? getCampaignStatus(campaign) : { status: 'planning', label: 'Planning', color: 'bg-yellow-100 dark:bg-blue-900/30 text-yellow-700 dark:text-blue-300' }
 
   const handleDeleteCampaign = async () => {
     if (!campaign || !user?.uid) return
@@ -415,7 +415,7 @@ export default function CampaignDetailsPage() {
 
   return (
     <>
-      <div className="flex-1 overflow-auto bg-white">
+      <div className="flex-1 overflow-auto bg-background">
         <div className="max-w-[1600px] mx-auto p-6 md:p-8">
           {/* Header with Back Button */}
           <div className="mb-8">
@@ -424,7 +424,7 @@ export default function CampaignDetailsPage() {
                 variant="ghost"
                 size="sm"
                 onClick={() => router.push(`/workspace/${workspaceId}/campaigns`)}
-                className="text-palette-navy hover:bg-palette-gold/10"
+                className="text-palette-navy dark:text-palette-cream hover:bg-palette-gold/10 dark:hover:bg-[#2a2a2a]/50"
               >
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 Back to Campaigns
@@ -434,16 +434,16 @@ export default function CampaignDetailsPage() {
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <div className="flex items-center gap-3 mb-2">
-                  <h1 className="text-4xl font-bold text-palette-navy">{campaign.name}</h1>
+                  <h1 className="text-4xl font-bold text-palette-navy dark:text-palette-cream">{campaign.name}</h1>
                   <Badge 
                     variant="secondary" 
-                    className={`${campaignStatus.color} border-gray-200`}
+                    className={`${campaignStatus.color} border-gray-200 dark:border-palette-cream/10`}
                   >
                     {campaignStatus.label}
                   </Badge>
                 </div>
                 {campaign.description && (
-                  <p className="text-lg text-palette-navy/70">{campaign.description}</p>
+                  <p className="text-lg text-palette-navy/70 dark:text-palette-cream/70">{campaign.description}</p>
                 )}
               {getUniquePlatforms.length > 0 && (
                 <div className="flex items-center gap-4 mt-3">
@@ -464,7 +464,7 @@ export default function CampaignDetailsPage() {
                             className="object-contain"
                           />
                         ) : (
-                          <span className="text-sm font-semibold text-gray-600">
+                          <span className="text-sm font-semibold text-gray-600 dark:text-palette-cream/70">
                             {platform.charAt(0).toUpperCase()}
                           </span>
                         )}
@@ -480,7 +480,7 @@ export default function CampaignDetailsPage() {
                   onClick={() => {
                     router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
                   }}
-                  className="bg-palette-dark hover:bg-palette-dark/90 text-white font-semibold"
+                  className="bg-palette-dark hover:bg-palette-dark/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white font-semibold"
                 >
                   <Sparkles className="h-4 w-4 mr-2" />
                   Edit Plan
@@ -492,7 +492,7 @@ export default function CampaignDetailsPage() {
                     router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
                   }}
                   disabled={!!activeJob}
-                  className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="bg-palette-navy hover:bg-palette-navy/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                   title={activeJob ? 'Please wait for post generation to complete' : undefined}
                 >
                   <Sparkles className="h-4 w-4 mr-2" />
@@ -504,22 +504,22 @@ export default function CampaignDetailsPage() {
                   <Button
                     variant="outline"
                     size="icon"
-                    className="border-gray-300 bg-white hover:bg-gray-50"
+                    className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/50"
                   >
                     <MoreVertical className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="bg-white border-gray-300">
+                <DropdownMenuContent align="end" className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10">
                   <DropdownMenuItem
                     onClick={handleEditCampaign}
-                    className="cursor-pointer"
+                    className="cursor-pointer text-palette-dark dark:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50"
                   >
                     <Edit className="h-4 w-4 mr-2" />
                     Edit Campaign
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => setShowDeleteCampaignDialog(true)}
-                    className="cursor-pointer text-red-600 focus:text-red-600"
+                    className="cursor-pointer text-red-600 dark:text-red-500 focus:text-red-600 dark:focus:text-red-500 hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50"
                   >
                     <Trash2 className="h-4 w-4 mr-2" />
                     Delete Campaign
@@ -532,71 +532,71 @@ export default function CampaignDetailsPage() {
 
         {/* Stats Overview */}
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
-          <Card className="border-gray-300 bg-white">
+          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-white rounded-lg flex items-center justify-center">
-                  <FileText className="h-6 w-6 text-palette-navy" />
+                <div className="w-12 h-12 bg-white dark:bg-gray-900/30 rounded-lg flex items-center justify-center border border-gray-200 dark:border-palette-cream/10">
+                  <FileText className="h-6 w-6 text-palette-navy dark:text-palette-cream" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-palette-navy">{campaignPosts.length}</p>
-                  <p className="text-sm text-gray-500">Total</p>
+                  <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{campaignPosts.length}</p>
+                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">Total</p>
                 </div>
               </div>
             </CardContent>
           </Card>
           
-          <Card className="border-gray-300 bg-white">
+          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 ${POST_STATUS_COLORS.draft.bg} rounded-lg flex items-center justify-center`}>
-                  <FileText className={`h-6 w-6 ${POST_STATUS_COLORS.draft.icon}`} />
+                <div className={`w-12 h-12 ${POST_STATUS_COLORS.draft.bg} dark:bg-gray-900/30 rounded-lg flex items-center justify-center`}>
+                  <FileText className={`h-6 w-6 ${POST_STATUS_COLORS.draft.icon} dark:text-palette-cream`} />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-palette-navy">{campaignPosts.filter(post => post.status === 'draft').length}</p>
-                  <p className="text-sm text-gray-500">Drafts</p>
+                  <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{campaignPosts.filter(post => post.status === 'draft').length}</p>
+                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">Drafts</p>
                 </div>
               </div>
             </CardContent>
           </Card>
           
-          <Card className="border-gray-300 bg-white">
+          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 ${POST_STATUS_COLORS.scheduled.bg} rounded-lg flex items-center justify-center`}>
-                  <Clock className={`h-6 w-6 ${POST_STATUS_COLORS.scheduled.icon}`} />
+                <div className={`w-12 h-12 ${POST_STATUS_COLORS.scheduled.bg} dark:bg-blue-900/30 rounded-lg flex items-center justify-center`}>
+                  <Clock className={`h-6 w-6 ${POST_STATUS_COLORS.scheduled.icon} dark:text-blue-500`} />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-palette-navy">{campaignPosts.filter(post => post.status === 'scheduled' && post.scheduledFor > new Date()).length}</p>
-                  <p className="text-sm text-gray-500">Scheduled</p>
+                  <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{campaignPosts.filter(post => post.status === 'scheduled' && post.scheduledFor > new Date()).length}</p>
+                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">Scheduled</p>
                 </div>
               </div>
             </CardContent>
           </Card>
           
-          <Card className="border-gray-300 bg-white">
+          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 ${POST_STATUS_COLORS.published.bg} rounded-lg flex items-center justify-center`}>
-                  <CheckCircle2 className={`h-6 w-6 ${POST_STATUS_COLORS.published.icon}`} />
+                <div className={`w-12 h-12 ${POST_STATUS_COLORS.published.bg} dark:bg-green-900/30 rounded-lg flex items-center justify-center`}>
+                  <CheckCircle2 className={`h-6 w-6 ${POST_STATUS_COLORS.published.icon} dark:text-green-500`} />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-palette-navy">{campaignPosts.filter(post => post.status === 'published' || (post.scheduledFor <= new Date() && post.status === 'scheduled')).length}</p>
-                  <p className="text-sm text-gray-500">Published</p>
+                  <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{campaignPosts.filter(post => post.status === 'published' || (post.scheduledFor <= new Date() && post.status === 'scheduled')).length}</p>
+                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">Published</p>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-gray-300 bg-white">
+          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 ${POST_STATUS_COLORS.failed.bg} rounded-lg flex items-center justify-center`}>
-                  <AlertCircle className={`h-6 w-6 ${POST_STATUS_COLORS.failed.icon}`} />
+                <div className={`w-12 h-12 ${POST_STATUS_COLORS.failed.bg} dark:bg-red-900/30 rounded-lg flex items-center justify-center`}>
+                  <AlertCircle className={`h-6 w-6 ${POST_STATUS_COLORS.failed.icon} dark:text-red-500`} />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-palette-navy">{campaignPosts.filter(post => post.status === 'failed').length}</p>
-                  <p className="text-sm text-gray-500">Failed</p>
+                  <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{campaignPosts.filter(post => post.status === 'failed').length}</p>
+                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">Failed</p>
                 </div>
               </div>
             </CardContent>
@@ -604,18 +604,18 @@ export default function CampaignDetailsPage() {
         </div>
 
         {/* Campaign Details (Unified) */}
-        <Card className="mb-6 border-gray-300 bg-white">
+        <Card className="mb-6 border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
           <CardHeader>
-            <CardTitle className="text-lg text-palette-navy">Campaign Details</CardTitle>
+            <CardTitle className="text-lg text-palette-navy dark:text-palette-cream">Campaign Details</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                <CalendarDays className="h-4 w-4 text-blue-600" />
+              <div className="w-8 h-8 bg-blue-50 dark:bg-blue-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
+                <CalendarDays className="h-4 w-4 text-blue-600 dark:text-blue-500" />
               </div>
               <div>
-                <p className="text-xs font-medium text-gray-500 mb-1">Start Date</p>
-                <p className="text-sm text-palette-navy">
+                <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/70 mb-1">Start Date</p>
+                <p className="text-sm text-palette-navy dark:text-palette-cream">
                   {campaign.startDate ? new Date(campaign.startDate).toLocaleDateString('en-US', { 
                     weekday: 'long', 
                     year: 'numeric', 
@@ -626,12 +626,12 @@ export default function CampaignDetailsPage() {
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 bg-orange-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                <Calendar className="h-4 w-4 text-orange-600" />
+              <div className="w-8 h-8 bg-orange-50 dark:bg-orange-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
+                <Calendar className="h-4 w-4 text-orange-600 dark:text-orange-500" />
               </div>
               <div>
-                <p className="text-xs font-medium text-gray-500 mb-1">End Date</p>
-                <p className="text-sm text-palette-navy">
+                <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/70 mb-1">End Date</p>
+                <p className="text-sm text-palette-navy dark:text-palette-cream">
                   {campaign.endDate ? new Date(campaign.endDate).toLocaleDateString('en-US', { 
                     weekday: 'long', 
                     year: 'numeric', 
@@ -642,35 +642,35 @@ export default function CampaignDetailsPage() {
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 bg-green-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                <Repeat className="h-4 w-4 text-green-600" />
+              <div className="w-8 h-8 bg-green-50 dark:bg-green-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
+                <Repeat className="h-4 w-4 text-green-600 dark:text-green-500" />
               </div>
               <div>
-                <p className="text-xs font-medium text-gray-500 mb-1">Post Frequency</p>
-                <p className="text-sm text-palette-navy capitalize">
+                <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/70 mb-1">Post Frequency</p>
+                <p className="text-sm text-palette-navy dark:text-palette-cream capitalize">
                   {campaign.postFrequency?.replace('-', ' ') || 'Not set'}
                 </p>
               </div>
             </div>
             {campaign.settings.targetAudience && (
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 bg-purple-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <Target className="h-4 w-4 text-purple-600" />
+                <div className="w-8 h-8 bg-purple-50 dark:bg-purple-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <Target className="h-4 w-4 text-purple-600 dark:text-purple-500" />
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-gray-500 mb-1">Target Audience</p>
-                  <p className="text-sm text-palette-navy">{campaign.settings.targetAudience}</p>
+                  <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/70 mb-1">Target Audience</p>
+                  <p className="text-sm text-palette-navy dark:text-palette-cream">{campaign.settings.targetAudience}</p>
                 </div>
               </div>
             )}
             {campaign.settings.contentTheme && (
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 bg-indigo-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <FileText className="h-4 w-4 text-indigo-600" />
+                <div className="w-8 h-8 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <FileText className="h-4 w-4 text-indigo-600 dark:text-indigo-500" />
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-gray-500 mb-1">Content Theme</p>
-                  <p className="text-sm text-palette-navy">{campaign.settings.contentTheme}</p>
+                  <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/70 mb-1">Content Theme</p>
+                  <p className="text-sm text-palette-navy dark:text-palette-cream">{campaign.settings.contentTheme}</p>
             </div>
           </div>
             )}
@@ -777,20 +777,20 @@ export default function CampaignDetailsPage() {
 
       {/* Delete Campaign Confirmation Dialog */}
       <AlertDialog open={showDeleteCampaignDialog} onOpenChange={setShowDeleteCampaignDialog}>
-        <AlertDialogContent className="bg-white border border-gray-300">
+        <AlertDialogContent className="bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy">
-              <Trash2 className="h-5 w-5 text-red-600" />
+            <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy dark:text-palette-cream">
+              <Trash2 className="h-5 w-5 text-red-600 dark:text-red-500" />
               Delete Campaign
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-sm text-gray-600 pt-2">
+            <AlertDialogDescription className="text-sm text-gray-600 dark:text-palette-cream/70 pt-2">
               Are you sure you want to delete &quot;{campaign?.name}&quot;? This will also delete all associated posts. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel 
               disabled={isDeletingCampaign}
-              className="border-gray-300 hover:bg-gray-50"
+              className="border-gray-300 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/50 text-palette-dark dark:text-palette-cream"
             >
               Cancel
             </AlertDialogCancel>

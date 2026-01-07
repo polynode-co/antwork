@@ -332,18 +332,18 @@ export default function SocialAccountSelectPage() {
     const isSelected = selectedAccounts.has(account.id);
     let cardClasses = '';
     if (account.isConnected) {
-      cardClasses = 'bg-green-50 border-green-200 cursor-not-allowed opacity-90';
+      cardClasses = 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-700 cursor-not-allowed opacity-90';
     } else if (isSelected) {
-      cardClasses = `${config.primaryColorClasses.border} !bg-white cursor-pointer shadow-md`;
+      cardClasses = `${config.primaryColorClasses.border} !bg-white dark:!bg-[#222222] cursor-pointer shadow-md`;
     } else {
-      cardClasses = '!border-gray-300 !bg-white hover:!border-gray-400 hover:shadow-md cursor-pointer';
+      cardClasses = '!border-gray-300 dark:!border-palette-cream/20 !bg-white dark:!bg-[#222222] hover:!border-gray-400 dark:hover:!border-palette-cream/40 hover:shadow-md cursor-pointer';
     }
 
     return (
       <div
         key={account.id}
         className={`p-5 border-2 rounded-xl transition-all shadow ${cardClasses}`}
-        style={account.isConnected ? {} : { backgroundColor: '#ffffff' }}
+        style={account.isConnected ? {} : undefined}
         onClick={() => handleToggleAccount(account.id, account.isConnected || false)}
       >
         <div className="flex items-center gap-4">
@@ -374,9 +374,9 @@ export default function SocialAccountSelectPage() {
             </div>
           )}
           <div className="flex-1 min-w-0">
-            <div className="font-semibold text-foreground text-lg truncate">{account.name}</div>
+            <div className="font-semibold text-foreground dark:text-palette-cream text-lg truncate">{account.name}</div>
             {getAccountDisplayName(account) && (
-              <div className={`text-sm text-muted-foreground truncate ${platform === 'youtube' ? 'font-mono' : ''}`}>
+              <div className={`text-sm text-muted-foreground dark:text-palette-cream/70 truncate ${platform === 'youtube' ? 'font-mono' : ''}`}>
                 {getAccountDisplayName(account)}
               </div>
             )}
@@ -415,8 +415,8 @@ export default function SocialAccountSelectPage() {
           <div className="space-y-6">
             {/* Personal Accounts Section */}
             {personalAccounts.length > 0 && (
-              <div className="bg-white rounded-xl shadow-sm border-2 border-gray-200 p-6">
-                <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 text-foreground">
+              <div className="bg-white dark:bg-[#222222] rounded-xl shadow-sm border-2 border-gray-200 dark:border-palette-cream/20 p-6">
+                <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 text-foreground dark:text-palette-cream">
                   <User className="w-6 h-6 text-secondary" />
                   Personal Account
                 </h2>
@@ -428,8 +428,8 @@ export default function SocialAccountSelectPage() {
 
             {/* Organization Accounts Section */}
             {organizationAccounts.length > 0 && (
-              <div className="bg-white rounded-xl shadow-sm border-2 border-gray-200 p-6">
-                <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 text-foreground">
+              <div className="bg-white dark:bg-[#222222] rounded-xl shadow-sm border-2 border-gray-200 dark:border-palette-cream/20 p-6">
+                <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 text-foreground dark:text-palette-cream">
                   <Building2 className="w-6 h-6 text-secondary" />
                   Business Accounts ({organizationAccounts.length})
                 </h2>
@@ -440,8 +440,8 @@ export default function SocialAccountSelectPage() {
             )}
           </div>
         ) : (
-          <div className="bg-white rounded-xl shadow-sm border-2 border-gray-200 p-6 mb-8">
-            <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 text-foreground">
+          <div className="bg-white dark:bg-[#222222] rounded-xl shadow-sm border-2 border-gray-200 dark:border-palette-cream/20 p-6 mb-8">
+            <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 text-foreground dark:text-palette-cream">
               {config.icon}
               {config.name} {config.accountLabelPlural} ({accounts.length})
             </h2>
@@ -458,7 +458,7 @@ export default function SocialAccountSelectPage() {
             size="lg"
             onClick={() => router.push(`/workspace/${workspaceId}/socials`)}
             disabled={saving}
-            className="px-8 shadow-md bg-white hover:bg-gray-50 border-gray-300"
+            className="px-8 shadow-md bg-white dark:bg-[#222222] hover:bg-gray-50 dark:hover:bg-palette-cream/5 border-gray-300 dark:border-palette-cream/20"
           >
             Cancel
           </Button>

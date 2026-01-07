@@ -49,6 +49,18 @@ service cloud.firestore {
         request.auth.uid in get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.members;
     }
 
+    // URL Maps collection (website pages management)
+    match /url_maps/{workspaceId} {
+      // Allow read/write if user is a member of the workspace
+      // Document ID is the workspaceId itself
+      allow read, write: if isAuthenticated() && 
+        (resource == null || request.auth.uid in get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.members);
+      
+      // Allow create if user is a member of the workspace
+      allow create: if isAuthenticated() && 
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.members;
+    }
+
     // Brand Extraction Jobs collection (legacy - deprecated)
     match /brand_extraction_jobs/{jobId} {
       // Allow read if user is a member of the workspace

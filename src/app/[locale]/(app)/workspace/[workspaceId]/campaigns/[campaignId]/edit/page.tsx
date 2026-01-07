@@ -332,7 +332,7 @@ export default function EditCampaignPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto p-6 bg-white">
+    <div className="flex-1 overflow-auto p-6 bg-background">
       <div className="max-w-7xl mx-auto space-y-8 pr-24">
         {/* Header */}
         <div className="mb-6">
@@ -344,7 +344,7 @@ export default function EditCampaignPage() {
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back to Campaign
           </Button>
-          <h1 className="text-3xl font-bold text-palette-navy">Edit Campaign</h1>
+          <h1 className="text-3xl font-bold text-palette-navy dark:text-palette-cream">Edit Campaign</h1>
           <p className="text-palette-navy/70 mt-2">
             Update your campaign details and settings.
           </p>
@@ -500,8 +500,8 @@ export default function EditCampaignPage() {
                 Target Platforms <span className="text-red-500">*</span>
               </Label>
               {socialAccounts.length === 0 ? (
-                <div className="p-4 bg-yellow-50 border-2 border-yellow-200 rounded-lg shadow-sm">
-                  <p className="text-sm text-yellow-800 font-medium">
+                <div className="p-4 bg-yellow-50 dark:bg-blue-900/30 border-2 border-yellow-200 dark:border-blue-700 rounded-lg shadow-sm">
+                  <p className="text-sm text-yellow-800 dark:text-blue-300 font-medium">
                     No social media accounts connected.{' '}
                     <Link 
                       href={`/workspace/${workspaceId}/socials`}

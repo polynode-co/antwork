@@ -124,10 +124,10 @@ const getPostStatusTextColor = (post: ScheduledPost) => {
   const now = new Date()
   const isPast = post.scheduledFor <= now && post.status === 'scheduled'
   
-  if (post.status === 'failed') return 'text-red-600'
-  if (post.status === 'draft') return 'text-gray-700'
-  if (isPast) return 'text-gray-600'
-  return 'text-palette-navy'
+  if (post.status === 'failed') return 'text-red-500 dark:text-red-500'
+  if (post.status === 'draft') return 'text-palette-cream/70 dark:text-palette-cream/70'
+  if (isPast) return 'text-palette-cream/70 dark:text-palette-cream/70'
+  return 'text-palette-cream dark:text-palette-cream'
 }
 
 const getPostDateDisplay = (post: ScheduledPost) => {
@@ -275,12 +275,12 @@ export function PostsTable({
 
   return (
     <>
-    <Card className="border-0 bg-white shadow-sm">
+    <Card className="border-palette-cream/10 dark:border-palette-cream/10 bg-[#2a2a2a] dark:bg-[#2a2a2a] shadow-sm">
       {(title || showCheckboxes) && (
-        <CardHeader className="border-b border-gray-200 bg-gray-50/50">
+        <CardHeader className="border-b border-palette-cream/10 dark:border-palette-cream/10 bg-[#2a2a2a] dark:bg-[#2a2a2a]">
           <div className="flex items-center justify-between">
             {title && (
-              <CardTitle className="text-lg font-semibold text-palette-navy">
+              <CardTitle className="text-lg font-semibold text-palette-cream dark:text-palette-cream">
                 {title}
               </CardTitle>
             )}
@@ -290,14 +290,14 @@ export function PostsTable({
                   checked={allSelected}
                   onCheckedChange={onSelectAll}
                 />
-                <span className="text-sm text-gray-600 font-medium">Select All</span>
+                <span className="text-sm text-palette-cream/70 dark:text-palette-cream/70 font-medium">Select All</span>
               </div>
             )}
           </div>
         </CardHeader>
       )}
       <CardContent className="p-0">
-        <div className="divide-y divide-gray-100">
+        <div className="divide-y divide-palette-cream/10 dark:divide-palette-cream/10">
           {posts.map((post, index) => {
             const campaign = campaigns.find(c => c.id === post.campaignId)
             const isSelected = selectedPosts.has(post.id)
@@ -307,8 +307,8 @@ export function PostsTable({
                 key={post.id}
                 className={`group relative p-5 transition-all duration-200 ${
                   isSelected 
-                    ? 'bg-blue-50/50 border-l-4 border-blue-500' 
-                    : 'hover:bg-gray-50/80 border-l-4 border-transparent'
+                    ? 'bg-[#ff6d1f]/10 border-l-4 border-[#ff6d1f] dark:bg-[#ff6d1f]/10 dark:border-[#ff6d1f]' 
+                    : 'hover:bg-[#2a2a2a]/50 dark:hover:bg-[#2a2a2a]/50 border-l-4 border-transparent'
                 } ${index === 0 ? 'rounded-t-lg' : ''} ${index === posts.length - 1 ? 'rounded-b-lg' : ''}`}
               >
                 <div className="flex items-start gap-4">
@@ -332,8 +332,8 @@ export function PostsTable({
                           <div className={`flex items-center gap-2 text-sm font-semibold ${getPostStatusTextColor(post)}`}>
                             <div className={`p-1.5 rounded-md ${
                               post.status === 'draft' 
-                                ? 'bg-gray-100 text-gray-600' 
-                                : 'bg-blue-50 text-blue-600'
+                                ? 'bg-[#2a2a2a] text-palette-cream/70 dark:bg-[#2a2a2a] dark:text-palette-cream/70' 
+                                : 'bg-[#ff6d1f]/10 text-[#ff6d1f] dark:bg-[#ff6d1f]/10 dark:text-[#ff6d1f]'
                             }`}>
                               {post.status === 'draft' ? (
                                 <Clock className="h-3.5 w-3.5" />
@@ -341,7 +341,7 @@ export function PostsTable({
                                 <Calendar className="h-3.5 w-3.5" />
                               )}
                             </div>
-                            <span className="text-gray-700">{getPostDateDisplay(post)}</span>
+                            <span className="text-palette-cream dark:text-palette-cream">{getPostDateDisplay(post)}</span>
                           </div>
                           {post.status === 'scheduled' && post.scheduledFor > new Date() && (
                             <Badge className={`text-xs font-medium px-2.5 py-1 ${POST_STATUS_COLORS.scheduled.full}`}>
@@ -374,7 +374,7 @@ export function PostsTable({
                             </Badge>
                           )}
                           {campaign && (
-                            <Badge variant="outline" className="text-xs font-medium px-2.5 py-1 bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100">
+                            <Badge variant="outline" className="text-xs font-medium px-2.5 py-1 bg-[#ff6d1f]/10 text-palette-cream border-palette-cream/20 hover:bg-[#ff6d1f]/20 dark:bg-[#ff6d1f]/10 dark:text-palette-cream dark:border-palette-cream/20 dark:hover:bg-[#ff6d1f]/20">
                               {campaign.name}
                             </Badge>
                           )}
@@ -408,7 +408,7 @@ export function PostsTable({
                             )}
                           </div>
                         )}
-                        <p className={`mb-3 text-base leading-relaxed line-clamp-3 ${getPostStatusTextColor(post)}`}>
+                        <p className={`mb-3 text-base leading-relaxed line-clamp-3 text-palette-cream dark:text-palette-cream`}>
                           {renderBoldText(post.content.text)}
                         </p>
                         <div className="flex items-center gap-4 flex-wrap">
@@ -509,15 +509,15 @@ export function PostsTable({
                     <div className="flex-shrink-0">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button 
+                            <Button 
                             variant="ghost" 
                             size="sm" 
-                            className="h-9 w-9 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 rounded-md"
+                            className="h-9 w-9 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[#2a2a2a]/50 dark:hover:bg-[#2a2a2a]/50 rounded-md"
                           >
-                            <MoreHorizontal className="h-4 w-4 text-gray-600" />
+                            <MoreHorizontal className="h-4 w-4 text-palette-cream/70 dark:text-palette-cream/70" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="bg-white border-gray-300 shadow-lg">
+                        <DropdownMenuContent align="end" className="bg-[#2a2a2a] border-palette-cream/10 dark:bg-[#2a2a2a] dark:border-palette-cream/10 shadow-lg">
                           {/* View Published Post - for published posts */}
                           {post.status === 'published' && hasPublishedUrl(post) && (
                             <DropdownMenuItem 

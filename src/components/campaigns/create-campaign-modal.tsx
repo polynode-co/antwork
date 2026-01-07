@@ -15,13 +15,11 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PlatformSelector, useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { Sparkles, CalendarDays, Target, FileText, Megaphone, Repeat, Calendar, AlertCircle, ChevronRight, ChevronLeft } from 'lucide-react'
+import { Sparkles, CalendarDays, Target, FileText, Megaphone, Repeat, Calendar, ChevronRight, ChevronLeft } from 'lucide-react'
 import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
 import Image from 'next/image'
 import { 
-  calculateBrandDnaCompletion,
-  calculateBrandIdentityCompletion,
-  calculateContentGuidelinesCompletion
+  calculateBrandDnaCompletion
 } from '@/lib/brand-dna-completion'
 import { BrandDnaModal } from '@/components/forms/brand-dna/brand-dna-modal'
 import { calculatePostCount } from '@/lib/campaign-utils'
@@ -55,7 +53,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
 
   // Step management
   const [currentStep, setCurrentStep] = React.useState(1)
-  const totalSteps = 2
+  const totalSteps = 3
 
   // Posting frequency options
   const POSTING_FREQUENCY_OPTIONS = [
@@ -68,16 +66,17 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     t('step1.postingFrequencyOptions.varies')
   ]
 
-  // Campaign goals options
+  // Campaign goals options - aligned with plan page GOAL_OPTIONS
+  // These are per-post goals that will be distributed across posts in the campaign plan
   const CAMPAIGN_GOALS_OPTIONS = [
-    t('campaignGoals.educate'),
-    t('campaignGoals.inspire'),
-    t('campaignGoals.entertain'),
-    t('campaignGoals.sell'),
-    t('campaignGoals.buildCommunity'),
-    t('campaignGoals.buildBrandAwareness'),
-    t('campaignGoals.generateLeads'),
-    t('campaignGoals.showcaseProducts')
+    'Educate',
+    'Start a conversation',
+    'Build authority',
+    'Sell',
+    'Build community',
+    'Build brand awareness',
+    'Generate leads',
+    'Showcase products',
   ]
 
   // Brand profile state
@@ -85,13 +84,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
   const [, setProfileCompletion] = React.useState<number>(0)
   const [isLoadingBrandDna, setIsLoadingBrandDna] = React.useState(true)
   const [brandDna, setBrandDna] = React.useState<BrandDNA | null>(null)
-  const [brandDnaCompletion, setBrandDnaCompletion] = React.useState<{
-    brandIdentity: number
-    contentGuidelines: number
-  }>({
-    brandIdentity: 0,
-    contentGuidelines: 0
-  })
   const [brandDnaModalOpen, setBrandDnaModalOpen] = React.useState(false)
   
   // Step 1: Campaign Details
@@ -109,13 +101,14 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
   const [contentGuidelinesData, setContentGuidelinesData] = React.useState<ContentGuidelinesFormData>({
     contentPurpose: [],
     toneOfVoice: [],
-    postStructure: [],
-    contentLength: '',
+    postStructure: [], // Not used in campaign creation
+    contentLength: '', // Not used in campaign creation
     postingFrequency: '',
-    contentThemes: [],
-    contentFormats: [],
+    contentThemes: [], // Not used in campaign creation
+    contentFormats: [], // Not used in campaign creation
     doNotMention: '',
-    includeHashtags: '',
+    includeHashtags: '', // Not used in campaign creation
+    targetAudience: [],
   })
   
   const [isSubmitting, setIsSubmitting] = React.useState(false)
@@ -141,34 +134,20 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         if (!snapshot.empty) {
           const loadedBrandDna = snapshot.docs[0].data() as BrandDNA
           const completion = calculateBrandDnaCompletion(loadedBrandDna)
-          const brandIdentityCompletion = calculateBrandIdentityCompletion(loadedBrandDna)
-          const contentGuidelinesCompletion = calculateContentGuidelinesCompletion(loadedBrandDna)
           const complete = completion === 100
           
           setIsProfileComplete(complete)
           setProfileCompletion(completion)
           setBrandDna(loadedBrandDna)
-          setBrandDnaCompletion({
-            brandIdentity: brandIdentityCompletion,
-            contentGuidelines: contentGuidelinesCompletion
-          })
         } else {
           setIsProfileComplete(false)
           setProfileCompletion(0)
           setBrandDna(null)
-          setBrandDnaCompletion({
-            brandIdentity: 0,
-            contentGuidelines: 0
-          })
         }
       } catch (error) {
         console.error('Error checking brand DNA:', error)
         setIsProfileComplete(false)
         setProfileCompletion(0)
-        setBrandDnaCompletion({
-          brandIdentity: 0,
-          contentGuidelines: 0
-        })
       } finally {
         setIsLoadingBrandDna(false)
       }
@@ -187,21 +166,11 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     if (brandDna.contentGuidelines) {
       const contentGuidelines = brandDna.contentGuidelines
       
-      const themes = Array.isArray(contentGuidelines.contentThemes)
-        ? contentGuidelines.contentThemes
-        : typeof contentGuidelines.contentThemes === 'string'
-        ? contentGuidelines.contentThemes.split(',').map(t => t.trim()).filter(t => t)
-        : []
-      
       const toneOfVoice: string[] = Array.isArray(contentGuidelines.toneOfVoice) 
         ? contentGuidelines.toneOfVoice 
         : typeof contentGuidelines.toneOfVoice === 'string'
         ? (contentGuidelines.toneOfVoice as string).split(',').map((t: string) => t.trim()).filter((t: string) => t)
         : []
-      
-      const contentLength = Array.isArray(contentGuidelines.length)
-        ? contentGuidelines.length[0] || ''
-        : contentGuidelines.length || ''
       
       const contentPurpose = Array.isArray(contentGuidelines.contentPurpose)
         ? contentGuidelines.contentPurpose
@@ -209,16 +178,23 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         ? [contentGuidelines.contentPurpose]
         : []
       
+      const targetAudience: string[] = Array.isArray(contentGuidelines.targetAudience)
+        ? contentGuidelines.targetAudience
+        : typeof contentGuidelines.targetAudience === 'string'
+        ? (contentGuidelines.targetAudience as string).split(',').map((t: string) => t.trim()).filter((t: string) => t.length > 0)
+        : []
+      
       setContentGuidelinesData({
         contentPurpose,
         toneOfVoice,
-        postStructure: Array.isArray(contentGuidelines.postStructure) ? contentGuidelines.postStructure : [],
-        contentLength,
+        postStructure: [], // Not used in campaign creation
+        contentLength: '', // Not used in campaign creation
         postingFrequency: contentGuidelines.postingFrequency || '',
-        contentThemes: themes,
-        contentFormats: Array.isArray(contentGuidelines.formats) ? contentGuidelines.formats : [],
+        contentThemes: [], // Not used in campaign creation
+        contentFormats: [], // Not used in campaign creation
         doNotMention: contentGuidelines.doNotMention || '',
-        includeHashtags: contentGuidelines.includeHashtags || '',
+        includeHashtags: '', // Not used in campaign creation
+        targetAudience,
       })
     }
   }, [brandDna])
@@ -292,40 +268,30 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       return false
     }
 
+    return true
+  }, [campaignDetails, getMaxDate])
+
+  // Validate step 3 (Target Platforms)
+  const isStep3Valid = React.useMemo(() => {
     // At least one platform must be selected
     if (campaignDetails.selectedPlatforms.length === 0) {
       return false
     }
-
     return true
-  }, [campaignDetails, getMaxDate])
+  }, [campaignDetails.selectedPlatforms])
 
   // Validate step 2 (Content Guidelines) - check required fields
   const isStep2Valid = React.useMemo(() => {
     return !!(
       contentGuidelinesData.toneOfVoice.length > 0 &&
-      contentGuidelinesData.postStructure.length > 0 &&
-      contentGuidelinesData.contentLength &&
-      contentGuidelinesData.contentThemes.length > 0 &&
-      contentGuidelinesData.contentFormats.length > 0
+      (contentGuidelinesData.targetAudience || []).length > 0
     )
   }, [contentGuidelinesData])
 
   // Validate if form is ready to submit (all steps valid)
   const isFormValid = React.useMemo(() => {
-    // Check that all Brand DNA sections are at 100%
-    if (brandDnaCompletion.brandIdentity < 100 || 
-        brandDnaCompletion.contentGuidelines < 100) {
-      return false
-    }
-
-    return isStep1Valid && isStep2Valid
-  }, [
-    brandDnaCompletion.brandIdentity,
-    brandDnaCompletion.contentGuidelines,
-    isStep1Valid,
-    isStep2Valid
-  ])
+    return isStep1Valid && isStep2Valid && isStep3Valid
+  }, [isStep1Valid, isStep2Valid, isStep3Valid])
 
   // Navigation handlers
   const handleNext = (e?: React.MouseEvent) => {
@@ -336,6 +302,10 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     if (currentStep < totalSteps) {
       // Validate current step before proceeding
       if (currentStep === 1 && !isStep1Valid) {
+        toast.error(t('errors.completeRequiredFields'))
+        return
+      }
+      if (currentStep === 2 && !isStep2Valid) {
         toast.error(t('errors.completeRequiredFields'))
         return
       }
@@ -372,7 +342,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         selectedPlatforms: [],
         language: locale || 'en',
       })
-      // Reset target audience and content guidelines will be repopulated from brand DNA when modal opens
+      // Content guidelines will be repopulated from brand DNA when modal opens
       setIsSubmitting(false)
       setGenOpen(false)
       setIsGeneratingPlan(false)
@@ -392,20 +362,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     
     if (!user?.uid) {
       toast.error(t('errors.mustBeLoggedIn'))
-      return
-    }
-
-    // Validate that all Brand DNA sections are at 100%
-    if (brandDnaCompletion.brandIdentity < 100 || 
-        brandDnaCompletion.contentGuidelines < 100) {
-      const incomplete: string[] = []
-      if (brandDnaCompletion.brandIdentity < 100) {
-        incomplete.push(t('brandDnaWarning.brandIdentity', { percent: brandDnaCompletion.brandIdentity }))
-      }
-      if (brandDnaCompletion.contentGuidelines < 100) {
-        incomplete.push(t('brandDnaWarning.contentGuidelines', { percent: brandDnaCompletion.contentGuidelines }))
-      }
-      toast.error(t('errors.completeBrandDna', { sections: incomplete.join(', ') }))
       return
     }
 
@@ -476,9 +432,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       const settings: Record<string, unknown> = {}
       
       // Save Content Guidelines fields
-      if (contentGuidelinesData.contentThemes && contentGuidelinesData.contentThemes.length > 0) {
-        settings.contentTheme = contentGuidelinesData.contentThemes.join(', ')
-      }
+      // Note: postStructure, contentFormats, contentTheme, contentLength, and includeHashtags are not saved in campaign creation
       
       if (contentGuidelinesData.doNotMention && contentGuidelinesData.doNotMention.trim()) {
         settings.doNotMention = contentGuidelinesData.doNotMention.trim()
@@ -486,6 +440,10 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       
       if (contentGuidelinesData.toneOfVoice && contentGuidelinesData.toneOfVoice.length > 0) {
         settings.toneOfVoice = contentGuidelinesData.toneOfVoice
+      }
+
+      if (contentGuidelinesData.targetAudience && contentGuidelinesData.targetAudience.length > 0) {
+        settings.targetAudience = contentGuidelinesData.targetAudience
       }
       
       // Save campaign goals as both string (for backward compatibility) and array (for contentPurpose)
@@ -497,17 +455,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         settings.contentPurpose = campaignDetails.campaignGoals
       }
       
-      if (contentGuidelinesData.postStructure && contentGuidelinesData.postStructure.length > 0) {
-        settings.postStructure = contentGuidelinesData.postStructure
-      }
-      
-      if (contentGuidelinesData.contentFormats && contentGuidelinesData.contentFormats.length > 0) {
-        settings.contentFormats = contentGuidelinesData.contentFormats
-      }
-      
-      if (contentGuidelinesData.contentLength && contentGuidelinesData.contentLength.trim()) {
-        settings.contentLength = contentGuidelinesData.contentLength.trim()
-      }
       
       if (campaignDetails.postingFrequency && campaignDetails.postingFrequency.trim()) {
         settings.postingFrequency = campaignDetails.postingFrequency.trim()
@@ -600,45 +547,14 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="!max-w-6xl sm:!max-w-6xl w-full max-h-[90vh] overflow-y-auto !border-0">
+        <DialogContent className="!max-w-6xl sm:!max-w-6xl w-full max-h-[90vh] overflow-y-auto !border-0 bg-white dark:bg-[#222222]">
           <DialogHeader>
-            <DialogTitle>{t('title')}</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-palette-navy dark:text-palette-cream">{t('title')}</DialogTitle>
+            <DialogDescription className="text-palette-navy/70 dark:text-palette-cream/70">
               {t('description')}
             </DialogDescription>
           </DialogHeader>
 
-          {/* Brand DNA Completion Warning */}
-          {!isLoadingBrandDna && (brandDnaCompletion.brandIdentity < 100 || 
-                                  brandDnaCompletion.contentGuidelines < 100) && (
-            <div className="p-4 bg-gradient-to-br from-yellow-50 to-yellow-100 border-2 border-yellow-300 rounded-lg shadow-sm">
-              <div className="flex items-start gap-3">
-                <AlertCircle className="h-5 w-5 text-yellow-600 flex-shrink-0 mt-0.5" />
-                <div className="flex-1">
-                  <p className="text-sm font-semibold text-yellow-800 mb-2">
-                    {t('brandDnaWarning.title')}
-                  </p>
-                  <div className="space-y-1 text-xs text-yellow-700">
-                    {brandDnaCompletion.brandIdentity < 100 && (
-                      <p>• {t('brandDnaWarning.brandIdentity', { percent: brandDnaCompletion.brandIdentity })}</p>
-                    )}
-                    {brandDnaCompletion.contentGuidelines < 100 && (
-                      <p>• {t('brandDnaWarning.contentGuidelines', { percent: brandDnaCompletion.contentGuidelines })}</p>
-                    )}
-                  </div>
-                  <button 
-                    onClick={() => {
-                      setBrandDnaModalOpen(true)
-                      onOpenChange(false)
-                    }}
-                    className="text-sm text-yellow-800 hover:text-yellow-900 underline font-semibold mt-2 inline-block"
-                  >
-                    {t('brandDnaWarning.completeButton')}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
 
 
           {isLoadingBrandDna || isGeneratingPlan ? (
@@ -656,7 +572,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                     />
                   </div>
                 </div>
-                <p className="text-palette-navy font-medium text-xl">
+                <p className="text-palette-navy dark:text-palette-cream font-medium text-xl">
                   {isGeneratingPlan ? tLoaders('generatingCampaignPlan') : tLoaders('loading')}
                 </p>
               </div>
@@ -665,15 +581,15 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
             <div className="space-y-6">
               {/* Step Indicator */}
               <div className="flex items-center justify-between mb-6">
-                {[1, 2].map((step) => (
+                {[1, 2, 3].map((step) => (
                   <React.Fragment key={step}>
                     <div className="flex items-center">
                       <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-all ${
                         currentStep === step
-                          ? 'bg-palette-navy text-white border-palette-navy'
+                          ? 'bg-palette-navy dark:bg-[#ff6d1f] text-white border-palette-navy dark:border-[#ff6d1f]'
                           : currentStep > step
                           ? 'bg-green-500 text-white border-green-500'
-                          : 'bg-white text-gray-400 border-gray-300'
+                          : 'bg-white dark:bg-[#2a2a2a] text-gray-400 dark:text-palette-cream/60 border-gray-300 dark:border-palette-cream/10'
                       }`}>
                         {currentStep > step ? (
                           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -684,14 +600,14 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                         )}
                       </div>
                       <span className={`ml-2 text-sm font-medium ${
-                        currentStep === step ? 'text-palette-navy' : currentStep > step ? 'text-green-600' : 'text-gray-400'
+                        currentStep === step ? 'text-palette-navy dark:text-palette-cream' : currentStep > step ? 'text-green-600 dark:text-green-400' : 'text-gray-400 dark:text-palette-cream/60'
                       }`}>
-                        {step === 1 ? t('steps.campaignDetails') : t('steps.contentGuidelines')}
+                        {step === 1 ? t('steps.campaignDetails') : step === 2 ? t('steps.contentGuidelines') : t('step1.targetPlatforms')}
                       </span>
                     </div>
                     {step < totalSteps && (
                       <div className={`flex-1 h-0.5 mx-4 ${
-                        currentStep > step ? 'bg-green-500' : 'bg-gray-300'
+                        currentStep > step ? 'bg-green-500' : 'bg-gray-300 dark:bg-palette-cream/10'
                       }`} />
                     )}
                   </React.Fragment>
@@ -703,19 +619,19 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
               {currentStep === 1 && (
                 <div className="space-y-5">
                   {/* Campaign Details Section */}
-                  <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-200">
+                  <div className="bg-white dark:bg-[#2a2a2a] rounded-xl p-5 shadow-sm border border-gray-200 dark:border-palette-cream/10">
                       <div className="flex items-center justify-between mb-5">
                       <div className="flex items-center gap-2">
-                        <div className="p-1.5 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg">
-                          <Sparkles className="h-4 w-4 text-blue-600" />
+                        <div className="p-1.5 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-[#ff6d1f]/20 dark:to-[#ff6d1f]/10 rounded-lg">
+                          <Sparkles className="h-4 w-4 text-blue-600 dark:text-[#ff6d1f]" />
                         </div>
-                        <h2 className="text-lg font-semibold text-palette-navy">{t('step1.campaignDetails')}</h2>
+                        <h2 className="text-lg font-semibold text-palette-navy dark:text-palette-cream">{t('step1.campaignDetails')}</h2>
                       </div>
                       {postCount > 0 && campaignDetails.startDate && campaignDetails.endDate && campaignDetails.postingFrequency && (
-                        <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 border border-blue-200 rounded-lg">
+                        <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 dark:bg-[#ff6d1f]/20 border border-blue-200 dark:border-[#ff6d1f]/30 rounded-lg">
                           <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                            <p className="text-sm text-blue-700 font-medium">
+                            <div className="w-2 h-2 bg-blue-500 dark:bg-[#ff6d1f] rounded-full"></div>
+                            <p className="text-sm text-blue-700 dark:text-palette-cream font-medium">
                               {t('step1.postsWillBeGenerated', { 
                                 count: postCount, 
                                 post: postCount === 1 ? t('step1.posts') : t('step1.postsPlural')
@@ -725,10 +641,11 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                         </div>
                       )}
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="space-y-2 md:col-span-3">
-                        <Label htmlFor="name" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                          <FileText className="h-3.5 w-3.5 text-gray-600" />
+                    <div className="space-y-5">
+                      {/* Campaign Name */}
+                      <div className="space-y-2">
+                        <Label htmlFor="name" className="text-palette-navy dark:text-palette-cream flex items-center gap-2 text-sm font-semibold">
+                          <FileText className="h-3.5 w-3.5 text-gray-600 dark:text-palette-cream/70" />
                           {t('step1.name')} <span className="text-red-500">*</span>
                         </Label>
                         <Input
@@ -738,22 +655,194 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                           onChange={(e) => setCampaignDetails({ ...campaignDetails, name: e.target.value })}
                           maxLength={FORM_CONSTANTS.MAX_LENGTHS.CAMPAIGN_NAME}
                           required
-                          className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 placeholder:text-gray-400 transition-all h-10"
+                          className="bg-white dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-[#ff6d1f] focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-[#ff6d1f]/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream transition-all h-10"
                         />
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-gray-500 dark:text-palette-cream/70">
                           {t('step1.nameCharacters', { current: campaignDetails.name.length, max: FORM_CONSTANTS.MAX_LENGTHS.CAMPAIGN_NAME })}
                         </p>
                       </div>
 
-                      <div className="space-y-2 md:col-span-3">
-                        <Label htmlFor="campaignGoals" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                          <Target className="h-3.5 w-3.5 text-gray-600" />
+                      {/* All 4 dropdowns in one row */}
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="startDate" className="text-palette-navy dark:text-palette-cream flex items-center gap-2 text-sm font-semibold">
+                            <CalendarDays className="h-3.5 w-3.5 text-gray-600 dark:text-palette-cream/70" />
+                            {t('step1.startDate')} <span className="text-red-500">*</span>
+                          </Label>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button
+                                id="startDate"
+                                variant="outline"
+                                className="w-full justify-start text-left font-normal bg-white dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-[#ff6d1f] focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-[#ff6d1f]/20 transition-all h-10 text-palette-navy dark:text-palette-cream"
+                              >
+                                <Calendar className="h-4 w-4 mr-2 text-gray-600 dark:text-palette-cream/70" />
+                                {campaignDetails.startDate ? (
+                                  new Date(campaignDetails.startDate + 'T00:00:00').toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
+                                    weekday: 'short',
+                                    month: 'short',
+                                    day: 'numeric',
+                                    year: 'numeric'
+                                  })
+                                ) : (
+                                  <span className="text-gray-400 dark:text-palette-cream/50">{t('step1.selectStartDate')}</span>
+                                )}
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0 bg-white dark:bg-[#2a2a2a] border border-gray-200 dark:border-palette-cream/10" align="start">
+                              <CalendarComponent
+                                mode="single"
+                                selected={campaignDetails.startDate ? new Date(campaignDetails.startDate + 'T00:00:00') : undefined}
+                                locale={locale as 'en' | 'es'}
+                                onSelect={(date: Date | undefined) => {
+                                  if (date) {
+                                    const year = date.getFullYear()
+                                    const month = String(date.getMonth() + 1).padStart(2, '0')
+                                    const day = String(date.getDate()).padStart(2, '0')
+                                    const dateStr = `${year}-${month}-${day}`
+                                    setCampaignDetails({ ...campaignDetails, startDate: dateStr })
+                                  }
+                                }}
+                                disabled={(date) => {
+                                  const today = new Date()
+                                  today.setHours(0, 0, 0, 0)
+                                  const compareDate = new Date(date)
+                                  compareDate.setHours(0, 0, 0, 0)
+                                  const maxDate = getMaxDate()
+                                  return compareDate < today || compareDate > maxDate
+                                }}
+                                initialFocus
+                                className="rounded-md border-0 bg-white dark:bg-[#2a2a2a]"
+                              />
+                            </PopoverContent>
+                          </Popover>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="endDate" className="text-palette-navy dark:text-palette-cream flex items-center gap-2 text-sm font-semibold">
+                            <CalendarDays className="h-3.5 w-3.5 text-gray-600 dark:text-palette-cream/70" />
+                            {t('step1.endDate')} <span className="text-red-500">*</span>
+                          </Label>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button
+                                id="endDate"
+                                variant="outline"
+                                className="w-full justify-start text-left font-normal bg-white dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-[#ff6d1f] focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-[#ff6d1f]/20 transition-all h-10 text-palette-navy dark:text-palette-cream"
+                              >
+                                <Calendar className="h-4 w-4 mr-2 text-gray-600 dark:text-palette-cream/70" />
+                                {campaignDetails.endDate ? (
+                                  new Date(campaignDetails.endDate + 'T00:00:00').toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
+                                    weekday: 'short',
+                                    month: 'short',
+                                    day: 'numeric',
+                                    year: 'numeric'
+                                  })
+                                ) : (
+                                  <span className="text-gray-400 dark:text-palette-cream/50">{t('step1.selectEndDate')}</span>
+                                )}
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0 bg-white dark:bg-[#2a2a2a] border border-gray-200 dark:border-palette-cream/10" align="start">
+                              <CalendarComponent
+                                mode="single"
+                                selected={campaignDetails.endDate ? new Date(campaignDetails.endDate + 'T00:00:00') : undefined}
+                                locale={locale as 'en' | 'es'}
+                                onSelect={(date: Date | undefined) => {
+                                  if (date) {
+                                    const year = date.getFullYear()
+                                    const month = String(date.getMonth() + 1).padStart(2, '0')
+                                    const day = String(date.getDate()).padStart(2, '0')
+                                    const dateStr = `${year}-${month}-${day}`
+                                    setCampaignDetails({ ...campaignDetails, endDate: dateStr })
+                                  }
+                                }}
+                                disabled={(date) => {
+                                  const today = new Date()
+                                  today.setHours(0, 0, 0, 0)
+                                  const compareDate = new Date(date)
+                                  compareDate.setHours(0, 0, 0, 0)
+                                  const maxDate = getMaxDate()
+                                  if (compareDate < today || compareDate > maxDate) return true
+                                  if (campaignDetails.startDate) {
+                                    const startDate = new Date(campaignDetails.startDate + 'T00:00:00')
+                                    startDate.setHours(0, 0, 0, 0)
+                                    return compareDate < startDate
+                                  }
+                                  return false
+                                }}
+                                initialFocus
+                                className="rounded-md border-0 bg-white dark:bg-[#2a2a2a]"
+                              />
+                            </PopoverContent>
+                          </Popover>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label className="text-palette-navy dark:text-palette-cream flex items-center gap-2 text-sm font-semibold">
+                            <Repeat className="h-3.5 w-3.5 text-gray-600 dark:text-palette-cream/70" />
+                            {t('step1.postingFrequency')} <span className="text-red-500">*</span>
+                          </Label>
+                          <Select
+                            value={campaignDetails.postingFrequency}
+                            onValueChange={(value) => setCampaignDetails({ ...campaignDetails, postingFrequency: value })}
+                          >
+                            <SelectTrigger className="bg-white dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-[#ff6d1f] focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-[#ff6d1f]/20 h-10 transition-all text-palette-navy dark:text-palette-cream">
+                              <SelectValue placeholder={t('step1.selectFrequency')} />
+                            </SelectTrigger>
+                            <SelectContent className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10">
+                              {POSTING_FREQUENCY_OPTIONS.map((option) => (
+                                <SelectItem key={option} value={option}>
+                                  {option}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="language" className="text-palette-navy dark:text-palette-cream flex items-center gap-2 text-sm font-semibold">
+                            <FileText className="h-3.5 w-3.5 text-gray-600 dark:text-palette-cream/70" />
+                            {t('step1.language')}
+                          </Label>
+                          <Select
+                            value={campaignDetails.language}
+                            onValueChange={(value) => setCampaignDetails({ ...campaignDetails, language: value })}
+                          >
+                            <SelectTrigger className="bg-white dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-[#ff6d1f] focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-[#ff6d1f]/20 transition-all h-10 text-palette-navy dark:text-palette-cream">
+                              <SelectValue>
+                                {(() => {
+                                  const lang = getLanguageByCode(campaignDetails.language) || getDefaultLanguage()
+                                  return `${lang.name}${lang.nativeName !== lang.name ? ` (${lang.nativeName})` : ''}`
+                                })()}
+                              </SelectValue>
+                            </SelectTrigger>
+                            <SelectContent className="max-h-[300px] bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10">
+                              {SUPPORTED_LANGUAGES.map((lang) => (
+                                <SelectItem key={lang.code} value={lang.code}>
+                                  <div className="flex items-center justify-between w-full">
+                                    <span>{lang.name}</span>
+                                    {lang.nativeName !== lang.name && (
+                                      <span className="text-gray-500 dark:text-palette-cream/70 ml-2">{lang.nativeName}</span>
+                                    )}
+                                  </div>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+
+                      {/* Campaign Goals at the bottom */}
+                      <div className="space-y-2">
+                        <Label htmlFor="campaignGoals" className="text-palette-navy dark:text-palette-cream flex items-center gap-2 text-sm font-semibold">
+                          <Target className="h-3.5 w-3.5 text-gray-600 dark:text-palette-cream/70" />
                           {t('step1.goals')} <span className="text-red-500">*</span>
                         </Label>
                         
                         {/* Predefined purposes as selectable chips */}
                         <div className="mb-3">
-                          <p className="text-xs text-gray-600 mb-2 font-medium">{t('step1.quickAdd')}</p>
+                          <p className="text-xs text-gray-600 dark:text-palette-cream/70 mb-2 font-medium">{t('step1.quickAdd')}</p>
                           <div className="flex flex-wrap gap-2">
                             {CAMPAIGN_GOALS_OPTIONS.map((purpose) => {
                               const isSelected = campaignDetails.campaignGoals.includes(purpose)
@@ -776,8 +865,8 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                                   }}
                                   className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all border ${
                                     isSelected
-                                      ? 'bg-palette-navy text-white border-palette-navy hover:bg-palette-navy/90'
-                                      : 'bg-white text-gray-700 border-gray-300 hover:border-gray-400 hover:bg-gray-50'
+                                      ? 'bg-palette-navy dark:bg-[#ff6d1f] text-white border-palette-navy dark:border-[#ff6d1f] hover:bg-palette-navy/90 dark:hover:bg-[#ff6d1f]/90'
+                                      : 'bg-white dark:bg-[#2a2a2a] text-gray-700 dark:text-palette-cream border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 hover:bg-gray-50 dark:hover:bg-[#333333]'
                                   }`}
                                 >
                                   {purpose}
@@ -787,209 +876,52 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                           </div>
                         </div>
                         
-                        <div className="bg-gray-50 border-2 border-gray-200 hover:border-gray-300 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all rounded-md min-h-[100px]">
+                        <div className="bg-palette-cream dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus-within:border-blue-500 dark:focus-within:border-[#ff6d1f] focus-within:ring-2 focus-within:ring-blue-500/20 dark:focus-within:ring-[#ff6d1f]/20 transition-all rounded-md min-h-[100px]">
                           <ChipInput
                             value={campaignDetails.campaignGoals}
                             onChange={(goals) => setCampaignDetails({ ...campaignDetails, campaignGoals: goals })}
                             placeholder={t('step1.goalsPlaceholder')}
-                            className="border-0 shadow-none bg-transparent"
+                            className="border-0 shadow-none"
                           />
                         </div>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-gray-500 dark:text-palette-cream/70">
                           {t('step1.goalsHelp')}
                         </p>
                       </div>
-
-                      <div className="space-y-2 md:col-span-3">
-                        <Label htmlFor="language" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                          <FileText className="h-3.5 w-3.5 text-gray-600" />
-                          {t('step1.language')}
-                        </Label>
-                        <Select
-                          value={campaignDetails.language}
-                          onValueChange={(value) => setCampaignDetails({ ...campaignDetails, language: value })}
-                        >
-                          <SelectTrigger className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all h-10">
-                            <SelectValue>
-                              {(() => {
-                                const lang = getLanguageByCode(campaignDetails.language) || getDefaultLanguage()
-                                return `${lang.name}${lang.nativeName !== lang.name ? ` (${lang.nativeName})` : ''}`
-                              })()}
-                            </SelectValue>
-                          </SelectTrigger>
-                          <SelectContent className="max-h-[300px]">
-                            {SUPPORTED_LANGUAGES.map((lang) => (
-                              <SelectItem key={lang.code} value={lang.code}>
-                                <div className="flex items-center justify-between w-full">
-                                  <span>{lang.name}</span>
-                                  {lang.nativeName !== lang.name && (
-                                    <span className="text-gray-500 ml-2">{lang.nativeName}</span>
-                                  )}
-                                </div>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <p className="text-xs text-gray-500">
-                          {t('step1.languageHelp')}
-                        </p>
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="startDate" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                          <CalendarDays className="h-3.5 w-3.5 text-gray-600" />
-                          {t('step1.startDate')} <span className="text-red-500">*</span>
-                        </Label>
-                        <Popover>
-                          <PopoverTrigger asChild>
-                            <Button
-                              id="startDate"
-                              variant="outline"
-                              className="w-full justify-start text-left font-normal bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all h-10"
-                            >
-                              <Calendar className="h-4 w-4 mr-2 text-gray-600" />
-                              {campaignDetails.startDate ? (
-                                new Date(campaignDetails.startDate + 'T00:00:00').toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
-                                  weekday: 'short',
-                                  month: 'short',
-                                  day: 'numeric',
-                                  year: 'numeric'
-                                })
-                              ) : (
-                                <span className="text-gray-400">{t('step1.selectStartDate')}</span>
-                              )}
-                            </Button>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0 bg-white border border-gray-200" align="start">
-                            <CalendarComponent
-                              mode="single"
-                              selected={campaignDetails.startDate ? new Date(campaignDetails.startDate + 'T00:00:00') : undefined}
-                              locale={locale as 'en' | 'es'}
-                              onSelect={(date: Date | undefined) => {
-                                if (date) {
-                                  const year = date.getFullYear()
-                                  const month = String(date.getMonth() + 1).padStart(2, '0')
-                                  const day = String(date.getDate()).padStart(2, '0')
-                                  const dateStr = `${year}-${month}-${day}`
-                                  setCampaignDetails({ ...campaignDetails, startDate: dateStr })
-                                }
-                              }}
-                              disabled={(date) => {
-                                const today = new Date()
-                                today.setHours(0, 0, 0, 0)
-                                const compareDate = new Date(date)
-                                compareDate.setHours(0, 0, 0, 0)
-                                const maxDate = getMaxDate()
-                                return compareDate < today || compareDate > maxDate
-                              }}
-                              initialFocus
-                              className="rounded-md border-0 bg-white"
-                            />
-                          </PopoverContent>
-                        </Popover>
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="endDate" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                          <CalendarDays className="h-3.5 w-3.5 text-gray-600" />
-                          {t('step1.endDate')} <span className="text-red-500">*</span>
-                        </Label>
-                        <Popover>
-                          <PopoverTrigger asChild>
-                            <Button
-                              id="endDate"
-                              variant="outline"
-                              className="w-full justify-start text-left font-normal bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all h-10"
-                            >
-                              <Calendar className="h-4 w-4 mr-2 text-gray-600" />
-                              {campaignDetails.endDate ? (
-                                new Date(campaignDetails.endDate + 'T00:00:00').toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
-                                  weekday: 'short',
-                                  month: 'short',
-                                  day: 'numeric',
-                                  year: 'numeric'
-                                })
-                              ) : (
-                                <span className="text-gray-400">{t('step1.selectEndDate')}</span>
-                              )}
-                            </Button>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0 bg-white border border-gray-200" align="start">
-                            <CalendarComponent
-                              mode="single"
-                              selected={campaignDetails.endDate ? new Date(campaignDetails.endDate + 'T00:00:00') : undefined}
-                              locale={locale as 'en' | 'es'}
-                              onSelect={(date: Date | undefined) => {
-                                if (date) {
-                                  const year = date.getFullYear()
-                                  const month = String(date.getMonth() + 1).padStart(2, '0')
-                                  const day = String(date.getDate()).padStart(2, '0')
-                                  const dateStr = `${year}-${month}-${day}`
-                                  setCampaignDetails({ ...campaignDetails, endDate: dateStr })
-                                }
-                              }}
-                              disabled={(date) => {
-                                const today = new Date()
-                                today.setHours(0, 0, 0, 0)
-                                const compareDate = new Date(date)
-                                compareDate.setHours(0, 0, 0, 0)
-                                const maxDate = getMaxDate()
-                                if (compareDate < today || compareDate > maxDate) return true
-                                if (campaignDetails.startDate) {
-                                  const startDate = new Date(campaignDetails.startDate + 'T00:00:00')
-                                  startDate.setHours(0, 0, 0, 0)
-                                  return compareDate < startDate
-                                }
-                                return false
-                              }}
-                              initialFocus
-                              className="rounded-md border-0 bg-white"
-                            />
-                          </PopoverContent>
-                        </Popover>
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                          <Repeat className="h-3.5 w-3.5 text-gray-600" />
-                          {t('step1.postingFrequency')} <span className="text-red-500">*</span>
-                        </Label>
-                        <Select
-                          value={campaignDetails.postingFrequency}
-                          onValueChange={(value) => setCampaignDetails({ ...campaignDetails, postingFrequency: value })}
-                        >
-                          <SelectTrigger className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 h-10 transition-all">
-                            <SelectValue placeholder={t('step1.selectFrequency')} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {POSTING_FREQUENCY_OPTIONS.map((option) => (
-                              <SelectItem key={option} value={option}>
-                                {option}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
                     </div>
                   </div>
+                </div>
+              )}
 
+              {currentStep === 2 && (
+                <div className="space-y-5">
+                  <ContentGuidelinesForm
+                    data={contentGuidelinesData}
+                    onChange={setContentGuidelinesData}
+                    showCampaignFields={true}
+                  />
+                </div>
+              )}
+
+              {currentStep === 3 && (
+                <div className="space-y-5">
                   {/* Target Platforms Section */}
-                  <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-200">
+                  <div className="bg-white dark:bg-[#2a2a2a] rounded-xl p-5 shadow-sm border border-gray-200 dark:border-palette-cream/10">
                     <div className="flex items-center gap-2 mb-4">
-                      <div className="p-1.5 bg-gradient-to-br from-pink-50 to-pink-100 rounded-lg">
-                        <Megaphone className="h-4 w-4 text-pink-600" />
+                      <div className="p-1.5 bg-gradient-to-br from-pink-50 to-pink-100 dark:from-[#ff6d1f]/20 dark:to-[#ff6d1f]/10 rounded-lg">
+                        <Megaphone className="h-4 w-4 text-pink-600 dark:text-[#ff6d1f]" />
                       </div>
-                      <Label className="text-lg font-semibold text-palette-navy">
+                      <Label className="text-lg font-semibold text-palette-navy dark:text-palette-cream">
                         {t('step1.targetPlatforms')} <span className="text-red-500">*</span>
                       </Label>
                     </div>
                     {socialAccounts.length === 0 ? (
-                      <div className="p-4 bg-gradient-to-br from-yellow-50 to-yellow-100 border-2 border-yellow-300 rounded-lg shadow-sm">
-                        <p className="text-sm text-yellow-800 font-medium">
+                      <div className="p-4 bg-gray-50 dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 rounded-lg shadow-sm">
+                        <p className="text-sm text-gray-800 dark:text-palette-cream font-medium">
                           {t('step1.noAccounts')}{' '}
                           <Link 
                             href={`/workspace/${workspaceId}/socials`}
-                            className="text-palette-gold hover:underline font-semibold"
+                            className="text-palette-gold dark:text-[#ff6d1f] hover:underline font-semibold"
                           >
                             {t('step1.connectAccounts')}
                           </Link>
@@ -1001,7 +933,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                         onSelectedPlatformsChange={(accountIds) => setCampaignDetails({ ...campaignDetails, selectedPlatforms: accountIds })}
                         mode="detailed"
                         size="sm"
-                        contentFormats={contentGuidelinesData.contentFormats}
+                        contentFormats={[]}
                         excludePlatforms={['tiktok', 'youtube']}
                         alwaysSelectable={true}
                       />
@@ -1010,23 +942,8 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                 </div>
               )}
 
-              {currentStep === 2 && (
-                <div className="space-y-5">
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-                    <p className="text-sm text-blue-800">
-                      <strong>{t('step2.note')}</strong> {t('step2.noteText')}
-                    </p>
-                  </div>
-                  <ContentGuidelinesForm
-                    data={contentGuidelinesData}
-                    onChange={setContentGuidelinesData}
-                    showCampaignFields={true}
-                  />
-                </div>
-              )}
-
               {/* Navigation Buttons */}
-              <div className="flex justify-between gap-3 pt-4 border-t border-gray-200">
+              <div className="flex justify-between gap-3 pt-4 border-t border-gray-200 dark:border-palette-cream/10">
                 <div className="flex gap-3">
                   {currentStep > 1 && (
                     <Button
@@ -1057,8 +974,8 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                         e.stopPropagation()
                         handleNext(e)
                       }}
-                      disabled={isSubmitting || (currentStep === 1 && !isStep1Valid)}
-                      className="bg-palette-navy hover:bg-palette-navy/90 text-white"
+                      disabled={isSubmitting || (currentStep === 1 && !isStep1Valid) || (currentStep === 2 && !isStep2Valid) || (currentStep === 3 && !isStep3Valid)}
+                      className="bg-palette-navy hover:bg-palette-navy/90 dark:bg-[#ff6d1f] dark:hover:bg-[#ff6d1f]/90 text-white"
                     >
                       {t('navigation.next')}
                       <ChevronRight className="h-4 w-4 ml-2" />
@@ -1067,7 +984,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                     <Button
                       type="submit"
                       disabled={isSubmitting || !isFormValid}
-                      className="bg-palette-navy hover:bg-palette-navy/90 text-white"
+                      className="bg-palette-navy hover:bg-palette-navy/90 dark:bg-[#ff6d1f] dark:hover:bg-[#ff6d1f]/90 text-white"
                     >
                       {isSubmitting ? (
                         <>

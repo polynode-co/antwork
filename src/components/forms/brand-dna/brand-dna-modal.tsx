@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import {
   Dialog,
@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Stepper, type StepperStep } from '@/components/ui/stepper'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Heart, FileText, Loader2 } from 'lucide-react'
 import { BrandDNA, BrandIdentity } from '@/types/database'
 import { DatabaseService } from '@/services/database-service'
@@ -31,7 +31,8 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
   const t = useTranslations('dashboard.brandDna')
   
   const [currentStep, setCurrentStep] = useState(initialStep)
-  const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([1]))
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [_visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([1]))
   const [isLoading, setIsLoading] = useState(true)
   const [brandDna, setBrandDna] = useState<BrandDNA | null>(null)
   const [completion, setCompletion] = useState({
@@ -105,25 +106,8 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
     })
   }, [currentStep])
 
-  const steps: StepperStep[] = useMemo(() => [
-    {
-      number: 1,
-      title: t('brandIdentity'),
-      description: `${completion.brandIdentity}${t('complete')}`,
-      icon: <Heart className="w-4 h-4" />,
-      isComplete: completion.brandIdentity === 100
-    },
-    {
-      number: 2,
-      title: t('contentGuidelines'),
-      description: `${completion.contentGuidelines}${t('complete')}`,
-      icon: <FileText className="w-4 h-4" />,
-      isComplete: completion.contentGuidelines === 100
-    }
-  ], [completion, t])
-
-  const handleStepClick = (stepNumber: number) => {
-    // Allow navigation to any step at any time
+  const handleTabChange = (value: string) => {
+    const stepNumber = parseInt(value, 10)
     setCurrentStep(stepNumber)
     setVisitedSteps(prev => {
       const newSet = new Set(prev)
@@ -242,84 +226,74 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent 
         className={cn(
-          "max-w-[90vw] w-full max-h-[90vh] p-0 gap-0",
-          "sm:max-w-5xl"
+          "max-w-[90vw] w-full max-h-[90vh] p-0 gap-0 bg-white dark:bg-[#222222] border-gray-300 dark:border-border",
+          "sm:max-w-6xl"
         )}
       >
-        <DialogHeader className="px-6 pt-6 pb-4 border-b border-gray-200">
-          <DialogTitle className="text-2xl font-bold text-palette-navy">
+        <DialogHeader className="px-6 pt-6 pb-0 border-b border-gray-200 dark:border-border">
+          <DialogTitle className="text-2xl font-bold text-palette-navy dark:text-palette-cream mb-4">
             {t('title')}
           </DialogTitle>
+          
+          {/* Tabs Navigation */}
+          <Tabs value={currentStep.toString()} onValueChange={handleTabChange} className="w-full">
+            <TabsList className="w-full justify-start bg-transparent h-auto p-0 border-b-0 rounded-none">
+              <TabsTrigger
+                value="1"
+                className={cn(
+                  "px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-gold data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none",
+                  "text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream",
+                  "flex items-center gap-2"
+                )}
+              >
+                <Heart className="w-4 h-4" />
+                <span>{t('brandIdentity')}</span>
+                {completion.brandIdentity === 100 && (
+                  <span className="ml-1 text-xs text-green-600 dark:text-green-400">✓</span>
+                )}
+                <span className="ml-1 text-xs text-gray-500 dark:text-palette-cream/50">
+                  ({completion.brandIdentity}%)
+                </span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="2"
+                className={cn(
+                  "px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-gold data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none",
+                  "text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream",
+                  "flex items-center gap-2"
+                )}
+              >
+                <FileText className="w-4 h-4" />
+                <span>{t('contentGuidelines')}</span>
+                {completion.contentGuidelines === 100 && (
+                  <span className="ml-1 text-xs text-green-600 dark:text-green-400">✓</span>
+                )}
+                <span className="ml-1 text-xs text-gray-500 dark:text-palette-cream/50">
+                  ({completion.contentGuidelines}%)
+                </span>
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
         </DialogHeader>
 
-        <div className="flex flex-col md:flex-row h-[calc(90vh-120px)] overflow-hidden">
-          {/* Sidebar with Stepper - Hidden on mobile, shown on desktop */}
-          <div className="hidden md:flex flex-col w-64 border-r border-gray-200 bg-gray-50 p-6">
-            <Stepper
-              steps={steps}
-              currentStep={currentStep}
-              visitedSteps={visitedSteps}
-              onStepClick={handleStepClick}
-              orientation="vertical"
-            />
-            
-            {/* Progress Bar */}
-            <div className="mt-auto pt-6 border-t border-gray-200">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-600">{t('overallProgress')}</span>
-                <span className="text-sm font-semibold text-palette-navy">
-                  {Math.round((completion.brandIdentity + completion.contentGuidelines) / 2)}%
-                </span>
+        {/* Main Content Area */}
+        <div className="flex flex-col h-[calc(90vh-180px)] overflow-hidden">
+          {/* Form Content - Scrollable */}
+          <div className="flex-1 overflow-y-auto custom-scrollbar px-6 py-6 [&_input]:border-gray-300 [&_input]:dark:border-border [&_textarea]:border-gray-300 [&_textarea]:dark:border-border [&_select]:border-gray-300 [&_select]:dark:border-border">
+            {isLoading ? (
+              <div className="flex items-center justify-center h-full">
+                <Loader2 className="w-8 h-8 animate-spin text-palette-navy dark:text-palette-cream" />
               </div>
-              <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-                <div 
-                  className="h-full bg-palette-gold rounded-full transition-all duration-500 ease-out"
-                  style={{ 
-                    width: `${(completion.brandIdentity + completion.contentGuidelines) / 2}%` 
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Main Content Area */}
-          <div className="flex-1 flex flex-col overflow-hidden">
-            {/* Mobile Step Indicator */}
-            <div className="md:hidden px-6 py-4 border-b border-gray-200 bg-gray-50">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-gray-700">
-                  Step {currentStep} of {steps.length}
-                </span>
-                <span className="text-sm text-gray-500">
-                  {steps[currentStep - 1]?.title}
-                </span>
-              </div>
-              <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
-                <div 
-                  className="h-full bg-palette-gold rounded-full transition-all duration-500 ease-out"
-                  style={{ width: `${(currentStep / steps.length) * 100}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Form Content - Scrollable */}
-            <div className="flex-1 overflow-y-auto px-6 py-6 [&_input]:border-gray-300 [&_textarea]:border-gray-300 [&_select]:border-gray-300">
-              {isLoading ? (
-                <div className="flex items-center justify-center h-full">
-                  <Loader2 className="w-8 h-8 animate-spin text-palette-navy" />
-                </div>
-              ) : brandDna ? (
-                <BrandDnaFormContent
-                  brandDna={brandDna}
-                  currentStep={currentStep}
-                  onDataChange={handleDataChange}
-                  workspaceId={currentWorkspace.id}
-                  onWebsiteChange={handleWebsiteChange}
-                  websiteError={websiteError}
-                />
-              ) : null}
-            </div>
-
+            ) : brandDna ? (
+              <BrandDnaFormContent
+                brandDna={brandDna}
+                currentStep={currentStep}
+                onDataChange={handleDataChange}
+                workspaceId={currentWorkspace.id}
+                onWebsiteChange={handleWebsiteChange}
+                websiteError={websiteError}
+              />
+            ) : null}
           </div>
         </div>
       </DialogContent>

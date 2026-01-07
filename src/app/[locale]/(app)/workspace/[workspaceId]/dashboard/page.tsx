@@ -7,9 +7,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { UserInvitationsBanner } from '@/components/workspace/user-invitations-banner'
+import { DomainVerificationBanner } from '@/components/workspace/domain-verification-banner'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { BrandDNA, SocialAccount, ScheduledPost } from '@/types/database'
+import { BrandDNA, SocialAccount, ScheduledPost, SearchConfig } from '@/types/database'
 import { collection, query, where, getDocs } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { useAuth } from '@/components/auth/auth-context'
@@ -23,9 +24,10 @@ import {
   AlertCircle,
   Info,
   FileText,
-  Image as ImageIcon,
   Building2,
-  ArrowRight
+  ArrowRight,
+  Database,
+  Share2
 } from 'lucide-react'
 import { DatabaseService } from '@/services/database-service'
 import { getCampaignStatus } from '@/lib/campaign-status'
@@ -35,12 +37,9 @@ import {
 } from '@/lib/brand-dna-completion'
 import { CampaignsPostsChart } from '@/components/workspace/campaigns-posts-chart'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useTranslations } from 'next-intl'
+import { useTranslations, useLocale } from 'next-intl'
 import { SimplifiedBrandModal } from '@/components/forms/brand-dna/simplified-brand-modal'
-
-// Module-level cache to prevent duplicate API calls across component remounts (React Strict Mode / HMR)
-const mediaFetchCache = new Map<string, { data: { count: number; images: number; videos: number }; timestamp: number }>()
-const CACHE_DURATION = 30000 // 30 seconds
+import { BrandDnaModal } from '@/components/forms/brand-dna/brand-dna-modal'
 
 // Helper function to extract platforms and accounts from a post
 const getPostPlatformAccounts = (
@@ -88,6 +87,7 @@ export default function WorkspaceDashboard() {
   const params = useParams()
   const searchParams = useSearchParams()
   const router = useRouter()
+  const locale = useLocale()
   const workspaceId = params.workspaceId as string
   const [hasPendingInvitations, setHasPendingInvitations] = useState<boolean>(false)
   const [showBrandModal, setShowBrandModal] = useState(false)
@@ -106,9 +106,9 @@ export default function WorkspaceDashboard() {
       headingFont?: string;
     };
     brandName?: string;
-    tagline?: string;
   } | null>(null)
   const [brandWebsite, setBrandWebsite] = useState<string | undefined>(undefined)
+  const [searchConfig, setSearchConfig] = useState<SearchConfig | null>(null)
   const hasFetchedBrandData = useRef(false)
   
   // Check for showBrand query param and load brand data
@@ -144,7 +144,6 @@ export default function WorkspaceDashboard() {
                   headingFont: branding.fonts[1]?.family,
                 } : undefined,
                 brandName: brandDna.brandIdentity.brandName,
-                tagline: brandDna.brandIdentity.tagline,
               }
               
               setBrandData(quickBranding)
@@ -167,6 +166,7 @@ export default function WorkspaceDashboard() {
   const [dateRange, setDateRange] = useState<'7' | '30' | '90' | '365'>('30')
   const tQuickStats = useTranslations('dashboard.quickStats')
   const tScorecards = useTranslations('dashboard.scorecards')
+  const tDatastore = useTranslations('dashboard.scorecards.datastore')
   const tPublicationStatus = useTranslations('dashboard.publicationStatus')
   const tRecentActivity = useTranslations('dashboard.recentActivity')
   const tPendingActions = useTranslations('dashboard.pendingActions')
@@ -190,17 +190,7 @@ export default function WorkspaceDashboard() {
     brandIdentity: 0,
     contentGuidelines: 0
   })
-  
-  // Media data (uploaded)
-  const [uploadedMediaStats, setUploadedMediaStats] = useState<{
-    count: number
-    images: number
-    videos: number
-  }>({
-    count: 0,
-    images: 0,
-    videos: 0
-  })
+  const [brandDnaModalOpen, setBrandDnaModalOpen] = useState(false)
   
   // Get workspace-specific data
   const workspaceCampaigns = useMemo(() => 
@@ -211,6 +201,18 @@ export default function WorkspaceDashboard() {
     scheduledPosts.filter(p => p.workspaceId === workspaceId),
     [scheduledPosts, workspaceId]
   )
+
+  // Calculate connected social accounts stats
+  const socialAccountsStats = useMemo(() => {
+    const workspaceAccounts = allSocialAccounts.filter(
+      (account) => account.workspaceId === workspaceId && account.isActive
+    )
+    const platforms = new Set(workspaceAccounts.map(acc => acc.platform))
+    return {
+      total: workspaceAccounts.length,
+      platforms: platforms.size
+    }
+  }, [allSocialAccounts, workspaceId])
 
   // Calculate workspace metrics (removed unused variable)
 
@@ -373,101 +375,17 @@ export default function WorkspaceDashboard() {
     checkPendingInvitations()
   }, [user?.email])
 
-  // Calculate media stats from posts (no API call needed for post media)
-  const postMediaStats = useMemo(() => {
-    const posts = scheduledPosts.filter(p => p.workspaceId === workspaceId)
-    const mediaUrlsSet = new Set<string>()
-    let images = 0
-    let videos = 0
-    
-    posts.forEach(post => {
-      if (post.content?.mediaUrls) {
-        post.content.mediaUrls.forEach(url => {
-          if (!mediaUrlsSet.has(url)) {
-            mediaUrlsSet.add(url)
-            if (url.includes('image') || /\.(jpg|jpeg|png|gif|webp)$/i.test(url)) {
-              images++
-            } else if (url.includes('video') || /\.(mp4|mov|avi|webm)$/i.test(url)) {
-              videos++
-            }
-          }
-        })
-      }
-    })
-    
-    return {
-      postMediaCount: mediaUrlsSet.size,
-      postImages: images,
-      postVideos: videos,
-      usedMediaCount: mediaUrlsSet.size
-    }
-  }, [scheduledPosts, workspaceId])
-
-  // Load uploaded media stats from API (with module-level caching to prevent duplicate calls)
+  // Load searchConfig from workspace
   useEffect(() => {
-    if (!workspaceId) return
-    
-    // Check module-level cache first
-    const cached = mediaFetchCache.get(workspaceId)
-    const now = Date.now()
-    
-    if (cached && (now - cached.timestamp) < CACHE_DURATION) {
-      // Use cached data
-      setUploadedMediaStats(cached.data)
+    if (!currentWorkspace) {
+      setSearchConfig(null)
       return
     }
-    
-    // Prevent concurrent fetches for the same workspace
-    const fetchKey = `fetching_${workspaceId}`
-    if (mediaFetchCache.has(fetchKey)) return
-    mediaFetchCache.set(fetchKey, { data: { count: 0, images: 0, videos: 0 }, timestamp: now })
-    
-    const loadMediaStats = async () => {
-      try {
-        const response = await fetch(`/api/workspace/${workspaceId}/media`)
-        let uploadedMedia = 0
-        let uploadedImages = 0
-        let uploadedVideos = 0
-        
-        if (response.ok) {
-          const { media } = await response.json()
-          media.forEach((m: { type: string; url: string }) => {
-            uploadedMedia++
-            if (m.type === 'image') uploadedImages++
-            if (m.type === 'video') uploadedVideos++
-          })
-        }
-        
-        const data = {
-          count: uploadedMedia,
-          images: uploadedImages,
-          videos: uploadedVideos
-        }
-        
-        // Store in cache
-        mediaFetchCache.set(workspaceId, { data, timestamp: Date.now() })
-        mediaFetchCache.delete(fetchKey)
-        
-        setUploadedMediaStats(data)
-      } catch (error) {
-        console.error('Error loading media stats:', error)
-        mediaFetchCache.delete(fetchKey)
-      }
-    }
-    
-    loadMediaStats()
-  }, [workspaceId])
 
-  // Combine uploaded media with post media for display
-  const mediaStats = useMemo(() => {
-    return {
-      total: uploadedMediaStats.count + postMediaStats.postMediaCount,
-      images: uploadedMediaStats.images + postMediaStats.postImages,
-      videos: uploadedMediaStats.videos + postMediaStats.postVideos,
-      inUse: postMediaStats.usedMediaCount
-    }
-  }, [uploadedMediaStats, postMediaStats])
-
+    // Get searchConfig from currentWorkspace
+    const config = currentWorkspace.searchConfig || null
+    setSearchConfig(config)
+  }, [currentWorkspace])
 
   // Calculate campaign overview stats (from campaigns page)
   const campaignOverviewStats = useMemo(() => {
@@ -488,7 +406,7 @@ export default function WorkspaceDashboard() {
       sections.push({
         name: 'Brand Identity',
         completion: brandDnaCompletion.brandIdentity,
-        icon: <Building2 className="h-4 w-4 text-orange-600" />
+        icon: <Building2 className="h-4 w-4 text-orange-600 dark:text-[#ff6d1f]" />
       })
     }
     
@@ -496,7 +414,7 @@ export default function WorkspaceDashboard() {
       sections.push({
         name: 'Content Guidelines',
         completion: brandDnaCompletion.contentGuidelines,
-        icon: <FileText className="h-4 w-4 text-purple-600" />
+        icon: <FileText className="h-4 w-4 text-purple-600 dark:text-purple-400" />
       })
     }
     
@@ -538,32 +456,32 @@ export default function WorkspaceDashboard() {
           }}
         />
       )}
-      <div className="flex-1 overflow-auto p-4 sm:p-6 bg-white relative">
+      <div className="flex-1 overflow-auto p-4 sm:p-6 bg-background dark:bg-[#222222] relative">
       {/* Decorative Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Scattered Ants Decoration - Hidden on mobile */}
         <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
-          <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-35 transform -rotate-12" />
-          <Image src="/logo.svg" alt="" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-30 transform rotate-45" />
-          <Image src="/logo.svg" alt="" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-40 transform rotate-12" />
-          <Image src="/logo.svg" alt="" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-35 transform -rotate-30" />
-          <Image src="/logo.svg" alt="" width={45} height={45} className="absolute bottom-[15%] right-[25%] opacity-30 transform rotate-20" />
-          <Image src="/logo.svg" alt="" width={28} height={28} className="absolute top-[60%] left-[25%] opacity-35 transform -rotate-15" />
-          <Image src="/logo.svg" alt="" width={32} height={32} className="absolute top-[15%] left-[8%] opacity-30 transform rotate-60" />
-          <Image src="/logo.svg" alt="" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-35 transform -rotate-25" />
-          <Image src="/logo.svg" alt="" width={36} height={36} className="absolute top-[70%] right-[30%] opacity-30 transform rotate-35" />
-          <Image src="/logo.svg" alt="" width={22} height={22} className="absolute bottom-[25%] left-[30%] opacity-35 transform -rotate-45" />
+          <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-35 dark:opacity-10 dark:brightness-0 dark:invert transform -rotate-12" />
+          <Image src="/logo.svg" alt="" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-30 dark:opacity-8 dark:brightness-0 dark:invert transform rotate-45" />
+          <Image src="/logo.svg" alt="" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-40 dark:opacity-12 dark:brightness-0 dark:invert transform rotate-12" />
+          <Image src="/logo.svg" alt="" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-35 dark:opacity-10 dark:brightness-0 dark:invert transform -rotate-30" />
+          <Image src="/logo.svg" alt="" width={45} height={45} className="absolute bottom-[15%] right-[25%] opacity-30 dark:opacity-8 dark:brightness-0 dark:invert transform rotate-20" />
+          <Image src="/logo.svg" alt="" width={28} height={28} className="absolute top-[60%] left-[25%] opacity-35 dark:opacity-10 dark:brightness-0 dark:invert transform -rotate-15" />
+          <Image src="/logo.svg" alt="" width={32} height={32} className="absolute top-[15%] left-[8%] opacity-30 dark:opacity-8 dark:brightness-0 dark:invert transform rotate-60" />
+          <Image src="/logo.svg" alt="" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-35 dark:opacity-10 dark:brightness-0 dark:invert transform -rotate-25" />
+          <Image src="/logo.svg" alt="" width={36} height={36} className="absolute top-[70%] right-[30%] opacity-30 dark:opacity-8 dark:brightness-0 dark:invert transform rotate-35" />
+          <Image src="/logo.svg" alt="" width={22} height={22} className="absolute bottom-[25%] left-[30%] opacity-35 dark:opacity-10 dark:brightness-0 dark:invert transform -rotate-45" />
           {/* Additional ants for more visibility */}
-          <Image src="/logo.svg" alt="" width={42} height={42} className="absolute top-[5%] right-[10%] opacity-30 transform rotate-25" />
-          <Image src="/logo.svg" alt="" width={33} height={33} className="absolute top-[50%] left-[5%] opacity-35 transform -rotate-20" />
-          <Image src="/logo.svg" alt="" width={27} height={27} className="absolute bottom-[5%] left-[20%] opacity-30 transform rotate-50" />
-          <Image src="/logo.svg" alt="" width={39} height={39} className="absolute top-[35%] left-[35%] opacity-35 transform -rotate-40" />
-          <Image src="/logo.svg" alt="" width={31} height={31} className="absolute bottom-[50%] right-[35%] opacity-30 transform rotate-15" />
-          <Image src="/logo.svg" alt="" width={44} height={44} className="absolute top-[80%] left-[15%] opacity-35 transform -rotate-30" />
-          <Image src="/logo.svg" alt="" width={26} height={26} className="absolute bottom-[10%] right-[5%] opacity-30 transform rotate-45" />
-          <Image src="/logo.svg" alt="" width={37} height={37} className="absolute top-[45%] right-[40%] opacity-35 transform -rotate-55" />
-          <Image src="/logo.svg" alt="" width={29} height={29} className="absolute bottom-[60%] left-[40%] opacity-30 transform rotate-30" />
-          <Image src="/logo.svg" alt="" width={41} height={41} className="absolute top-[20%] left-[50%] opacity-35 transform -rotate-25" />
+          <Image src="/logo.svg" alt="" width={42} height={42} className="absolute top-[5%] right-[10%] opacity-30 dark:opacity-8 dark:brightness-0 dark:invert transform rotate-25" />
+          <Image src="/logo.svg" alt="" width={33} height={33} className="absolute top-[50%] left-[5%] opacity-35 dark:opacity-10 dark:brightness-0 dark:invert transform -rotate-20" />
+          <Image src="/logo.svg" alt="" width={27} height={27} className="absolute bottom-[5%] left-[20%] opacity-30 dark:opacity-8 dark:brightness-0 dark:invert transform rotate-50" />
+          <Image src="/logo.svg" alt="" width={39} height={39} className="absolute top-[35%] left-[35%] opacity-35 dark:opacity-10 dark:brightness-0 dark:invert transform -rotate-40" />
+          <Image src="/logo.svg" alt="" width={31} height={31} className="absolute bottom-[50%] right-[35%] opacity-30 dark:opacity-8 dark:brightness-0 dark:invert transform rotate-15" />
+          <Image src="/logo.svg" alt="" width={44} height={44} className="absolute top-[80%] left-[15%] opacity-35 dark:opacity-10 dark:brightness-0 dark:invert transform -rotate-30" />
+          <Image src="/logo.svg" alt="" width={26} height={26} className="absolute bottom-[10%] right-[5%] opacity-30 dark:opacity-8 dark:brightness-0 dark:invert transform rotate-45" />
+          <Image src="/logo.svg" alt="" width={37} height={37} className="absolute top-[45%] right-[40%] opacity-35 dark:opacity-10 dark:brightness-0 dark:invert transform -rotate-55" />
+          <Image src="/logo.svg" alt="" width={29} height={29} className="absolute bottom-[60%] left-[40%] opacity-30 dark:opacity-8 dark:brightness-0 dark:invert transform rotate-30" />
+          <Image src="/logo.svg" alt="" width={41} height={41} className="absolute top-[20%] left-[50%] opacity-35 dark:opacity-10 dark:brightness-0 dark:invert transform -rotate-25" />
         </div>
 
       </div>
@@ -573,13 +491,13 @@ export default function WorkspaceDashboard() {
               <div>
                 <div className="mb-3 sm:mb-4 flex items-center justify-between">
                   <div>
-                    <h2 className="text-base sm:text-lg font-semibold text-gray-900">
+                    <h2 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-palette-cream">
                       {currentWorkspace?.name || "Workspace"} {tQuickStats('title')}
                     </h2>
-                    <p className="text-xs sm:text-sm text-gray-500">{tQuickStats('subtitle')}</p>
+                    <p className="text-xs sm:text-sm text-gray-500 dark:text-palette-cream/70">{tQuickStats('subtitle')}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <label htmlFor="date-range" className="text-xs sm:text-sm text-gray-600 whitespace-nowrap">
+                    <label htmlFor="date-range" className="text-xs sm:text-sm text-gray-500 dark:text-palette-cream/70 whitespace-nowrap">
                       {tQuickStats('timeRange')}
                     </label>
                     <Select value={dateRange} onValueChange={(value: '7' | '30' | '90' | '365') => setDateRange(value)}>
@@ -600,24 +518,24 @@ export default function WorkspaceDashboard() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                   {/* Posts Scorecard */}
                   <Link href={`/workspace/${workspaceId}/posts`} className="block">
-                    <Card className="bg-white border border-gray-200 hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
+                    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between mb-2">
-                          <div className="p-2 bg-green-100 rounded-lg">
-                            <FileText className="h-5 w-5 text-green-600" />
+                          <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
+                            <FileText className="h-5 w-5 text-green-600 dark:text-green-400" />
                           </div>
-                          <span className="text-xs text-gray-500">{tScorecards('posts.label')}</span>
+                          <span className="text-xs text-gray-500 dark:text-palette-cream/70">{tScorecards('posts.label')}</span>
                         </div>
-                        <p className="text-2xl font-bold text-palette-navy mb-1">{workspacePosts.length}</p>
-                        <p className="text-xs text-gray-600">{tScorecards('posts.total')}</p>
-                        <div className="mt-3 pt-3 border-t border-gray-100 grid grid-cols-2 gap-2 text-xs">
+                        <p className="text-2xl font-bold text-gray-900 dark:text-palette-cream mb-1">{workspacePosts.length}</p>
+                        <p className="text-xs text-gray-500 dark:text-palette-cream/70">{tScorecards('posts.total')}</p>
+                        <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 grid grid-cols-2 gap-2 text-xs">
                           <div>
-                            <span className="text-gray-500">{tScorecards('posts.published')}</span>
-                            <span className="ml-1 font-semibold text-green-600">{publishedPosts}</span>
+                            <span className="text-gray-500 dark:text-palette-cream/70">{tScorecards('posts.published')}</span>
+                            <span className="ml-1 font-semibold text-green-600 dark:text-green-400">{publishedPosts}</span>
                           </div>
                           <div>
-                            <span className="text-gray-500">{tScorecards('posts.scheduled')}</span>
-                            <span className="ml-1 font-semibold text-blue-600">{scheduledPostsCount}</span>
+                            <span className="text-gray-500 dark:text-palette-cream/70">{tScorecards('posts.scheduled')}</span>
+                            <span className="ml-1 font-semibold text-blue-600 dark:text-blue-400">{scheduledPostsCount}</span>
                           </div>
                         </div>
                       </CardContent>
@@ -626,55 +544,119 @@ export default function WorkspaceDashboard() {
 
                   {/* Campaign Scorecard */}
                   <Link href={`/workspace/${workspaceId}/campaigns`} className="block">
-                    <Card className="bg-white border border-gray-200 hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
+                    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between mb-2">
-                          <div className="p-2 bg-purple-100 rounded-lg">
-                            <Megaphone className="h-5 w-5 text-purple-600" />
+                          <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
+                            <Megaphone className="h-5 w-5 text-purple-600 dark:text-purple-400" />
                           </div>
-                          <span className="text-xs text-gray-500">{tScorecards('campaigns.label')}</span>
+                          <span className="text-xs text-gray-500 dark:text-palette-cream/70">{tScorecards('campaigns.label')}</span>
                         </div>
-                        <p className="text-2xl font-bold text-palette-navy mb-1">{workspaceCampaigns.length}</p>
-                        <p className="text-xs text-gray-600">{tScorecards('campaigns.total')}</p>
-                        <div className="mt-3 pt-3 border-t border-gray-100 grid grid-cols-2 gap-2 text-xs">
+                        <p className="text-2xl font-bold text-gray-900 dark:text-palette-cream mb-1">{workspaceCampaigns.length}</p>
+                        <p className="text-xs text-gray-500 dark:text-palette-cream/70">{tScorecards('campaigns.total')}</p>
+                        <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 grid grid-cols-2 gap-2 text-xs">
                           <div>
-                            <span className="text-gray-500">{tScorecards('campaigns.running')}</span>
-                            <span className="ml-1 font-semibold text-orange-600">{campaignOverviewStats.running}</span>
+                            <span className="text-gray-500 dark:text-palette-cream/70">{tScorecards('campaigns.running')}</span>
+                            <span className="ml-1 font-semibold text-orange-600 dark:text-[#ff6d1f]">{campaignOverviewStats.running}</span>
                           </div>
                           <div>
-                            <span className="text-gray-500">{tScorecards('campaigns.inReview')}</span>
-                            <span className="ml-1 font-semibold text-purple-600">{campaignOverviewStats.inReview}</span>
+                            <span className="text-gray-500 dark:text-palette-cream/70">{tScorecards('campaigns.inReview')}</span>
+                            <span className="ml-1 font-semibold text-purple-600 dark:text-purple-400">{campaignOverviewStats.inReview}</span>
                           </div>
                         </div>
                       </CardContent>
                     </Card>
                   </Link>
 
-                  {/* Media Scorecard */}
-                  <Link href={`/workspace/${workspaceId}/media`} className="block">
-                    <Card className="bg-white border border-gray-200 hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
+                  {/* Connected Social Accounts Scorecard */}
+                  <Link href={`/workspace/${workspaceId}/socials`} className="block">
+                    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between mb-2">
-                          <div className="p-2 bg-indigo-100 rounded-lg">
-                            <ImageIcon className="h-5 w-5 text-indigo-600" />
+                          <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+                            <Share2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                           </div>
-                          <span className="text-xs text-gray-500">{tScorecards('media.label')}</span>
+                          <span className="text-xs text-gray-500 dark:text-palette-cream/70">{tScorecards('socialAccounts.label')}</span>
                         </div>
-                        <p className="text-2xl font-bold text-palette-navy mb-1">{mediaStats.total}</p>
-                        <p className="text-xs text-gray-600">{tScorecards('media.total')}</p>
-                        <div className="mt-3 pt-3 border-t border-gray-100 grid grid-cols-2 gap-2 text-xs">
+                        <p className="text-2xl font-bold text-gray-900 dark:text-palette-cream mb-1">{socialAccountsStats.total}</p>
+                        <p className="text-xs text-gray-500 dark:text-palette-cream/70">{tScorecards('socialAccounts.total')}</p>
+                        <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 grid grid-cols-2 gap-2 text-xs">
                           <div>
-                            <span className="text-gray-500">{tScorecards('media.images')}</span>
-                            <span className="ml-1 font-semibold text-gray-700">{mediaStats.images}</span>
+                            <span className="text-gray-500 dark:text-palette-cream/70">{tScorecards('socialAccounts.platforms')}</span>
+                            <span className="ml-1 font-semibold text-blue-600 dark:text-blue-400">{socialAccountsStats.platforms}</span>
                           </div>
                           <div>
-                            <span className="text-gray-500">{tScorecards('media.videos')}</span>
-                            <span className="ml-1 font-semibold text-gray-700">{mediaStats.videos}</span>
+                            <span className="text-gray-500 dark:text-palette-cream/70">{tScorecards('socialAccounts.accounts')}</span>
+                            <span className="ml-1 font-semibold text-gray-900 dark:text-palette-cream">{socialAccountsStats.total}</span>
                           </div>
                         </div>
                       </CardContent>
                     </Card>
                   </Link>
+
+                  {/* Datastore Scorecard */}
+                  <button 
+                    onClick={() => setBrandDnaModalOpen(true)}
+                    className="block w-full"
+                  >
+                    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className={`p-2 rounded-lg ${
+                            searchConfig?.status === 'active' ? 'bg-green-100 dark:bg-green-900/30' :
+                            searchConfig?.status === 'indexing' ? 'bg-blue-100 dark:bg-blue-900/30' :
+                            searchConfig?.status === 'verification_pending' ? 'bg-amber-100 dark:bg-[#ff6d1f]/20' :
+                            searchConfig?.status === 'provisioning' ? 'bg-yellow-100 dark:bg-blue-900/30' :
+                            searchConfig?.status === 'failed' ? 'bg-red-100 dark:bg-red-900/30' :
+                            'bg-gray-100 dark:bg-[#2a2a2a]/50'
+                          }`}>
+                            <Database className={`h-5 w-5 ${
+                              searchConfig?.status === 'active' ? 'text-green-600 dark:text-green-400' :
+                              searchConfig?.status === 'indexing' ? 'text-blue-600 dark:text-blue-400' :
+                              searchConfig?.status === 'verification_pending' ? 'text-amber-600 dark:text-[#ff6d1f]' :
+                              searchConfig?.status === 'provisioning' ? 'text-yellow-600 dark:text-blue-400' :
+                              searchConfig?.status === 'failed' ? 'text-red-600 dark:text-red-400' :
+                              'text-gray-600 dark:text-palette-cream/50'
+                            }`} />
+                          </div>
+                          <span className="text-xs text-gray-500 dark:text-palette-cream/70">{tDatastore('label')}</span>
+                        </div>
+                        <div className="mb-1">
+                          <Badge variant="secondary" className={`${
+                            searchConfig?.status === 'active' ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300' :
+                            searchConfig?.status === 'indexing' ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300' :
+                            searchConfig?.status === 'verification_pending' ? 'bg-amber-100 dark:bg-blue-900/30 text-amber-800 dark:text-blue-300' :
+                            searchConfig?.status === 'provisioning' ? 'bg-yellow-100 dark:bg-blue-900/30 text-yellow-800 dark:text-blue-300' :
+                            searchConfig?.status === 'failed' ? 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300' :
+                            'bg-gray-100 dark:bg-[#2a2a2a]/50 text-gray-800 dark:text-palette-cream/70'
+                          }`}>
+                            {searchConfig?.status === 'active' ? tDatastore('active') :
+                             searchConfig?.status === 'indexing' ? tDatastore('indexing') :
+                             searchConfig?.status === 'verification_pending' ? tDatastore('verificationPending') :
+                             searchConfig?.status === 'provisioning' ? tDatastore('provisioning') :
+                             searchConfig?.status === 'failed' ? tDatastore('failed') :
+                             tDatastore('notConfigured')}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-gray-500 dark:text-palette-cream/70">{tDatastore('description')}</p>
+                        {searchConfig && (
+                          <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 text-xs text-gray-500 dark:text-palette-cream/70">
+                            {searchConfig.status === 'active' ? tDatastore('statusInfo.active') :
+                             searchConfig.status === 'indexing' ? tDatastore('statusInfo.indexing') :
+                             searchConfig.status === 'verification_pending' ? tDatastore('statusInfo.verificationPending') :
+                             searchConfig.status === 'provisioning' ? tDatastore('statusInfo.provisioning') :
+                             searchConfig.status === 'failed' ? tDatastore('statusInfo.failed') :
+                             tDatastore('statusInfo.notConfigured')}
+                          </div>
+                        )}
+                        {!searchConfig && (
+                          <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 text-xs text-gray-500 dark:text-palette-cream/70">
+                            {tDatastore('statusInfo.notConfigured')}
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  </button>
 
                 </div>
               </div>
@@ -690,16 +672,16 @@ export default function WorkspaceDashboard() {
 
               {/* Activity Overview */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300">
+                <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300">
                   <CardHeader>
                     <div className="flex items-center gap-2">
-                      <CardTitle className="text-lg font-semibold text-gray-900">{tPublicationStatus('title')}</CardTitle>
+                      <CardTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">{tPublicationStatus('title')}</CardTitle>
                       <TooltipProvider delayDuration={200}>
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Info className="h-4 w-4 text-gray-400 hover:text-gray-600 cursor-help" />
+                            <Info className="h-4 w-4 text-gray-500 dark:text-palette-cream/70 hover:text-gray-900 dark:hover:text-palette-cream cursor-help" />
                           </TooltipTrigger>
-                          <TooltipContent className="bg-gray-800 text-white max-w-xs">
+                          <TooltipContent className="max-w-xs">
                             <p>{tPublicationStatus('tooltip')}</p>
                           </TooltipContent>
                         </Tooltip>
@@ -710,64 +692,64 @@ export default function WorkspaceDashboard() {
                   <CardContent className="space-y-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <CheckCircle className="h-4 w-4 text-green-600" />
-                        <span className="text-sm text-gray-600">{tPublicationStatus('published')}</span>
+                        <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
+                        <span className="text-sm text-gray-500 dark:text-palette-cream/70">{tPublicationStatus('published')}</span>
                       </div>
-                      <Badge variant="secondary" className="bg-green-100 text-green-800">
+                      <Badge variant="secondary" className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300">
                         {publishedPosts}
                       </Badge>
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-blue-600" />
-                        <span className="text-sm text-gray-600">{tPublicationStatus('scheduled')}</span>
+                        <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                        <span className="text-sm text-gray-500 dark:text-palette-cream/70">{tPublicationStatus('scheduled')}</span>
                       </div>
-                      <Badge variant="secondary" className="bg-blue-100 text-blue-800">
+                      <Badge variant="secondary" className="bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300">
                         {scheduledPostsCount}
                       </Badge>
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <AlertCircle className="h-4 w-4 text-yellow-600" />
-                        <span className="text-sm text-gray-600">{tPublicationStatus('drafts')}</span>
+                        <AlertCircle className="h-4 w-4 text-yellow-600 dark:text-blue-400" />
+                        <span className="text-sm text-gray-500 dark:text-palette-cream/70">{tPublicationStatus('drafts')}</span>
                       </div>
-                      <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">
+                      <Badge variant="secondary" className="bg-yellow-100 dark:bg-blue-900/30 text-yellow-800 dark:text-blue-300">
                         {draftPosts}
                       </Badge>
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <AlertCircle className="h-4 w-4 text-red-600" />
-                        <span className="text-sm text-gray-600">{tPublicationStatus('failed')}</span>
+                        <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
+                        <span className="text-sm text-gray-500 dark:text-palette-cream/70">{tPublicationStatus('failed')}</span>
                       </div>
-                      <Badge variant="secondary" className="bg-red-100 text-red-800">
+                      <Badge variant="secondary" className="bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300">
                         {failedPosts}
                       </Badge>
                     </div>
                   </CardContent>
                 </Card>
 
-                <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300">
+                <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300">
                   <CardHeader>
-                    <CardTitle className="text-lg font-semibold text-gray-900">{tRecentActivity('title')}</CardTitle>
+                    <CardTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">{tRecentActivity('title')}</CardTitle>
                     <CardDescription>{tRecentActivity('description')}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <TrendingUp className="h-4 w-4 text-purple-600" />
-                        <span className="text-sm text-gray-600">{tRecentActivity('postsCreated')}</span>
+                        <TrendingUp className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                        <span className="text-sm text-gray-500 dark:text-palette-cream/70">{tRecentActivity('postsCreated')}</span>
                       </div>
-                      <Badge variant="secondary" className="bg-purple-100 text-purple-800">
+                      <Badge variant="secondary" className="bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300">
                         {recentActivity}
                       </Badge>
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <Calendar className="h-4 w-4 text-orange-600" />
-                        <span className="text-sm text-gray-600">{tRecentActivity('upcomingPublications')}</span>
+                        <Calendar className="h-4 w-4 text-orange-600 dark:text-[#ff6d1f]" />
+                        <span className="text-sm text-gray-500 dark:text-palette-cream/70">{tRecentActivity('upcomingPublications')}</span>
                       </div>
-                      <Badge variant="secondary" className="bg-orange-100 text-orange-800">
+                      <Badge variant="secondary" className="bg-orange-100 dark:bg-[#ff6d1f]/20 text-orange-800 dark:text-[#ff6d1f]">
                         {upcomingPosts}
                       </Badge>
                     </div>
@@ -775,35 +757,53 @@ export default function WorkspaceDashboard() {
                 </Card>
 
                 {/* Workspace Invitations Card */}
-                <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300 flex flex-col">
+                <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300 flex flex-col">
                   <CardHeader>
-                    <CardTitle className="text-lg font-semibold text-gray-900">{tPendingActions('title')}</CardTitle>
+                    <CardTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">{tPendingActions('title')}</CardTitle>
                     <CardDescription>{tPendingActions('description')}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4 max-h-[280px] overflow-y-auto flex-1">
                     <UserInvitationsBanner />
+                    <DomainVerificationBanner searchConfig={searchConfig} workspaceId={workspaceId} />
+                    
+                    {/* Datastore Verification Pending */}
+                    {searchConfig?.status === 'verification_pending' && (
+                      <Link
+                        href={locale === 'en' ? '/docs/domain-verification' : `/${locale}/docs/domain-verification`}
+                        className="flex items-center justify-between p-3 rounded-lg border border-gray-200 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/80 hover:border-gray-300 dark:hover:border-palette-cream/20 transition-colors group"
+                      >
+                        <div className="flex items-center gap-3">
+                          <AlertCircle className="h-4 w-4 text-amber-600 dark:text-blue-400" />
+                          <div>
+                            <div className="text-sm font-medium text-gray-900 dark:text-palette-cream">{tPendingActions('domainVerification')}</div>
+                            <div className="text-xs text-gray-500 dark:text-palette-cream/70">{tPendingActions('verifyDomain')} - {searchConfig.domain}</div>
+                          </div>
+                        </div>
+                        <ArrowRight className="h-4 w-4 text-gray-400 dark:text-palette-cream/50 group-hover:text-gray-600 dark:group-hover:text-palette-cream transition-colors" />
+                      </Link>
+                    )}
                     
                     {/* Incomplete Brand DNA Sections */}
                     {incompleteBrandDnaSections.length > 0 && (
-                      <div className={`space-y-3 ${hasPendingInvitations ? 'pt-4 border-t border-gray-200' : ''}`}>
-                        <div className="text-sm font-medium text-gray-700 mb-2">{tPendingActions('completeBrandProfile')}</div>
+                      <div className={`space-y-3 ${(hasPendingInvitations || searchConfig?.status === 'verification_pending') ? 'pt-4 border-t border-gray-200 dark:border-palette-cream/10' : ''}`}>
+                        <div className="text-sm font-medium text-gray-900 dark:text-palette-cream mb-2">{tPendingActions('completeBrandProfile')}</div>
                         {incompleteBrandDnaSections.map((section) => {
                           const sectionNameKey = section.name === 'Brand Identity' ? 'brandIdentity' : 
                                                'contentGuidelines'
                           return (
                             <button
                               key={section.name}
-                              onClick={() => router.push(`/workspace/${workspaceId}/brand-dna`)}
-                              className="flex items-center justify-between p-3 rounded-lg border border-gray-200 hover:bg-gray-50 hover:border-gray-300 transition-colors group w-full text-left"
+                              onClick={() => setBrandDnaModalOpen(true)}
+                              className="flex items-center justify-between p-3 rounded-lg border border-gray-200 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/80 hover:border-gray-300 dark:hover:border-palette-cream/20 transition-colors group w-full text-left"
                             >
                               <div className="flex items-center gap-3">
                                 {section.icon}
                                 <div>
-                                  <div className="text-sm font-medium text-gray-900">{tBrandDna(sectionNameKey)}</div>
-                                  <div className="text-xs text-gray-500">{section.completion} {tPendingActions('complete')}</div>
+                                  <div className="text-sm font-medium text-gray-900 dark:text-palette-cream">{tBrandDna(sectionNameKey)}</div>
+                                  <div className="text-xs text-gray-500 dark:text-palette-cream/70">{section.completion} {tPendingActions('complete')}</div>
                                 </div>
                               </div>
-                              <ArrowRight className="h-4 w-4 text-gray-400 group-hover:text-gray-600 transition-colors" />
+                              <ArrowRight className="h-4 w-4 text-gray-400 dark:text-palette-cream/50 group-hover:text-gray-600 dark:group-hover:text-palette-cream transition-colors" />
                             </button>
                           )
                         })}
@@ -812,9 +812,15 @@ export default function WorkspaceDashboard() {
                   </CardContent>
                 </Card>
               </div>
+
             </div>
       </div>
 
+      {/* Brand DNA Modal */}
+      <BrandDnaModal
+        open={brandDnaModalOpen}
+        onOpenChange={setBrandDnaModalOpen}
+      />
     </>
   )
 }

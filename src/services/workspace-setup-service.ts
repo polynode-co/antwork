@@ -4,9 +4,8 @@
  * Handles the complete workspace creation and setup flow:
  * 1. Creates workspace
  * 2. Saves website to brand_dna (if provided)
- * 3. Triggers knowledge base setup (if website provided)
- * 4. Triggers brand extraction (if website provided)
- * 5. Checks for branding data and determines if modal should be shown
+ * 3. Triggers brand extraction (if website provided)
+ * 4. Checks for branding data and determines if modal should be shown
  * 
  * Used by both onboarding and workspace creation dialog.
  */
@@ -110,33 +109,6 @@ async function saveWebsiteToBrandDna(workspaceId: string, website: string): Prom
 }
 
 /**
- * Trigger knowledge base setup (non-blocking)
- */
-async function setupKnowledgeBase(workspaceId: string, userToken: string): Promise<void> {
-  try {
-    console.log('[Workspace Setup] Starting knowledge base setup...');
-    const setupResponse = await fetch(`/api/workspace/${workspaceId}/search/setup-from-onboarding`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${userToken}`,
-        'Content-Type': 'application/json',
-      },
-    });
-    
-    if (setupResponse.ok) {
-      console.log('[Workspace Setup] ✅ Knowledge base setup completed successfully');
-    } else {
-      const error = await setupResponse.json().catch(() => ({}));
-      console.warn('[Workspace Setup] ⚠️ Knowledge base setup failed:', error);
-      toast.warning('Knowledge base setup will complete in the background');
-    }
-  } catch (error) {
-    console.warn('[Workspace Setup] ⚠️ Error during knowledge base setup:', error);
-    toast.warning('Knowledge base setup will complete in the background');
-  }
-}
-
-/**
  * Trigger brand extraction (non-blocking)
  */
 async function extractBrandInfo(workspaceId: string, website: string, userToken: string): Promise<void> {
@@ -176,9 +148,8 @@ async function extractBrandInfo(workspaceId: string, website: string, userToken:
  * This function handles:
  * 1. Creating the workspace
  * 2. Saving website to brand_dna (if provided)
- * 3. Triggering knowledge base setup (if website provided)
- * 4. Triggering brand extraction (if website provided)
- * 5. Determining if brand modal should be shown
+ * 3. Triggering brand extraction (if website provided)
+ * 4. Determining if brand modal should be shown
  * 
  * @returns WorkspaceSetupResult with workspaceId, shouldShowBrandModal flag, and redirectUrl
  */
@@ -199,14 +170,11 @@ export async function setupWorkspace(
   if (website && website.trim()) {
     const normalizedWebsite = normalizeWebsiteUrl(website.trim());
     
-    // Save website to brand_dna first (required by setup-from-onboarding endpoint)
+    // Save website to brand_dna first
     await saveWebsiteToBrandDna(workspaceId, normalizedWebsite);
     
-    // Run knowledge base setup and brand extraction in parallel (non-blocking)
+    // Run brand extraction (non-blocking)
     const setupPromises: Promise<void>[] = [];
-    
-    // Knowledge base setup
-    setupPromises.push(setupKnowledgeBase(workspaceId, userToken));
     
     // Brand extraction
     setupPromises.push(extractBrandInfo(workspaceId, normalizedWebsite, userToken));

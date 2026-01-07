@@ -108,17 +108,17 @@ export function InviteMemberDialog({ workspaceId, onInviteSent }: InviteMemberDi
           {t('inviteButton')}
         </CorporateButton>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px] bg-white border-gray-200">
+      <DialogContent className="sm:max-w-[425px] bg-white dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/10">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>{t('inviteTitle')}</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-gray-900 dark:text-palette-cream">{t('inviteTitle')}</DialogTitle>
+            <DialogDescription className="text-gray-600 dark:text-palette-cream/70">
               {t('inviteDescription')}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="email">{t('emailLabel')}</Label>
+              <Label htmlFor="email" className="text-gray-900 dark:text-palette-cream">{t('emailLabel')}</Label>
               <Input
                 id="email"
                 type="email"
@@ -126,25 +126,25 @@ export function InviteMemberDialog({ workspaceId, onInviteSent }: InviteMemberDi
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={loading}
-                className="bg-white border-gray-200"
+                className="bg-white dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/10"
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="role">{t('roleLabel')}</Label>
+              <Label htmlFor="role" className="text-gray-900 dark:text-palette-cream">{t('roleLabel')}</Label>
               <Select
                 value={role}
                 onValueChange={(value) => setRole(value as WorkspaceRole)}
                 disabled={loading}
               >
-                <SelectTrigger id="role" className="bg-white border-gray-200">
+                <SelectTrigger id="role" className="bg-white dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/10">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-white border-gray-200">
-                  <SelectItem value="member">{tRoles('member')}</SelectItem>
-                  <SelectItem value="admin">{tRoles('admin')}</SelectItem>
+                <SelectContent className="bg-white dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/10">
+                  <SelectItem value="member" className="text-gray-900 dark:text-palette-cream">{tRoles('member')}</SelectItem>
+                  <SelectItem value="admin" className="text-gray-900 dark:text-palette-cream">{tRoles('admin')}</SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-500 dark:text-palette-cream/70">
                 {role === 'admin'
                   ? t('roleDescriptionAdmin')
                   : t('roleDescriptionMember')}
@@ -157,14 +157,14 @@ export function InviteMemberDialog({ workspaceId, onInviteSent }: InviteMemberDi
               variant="outline"
               onClick={() => setOpen(false)}
               disabled={loading}
-              className="border-gray-200"
+              className="border-gray-200 dark:border-palette-cream/10"
             >
               {t('cancel')}
             </Button>
             <Button 
               type="submit" 
               disabled={loading}
-              className="bg-palette-navy hover:bg-palette-navy/90 text-white"
+              className="bg-palette-navy hover:bg-palette-navy/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white"
             >
               {loading ? t('sending') : t('sendInvitation')}
             </Button>

@@ -82,7 +82,7 @@ export default function TeamPage() {
   if (!currentWorkspace || !user) {
     return (
       <div className="flex items-center justify-center h-full">
-        <p className="text-sm text-gray-500">{t('loading')}</p>
+        <p className="text-sm text-gray-500 dark:text-palette-cream/70">{t('loading')}</p>
       </div>
     );
   }
@@ -97,21 +97,21 @@ export default function TeamPage() {
   };
 
   return (
-    <div className="flex-1 overflow-auto py-4 sm:py-6 bg-white relative">
+    <div className="flex-1 overflow-auto py-4 sm:py-6 bg-background dark:bg-[#222222] relative">
       {/* Decorative Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Scattered Ants Decoration - Hidden on mobile */}
         <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
-          <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-15 transform -rotate-12" />
-          <Image src="/logo.svg" alt="" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-15 transform rotate-45" />
-          <Image src="/logo.svg" alt="" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-25 transform rotate-12" />
-          <Image src="/logo.svg" alt="" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-15 transform -rotate-30" />
-          <Image src="/logo.svg" alt="" width={45} height={45} className="absolute bottom-[15%] right-[25%] opacity-15 transform rotate-20" />
-          <Image src="/logo.svg" alt="" width={28} height={28} className="absolute top-[60%] left-[25%] opacity-15 transform -rotate-15" />
-          <Image src="/logo.svg" alt="" width={32} height={32} className="absolute top-[15%] left-[8%] opacity-15 transform rotate-60" />
-          <Image src="/logo.svg" alt="" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-15 transform -rotate-25" />
-          <Image src="/logo.svg" alt="" width={36} height={36} className="absolute top-[70%] right-[30%] opacity-15 transform rotate-35" />
-          <Image src="/logo.svg" alt="" width={22} height={22} className="absolute bottom-[25%] left-[30%] opacity-15 transform -rotate-45" />
+          <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-15 dark:opacity-10 transform -rotate-12 dark:brightness-0 dark:invert" />
+          <Image src="/logo.svg" alt="" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-15 dark:opacity-8 transform rotate-45 dark:brightness-0 dark:invert" />
+          <Image src="/logo.svg" alt="" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-25 dark:opacity-12 transform rotate-12 dark:brightness-0 dark:invert" />
+          <Image src="/logo.svg" alt="" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-15 dark:opacity-10 transform -rotate-30 dark:brightness-0 dark:invert" />
+          <Image src="/logo.svg" alt="" width={45} height={45} className="absolute bottom-[15%] right-[25%] opacity-15 dark:opacity-8 transform rotate-20 dark:brightness-0 dark:invert" />
+          <Image src="/logo.svg" alt="" width={28} height={28} className="absolute top-[60%] left-[25%] opacity-15 dark:opacity-10 transform -rotate-15 dark:brightness-0 dark:invert" />
+          <Image src="/logo.svg" alt="" width={32} height={32} className="absolute top-[15%] left-[8%] opacity-15 dark:opacity-8 transform rotate-60 dark:brightness-0 dark:invert" />
+          <Image src="/logo.svg" alt="" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-15 dark:opacity-12 transform -rotate-25 dark:brightness-0 dark:invert" />
+          <Image src="/logo.svg" alt="" width={36} height={36} className="absolute top-[70%] right-[30%] opacity-15 dark:opacity-10 transform rotate-35 dark:brightness-0 dark:invert" />
+          <Image src="/logo.svg" alt="" width={22} height={22} className="absolute bottom-[25%] left-[30%] opacity-15 dark:opacity-10 transform -rotate-45 dark:brightness-0 dark:invert" />
         </div>
 
       </div>
@@ -124,7 +124,7 @@ export default function TeamPage() {
               <div className="flex items-center gap-3 sm:gap-4">
                 <div className="relative">
                   {logoUrl ? (
-                    <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 relative border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm">
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 relative border border-gray-200 dark:border-palette-cream/10 rounded-lg overflow-hidden bg-white dark:bg-[#2a2a2a] shadow-sm">
                       <Image
                         src={getImageUrl(logoUrl) || logoUrl}
                         alt={`${currentWorkspace.name} logo`}
@@ -134,18 +134,18 @@ export default function TeamPage() {
                       />
                     </div>
                   ) : (
-                    <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 relative border border-gray-200 rounded-lg bg-white shadow-sm flex items-center justify-center">
-                      <span className="text-gray-400 font-bold text-2xl">
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 relative border border-gray-200 dark:border-palette-cream/10 rounded-lg bg-white dark:bg-[#2a2a2a] shadow-sm flex items-center justify-center">
+                      <span className="text-gray-400 dark:text-muted-foreground font-bold text-2xl">
                         {getIcon(currentWorkspace.name)}
                       </span>
                     </div>
                   )}
                 </div>
                 <div>
-                  <h1 className="text-xl sm:text-2xl md:text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">
+                  <h1 className="text-xl sm:text-2xl md:text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 dark:from-palette-cream dark:to-palette-cream/70 bg-clip-text text-transparent">
                     {t('title')}
                   </h1>
-                  <p className="text-gray-600 mt-1 text-sm sm:text-base">
+                  <p className="text-gray-600 dark:text-palette-cream/70 mt-1 text-sm sm:text-base">
                     {t('subtitle', { workspace: currentWorkspace.name })}
                   </p>
                 </div>
@@ -161,10 +161,10 @@ export default function TeamPage() {
 
         {/* Enhanced Tabs */}
         <Tabs defaultValue="members" className="w-full">
-          <TabsList className="bg-white border-gray-300 rounded-lg p-1 h-auto shadow-sm">
+          <TabsList className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 rounded-lg p-1 h-auto shadow-sm">
             <TabsTrigger 
               value="members" 
-              className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-gray-200 data-[state=active]:text-gray-900 data-[state=active]:font-semibold transition-all duration-200"
+              className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-gray-200 dark:data-[state=active]:bg-muted data-[state=active]:text-gray-900 dark:data-[state=active]:text-foreground data-[state=active]:font-semibold transition-all duration-200"
             >
               <Users className="h-4 w-4" />
               {tTabs('members')}
@@ -172,7 +172,7 @@ export default function TeamPage() {
             {canManageTeam && (
               <TabsTrigger 
                 value="invitations" 
-                className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-gray-200 data-[state=active]:text-gray-900 data-[state=active]:font-semibold transition-all duration-200"
+                className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-gray-200 dark:data-[state=active]:bg-muted data-[state=active]:text-gray-900 dark:data-[state=active]:text-foreground data-[state=active]:font-semibold transition-all duration-200"
               >
                 <UserPlus className="h-4 w-4" />
                 {tTabs('pendingInvitations')}

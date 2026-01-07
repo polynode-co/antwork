@@ -58,11 +58,11 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
     const mutedColors = [
       'hsl(220, 70%, 50%)',   // Muted blue
       'hsl(160, 60%, 45%)',   // Muted teal
-      'hsl(30, 80%, 55%)',    // Muted orange
+      'hsl(45, 50%, 75%)',    // Cream color (replaced yellowish orange)
       'hsl(280, 65%, 60%)',   // Muted purple
       'hsl(340, 75%, 55%)',   // Muted pink
       'hsl(200, 70%, 55%)',   // Muted cyan
-      'hsl(45, 70%, 50%)',    // Muted yellow
+      'hsl(150, 50%, 45%)',   // Muted green (replaced yellow)
       'hsl(15, 75%, 50%)',    // Muted red-orange
       'hsl(270, 60%, 55%)',   // Muted violet
     ]
@@ -268,13 +268,13 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
 
   if (posts.length === 0 || availablePlatforms.length === 0) {
     return (
-      <Card className="bg-white border border-gray-200">
+      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
         <CardHeader>
-          <CardTitle className="text-lg font-semibold text-gray-900">{t('title')}</CardTitle>
+          <CardTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">{t('title')}</CardTitle>
           <CardDescription>{t('description', { dateRange })}</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-center h-[300px] text-gray-500">
+          <div className="flex items-center justify-center h-[300px] text-gray-500 dark:text-palette-cream/70">
             <p>{t('noPostsAvailable')}</p>
           </div>
         </CardContent>
@@ -283,10 +283,10 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
   }
 
   return (
-    <Card className="bg-white border border-gray-200 py-0">
-      <CardHeader className="flex flex-col items-stretch border-b border-gray-300 !p-0 sm:flex-row">
+    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] py-0">
+      <CardHeader className="flex flex-col items-stretch border-b border-gray-300 dark:border-palette-cream/10 !p-0 sm:flex-row">
         <div className="flex flex-1 flex-col justify-center gap-1 px-6 pt-4 pb-3 sm:!py-0">
-          <CardTitle className="text-lg font-semibold text-gray-900">{t('title')}</CardTitle>
+          <CardTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">{t('title')}</CardTitle>
           <CardDescription>{t('description', { dateRange })}</CardDescription>
         </div>
         <div className="flex flex-wrap">
@@ -300,19 +300,19 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
                 data-active={isVisible}
                 className={`relative z-30 flex flex-1 flex-col justify-center gap-1 border-t px-6 py-4 text-left even:border-l sm:border-t-0 sm:border-l sm:px-8 sm:py-6 transition-colors min-w-[120px] ${
                   isVisible
-                    ? 'bg-muted/50 border-gray-300'
-                    : 'bg-white border-gray-200 opacity-50'
-                } hover:bg-muted/30`}
+                    ? 'bg-gray-50/50 dark:bg-[#2a2a2a]/50 border-gray-300 dark:border-palette-cream/10'
+                    : 'bg-white dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/10 opacity-50'
+                } hover:bg-gray-50/30 dark:hover:bg-[#2a2a2a]/70`}
                 onClick={() => togglePlatform(platform)}
               >
-                <span className={`flex items-center gap-1.5 text-xs ${isVisible ? 'text-gray-700' : 'text-gray-400'}`}>
+                <span className={`flex items-center gap-1.5 text-xs ${isVisible ? 'text-gray-900 dark:text-palette-cream' : 'text-gray-500 dark:text-palette-cream/70'}`}>
                   <div
                     className="h-2 w-2 rounded-full flex-shrink-0"
                     style={{ backgroundColor: chartConfig[platform]?.color || '#000000' }}
                   />
                   {t(`platforms.${platform}`) || platform}
                 </span>
-                <span className={`text-lg leading-none font-bold sm:text-3xl ${isVisible ? 'text-gray-900' : 'text-gray-400'}`}>
+                <span className={`text-lg leading-none font-bold sm:text-3xl ${isVisible ? 'text-gray-900 dark:text-palette-cream' : 'text-gray-500 dark:text-palette-cream/70'}`}>
                   {platformTotal.toLocaleString()}
                 </span>
               </button>
@@ -324,26 +324,29 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
         <style dangerouslySetInnerHTML={{
           __html: `
             .recharts-rectangle.recharts-tooltip-cursor {
-              fill: rgba(0, 0, 0, 0.03) !important;
-              stroke: rgba(0, 0, 0, 0.03) !important;
+              fill: hsl(var(--muted) / 0.3) !important;
+              stroke: hsl(var(--muted) / 0.3) !important;
               stroke-width: 0.5px !important;
             }
             .recharts-cartesian-axis-line {
-              stroke: #d1d5db !important;
+              stroke: hsl(45, 5%, 45%) !important;
               stroke-width: 1.5px !important;
               opacity: 1 !important;
             }
             .recharts-cartesian-axis-tick-line {
-              stroke: #d1d5db !important;
+              stroke: hsl(45, 5%, 45%) !important;
               stroke-width: 1px !important;
               opacity: 1 !important;
             }
             .recharts-xAxis .recharts-cartesian-axis-line {
-              stroke: #d1d5db !important;
+              stroke: hsl(45, 5%, 45%) !important;
               stroke-width: 2px !important;
               opacity: 1 !important;
               visibility: visible !important;
               display: block !important;
+            }
+            .recharts-cartesian-axis-tick-value {
+              fill: hsl(45, 8%, 80%) !important;
             }
           `
         }} />
@@ -360,21 +363,21 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
               bottom: 0,
             }}
           >
-            <CartesianGrid vertical={false} horizontal={true} stroke="#e5e7eb" strokeDasharray="3 3" />
+            <CartesianGrid vertical={false} horizontal={true} stroke="hsl(45, 5%, 45%)" strokeDasharray="3 3" />
             <YAxis
               tickLine={false}
-              axisLine={{ stroke: '#d1d5db', strokeWidth: 1 }}
-              tick={{ fill: '#6b7280', fontSize: 12 }}
+              axisLine={{ stroke: 'hsl(45, 5%, 45%)', strokeWidth: 1 }}
+              tick={{ fill: 'hsl(45, 8%, 80%)', fontSize: 12 }}
             />
             <XAxis
               dataKey="date"
               tickMargin={8}
               minTickGap={32}
-              stroke="#d1d5db"
+              stroke="hsl(45, 5%, 45%)"
               strokeWidth={1}
-              tick={{ fill: '#6b7280', fontSize: 12 }}
-              axisLine={{ stroke: '#d1d5db', strokeWidth: 1.5 }}
-              tickLine={{ stroke: '#d1d5db', strokeWidth: 1 }}
+              tick={{ fill: 'hsl(45, 8%, 80%)', fontSize: 12 }}
+              axisLine={{ stroke: 'hsl(45, 5%, 45%)', strokeWidth: 1.5 }}
+              tickLine={{ stroke: 'hsl(45, 5%, 45%)', strokeWidth: 1 }}
               tickFormatter={(value) => {
                 const date = new Date(value)
                 return date.toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
@@ -384,10 +387,10 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
               }}
             />
             <ChartTooltip
-              cursor={{ fill: 'rgba(0, 0, 0, 0.03)', stroke: 'rgba(0, 0, 0, 0.03)', strokeWidth: 0.5 }}
+              cursor={{ fill: 'hsl(var(--muted) / 0.3)', stroke: 'hsl(var(--muted) / 0.3)', strokeWidth: 0.5 }}
               content={
                 <ChartTooltipContent
-                  className="w-[150px] !bg-white !border-gray-300"
+                  className="w-[150px]"
                   labelFormatter={(value) => {
                     return new Date(value).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
                       month: 'short',

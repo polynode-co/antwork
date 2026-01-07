@@ -38,9 +38,11 @@ export async function POST(request: NextRequest) {
       workspaceId,
       brandName,
       postText,
-      contentTheme,
-      primaryPurpose,
+      goal,
+      postFocus,
+      voice,
       targetAudience,
+      imageInstructions, // User-provided image generation instructions
       refinementPrompt,
       existingImageBase64,
       existingImageMimeType,
@@ -93,7 +95,6 @@ export async function POST(request: NextRequest) {
     const branding = brandDna.brandIdentity?.branding;
     const brandContext = {
       brandName: brandDna.brandIdentity?.brandName || brandName,
-      tagline: brandDna.brandIdentity?.tagline || '',
       // Branding elements
       logo: branding?.logo ? 'Brand has a logo (reference brand visual identity)' : '',
       colors: branding?.colors ? {
@@ -119,9 +120,6 @@ export async function POST(request: NextRequest) {
       sections.push(`BRAND IDENTITY (CRITICAL - USE THESE ELEMENTS IN THE IMAGE):`);
       sections.push(`- Brand Name: ${brandContext.brandName}`);
       
-      if (brandContext.tagline) {
-        sections.push(`- Tagline: ${brandContext.tagline}`);
-      }
       
       // Brand colors - CRITICAL for visual consistency
       if (brandContext.colors) {
@@ -221,8 +219,10 @@ Think of this as an iterative design process where you're making targeted improv
 
 ${brandIdentitySection}
 
-${contentTheme ? `CONTENT THEME: ${contentTheme}\n` : ''}
-${primaryPurpose ? `PRIMARY PURPOSE: ${primaryPurpose}\n` : ''}
+${goal ? `GOAL: ${goal}\n` : ''}
+${postFocus ? `POST FOCUS: ${postFocus}\n` : ''}
+${voice ? `VOICE: ${voice}\n` : ''}
+${imageInstructions ? `IMAGE INSTRUCTIONS: ${imageInstructions}\n` : ''}
 ${targetAudience ? `TARGET AUDIENCE: ${targetAudience}\n` : ''}
 
 CRITICAL REQUIREMENTS:
@@ -246,8 +246,10 @@ ${refinementPrompt}
 
 ${brandIdentitySection}
 
-${contentTheme ? `CONTENT THEME: ${contentTheme}\n` : ''}
-${primaryPurpose ? `PRIMARY PURPOSE: ${primaryPurpose}\n` : ''}
+${goal ? `GOAL: ${goal}\n` : ''}
+${postFocus ? `POST FOCUS: ${postFocus}\n` : ''}
+${voice ? `VOICE: ${voice}\n` : ''}
+${imageInstructions ? `IMAGE INSTRUCTIONS: ${imageInstructions}\n` : ''}
 ${targetAudience ? `TARGET AUDIENCE: ${targetAudience}\n` : ''}
 
 CRITICAL REQUIREMENTS:
@@ -270,8 +272,10 @@ ${conversationContext ? conversationContext : ''}
 
 ${brandIdentitySection}
 
-${contentTheme ? `CONTENT THEME: ${contentTheme}\n` : ''}
-${primaryPurpose ? `PRIMARY PURPOSE: ${primaryPurpose}\n` : ''}
+${goal ? `GOAL: ${goal}\n` : ''}
+${postFocus ? `POST FOCUS: ${postFocus}\n` : ''}
+${voice ? `VOICE: ${voice}\n` : ''}
+${imageInstructions ? `IMAGE INSTRUCTIONS: ${imageInstructions}\n` : ''}
 ${targetAudience ? `TARGET AUDIENCE: ${targetAudience}\n` : ''}
 
 CRITICAL REQUIREMENTS:
@@ -353,13 +357,25 @@ The brand colors, typography, and visual identity are non-negotiable - they defi
     let generatedImageBase64: string | null = null;
     let imageMimeType = 'image/png'; // Default
 
+    // Check all candidates and parts for image data
     for (const candidate of response.candidates || []) {
       if (candidate.content?.parts) {
         for (const part of candidate.content.parts) {
+          // Check for inlineData (base64 image)
           if (part.inlineData) {
             generatedImageBase64 = part.inlineData.data;
             imageMimeType = part.inlineData.mimeType || 'image/png';
             break;
+          }
+          // Also check for text that might contain image reference
+          // Some models return text with image data
+          if (part.text && part.text.includes('data:image')) {
+            const match = part.text.match(/data:image\/([^;]+);base64,([A-Za-z0-9+/=]+)/);
+            if (match) {
+              generatedImageBase64 = match[2];
+              imageMimeType = `image/${match[1]}`;
+              break;
+            }
           }
         }
       }
@@ -367,7 +383,16 @@ The brand colors, typography, and visual identity are non-negotiable - they defi
     }
 
     if (!generatedImageBase64) {
-      throw new Error('No image generated in Gemini API response');
+      // Enhanced error message with response details for debugging
+      const responseStr = JSON.stringify(response, null, 2);
+      const errorDetails = {
+        candidatesCount: response.candidates?.length || 0,
+        finishReason: response.candidates?.[0]?.finishReason,
+        safetyRatings: response.candidates?.[0]?.safetyRatings,
+        responsePreview: responseStr.substring(0, 500),
+      };
+      console.error('Image generation failed - response structure:', errorDetails);
+      throw new Error(`No image generated in Gemini API response. Finish reason: ${response.candidates?.[0]?.finishReason || 'unknown'}. Check logs for details.`);
     }
 
     // Calculate token usage and credits

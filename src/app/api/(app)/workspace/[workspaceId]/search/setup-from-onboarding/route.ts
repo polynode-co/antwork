@@ -4,7 +4,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { vertexSearchService } from '@/services/vertex-search-service';
 import { DatastoreLimitService } from '@/services/datastore-limit-service';
 import { EmailService } from '@/services/email-service';
-import type { SearchConfig } from '@/types/database';
+import type { SearchConfig, PageStatus } from '@/types/database';
 
 // Helper function to serialize dates properly
 const serializeSearchConfig = (config: SearchConfig | { createdAt?: Date | { toDate?: () => Date }; updatedAt?: Date | { toDate?: () => Date }; lastVerificationCheck?: Date | { toDate?: () => Date } }) => {
@@ -100,20 +100,41 @@ export async function POST(
       );
     }
 
-    // #region agent log
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const fs = require('fs');
-    // #endregion
+    // Wait briefly for background AI selection to complete if no pages are selected yet
+    // This helps avoid duplicate intelligent mapping
+    if (!selectedPages || selectedPages.length === 0) {
+      console.log('[Setup From Onboarding] No pages selected yet, waiting briefly for background AI selection...');
+      
+      // Wait up to 45 seconds for AI selection to complete (checking every 3 seconds)
+      const maxWaitTime = 45000; // 45 seconds
+      const checkInterval = 3000; // 3 seconds
+      const startTime = Date.now();
+      
+      while (Date.now() - startTime < maxWaitTime) {
+        // Wait for a bit
+        await new Promise(resolve => setTimeout(resolve, checkInterval));
+        
+        // Check if pages have been selected
+        const updatedBrandDnaDoc = await brandDnaRef.get();
+        const updatedBrandDna = updatedBrandDnaDoc.data();
+        selectedPages = updatedBrandDna?.brandIdentity?.selectedPages || [];
+        
+        if (selectedPages && selectedPages.length > 0) {
+          console.log(`[Setup From Onboarding] AI selection completed! Found ${selectedPages.length} pages after ${Math.round((Date.now() - startTime) / 1000)}s`);
+          break;
+        }
+      }
+      
+      if (!selectedPages || selectedPages.length === 0) {
+        console.log(`[Setup From Onboarding] Timeout waiting for AI selection after ${Math.round((Date.now() - startTime) / 1000)}s, proceeding with fallback...`);
+      }
+    }
 
     // Check if user has already selected pages - if so, skip intelligent mapping
     if (selectedPages && selectedPages.length > 0) {
-      // #region agent log
-      // #endregion
       
       console.log(`[Setup From Onboarding] Using ${selectedPages.length} pre-selected pages from brand DNA`);
     } else {
-      // #region agent log
-      // #endregion
       
       // Only use intelligent mapping if no pages are selected
       console.log(`[Setup From Onboarding] No pages selected, using intelligent mapping for website: ${website}`);
@@ -128,8 +149,6 @@ export async function POST(
         const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
         console.log(`[Setup From Onboarding] Step 1: Mapping website...`);
         
-        // #region agent log
-        // #endregion
         
         const mapResponse = await fetch(`${baseUrl}/api/workspace/${workspaceId}/intelligent-map-website`, {
           method: 'POST',
@@ -140,8 +159,6 @@ export async function POST(
           body: JSON.stringify({ website: urlString }),
         });
         
-        // #region agent log
-        // #endregion
         
         if (!mapResponse.ok) {
           throw new Error(`Intelligent mapping failed with status: ${mapResponse.status}`);
@@ -207,8 +224,6 @@ export async function POST(
 
     console.log(`[Setup From Onboarding] Creating datastore for ${website} with ${pagesToIndex.length} pages (limit: ${pageLimit})`);
 
-    // #region agent log
-    // #endregion
 
     // Normalize domain (remove protocol, trailing slash, etc.)
     const domain = website.replace(/^https?:\/\//, '').replace(/\/$/, '').split('/')[0];
@@ -220,13 +235,41 @@ export async function POST(
       pagesToIndex
     );
 
-    // #region agent log
-    // #endregion
 
     console.log(`[Setup From Onboarding] Successfully created datastore: ${dataStoreId}`);
 
-    // Update workspace with search config
+    // Initialize page statuses for all indexed pages
+    const pageStatuses: Record<string, PageStatus> = {};
+    pagesToIndex.forEach(url => {
+      pageStatuses[url] = {
+        url,
+        status: 'not_in_index', // Pages will be indexed by Vertex AI within 24-48 hours
+        lastUpdated: new Date(),
+      };
+    });
+
+    // Create/update url_maps with full data
+    const urlMapsRef = adminDb.collection('url_maps').doc(workspaceId);
     const now = Timestamp.now().toDate();
+    
+    // Get existing url_maps data (if any) to preserve discoverable pages
+    const existingUrlMaps = await urlMapsRef.get();
+    const existingData = existingUrlMaps.data();
+    
+    await urlMapsRef.set({
+      workspaceId,
+      website,
+      selectedPages: pagesToIndex,
+      discoverablePages: existingData?.discoverablePages || [], // Preserve if exists, otherwise empty
+      pageStatuses,
+      lastMappedAt: existingData?.lastMappedAt || null,
+      updatedAt: now,
+      createdAt: existingData?.createdAt || now,
+    }, { merge: false }); // Use merge: false to ensure all fields are set
+
+    console.log(`[Setup From Onboarding] Created url_maps with ${pagesToIndex.length} pages`);
+
+    // Update workspace with search config
     const searchConfig: SearchConfig = {
       dataStoreId,
       status: 'verification_pending',

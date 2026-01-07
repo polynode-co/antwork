@@ -40,13 +40,13 @@ export function BulkActionConfirmationDialog({
 
   const isApprove = action === 'approve'
   const isClear = action === 'clear'
-  const postText = count === 1 ? 'post' : 'posts'
+  const postText = count === 1 ? t('bulkActions.post') : t('bulkActions.posts')
   const actionTextCapitalized = isApprove ? 'Approve' : isClear ? 'Clear' : 'Discard'
   const description = isApprove
-    ? `Are you sure you want to approve all ${count} pending ${postText}?`
+    ? t('bulkActions.confirmApprove', { count, postText })
     : isClear
-    ? `Are you sure you want to clear all ${count} ${postText}? This will remove their approval/discard status.`
-    : `Are you sure you want to mark all ${count} pending ${postText} as discarded?`
+    ? t('bulkActions.confirmClear', { count, postText })
+    : t('bulkActions.confirmDiscard', { count, postText })
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -71,7 +71,7 @@ export function BulkActionConfirmationDialog({
             disabled={isProcessing}
             className="border-gray-300 hover:bg-gray-50"
           >
-            {t('cancel')}
+            {t('bulkActions.cancel')}
           </AlertDialogCancel>
           <Button
             onClick={handleConfirm}
@@ -85,8 +85,8 @@ export function BulkActionConfirmationDialog({
             }
           >
             {isProcessing 
-              ? (isApprove ? t('approveAllButton') + '..."' : isClear ? t('clearing') : t('discarding'))
-              : (isApprove ? t('approveAllButton') : isClear ? t('clearAllButton') : t('discardAllButton'))
+              ? (isApprove ? t('bulkActions.approveAllButton') + '...' : isClear ? t('bulkActions.clearing') : t('bulkActions.discarding'))
+              : (isApprove ? t('bulkActions.approveAllButton') : isClear ? t('bulkActions.clearAllButton') : t('bulkActions.discardAllButton'))
             }
           </Button>
         </AlertDialogFooter>

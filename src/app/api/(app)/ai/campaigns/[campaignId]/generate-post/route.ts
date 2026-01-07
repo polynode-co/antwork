@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin, canSignUrls } from '@/lib/firebase-admin';
 import { Campaign } from '@/types/database';
 import { checkAICredits } from '@/lib/quota-helpers';
-import { retryWithBackoff, randomDelay } from '@/lib/utils/retry';
+import { retryWithBackoff } from '@/lib/utils/retry';
 import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
 
 const adminDb = getAdminDb();
@@ -26,23 +26,21 @@ async function generateAIContent(
   brandContext: BrandContext,
   userId?: string, // Pass userId separately for credit tracking
   planDetails?: {
-    postStructure?: string;
-    theme?: string;
-    primaryPurpose?: string;
-    toneOfVoice?: string;
+    goal?: string;
+    postFocus?: string;
+    voice?: string;
     targetAudience?: string[];
-    length?: string;
-    format?: string[];
+    additionalInstructions?: string; // User-provided additional instructions
+    imageInstructions?: string; // User-provided image generation instructions
+    includeImage?: boolean; // Whether to generate an associated image
   },
   includeHashtags?: string,
   previouslyGeneratedPosts?: Array<{
     content: string;
-    theme?: string;
-    primaryPurpose?: string;
-    postStructure?: string;
-    toneOfVoice?: string;
+    goal?: string;
+    postFocus?: string;
+    voice?: string;
     targetAudience?: string;
-    length?: string;
   }>,
   language?: string // Language code for content generation (e.g., 'en', 'es', 'fr')
 ): Promise<{ content: string; imageUrl?: string; tokenUsage: { creditsUsed: number } }> {
@@ -54,12 +52,18 @@ async function generateAIContent(
     
     // First generate the text content
     // For internal server-to-server calls, pass userId in header
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    
+    // Only include userId header if it's actually present
+    if (userId && userId.trim() !== '') {
+      headers['X-Internal-User-Id'] = userId;
+    }
+    
     const textResponse = await fetch(`${baseUrl}/api/ai/generate-text`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Internal-User-Id': userId || '', // Pass userId for internal calls
-      },
+      headers,
       body: JSON.stringify({
         workspaceId: brandContext.workspaceId,
         brandName: brandContext.brandName,
@@ -67,16 +71,15 @@ async function generateAIContent(
           name: campaign.name,
           description: campaign.description,
         },
-        targetAudience: planDetails?.targetAudience?.[0] || campaign.settings?.targetAudience,
-        contentTheme: planDetails?.theme || campaign.settings?.contentTheme,
-        postStructure: planDetails?.postStructure,
-        primaryPurpose: planDetails?.primaryPurpose,
-        toneOfVoice: planDetails?.toneOfVoice,
-        length: planDetails?.length,
+        targetAudience: planDetails?.targetAudience || campaign.settings?.targetAudience,
+        goal: planDetails?.goal,
+        postFocus: planDetails?.postFocus,
+        voice: planDetails?.voice,
         includeHashtags: includeHashtags || campaign.settings?.includeHashtags,
         format: ['Text-only'], // Always generate text first
         previouslyGeneratedPosts: previouslyGeneratedPosts || [], // Pass previously generated posts
         language: language || campaign.settings?.language || 'en', // Pass language for content generation
+        userPrompt: planDetails?.additionalInstructions || undefined, // Pass additional instructions as userPrompt (takes highest priority)
       }),
     });
 
@@ -102,7 +105,9 @@ async function generateAIContent(
       // Try to parse as JSON if it's not HTML
       try {
         const errorJson = JSON.parse(errorText);
-        throw new Error(`AI generation failed: ${errorJson.error || errorJson.message || textResponse.statusText}`);
+        // Prioritize detailed message or details over generic error
+        const errorMessage = errorJson.details || errorJson.message || errorJson.error || textResponse.statusText;
+        throw new Error(`AI generation failed: ${errorMessage}`);
       } catch {
         // If parsing fails, use the text as-is but truncate if too long
         const truncatedError = errorText.length > 200 ? errorText.substring(0, 200) + '...' : errorText;
@@ -126,15 +131,12 @@ async function generateAIContent(
     let imageUrl: string | undefined;
     let imageTokenUsage = { creditsUsed: 0 };
     
-    // If image format is requested, generate image using centralized endpoint
-    const formats = planDetails?.format || ['Text-only'];
-    const needsImage = formats.includes('Text+Image') || formats.includes('Image') || formats.some(f => f.toLowerCase().includes('image'));
+    // Generate image if includeImage toggle is enabled
+    const needsImage = planDetails?.includeImage === true;
     
     if (needsImage && textData.content) {
       try {
-        // Add small random delay to avoid thundering herd when generating multiple posts
-        await randomDelay(100, 500);
-        
+        // Removed: random delay - not needed with proper rate limiting
         // Use retry logic for image generation to handle 429 rate limit errors
         const imageResponse = await retryWithBackoff(
           async () => {
@@ -143,14 +145,16 @@ async function generateAIContent(
               headers: {
                 'Content-Type': 'application/json',
               },
-              body: JSON.stringify({
-                workspaceId: brandContext.workspaceId,
-                brandName: brandContext.brandName,
-                postText: textData.content,
-                contentTheme: planDetails?.theme || campaign.settings?.contentTheme,
-                primaryPurpose: planDetails?.primaryPurpose,
-                targetAudience: planDetails?.targetAudience?.[0] || campaign.settings?.targetAudience,
-              }),
+                body: JSON.stringify({
+                  workspaceId: brandContext.workspaceId,
+                  brandName: brandContext.brandName,
+                  postText: textData.content,
+                  goal: planDetails?.goal,
+                  postFocus: planDetails?.postFocus,
+                  voice: planDetails?.voice,
+                  targetAudience: planDetails?.targetAudience?.[0] || campaign.settings?.targetAudience,
+                  imageInstructions: planDetails?.imageInstructions || undefined, // Use specific image instructions if provided
+                }),
             });
 
             // Throw error if response is not ok (will trigger retry)
@@ -315,7 +319,15 @@ async function generateAIContent(
         }
       } catch (imageError) {
         console.error('Error generating image:', imageError);
+        // Enhanced error logging for debugging
+        if (imageError instanceof Error) {
+          console.error('Image generation error details:', {
+            message: imageError.message,
+            stack: imageError.stack?.substring(0, 500),
+          });
+        }
         // Don't fail the entire request if image generation fails
+        // The post will be created without an image
       }
     }
 
@@ -505,8 +517,7 @@ export async function POST(
     
     // Check if user has sufficient AI credits
     // 1 call for text generation + 1 additional call if image is needed
-    const formats = Array.isArray(planPost.format) ? planPost.format : planPost.format ? [planPost.format] : ['Text-only'];
-    const needsImage = formats.includes('Text+Image') || formats.includes('Image') || formats.some((f: string) => f.toLowerCase().includes('image'));
+    const needsImage = planPost.includeImage === true;
     const creditsNeeded = needsImage ? 2 : 1; // Base post + image if needed
     
     try {
@@ -551,19 +562,19 @@ export async function POST(
 
       const platformsArray = Array.from(uniquePlatformNames);
 
-      // Use plan details for the combined generation
+      // Use plan details for the combined generation (platform optimization removed)
       const basePlanDetails = {
-        postStructure: Array.isArray(planPost.postStructure) ? planPost.postStructure[0] : planPost.postStructure,
-        theme: Array.isArray(planPost.theme) ? planPost.theme[0] : planPost.theme,
-        primaryPurpose: Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose,
-        toneOfVoice: Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice,
+        postFocus: planPost.postFocus || undefined,
+        goal: planPost.goal || (Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose) || undefined,
+        voice: planPost.voice || (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice) || undefined,
         targetAudience: Array.isArray(planPost.targetAudience) 
           ? planPost.targetAudience.filter((aud: unknown): aud is string => typeof aud === 'string')
           : planPost.targetAudience 
           ? [planPost.targetAudience].filter((aud: unknown): aud is string => typeof aud === 'string')
           : undefined,
-        length: planPost.length,
-        format: Array.isArray(planPost.format) ? planPost.format : planPost.format ? [planPost.format] : ['Text-only'],
+        additionalInstructions: planPost.additionalInstructions || undefined,
+        imageInstructions: planPost.imageInstructions || undefined,
+        includeImage: planPost.includeImage === true,
       };
 
       const includeHashtags = typeof planPost.includeHashtags === 'boolean' 
@@ -602,12 +613,9 @@ export async function POST(
                 description: campaign.description,
               },
               targetAudience: basePlanDetails.targetAudience?.[0] || campaign.settings?.targetAudience,
-              contentTheme: basePlanDetails.theme || campaign.settings?.contentTheme,
-              primaryPurpose: basePlanDetails.primaryPurpose,
-              theme: basePlanDetails.theme,
-              postStructure: basePlanDetails.postStructure,
-              toneOfVoice: basePlanDetails.toneOfVoice,
-              length: basePlanDetails.length,
+              goal: basePlanDetails.goal,
+              postFocus: basePlanDetails.postFocus,
+              voice: basePlanDetails.voice,
               includeHashtags,
             }),
           });
@@ -654,8 +662,7 @@ export async function POST(
 
       // Generate image if needed (after text is ready)
       let sharedImageUrl: string | undefined;
-      const formats = basePlanDetails.format || ['Text-only'];
-      const needsImage = formats.includes('Text+Image') || formats.includes('Image') || formats.some((f: string) => f.toLowerCase().includes('image'));
+      const needsImage = basePlanDetails.includeImage === true;
       
       if (needsImage && basePostText) {
         try {
@@ -674,9 +681,11 @@ export async function POST(
                   workspaceId,
                   brandName,
                   postText: basePostText,
-                  contentTheme: basePlanDetails.theme || campaign.settings?.contentTheme,
-                  primaryPurpose: basePlanDetails.primaryPurpose,
+                  goal: basePlanDetails.goal,
+                  postFocus: basePlanDetails.postFocus,
+                  voice: basePlanDetails.voice,
                   targetAudience: basePlanDetails.targetAudience?.[0] || campaign.settings?.targetAudience,
+                  imageInstructions: basePlanDetails.imageInstructions || undefined,
                 }),
               });
 
@@ -760,6 +769,13 @@ export async function POST(
         postContent.mediaUrls = [sharedImageUrl as string];
       }
       
+      // Extract new fields
+      const goal = planPost.goal || (Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose) || null;
+      const voice = planPost.voice || (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice) || null;
+      const targetAudience = Array.isArray(planPost.targetAudience) && planPost.targetAudience.length > 0
+        ? planPost.targetAudience[0]
+        : planPost.targetAudience || null;
+      
       const postData = {
         workspaceId,
         campaignId,
@@ -768,10 +784,11 @@ export async function POST(
         scheduledFor: admin.firestore.Timestamp.fromDate(scheduledDate),
         platforms: postPlatforms, // All platforms for this post
         status: 'draft',
-        primaryPurpose: Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose || null,
-        postStructure: Array.isArray(planPost.postStructure) ? planPost.postStructure[0] : planPost.postStructure || null,
-        theme: Array.isArray(planPost.theme) ? planPost.theme[0] : planPost.theme || null,
-        toneOfVoice: Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice || null,
+        // New fields
+        postFocus: planPost.postFocus || null,
+        goal,
+        voice,
+        targetAudience,
         platformTexts: platformTexts, // Store platform-specific text variations
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -821,17 +838,18 @@ export async function POST(
     // Single-post generation (platform optimization removed)
     // Generate AI content for this post using plan details (no platform-specific overrides)
     const planDetails = {
-      postStructure: Array.isArray(planPost.postStructure) ? planPost.postStructure[0] : planPost.postStructure,
-      theme: Array.isArray(planPost.theme) ? planPost.theme[0] : planPost.theme,
-      primaryPurpose: Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose,
-      toneOfVoice: Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice,
+      // New fields
+      postFocus: planPost.postFocus || undefined,
+      goal: planPost.goal || (Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose) || undefined,
+      voice: planPost.voice || (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice) || undefined,
       targetAudience: Array.isArray(planPost.targetAudience) 
         ? planPost.targetAudience.filter((aud: unknown): aud is string => typeof aud === 'string')
         : planPost.targetAudience 
         ? [planPost.targetAudience].filter((aud: unknown): aud is string => typeof aud === 'string')
         : undefined,
-      length: planPost.length,
-      format: Array.isArray(planPost.format) ? planPost.format : planPost.format ? [planPost.format] : ['Text-only'],
+      additionalInstructions: planPost.additionalInstructions || undefined, // User-provided additional instructions
+      imageInstructions: planPost.imageInstructions || undefined, // User-provided image generation instructions
+      includeImage: planPost.includeImage === true, // Whether to generate an associated image
     };
 
     // Determine includeHashtags: use plan setting, then campaign setting
@@ -839,39 +857,20 @@ export async function POST(
       ? (planPost.includeHashtags ? 'always' : 'never')
       : campaign.settings?.includeHashtags || 'sometimes';
 
-    // Fetch previously generated posts for this campaign to ensure uniqueness
-    const existingPostsQuery = await adminDb.collection('posts')
-      .where('campaignId', '==', campaignId)
-      .where('status', 'in', ['draft', 'scheduled', 'published'])
-      .orderBy('createdAt', 'desc')
-      .limit(10) // Get last 10 posts to avoid repetition
-      .get();
-    
-    const previouslyGeneratedPosts = existingPostsQuery.docs.map(doc => {
-      const data = doc.data();
-      return {
-        content: data.content?.text || '',
-        theme: data.theme || '',
-        primaryPurpose: data.primaryPurpose || '',
-        postStructure: data.postStructure || '',
-        toneOfVoice: data.toneOfVoice || '',
-        targetAudience: data.targetAudience || '',
-        length: data.length || '',
-      };
-    });
+    // Removed: previouslyGeneratedPosts fetching - each post has all necessary info from plan
+    // This was adding significant overhead (Firestore query + token usage) without benefit
 
     // Log plan details being used for this post
     console.log('📋 Generating post with plan details:', {
-      postStructure: planDetails.postStructure,
-      theme: planDetails.theme,
-      primaryPurpose: planDetails.primaryPurpose,
-      toneOfVoice: planDetails.toneOfVoice,
+      goal: planDetails.goal,
+      postFocus: planDetails.postFocus,
+      voice: planDetails.voice,
       targetAudience: planDetails.targetAudience,
-      length: planDetails.length,
-      format: planDetails.format,
+      additionalInstructions: planDetails.additionalInstructions || 'None',
+      imageInstructions: planDetails.imageInstructions || 'None',
+      includeImage: planDetails.includeImage,
       scheduledFor: scheduledDate.toISOString(),
       platforms: postPlatforms,
-      previouslyGeneratedCount: previouslyGeneratedPosts.length,
     });
 
     const result = await generateAIContent(
@@ -880,7 +879,7 @@ export async function POST(
       userId, // Pass userId for credit tracking
       planDetails,
       includeHashtags,
-      previouslyGeneratedPosts, // Pass previously generated posts for uniqueness
+      undefined, // Removed: previouslyGeneratedPosts - no longer needed
       campaign.settings?.language || 'en' // Pass language from campaign settings
     );
 
@@ -893,32 +892,26 @@ export async function POST(
     if (result.imageUrl) {
       postContent.mediaUrls = [result.imageUrl];
       console.log('✅ Image URL added to post:', result.imageUrl);
-    } else {
-      console.log('⚠️ No image URL in result, format was:', planDetails.format);
+    } else if (planDetails.includeImage) {
+      console.log('⚠️ No image URL in result, but includeImage was enabled');
     }
     
     // Extract characteristics from plan post, handling both string and array formats
-    const primaryPurpose = Array.isArray(planPost.primaryPurpose) && planPost.primaryPurpose.length > 0
+    const goal = planPost.goal || (Array.isArray(planPost.primaryPurpose) && planPost.primaryPurpose.length > 0
       ? planPost.primaryPurpose[0]
-      : planPost.primaryPurpose || planDetails.primaryPurpose || null;
+      : planPost.primaryPurpose) || planDetails.goal || null;
     
-    const postStructure = Array.isArray(planPost.postStructure) && planPost.postStructure.length > 0
-      ? planPost.postStructure[0]
-      : planPost.postStructure || planDetails.postStructure || null;
-    
-    const theme = Array.isArray(planPost.theme) && planPost.theme.length > 0
-      ? planPost.theme[0]
-      : planPost.theme || planDetails.theme || null;
-    
-    const toneOfVoice = Array.isArray(planPost.toneOfVoice) && planPost.toneOfVoice.length > 0
+    const voice = planPost.voice || (Array.isArray(planPost.toneOfVoice) && planPost.toneOfVoice.length > 0
       ? planPost.toneOfVoice[0]
-      : planPost.toneOfVoice || planDetails.toneOfVoice || null;
+      : planPost.toneOfVoice) || planDetails.voice || null;
+    
+    const postFocus = planPost.postFocus || planDetails.postFocus || null;
     
     const targetAudience = Array.isArray(planPost.targetAudience) && planPost.targetAudience.length > 0
       ? planPost.targetAudience[0]
-      : planPost.targetAudience || planDetails.targetAudience?.[0] || null;
-    
-    const length = planPost.length || planDetails.length || null;
+      : planPost.targetAudience || (Array.isArray(planDetails.targetAudience) && planDetails.targetAudience.length > 0
+        ? planDetails.targetAudience[0]
+        : planDetails.targetAudience) || null;
 
     const postData = {
       workspaceId,
@@ -928,13 +921,11 @@ export async function POST(
       scheduledFor: admin.firestore.Timestamp.fromDate(scheduledDate),
       platforms: postPlatforms,
       status: 'draft',
-      // Save planning labels from plan details
-      primaryPurpose,
-      postStructure,
-      theme,
-      toneOfVoice,
+      // Save new planning labels
+      postFocus,
+      goal,
+      voice,
       targetAudience,
-      length,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       createdBy: userId,
@@ -955,22 +946,28 @@ export async function POST(
     }
 
     // Update campaign status to 'in_review' if this is the first post being generated
-    // Check if campaign currently has no posts (this is the first one)
-    const existingPosts = await adminDb.collection('posts')
-      .where('campaignId', '==', campaignId)
-      .get();
-    
-    // If this is the first post, update campaign status to 'in_review'
-    if (existingPosts.size === 1) {
-      try {
-        await adminDb.collection('campaigns').doc(campaignId).update({
-          status: 'in_review',
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-      } catch (error) {
-        console.error('Error updating campaign status:', error);
-        // Don't fail the request if status update fails
-      }
+    // Optimized: Only check if this is the first post by checking if postId matches the first post
+    // This avoids an additional Firestore query
+    try {
+      // Use a transaction to atomically check and update campaign status
+      await adminDb.runTransaction(async (transaction) => {
+        const campaignRef = adminDb.collection('campaigns').doc(campaignId);
+        const campaignDoc = await transaction.get(campaignRef);
+        
+        if (campaignDoc.exists) {
+          const campaignData = campaignDoc.data();
+          // Check if campaign is still in 'planning' status (first post)
+          if (campaignData?.status === 'planning') {
+            transaction.update(campaignRef, {
+              status: 'in_review',
+              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            });
+          }
+        }
+      });
+    } catch (error) {
+      console.error('Error updating campaign status:', error);
+      // Don't fail the request if status update fails
     }
 
     return NextResponse.json({

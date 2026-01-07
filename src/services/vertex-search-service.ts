@@ -80,9 +80,11 @@ export class VertexSearchService {
   private vertexAI: VertexAI;
 
   constructor() {
-    // Configure clients with increased timeouts (90 seconds instead of default 30)
+    // Configure clients with increased timeouts for long-running operations
+    // Google Discovery Engine datastore creation can take 60-120 seconds
     const clientConfig = {
-      timeout: 90000, // 90 seconds in milliseconds
+      // Increase timeout from default 30s to 3 minutes for long-running operations
+      timeout: 180000, // 3 minutes in milliseconds
     };
     
     this.dataStoreClient = new v1.DataStoreServiceClient(clientConfig);
@@ -102,9 +104,9 @@ export class VertexSearchService {
   }
 
   /**
-   * Creates a Data Store for a workspace with sitemap-based indexing
+   * Creates a Data Store for a workspace with specific URLs
    * This is used when users select specific pages during onboarding
-   * Uses "Specific URLs from Sitemap and Manually Specified URLs" mode
+   * Note: Sitemaps are NOT automatically included - manage them separately via sitemap API endpoints
    */
   async createDataStoreWithUrls(workspaceId: string, domain: string, urls: string[]): Promise<string> {
     // Discovery Engine requires dataStoreId to match pattern: [a-z0-9][a-z0-9-_]*
@@ -126,59 +128,33 @@ export class VertexSearchService {
     
     const parent = `projects/${this.projectId}/locations/${this.location}/collections/default_collection`;
 
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'vertex-search-service.ts:109',message:'H1,H2,H3,H4: Entering createDataStoreWithUrls method',data:{workspaceId,domain,cleanDomain,dataStoreId,urlsCount:urls.length,parent},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1,H2,H3,H4'})}).catch(()=>{});
-    // #endregion
-
     try {
       // Create an Advanced Site Search data store with sitemap-only refresh
       // This disables automatic URL discovery and uses only sitemap + manually specified URLs
       try {
-        // #region agent log
         const createDataStoreRequest = {
           parent,
           dataStoreId,
-          createAdvancedSiteSearch: true,
           dataStore: {
-            name: `${parent}/dataStores/${dataStoreId}`,
-            displayName: `${cleanDomain} ${workspaceId}`,
-            industryVertical: 'GENERIC' as unknown as protos.google.cloud.discoveryengine.v1.IndustryVertical,
-            solutionTypes: ['SOLUTION_TYPE_SEARCH'] as unknown as protos.google.cloud.discoveryengine.v1.SolutionType[],
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            contentConfig: 'PUBLIC_WEBSITE' as any,
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            searchTier: 'SEARCH_TIER_ENTERPRISE' as any,
-            advancedSiteSearchConfig: {
-              // Disable initial indexing and automatic refresh for sitemap-only mode
-              disableInitialIndex: true,
-              disableAutomaticRefresh: true,
-            },
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          } as any,
+            displayName: `${domain}-${workspaceId}`,
+            industryVertical: protos.google.cloud.discoveryengine.v1.IndustryVertical.GENERIC,
+            solutionTypes: [protos.google.cloud.discoveryengine.v1.SolutionType.SOLUTION_TYPE_SEARCH],
+            contentConfig: protos.google.cloud.discoveryengine.v1.DataStore.ContentConfig.PUBLIC_WEBSITE,
+          },
+          // Enable Advanced Site Search features (summarization, follow-ups, extractive answers)
+          createAdvancedSiteSearch: true,
         };
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'vertex-search-service.ts:134',message:'H1,H2,H3,H5: CreateDataStore request payload with searchTier (createDataStoreWithUrls method)',data:{workspaceId,domain:cleanDomain,dataStoreId,createAdvancedSiteSearch:createDataStoreRequest.createAdvancedSiteSearch,searchTier:createDataStoreRequest.dataStore.searchTier,advancedSiteSearchConfig:createDataStoreRequest.dataStore.advancedSiteSearchConfig,contentConfig:createDataStoreRequest.dataStore.contentConfig,fullRequestSerialized:JSON.stringify(createDataStoreRequest)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1,H2,H3,H5'})}).catch(()=>{});
-        // #endregion
-        
+          
         const [operation] = await retryWithBackoff(
           () => this.dataStoreClient.createDataStore(createDataStoreRequest)
         );
+        
+        // Wait for the long-running operation to complete (can take 60-120 seconds)
+        // The operation.promise() will use the client timeout (180s) configured in constructor
         const [dataStore] = await operation.promise();
         
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'vertex-search-service.ts:155',message:'H1,H2,H3,H4: CreateDataStore response (createDataStoreWithUrls method)',data:{dataStoreName:dataStore.name,advancedSiteSearchConfig:dataStore.advancedSiteSearchConfig,contentConfig:dataStore.contentConfig,fullResponseSerialized:JSON.stringify(dataStore)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1,H2,H3,H4'})}).catch(()=>{});
-        // #endregion
         console.log(`[VertexSearchService] Created Data Store with sitemap-only mode: ${dataStore.name}`);
         
-        // #region agent log
-        // Verify the datastore configuration by fetching it back
-        try {
-          const dataStorePath = `${parent}/dataStores/${dataStoreId}`;
-          const [fetchedDataStore] = await this.dataStoreClient.getDataStore({ name: dataStorePath });
-          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'vertex-search-service.ts:171',message:'H4: Fetched datastore after creation to verify config',data:{dataStoreName:fetchedDataStore.name,advancedSiteSearchConfig:fetchedDataStore.advancedSiteSearchConfig,contentConfig:fetchedDataStore.contentConfig,fullFetchedSerialized:JSON.stringify(fetchedDataStore)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
-        } catch (fetchError) {
-          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'vertex-search-service.ts:171',message:'H4: Error fetching datastore after creation',data:{error:fetchError instanceof Error ? fetchError.message : String(fetchError)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
-        }
-        // #endregion
       } catch (error: unknown) {
         if (error && typeof error === 'object' && 'code' in error && error.code === 6) { // ALREADY_EXISTS
           console.log(`[VertexSearchService] Data Store ${dataStoreId} already exists, proceeding...`);
@@ -194,39 +170,10 @@ export class VertexSearchService {
       // Wait a moment for consistency
       await new Promise(resolve => setTimeout(resolve, 2000));
 
-      // Try to submit the sitemap
-      try {
-        // Construct sitemap URL (assuming standard location)
-        const sitemapUri = `https://${cleanDomain}/sitemap.xml`;
-        console.log(`[VertexSearchService] Submitting sitemap: ${sitemapUri}`);
-        
-        // Submit sitemap using sitemaps.create API
-        // Note: This API endpoint may vary based on the client library version
-        // For v1, we use the SiteSearchEngineServiceClient
-        const sitemapRequest = {
-          parent: siteSearchEngine,
-          sitemap: {
-            uri: sitemapUri,
-          },
-        };
-        
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const sitemapOperation = await (this.siteSearchClient as any).createSitemap(sitemapRequest);
-        
-        if (sitemapOperation && typeof sitemapOperation.promise === 'function') {
-          await sitemapOperation.promise();
-          console.log(`[VertexSearchService] Sitemap ${sitemapUri} submitted successfully`);
-        } else {
-          console.log(`[VertexSearchService] Sitemap ${sitemapUri} submission initiated`);
-        }
-      } catch (sitemapError: unknown) {
-        // Log warning but don't fail the entire operation
-        const errorMessage = sitemapError instanceof Error ? sitemapError.message : String(sitemapError);
-        console.warn(`[VertexSearchService] Warning: Could not submit sitemap automatically:`, errorMessage);
-        console.warn(`[VertexSearchService] You may need to manually submit sitemap via GCP Console`);
-      }
+      // Note: Sitemap submission has been disabled
+      // Sitemaps should be managed separately via the sitemap API endpoints if needed
       
-      // Add each selected URL as a target site (in addition to sitemap)
+      // Add each selected URL as a target site
       console.log(`[VertexSearchService] Adding ${urls.length} specific target site URLs`);
       
       const includeType = protos.google.cloud.discoveryengine.v1.TargetSite.Type.INCLUDE;
@@ -275,8 +222,8 @@ export class VertexSearchService {
   }
 
   /**
-   * Creates a Data Store for a workspace with sitemap-based indexing
-   * Uses "Specific URLs from Sitemap and Manually Specified URLs" mode
+   * Creates a Data Store for a workspace
+   * Note: Sitemaps are NOT automatically included - manage them separately via sitemap API endpoints
    */
   async createDataStore(workspaceId: string, domain: string): Promise<string> {
     // Discovery Engine requires dataStoreId to match pattern: [a-z0-9][a-z0-9-_]*
@@ -298,59 +245,33 @@ export class VertexSearchService {
     
     const parent = `projects/${this.projectId}/locations/${this.location}/collections/default_collection`;
 
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'vertex-search-service.ts:255',message:'H1,H2,H3,H4: Entering createDataStore method',data:{workspaceId,domain,cleanDomain,dataStoreId,parent},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1,H2,H3,H4'})}).catch(()=>{});
-    // #endregion
-
     try {
       // Create an Advanced Site Search data store with sitemap-only refresh
       // This disables automatic URL discovery and uses only sitemap + manually specified URLs
       try {
-        // #region agent log
         const createDataStoreRequest = {
           parent,
           dataStoreId,
-          createAdvancedSiteSearch: true,
           dataStore: {
-            name: `${parent}/dataStores/${dataStoreId}`,
-            displayName: `${cleanDomain} ${workspaceId}`,
-            industryVertical: 'GENERIC' as unknown as protos.google.cloud.discoveryengine.v1.IndustryVertical,
-            solutionTypes: ['SOLUTION_TYPE_SEARCH'] as unknown as protos.google.cloud.discoveryengine.v1.SolutionType[],
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            contentConfig: 'PUBLIC_WEBSITE' as any,
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            searchTier: 'SEARCH_TIER_ENTERPRISE' as any,
-            advancedSiteSearchConfig: {
-              // Disable initial indexing and automatic refresh for sitemap-only mode
-              disableInitialIndex: true,
-              disableAutomaticRefresh: true,
-            },
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          } as any,
+            displayName: `${domain}-${workspaceId}`,
+            industryVertical: protos.google.cloud.discoveryengine.v1.IndustryVertical.GENERIC,
+            solutionTypes: [protos.google.cloud.discoveryengine.v1.SolutionType.SOLUTION_TYPE_SEARCH],
+            contentConfig: protos.google.cloud.discoveryengine.v1.DataStore.ContentConfig.PUBLIC_WEBSITE,
+          },
+          // Enable Advanced Site Search features (summarization, follow-ups, extractive answers)
+          createAdvancedSiteSearch: true,
         };
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'vertex-search-service.ts:280',message:'H1,H2,H3,H5: CreateDataStore request payload with searchTier (createDataStore method)',data:{workspaceId,domain:cleanDomain,dataStoreId,createAdvancedSiteSearch:createDataStoreRequest.createAdvancedSiteSearch,searchTier:createDataStoreRequest.dataStore.searchTier,advancedSiteSearchConfig:createDataStoreRequest.dataStore.advancedSiteSearchConfig,contentConfig:createDataStoreRequest.dataStore.contentConfig,fullRequestSerialized:JSON.stringify(createDataStoreRequest)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1,H2,H3,H5'})}).catch(()=>{});
-        // #endregion
         
         const [operation] = await retryWithBackoff(
           () => this.dataStoreClient.createDataStore(createDataStoreRequest)
         );
+        
+        // Wait for the long-running operation to complete (can take 60-120 seconds)
+        // The operation.promise() will use the client timeout (180s) configured in constructor
         const [dataStore] = await operation.promise();
         
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'vertex-search-service.ts:301',message:'H1,H2,H3,H4: CreateDataStore response (createDataStore method)',data:{dataStoreName:dataStore.name,advancedSiteSearchConfig:dataStore.advancedSiteSearchConfig,contentConfig:dataStore.contentConfig,fullResponseSerialized:JSON.stringify(dataStore)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1,H2,H3,H4'})}).catch(()=>{});
-        // #endregion
         console.log(`[VertexSearchService] Created Data Store with sitemap-only mode: ${dataStore.name}`);
         
-        // #region agent log
-        // Verify the datastore configuration by fetching it back
-        try {
-          const dataStorePath = `${parent}/dataStores/${dataStoreId}`;
-          const [fetchedDataStore] = await this.dataStoreClient.getDataStore({ name: dataStorePath });
-          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'vertex-search-service.ts:317',message:'H4: Fetched datastore after creation to verify config (createDataStore method)',data:{dataStoreName:fetchedDataStore.name,advancedSiteSearchConfig:fetchedDataStore.advancedSiteSearchConfig,contentConfig:fetchedDataStore.contentConfig,fullFetchedSerialized:JSON.stringify(fetchedDataStore)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
-        } catch (fetchError) {
-          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'vertex-search-service.ts:317',message:'H4: Error fetching datastore after creation',data:{error:fetchError instanceof Error ? fetchError.message : String(fetchError)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
-        }
-        // #endregion
       } catch (error: unknown) {
         if (error && typeof error === 'object' && 'code' in error && error.code === 6) { // ALREADY_EXISTS
           console.log(`[VertexSearchService] Data Store ${dataStoreId} already exists, proceeding...`);
@@ -366,35 +287,8 @@ export class VertexSearchService {
       // Wait a moment for consistency
       await new Promise(resolve => setTimeout(resolve, 2000));
 
-      // First, try to submit the sitemap
-      try {
-        // Construct sitemap URL (assuming standard location)
-        const sitemapUri = `https://${cleanDomain}/sitemap.xml`;
-        console.log(`[VertexSearchService] Submitting sitemap: ${sitemapUri}`);
-        
-        // Submit sitemap using sitemaps.create API
-        const sitemapRequest = {
-          parent: siteSearchEngine,
-          sitemap: {
-            uri: sitemapUri,
-          },
-        };
-        
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const sitemapOperation = await (this.siteSearchClient as any).createSitemap(sitemapRequest);
-        
-        if (sitemapOperation && typeof sitemapOperation.promise === 'function') {
-          await sitemapOperation.promise();
-          console.log(`[VertexSearchService] Sitemap ${sitemapUri} submitted successfully`);
-        } else {
-          console.log(`[VertexSearchService] Sitemap ${sitemapUri} submission initiated`);
-        }
-      } catch (sitemapError: unknown) {
-        // Log warning but don't fail the entire operation
-        const errorMessage = sitemapError instanceof Error ? sitemapError.message : String(sitemapError);
-        console.warn(`[VertexSearchService] Warning: Could not submit sitemap automatically:`, errorMessage);
-        console.warn(`[VertexSearchService] You may need to manually submit sitemap via GCP Console`);
-      }
+      // Note: Sitemap submission has been disabled
+      // Sitemaps should be managed separately via the sitemap API endpoints if needed
       
       // Add the domain to the target sites (include entire domain)
       // Ensure domain is clean for pattern
@@ -467,7 +361,7 @@ export class VertexSearchService {
           engineId,
           engine: {
             name: `${parent}/engines/${engineId}`,
-            displayName: `Workspace ${workspaceId} Engine`,
+            displayName: `${workspaceId}-engine`,
             solutionType: 'SOLUTION_TYPE_SEARCH',
             searchEngineConfig: {
               searchTier: 'SEARCH_TIER_ENTERPRISE',
@@ -781,7 +675,12 @@ export class VertexSearchService {
    * List sitemaps for a datastore
    * Fetches sitemaps directly from GCP using the proper API
    */
-  async listSitemaps(dataStoreId: string): Promise<{ uri: string }[]> {
+  async listSitemaps(dataStoreId: string): Promise<{
+    uri: string;
+    siteVerificationState?: string;
+    indexingStatus?: string;
+    updateTime?: string;
+  }[]> {
     const dataStorePath = `projects/${this.projectId}/locations/${this.location}/collections/default_collection/dataStores/${dataStoreId}`;
     const siteSearchEngine = `${dataStorePath}/siteSearchEngine`;
 
@@ -816,21 +715,30 @@ export class VertexSearchService {
         }
 
         const sitemaps = sitemapsList
-          .map((sitemap: { uri?: string; sitemap?: { uri?: string } }) => ({
+          .map((sitemap: { 
+            uri?: string; 
+            sitemap?: { uri?: string };
+            siteVerificationInfo?: { siteVerificationState?: string };
+            indexingStatus?: string;
+            updateTime?: { seconds?: number };
+          }) => ({
             uri: sitemap.uri || sitemap.sitemap?.uri || '',
+            siteVerificationState: sitemap.siteVerificationInfo?.siteVerificationState?.toString(),
+            indexingStatus: sitemap.indexingStatus?.toString(),
+            updateTime: sitemap.updateTime?.seconds ? new Date(Number(sitemap.updateTime.seconds) * 1000).toISOString() : undefined,
           }))
           .filter((s: { uri: string }) => s.uri);
 
-        console.log(`[VertexSearchService] Found ${sitemaps.length} sitemap(s) via API`);
+        console.log(`[VertexSearchService] Found ${sitemaps.length} sitemap(s) via API with status`);
         return sitemaps;
       } catch (apiError) {
         // Log detailed error
         console.error(`[VertexSearchService] listSitemaps API error:`, apiError);
-        console.log(`[VertexSearchService] Falling back to target site filtering`);
+        console.log(`[VertexSearchService] Falling back to target site filtering (includes status from GCP)`);
         
         const targetSites = await this.listTargetSites(dataStoreId);
         
-        // Filter for sitemap-like URLs
+        // Filter for sitemap-like URLs and return with full status from GCP
         const sitemaps = targetSites
           .filter((site) => 
             site.uriPattern.includes('sitemap') || 
@@ -840,9 +748,12 @@ export class VertexSearchService {
             uri: site.uriPattern.startsWith('http') 
               ? site.uriPattern 
               : `https://${site.uriPattern}`,
+            siteVerificationState: site.siteVerificationState,
+            indexingStatus: site.indexingStatus,
+            updateTime: site.updateTime,
           }));
 
-        console.log(`[VertexSearchService] Found ${sitemaps.length} sitemap(s) via fallback`);
+        console.log(`[VertexSearchService] Found ${sitemaps.length} sitemap(s) via fallback with status`);
         return sitemaps;
       }
     } catch (error) {

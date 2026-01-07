@@ -232,15 +232,15 @@ export function ValidationBar({
   }
   
   // Determine bar color based on validation status
-  let barColor = 'bg-green-50/50 border-green-200/60'
-  let iconColor = 'text-green-600'
-  let textColor = 'text-green-800'
+  let barColor = 'bg-green-50/50 dark:bg-green-950/30 border-green-200/60 dark:border-green-800/40'
+  let iconColor = 'text-green-600 dark:text-green-400'
+  let textColor = 'text-green-800 dark:text-green-300'
   let Icon = CheckCircle2
   
   if (!allValid) {
-    barColor = 'bg-red-50/70 border-red-200/60'
-    iconColor = 'text-red-600'
-    textColor = 'text-red-800'
+    barColor = 'bg-red-50/70 dark:bg-red-950/30 border-red-200/60 dark:border-red-800/40'
+    iconColor = 'text-red-600 dark:text-red-400'
+    textColor = 'text-red-800 dark:text-red-300'
     Icon = XCircle
   }
   
@@ -257,13 +257,13 @@ export function ValidationBar({
       <div 
         className={cn(
           "flex items-center gap-3 px-4 py-2.5 h-[42px] box-border",
-          hasExpandableContent && "cursor-pointer hover:bg-white/30"
+          hasExpandableContent && "cursor-pointer hover:bg-white/30 dark:hover:bg-[#222222]/30"
         )}
         onClick={() => hasExpandableContent && setIsExpanded(!isExpanded)}
       >
         <div className={cn(
           "rounded-full p-1 flex-shrink-0",
-          allValid ? "bg-green-100/80" : "bg-red-100/80"
+          allValid ? "bg-green-100/80 dark:bg-green-900/40" : "bg-red-100/80 dark:bg-red-900/40"
         )}>
           <Icon className={cn("h-4 w-4", iconColor)} />
         </div>
@@ -291,7 +291,7 @@ export function ValidationBar({
               setIsExpanded(!isExpanded)
             }}
             className={cn(
-              "flex-shrink-0 rounded-md p-1 hover:bg-white/40 transition-colors",
+              "flex-shrink-0 rounded-md p-1 hover:bg-white/40 dark:hover:bg-[#222222]/30 transition-colors",
               iconColor
             )}
             aria-label={isExpanded ? t('collapseErrors') : t('expandErrors')}
@@ -307,7 +307,7 @@ export function ValidationBar({
       
       {/* Expandable details - show when multiple errors */}
       {isExpanded && hasExpandableContent && (
-        <div className="px-4 pb-3 pt-0 border-t border-current/10 bg-white/20">
+        <div className="px-4 pb-3 pt-0 border-t border-current/10 dark:border-current/20 bg-white/20 dark:bg-[#222222]/30">
           <div className="space-y-2 pt-3">
             {errors.map((error, index) => (
               <div key={index} className="flex items-start gap-2">

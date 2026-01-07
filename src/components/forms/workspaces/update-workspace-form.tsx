@@ -184,45 +184,45 @@ export function UpdateWorkspaceDialog({ trigger, workspace, onSuccess }: UpdateW
 
     {/* Delete Workspace Confirmation Dialog */}
     <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-      <AlertDialogContent className="bg-white border-gray-200">
+      <AlertDialogContent className="bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete Workspace</AlertDialogTitle>
-          <AlertDialogDescription className="space-y-4 text-left">
-            <p className="text-base text-gray-700 leading-relaxed">
+          <AlertDialogTitle className="text-palette-navy dark:text-palette-cream">Delete Workspace</AlertDialogTitle>
+          <AlertDialogDescription className="space-y-4 text-left text-gray-600 dark:text-palette-cream/70">
+            <p className="text-base leading-relaxed">
               Are you absolutely sure you want to delete <span className="font-semibold">{workspace.name}</span>?
             </p>
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-              <p className="font-semibold text-sm text-red-900 mb-3">This action will permanently:</p>
-              <ul className="space-y-2 text-sm text-red-800">
+            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/50 rounded-lg p-4">
+              <p className="font-semibold text-sm text-red-900 dark:text-red-300 mb-3">This action will permanently:</p>
+              <ul className="space-y-2 text-sm text-red-800 dark:text-red-300">
                 <li className="flex items-start gap-2">
-                  <span className="text-red-600 mt-0.5">•</span>
+                  <span className="text-red-600 dark:text-red-400 mt-0.5">•</span>
                   <span>Delete the workspace and all its data</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-red-600 mt-0.5">•</span>
+                  <span className="text-red-600 dark:text-red-400 mt-0.5">•</span>
                   <span>Remove all campaigns and posts in this workspace</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-red-600 mt-0.5">•</span>
+                  <span className="text-red-600 dark:text-red-400 mt-0.5">•</span>
                   <span>Remove all workspace settings and configurations</span>
                 </li>
               </ul>
             </div>
-            <p className="font-semibold text-red-600 text-center py-2 bg-red-50 rounded-md border border-red-200">
+            <p className="font-semibold text-red-600 dark:text-red-400 text-center py-2 bg-red-50 dark:bg-red-900/20 rounded-md border border-red-200 dark:border-red-800/50">
               ⚠️ This action cannot be undone
             </p>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="gap-3 mt-6">
           <AlertDialogCancel 
-            className="bg-white border-palette-navy/20 text-palette-navy hover:bg-gray-50"
+            className="bg-white dark:bg-[#2a2a2a] border-palette-navy/20 dark:border-palette-cream/10 text-palette-navy dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/50"
             disabled={isDeleting}
           >
             Cancel
           </AlertDialogCancel>
           <AlertDialogAction 
             onClick={handleDeleteWorkspace}
-            className="bg-red-600 text-white hover:bg-red-700"
+            className="bg-red-600 text-white hover:bg-red-700 dark:hover:bg-red-600/90"
             disabled={isDeleting}
           >
             {isDeleting ? (

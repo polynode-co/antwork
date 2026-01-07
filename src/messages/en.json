@@ -18,7 +18,23 @@
     "submit": "Submit",
     "characters": "characters",
     "submitting": "Submitting...",
-    "of": "of"
+    "of": "of",
+    "bulkActions": {
+      "approveAll": "Approve All Posts",
+      "clearAll": "Clear All Posts",
+      "discardAll": "Discard All Posts",
+      "confirmApprove": "Are you sure you want to approve all {count} pending {postText}?",
+      "confirmClear": "Are you sure you want to clear all {count} {postText}? This will remove their approval/discard status.",
+      "confirmDiscard": "Are you sure you want to mark all {count} pending {postText} as discarded?",
+      "cancel": "Cancel",
+      "approveAllButton": "Approve All",
+      "clearing": "Clearing...",
+      "discarding": "Discarding...",
+      "clearAllButton": "Clear All",
+      "discardAllButton": "Discard All",
+      "post": "post",
+      "posts": "posts"
+    }
   },
   "errors": {
     "missing_fields": "Missing required fields",
@@ -168,7 +184,7 @@
       "questions": [
         {
           "question": "Will this actually sound like my brand?",
-          "answer": "Yes! Our AI learns your brand voice from your website—your mission, values, tone, and writing style. It then generates posts that match your authentic voice, not generic AI content. You can review and edit every post before it goes live to ensure it sounds exactly like you.",
+          "answer": "Yes! Our AI learns your brand voice from your website—your brand identity, tone of voice, and writing style. It then generates posts that match your authentic voice, not generic AI content. You can review and edit every post before it goes live to ensure it sounds exactly like you.",
           "popular": true
         },
         {
@@ -178,7 +194,7 @@
         },
         {
           "question": "What if my website isn't content-heavy?",
-          "answer": "No problem! Our AI works with any website—even simple landing pages. It extracts your brand identity, mission, and values from whatever content you have. You can also manually add brand information, and our AI will learn from your existing social posts if you connect accounts.",
+          "answer": "No problem! Our AI works with any website—even simple landing pages. It extracts your brand identity from whatever content you have. You can also manually add brand information, and our AI will learn from your existing social posts if you connect accounts.",
           "popular": true
         },
         {
@@ -197,7 +213,7 @@
         },
         {
           "question": "How does automatic Brand DNA extraction work?",
-          "answer": "Simply provide your website URL, and our AI automatically extracts your brand identity (mission, values, tone of voice), target audience demographics, and builds a knowledge base from your website content. No manual data entry required—perfect for brands, agencies managing multiple clients, and startups running multiple SaaS products."
+          "answer": "Simply provide your website URL, and our AI automatically extracts your brand identity (name, tagline, tone of voice), and builds a knowledge base from your website content. No manual data entry required—perfect for brands, agencies managing multiple clients, and startups running multiple SaaS products."
         },
         {
           "question": "Which social media platforms are supported?",
@@ -592,7 +608,7 @@
         "brandProfile": {
           "title": "2.3 Brand Profile and Knowledge Base Data",
           "items": [
-            "Brand identity information (brand name, tagline, mission, values, tone of voice)",
+            "Brand identity information (brand name, tagline, tone of voice)",
             "Target audience demographics and psychographics",
             "Content guidelines and brand preferences",
             "Branding assets (logos, colors, fonts, typography)",
@@ -1131,6 +1147,34 @@
         "total": "Total media",
         "images": "Images:",
         "videos": "Videos:"
+      },
+      "socialAccounts": {
+        "label": "Social Accounts",
+        "total": "Total accounts",
+        "platforms": "Platforms:",
+        "accounts": "Accounts:"
+      },
+      "datastore": {
+        "label": "Datastore",
+        "title": "Datastore Status",
+        "description": "Your website content indexing status",
+        "notConfigured": "Not Configured",
+        "provisioning": "Provisioning",
+        "verificationPending": "Verification Pending",
+        "indexing": "Indexing",
+        "active": "Active",
+        "failed": "Failed",
+        "domain": "Domain:",
+        "indexedPages": "Pages:",
+        "setupDatastore": "Set up datastore to enable AI-powered content generation from your website",
+        "statusInfo": {
+          "active": "Your datastore is ready. AI can now generate content using your website data.",
+          "indexing": "Your website pages are being indexed. This usually takes 24-48 hours.",
+          "verificationPending": "Google will send a verification email to the domain owner. Check your email and follow the instructions.",
+          "provisioning": "Setting up your datastore. This may take a few minutes.",
+          "failed": "Datastore setup encountered an error. Please try setting it up again.",
+          "notConfigured": "Set up datastore to enable AI-powered content generation from your website"
+        }
       }
     },
     "publicationStatus": {
@@ -1156,7 +1200,21 @@
       "noPendingActions": "No pending actions",
       "pendingInvitation": "Pending Invitation",
       "pendingInvitations": "Pending Invitations",
-      "workspaceInvitations": "Workspace invitations"
+      "workspaceInvitations": "Workspace invitations",
+      "domainVerification": "Domain Verification",
+      "verifyDomain": "Verify your domain to enable website indexing"
+    },
+    "connectedAccounts": {
+      "title": "Connected Social Accounts",
+      "description": "Social accounts linked to this workspace",
+      "addNew": "Add New",
+      "noAccounts": "No social accounts connected yet",
+      "connectFirst": "Connect Your First Account",
+      "totalConnected": "Total Connected",
+      "platforms": "platforms",
+      "accounts": "accounts",
+      "more": "more",
+      "viewAll": "View All Accounts"
     },
     "postsByPlatform": {
       "title": "Posts by Platform",
@@ -1721,10 +1779,7 @@
         "language": "Content Language",
         "languageHelp": "Select the language in which AI-generated posts will be created. This determines the language of all campaign posts."
       },
-      "step2": {
-        "note": "Note:",
-        "noteText": "Target audience is prepopulated from your Brand DNA. You can customize these values for this specific campaign without affecting your general Brand DNA configuration."
-      },
+      "step2": {},
       "step3": {
         "note": "Note:",
         "noteText": "Content guidelines are prepopulated from your Brand DNA. You can customize these values for this specific campaign without affecting your general Brand DNA configuration."
@@ -1819,15 +1874,12 @@
         "totalPublications": "Total Publications"
       },
       "summary": {
-        "structure": "Structure",
-        "theme": "Theme",
-        "purpose": "Purpose",
-        "tone": "Tone",
-        "platforms": "Platforms",
-        "format": "Format"
+        "goal": "Goal",
+        "audience": "Audience",
+        "platforms": "Platforms"
       },
       "description": {
-        "title": "Campaign Description",
+        "title": "Campaign Goals",
         "placeholder": "Describe your campaign and approach..."
       },
       "calendar": {
@@ -1868,7 +1920,12 @@
           "purpose": "Purpose:",
           "tone": "Tone:",
           "audience": "Audience:",
-          "hashtags": "Hashtags:"
+          "hashtags": "Hashtags:",
+          "additionalInstructions": "Additional Instructions",
+          "postFocus": "Post Focus",
+          "goal": "Goal",
+          "voice": "Voice",
+          "opinionStrength": "Opinion Strength"
         },
         "placeholders": {
           "selectStructure": "Select structure...",
@@ -1877,7 +1934,15 @@
           "selectPurpose": "Select purpose...",
           "selectTone": "Select tone...",
           "select": "Select...",
-          "enterAudience": "Enter audience segments..."
+          "enterAudience": "Enter audience segments...",
+          "selectAudience": "Select audience...",
+          "enterCustomAudience": "Enter custom audience...",
+          "additionalInstructionsPlaceholder": "Add specific instructions for this post...",
+          "additionalInstructionsHint": "Provide specific instructions for this post (e.g., \"mention our new feature\", \"use a question format\", \"include a call-to-action\")",
+          "postFocus": "An insight about how founders misuse AI tools",
+          "selectGoal": "Select goal...",
+          "selectVoice": "Select voice...",
+          "whatsThisPostAbout": "What's this post about?"
         },
         "hashtags": {
           "yes": "Yes",
@@ -2202,22 +2267,6 @@
         "textMode": "Text mode",
         "imageMode": "Image mode"
       }
-    },
-    "bulkActions": {
-      "approveAll": "Approve All Posts",
-      "clearAll": "Clear All Posts",
-      "discardAll": "Discard All Posts",
-      "confirmApprove": "Are you sure you want to approve all {count} pending {postText}?",
-      "confirmClear": "Are you sure you want to clear all {count} {postText}? This will remove their approval/discard status.",
-      "confirmDiscard": "Are you sure you want to mark all {count} pending {postText} as discarded?",
-      "cancel": "Cancel",
-      "approveAllButton": "Approve All",
-      "clearing": "Clearing...",
-      "discarding": "Discarding...",
-      "clearAllButton": "Clear All",
-      "discardAllButton": "Discard All",
-      "post": "post",
-      "posts": "posts"
     }
   },
   "dataDeletion": {
@@ -2816,7 +2865,7 @@
       },
       "step2": {
         "title": "Brand Profile",
-        "description": "Name, mission & values"
+        "description": "Brand identity"
       },
       "step3": {
         "title": "Target Audience",
@@ -3092,7 +3141,7 @@
       "brandExtracted": "Brand information extracted successfully!",
       "failedExtractBrand": "Failed to extract brand information. You can fill it in manually later.",
       "partialExtractionBranding": "Some brand information could not be extracted. Visual branding (logo, colors) may be incomplete.",
-      "partialExtractionBrandData": "Some brand information could not be extracted. Brand details (name, mission, values) may be incomplete.",
+      "partialExtractionBrandData": "Some brand information could not be extracted. Brand details may be incomplete.",
       "websiteUrlRequired": "Website URL is required",
       "confirmationCodeCopied": "Confirmation code copied to clipboard",
       "failedCopyCode": "Failed to copy confirmation code",

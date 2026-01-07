@@ -60,7 +60,7 @@ export default function SupportPage() {
   };
 
   return (
-    <div className="flex-1 overflow-auto py-4 sm:py-6 bg-white relative">
+    <div className="flex-1 overflow-auto py-4 sm:py-6 bg-background relative">
       {/* Decorative Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Scattered Ants Decoration - Hidden on mobile */}
@@ -102,7 +102,7 @@ export default function SupportPage() {
                     <MessageSquare className="w-6 h-6 text-palette-navy relative z-10" />
                   </div>
                   <div>
-                    <CardTitle className="text-2xl font-bold text-palette-navy">{t('title')}</CardTitle>
+                    <CardTitle className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{t('title')}</CardTitle>
                     <CardDescription className="text-base mt-1 text-gray-600">
                       {t('subtitle')}
                     </CardDescription>

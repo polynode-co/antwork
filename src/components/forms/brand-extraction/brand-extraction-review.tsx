@@ -5,7 +5,7 @@ import { Stepper, StepperStep } from '@/components/ui/stepper'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { ChevronLeft, ChevronRight, Sparkles, Palette, Building2, Users, Upload } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Sparkles, Palette, Building2, Upload } from 'lucide-react'
 import { cn } from '@/components/ui/utils'
 import Image from 'next/image'
 
@@ -33,31 +33,9 @@ interface BrandData {
   brandName?: string
   brandType?: 'personal' | 'business'
   industry?: string
-  tagline?: string
-  mission?: string
-  values?: string[]
-  tone?: string
-  energy?: string
   competitiveDifferentiators?: string
 }
 
-interface TargetAudienceData {
-  demographics?: {
-    ageRange?: string
-    gender?: string
-    location?: string
-    occupation?: string
-    incomeLevel?: string
-  }
-  psychographics?: {
-    interests?: string[]
-    values?: string[]
-    lifestyle?: string
-    painPoints?: string[]
-  }
-  goals?: string[]
-  challenges?: string[]
-}
 
 interface AIInsights {
   personality: string
@@ -70,7 +48,6 @@ interface AIInsights {
 export interface ExtractedBrandData {
   branding?: BrandingInfo
   brandData?: BrandData
-  targetAudience?: TargetAudienceData
   insights?: AIInsights
 }
 
@@ -107,19 +84,13 @@ export function BrandExtractionReview({
     {
       number: 2,
       title: 'Brand Profile',
-      description: 'Name, mission & values',
+      description: 'Brand name',
       icon: <Building2 className="w-4 h-4" />,
-    },
-    {
-      number: 3,
-      title: 'Target Audience',
-      description: 'Demographics & insights',
-      icon: <Users className="w-4 h-4" />,
     },
   ]
 
   const handleNext = () => {
-    if (currentStep < 3) {
+    if (currentStep < 2) {
       const nextStep = currentStep + 1
       setCurrentStep(nextStep)
       setVisitedSteps(prev => new Set([...Array.from(prev), nextStep]))
@@ -148,12 +119,6 @@ export function BrandExtractionReview({
     }))
   }, [])
 
-  const updateTargetAudience = useCallback((updates: Partial<TargetAudienceData>) => {
-    setEditedData(prev => ({
-      ...prev,
-      targetAudience: { ...prev.targetAudience, ...updates },
-    }))
-  }, [])
 
   const updateColor = (colorKey: keyof BrandingColors, value: string) => {
     setEditedData(prev => ({
@@ -168,26 +133,6 @@ export function BrandExtractionReview({
     }))
   }
 
-  const updateValues = (values: string[]) => {
-    updateBrandData({ values })
-  }
-
-  const addValue = () => {
-    const currentValues = editedData.brandData?.values || []
-    updateValues([...currentValues, ''])
-  }
-
-  const removeValue = (index: number) => {
-    const currentValues = editedData.brandData?.values || []
-    updateValues(currentValues.filter((_, i) => i !== index))
-  }
-
-  const updateValueAt = (index: number, value: string) => {
-    const currentValues = editedData.brandData?.values || []
-    const newValues = [...currentValues]
-    newValues[index] = value
-    updateValues(newValues)
-  }
 
   return (
     <div
@@ -228,7 +173,6 @@ export function BrandExtractionReview({
                     <p className="text-gray-700 text-sm leading-relaxed">
                       {currentStep === 1 && editedData.insights.visualIdentity}
                       {currentStep === 2 && editedData.insights.personality}
-                      {currentStep === 3 && editedData.insights.audienceInsight}
                     </p>
                   </div>
                 </div>
@@ -348,87 +292,6 @@ export function BrandExtractionReview({
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Tagline
-                    </label>
-                    <Input
-                      value={editedData.brandData?.tagline || ''}
-                      onChange={(e) => updateBrandData({ tagline: e.target.value })}
-                      placeholder="Your brand's tagline"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Mission Statement
-                    </label>
-                    <Textarea
-                      value={editedData.brandData?.mission || ''}
-                      onChange={(e) => updateBrandData({ mission: e.target.value })}
-                      placeholder="What is your brand's mission?"
-                      rows={4}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Tone
-                      </label>
-                      <Input
-                        value={editedData.brandData?.tone || ''}
-                        onChange={(e) => updateBrandData({ tone: e.target.value })}
-                        placeholder="e.g., Professional, Friendly"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Energy
-                      </label>
-                      <Input
-                        value={editedData.brandData?.energy || ''}
-                        onChange={(e) => updateBrandData({ energy: e.target.value })}
-                        placeholder="e.g., Calm, Energetic"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Core Values
-                    </label>
-                    <div className="space-y-2">
-                      {(editedData.brandData?.values || []).map((value, index) => (
-                        <div key={index} className="flex gap-2">
-                          <Input
-                            value={value}
-                            onChange={(e) => updateValueAt(index, e.target.value)}
-                            placeholder="Enter a core value"
-                          />
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => removeValue(index)}
-                          >
-                            Remove
-                          </Button>
-                        </div>
-                      ))}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={addValue}
-                        className="w-full"
-                      >
-                        + Add Value
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
                       Competitive Differentiators
                     </label>
                     <Textarea
@@ -444,156 +307,6 @@ export function BrandExtractionReview({
               </div>
             )}
 
-            {/* Step 3: Target Audience */}
-            {currentStep === 3 && (
-              <div className="space-y-6">
-                <h2 className="text-xl font-bold text-palette-navy">Target Audience</h2>
-
-                <div className="space-y-6">
-                  {/* Demographics */}
-                  <div>
-                    <h3 className="text-sm font-semibold text-gray-700 mb-3">Demographics</h3>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs text-gray-600 mb-1">Age Range</label>
-                        <Input
-                          value={editedData.targetAudience?.demographics?.ageRange || ''}
-                          onChange={(e) =>
-                            updateTargetAudience({
-                              demographics: {
-                                ...editedData.targetAudience?.demographics,
-                                ageRange: e.target.value,
-                              },
-                            })
-                          }
-                          placeholder="e.g., 25-45"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs text-gray-600 mb-1">Gender</label>
-                        <Input
-                          value={editedData.targetAudience?.demographics?.gender || ''}
-                          onChange={(e) =>
-                            updateTargetAudience({
-                              demographics: {
-                                ...editedData.targetAudience?.demographics,
-                                gender: e.target.value,
-                              },
-                            })
-                          }
-                          placeholder="e.g., All, Male, Female"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs text-gray-600 mb-1">Location</label>
-                        <Input
-                          value={editedData.targetAudience?.demographics?.location || ''}
-                          onChange={(e) =>
-                            updateTargetAudience({
-                              demographics: {
-                                ...editedData.targetAudience?.demographics,
-                                location: e.target.value,
-                              },
-                            })
-                          }
-                          placeholder="e.g., United States"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs text-gray-600 mb-1">Occupation</label>
-                        <Input
-                          value={editedData.targetAudience?.demographics?.occupation || ''}
-                          onChange={(e) =>
-                            updateTargetAudience({
-                              demographics: {
-                                ...editedData.targetAudience?.demographics,
-                                occupation: e.target.value,
-                              },
-                            })
-                          }
-                          placeholder="e.g., Professionals"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Psychographics */}
-                  <div>
-                    <h3 className="text-sm font-semibold text-gray-700 mb-3">Psychographics</h3>
-                    <div className="space-y-3">
-                      <div>
-                        <label className="block text-xs text-gray-600 mb-1">Lifestyle</label>
-                        <Input
-                          value={editedData.targetAudience?.psychographics?.lifestyle || ''}
-                          onChange={(e) =>
-                            updateTargetAudience({
-                              psychographics: {
-                                ...editedData.targetAudience?.psychographics,
-                                lifestyle: e.target.value,
-                              },
-                            })
-                          }
-                          placeholder="Describe their lifestyle"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs text-gray-600 mb-1">
-                          Interests (comma-separated)
-                        </label>
-                        <Input
-                          value={editedData.targetAudience?.psychographics?.interests?.join(', ') || ''}
-                          onChange={(e) =>
-                            updateTargetAudience({
-                              psychographics: {
-                                ...editedData.targetAudience?.psychographics,
-                                interests: e.target.value.split(',').map(s => s.trim()).filter(Boolean),
-                              },
-                            })
-                          }
-                          placeholder="e.g., Technology, Health, Travel"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs text-gray-600 mb-1">
-                          Pain Points (comma-separated)
-                        </label>
-                        <Input
-                          value={
-                            editedData.targetAudience?.psychographics?.painPoints?.join(', ') || ''
-                          }
-                          onChange={(e) =>
-                            updateTargetAudience({
-                              psychographics: {
-                                ...editedData.targetAudience?.psychographics,
-                                painPoints: e.target.value.split(',').map(s => s.trim()).filter(Boolean),
-                              },
-                            })
-                          }
-                          placeholder="What challenges do they face?"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Goals */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Goals & Motivations
-                    </label>
-                    <Textarea
-                      value={editedData.targetAudience?.goals?.join('\n') || ''}
-                      onChange={(e) =>
-                        updateTargetAudience({
-                          goals: e.target.value.split('\n').filter(Boolean),
-                        })
-                      }
-                      placeholder="What are their goals? (one per line)"
-                      rows={4}
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         </div>
 
@@ -607,7 +320,7 @@ export function BrandExtractionReview({
                   Back
                 </Button>
               )}
-              {currentStep < 3 ? (
+              {currentStep < 2 ? (
                 <Button onClick={handleNext}>
                   Next
                   <ChevronRight className="w-4 h-4 ml-1" />

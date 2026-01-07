@@ -335,27 +335,27 @@ export function MediaSelectionDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent 
-        className="max-h-[85vh] overflow-hidden flex flex-col p-8 !max-w-[70vw]" 
+        className="max-h-[85vh] overflow-hidden flex flex-col p-8 !max-w-[70vw] bg-white dark:bg-[#222222] border-gray-300 dark:border-border" 
         style={{ maxWidth: '85vw', width: '85vw' }}
       >
         <DialogHeader className="pb-6">
-          <DialogTitle className="text-2xl font-bold">{t('title')}</DialogTitle>
-          <DialogDescription className="text-base mt-2">
+          <DialogTitle className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{t('title')}</DialogTitle>
+          <DialogDescription className="text-base mt-2 text-palette-navy/70 dark:text-muted-foreground">
             {t('description')}
           </DialogDescription>
         </DialogHeader>
 
         <Tabs defaultValue="upload" className="flex-1 flex flex-col overflow-hidden">
-          <TabsList className="grid w-full grid-cols-2 gap-1 mb-6 bg-gray-100 p-1 rounded-lg border border-gray-300 !h-auto">
+          <TabsList className="grid w-full grid-cols-2 gap-1 mb-6 bg-gray-100 dark:bg-[#222222] p-1 rounded-lg border border-gray-300 dark:border-border !h-auto">
             <TabsTrigger 
               value="upload" 
-              className="text-sm font-medium text-gray-600 data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 data-[state=inactive]:bg-transparent transition-all rounded-md py-2 px-4 !h-auto m-0"
+              className="text-sm font-medium text-gray-600 dark:text-palette-cream/70 data-[state=active]:bg-white dark:data-[state=active]:bg-[#222222] data-[state=active]:text-gray-900 dark:data-[state=active]:text-palette-cream data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 dark:data-[state=active]:border-border data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 dark:data-[state=inactive]:text-palette-cream/50 data-[state=inactive]:bg-transparent transition-all rounded-md py-2 px-4 !h-auto m-0"
             >
               {t('tabs.uploadFromComputer')}
             </TabsTrigger>
             <TabsTrigger 
               value="workspace" 
-              className="text-sm font-medium text-gray-600 data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 data-[state=inactive]:bg-transparent transition-all rounded-md py-2 px-4 !h-auto m-0"
+              className="text-sm font-medium text-gray-600 dark:text-palette-cream/70 data-[state=active]:bg-white dark:data-[state=active]:bg-[#222222] data-[state=active]:text-gray-900 dark:data-[state=active]:text-palette-cream data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 dark:data-[state=active]:border-border data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 dark:data-[state=inactive]:text-palette-cream/50 data-[state=inactive]:bg-transparent transition-all rounded-md py-2 px-4 !h-auto m-0"
             >
               {t('tabs.selectFromWorkspace')}
             </TabsTrigger>
@@ -364,7 +364,7 @@ export function MediaSelectionDialog({
           <TabsContent value="upload" className="flex-1 overflow-auto mt-0">
             <div className="space-y-6">
               <div 
-                className="border-2 border-dashed border-gray-300 rounded-xl p-12 text-center bg-gray-50/50 hover:border-palette-gold/50 hover:bg-gray-50 transition-all cursor-pointer group"
+                className="border-2 border-dashed border-gray-300 dark:border-border rounded-xl p-12 text-center bg-gray-50/50 dark:bg-muted/30 hover:border-palette-gold/50 dark:hover:border-palette-gold/50 hover:bg-gray-50 dark:hover:bg-muted/50 transition-all cursor-pointer group"
                 onDrop={handleDrop}
                 onDragOver={handleDragOver}
               >
@@ -377,13 +377,13 @@ export function MediaSelectionDialog({
                   className="hidden"
                 />
                 <label htmlFor="file-upload" className="cursor-pointer flex flex-col items-center">
-                  <div className="mb-4 p-4 rounded-full bg-white group-hover:bg-palette-gold/10 transition-colors">
-                    <Upload className="w-10 h-10 mx-auto text-gray-400 group-hover:text-palette-gold transition-colors" />
+                  <div className="mb-4 p-4 rounded-full bg-white dark:bg-[#222222] group-hover:bg-palette-gold/10 dark:group-hover:bg-palette-gold/20 transition-colors">
+                    <Upload className="w-10 h-10 mx-auto text-gray-400 dark:text-palette-cream/60 group-hover:text-palette-gold transition-colors" />
                   </div>
-                  <p className="text-base font-semibold text-gray-800 mb-1">
+                  <p className="text-base font-semibold text-gray-800 dark:text-palette-cream mb-1">
                     {t('upload.instruction')}
                   </p>
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-gray-500 dark:text-muted-foreground">
                     {t('upload.fileTypes')}
                   </p>
                 </label>
@@ -391,7 +391,7 @@ export function MediaSelectionDialog({
 
               {uploadFiles.length > 0 && (
                 <div className="space-y-4">
-                  <h4 className="text-base font-semibold text-gray-800">{t('upload.selectedFiles')}</h4>
+                  <h4 className="text-base font-semibold text-gray-800 dark:text-palette-cream">{t('upload.selectedFiles')}</h4>
                   <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
                     {uploadFiles.map((file, index) => {
                       const previewUrl = URL.createObjectURL(file)
@@ -400,7 +400,7 @@ export function MediaSelectionDialog({
                       
                       return (
                         <div key={index} className="relative group">
-                          <div className="aspect-square rounded-xl overflow-hidden bg-gray-100 border-2 border-gray-200 shadow-sm hover:shadow-md hover:border-palette-gold/50 transition-all">
+                          <div className="aspect-square rounded-xl overflow-hidden bg-gray-100 dark:bg-muted border-2 border-gray-200 dark:border-border shadow-sm hover:shadow-md hover:border-palette-gold/50 dark:hover:border-palette-gold/50 transition-all">
                             {isImage ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
@@ -425,8 +425,8 @@ export function MediaSelectionDialog({
                                     }
                                   }}
                                 />
-                                <div className="video-fallback absolute inset-0 flex items-center justify-center bg-gray-100" style={{ display: 'none' }}>
-                                  <Video className="w-8 h-8 text-gray-400" />
+                                <div className="video-fallback absolute inset-0 flex items-center justify-center bg-gray-100 dark:bg-muted" style={{ display: 'none' }}>
+                                  <Video className="w-8 h-8 text-gray-400 dark:text-palette-cream/60" />
                                 </div>
                                 {/* Play icon overlay */}
                                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -437,7 +437,7 @@ export function MediaSelectionDialog({
                               </div>
                             ) : (
                               <div className="w-full h-full flex items-center justify-center">
-                                <FileIcon className="w-8 h-8 text-gray-400" />
+                                <FileIcon className="w-8 h-8 text-gray-400 dark:text-palette-cream/60" />
                               </div>
                             )}
                           </div>
@@ -461,7 +461,7 @@ export function MediaSelectionDialog({
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
-                          <p className="text-sm text-gray-700 mt-2 truncate font-medium" title={file.name}>
+                          <p className="text-sm text-gray-700 dark:text-palette-cream mt-2 truncate font-medium" title={file.name}>
                             {file.name}
                           </p>
                         </div>
@@ -480,11 +480,11 @@ export function MediaSelectionDialog({
               </div>
             ) : workspaceMedia.length === 0 ? (
               <div className="text-center py-16">
-                <div className="inline-flex p-4 rounded-full bg-gray-100 mb-4">
-                  <ImageIcon className="w-12 h-12 text-gray-400" />
+                <div className="inline-flex p-4 rounded-full bg-gray-100 dark:bg-muted mb-4">
+                  <ImageIcon className="w-12 h-12 text-gray-400 dark:text-palette-cream/60" />
                 </div>
-                <p className="text-base text-gray-600 font-medium">{t('workspace.emptyState.title')}</p>
-                <p className="text-sm text-gray-500 mt-1">{t('workspace.emptyState.description')}</p>
+                <p className="text-base text-gray-600 dark:text-palette-cream font-medium">{t('workspace.emptyState.title')}</p>
+                <p className="text-sm text-gray-500 dark:text-muted-foreground mt-1">{t('workspace.emptyState.description')}</p>
               </div>
             ) : (
               <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
@@ -498,10 +498,10 @@ export function MediaSelectionDialog({
                         "relative group cursor-pointer rounded-xl overflow-hidden border-2 transition-all shadow-sm hover:shadow-md",
                         isSelected
                           ? "border-palette-gold ring-2 ring-palette-gold/30 shadow-md"
-                          : "border-gray-200 hover:border-palette-gold/50"
+                          : "border-gray-200 dark:border-border hover:border-palette-gold/50 dark:hover:border-palette-gold/50"
                       )}
                     >
-                      <div className="aspect-square bg-gray-100 relative">
+                      <div className="aspect-square bg-gray-100 dark:bg-muted relative">
                         {item.type === 'image' ? (
                           <Image
                             src={item.url}
@@ -515,7 +515,7 @@ export function MediaSelectionDialog({
                           <VideoThumbnail url={item.url} />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
-                            <FileIcon className="w-8 h-8 text-gray-400" />
+                            <FileIcon className="w-8 h-8 text-gray-400 dark:text-palette-cream/60" />
                           </div>
                         )}
                       </div>
@@ -548,11 +548,11 @@ export function MediaSelectionDialog({
           </TabsContent>
         </Tabs>
 
-        <div className="flex justify-end gap-3 pt-6 mt-6 border-t border-gray-200">
+        <div className="flex justify-end gap-3 pt-6 mt-6 border-t border-gray-200 dark:border-border">
           <Button 
             variant="outline" 
             onClick={() => onOpenChange(false)} 
-            className="px-6 py-2.5 border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all"
+            className="px-6 py-2.5 border-gray-300 dark:border-border text-gray-700 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-muted hover:border-gray-400 dark:hover:border-border transition-all"
           >
             {tCommon('cancel')}
           </Button>
@@ -568,14 +568,14 @@ export function MediaSelectionDialog({
 
       {/* Preview Dialog for Workspace Media */}
       <Dialog open={!!previewItem} onOpenChange={(open) => !open && setPreviewItem(null)}>
-        <DialogContent className="max-w-[90vw] max-h-[90vh] p-0 overflow-hidden">
+        <DialogContent className="max-w-[90vw] max-h-[90vh] p-0 overflow-hidden bg-white dark:bg-[#222222] border-gray-300 dark:border-border">
           {previewItem && <PreviewContent item={previewItem} onClose={() => setPreviewItem(null)} />}
         </DialogContent>
       </Dialog>
 
       {/* Preview Dialog for Uploaded Files */}
       <Dialog open={!!previewUploadFile} onOpenChange={(open) => !open && setPreviewUploadFile(null)}>
-        <DialogContent className="max-w-[90vw] max-h-[90vh] p-0 overflow-hidden">
+        <DialogContent className="max-w-[90vw] max-h-[90vh] p-0 overflow-hidden bg-white dark:bg-[#222222] border-gray-300 dark:border-border">
           {previewUploadFile && <PreviewUploadFileContent file={previewUploadFile} onClose={() => setPreviewUploadFile(null)} />}
         </DialogContent>
       </Dialog>
@@ -615,9 +615,9 @@ function PreviewContent({ item, onClose }: { item: WorkspaceMediaItem; onClose: 
   return (
     <div className="relative w-full h-full flex flex-col">
       <DialogHeader className="px-6 pt-6 pb-4">
-        <DialogTitle className="text-lg font-semibold">{item.name}</DialogTitle>
+        <DialogTitle className="text-lg font-semibold text-palette-navy dark:text-palette-cream">{item.name}</DialogTitle>
       </DialogHeader>
-      <div className="flex-1 overflow-auto p-6 flex items-center justify-center bg-gray-50">
+      <div className="flex-1 overflow-auto p-6 flex items-center justify-center bg-gray-50 dark:bg-muted/30">
         {item.type === 'image' ? (
           <div className="relative max-w-full max-h-[70vh]">
             <Image
@@ -633,7 +633,7 @@ function PreviewContent({ item, onClose }: { item: WorkspaceMediaItem; onClose: 
           <div className="relative max-w-full max-h-[70vh] w-full">
             {isLoadingVideo ? (
               <div className="flex items-center justify-center p-12">
-                <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
+                <Loader2 className="w-8 h-8 animate-spin text-gray-400 dark:text-palette-cream/60" />
               </div>
             ) : (
               <video
@@ -646,14 +646,14 @@ function PreviewContent({ item, onClose }: { item: WorkspaceMediaItem; onClose: 
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center p-12">
-            <FileIcon className="w-16 h-16 text-gray-400 mb-4" />
-            <p className="text-gray-600 font-medium">{item.name}</p>
-            <p className="text-sm text-gray-500 mt-2">{t('previewDialog.previewNotAvailable')}</p>
+            <FileIcon className="w-16 h-16 text-gray-400 dark:text-palette-cream/60 mb-4" />
+            <p className="text-gray-600 dark:text-palette-cream font-medium">{item.name}</p>
+            <p className="text-sm text-gray-500 dark:text-muted-foreground mt-2">{t('previewDialog.previewNotAvailable')}</p>
           </div>
         )}
       </div>
-      <div className="px-6 pb-6 pt-4 border-t border-gray-200">
-        <div className="flex justify-between items-center text-sm text-gray-600">
+      <div className="px-6 pb-6 pt-4 border-t border-gray-200 dark:border-border">
+        <div className="flex justify-between items-center text-sm text-gray-600 dark:text-palette-cream/70">
           <div>
             {item.size && (
               <span>{t('previewDialog.size')}: {(item.size / 1024 / 1024).toFixed(2)} MB</span>
@@ -694,9 +694,9 @@ function PreviewUploadFileContent({ file, onClose }: { file: File; onClose: () =
   return (
     <div className="relative w-full h-full flex flex-col">
       <DialogHeader className="px-6 pt-6 pb-4">
-        <DialogTitle className="text-lg font-semibold">{file.name}</DialogTitle>
+        <DialogTitle className="text-lg font-semibold text-palette-navy dark:text-palette-cream">{file.name}</DialogTitle>
       </DialogHeader>
-      <div className="flex-1 overflow-auto p-6 flex items-center justify-center bg-gray-50">
+      <div className="flex-1 overflow-auto p-6 flex items-center justify-center bg-gray-50 dark:bg-muted/30">
         {isImage ? (
           <div className="relative max-w-full max-h-[70vh] flex items-center justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -722,20 +722,20 @@ function PreviewUploadFileContent({ file, onClose }: { file: File; onClose: () =
           </div>
         ) : isPdf ? (
           <div className="flex flex-col items-center justify-center p-12">
-            <FileIcon className="w-16 h-16 text-gray-400 mb-4" />
-            <p className="text-gray-600 font-medium">{file.name}</p>
-            <p className="text-sm text-gray-500 mt-2">{t('previewDialog.pdfPreviewNotAvailable')}</p>
+            <FileIcon className="w-16 h-16 text-gray-400 dark:text-palette-cream/60 mb-4" />
+            <p className="text-gray-600 dark:text-palette-cream font-medium">{file.name}</p>
+            <p className="text-sm text-gray-500 dark:text-muted-foreground mt-2">{t('previewDialog.pdfPreviewNotAvailable')}</p>
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center p-12">
-            <FileIcon className="w-16 h-16 text-gray-400 mb-4" />
-            <p className="text-gray-600 font-medium">{file.name}</p>
-            <p className="text-sm text-gray-500 mt-2">{t('previewDialog.previewNotAvailable')}</p>
+            <FileIcon className="w-16 h-16 text-gray-400 dark:text-palette-cream/60 mb-4" />
+            <p className="text-gray-600 dark:text-palette-cream font-medium">{file.name}</p>
+            <p className="text-sm text-gray-500 dark:text-muted-foreground mt-2">{t('previewDialog.previewNotAvailable')}</p>
           </div>
         )}
       </div>
-      <div className="px-6 pb-6 pt-4 border-t border-gray-200">
-        <div className="flex justify-between items-center text-sm text-gray-600">
+      <div className="px-6 pb-6 pt-4 border-t border-gray-200 dark:border-border">
+        <div className="flex justify-between items-center text-sm text-gray-600 dark:text-palette-cream/70">
           <div>
             <span>{t('previewDialog.size')}: {(file.size / 1024 / 1024).toFixed(2)} MB</span>
             {file.type && (

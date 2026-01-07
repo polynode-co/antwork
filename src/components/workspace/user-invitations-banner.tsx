@@ -115,14 +115,14 @@ export function UserInvitationsBanner() {
   return (
     <div className="space-y-4">
       {invitations.map((invitation) => (
-        <div key={invitation.id} className="border border-gray-200 rounded-lg p-4 bg-gray-50">
+        <div key={invitation.id} className="border border-gray-200 dark:border-palette-cream/10 rounded-lg p-4 bg-gray-50 dark:bg-muted/50">
           <div className="flex items-start gap-3 mb-3">
-            <div className="rounded-full bg-blue-100 p-2 flex-shrink-0">
-              <Mail className="h-4 w-4 text-blue-600" />
+            <div className="rounded-full bg-blue-100 dark:bg-blue-900/30 p-2 flex-shrink-0">
+              <Mail className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-900">{t('bannerTitle')}</p>
-              <p className="text-xs text-gray-600 mt-0.5">
+              <p className="text-sm font-medium text-foreground">{t('bannerTitle')}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {t('invitedToJoin', { inviter: invitation.invitedByName, workspace: invitation.workspaceName })}
               </p>
             </div>
@@ -145,7 +145,7 @@ export function UserInvitationsBanner() {
                 setInvitations((prev) => prev.filter((inv) => inv.id !== invitation.id));
               }}
               disabled={processingIds.has(invitation.id)}
-              className="border-gray-200 h-8 text-xs"
+              className="h-8 text-xs"
             >
               <X className="mr-1 h-3 w-3" />
               {t('dismiss')}

@@ -93,9 +93,6 @@ export async function POST(
 
     console.log(`[Search Setup] Creating Data Store for workspace ${workspaceId}, domain: ${domain}`);
 
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'search/setup/route.ts:94',message:'H1,H2,H3: API route calling createDataStore (NOT createDataStoreWithUrls)',data:{workspaceId,domain},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1,H2,H3'})}).catch(()=>{});
-    // #endregion
 
     // Create Data Store with advanced site search, target sites, and indexing
     // Note: Data Store ID will be based on the domain name (e.g., "example.com" → "example-com")

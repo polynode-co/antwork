@@ -8,6 +8,7 @@ import { PaymentGuard } from '@/components/auth/payment-guard'
 import { WorkspaceProvider } from '@/contexts/workspace-context'
 import { TourProvider } from '@/contexts/tour-context'
 import { BackgroundJobsProvider } from '@/contexts/background-jobs-context'
+import { ThemeProvider } from '@/contexts/theme-context'
 import { ErrorBoundary } from '@/components/common/error-boundary'
 import { ErrorSuppression } from '@/components/common/error-suppression'
 import { Toaster } from '@/components/ui/sonner'
@@ -47,26 +48,28 @@ export default async function LocaleLayout({
         <GoogleAnalytics />
         <PostHog />
         <AuthProvider>
-          <Suspense fallback={null}>
-            <PostHogPageView />
-          </Suspense>
-          <LocaleRedirect />
-          <OnboardingGuard>
-            <PaymentGuard>
-              <WorkspaceProvider>
-                <TourProvider>
-                  <BackgroundJobsProvider>
-                    {children}
-                    <BackgroundJobsTracker />
-                    <Toaster 
-                      position="bottom-right" 
-                      richColors
-                    />
-                  </BackgroundJobsProvider>
-                </TourProvider>
-              </WorkspaceProvider>
-            </PaymentGuard>
-          </OnboardingGuard>
+          <ThemeProvider>
+            <Suspense fallback={null}>
+              <PostHogPageView />
+            </Suspense>
+            <LocaleRedirect />
+            <OnboardingGuard>
+              <PaymentGuard>
+                <WorkspaceProvider>
+                  <TourProvider>
+                    <BackgroundJobsProvider>
+                      {children}
+                      <BackgroundJobsTracker />
+                      <Toaster 
+                        position="bottom-right" 
+                        richColors
+                      />
+                    </BackgroundJobsProvider>
+                  </TourProvider>
+                </WorkspaceProvider>
+              </PaymentGuard>
+            </OnboardingGuard>
+          </ThemeProvider>
         </AuthProvider>
       </ErrorBoundary>
     </NextIntlClientProvider>

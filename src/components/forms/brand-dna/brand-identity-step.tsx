@@ -89,11 +89,11 @@ function FontInputWithSuggestions({ value, onChange, onAdd, existingFonts, place
         }}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
+        className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-sm dark:text-palette-cream transition-all shadow-none text-palette-navy dark:text-palette-cream"
         style={{ fontFamily: value || 'inherit' }}
       />
       {showSuggestions && filteredSuggestions.length > 0 && (
-        <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+        <div className="absolute z-10 w-full mt-1 bg-white dark:bg-[#222222] border border-gray-200 dark:border-border rounded-lg shadow-lg max-h-48 overflow-y-auto">
           {filteredSuggestions.map((font, index) => (
             <button
               key={font}
@@ -103,8 +103,8 @@ function FontInputWithSuggestions({ value, onChange, onAdd, existingFonts, place
                 setShowSuggestions(false)
                 setSelectedSuggestionIndex(-1)
               }}
-              className={`w-full text-left px-3 py-2 hover:bg-gray-50 transition-colors ${
-                selectedSuggestionIndex === index ? 'bg-gray-50' : ''
+              className={`w-full text-left px-3 py-2 hover:bg-gray-50 dark:hover:bg-[#333333] dark:text-palette-cream transition-colors ${
+                selectedSuggestionIndex === index ? 'bg-gray-50 dark:bg-[#333333]' : ''
               }`}
               style={{ fontFamily: font }}
             >
@@ -124,7 +124,6 @@ interface BrandIdentityStepProps {
   onWebsiteChange?: (value: string) => void
   websiteError?: string | null
   disableAutosave?: boolean
-  hideTagline?: boolean
 }
 
 export function BrandIdentityStep({ 
@@ -133,7 +132,6 @@ export function BrandIdentityStep({
   onWebsiteChange,
   websiteError,
   disableAutosave = false,
-  hideTagline = false
 }: BrandIdentityStepProps) {
   const { currentWorkspace, refreshData } = useWorkspace()
   const t = useTranslations('dashboard.brandDna.forms.brandIdentity')
@@ -196,7 +194,6 @@ export function BrandIdentityStep({
       const brandIdentity: Partial<BrandIdentity> = {
         ...brandDna.brandIdentity,
         brandName: brandDna.brandIdentity?.brandName,
-        tagline: brandDna.brandIdentity?.tagline,
         website: brandDna.brandIdentity?.website ? normalizeWebsiteUrl(brandDna.brandIdentity.website) : undefined,
         branding: {
           ...brandDna.brandIdentity?.branding,
@@ -221,12 +218,7 @@ export function BrandIdentityStep({
       const updatedBrandDna: BrandDNA = {
         ...brandDna,
         workspaceId: currentWorkspace.id,
-        brandIdentity: {
-          ...cleanedBrandIdentity,
-          // Preserve selectedPages and discoverablePages (managed by website-index-content)
-          selectedPages: brandDna.brandIdentity?.selectedPages,
-          discoverablePages: brandDna.brandIdentity?.discoverablePages,
-        } as BrandIdentity,
+        brandIdentity: cleanedBrandIdentity as BrandIdentity,
         // Preserve contentGuidelines when saving brandIdentity
         contentGuidelines: brandDna.contentGuidelines,
         // Don't set updatedAt - DatabaseService.setDoc handles it automatically
@@ -374,10 +366,10 @@ export function BrandIdentityStep({
       {/* Basic Information */}
       <div className="space-y-6">
         <div className="flex items-center gap-3 mb-6">
-          <div className="p-2 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg">
-            <Building2 className="h-5 w-5 text-blue-600" />
+          <div className="p-2 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/30 dark:to-blue-800/30 rounded-lg">
+            <Building2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
           </div>
-          <h3 className="text-xl font-semibold text-palette-navy">{t('basicInformation.title')}</h3>
+          <h3 className="text-xl font-semibold text-palette-navy dark:text-palette-cream">{t('basicInformation.title')}</h3>
         </div>
         
         {/* Brand Logo */}
@@ -396,7 +388,7 @@ export function BrandIdentityStep({
               onClick={() => fileInputRef.current?.click()}
             >
               {logoPreview ? (
-                <div className="relative w-24 h-24 rounded-lg overflow-hidden bg-gray-100 border-2 border-gray-200">
+                <div className="relative w-24 h-24 rounded-lg overflow-hidden bg-gray-100 dark:bg-[#333333] border-2 border-gray-200 dark:border-border">
                   <Image
                     src={logoPreview.includes('firebasestorage.googleapis.com')
                       ? `/api/image/proxy?url=${encodeURIComponent(logoPreview)}`
@@ -413,13 +405,13 @@ export function BrandIdentityStep({
                   )}
                 </div>
               ) : (
-                <div className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center bg-gray-50">
-                  <Camera className="w-6 h-6 text-gray-400" />
+                <div className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 dark:border-border flex items-center justify-center bg-gray-50 dark:bg-[#333333]">
+                  <Camera className="w-6 h-6 text-gray-400 dark:text-palette-cream/50" />
                 </div>
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm text-gray-600 mb-2">
+              <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-2">
                 {t('basicInformation.brandLogo.uploadInstruction')}
               </p>
               {logoPreview && (
@@ -439,14 +431,28 @@ export function BrandIdentityStep({
           </div>
         </div>
 
-        {/* Website URL */}
-        <div className="space-y-2.5">
-          <Label htmlFor="website" className="text-sm font-medium text-gray-700">
-            {t('basicInformation.website.label')}
-          </Label>
-          <div className="flex items-center gap-3">
-            <div className="relative flex-1">
-              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm pointer-events-none">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Brand Name */}
+          <div className="space-y-2.5">
+            <Label htmlFor="brandName" className="text-sm font-medium text-gray-700 dark:text-palette-cream">
+              {t('basicInformation.brandName.label')} <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              id="brandName"
+              value={brandDna.brandIdentity?.brandName || ''}
+              onChange={(e) => handleChange('brandName', e.target.value)}
+              placeholder={t('basicInformation.brandName.placeholder')}
+              className="!border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream h-11"
+            />
+          </div>
+
+          {/* Website URL */}
+          <div className="space-y-2.5">
+            <Label htmlFor="website" className="text-sm font-medium text-gray-700 dark:text-palette-cream">
+              {t('basicInformation.website.label')}
+            </Label>
+            <div className="relative">
+              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 dark:text-palette-cream/50 text-sm pointer-events-none">
                 https://
               </div>
               <Input
@@ -472,57 +478,25 @@ export function BrandIdentityStep({
                 }}
                 placeholder="example.com"
                 disabled={disableAutosave}
-                className={`pl-20 border-gray-300 placeholder:text-gray-400 ${websiteError ? 'border-red-300' : ''} ${disableAutosave ? 'bg-gray-50 cursor-not-allowed' : ''}`}
+                className={`pl-20 !border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream h-11 ${websiteError ? '!border-red-300 dark:!border-red-500' : ''} ${disableAutosave ? 'bg-gray-50 dark:bg-[#333333] cursor-not-allowed' : ''}`}
               />
             </div>
+            {websiteError && (
+              <p className="text-xs text-red-600 dark:text-red-400 flex items-center gap-1">
+                <AlertCircle className="w-3 h-3" />
+                {websiteError}
+              </p>
+            )}
           </div>
-          {websiteError && (
-            <p className="text-xs text-red-600 flex items-center gap-1">
-              <AlertCircle className="w-3 h-3" />
-              {websiteError}
-            </p>
-          )}
-        </div>
-
-        <div className={hideTagline ? "" : "grid grid-cols-1 md:grid-cols-2 gap-6"}>
-          {/* Brand Name */}
-          <div className="space-y-2.5">
-            <Label htmlFor="brandName" className="text-sm font-medium text-gray-700">
-              {t('basicInformation.brandName.label')} <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="brandName"
-              value={brandDna.brandIdentity?.brandName || ''}
-              onChange={(e) => handleChange('brandName', e.target.value)}
-              placeholder={t('basicInformation.brandName.placeholder')}
-              className="border-gray-300 placeholder:text-gray-400 h-11"
-            />
-          </div>
-
-          {/* Tagline */}
-          {!hideTagline && (
-            <div className="space-y-2.5">
-              <Label htmlFor="tagline" className="text-sm font-medium text-gray-700">
-                {t('basicInformation.tagline.label')}
-              </Label>
-              <Input
-                id="tagline"
-                value={brandDna.brandIdentity?.tagline || ''}
-                onChange={(e) => handleChange('tagline', e.target.value)}
-                placeholder={t('basicInformation.tagline.placeholder')}
-                className="border-gray-300 placeholder:text-gray-400 h-11"
-              />
-            </div>
-          )}
         </div>
 
         {/* Color Palette */}
-        <div className="space-y-6 mt-8 pt-8 border-t border-gray-200">
+        <div className="space-y-6 mt-8 pt-8 border-t border-gray-200 dark:border-border">
           <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg">
-              <Palette className="h-5 w-5 text-purple-600" />
+            <div className="p-2 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/30 dark:to-purple-800/30 rounded-lg">
+              <Palette className="h-5 w-5 text-purple-600 dark:text-purple-400" />
             </div>
-            <h3 className="text-xl font-semibold text-palette-navy">{t('colorPalette.title')}</h3>
+            <h3 className="text-xl font-semibold text-palette-navy dark:text-palette-cream">{t('colorPalette.title')}</h3>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-5">
             {['primary', 'secondary', 'accent', 'background', 'textPrimary', 'textSecondary'].map((colorKey) => {
@@ -530,7 +504,7 @@ export function BrandIdentityStep({
               const labelKey = colorKey === 'textPrimary' ? 'textPrimary' : colorKey === 'textSecondary' ? 'textSecondary' : colorKey
               const label = t(`colorPalette.colors.${labelKey}`)
               return (
-                <div key={colorKey} className="flex flex-col gap-3 p-4 rounded-lg border-2 border-gray-100 hover:border-gray-200 bg-gradient-to-br from-gray-50/50 to-white transition-all hover:shadow-md">
+                <div key={colorKey} className="flex flex-col gap-3 p-4 rounded-lg border-2 border-gray-100 dark:border-border hover:border-gray-200 dark:hover:border-border/50 bg-gradient-to-br from-gray-50/50 to-white dark:from-[#333333]/50 dark:to-[#222222] transition-all hover:shadow-md">
                   <div className="flex items-center gap-3">
                     <div className="relative group">
                       <input
@@ -546,7 +520,7 @@ export function BrandIdentityStep({
                             },
                           }))
                         }}
-                        className="w-12 h-12 rounded-lg shadow-md cursor-pointer border-2 border-white ring-2 ring-gray-200 hover:ring-gray-300 transition-all [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-lg [&::-moz-color-swatch]:border-0 [&::-moz-color-swatch]:rounded-lg"
+                        className="w-12 h-12 rounded-lg shadow-md cursor-pointer border-2 border-white dark:border-[#333333] ring-2 ring-gray-200 dark:ring-[#333333] hover:ring-gray-300 dark:hover:ring-[#444444] transition-all [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-lg [&::-moz-color-swatch]:border-0 [&::-moz-color-swatch]:rounded-lg"
                         style={{ 
                           backgroundColor: hex || '#000000',
                           outline: 'none',
@@ -562,18 +536,18 @@ export function BrandIdentityStep({
                           e.stopPropagation()
                           if (hex) handleCopyHex(hex)
                         }}
-                        className="absolute -top-1 -right-1 w-6 h-6 bg-white rounded-full shadow-md border-2 border-gray-200 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-50 hover:scale-110"
+                        className="absolute -top-1 -right-1 w-6 h-6 bg-white dark:bg-[#333333] rounded-full shadow-md border-2 border-gray-200 dark:border-border flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-50 dark:hover:bg-[#444444] hover:scale-110"
                         title={t('colorPalette.copyHex')}
                       >
                         {copiedHex === hex && hex ? (
-                          <Check className="w-3.5 h-3.5 text-green-600" />
+                          <Check className="w-3.5 h-3.5 text-green-600 dark:text-green-400" />
                         ) : (
-                          <Copy className="w-3.5 h-3.5 text-gray-600" />
+                          <Copy className="w-3.5 h-3.5 text-gray-600 dark:text-palette-cream/70" />
                         )}
                       </button>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-gray-800 truncate">{label}</p>
+                      <p className="text-sm font-semibold text-gray-800 dark:text-palette-cream truncate">{label}</p>
                       <input
                         type="text"
                         value={hex || ''}
@@ -588,7 +562,7 @@ export function BrandIdentityStep({
                           }))
                         }}
                         placeholder="#000000"
-                        className="h-8 text-sm px-2 py-1 w-full bg-white border border-gray-200 rounded-md focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all font-mono placeholder:text-gray-400"
+                        className="h-8 text-sm px-2 py-1 w-full bg-white dark:bg-[#2a2a2a] !border !border-gray-300 dark:!border-palette-cream/10 rounded-md focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 font-mono placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream"
                         pattern="^#[0-9A-Fa-f]{6}$"
                       />
                     </div>
@@ -600,12 +574,12 @@ export function BrandIdentityStep({
         </div>
 
         {/* Typography */}
-        <div className="space-y-6 mt-8 pt-8 border-t border-gray-200">
+        <div className="space-y-6 mt-8 pt-8 border-t border-gray-200 dark:border-border">
           <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-lg">
-              <FileText className="h-5 w-5 text-indigo-600" />
+            <div className="p-2 bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-900/30 dark:to-indigo-800/30 rounded-lg">
+              <FileText className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
             </div>
-            <h3 className="text-xl font-semibold text-palette-navy">{t('typography.title')}</h3>
+            <h3 className="text-xl font-semibold text-palette-navy dark:text-palette-cream">{t('typography.title')}</h3>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {['primary', 'heading'].map((typographyKey) => {
@@ -624,12 +598,12 @@ export function BrandIdentityStep({
               ].filter((f): f is string => !!f && f !== fontValue)
               
               return (
-                <div key={typographyKey} className="space-y-3 p-4 rounded-lg border-2 border-gray-100 hover:border-gray-200 bg-gradient-to-br from-gray-50/50 to-white transition-all">
-                  <Label className="text-sm font-semibold text-gray-700">{label}</Label>
+                <div key={typographyKey} className="space-y-3 p-4 rounded-lg border-2 border-gray-100 dark:border-border hover:border-gray-200 dark:hover:border-border/50 bg-gradient-to-br from-gray-50/50 to-white dark:from-[#333333]/50 dark:to-[#222222] transition-all">
+                  <Label className="text-sm font-semibold text-gray-700 dark:text-palette-cream">{label}</Label>
                   <div>
                     {showChip ? (
-                      <div className="flex items-center gap-2 p-3 bg-white border-2 border-gray-200 rounded-lg hover:border-gray-300 transition-all">
-                        <span className="flex-1 text-sm font-medium text-palette-navy" style={{ fontFamily: fontValue }}>
+                      <div className="flex items-center gap-2 p-3 bg-white dark:bg-[#333333] border-2 border-gray-200 dark:border-border rounded-lg hover:border-gray-300 dark:hover:border-border/50 transition-all">
+                        <span className="flex-1 text-sm font-medium text-palette-navy dark:text-palette-cream" style={{ fontFamily: fontValue }}>
                           {fontValue}
                         </span>
                         <button
@@ -651,9 +625,9 @@ export function BrandIdentityStep({
                               return next
                             })
                           }}
-                          className="p-1 rounded-md hover:bg-red-50 transition-colors group"
+                          className="p-1 rounded-md hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors group"
                         >
-                          <X className="h-4 w-4 text-gray-400 group-hover:text-red-500 transition-colors" />
+                          <X className="h-4 w-4 text-gray-400 dark:text-palette-cream/70 group-hover:text-red-500 dark:group-hover:text-red-400 transition-colors" />
                         </button>
                       </div>
                     ) : (

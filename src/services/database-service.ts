@@ -684,6 +684,8 @@ export class DatabaseService {
       ...data,
       updatedAt: Timestamp.now()
     };
-    await firestoreSetDoc(docRef, docData);
+    
+    // Always use merge: true to prevent accidentally overwriting entire documents
+    await firestoreSetDoc(docRef, docData, { merge: true });
   }
 }

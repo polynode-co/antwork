@@ -43,6 +43,7 @@ export function BrandDnaFormContent({
     contentFormats: brandDna.contentGuidelines?.formats || [],
     doNotMention: brandDna.contentGuidelines?.doNotMention || '',
     includeHashtags: brandDna.contentGuidelines?.includeHashtags || '',
+    targetAudience: Array.isArray(brandDna.contentGuidelines?.targetAudience) ? brandDna.contentGuidelines.targetAudience : [],
   }
 
   const handleContentGuidelinesChange = (data: ContentGuidelinesFormData) => {
@@ -58,6 +59,7 @@ export function BrandDnaFormContent({
         formats: data.contentFormats,
         doNotMention: data.doNotMention,
         includeHashtags: data.includeHashtags,
+        targetAudience: data.targetAudience,
       }
     }
     onDataChange(updatedBrandDna)
