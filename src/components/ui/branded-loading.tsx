@@ -73,7 +73,7 @@ export function BrandedLoading({
 
   // Text element (customizable)
   const textElement = defaultMessage && (
-    <p className={cn('text-palette-navy font-medium', textSizeClasses[size])}>
+    <p className={cn('text-palette-navy dark:text-foreground font-medium', textSizeClasses[size])}>
       {defaultMessage}
     </p>
   );
@@ -107,7 +107,7 @@ export function BrandedLoading({
   if (variant === 'overlay') {
     return (
       <div className={cn(
-        'fixed inset-0 z-[9999] bg-white flex items-center justify-center backdrop-blur-sm overflow-hidden',
+        'fixed inset-0 z-[9999] bg-white dark:bg-background flex items-center justify-center backdrop-blur-sm overflow-hidden',
         className
       )}>
         <div className="text-center space-y-6">
@@ -120,7 +120,7 @@ export function BrandedLoading({
 
   // Default: fullscreen
   return (
-    <div className={cn('h-screen w-screen bg-white flex items-center justify-center', className)}>
+    <div className={cn('h-screen w-screen bg-white dark:bg-background flex items-center justify-center', className)}>
       <div className="text-center space-y-6">
         {spinnerElement}
         {textElement}

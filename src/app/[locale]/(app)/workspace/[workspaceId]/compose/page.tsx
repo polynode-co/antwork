@@ -375,7 +375,6 @@ export default function ComposePage() {
       clearPersistedState()
       
       setShowDraftSelection(false)
-      toast.success(tToasts('postLoaded'))
     } catch (error) {
       console.error('Error loading post:', error)
       toast.error(tToasts('failedToLoadPost'))

@@ -178,7 +178,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
   // Don't render until mounted to avoid SSR/hydration issues
   if (!mounted) {
     return (
-      <header className="sticky top-0 z-40 w-full bg-background">
+      <header className="sticky top-0 z-40 w-full bg-white dark:bg-background border-b border-gray-200 dark:border-palette-cream/10">
         <div className="flex h-20 items-center justify-between px-16 xl:px-20 2xl:px-24">
           <div className="flex items-center flex-1 max-w-md">
             <div className="w-full h-9 rounded-md bg-muted" />
@@ -197,7 +197,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
 
   return (
     <>
-      <header className={`sticky top-0 z-40 w-full bg-background ${showCampaignSidebar ? 'md:ml-[20rem]' : ''}`}>
+      <header className={`sticky top-0 z-40 w-full bg-white dark:bg-background border-b border-gray-200 dark:border-palette-cream/10 ${showCampaignSidebar ? 'md:ml-[20rem]' : ''}`}>
         <div className={`flex h-20 items-center justify-between ${showCampaignSidebar ? 'pl-2 xl:pl-3 2xl:pl-4 pr-16 xl:pr-20 2xl:pr-24' : 'px-16 xl:px-20 2xl:px-24'}`}>
           {/* Left: Search Bar */}
           <div className="flex items-center flex-1 max-w-md relative">
@@ -232,9 +232,9 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                       e.stopPropagation()
                       setCommandPaletteOpen(true)
                     }}
-                    className="w-full pl-9 pr-16 h-9 border-0 bg-muted dark:bg-[#2a2a2a] focus:bg-muted dark:focus:bg-[#2a2a2a] placeholder:text-muted-foreground dark:placeholder:text-palette-cream/50 relative z-10"
+                    className="w-full pl-9 pr-16 h-9 border-0 bg-gray-100 dark:bg-[#2a2a2a] focus:bg-gray-100 dark:focus:bg-[#2a2a2a] placeholder:text-muted-foreground dark:placeholder:text-palette-cream/50 relative z-10"
                   />
-                  <kbd className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:inline-flex h-5 select-none items-center gap-1 rounded border border-border dark:border-palette-cream/10 bg-background dark:bg-[#2a2a2a] px-1.5 font-mono text-[10px] font-medium text-muted-foreground dark:text-palette-cream/70 opacity-100 z-10">
+                  <kbd className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:inline-flex h-5 select-none items-center gap-1 rounded border border-gray-300 dark:border-palette-cream/10 bg-background dark:bg-[#2a2a2a] px-1.5 font-mono text-[10px] font-medium text-muted-foreground dark:text-palette-cream/70 opacity-100 z-10">
                     <span className="text-xs">⌘</span>K
                   </kbd>
                 </div>

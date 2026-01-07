@@ -308,7 +308,7 @@ export function PostsTable({
                 className={`group relative p-5 transition-all duration-200 ${
                   isSelected 
                     ? 'bg-[#ff6d1f]/10 border-l-4 border-[#ff6d1f] dark:bg-[#ff6d1f]/10 dark:border-[#ff6d1f]' 
-                    : 'hover:bg-[#2a2a2a]/50 dark:hover:bg-[#2a2a2a]/50 border-l-4 border-transparent'
+                    : 'hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/50 border-l-4 border-transparent'
                 } ${index === 0 ? 'rounded-t-lg' : ''} ${index === posts.length - 1 ? 'rounded-b-lg' : ''}`}
               >
                 <div className="flex items-start gap-4">

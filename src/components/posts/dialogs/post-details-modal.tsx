@@ -188,13 +188,13 @@ export function PostDetailsModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="!max-w-4xl sm:!max-w-4xl w-[90vw] max-h-[90vh] overflow-y-auto bg-gradient-to-br from-white to-gray-50 border-gray-300 p-0 [&>*]:overflow-visible [&>button]:z-50">
-        <DialogHeader className="px-6 pt-6 pb-4 border-b border-gray-200 bg-gradient-to-r from-white via-gray-50/50 to-white backdrop-blur-sm relative pr-8">
+      <DialogContent className="!max-w-4xl sm:!max-w-4xl w-[90vw] max-h-[90vh] overflow-y-auto mention-dropdown-scrollbar bg-gradient-to-br from-white to-gray-50 dark:from-[#2a2a2a] dark:to-[#1f1f1f] border-gray-300 dark:border-palette-cream/10 p-0 [&>*]:overflow-visible [&>button]:z-50">
+        <DialogHeader className="px-6 pt-6 pb-4 border-b border-gray-200 dark:border-palette-cream/10 bg-gradient-to-r from-white via-gray-50/50 to-white dark:from-[#2a2a2a] dark:via-[#2a2a2a]/50 dark:to-[#2a2a2a] backdrop-blur-sm relative pr-8">
           <div className="flex flex-col gap-3">
             <div className="flex items-start justify-between gap-4">
-              <DialogTitle className="text-2xl font-bold text-palette-navy flex items-center gap-3">
-                <div className="p-2 bg-palette-navy/10 rounded-lg">
-                  <FileText className="h-5 w-5 text-palette-navy" />
+              <DialogTitle className="text-2xl font-bold text-palette-navy dark:text-palette-cream flex items-center gap-3">
+                <div className="p-2 bg-palette-navy/10 dark:bg-palette-cream/10 rounded-lg">
+                  <FileText className="h-5 w-5 text-palette-navy dark:text-palette-cream" />
                 </div>
                 <span>Post Details</span>
               </DialogTitle>
@@ -204,7 +204,7 @@ export function PostDetailsModal({
                     variant="outline"
                     size="sm"
                     onClick={handleEdit}
-                    className="gap-2 border-gray-300 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700"
+                    className="gap-2 border-gray-300 dark:border-palette-cream/20 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-300 dark:hover:border-blue-600 hover:text-blue-700 dark:hover:text-blue-400"
                   >
                     <Edit className="h-4 w-4" />
                     Edit
@@ -213,7 +213,7 @@ export function PostDetailsModal({
                     variant="outline"
                     size="sm"
                     onClick={() => setShowDeleteConfirmation(true)}
-                    className="gap-2 border-red-300 text-red-700 hover:bg-red-50 hover:border-red-400"
+                    className="gap-2 border-red-300 dark:border-red-700 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 hover:border-red-400 dark:hover:border-red-600"
                   >
                     <Trash2 className="h-4 w-4" />
                     Delete
@@ -232,7 +232,7 @@ export function PostDetailsModal({
                 </span>
               </Badge>
               {campaign && (
-                <Badge variant="outline" className="text-xs px-3 py-1.5 bg-purple-50 text-purple-700 border-purple-200 font-semibold shadow-sm">
+                <Badge variant="outline" className="text-xs px-3 py-1.5 bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-700 font-semibold shadow-sm">
                   {campaign.name}
                 </Badge>
               )}
@@ -244,48 +244,48 @@ export function PostDetailsModal({
           {/* Schedule & Metadata Grid */}
           <div className="grid grid-cols-2 gap-4">
             {/* Schedule Section */}
-            <div className="bg-white rounded-lg p-4 shadow-sm">
+            <div className="bg-white dark:bg-[#2a2a2a] rounded-lg p-4 shadow-sm border border-gray-200 dark:border-palette-cream/10">
               <div className="flex items-center gap-2 mb-2">
-                <Calendar className="h-4 w-4 text-blue-600" />
-                <h3 className="text-sm font-semibold text-palette-navy">Schedule</h3>
+                <Calendar className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                <h3 className="text-sm font-semibold text-palette-navy dark:text-palette-cream">Schedule</h3>
               </div>
               <div className="space-y-1.5 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-gray-700 font-medium flex items-center gap-1">
-                    <Calendar className="h-3 w-3 text-blue-500" />
+                  <span className="text-gray-700 dark:text-palette-cream/70 font-medium flex items-center gap-1">
+                    <Calendar className="h-3 w-3 text-blue-500 dark:text-blue-400" />
                     Date:
                   </span>
-                  <span className="text-gray-900 font-semibold">{scheduledDate}</span>
+                  <span className="text-gray-900 dark:text-palette-cream font-semibold">{scheduledDate}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-gray-700 font-medium flex items-center gap-1">
-                    <Clock className="h-3 w-3 text-blue-500" />
+                  <span className="text-gray-700 dark:text-palette-cream/70 font-medium flex items-center gap-1">
+                    <Clock className="h-3 w-3 text-blue-500 dark:text-blue-400" />
                     Time:
                   </span>
-                  <span className="text-gray-900 font-semibold">{scheduledTime}</span>
+                  <span className="text-gray-900 dark:text-palette-cream font-semibold">{scheduledTime}</span>
                 </div>
               </div>
             </div>
 
             {/* Metadata Section */}
-            <div className="bg-white rounded-lg p-4 shadow-sm">
+            <div className="bg-white dark:bg-[#2a2a2a] rounded-lg p-4 shadow-sm border border-gray-200 dark:border-palette-cream/10">
               <div className="flex items-center gap-2 mb-2">
-                <FileText className="h-4 w-4 text-purple-600" />
-                <h3 className="text-sm font-semibold text-palette-navy">Metadata</h3>
+                <FileText className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                <h3 className="text-sm font-semibold text-palette-navy dark:text-palette-cream">Metadata</h3>
               </div>
               <div className="space-y-1 text-xs">
                 <div className="flex justify-between items-center">
-                  <span className="text-gray-600">Created:</span>
-                  <span className="text-gray-800 text-right">{createdDate}</span>
+                  <span className="text-gray-600 dark:text-palette-cream/70">Created:</span>
+                  <span className="text-gray-800 dark:text-palette-cream text-right">{createdDate}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-gray-600">Updated:</span>
-                  <span className="text-gray-800 text-right">{updatedDate}</span>
+                  <span className="text-gray-600 dark:text-palette-cream/70">Updated:</span>
+                  <span className="text-gray-800 dark:text-palette-cream text-right">{updatedDate}</span>
                 </div>
                 {publishedDate && (
                   <div className="flex justify-between items-center">
-                    <span className="text-gray-600">Published:</span>
-                    <span className="text-gray-800 text-right">{publishedDate}</span>
+                    <span className="text-gray-600 dark:text-palette-cream/70">Published:</span>
+                    <span className="text-gray-800 dark:text-palette-cream text-right">{publishedDate}</span>
                   </div>
                 )}
               </div>
@@ -293,22 +293,22 @@ export function PostDetailsModal({
           </div>
 
           {/* Content Section */}
-          <div className="bg-white rounded-lg p-4 shadow-sm border border-gray-200">
+          <div className="bg-white dark:bg-[#2a2a2a] rounded-lg p-4 shadow-sm border border-gray-200 dark:border-palette-cream/10">
             <div className="flex items-center gap-2 mb-3">
-              <FileText className="h-4 w-4 text-green-600" />
-              <h3 className="text-sm font-semibold text-palette-navy">Content</h3>
+              <FileText className="h-4 w-4 text-green-600 dark:text-green-400" />
+              <h3 className="text-sm font-semibold text-palette-navy dark:text-palette-cream">Content</h3>
             </div>
-            <p className="text-gray-800 text-sm leading-relaxed whitespace-pre-wrap break-words overflow-wrap-anywhere">{post.content.text}</p>
+            <p className="text-gray-800 dark:text-palette-cream text-sm leading-relaxed whitespace-pre-wrap break-words overflow-wrap-anywhere">{post.content.text}</p>
             
             {(post.content.hashtags && post.content.hashtags.length > 0) || (post.content.mentions && post.content.mentions.length > 0) ? (
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {post.content.hashtags?.map((tag, idx) => (
-                  <Badge key={idx} variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-xs px-2 py-0.5">
+                  <Badge key={idx} variant="outline" className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-700 text-xs px-2 py-0.5">
                     #{tag}
                   </Badge>
                 ))}
                 {post.content.mentions?.map((mention, idx) => (
-                  <Badge key={idx} variant="outline" className="bg-purple-50 text-purple-700 border-purple-200 text-xs px-2 py-0.5">
+                  <Badge key={idx} variant="outline" className="bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-700 text-xs px-2 py-0.5">
                     @{mention}
                   </Badge>
                 ))}
@@ -320,8 +320,8 @@ export function PostDetailsModal({
           {post.content.mediaUrls && post.content.mediaUrls.length > 0 && (
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <ImageIcon className="h-4 w-4 text-amber-600" />
-                <h3 className="text-sm font-semibold text-palette-navy">Media ({post.content.mediaUrls.length})</h3>
+                <ImageIcon className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                <h3 className="text-sm font-semibold text-palette-navy dark:text-palette-cream">Media ({post.content.mediaUrls.length})</h3>
               </div>
               <div className="grid grid-cols-3 gap-3">
                 {post.content.mediaUrls.map((url, idx) => {
@@ -339,7 +339,7 @@ export function PostDetailsModal({
                   return (
                     <div 
                       key={idx} 
-                      className="relative min-h-[200px] rounded-lg overflow-hidden border border-gray-200 bg-gray-50 shadow-sm hover:shadow-md transition-shadow cursor-pointer flex items-center justify-center"
+                      className="relative min-h-[200px] rounded-lg overflow-hidden border border-gray-200 dark:border-palette-cream/10 bg-gray-50 dark:bg-[#1f1f1f] shadow-sm hover:shadow-md transition-shadow cursor-pointer flex items-center justify-center"
                       onClick={(e) => handleMediaClick(e, post.content.mediaUrls || [], idx)}
                     >
                       {isImage ? (
@@ -356,8 +356,8 @@ export function PostDetailsModal({
                             const parent = target.parentElement
                             if (parent && !parent.querySelector('.fallback-message')) {
                               const fallback = document.createElement('div')
-                              fallback.className = 'fallback-message w-full h-full flex items-center justify-center bg-gray-100'
-                              fallback.innerHTML = '<span class="text-gray-400 text-xs">Failed to load</span>'
+                              fallback.className = 'fallback-message w-full h-full flex items-center justify-center bg-gray-100 dark:bg-[#1f1f1f]'
+                              fallback.innerHTML = '<span class="text-gray-400 dark:text-palette-cream/50 text-xs">Failed to load</span>'
                               parent.appendChild(fallback)
                             }
                           }}
@@ -369,8 +369,8 @@ export function PostDetailsModal({
                           className="w-full h-auto max-h-[400px] object-contain"
                         />
                       ) : (
-                        <div className="w-full min-h-[200px] flex items-center justify-center bg-gray-100">
-                          <span className="text-gray-400 text-xs">Media {idx + 1}</span>
+                        <div className="w-full min-h-[200px] flex items-center justify-center bg-gray-100 dark:bg-[#1f1f1f]">
+                          <span className="text-gray-400 dark:text-palette-cream/50 text-xs">Media {idx + 1}</span>
                         </div>
                       )}
                     </div>
@@ -383,8 +383,8 @@ export function PostDetailsModal({
           {/* Platforms Section */}
           <div>
             <div className="flex items-center gap-2 mb-4">
-              <Target className="h-4 w-4 text-indigo-600" />
-              <h3 className="text-sm font-semibold text-palette-navy">Platforms ({platformAccounts.length})</h3>
+              <Target className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <h3 className="text-sm font-semibold text-palette-navy dark:text-palette-cream">Platforms ({platformAccounts.length})</h3>
             </div>
             <div className="space-y-3">
               {platformAccounts.length > 0 ? (
@@ -410,22 +410,22 @@ export function PostDetailsModal({
                   return (
                     <div key={idx} className="group">
                       <div 
-                        className={`flex items-center justify-between p-4 bg-white rounded-xl border-2 transition-all duration-200 ${
+                        className={`flex items-center justify-between p-4 bg-white dark:bg-[#2a2a2a] rounded-xl border-2 transition-all duration-200 ${
                           platformStatus === 'success' 
-                            ? 'border-green-200 hover:border-green-300 hover:shadow-md shadow-sm' 
+                            ? 'border-green-200 dark:border-green-700 hover:border-green-300 dark:hover:border-green-600 hover:shadow-md shadow-sm' 
                             : platformStatus === 'failed'
-                            ? 'border-red-200 hover:border-red-300 hover:shadow-md shadow-sm'
-                            : 'border-gray-200 hover:border-gray-300 hover:shadow-md shadow-sm'
+                            ? 'border-red-200 dark:border-red-700 hover:border-red-300 dark:hover:border-red-600 hover:shadow-md shadow-sm'
+                            : 'border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 hover:shadow-md shadow-sm'
                         }`}
                       >
                         <div className="flex items-center gap-4 flex-1">
                           {/* Platform Avatar with Logo */}
                           <div className={`relative w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center shadow-md ${
                             platformStatus === 'success' 
-                              ? 'ring-2 ring-green-200 bg-green-50' 
+                              ? 'ring-2 ring-green-200 dark:ring-green-700 bg-green-50 dark:bg-green-900/20' 
                               : platformStatus === 'failed'
-                              ? 'ring-2 ring-red-200 bg-red-50'
-                              : 'ring-2 ring-gray-200 bg-gray-50'
+                              ? 'ring-2 ring-red-200 dark:ring-red-700 bg-red-50 dark:bg-red-900/20'
+                              : 'ring-2 ring-gray-200 dark:ring-palette-cream/10 bg-gray-50 dark:bg-[#1f1f1f]'
                           }`}>
                             {account?.profileImageUrl ? (
                               // Show account profile picture if available
@@ -452,15 +452,15 @@ export function PostDetailsModal({
                                 className="w-6 h-6 object-contain"
                               />
                             ) : (
-                              <span className="text-sm font-bold text-gray-600">
+                              <span className="text-sm font-bold text-gray-600 dark:text-palette-cream/70">
                                 {platform.charAt(0).toUpperCase()}
                               </span>
                             )}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-bold text-gray-900 truncate">{platformDisplayName}</p>
+                            <p className="text-sm font-bold text-gray-900 dark:text-palette-cream truncate">{platformDisplayName}</p>
                             {account && (
-                              <p className="text-xs text-gray-500 mt-0.5 truncate">@{account.accountHandle || account.accountName}</p>
+                              <p className="text-xs text-gray-500 dark:text-palette-cream/70 mt-0.5 truncate">@{account.accountHandle || account.accountName}</p>
                             )}
                           </div>
                         </div>
@@ -469,9 +469,9 @@ export function PostDetailsModal({
                             variant="outline" 
                             className={`${statusColors.full} text-xs px-3 py-1.5 font-semibold shadow-sm ${
                               platformStatus === 'success' 
-                                ? 'bg-green-50 border-green-300 text-green-700' 
+                                ? 'bg-green-50 dark:bg-green-900/20 border-green-300 dark:border-green-700 text-green-700 dark:text-green-300' 
                                 : platformStatus === 'failed'
-                                ? 'bg-red-50 border-red-300 text-red-700'
+                                ? 'bg-red-50 dark:bg-red-900/20 border-red-300 dark:border-red-700 text-red-700 dark:text-red-300'
                                 : ''
                             }`}
                           >
@@ -485,7 +485,7 @@ export function PostDetailsModal({
                               href={publishedUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors"
+                              className="p-1.5 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
                               title="View published post"
                             >
                               <ExternalLink className="h-4 w-4" />
@@ -494,8 +494,8 @@ export function PostDetailsModal({
                           {hasError && (
                             <button
                               onClick={() => toggleError(idx)}
-                              className={`p-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-lg transition-all ${
-                                isErrorExpanded ? 'bg-red-50' : ''
+                              className={`p-1.5 text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-all ${
+                                isErrorExpanded ? 'bg-red-50 dark:bg-red-900/20' : ''
                               }`}
                               title={isErrorExpanded ? t('hideErrorDetails') : t('showErrorDetails')}
                             >
@@ -509,23 +509,23 @@ export function PostDetailsModal({
                       {hasError && errorDetails && (
                         <Collapsible open={isErrorExpanded} onOpenChange={() => toggleError(idx)}>
                           <CollapsibleContent>
-                            <div className="mt-2 ml-16 mr-4 p-4 bg-gradient-to-br from-red-50 to-red-100/50 border-2 border-red-200 rounded-xl shadow-sm">
+                            <div className="mt-2 ml-16 mr-4 p-4 bg-gradient-to-br from-red-50 to-red-100/50 dark:from-red-900/20 dark:to-red-800/10 border-2 border-red-200 dark:border-red-700 rounded-xl shadow-sm">
                               <div className="space-y-3">
                                 {/* Error Message */}
                                 <div className="flex items-start gap-3">
-                                  <div className="p-1.5 bg-red-200 rounded-lg flex-shrink-0">
-                                    <AlertCircle className="h-4 w-4 text-red-700" />
+                                  <div className="p-1.5 bg-red-200 dark:bg-red-800 rounded-lg flex-shrink-0">
+                                    <AlertCircle className="h-4 w-4 text-red-700 dark:text-red-300" />
                                   </div>
                                   <div className="flex-1 min-w-0">
-                                    <p className="text-xs font-bold text-red-900 mb-1.5 flex items-center gap-2">
+                                    <p className="text-xs font-bold text-red-900 dark:text-red-200 mb-1.5 flex items-center gap-2">
                                       <span>{t('errorDetails')}</span>
                                       {errorDetails.statusCode && (
-                                        <Badge variant="outline" className="bg-red-200 border-red-300 text-red-800 text-[10px] px-1.5 py-0">
+                                        <Badge variant="outline" className="bg-red-200 dark:bg-red-800 border-red-300 dark:border-red-700 text-red-800 dark:text-red-200 text-[10px] px-1.5 py-0">
                                           {errorDetails.statusCode}
                                         </Badge>
                                       )}
                                     </p>
-                                    <p className="text-xs text-red-800 leading-relaxed whitespace-pre-wrap break-words">
+                                    <p className="text-xs text-red-800 dark:text-red-200 leading-relaxed whitespace-pre-wrap break-words">
                                       {errorDetails.errorMessage}
                                     </p>
                                   </div>
@@ -533,14 +533,14 @@ export function PostDetailsModal({
                                 
                                 {/* Actionable Advice */}
                                 {errorDetails.actionableAdvice && (
-                                  <div className="pt-3 border-t border-red-300">
+                                  <div className="pt-3 border-t border-red-300 dark:border-red-700">
                                     <div className="flex items-start gap-3">
-                                      <div className="p-1.5 bg-amber-200 rounded-lg flex-shrink-0">
-                                        <Lightbulb className="h-4 w-4 text-amber-700" />
+                                      <div className="p-1.5 bg-amber-200 dark:bg-amber-800 rounded-lg flex-shrink-0">
+                                        <Lightbulb className="h-4 w-4 text-amber-700 dark:text-amber-300" />
                                       </div>
                                       <div className="flex-1 min-w-0">
-                                        <p className="text-xs font-bold text-amber-900 mb-1.5">{t('whatYouCanDo')}</p>
-                                        <p className="text-xs text-amber-800 leading-relaxed whitespace-pre-wrap break-words">
+                                        <p className="text-xs font-bold text-amber-900 dark:text-amber-200 mb-1.5">{t('whatYouCanDo')}</p>
+                                        <p className="text-xs text-amber-800 dark:text-amber-200 leading-relaxed whitespace-pre-wrap break-words">
                                           {errorDetails.actionableAdvice}
                                         </p>
                                       </div>
@@ -556,8 +556,8 @@ export function PostDetailsModal({
                   )
                 })
               ) : (
-                <div className="text-center py-8 bg-gray-50 rounded-xl border-2 border-dashed border-gray-300">
-                  <p className="text-sm text-gray-500 font-medium">No platforms assigned</p>
+                <div className="text-center py-8 bg-gray-50 dark:bg-[#1f1f1f] rounded-xl border-2 border-dashed border-gray-300 dark:border-palette-cream/10">
+                  <p className="text-sm text-gray-500 dark:text-palette-cream/70 font-medium">No platforms assigned</p>
                 </div>
               )}
             </div>

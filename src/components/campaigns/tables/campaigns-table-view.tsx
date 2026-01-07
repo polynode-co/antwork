@@ -218,13 +218,13 @@ export function CampaignsTableView({
                 <TabsList className="bg-transparent border-0 w-full md:w-auto h-auto p-1">
                   <TabsTrigger 
                     value="all" 
-                    className="data-[state=active]:bg-[#ff6d1f] data-[state=active]:text-white dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
                   >
                     {tStatus('all')} ({stats.planning + stats.in_review + stats.scheduled + stats.running + stats.published + stats.paused})
                   </TabsTrigger>
                   <TabsTrigger 
                     value="planning" 
-                    className="data-[state=active]:bg-[#ff6d1f] data-[state=active]:text-white dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <Lightbulb className="h-4 w-4 text-yellow-600 dark:text-yellow-500" />
@@ -233,7 +233,7 @@ export function CampaignsTableView({
                   </TabsTrigger>
                   <TabsTrigger 
                     value="in_review" 
-                    className="data-[state=active]:bg-[#ff6d1f] data-[state=active]:text-white dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <Eye className="h-4 w-4 text-purple-600 dark:text-purple-500" />
@@ -242,7 +242,7 @@ export function CampaignsTableView({
                   </TabsTrigger>
                   <TabsTrigger 
                     value="scheduled" 
-                    className="data-[state=active]:bg-[#ff6d1f] data-[state=active]:text-white dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <Clock className="h-4 w-4 text-blue-600 dark:text-blue-500" />
@@ -251,7 +251,7 @@ export function CampaignsTableView({
                   </TabsTrigger>
                   <TabsTrigger 
                     value="running" 
-                    className="data-[state=active]:bg-[#ff6d1f] data-[state=active]:text-white dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <PlayCircle className="h-4 w-4 text-orange-600 dark:text-orange-500" />
@@ -260,7 +260,7 @@ export function CampaignsTableView({
                   </TabsTrigger>
                   <TabsTrigger 
                     value="published" 
-                    className="data-[state=active]:bg-[#ff6d1f] data-[state=active]:text-white dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-500" />
@@ -269,7 +269,7 @@ export function CampaignsTableView({
                   </TabsTrigger>
                   <TabsTrigger 
                     value="paused" 
-                    className="data-[state=active]:bg-[#ff6d1f] data-[state=active]:text-white dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <PauseCircle className="h-4 w-4 text-red-600 dark:text-red-500" />

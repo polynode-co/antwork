@@ -714,6 +714,85 @@ html {
     background: hsl(var(--border) / 0.5) !important; /* Slightly more opaque on hover */
   }
 
+  /* Custom scrollbar for mention dropdown and command palette - Light mode */
+  .mention-dropdown-scrollbar {
+    /* Firefox - Light mode */
+    scrollbar-width: thin !important;
+    scrollbar-color: rgba(156, 163, 175, 0.6) rgba(243, 244, 246, 0.8) !important;
+  }
+
+  .mention-dropdown-scrollbar::-webkit-scrollbar {
+    width: 10px !important;
+    height: 10px !important;
+  }
+
+  .mention-dropdown-scrollbar::-webkit-scrollbar-track {
+    background: rgba(243, 244, 246, 0.8) !important;
+    border-radius: 10px !important;
+    margin: 4px 0 !important;
+  }
+
+  .mention-dropdown-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(156, 163, 175, 0.6) !important;
+    border-radius: 10px !important;
+    border: 2px solid transparent !important;
+    background-clip: padding-box !important;
+    transition: background 0.2s ease !important;
+  }
+
+  .mention-dropdown-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(107, 114, 128, 0.8) !important;
+    background-clip: padding-box !important;
+  }
+
+  .mention-dropdown-scrollbar::-webkit-scrollbar-thumb:active {
+    background: rgba(75, 85, 99, 0.9) !important;
+    background-clip: padding-box !important;
+  }
+
+  .mention-dropdown-scrollbar::-webkit-scrollbar-corner {
+    background: rgba(243, 244, 246, 0.8) !important;
+  }
+
+  /* Custom scrollbar for mention dropdown and command palette - Dark mode */
+  .dark .mention-dropdown-scrollbar {
+    /* Firefox - Dark mode */
+    scrollbar-color: rgba(250, 243, 225, 0.4) rgba(250, 243, 225, 0.1) !important;
+  }
+
+  .dark .mention-dropdown-scrollbar::-webkit-scrollbar {
+    width: 10px !important;
+    height: 10px !important;
+  }
+
+  .dark .mention-dropdown-scrollbar::-webkit-scrollbar-track {
+    background: rgba(250, 243, 225, 0.1) !important;
+    border-radius: 10px !important;
+    margin: 4px 0 !important;
+  }
+
+  .dark .mention-dropdown-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(250, 243, 225, 0.4) !important;
+    border-radius: 10px !important;
+    border: 2px solid transparent !important;
+    background-clip: padding-box !important;
+    transition: background 0.2s ease !important;
+  }
+
+  .dark .mention-dropdown-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(250, 243, 225, 0.55) !important;
+    background-clip: padding-box !important;
+  }
+
+  .dark .mention-dropdown-scrollbar::-webkit-scrollbar-thumb:active {
+    background: rgba(250, 243, 225, 0.7) !important;
+    background-clip: padding-box !important;
+  }
+
+  .dark .mention-dropdown-scrollbar::-webkit-scrollbar-corner {
+    background: rgba(250, 243, 225, 0.1) !important;
+  }
+
   /* Hide date/time picker icons */
   .hide-picker::-webkit-calendar-picker-indicator { 
     display: none; 
