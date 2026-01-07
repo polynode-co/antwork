@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
-import { StorageService } from '@/services/storage-service';
+import { StorageAdminService } from '@/services/storage-admin-service';
 import { vertexSearchService } from '@/services/vertex-search-service';
 
 const adminDb = getAdminDb();
@@ -51,12 +51,21 @@ export async function DELETE(
         const brandDna = brandDnaDoc.data();
         const logoUrl = brandDna?.brandIdentity?.branding?.logo;
         if (logoUrl) {
-          await StorageService.deleteWorkspaceLogo(logoUrl);
+          await StorageAdminService.deleteWorkspaceLogo(logoUrl);
         }
       }
     } catch (error) {
-      console.warn('Error deleting workspace logo:', error);
+      console.warn('[Workspace Delete] Error deleting workspace logo:', error);
       // Continue with deletion even if logo deletion fails
+    }
+
+    // Delete all workspace media files (logos, media library, etc.)
+    try {
+      await StorageAdminService.deleteWorkspaceMedia(workspaceId);
+      console.log(`[Workspace Delete] Deleted workspace media for: ${workspaceId}`);
+    } catch (error) {
+      console.warn('[Workspace Delete] Error deleting workspace media:', error);
+      // Continue with deletion even if media deletion fails
     }
 
     // Delete Vertex AI Search datastore if it exists
@@ -74,6 +83,77 @@ export async function DELETE(
       // 1. The datastore might already be deleted
       // 2. There might be permission issues
       // 3. We don't want to block workspace deletion due to GCP issues
+    }
+
+    // Delete all social accounts for this workspace
+    try {
+      const socialAccountsQuery = await adminDb.collection('social_accounts')
+        .where('workspaceId', '==', workspaceId)
+        .get();
+      
+      for (const accountDoc of socialAccountsQuery.docs) {
+        await accountDoc.ref.delete();
+      }
+      console.log(`[Workspace Delete] Deleted ${socialAccountsQuery.docs.length} social accounts for workspace: ${workspaceId}`);
+    } catch (error) {
+      console.warn('[Workspace Delete] Error deleting social accounts:', error);
+      // Continue with deletion even if social accounts deletion fails
+    }
+
+    // Delete all workspace invitations
+    try {
+      const invitationsQuery = await adminDb.collection('workspace_invitations')
+        .where('workspaceId', '==', workspaceId)
+        .get();
+      
+      for (const invitationDoc of invitationsQuery.docs) {
+        await invitationDoc.ref.delete();
+      }
+      console.log(`[Workspace Delete] Deleted ${invitationsQuery.docs.length} workspace invitations for workspace: ${workspaceId}`);
+    } catch (error) {
+      console.warn('[Workspace Delete] Error deleting workspace invitations:', error);
+      // Continue with deletion even if invitations deletion fails
+    }
+
+    // Delete URL maps document
+    try {
+      const urlMapsRef = adminDb.collection('url_maps').doc(workspaceId);
+      const urlMapsDoc = await urlMapsRef.get();
+      if (urlMapsDoc.exists) {
+        await urlMapsRef.delete();
+        console.log(`[Workspace Delete] Deleted URL maps for workspace: ${workspaceId}`);
+      }
+    } catch (error) {
+      console.warn('[Workspace Delete] Error deleting URL maps:', error);
+      // Continue with deletion even if URL maps deletion fails
+    }
+
+    // Delete brand extraction jobs
+    try {
+      const brandExtractionsQuery = await adminDb.collection('brand_extractions')
+        .where('workspaceId', '==', workspaceId)
+        .get();
+      
+      for (const extractionDoc of brandExtractionsQuery.docs) {
+        await extractionDoc.ref.delete();
+      }
+      console.log(`[Workspace Delete] Deleted ${brandExtractionsQuery.docs.length} brand extraction jobs for workspace: ${workspaceId}`);
+    } catch (error) {
+      console.warn('[Workspace Delete] Error deleting brand extractions:', error);
+      // Continue with deletion even if brand extractions deletion fails
+    }
+
+    // Delete knowledge base document (if it exists)
+    try {
+      const knowledgeBaseRef = adminDb.collection('knowledge_base').doc(workspaceId);
+      const knowledgeBaseDoc = await knowledgeBaseRef.get();
+      if (knowledgeBaseDoc.exists) {
+        await knowledgeBaseRef.delete();
+        console.log(`[Workspace Delete] Deleted knowledge base for workspace: ${workspaceId}`);
+      }
+    } catch (error) {
+      console.warn('[Workspace Delete] Error deleting knowledge base:', error);
+      // Continue with deletion even if knowledge base deletion fails
     }
 
     // Get all campaigns in this workspace
@@ -120,6 +200,34 @@ export async function DELETE(
       
       // Delete the campaign
       await campaignDoc.ref.delete();
+    }
+
+    // Delete any orphaned posts (posts with workspaceId but no campaignId)
+    try {
+      const orphanedPostsQuery = await adminDb.collection('posts')
+        .where('workspaceId', '==', workspaceId)
+        .get();
+      
+      for (const postDoc of orphanedPostsQuery.docs) {
+        const postData = postDoc.data();
+        // Cancel Cloud Tasks if they exist
+        const cloudTaskNames = postData?.cloudTaskNames;
+        const legacyCloudTaskName = postData?.cloudTaskName;
+        
+        if (cloudTaskNames) {
+          await CloudTasksService.cancelScheduledPostTasks(cloudTaskNames);
+        } else if (legacyCloudTaskName) {
+          await CloudTasksService.cancelScheduledPost(legacyCloudTaskName);
+        }
+        
+        await postDoc.ref.delete();
+      }
+      if (orphanedPostsQuery.docs.length > 0) {
+        console.log(`[Workspace Delete] Deleted ${orphanedPostsQuery.docs.length} orphaned posts for workspace: ${workspaceId}`);
+      }
+    } catch (error) {
+      console.warn('[Workspace Delete] Error deleting orphaned posts:', error);
+      // Continue with deletion even if orphaned posts deletion fails
     }
 
     // Delete brand DNA document

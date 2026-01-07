@@ -849,8 +849,8 @@ export default function WorkspaceCalendar() {
                   className={`border-r border-b border-gray-200 dark:border-palette-cream/10 last:border-r-0 overflow-hidden transition-all duration-200 ${
                     day.isCurrentMonth 
                       ? isPast 
-                        ? 'bg-gray-100/50 dark:bg-[#1a1a1a] hover:bg-gray-100 dark:hover:bg-[#2a2a2a]' 
-                        : 'bg-white dark:bg-[#222222] hover:bg-gray-50/50 dark:hover:bg-[#2a2a2a]'
+                        ? 'bg-gray-100/50 dark:bg-[#1a1a1a] hover:bg-gray-100 dark:hover:bg-[#222222]' 
+                        : 'bg-white dark:bg-[#222222] hover:bg-gray-50/50 dark:hover:bg-[#222222]'
                       : 'bg-gray-50/30 dark:bg-[#1a1a1a]'
                   } ${isToday ? 'bg-primary/10 dark:bg-primary/10' : ''} ${
                     dragOverDayIndex === index && isDragging

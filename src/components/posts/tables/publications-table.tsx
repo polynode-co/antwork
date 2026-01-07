@@ -483,7 +483,7 @@ export function PublicationsTable({
                 const campaign = campaigns.find(c => c.id === post.campaignId)
                 
                 // Build className - add colored left border for publications from same post
-                let rowClassName = 'border-b border-gray-100 hover:bg-gradient-to-r hover:from-blue-50/30 hover:to-purple-50/20 dark:hover:bg-[#2a2a2a]/50 transition-all duration-200 group'
+                let rowClassName = 'border-b border-gray-100 hover:bg-gradient-to-r hover:from-blue-50/30 hover:to-purple-50/20 dark:hover:bg-[#222222] transition-all duration-200 group'
                 
                 // Add colored left border if post has multiple platforms
                 const platformCount = postPlatformCounts.get(post.id) || 1

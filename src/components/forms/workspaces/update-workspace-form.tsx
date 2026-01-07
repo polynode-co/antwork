@@ -146,7 +146,7 @@ export function UpdateWorkspaceDialog({ trigger, workspace, onSuccess }: UpdateW
                   type="button"
                   variant="outline" 
                   onClick={() => setShowDeleteDialog(true)} 
-                  className="bg-white border-gray-300 text-red-600 hover:bg-red-50 px-6 shadow-sm"
+                  className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 px-6 shadow-sm"
                   disabled={isLoading}
                 >
                   <Trash2 className="w-4 h-4 mr-2" />
