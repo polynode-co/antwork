@@ -110,7 +110,7 @@ export function NavUser() {
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg shadow-lg"
+            className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg shadow-lg border-gray-300 dark:border-gray-700 bg-sidebar"
             side={isMobile ? "bottom" : "right"}
             align="end"
             sideOffset={4}
@@ -136,21 +136,34 @@ export function NavUser() {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => router.push('/usage')}>
+              <DropdownMenuItem 
+                onClick={() => router.push('/usage')}
+                className="hover:bg-black/5 dark:hover:!bg-[#2a2a2a]/50 focus:bg-black/5 dark:focus:!bg-[#2a2a2a]/50"
+              >
                 <TrendingUp />
                 {t('usage')}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push('/billing')}>
+              <DropdownMenuItem 
+                onClick={() => router.push('/billing')}
+                className="hover:bg-black/5 dark:hover:!bg-[#2a2a2a]/50 focus:bg-black/5 dark:focus:!bg-[#2a2a2a]/50"
+              >
                 <CreditCard />
                 {t('billing')}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push('/settings')}>
+              <DropdownMenuItem 
+                onClick={() => router.push('/settings')}
+                className="hover:bg-black/5 dark:hover:!bg-[#2a2a2a]/50 focus:bg-black/5 dark:focus:!bg-[#2a2a2a]/50"
+              >
                 <Settings />
                 {t('settings')}
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleLogout} disabled={logoutLoading}>
+            <DropdownMenuItem 
+              onClick={handleLogout} 
+              disabled={logoutLoading}
+              className="hover:bg-black/5 dark:hover:!bg-[#2a2a2a]/50 focus:bg-black/5 dark:focus:!bg-[#2a2a2a]/50"
+            >
               <LogOutIcon />
               {logoutLoading ? t('loggingOut') : t('signOut')}
             </DropdownMenuItem>

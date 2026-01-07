@@ -30,7 +30,7 @@ export function PageHeader({
           variant="ghost"
           size="sm"
           onClick={backButton.onClick}
-          className="mb-4 text-palette-navy hover:bg-palette-gold/10"
+          className="mb-4 text-palette-navy dark:text-palette-cream hover:bg-palette-gold/10 dark:hover:bg-palette-orange/10"
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
           {backButton.label}

@@ -261,10 +261,10 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
           return (
           <div className="w-full space-y-4 -mt-8">
             {/* Website Input Section */}
-            <div className="space-y-2 pb-3 border-b border-palette-navy/10">
+            <div className="space-y-2 pb-3 border-b border-palette-navy/10 dark:border-palette-cream/10">
               <div className="flex items-center gap-2">
-                <Globe className="w-5 h-5 text-palette-navy/60" />
-                <Label htmlFor="website" className="text-sm font-semibold text-palette-navy">
+                <Globe className="w-5 h-5 text-palette-navy/60 dark:text-palette-cream/60" />
+                <Label htmlFor="website" className="text-sm font-semibold text-palette-navy dark:text-palette-cream">
                   Website URL
                 </Label>
               </div>
@@ -273,8 +273,8 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                   {/* Globe icon */}
                   <div className={`absolute left-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none z-10 transition-colors ${
                     websiteError 
-                      ? 'text-red-400' 
-                      : 'text-palette-navy'
+                      ? 'text-red-400 dark:text-red-400' 
+                      : 'text-palette-navy dark:text-palette-cream'
                   }`}>
                     <Globe className="w-5 h-5" />
                   </div>
@@ -283,8 +283,8 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                   <div className="absolute left-12 top-1/2 -translate-y-1/2 flex items-center pointer-events-none z-10">
                     <span className={`text-sm font-medium transition-colors ${
                       websiteError 
-                        ? 'text-red-400' 
-                        : 'text-palette-navy'
+                        ? 'text-red-400 dark:text-red-400' 
+                        : 'text-palette-navy dark:text-palette-cream'
                     }`}>
                       https://
                     </span>
@@ -311,40 +311,40 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                       setWebsiteError(error)
                     }}
                     disabled={noWebsite || isLoading}
-                    className={`bg-white border-2 transition-all duration-200 h-12 pl-24 pr-12 text-base rounded-lg shadow-sm hover:shadow-md focus:shadow-lg ${
+                    className={`bg-white dark:bg-[#222222] border-2 transition-all duration-200 h-12 pl-24 pr-12 text-base rounded-lg shadow-sm hover:shadow-md focus:shadow-lg ${
                       websiteError 
-                        ? 'border-red-300 focus:border-red-400 focus:ring-2 focus:ring-red-400/20' 
-                        : 'border-gray-300 focus:border-palette-gold focus:ring-2 focus:ring-palette-gold/20 hover:border-palette-gold/50'
+                        ? 'border-red-300 dark:border-red-500 focus:border-red-400 dark:focus:border-red-400 focus:ring-2 focus:ring-red-400/20 dark:focus:ring-red-400/30' 
+                        : 'border-gray-300 dark:border-palette-cream/20 focus:border-palette-gold dark:focus:border-palette-gold focus:ring-2 focus:ring-palette-gold/20 dark:focus:ring-palette-gold/30 hover:border-palette-gold/50 dark:hover:border-palette-gold/50'
                     } ${
                       website 
-                        ? 'font-semibold text-palette-navy' 
-                        : 'font-normal text-gray-600 placeholder:text-gray-400'
+                        ? 'font-semibold text-palette-navy dark:text-palette-cream' 
+                        : 'font-normal text-gray-600 dark:text-palette-cream/70 placeholder:text-gray-400 dark:placeholder:text-palette-cream/40'
                     }`}
                   />
                   
                   {/* Status icon on the right */}
                   {websiteError && (
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none animate-in fade-in">
-                      <div className="flex items-center justify-center w-5 h-5 rounded-full bg-red-100">
-                        <AlertCircle className="w-3.5 h-3.5 text-red-500" />
+                      <div className="flex items-center justify-center w-5 h-5 rounded-full bg-red-100 dark:bg-red-900/30">
+                        <AlertCircle className="w-3.5 h-3.5 text-red-500 dark:text-red-400" />
                       </div>
                     </div>
                   )}
                   {!websiteError && website && !noWebsite && (
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none animate-in fade-in">
-                      <div className="flex items-center justify-center w-5 h-5 rounded-full bg-green-100">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />
+                      <div className="flex items-center justify-center w-5 h-5 rounded-full bg-green-100 dark:bg-green-900/30">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-green-500 dark:text-green-400" />
                       </div>
                     </div>
                   )}
               </div>
               
               {websiteError && (
-                <div className="flex items-start gap-2 p-3 bg-red-50 border-2 border-red-200 rounded-lg shadow-sm animate-in fade-in slide-in-from-top-1">
+                <div className="flex items-start gap-2 p-3 bg-red-50 dark:bg-red-900/20 border-2 border-red-200 dark:border-red-800 rounded-lg shadow-sm animate-in fade-in slide-in-from-top-1">
                   <div className="flex-shrink-0 mt-0.5">
-                    <AlertCircle className="w-4 h-4 text-red-600" />
+                    <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400" />
                   </div>
-                  <p className="text-xs text-red-700 leading-relaxed font-medium">
+                  <p className="text-xs text-red-700 dark:text-red-300 leading-relaxed font-medium">
                     {websiteError}
                   </p>
                 </div>
@@ -355,17 +355,17 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                     checked={noWebsite}
                     onCheckedChange={handleNoWebsiteChange}
                     disabled={isLoading}
-                    className="border-gray-300"
+                    className="border-gray-300 dark:border-palette-cream/30"
                   />
                   <Label
                     htmlFor="no-website"
-                    className="text-sm text-palette-navy/70 cursor-pointer font-normal"
+                    className="text-sm text-palette-navy/70 dark:text-palette-cream/70 cursor-pointer font-normal"
                   >
                     I do not have a website
                   </Label>
                 </div>
                 {!noWebsite && website.trim() && (
-                  <p className="text-xs text-palette-navy/60 flex items-center gap-1">
+                  <p className="text-xs text-palette-navy/60 dark:text-palette-cream/60 flex items-center gap-1">
                     <Sparkles className="w-3 h-3" />
                     Brand information will be automatically extracted from your website
                   </p>
@@ -375,10 +375,10 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
 
             {/* Workspace Name Section - Only shown when noWebsite is true */}
             {noWebsite && (
-              <div className="pb-3 border-b border-palette-navy/10">
+              <div className="pb-3 border-b border-palette-navy/10 dark:border-palette-cream/10">
                 <div className="space-y-1.5">
-                  <Label htmlFor="workspace-name" className="text-sm font-semibold text-palette-navy">
-                    Workspace Name <span className="text-red-500">*</span>
+                  <Label htmlFor="workspace-name" className="text-sm font-semibold text-palette-navy dark:text-palette-cream">
+                    Workspace Name <span className="text-red-500 dark:text-red-400">*</span>
                   </Label>
                   <Input
                     id="workspace-name"
@@ -391,9 +391,9 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                     }}
                     maxLength={FORM_CONSTANTS.MAX_LENGTHS.WORKSPACE_NAME}
                     disabled={isLoading}
-                    className="bg-white border-gray-300 focus:border-palette-navy/40 focus:ring-2 focus:ring-palette-navy/20 placeholder:text-gray-400"
+                    className="bg-white dark:bg-[#222222] border-gray-300 dark:border-palette-cream/20 focus:border-palette-navy/40 dark:focus:border-palette-gold focus:ring-2 focus:ring-palette-navy/20 dark:focus:ring-palette-gold/30 placeholder:text-gray-400 dark:placeholder:text-palette-cream/40 text-palette-navy dark:text-palette-cream"
                   />
-                  <p className="text-xs text-palette-navy/60">
+                  <p className="text-xs text-palette-navy/60 dark:text-palette-cream/60">
                     {workspaceName.length}/{FORM_CONSTANTS.MAX_LENGTHS.WORKSPACE_NAME} characters
                   </p>
                 </div>
@@ -406,7 +406,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                 type="button"
                 variant="outline" 
                 onClick={() => setDialogOpen(false)} 
-                className="bg-white border-gray-300 text-palette-navy hover:bg-gray-50 px-6 shadow-sm"
+                className="bg-white dark:bg-[#222222] border-gray-300 dark:border-palette-cream/20 text-palette-navy dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a] px-6 shadow-sm"
                 disabled={isLoading}
               >
                 Cancel
@@ -414,7 +414,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
               <Button 
                 type="button"
                 onClick={submit} 
-                className="bg-palette-navy text-white hover:bg-palette-navy/90 gap-2 px-6 shadow-sm"
+                className="bg-palette-navy dark:bg-palette-navy text-white dark:text-white hover:bg-palette-navy/90 dark:hover:bg-palette-navy/90 gap-2 px-6 shadow-sm"
                 disabled={isLoading || (noWebsite && !workspaceName.trim())}
               >
                 {isLoading ? (

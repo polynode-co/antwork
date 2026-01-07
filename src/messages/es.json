@@ -1627,7 +1627,7 @@
   "usage": {
     "title": "Uso y Cuotas",
     "subtitle": "Monitorea el uso de tu cuenta y los límites de tu plan",
-    "back": "Atrás",
+    "back": "Volver al Espacio de Trabajo",
     "plan": "Plan",
     "status": "Estado",
     "failedToLoad": "Error al cargar los datos de uso. Por favor intenta de nuevo más tarde.",

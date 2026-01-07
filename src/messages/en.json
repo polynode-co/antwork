@@ -1627,7 +1627,7 @@
   "usage": {
     "title": "Usage & Quotas",
     "subtitle": "Monitor your account usage and plan limits",
-    "back": "Back",
+    "back": "Back to Workspace",
     "plan": "Plan",
     "status": "Status",
     "failedToLoad": "Failed to load usage data. Please try again later.",

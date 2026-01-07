@@ -431,7 +431,7 @@ export function ActionDialog({
           </div>
         </div>
         
-        <div className="flex justify-end gap-3 pt-4 flex-shrink-0 -mx-6 px-6 -mb-6 pb-6 bg-white">
+        <div className="flex justify-end gap-3 pt-4 flex-shrink-0 -mx-6 px-6 -mb-6 pb-6 bg-white dark:bg-[#222222]">
           {footer ? (
             footer({ handleSubmit, canSubmit, isLoading, setDialogOpen })
           ) : (
