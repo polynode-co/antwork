@@ -101,13 +101,13 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
   const [contentGuidelinesData, setContentGuidelinesData] = React.useState<ContentGuidelinesFormData>({
     contentPurpose: [],
     toneOfVoice: [],
-    postStructure: [],
-    contentLength: '',
+    postStructure: [], // Not used in campaign creation
+    contentLength: '', // Not used in campaign creation
     postingFrequency: '',
-    contentThemes: [],
-    contentFormats: [],
+    contentThemes: [], // Not used in campaign creation
+    contentFormats: [], // Not used in campaign creation
     doNotMention: '',
-    includeHashtags: '',
+    includeHashtags: '', // Not used in campaign creation
     targetAudience: [],
   })
   
@@ -166,11 +166,8 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     if (brandDna.contentGuidelines) {
       const contentGuidelines = brandDna.contentGuidelines
       
-      const themes = Array.isArray(contentGuidelines.contentThemes)
-        ? contentGuidelines.contentThemes
-        : typeof contentGuidelines.contentThemes === 'string'
-        ? contentGuidelines.contentThemes.split(',').map(t => t.trim()).filter(t => t)
-        : []
+      // contentThemes not used in campaign creation
+      const themes: string[] = []
       
       const toneOfVoice: string[] = Array.isArray(contentGuidelines.toneOfVoice) 
         ? contentGuidelines.toneOfVoice 
@@ -188,20 +185,20 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         ? [contentGuidelines.contentPurpose]
         : []
       
-      const targetAudience = Array.isArray(contentGuidelines.targetAudience)
+      const targetAudience: string[] = Array.isArray(contentGuidelines.targetAudience)
         ? contentGuidelines.targetAudience
         : typeof contentGuidelines.targetAudience === 'string'
-        ? contentGuidelines.targetAudience.split(',').map(t => t.trim()).filter(t => t)
+        ? (contentGuidelines.targetAudience as string).split(',').map((t: string) => t.trim()).filter((t: string) => t.length > 0)
         : []
       
       setContentGuidelinesData({
         contentPurpose,
         toneOfVoice,
-        postStructure: Array.isArray(contentGuidelines.postStructure) ? contentGuidelines.postStructure : [],
-        contentLength,
+        postStructure: [], // Not used in campaign creation
+        contentLength: '', // Not used in campaign creation
         postingFrequency: contentGuidelines.postingFrequency || '',
         contentThemes: [], // Not used in campaign creation
-        contentFormats: Array.isArray(contentGuidelines.formats) ? contentGuidelines.formats : [],
+        contentFormats: [], // Not used in campaign creation
         doNotMention: contentGuidelines.doNotMention || '',
         includeHashtags: '', // Not used in campaign creation
         targetAudience,
@@ -442,7 +439,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       const settings: Record<string, unknown> = {}
       
       // Save Content Guidelines fields
-      // Note: contentThemes and includeHashtags are not saved in campaign creation
+      // Note: postStructure, contentFormats, contentTheme, contentLength, and includeHashtags are not saved in campaign creation
       
       if (contentGuidelinesData.doNotMention && contentGuidelinesData.doNotMention.trim()) {
         settings.doNotMention = contentGuidelinesData.doNotMention.trim()

@@ -18,7 +18,23 @@
     "submit": "Submit",
     "characters": "characters",
     "submitting": "Submitting...",
-    "of": "of"
+    "of": "of",
+    "bulkActions": {
+      "approveAll": "Approve All Posts",
+      "clearAll": "Clear All Posts",
+      "discardAll": "Discard All Posts",
+      "confirmApprove": "Are you sure you want to approve all {count} pending {postText}?",
+      "confirmClear": "Are you sure you want to clear all {count} {postText}? This will remove their approval/discard status.",
+      "confirmDiscard": "Are you sure you want to mark all {count} pending {postText} as discarded?",
+      "cancel": "Cancel",
+      "approveAllButton": "Approve All",
+      "clearing": "Clearing...",
+      "discarding": "Discarding...",
+      "clearAllButton": "Clear All",
+      "discardAllButton": "Discard All",
+      "post": "post",
+      "posts": "posts"
+    }
   },
   "errors": {
     "missing_fields": "Missing required fields",
@@ -1858,12 +1874,9 @@
         "totalPublications": "Total Publications"
       },
       "summary": {
-        "structure": "Structure",
-        "theme": "Theme",
-        "purpose": "Purpose",
-        "tone": "Tone",
-        "platforms": "Platforms",
-        "format": "Format"
+        "goal": "Goal",
+        "audience": "Audience",
+        "platforms": "Platforms"
       },
       "description": {
         "title": "Campaign Goals",
@@ -2254,22 +2267,6 @@
         "textMode": "Text mode",
         "imageMode": "Image mode"
       }
-    },
-    "bulkActions": {
-      "approveAll": "Approve All Posts",
-      "clearAll": "Clear All Posts",
-      "discardAll": "Discard All Posts",
-      "confirmApprove": "Are you sure you want to approve all {count} pending {postText}?",
-      "confirmClear": "Are you sure you want to clear all {count} {postText}? This will remove their approval/discard status.",
-      "confirmDiscard": "Are you sure you want to mark all {count} pending {postText} as discarded?",
-      "cancel": "Cancel",
-      "approveAllButton": "Approve All",
-      "clearing": "Clearing...",
-      "discarding": "Discarding...",
-      "clearAllButton": "Clear All",
-      "discardAllButton": "Discard All",
-      "post": "post",
-      "posts": "posts"
     }
   },
   "dataDeletion": {

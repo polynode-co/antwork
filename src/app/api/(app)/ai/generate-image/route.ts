@@ -38,9 +38,11 @@ export async function POST(request: NextRequest) {
       workspaceId,
       brandName,
       postText,
-      contentTheme,
-      primaryPurpose,
+      goal,
+      postFocus,
+      voice,
       targetAudience,
+      imageInstructions, // User-provided image generation instructions
       refinementPrompt,
       existingImageBase64,
       existingImageMimeType,
@@ -217,8 +219,10 @@ Think of this as an iterative design process where you're making targeted improv
 
 ${brandIdentitySection}
 
-${contentTheme ? `CONTENT THEME: ${contentTheme}\n` : ''}
-${primaryPurpose ? `PRIMARY PURPOSE: ${primaryPurpose}\n` : ''}
+${goal ? `GOAL: ${goal}\n` : ''}
+${postFocus ? `POST FOCUS: ${postFocus}\n` : ''}
+${voice ? `VOICE: ${voice}\n` : ''}
+${imageInstructions ? `IMAGE INSTRUCTIONS: ${imageInstructions}\n` : ''}
 ${targetAudience ? `TARGET AUDIENCE: ${targetAudience}\n` : ''}
 
 CRITICAL REQUIREMENTS:
@@ -242,8 +246,10 @@ ${refinementPrompt}
 
 ${brandIdentitySection}
 
-${contentTheme ? `CONTENT THEME: ${contentTheme}\n` : ''}
-${primaryPurpose ? `PRIMARY PURPOSE: ${primaryPurpose}\n` : ''}
+${goal ? `GOAL: ${goal}\n` : ''}
+${postFocus ? `POST FOCUS: ${postFocus}\n` : ''}
+${voice ? `VOICE: ${voice}\n` : ''}
+${imageInstructions ? `IMAGE INSTRUCTIONS: ${imageInstructions}\n` : ''}
 ${targetAudience ? `TARGET AUDIENCE: ${targetAudience}\n` : ''}
 
 CRITICAL REQUIREMENTS:
@@ -266,8 +272,10 @@ ${conversationContext ? conversationContext : ''}
 
 ${brandIdentitySection}
 
-${contentTheme ? `CONTENT THEME: ${contentTheme}\n` : ''}
-${primaryPurpose ? `PRIMARY PURPOSE: ${primaryPurpose}\n` : ''}
+${goal ? `GOAL: ${goal}\n` : ''}
+${postFocus ? `POST FOCUS: ${postFocus}\n` : ''}
+${voice ? `VOICE: ${voice}\n` : ''}
+${imageInstructions ? `IMAGE INSTRUCTIONS: ${imageInstructions}\n` : ''}
 ${targetAudience ? `TARGET AUDIENCE: ${targetAudience}\n` : ''}
 
 CRITICAL REQUIREMENTS:

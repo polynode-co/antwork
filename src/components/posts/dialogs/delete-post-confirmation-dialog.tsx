@@ -34,27 +34,27 @@ export function DeletePostConfirmationDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="bg-white border border-gray-300">
+      <AlertDialogContent className="bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
         <AlertDialogHeader>
-          <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy">
-            <Trash2 className="h-5 w-5 text-red-600" />
+          <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy dark:text-palette-cream">
+            <Trash2 className="h-5 w-5 text-red-600 dark:text-red-500" />
             Delete Post
           </AlertDialogTitle>
-          <AlertDialogDescription className="text-sm text-gray-600 pt-2">
+          <AlertDialogDescription className="text-sm text-gray-600 dark:text-palette-cream/70 pt-2">
             Are you sure you want to delete this post? This action cannot be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel 
             disabled={isDeleting}
-            className="border-gray-300 hover:bg-gray-50"
+            className="border-gray-300 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/50 text-palette-dark dark:text-palette-cream"
           >
             Cancel
           </AlertDialogCancel>
           <Button
             onClick={handleConfirm}
             disabled={isDeleting}
-            className="bg-red-600 text-white hover:bg-red-700 focus:ring-red-600"
+            className="bg-red-600 text-white hover:bg-red-700 dark:hover:bg-red-600/90 focus:ring-red-600"
           >
             {isDeleting ? 'Deleting...' : 'Delete Post'}
           </Button>

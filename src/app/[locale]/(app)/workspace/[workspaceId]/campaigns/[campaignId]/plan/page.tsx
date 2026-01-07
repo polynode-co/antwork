@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, startTransition } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
@@ -17,13 +17,12 @@ import {
   AtSign,
   Clock,
   Target,
-  Layout,
   FileText,
-  Palette,
   MessageSquare,
   Users,
   CheckCircle2,
-  XCircle
+  XCircle,
+  Image as ImageIcon
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -57,6 +56,7 @@ import { Calendar as CalendarComponent } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslations, useLocale } from 'next-intl'
 import { ChatbotInput } from '@/components/ui/chatbot-input'
+import { ErrorSuppression } from '@/components/common/error-suppression'
 
 // Wrapper component to manage ChatbotInput state locally and avoid parent re-renders
 const DebouncedChatbotInput = React.memo(({ 
@@ -115,6 +115,8 @@ interface PlannedPost {
   postFocus?: string // New field: free text (1-2 sentences)
   includeHashtags?: boolean
   additionalInstructions?: string // User-provided additional instructions for AI
+  includeImage?: boolean // Whether to create an associated image for this post
+  imageInstructions?: string // Additional instructions for image generation
 }
 
 interface CampaignPlan {
@@ -382,6 +384,11 @@ const AUDIENCE_OPTIONS = [
 ]
 
 export default function CampaignPlanPage() {
+  // #region agent log
+  React.useEffect(() => {
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:387',message:'CampaignPlanPage render',data:{timestamp:Date.now()},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-debug-v3',hypothesisId:'D'})}).catch(()=>{});
+  });
+  // #endregion
   const params = useParams()
   const locale = useLocale()
   const router = useRouter()
@@ -402,6 +409,12 @@ export default function CampaignPlanPage() {
   
   const { campaigns, scheduledPosts, loading: workspaceLoading } = useWorkspace()
   const { user } = useAuth()
+  
+  // #region agent log
+  React.useEffect(() => {
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:411',message:'Workspace context changed',data:{campaignsCount:campaigns.length,scheduledPostsCount:scheduledPosts.length,workspaceLoading},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-debug-v4',hypothesisId:'G'})}).catch(()=>{});
+  }, [campaigns, scheduledPosts, workspaceLoading]);
+  // #endregion
   
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -1178,15 +1191,25 @@ export default function CampaignPlanPage() {
     setBulkActionDialog({ open: false, action: 'clear', count: 0 })
   }
 
-  // Calculate pending posts count
-  const pendingPostsCount = plan 
-    ? plan.posts.filter((_, index) => !postDecisions.has(index)).length
-    : 0
+  // Memoize postDecisions key (must be defined before useMemo hooks that depend on it)
+  const postDecisionsKey = React.useMemo(() => {
+    const entries = Array.from(postDecisions.entries()).sort((a, b) => a[0] - b[0])
+    return entries.map(([idx, decision]) => `${idx}:${decision}`).join('|')
+  }, [postDecisions])
 
-  // Calculate posts with decisions count (for Clear All button)
-  const postsWithDecisionsCount = plan
-    ? plan.posts.filter((_, index) => postDecisions.has(index)).length
-    : 0
+  // Calculate pending posts count (memoized to prevent infinite loops)
+  const pendingPostsCount = React.useMemo(() => {
+    return plan 
+      ? plan.posts.filter((_, index) => !postDecisions.has(index)).length
+      : 0
+  }, [plan?.posts?.length, postDecisionsKey])
+
+  // Calculate posts with decisions count (for Clear All button) (memoized to prevent infinite loops)
+  const postsWithDecisionsCount = React.useMemo(() => {
+    return plan
+      ? plan.posts.filter((_, index) => postDecisions.has(index)).length
+      : 0
+  }, [plan?.posts?.length, postDecisionsKey])
 
   const savePlan = async (showToast = true) => {
     if (!plan) return
@@ -1300,9 +1323,13 @@ export default function CampaignPlanPage() {
     }
   }
 
-  const updatePost = (index: number, updates: Partial<PlannedPost>) => {
+  const updatePost = React.useCallback((index: number, updates: Partial<PlannedPost>) => {
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1306',message:'updatePost called',data:{index,updatesKeys:Object.keys(updates),planPostsCount:plan?.posts?.length},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-debug',hypothesisId:'A'})}).catch(()=>{});
+    // #endregion
     if (!plan) return
     
+    const startTime = performance.now()
     const updatedPosts = [...plan.posts]
     // Handle conversion from arrays to single values for backward compatibility
     const normalizedUpdates: Partial<PlannedPost> = { ...updates }
@@ -1320,39 +1347,85 @@ export default function CampaignPlanPage() {
     }
     updatedPosts[index] = { ...updatedPosts[index], ...normalizedUpdates }
     setPlan({ ...plan, posts: updatedPosts })
-  }
-
-  // Debounced update for text fields (postFocus, additionalInstructions) to prevent excessive autosaves
-  // Using direct DOM manipulation to avoid re-renders
-  const updatePostDebounced = React.useCallback((index: number, field: 'postFocus' | 'additionalInstructions', value: string) => {
+    const endTime = performance.now()
     // #region agent log
-    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1292',message:'updatePostDebounced called',data:{index,field,valueLength:value.length,timerKey:`${index}-${field}`},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix-v2',hypothesisId:'F'})}).catch(()=>{});
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1325',message:'updatePost completed',data:{duration:endTime-startTime,planChanged:true},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-debug',hypothesisId:'A'})}).catch(()=>{});
+    // #endregion
+  }, [plan])
+
+  // Use refs for local textarea values to avoid re-rendering all posts on every keystroke
+  const localTextValuesRef = React.useRef<Map<string, string>>(new Map())
+
+  // Debounced update for text fields (postFocus, additionalInstructions, imageInstructions) to prevent excessive autosaves
+  // Use local state for immediate UI updates, debounce plan state updates
+  const updatePostDebounced = React.useCallback((index: number, field: 'postFocus' | 'additionalInstructions' | 'imageInstructions', value: string) => {
+    const callTime = performance.now()
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1338',message:'updatePostDebounced called',data:{index,field,valueLength:value.length},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-fix',hypothesisId:'B'})}).catch(()=>{});
     // #endregion
     
-    // No state update needed - the input is already updated via its own onChange
-    // We just need to schedule the debounced plan update
+    // Update local ref immediately (no parent re-render)
+    const key = `${index}-${field}`
+    localTextValuesRef.current.set(key, value)
     
     // Clear existing timer for this field
     const timerKey = `${index}-${field}`
     const existingTimer = textFieldDebounceTimers.current.get(timerKey)
     if (existingTimer) {
       // #region agent log
-      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1303',message:'Clearing existing timer',data:{timerKey},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix-v2',hypothesisId:'F'})}).catch(()=>{});
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1355',message:'Clearing existing timer',data:{timerKey},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-fix',hypothesisId:'E'})}).catch(()=>{});
       // #endregion
       clearTimeout(existingTimer)
     }
     
-    // Set new debounced timer (2000ms = 2 seconds)
+    // Set new debounced timer to update plan state (2000ms = 2 seconds)
     const timer = setTimeout(() => {
       // #region agent log
-      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1310',message:'Timer fired - calling updatePost',data:{index,field,valueLength:value.length},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix-v2',hypothesisId:'F'})}).catch(()=>{});
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1362',message:'Timer fired - updating plan state',data:{index,field,valueLength:value.length},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-fix',hypothesisId:'E'})}).catch(()=>{});
       // #endregion
+      // Update plan state (this will trigger re-render but only after debounce)
       updatePost(index, { [field]: value })
       textFieldDebounceTimers.current.delete(timerKey)
     }, 2000)
     
     textFieldDebounceTimers.current.set(timerKey, timer)
-  }, [])
+  }, [updatePost])
+  
+  // Memoize the dependency string to avoid recreating it on every render
+  const postFieldsKey = React.useMemo(() => {
+    if (!plan) return ''
+    return plan.posts.map((p, i) => `${i}-${p.postFocus || ''}-${p.additionalInstructions || ''}-${p.imageInstructions || ''}`).join('|')
+  }, [plan?.posts])
+
+  // Sync local refs when plan changes externally (e.g., after load or save)
+  React.useEffect(() => {
+    if (!plan) return
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1370',message:'Syncing local refs from plan',data:{postsCount:plan.posts.length},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-fix-v2',hypothesisId:'C'})}).catch(()=>{});
+    // #endregion
+    plan.posts.forEach((post, index) => {
+      if (post.postFocus !== undefined) {
+        localTextValuesRef.current.set(`${index}-postFocus`, post.postFocus)
+        // Update textarea directly if it exists
+        const textarea = textareaRefs.current.get(`${index}-postFocus`)
+        if (textarea && textarea.value !== post.postFocus) {
+          textarea.value = post.postFocus
+        }
+      }
+      if (post.additionalInstructions !== undefined) {
+        localTextValuesRef.current.set(`${index}-additionalInstructions`, post.additionalInstructions)
+      }
+      if (post.imageInstructions !== undefined) {
+        localTextValuesRef.current.set(`${index}-imageInstructions`, post.imageInstructions)
+      }
+    })
+  }, [postFieldsKey, plan])
+
+  // Memoize the dependency string for textarea sync
+  const postTextFieldsKey = React.useMemo(() => {
+    if (!plan) return ''
+    return plan.posts.map((p, i) => `${i}-${p.postFocus || ''}-${p.additionalInstructions || ''}`).join('|')
+  }, [plan?.posts])
 
   // Sync textarea values when plan changes (e.g., after loading or external updates)
   // Using refs instead of state to avoid re-renders
@@ -1379,7 +1452,7 @@ export default function CampaignPlanPage() {
         }
       })
     }
-  }, [plan?.posts.map((p, i) => `${i}-${p.postFocus || ''}-${p.additionalInstructions || ''}`).join('|')]) // Sync when either field changes
+  }, [postTextFieldsKey, plan]) // Sync when either field changes
 
   // Cleanup timers on unmount
   React.useEffect(() => {
@@ -1435,94 +1508,6 @@ export default function CampaignPlanPage() {
     })
   }
 
-  // Helper function to validate media requirements for a planned post
-  const validatePostMediaRequirements = (post: PlannedPost): { valid: boolean; error?: string } => {
-    if (!post.platforms || post.platforms.length === 0) {
-      return { valid: true } // No platforms means no media requirement check needed
-    }
-
-    const formatValue = Array.isArray(post.format) ? post.format[0] || '' : (post.format || '')
-    const formatLower = formatValue.toLowerCase().trim()
-    
-    // Check for image formats: "Text+Image", "Text + Image", "Image", "Text+image", etc.
-    // More explicit checks to handle all variations
-    const normalizedFormat = formatLower.replace(/\s+/g, '') // Remove all whitespace for comparison
-    const hasImageFormat = 
-      formatLower.includes('image') || 
-      normalizedFormat === 'text+image' ||
-      normalizedFormat === 'image' ||
-      formatValue === 'Text+Image' || // Also check original case
-      formatValue === 'Text + Image'
-    
-    // Check for video formats: "Video", "Text+Video", etc.
-    const hasVideoFormat = formatLower.includes('video') || normalizedFormat === 'video'
-    const hasMediaFormat = hasImageFormat || hasVideoFormat
-
-    // Check each platform for media requirements
-    for (const platformOrId of post.platforms) {
-      if (!platformOrId || !platformOrId.trim()) continue
-
-      // Resolve platform name - could be account ID or platform name
-      let platformName: string
-      // Try to find account by ID or platform name
-      const account = socialAccounts?.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
-      if (account) {
-        platformName = account.platform
-      } else {
-        // Check if it's already a known platform name (common platform names)
-        const knownPlatforms = ['x', 'twitter', 'linkedin', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'reddit']
-        const isKnownPlatform = knownPlatforms.includes(platformOrId.toLowerCase().trim())
-        if (isKnownPlatform) {
-          platformName = platformOrId
-        } else {
-          // If it's not a known platform and we can't find the account, skip validation for this platform
-          // (it might be an account ID that hasn't loaded yet, or an invalid platform)
-          continue
-        }
-      }
-
-      const platformLower = platformName.toLowerCase().trim()
-      
-      // Check if platform requires media
-      if (isMediaRequired(platformLower)) {
-        const requiredTypes = getRequiredMediaTypes(platformLower)
-        const specs = getPlatformSpecs(platformLower)
-        
-        if (!specs) continue // Skip if platform not found in specs
-
-        // Check if format matches required media types
-        let formatMeetsRequirement = false
-        
-        // Check if platform requires ONLY video (not image)
-        const requiresOnlyVideo = requiredTypes.includes('video') && !requiredTypes.includes('image')
-        
-        if (requiresOnlyVideo) {
-          // Platform requires video only (TikTok, YouTube)
-          formatMeetsRequirement = hasVideoFormat
-        } else if (requiredTypes.includes('image')) {
-          // Platform requires image (Pinterest, Instagram) - can be satisfied by image OR video format
-          formatMeetsRequirement = hasImageFormat || hasVideoFormat
-        } else {
-          // Platform requires some media but we don't know which type
-          formatMeetsRequirement = hasMediaFormat
-        }
-
-        if (!formatMeetsRequirement) {
-          const displayName = specs.displayName
-          const requiredTypesStr = requiredTypes.length > 0 
-            ? requiredTypes.join(' or ')
-            : 'media'
-          
-          return {
-            valid: false,
-            error: `${displayName} requires ${requiredTypesStr}, but post format is "${formatValue}". Please select a format that includes ${requiredTypesStr}.`
-          }
-        }
-      }
-    }
-
-    return { valid: true }
-  }
 
   // Get validation error message for plan
   const getPlanValidationError = (decisionsOverride?: Map<number, 'accept' | 'discard'>): string | null => {
@@ -1588,11 +1573,8 @@ export default function CampaignPlanPage() {
         return `Post ${postNumber} is missing suggested time`
       }
       
-      // Validate media requirements based on platform specs
-      const mediaValidation = validatePostMediaRequirements(post)
-      if (!mediaValidation.valid && mediaValidation.error) {
-        return `Post ${postNumber}: ${mediaValidation.error}`
-      }
+      // Note: Media requirements validation is handled centrally by compose components
+      // (both in compose page and campaign review page)
     }
     
     return null
@@ -1777,6 +1759,12 @@ export default function CampaignPlanPage() {
   }
 
 
+  // Memoize posts array based on content, not reference
+  const postsStableKey = React.useMemo(() => {
+    if (!plan?.posts) return ''
+    return plan.posts.map((p, i) => `${i}-${p.scheduledFor}-${p.postStructure}-${p.theme}-${p.primaryPurpose}`).join('|')
+  }, [plan?.posts])
+
   // Convert planned posts to a format compatible with sidebar
   // For plan page, we'll show planned posts with their specifications
   // Must be defined before early returns to avoid hook order issues
@@ -1797,7 +1785,12 @@ export default function CampaignPlanPage() {
         },
       }
     })
-  }, [plan?.posts])
+  }, [postsStableKey, plan?.posts?.length]) // Only depend on length, not the array reference
+
+  // Create stable key for plannedPostsForSidebar to use in dependency arrays
+  const plannedPostsForSidebarKey = React.useMemo(() => {
+    return `${postsStableKey}-${plan?.posts?.length || 0}`
+  }, [postsStableKey, plan?.posts?.length])
 
   // Convert postDecisions (Map<number, 'accept' | 'discard'>) to reviewDecisions format (Map<string, 'approve' | 'draft' | 'discard'>)
   // Map 'accept' to 'approve' for compatibility with sidebar
@@ -1824,7 +1817,12 @@ export default function CampaignPlanPage() {
       }
     })
     return decisions
-  }, [postDecisions, plan?.posts])
+  }, [postDecisionsKey, postsStableKey, plan?.posts?.length]) // Only depend on stable keys and length, not array/Map references
+
+  // Create stable key for sidebarDecisions to use in dependency arrays
+  const sidebarDecisionsKey = React.useMemo(() => {
+    return `${postDecisionsKey}-${postsStableKey}-${plan?.posts?.length || 0}`
+  }, [postDecisionsKey, postsStableKey, plan?.posts?.length])
 
   // Calculate total publications (sum of platforms across all planned posts)
   const totalPublications = React.useMemo(() => {
@@ -1832,7 +1830,10 @@ export default function CampaignPlanPage() {
     return plan.posts.reduce((total, post) => {
       return total + (post.platforms?.length || 0)
     }, 0)
-  }, [plan?.posts])
+  }, [postsStableKey, plan?.posts])
+
+  // Memoize campaign name to prevent useEffect from running on campaign object changes
+  const campaignName = React.useMemo(() => campaign?.name || 'Campaign', [campaign?.name])
 
   // Handle sidebar post selection
   const handlePostSelect = React.useCallback((postId: string | null) => {
@@ -1892,8 +1893,28 @@ export default function CampaignPlanPage() {
     }, 100)
   }, [])
 
+  // Track previous dependency values to prevent unnecessary updates
+  const prevDepsRef = React.useRef<string>('')
+  
   // Update sidebar props whenever relevant state changes
   React.useEffect(() => {
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1989',message:'setSidebarProps useEffect triggered',data:{postsStableKey,plannedPostsForSidebarKey,sidebarDecisionsKey,pendingPostsCount,postsWithDecisionsCount,totalPublications,selectedPostIndex,currentView},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-debug-v6',hypothesisId:'I'})}).catch(()=>{});
+    // #endregion
+    
+    // Create a dependency key from all primitive values
+    const depsKey = `${postsStableKey}-${plannedPostsForSidebarKey}-${sidebarDecisionsKey}-${selectedPostIndex}-${currentView}-${pendingPostsCount}-${postsWithDecisionsCount}-${totalPublications}`
+    
+    // Only update if dependencies actually changed
+    if (prevDepsRef.current === depsKey) {
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1998',message:'Skipping setSidebarProps - no changes',data:{depsKey},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-debug-v6',hypothesisId:'I'})}).catch(()=>{});
+      // #endregion
+      return
+    }
+    
+    prevDepsRef.current = depsKey
+    
     if (!plan || !campaign) {
       setSidebarProps(null)
       return
@@ -1906,7 +1927,7 @@ export default function CampaignPlanPage() {
       onCalendarSelect: handleCalendarSelect,
       showCalendar: true,
       title: tSidebar('title'),
-      subtitle: `${campaign?.name || 'Campaign'} • ${plan?.posts?.length === 1 ? t('plannedPosts', { count: plan?.posts?.length || 0 }) : t('plannedPostsPlural', { count: plan?.posts?.length || 0 })}`,
+      subtitle: `${campaignName} • ${plan?.posts?.length === 1 ? t('plannedPosts', { count: plan?.posts?.length || 0 }) : t('plannedPostsPlural', { count: plan?.posts?.length || 0 })}`,
       showNavigation: true,
       currentView: currentView,
       onViewChange: handleViewChange,
@@ -1922,28 +1943,25 @@ export default function CampaignPlanPage() {
       totalPublications: totalPublications,
     })
   }, [
-    plan,
-    campaign,
-    plannedPostsForSidebar,
+    // Only depend on primitive values that we actually check in depsKey
+    // This prevents the useEffect from running when function references change
+    postsStableKey,
+    plannedPostsForSidebarKey,
+    sidebarDecisionsKey,
     selectedPostIndex,
     currentView,
-    sidebarDecisions,
     pendingPostsCount,
     postsWithDecisionsCount,
     totalPublications,
-    setSidebarProps,
+    // Need these for the conditional check and subtitle
+    plan?.posts?.length,
+    campaign?.id,
+    campaignName,
     workspaceId,
     campaignId,
-    handlePostSelect,
-    handleCalendarSelect,
-    handleViewChange,
-    handleNavigation,
-    t,
-    tSidebar,
-    addPost,
-    handleApproveAll,
-    handleDiscardAll,
-    handleClearAll,
+    // Functions and other values are accessed via closure
+    // We intentionally don't include them in deps to prevent unnecessary runs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   ])
 
   if (planApproved) {
@@ -2003,6 +2021,7 @@ export default function CampaignPlanPage() {
 
   return (
     <div ref={scrollContainerRef} className="flex-1 h-full overflow-y-auto bg-background md:ml-[20rem]">
+      <ErrorSuppression />
       <WorkspaceHeader showCampaignSidebar={true} />
       <div className="px-16 xl:px-20 2xl:px-24 py-8 pb-32">
           {/* Header */}
@@ -2021,33 +2040,21 @@ export default function CampaignPlanPage() {
               <div>
                 {(() => {
                   // Calculate typology summaries
-                  const structureCounts: Record<string, number> = {}
-                  const themeCounts: Record<string, number> = {}
-                  const purposeCounts: Record<string, number> = {}
-                  const toneCounts: Record<string, number> = {}
+                  const goalCounts: Record<string, number> = {}
+                  const audienceCounts: Record<string, number> = {}
                   const platformCounts: Record<string, number> = {}
-                  const formatCounts: Record<string, number> = {}
                   
                   plan.posts.forEach(post => {
-                    // Count structures
-                    const structure = Array.isArray(post.postStructure) ? post.postStructure[0] : post.postStructure || 'Unknown'
-                    structureCounts[structure] = (structureCounts[structure] || 0) + 1
+                    // Count goals (use goal field, fallback to legacy primaryPurpose)
+                    const goal = post.goal || (Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] : post.primaryPurpose) || 'Unknown'
+                    goalCounts[goal] = (goalCounts[goal] || 0) + 1
                     
-                    // Count themes
-                    const theme = Array.isArray(post.theme) ? post.theme[0] : post.theme || 'Unknown'
-                    themeCounts[theme] = (themeCounts[theme] || 0) + 1
-                    
-                    // Count purposes
-                    const purpose = Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] : post.primaryPurpose || 'Unknown'
-                    purposeCounts[purpose] = (purposeCounts[purpose] || 0) + 1
-                    
-                    // Count tones
-                    const tone = Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] : post.toneOfVoice || 'Unknown'
-                    toneCounts[tone] = (toneCounts[tone] || 0) + 1
-                    
-                    // Count formats
-                    const format = Array.isArray(post.format) ? post.format[0] : post.format || 'Text-only'
-                    formatCounts[format] = (formatCounts[format] || 0) + 1
+                    // Count audiences
+                    if (Array.isArray(post.targetAudience) && post.targetAudience.length > 0) {
+                      post.targetAudience.forEach(audience => {
+                        audienceCounts[audience] = (audienceCounts[audience] || 0) + 1
+                      })
+                    }
                     
                     // Count platforms
                     // Handle both account IDs and platform names for backward compatibility
@@ -2063,59 +2070,19 @@ export default function CampaignPlanPage() {
                   
                   return (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                      {/* Structure Summary */}
+                      {/* Goal Summary */}
                       <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                         <CardContent className="p-6">
                           <div className="flex items-start justify-between mb-3">
-                            <p className="text-sm font-semibold text-gray-900 dark:text-palette-cream">{tSummary('structure')}</p>
-                            <div className="p-3 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
-                              <Layout className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-                            </div>
-                          </div>
-                          <div className="space-y-2">
-                            {Object.entries(structureCounts).map(([structure, count]) => (
-                              <div key={structure} className="flex items-center justify-between text-sm">
-                                <span className="text-gray-900 dark:text-palette-cream truncate">{structure}</span>
-                                <span className="font-bold text-gray-900 dark:text-palette-cream ml-2">{count}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </CardContent>
-                      </Card>
-                      
-                      {/* Theme Summary */}
-                      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
-                        <CardContent className="p-6">
-                          <div className="flex items-start justify-between mb-3">
-                            <p className="text-sm font-semibold text-gray-900 dark:text-palette-cream">{tSummary('theme')}</p>
-                            <div className="p-3 bg-pink-100 dark:bg-pink-900/30 rounded-lg">
-                              <Palette className="h-5 w-5 text-pink-600 dark:text-pink-400" />
-                            </div>
-                          </div>
-                          <div className="space-y-2">
-                            {Object.entries(themeCounts).map(([theme, count]) => (
-                              <div key={theme} className="flex items-center justify-between text-sm">
-                                <span className="text-gray-900 dark:text-palette-cream truncate">{theme}</span>
-                                <span className="font-bold text-gray-900 dark:text-palette-cream ml-2">{count}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </CardContent>
-                      </Card>
-                      
-                      {/* Purpose Summary */}
-                      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
-                        <CardContent className="p-6">
-                          <div className="flex items-start justify-between mb-3">
-                            <p className="text-sm font-semibold text-gray-900 dark:text-palette-cream">{tSummary('purpose')}</p>
+                            <p className="text-sm font-semibold text-gray-900 dark:text-palette-cream">{tSummary('goal')}</p>
                             <div className="p-3 bg-green-100 dark:bg-green-900/30 rounded-lg">
                               <Target className="h-5 w-5 text-green-600 dark:text-green-400" />
                             </div>
                           </div>
                           <div className="space-y-2">
-                            {Object.entries(purposeCounts).map(([purpose, count]) => (
-                              <div key={purpose} className="flex items-center justify-between text-sm">
-                                <span className="text-gray-900 dark:text-palette-cream truncate">{purpose}</span>
+                            {Object.entries(goalCounts).map(([goal, count]) => (
+                              <div key={goal} className="flex items-center justify-between text-sm">
+                                <span className="text-gray-900 dark:text-palette-cream truncate">{goal}</span>
                                 <span className="font-bold text-gray-900 dark:text-palette-cream ml-2">{count}</span>
                               </div>
                             ))}
@@ -2123,19 +2090,19 @@ export default function CampaignPlanPage() {
                         </CardContent>
                       </Card>
                       
-                      {/* Tone Summary */}
+                      {/* Audience Summary */}
                       <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                         <CardContent className="p-6">
                           <div className="flex items-start justify-between mb-3">
-                            <p className="text-sm font-semibold text-gray-900 dark:text-palette-cream">{tSummary('tone')}</p>
-                            <div className="p-3 bg-orange-100 dark:bg-orange-900/30 rounded-lg">
-                              <MessageSquare className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+                            <p className="text-sm font-semibold text-gray-900 dark:text-palette-cream">{tSummary('audience')}</p>
+                            <div className="p-3 bg-cyan-100 dark:bg-cyan-900/30 rounded-lg">
+                              <Users className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
                             </div>
                           </div>
                           <div className="space-y-2">
-                            {Object.entries(toneCounts).map(([tone, count]) => (
-                              <div key={tone} className="flex items-center justify-between text-sm">
-                                <span className="text-gray-900 dark:text-palette-cream truncate">{tone}</span>
+                            {Object.entries(audienceCounts).map(([audience, count]) => (
+                              <div key={audience} className="flex items-center justify-between text-sm">
+                                <span className="text-gray-900 dark:text-palette-cream truncate">{audience}</span>
                                 <span className="font-bold text-gray-900 dark:text-palette-cream ml-2">{count}</span>
                               </div>
                             ))}
@@ -2148,8 +2115,8 @@ export default function CampaignPlanPage() {
                         <CardContent className="p-6">
                           <div className="flex items-start justify-between mb-3">
                             <p className="text-sm font-semibold text-gray-900 dark:text-palette-cream">{tSummary('platforms')}</p>
-                            <div className="p-3 bg-cyan-100 dark:bg-cyan-900/30 rounded-lg">
-                              <Users className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
+                            <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+                              <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                             </div>
                           </div>
                           <div className="space-y-2">
@@ -2165,26 +2132,6 @@ export default function CampaignPlanPage() {
                           </div>
                         </CardContent>
                       </Card>
-                      
-                      {/* Format Summary */}
-                      <Card className="bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
-                        <CardContent className="p-6">
-                          <div className="flex items-start justify-between mb-3">
-                            <p className="text-sm font-semibold text-gray-700 dark:text-palette-cream">Format</p>
-                            <div className="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-lg">
-                              <FileText className="h-5 w-5 text-amber-600 dark:text-amber-400" />
-                            </div>
-                          </div>
-                          <div className="space-y-2">
-                            {Object.entries(formatCounts).map(([format, count]) => (
-                              <div key={format} className="flex items-center justify-between text-sm">
-                                <span className="text-gray-700 dark:text-palette-cream truncate">{format}</span>
-                                <span className="font-bold text-palette-navy dark:text-palette-cream ml-2">{count}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </CardContent>
-                      </Card>
                     </div>
                   )
                 })()}
@@ -2192,7 +2139,7 @@ export default function CampaignPlanPage() {
 
               {/* Campaign Description */}
               <div className="mt-6">
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] border-0 shadow-none">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#222222] border-0 shadow-none">
                   <CardHeader className="pb-3 px-0">
                     <CardTitle className="flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-palette-cream">
                       <Sparkles className="h-5 w-5 text-palette-orange" />
@@ -2239,6 +2186,9 @@ export default function CampaignPlanPage() {
             </div>
             <div className="space-y-6">
               {plan.posts.map((post, index) => {
+                // #region agent log
+                fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:2249',message:'Post component render',data:{index,postId:post.scheduledFor},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-debug',hypothesisId:'C'})}).catch(()=>{});
+                // #endregion
                 const isAccepted = postDecisions.get(index) === 'accept'
                 const isDiscarded = postDecisions.get(index) === 'discard'
                 const isBlocked = isAccepted || isDiscarded
@@ -2251,14 +2201,14 @@ export default function CampaignPlanPage() {
                         postRefs.current[index] = el
                       }
                     }}
-                    className={`border-2 ${isAccepted ? 'border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/20' : isDiscarded ? 'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20' : 'border-sidebar-border bg-sidebar'} shadow-md hover:shadow-lg transition-all duration-200 ${isBlocked ? '' : 'hover:border-palette-orange/30'} relative`}>
+                    className={`border-2 ${isAccepted ? 'border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/20' : isDiscarded ? 'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20' : 'border-gray-200 dark:border-palette-cream/10 bg-sidebar'} shadow-md hover:shadow-lg transition-all duration-200 relative`}>
                     {/* Post Number Badge */}
-                    <div className="absolute -top-3 -left-3 bg-palette-orange text-white rounded-full min-w-[2rem] h-8 px-2 flex items-center justify-center font-bold text-sm shadow-md border-2 border-sidebar z-10">
+                    <div className="absolute -top-3 -left-3 bg-palette-orange text-white rounded-full min-w-[2rem] h-8 px-2 flex items-center justify-center font-bold text-sm shadow-md border-2 border-gray-200 dark:border-palette-cream/10 z-10">
                       {index + 1}
                     </div>
                     <CardContent className="py-4 px-5">
                       {/* Header: Date, Time, Delete */}
-                      <div className="flex items-center gap-3 mb-4 pb-4 border-b-2 border-sidebar-border" style={{ borderBottomWidth: '0.5px' }}>
+                      <div className="flex items-center gap-3 mb-4 pb-4 border-b border-gray-100 dark:border-palette-cream/10" style={{ borderBottomWidth: '0.5px' }}>
                         {/* Date - Show calendar dropdown */}
                         <Popover>
                           <PopoverTrigger asChild>
@@ -2379,12 +2329,18 @@ export default function CampaignPlanPage() {
                             // Check if format is Text-only and this platform requires media
                             const formatValue = Array.isArray(post.format) ? post.format[0] || '' : post.format || ''
                             const isTextOnly = formatValue === 'Text-only'
-                            const platformRequiresMedia = isMediaRequired(account.platform.toLowerCase())
-                            const isDisabled = isBlocked || (isTextOnly && platformRequiresMedia)
+                            const platformLower = account.platform.toLowerCase()
+                            const platformRequiresMedia = isMediaRequired(platformLower)
+                            const requiredMediaTypes = getRequiredMediaTypes(platformLower)
+                            // Check if platform requires images (not just video)
+                            const requiresImage = requiredMediaTypes.includes('image')
+                            // If image toggle is on and platform requires images, enable it even if Text-only
+                            const hasImageGeneration = post.includeImage && requiresImage
+                            const isDisabled = isBlocked || (isTextOnly && platformRequiresMedia && !hasImageGeneration)
                             
                             const handleToggle = (accountId: string) => {
                               if (isBlocked || isDisabled) {
-                                if (isTextOnly && platformRequiresMedia) {
+                                if (isTextOnly && platformRequiresMedia && !hasImageGeneration) {
                                   toast.warning(tPostToasts('platformRequiresMedia', { platform: account.platform }))
                                 }
                                 return
@@ -2437,7 +2393,7 @@ export default function CampaignPlanPage() {
                               <div 
                                 key={account.id} 
                                 className={isDisabled ? "cursor-not-allowed opacity-50" : isBlocked ? "cursor-not-allowed" : "cursor-pointer"}
-                                title={isTextOnly && platformRequiresMedia ? tPostTooltips('platformRequiresMedia', { platform: account.platform }) : undefined}
+                                title={isTextOnly && platformRequiresMedia && !hasImageGeneration ? tPostTooltips('platformRequiresMedia', { platform: account.platform }) : undefined}
                               >
                                 <ConnectedSocialAccount
                                   account={account}
@@ -2533,13 +2489,12 @@ export default function CampaignPlanPage() {
                               }}
                               defaultValue={post.postFocus || ''}
                               onChange={(e) => {
-                                // #region agent log
-                                fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:2535',message:'PostFocus onChange - NO RENDER',data:{index,valueLength:e.target.value.length},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix-v2',hypothesisId:'F'})}).catch(()=>{});
-                                // #endregion
-                                updatePostDebounced(index, 'postFocus', e.target.value)
+                                startTransition(() => {
+                                  updatePostDebounced(index, 'postFocus', e.target.value)
+                                })
                               }}
                               placeholder={tPostPlaceholders('postFocus') || 'An insight about how founders misuse AI tools'}
-                              className="min-h-[60px] text-xs bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream resize-none"
+                              className="min-h-[60px] text-xs bg-gray-50 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream resize-none"
                               disabled={isBlocked}
                               maxLength={300}
                             />
@@ -2549,7 +2504,7 @@ export default function CampaignPlanPage() {
                           <div className="space-y-1.5">
                             <div className="flex gap-3">
                               {/* Goal (Required) - replaces Purpose */}
-                              <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10 flex-1">
+                              <div className="flex items-center gap-3 p-2.5 rounded-lg flex-1">
                                 <span className="text-xs font-bold text-palette-navy dark:text-palette-cream whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
                                   <Target className="h-3.5 w-3.5" />
                                   {tPostLabels('goal') || 'Goal'}
@@ -2560,7 +2515,7 @@ export default function CampaignPlanPage() {
                                   onValueChange={(value) => updatePost(index, { goal: value })}
                                   disabled={isBlocked}
                                 >
-                                  <SelectTrigger className="flex-1 h-9 text-xs bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
+                                  <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
                                     <SelectValue placeholder={tPostPlaceholders('selectGoal') || 'Select goal...'} />
                                   </SelectTrigger>
                                   <SelectContent>
@@ -2571,54 +2526,33 @@ export default function CampaignPlanPage() {
                                 </Select>
                               </div>
 
-                              {/* Who It's For (Required) - dropdown */}
-                              {(() => {
-                                // Get current audience value (first item from array, or empty)
-                                const currentAudience = post.targetAudience && post.targetAudience.length > 0 
-                                  ? post.targetAudience[0] 
-                                  : ''
-                                // Check if it's a predefined option or custom
-                                const isCustom = currentAudience && !AUDIENCE_OPTIONS.slice(0, -1).includes(currentAudience)
-                                const selectedValue = isCustom ? 'Custom' : currentAudience
-                                
-                                return (
-                                  <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10 flex-1">
-                                    <span className="text-xs font-bold text-palette-navy dark:text-palette-cream whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                                      <Users className="h-3.5 w-3.5" />
-                                      {tPostLabels('audience')}
-                                      <span className="text-red-500">*</span>
-                                    </span>
-                                    <Select
-                                      value={selectedValue}
-                                      onValueChange={(value) => {
-                                        if (value === 'Custom') {
-                                          // Keep the current custom value if it exists, otherwise set empty
-                                          const customValue = isCustom ? currentAudience : ''
-                                          updatePost(index, { targetAudience: customValue ? [customValue] : [] })
-                                        } else {
-                                          // Set the selected predefined option
-                                          updatePost(index, { targetAudience: [value] })
-                                        }
-                                      }}
-                                      disabled={isBlocked}
-                                    >
-                                      <SelectTrigger className="flex-1 h-9 text-xs bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
-                                        <SelectValue placeholder={tPostPlaceholders('selectAudience') || 'Select audience...'} />
-                                      </SelectTrigger>
-                                      <SelectContent>
-                                        {AUDIENCE_OPTIONS.map(audience => (
-                                          <SelectItem key={audience} value={audience}>
-                                            {audience === 'Custom' ? 'Custom…' : audience}
-                                          </SelectItem>
-                                        ))}
-                                      </SelectContent>
-                                    </Select>
-                                  </div>
-                                )
-                              })()}
+                              {/* Audience (Required) - dropdown */}
+                              <div className="flex items-center gap-3 p-2.5 rounded-lg flex-1">
+                                <span className="text-xs font-bold text-palette-navy dark:text-palette-cream whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                                  <Users className="h-3.5 w-3.5" />
+                                  {tPostLabels('audience')}
+                                  <span className="text-red-500">*</span>
+                                </span>
+                                <Select
+                                  value={post.targetAudience && post.targetAudience.length > 0 && AUDIENCE_OPTIONS.slice(0, -1).includes(post.targetAudience[0]) 
+                                    ? post.targetAudience[0] 
+                                    : ''}
+                                  onValueChange={(value) => updatePost(index, { targetAudience: [value] })}
+                                  disabled={isBlocked}
+                                >
+                                  <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
+                                    <SelectValue placeholder={tPostPlaceholders('selectAudience') || 'Select audience...'} />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {AUDIENCE_OPTIONS.filter(audience => audience !== 'Custom').map(audience => (
+                                      <SelectItem key={audience} value={audience}>{audience}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
 
                               {/* Voice (Required) - replaces Tone */}
-                              <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10 flex-1">
+                              <div className="flex items-center gap-3 p-2.5 rounded-lg flex-1">
                                 <span className="text-xs font-bold text-palette-navy dark:text-palette-cream whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
                                   <MessageSquare className="h-3.5 w-3.5" />
                                   {tPostLabels('voice') || 'Voice'}
@@ -2629,7 +2563,7 @@ export default function CampaignPlanPage() {
                                   onValueChange={(value) => updatePost(index, { voice: value })}
                                   disabled={isBlocked}
                                 >
-                                  <SelectTrigger className="flex-1 h-9 text-xs bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
+                                  <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
                                     <SelectValue placeholder={tPostPlaceholders('selectVoice') || 'Select voice...'} />
                                   </SelectTrigger>
                                   <SelectContent>
@@ -2641,54 +2575,95 @@ export default function CampaignPlanPage() {
                               </div>
                             </div>
 
-                            {/* Custom Audience Input - appears below when Custom is selected */}
-                            {(() => {
-                              const currentAudience = post.targetAudience && post.targetAudience.length > 0 
-                                ? post.targetAudience[0] 
-                                : ''
-                              const isCustom = currentAudience && !AUDIENCE_OPTIONS.slice(0, -1).includes(currentAudience)
-                              const selectedValue = isCustom ? 'Custom' : currentAudience
-                              
-                              return selectedValue === 'Custom' ? (
-                                <div className="p-2.5 rounded-lg bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
-                                  <Input
-                                    value={isCustom ? currentAudience : ''}
-                                    onChange={(e) => {
-                                      const customValue = e.target.value.trim()
-                                      updatePost(index, { targetAudience: customValue ? [customValue] : [] })
-                                    }}
-                                    placeholder={tPostPlaceholders('enterCustomAudience') || 'Enter custom audience...'}
-                                    className="w-full h-9 text-xs bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream"
-                                    disabled={isBlocked}
-                                  />
-                                </div>
-                              ) : null
-                            })()}
                           </div>
 
                           {/* STEP 2 — HOW IT SHOULD SOUND */}
                         </div>
                       </div>
 
-                      {/* Additional Instructions - Chatbot Input */}
-                      <div className={`mt-4 pt-4 border-t border-sidebar-border ${isBlocked ? 'pointer-events-none opacity-50' : ''}`}>
-                        <div className="mb-2">
-                          <label className="text-xs font-semibold text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
-                            <Sparkles className="h-3.5 w-3.5" />
-                            {tPostLabels('additionalInstructions') || 'Additional Instructions'}
-                          </label>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                            {tPostPlaceholders('additionalInstructionsHint') || 'Provide specific instructions for this post (e.g., "mention our new feature", "use a question format", "include a call-to-action")'}
-                          </p>
+                      {/* Additional Instructions */}
+                      <div className={`mt-4 pt-4 border-t border-gray-100 dark:border-palette-cream/10 ${isBlocked ? 'pointer-events-none opacity-50' : ''}`}>
+                        <div className="mb-2 flex items-center justify-between">
+                          <div>
+                            <label className="text-xs font-semibold text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
+                              <Sparkles className="h-3.5 w-3.5" />
+                              {tPostLabels('additionalInstructions') || 'Additional Instructions'}
+                            </label>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => updatePost(index, { includeImage: !post.includeImage })}
+                            disabled={isBlocked}
+                            className={`h-8 w-8 p-0 ${post.includeImage ? 'bg-palette-orange/20 text-palette-orange hover:bg-palette-orange/30' : 'hover:bg-gray-100 dark:hover:bg-gray-800'}`}
+                            title={post.includeImage ? 'Disable image generation' : 'Enable image generation'}
+                          >
+                            <ImageIcon className="h-4 w-4" />
+                          </Button>
                         </div>
-                        <DebouncedChatbotInput
-                          index={index}
-                          value={post.additionalInstructions || ''}
-                          onChange={(value) => updatePostDebounced(index, 'additionalInstructions', value)}
-                          placeholder={tPostPlaceholders('additionalInstructionsPlaceholder') || 'Add specific instructions for this post...'}
-                          disabled={isBlocked}
-                          className="mt-2"
-                        />
+                        {post.includeImage ? (
+                          <div className="grid grid-cols-2 gap-3 mt-2">
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5 h-5">
+                                <span className="w-3.5" />
+                                Post Instructions
+                              </label>
+                              <Textarea
+                                ref={(el) => {
+                                  const key = `${index}-additionalInstructions`
+                                  textareaRefs.current.set(key, el)
+                                }}
+                                defaultValue={post.additionalInstructions || ''}
+                                onChange={(e) => {
+                                  startTransition(() => {
+                                    updatePostDebounced(index, 'additionalInstructions', e.target.value)
+                                  })
+                                }}
+                                placeholder={tPostPlaceholders('additionalInstructionsPlaceholder') || 'Add specific instructions for this post...'}
+                                disabled={isBlocked}
+                                className="min-h-[80px] text-xs bg-gray-50 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream placeholder:text-gray-500 dark:placeholder:text-gray-400 resize-none"
+                              />
+                            </div>
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5 h-5">
+                                <ImageIcon className="h-3.5 w-3.5" />
+                                Image Instructions
+                              </label>
+                              <Textarea
+                                ref={(el) => {
+                                  const key = `${index}-imageInstructions`
+                                  textareaRefs.current.set(key, el)
+                                }}
+                                defaultValue={post.imageInstructions || ''}
+                                onChange={(e) => {
+                                  startTransition(() => {
+                                    updatePostDebounced(index, 'imageInstructions', e.target.value)
+                                  })
+                                }}
+                                placeholder="Add specific instructions for the image (e.g., 'use brand colors', 'include product photo', 'minimalist style')"
+                                disabled={isBlocked}
+                                className="min-h-[80px] text-xs bg-gray-50 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream placeholder:text-gray-500 dark:placeholder:text-gray-400 resize-none"
+                              />
+                            </div>
+                          </div>
+                        ) : (
+                          <Textarea
+                            ref={(el) => {
+                              const key = `${index}-additionalInstructions`
+                              textareaRefs.current.set(key, el)
+                            }}
+                            defaultValue={post.additionalInstructions || ''}
+                            onChange={(e) => {
+                              startTransition(() => {
+                                updatePostDebounced(index, 'additionalInstructions', e.target.value)
+                              })
+                            }}
+                            placeholder={tPostPlaceholders('additionalInstructionsPlaceholder') || 'Add specific instructions for this post...'}
+                            disabled={isBlocked}
+                            className="mt-2 min-h-[80px] text-xs bg-gray-50 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream placeholder:text-gray-500 dark:placeholder:text-gray-400 resize-none"
+                          />
+                        )}
                       </div>
                     </CardContent>
                   </Card>

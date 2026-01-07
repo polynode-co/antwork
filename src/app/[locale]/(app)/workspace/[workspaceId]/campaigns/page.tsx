@@ -326,21 +326,23 @@ export default function CampaignsPage() {
 
       {/* Delete Campaign Confirmation Dialog */}
       <AlertDialog open={!!deletingCampaign} onOpenChange={(open) => !open && setDeletingCampaign(null)}>
-        <AlertDialogContent className="bg-white border-gray-200">
+        <AlertDialogContent className="bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
           <AlertDialogHeader>
-            <AlertDialogTitle>{t('delete.title')}</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle className="text-palette-navy dark:text-palette-cream">
+              {t('delete.title')}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-gray-600 dark:text-palette-cream/70">
               {t('delete.confirm', { name: deletingCampaign?.name || '' })} 
               {' '}{t('delete.description')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="bg-white border-palette-navy/20 text-palette-navy hover:bg-white/80">
+            <AlertDialogCancel className="bg-white dark:bg-[#2a2a2a] border-palette-navy/20 dark:border-palette-cream/10 text-palette-navy dark:text-palette-cream hover:bg-white/80 dark:hover:bg-[#2a2a2a]/50">
               {t('delete.cancel')}
             </AlertDialogCancel>
             <AlertDialogAction 
               onClick={handleDeleteCampaign}
-              className="bg-red-600 text-white hover:bg-red-700"
+              className="bg-red-600 text-white hover:bg-red-700 dark:hover:bg-red-600/90"
             >
               {t('delete.delete')}
             </AlertDialogAction>

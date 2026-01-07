@@ -26,24 +26,21 @@ async function generateAIContent(
   brandContext: BrandContext,
   userId?: string, // Pass userId separately for credit tracking
   planDetails?: {
-    postStructure?: string;
-    theme?: string;
-    primaryPurpose?: string;
-    toneOfVoice?: string;
+    goal?: string;
+    postFocus?: string;
+    voice?: string;
     targetAudience?: string[];
-    length?: string;
-    format?: string[];
     additionalInstructions?: string; // User-provided additional instructions
+    imageInstructions?: string; // User-provided image generation instructions
+    includeImage?: boolean; // Whether to generate an associated image
   },
   includeHashtags?: string,
   previouslyGeneratedPosts?: Array<{
     content: string;
-    theme?: string;
-    primaryPurpose?: string;
-    postStructure?: string;
-    toneOfVoice?: string;
+    goal?: string;
+    postFocus?: string;
+    voice?: string;
     targetAudience?: string;
-    length?: string;
   }>,
   language?: string // Language code for content generation (e.g., 'en', 'es', 'fr')
 ): Promise<{ content: string; imageUrl?: string; tokenUsage: { creditsUsed: number } }> {
@@ -74,12 +71,10 @@ async function generateAIContent(
           name: campaign.name,
           description: campaign.description,
         },
-        targetAudience: planDetails?.targetAudience?.[0] || campaign.settings?.targetAudience,
-        contentTheme: planDetails?.theme || campaign.settings?.contentTheme,
-        postStructure: planDetails?.postStructure,
-        primaryPurpose: planDetails?.primaryPurpose,
-        toneOfVoice: planDetails?.toneOfVoice,
-        length: planDetails?.length,
+        targetAudience: planDetails?.targetAudience || campaign.settings?.targetAudience,
+        goal: planDetails?.goal,
+        postFocus: planDetails?.postFocus,
+        voice: planDetails?.voice,
         includeHashtags: includeHashtags || campaign.settings?.includeHashtags,
         format: ['Text-only'], // Always generate text first
         previouslyGeneratedPosts: previouslyGeneratedPosts || [], // Pass previously generated posts
@@ -136,9 +131,8 @@ async function generateAIContent(
     let imageUrl: string | undefined;
     let imageTokenUsage = { creditsUsed: 0 };
     
-    // If image format is requested, generate image using centralized endpoint
-    const formats = planDetails?.format || ['Text-only'];
-    const needsImage = formats.includes('Text+Image') || formats.includes('Image') || formats.some(f => f.toLowerCase().includes('image'));
+    // Generate image if includeImage toggle is enabled
+    const needsImage = planDetails?.includeImage === true;
     
     if (needsImage && textData.content) {
       try {
@@ -153,14 +147,16 @@ async function generateAIContent(
               headers: {
                 'Content-Type': 'application/json',
               },
-              body: JSON.stringify({
-                workspaceId: brandContext.workspaceId,
-                brandName: brandContext.brandName,
-                postText: textData.content,
-                contentTheme: planDetails?.theme || campaign.settings?.contentTheme,
-                primaryPurpose: planDetails?.primaryPurpose,
-                targetAudience: planDetails?.targetAudience?.[0] || campaign.settings?.targetAudience,
-              }),
+                body: JSON.stringify({
+                  workspaceId: brandContext.workspaceId,
+                  brandName: brandContext.brandName,
+                  postText: textData.content,
+                  goal: planDetails?.goal,
+                  postFocus: planDetails?.postFocus,
+                  voice: planDetails?.voice,
+                  targetAudience: planDetails?.targetAudience?.[0] || campaign.settings?.targetAudience,
+                  imageInstructions: planDetails?.imageInstructions || undefined, // Use specific image instructions if provided
+                }),
             });
 
             // Throw error if response is not ok (will trigger retry)
@@ -515,8 +511,7 @@ export async function POST(
     
     // Check if user has sufficient AI credits
     // 1 call for text generation + 1 additional call if image is needed
-    const formats = Array.isArray(planPost.format) ? planPost.format : planPost.format ? [planPost.format] : ['Text-only'];
-    const needsImage = formats.includes('Text+Image') || formats.includes('Image') || formats.some((f: string) => f.toLowerCase().includes('image'));
+    const needsImage = planPost.includeImage === true;
     const creditsNeeded = needsImage ? 2 : 1; // Base post + image if needed
     
     try {
@@ -561,25 +556,19 @@ export async function POST(
 
       const platformsArray = Array.from(uniquePlatformNames);
 
-      // Use plan details for the combined generation
-      // Support new fields (goal, voice, postFocus) with fallback to legacy fields
+      // Use plan details for the combined generation (platform optimization removed)
       const basePlanDetails = {
-        postStructure: Array.isArray(planPost.postStructure) ? planPost.postStructure[0] : planPost.postStructure,
-        theme: Array.isArray(planPost.theme) ? planPost.theme[0] : planPost.theme,
-        // New fields with fallback to legacy
         postFocus: planPost.postFocus || undefined,
         goal: planPost.goal || (Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose) || undefined,
         voice: planPost.voice || (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice) || undefined,
-        // Legacy fields (kept for backward compatibility)
-        primaryPurpose: planPost.goal || (Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose) || undefined,
-        toneOfVoice: planPost.voice || (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice) || undefined,
         targetAudience: Array.isArray(planPost.targetAudience) 
           ? planPost.targetAudience.filter((aud: unknown): aud is string => typeof aud === 'string')
           : planPost.targetAudience 
           ? [planPost.targetAudience].filter((aud: unknown): aud is string => typeof aud === 'string')
           : undefined,
-        length: planPost.length,
-        format: Array.isArray(planPost.format) ? planPost.format : planPost.format ? [planPost.format] : ['Text-only'],
+        additionalInstructions: planPost.additionalInstructions || undefined,
+        imageInstructions: planPost.imageInstructions || undefined,
+        includeImage: planPost.includeImage === true,
       };
 
       const includeHashtags = typeof planPost.includeHashtags === 'boolean' 
@@ -618,12 +607,9 @@ export async function POST(
                 description: campaign.description,
               },
               targetAudience: basePlanDetails.targetAudience?.[0] || campaign.settings?.targetAudience,
-              contentTheme: basePlanDetails.theme || campaign.settings?.contentTheme,
-              primaryPurpose: basePlanDetails.primaryPurpose,
-              theme: basePlanDetails.theme,
-              postStructure: basePlanDetails.postStructure,
-              toneOfVoice: basePlanDetails.toneOfVoice,
-              length: basePlanDetails.length,
+              goal: basePlanDetails.goal,
+              postFocus: basePlanDetails.postFocus,
+              voice: basePlanDetails.voice,
               includeHashtags,
             }),
           });
@@ -670,8 +656,7 @@ export async function POST(
 
       // Generate image if needed (after text is ready)
       let sharedImageUrl: string | undefined;
-      const formats = basePlanDetails.format || ['Text-only'];
-      const needsImage = formats.includes('Text+Image') || formats.includes('Image') || formats.some((f: string) => f.toLowerCase().includes('image'));
+      const needsImage = basePlanDetails.includeImage === true;
       
       if (needsImage && basePostText) {
         try {
@@ -690,9 +675,11 @@ export async function POST(
                   workspaceId,
                   brandName,
                   postText: basePostText,
-                  contentTheme: basePlanDetails.theme || campaign.settings?.contentTheme,
-                  primaryPurpose: basePlanDetails.primaryPurpose,
+                  goal: basePlanDetails.goal,
+                  postFocus: basePlanDetails.postFocus,
+                  voice: basePlanDetails.voice,
                   targetAudience: basePlanDetails.targetAudience?.[0] || campaign.settings?.targetAudience,
+                  imageInstructions: basePlanDetails.imageInstructions || undefined,
                 }),
               });
 
@@ -776,9 +763,12 @@ export async function POST(
         postContent.mediaUrls = [sharedImageUrl as string];
       }
       
-      // Extract new fields with fallback to legacy
+      // Extract new fields
       const goal = planPost.goal || (Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose) || null;
       const voice = planPost.voice || (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice) || null;
+      const targetAudience = Array.isArray(planPost.targetAudience) && planPost.targetAudience.length > 0
+        ? planPost.targetAudience[0]
+        : planPost.targetAudience || null;
       
       const postData = {
         workspaceId,
@@ -792,11 +782,7 @@ export async function POST(
         postFocus: planPost.postFocus || null,
         goal,
         voice,
-        // Legacy fields (for backward compatibility)
-        primaryPurpose: goal || (Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose) || null,
-        postStructure: Array.isArray(planPost.postStructure) ? planPost.postStructure[0] : planPost.postStructure || null,
-        theme: Array.isArray(planPost.theme) ? planPost.theme[0] : planPost.theme || null,
-        toneOfVoice: voice || (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice) || null,
+        targetAudience,
         platformTexts: platformTexts, // Store platform-specific text variations
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -846,23 +832,18 @@ export async function POST(
     // Single-post generation (platform optimization removed)
     // Generate AI content for this post using plan details (no platform-specific overrides)
     const planDetails = {
-      postStructure: Array.isArray(planPost.postStructure) ? planPost.postStructure[0] : planPost.postStructure,
-      theme: Array.isArray(planPost.theme) ? planPost.theme[0] : planPost.theme,
-      // New fields with fallback to legacy
+      // New fields
       postFocus: planPost.postFocus || undefined,
       goal: planPost.goal || (Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose) || undefined,
       voice: planPost.voice || (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice) || undefined,
-      // Legacy fields (kept for backward compatibility)
-      primaryPurpose: planPost.goal || (Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose) || undefined,
-      toneOfVoice: planPost.voice || (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice) || undefined,
       targetAudience: Array.isArray(planPost.targetAudience) 
         ? planPost.targetAudience.filter((aud: unknown): aud is string => typeof aud === 'string')
         : planPost.targetAudience 
         ? [planPost.targetAudience].filter((aud: unknown): aud is string => typeof aud === 'string')
         : undefined,
-      length: planPost.length,
-      format: Array.isArray(planPost.format) ? planPost.format : planPost.format ? [planPost.format] : ['Text-only'],
       additionalInstructions: planPost.additionalInstructions || undefined, // User-provided additional instructions
+      imageInstructions: planPost.imageInstructions || undefined, // User-provided image generation instructions
+      includeImage: planPost.includeImage === true, // Whether to generate an associated image
     };
 
     // Determine includeHashtags: use plan setting, then campaign setting
@@ -882,25 +863,22 @@ export async function POST(
       const data = doc.data();
       return {
         content: data.content?.text || '',
-        theme: data.theme || '',
-        primaryPurpose: data.primaryPurpose || '',
-        postStructure: data.postStructure || '',
-        toneOfVoice: data.toneOfVoice || '',
+        goal: data.goal || data.primaryPurpose || '',
+        postFocus: data.postFocus || '',
+        voice: data.voice || data.toneOfVoice || '',
         targetAudience: data.targetAudience || '',
-        length: data.length || '',
       };
     });
 
     // Log plan details being used for this post
     console.log('📋 Generating post with plan details:', {
-      postStructure: planDetails.postStructure,
-      theme: planDetails.theme,
-      primaryPurpose: planDetails.primaryPurpose,
-      toneOfVoice: planDetails.toneOfVoice,
+      goal: planDetails.goal,
+      postFocus: planDetails.postFocus,
+      voice: planDetails.voice,
       targetAudience: planDetails.targetAudience,
-      length: planDetails.length,
-      format: planDetails.format,
       additionalInstructions: planDetails.additionalInstructions || 'None',
+      imageInstructions: planDetails.imageInstructions || 'None',
+      includeImage: planDetails.includeImage,
       scheduledFor: scheduledDate.toISOString(),
       platforms: postPlatforms,
       previouslyGeneratedCount: previouslyGeneratedPosts.length,
@@ -925,12 +903,11 @@ export async function POST(
     if (result.imageUrl) {
       postContent.mediaUrls = [result.imageUrl];
       console.log('✅ Image URL added to post:', result.imageUrl);
-    } else {
-      console.log('⚠️ No image URL in result, format was:', planDetails.format);
+    } else if (planDetails.includeImage) {
+      console.log('⚠️ No image URL in result, but includeImage was enabled');
     }
     
     // Extract characteristics from plan post, handling both string and array formats
-    // Support new fields with fallback to legacy fields
     const goal = planPost.goal || (Array.isArray(planPost.primaryPurpose) && planPost.primaryPurpose.length > 0
       ? planPost.primaryPurpose[0]
       : planPost.primaryPurpose) || planDetails.goal || null;
@@ -941,28 +918,11 @@ export async function POST(
     
     const postFocus = planPost.postFocus || planDetails.postFocus || null;
     
-    // Legacy fields (kept for backward compatibility)
-    const primaryPurpose = goal || (Array.isArray(planPost.primaryPurpose) && planPost.primaryPurpose.length > 0
-      ? planPost.primaryPurpose[0]
-      : planPost.primaryPurpose) || planDetails.primaryPurpose || null;
-    
-    const postStructure = Array.isArray(planPost.postStructure) && planPost.postStructure.length > 0
-      ? planPost.postStructure[0]
-      : planPost.postStructure || planDetails.postStructure || null;
-    
-    const theme = Array.isArray(planPost.theme) && planPost.theme.length > 0
-      ? planPost.theme[0]
-      : planPost.theme || planDetails.theme || null;
-    
-    const toneOfVoice = voice || (Array.isArray(planPost.toneOfVoice) && planPost.toneOfVoice.length > 0
-      ? planPost.toneOfVoice[0]
-      : planPost.toneOfVoice) || planDetails.toneOfVoice || null;
-    
     const targetAudience = Array.isArray(planPost.targetAudience) && planPost.targetAudience.length > 0
       ? planPost.targetAudience[0]
-      : planPost.targetAudience || planDetails.targetAudience?.[0] || null;
-    
-    const length = planPost.length || planDetails.length || null;
+      : planPost.targetAudience || (Array.isArray(planDetails.targetAudience) && planDetails.targetAudience.length > 0
+        ? planDetails.targetAudience[0]
+        : planDetails.targetAudience) || null;
 
     const postData = {
       workspaceId,
@@ -976,13 +936,7 @@ export async function POST(
       postFocus,
       goal,
       voice,
-      // Save legacy planning labels (for backward compatibility)
-      primaryPurpose,
-      postStructure,
-      theme,
-      toneOfVoice,
       targetAudience,
-      length,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       createdBy: userId,

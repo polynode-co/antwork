@@ -18,7 +18,23 @@
     "submit": "Enviar",
     "characters": "caracteres",
     "submitting": "Enviando...",
-    "of": "de"
+    "of": "de",
+    "bulkActions": {
+      "approveAll": "Aprobar Todas las Publicaciones",
+      "clearAll": "Limpiar Todas las Publicaciones",
+      "discardAll": "Descartar Todas las Publicaciones",
+      "confirmApprove": "¿Estás seguro de que quieres aprobar todas las {count} publicaciones pendientes?",
+      "confirmClear": "¿Estás seguro de que quieres limpiar todas las {count} {postText}? Esto eliminará su estado de aprobación/descartado.",
+      "confirmDiscard": "¿Estás seguro de que quieres marcar todas las {count} publicaciones pendientes como descartadas?",
+      "cancel": "Cancelar",
+      "approveAllButton": "Aprobar Todas",
+      "clearing": "Limpiando...",
+      "discarding": "Descartando...",
+      "clearAllButton": "Limpiar Todas",
+      "discardAllButton": "Descartar Todas",
+      "post": "publicación",
+      "posts": "publicaciones"
+    }
   },
   "errors": {
     "missing_fields": "Faltan campos requeridos",
@@ -1858,12 +1874,9 @@
         "totalPublications": "Total de Publicaciones"
       },
       "summary": {
-        "structure": "Estructura",
-        "theme": "Tema",
-        "purpose": "Propósito",
-        "tone": "Tono",
-        "platforms": "Plataformas",
-        "format": "Formato"
+        "goal": "Objetivo",
+        "audience": "Audiencia",
+        "platforms": "Plataformas"
       },
       "description": {
         "title": "Descripción de la Campaña",
@@ -2254,22 +2267,6 @@
         "textMode": "Modo texto",
         "imageMode": "Modo imagen"
       }
-    },
-    "bulkActions": {
-      "approveAll": "Aprobar Todas las Publicaciones",
-      "clearAll": "Limpiar Todas las Publicaciones",
-      "discardAll": "Descartar Todas las Publicaciones",
-      "confirmApprove": "¿Estás seguro de que quieres aprobar todas las {count} publicaciones pendientes?",
-      "confirmClear": "¿Estás seguro de que quieres limpiar todas las {count} {postText}? Esto eliminará su estado de aprobación/descartado.",
-      "confirmDiscard": "¿Estás seguro de que quieres marcar todas las {count} publicaciones pendientes como descartadas?",
-      "cancel": "Cancelar",
-      "approveAllButton": "Aprobar Todas",
-      "clearing": "Limpiando...",
-      "discarding": "Descartando...",
-      "clearAllButton": "Limpiar Todas",
-      "discardAllButton": "Descartar Todas",
-      "post": "publicación",
-      "posts": "publicaciones"
     }
   },
   "dataDeletion": {

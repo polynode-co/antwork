@@ -59,69 +59,16 @@ function validateBrandDNA(brandDna: BrandDNA, toneOfVoiceParam?: string): string
 }
 
 /**
- * Fetch website content using Firecrawl scrape
- * Returns raw content for AI to analyze - more flexible than rigid extraction
- */
-async function fetchWebsiteContentWithFirecrawl(website: string): Promise<string | null> {
-  try {
-    console.log('[Firecrawl Fallback] Scraping website content:', website);
-    
-    // Import Firecrawl
-    const Firecrawl = (await import('@mendable/firecrawl-js')).default;
-    const apiKey = process.env.FIRECRAWL_API_KEY;
-    
-    if (!apiKey) {
-      console.log('[Firecrawl Fallback] FIRECRAWL_API_KEY not configured');
-      return null;
-    }
-
-    const firecrawl = new Firecrawl({ apiKey });
-
-    // Use Firecrawl scrape (not extract) to get full content
-    // Let AI decide what's relevant instead of forcing a schema
-    const result = await firecrawl.scrape(website, {
-      formats: ['markdown'],
-      onlyMainContent: true, // Skip nav, footer, etc.
-      timeout: 30000, // 30 seconds
-    });
-
-    // Get markdown content
-    let content = '';
-    if (result && typeof result === 'object') {
-      const resultObj = result as { markdown?: string; content?: string };
-      content = resultObj.markdown || resultObj.content || '';
-    }
-
-    if (content && content.length > 0) {
-      // Limit content to first ~3000 chars to avoid token limits
-      const truncatedContent = content.substring(0, 3000);
-      console.log('[Firecrawl Fallback] Successfully scraped website content (' + truncatedContent.length + ' chars)');
-      return truncatedContent;
-    }
-
-    console.log('[Firecrawl Fallback] No content scraped');
-    return null;
-  } catch (error) {
-    console.error('[Firecrawl Fallback] Error:', error);
-    return null;
-  }
-}
-
-/**
- * Fetch dynamic website content with two-tier approach:
- * 1. Vertex AI Search (uses RAG tool during generation - no pre-query needed)
- * 2. Firecrawl scrape (provides raw website content for AI to analyze)
- * 
- * This returns raw content instead of structured data, letting the AI
- * decide what information is relevant for the specific generation task.
+ * Fetch website content using Vertex AI Search only
+ * Firecrawl removed - only use Vertex AI Search RAG tool
  */
 async function fetchWebsiteContent(workspaceId: string): Promise<{
   content: string;
-  source: 'vertex_search' | 'firecrawl';
+  source: 'vertex_search';
   dataStoreId?: string; // For Vertex AI Search RAG tool
 } | null> {
   try {
-    // Get workspace searchConfig and Brand DNA
+    // Get workspace searchConfig
     const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
     if (!workspaceDoc.exists) {
       console.log('[Website Content] Workspace not found');
@@ -131,11 +78,11 @@ async function fetchWebsiteContent(workspaceId: string): Promise<{
     const workspace = workspaceDoc.data();
     const searchConfig = workspace?.searchConfig;
 
-    // TIER 1: Use Vertex AI Search RAG (if indexed)
+    // Use Vertex AI Search RAG (if indexed)
     // Note: We don't pre-query - instead we return the dataStoreId
     // so Gemini can use it as a retrieval tool during generation
     if (searchConfig?.dataStoreId && searchConfig.status === 'indexed') {
-      console.log('[Website Content] ✓ Tier 1: Vertex AI Search available (will use RAG tool)');
+      console.log('[Website Content] ✓ Vertex AI Search available (will use RAG tool)');
       return {
         content: '', // Empty - will use RAG tool instead
         source: 'vertex_search',
@@ -143,30 +90,8 @@ async function fetchWebsiteContent(workspaceId: string): Promise<{
       };
     }
 
-    console.log('[Website Content] Vertex AI Search not ready (status: ' + searchConfig?.status + '), trying Tier 2');
-
-    // TIER 2: Scrape website with Firecrawl (if website available)
-    const brandDnaQuery = await adminDb.collection('brand_dna').doc(workspaceId).get();
-    if (brandDnaQuery.exists) {
-      const brandDna = brandDnaQuery.data();
-      const website = brandDna?.brandIdentity?.website;
-
-      if (website) {
-        console.log('[Website Content] Tier 2: Scraping website with Firecrawl');
-        const scrapedContent = await fetchWebsiteContentWithFirecrawl(website);
-        
-        if (scrapedContent) {
-          console.log('[Website Content] ✓ Tier 2 Success: Using Firecrawl scraped content');
-          return {
-            content: scrapedContent,
-            source: 'firecrawl',
-          };
-        }
-      }
-    }
-
     // No website content available
-    console.log('[Website Content] No website content available (will use only Brand DNA)');
+    console.log('[Website Content] Vertex AI Search not ready (status: ' + searchConfig?.status + '), will use only Brand DNA');
     return null;
   } catch (error) {
     console.error('[Website Content] Error fetching website content:', error);
@@ -181,12 +106,10 @@ async function fetchWebsiteContent(workspaceId: string): Promise<{
 function formatPreviouslyGeneratedPosts(
   previouslyGeneratedPosts?: Array<{
     content: string;
-    theme?: string;
-    primaryPurpose?: string;
-    postStructure?: string;
-    toneOfVoice?: string;
+    goal?: string;
+    postFocus?: string;
+    voice?: string;
     targetAudience?: string;
-    length?: string;
   }>
 ): string {
   if (!previouslyGeneratedPosts || previouslyGeneratedPosts.length === 0) {
@@ -208,7 +131,8 @@ function formatPreviouslyGeneratedPosts(
   recentPosts.forEach((post, idx) => {
     // Truncate content to 200 chars to save tokens while showing enough context
     const contentPreview = post.content.substring(0, 200).trim();
-    parts.push(`${idx + 1}. [${post.theme || 'N/A'}] ${contentPreview}${post.content.length > 200 ? '...' : ''}`);
+    const goalLabel = post.goal || 'N/A';
+    parts.push(`${idx + 1}. [${goalLabel}] ${contentPreview}${post.content.length > 200 ? '...' : ''}`);
   });
   
   parts.push('\nCRITICAL: Your new post must be UNIQUE. Use different data points and angles.');
@@ -250,11 +174,9 @@ export async function POST(request: NextRequest) {
       brandName,
       campaign,
       targetAudience,
-      contentTheme,
-      postStructure,
-      primaryPurpose,
-      toneOfVoice,
-      length,
+      goal,
+      postFocus,
+      voice,
       includeHashtags,
       existingContent,
       refinementPrompt,
@@ -291,8 +213,8 @@ export async function POST(request: NextRequest) {
     const brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
 
     // Validate Brand DNA completeness
-    // Pass toneOfVoice parameter so it can override Brand DNA requirement
-    const brandDnaValidationError = validateBrandDNA(brandDna, toneOfVoice);
+    // Pass voice parameter so it can override Brand DNA requirement
+    const brandDnaValidationError = validateBrandDNA(brandDna, voice);
     if (brandDnaValidationError) {
       const locale = getLocaleFromRequest(request)
       return NextResponse.json(
@@ -332,30 +254,14 @@ export async function POST(request: NextRequest) {
       description: targetAudience,
     } : null;
 
-    // Log which tier/source we're using for additional context
+    // Log which source we're using for additional context
     if (websiteContent?.source === 'vertex_search') {
-      console.log('[Generation] ✓ Tier 1: Vertex AI Search available (will use RAG tool with datastore)');
-    } else if (websiteContent?.source === 'firecrawl') {
-      console.log('[Generation] ✓ Tier 2: Using Firecrawl scraped content as additional context');
+      console.log('[Generation] ✓ Vertex AI Search available (will use RAG tool with datastore)');
     } else {
       console.log('[Generation] Using only Brand DNA (no website content available)');
     }
 
     const previouslyGeneratedContext = formatPreviouslyGeneratedPosts(previouslyGeneratedPosts);
-
-    // Determine content length guidance
-    let lengthGuidance = '';
-    if (length) {
-      if (length.includes('Very Short')) {
-        lengthGuidance = '1-2 sentences, very concise';
-      } else if (length.includes('Short')) {
-        lengthGuidance = '2-3 sentences, concise';
-      } else if (length.includes('Medium')) {
-        lengthGuidance = '1-2 paragraphs, moderate length';
-      } else if (length.includes('Long')) {
-        lengthGuidance = '3+ paragraphs, detailed';
-      }
-    }
 
     // Build generation prompt
     let prompt = '';
@@ -408,12 +314,10 @@ ${previouslyGeneratedContext}
 
 ${campaign ? `CAMPAIGN CONTEXT:\n- Name: ${campaign.name}\n${campaign.description ? `- Description: ${campaign.description}` : ''}\n` : ''}
 
-${contentTheme ? `CONTENT THEME: ${contentTheme}\n` : ''}
-${postStructure ? `POST STRUCTURE: ${postStructure}\n` : ''}
-${primaryPurpose ? `PRIMARY PURPOSE: ${primaryPurpose}\n` : ''}
-${toneOfVoice ? `TONE OF VOICE: ${toneOfVoice}\n` : ''}
-${lengthGuidance ? `LENGTH: ${lengthGuidance}\n` : ''}
-${includeHashtags === 'always' ? 'INCLUDE HASHTAGS: Yes, add relevant hashtags\n' : includeHashtags === 'never' ? 'INCLUDE HASHTAGS: No, do not include hashtags\n' : ''}
+${goal ? `GOAL: ${goal}\n` : ''}
+${postFocus ? `POST FOCUS: ${postFocus}\n` : ''}
+${voice ? `VOICE: ${voice}\n` : ''}
+${includeHashtags === 'always' ? 'INCLUDE HASHTAGS: Yes, add relevant hashtags\n' : includeHashtags === 'never' ? 'INCLUDE HASHTAGS: No, do not include hashtags\n' : includeHashtags === 'sometimes' ? 'INCLUDE HASHTAGS: Include hashtags if appropriate\n' : ''}
 
 ${primaryUserRequest ? `CRITICAL: The user's request above is the PRIMARY directive. Follow it exactly. Use the brand context below only to inform tone and style, but the user's request takes absolute priority.` : 'Refine the post according to the refinement request while maintaining brand voice and ensuring it\'s engaging and appropriate for social media. Use ONLY the information provided in Brand DNA section above.'}
 
@@ -459,11 +363,9 @@ ${previouslyGeneratedContext}
 
 ${campaign ? `CAMPAIGN CONTEXT:\n- Name: ${campaign.name}\n${campaign.description && !primaryUserRequest ? `- Description: ${campaign.description}` : ''}\n` : ''}
 
-${contentTheme ? `CONTENT THEME: ${contentTheme}\n` : ''}
-${postStructure ? `POST STRUCTURE: ${postStructure}\n` : ''}
-${primaryPurpose ? `PRIMARY PURPOSE: ${primaryPurpose}\n` : ''}
-${toneOfVoice ? `TONE OF VOICE: ${toneOfVoice}\n` : ''}
-${lengthGuidance ? `LENGTH: ${lengthGuidance}\n` : ''}
+${goal ? `GOAL: ${goal}\n` : ''}
+${postFocus ? `POST FOCUS: ${postFocus}\n` : ''}
+${voice ? `VOICE: ${voice}\n` : ''}
 ${includeHashtags === 'always' ? 'INCLUDE HASHTAGS: Yes, add relevant hashtags\n' : includeHashtags === 'never' ? 'INCLUDE HASHTAGS: No, do not include hashtags\n' : includeHashtags === 'sometimes' ? 'INCLUDE HASHTAGS: Include hashtags if appropriate\n' : ''}
 
 ${primaryUserRequest ? '' : 'Create an engaging social media post that aligns with the brand voice and guidelines. Make it authentic, valuable, and appropriate for the target audience. Use ONLY the information provided in Brand DNA section above. Before using any value, verify it exists in the provided section above.'}
