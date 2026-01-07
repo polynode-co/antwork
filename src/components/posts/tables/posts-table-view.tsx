@@ -309,13 +309,13 @@ export function PostsTableView({
                     <TabsList className="bg-transparent border-0 w-full md:w-auto h-auto p-1">
                       <TabsTrigger 
                         value="all" 
-                        className="data-[state=active]:bg-[#ff6d1f] data-[state=active]:text-white dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                        className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
                       >
                         {tStatus('all')} ({stats.drafts + stats.scheduled + stats.published + stats.failed})
                       </TabsTrigger>
                       <TabsTrigger 
                         value="draft" 
-                        className="data-[state=active]:bg-[#ff6d1f] data-[state=active]:text-white dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                        className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
                       >
                         <div className="flex items-center gap-2">
                           <FileText className="h-4 w-4 text-palette-dark/70 dark:text-palette-cream/70" />
@@ -324,7 +324,7 @@ export function PostsTableView({
                       </TabsTrigger>
                       <TabsTrigger 
                         value="scheduled" 
-                        className="data-[state=active]:bg-[#ff6d1f] data-[state=active]:text-white dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                        className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
                       >
                         <div className="flex items-center gap-2">
                           <Clock className="h-4 w-4 text-[#ff6d1f] dark:text-[#ff6d1f]" />
@@ -333,7 +333,7 @@ export function PostsTableView({
                       </TabsTrigger>
                       <TabsTrigger 
                         value="published"
-                        className="data-[state=active]:bg-[#ff6d1f] data-[state=active]:text-white dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                        className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
                       >
                         <div className="flex items-center gap-2">
                           <CheckCircle2 className="h-4 w-4 text-green-500 dark:text-green-500" />
@@ -342,7 +342,7 @@ export function PostsTableView({
                       </TabsTrigger>
                       <TabsTrigger 
                         value="failed" 
-                        className="data-[state=active]:bg-[#ff6d1f] data-[state=active]:text-white dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                        className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
                       >
                         <div className="flex items-center gap-2">
                           <AlertCircle className="h-4 w-4 text-red-500 dark:text-red-500" />

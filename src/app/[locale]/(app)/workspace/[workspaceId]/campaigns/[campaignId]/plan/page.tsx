@@ -237,7 +237,7 @@ function ScheduleOverviewCalendar({
                       <div className="flex items-center justify-center gap-1 flex-wrap">
                         {dayPosts.slice(0, 8).map(p => {
                           const postColor = p.isPlanned 
-                            ? 'bg-yellow-500 dark:bg-blue-500' 
+                            ? 'bg-accent dark:bg-accent' 
                             : (p.campaignId ? (campaignColors.get(p.campaignId) || 'bg-gray-400') : 'bg-gray-400')
                           const isCurrentCampaign = p.campaignId === campaignId
                           const postDot = (

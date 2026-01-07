@@ -217,9 +217,9 @@ export function MentionInput({
             transform: 'translateY(-100%)', // Position above by translating up by its own height
           }}
         >
-          <div className="w-[320px] max-w-[90vw] rounded-lg border bg-white shadow-lg">
+          <div className="w-[320px] max-w-[90vw] rounded-lg border bg-white dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/10 shadow-lg">
             <Command>
-              <CommandList className="max-h-[240px] overflow-y-auto">
+              <CommandList className="max-h-[240px] overflow-y-auto mention-dropdown-scrollbar">
                 {isLoading && (
                   <div className="py-6 text-center text-sm text-gray-500">
                     Loading pages...

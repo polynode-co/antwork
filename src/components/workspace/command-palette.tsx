@@ -214,7 +214,7 @@ export function CommandPalette({
         }}
       >
         <Command className="rounded-lg border-none bg-transparent" shouldFilter={false}>
-          <CommandList className="max-h-[400px]">
+          <CommandList className="max-h-[400px] mention-dropdown-scrollbar">
             {loading ? (
               <div className="flex items-center justify-center py-6">
                 <Loader2 className="h-6 w-6 animate-spin text-gray-400 dark:text-palette-cream/50" />
