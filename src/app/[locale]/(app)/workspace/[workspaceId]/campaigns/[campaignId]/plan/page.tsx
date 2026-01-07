@@ -57,14 +57,12 @@ import { ErrorSuppression } from '@/components/common/error-suppression'
 
 // Wrapper component to manage ChatbotInput state locally and avoid parent re-renders
 const DebouncedChatbotInput = React.memo(({ 
-  index, 
   value: initialValue, 
   onChange, 
   placeholder, 
   disabled, 
   className 
 }: {
-  index: number
   value: string
   onChange: (value: string) => void
   placeholder?: string
@@ -83,9 +81,6 @@ const DebouncedChatbotInput = React.memo(({
       value={localValue}
       onChange={(value) => {
         setLocalValue(value) // Update local state immediately
-        // #region agent log
-        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'DebouncedChatbotInput',message:'Local onChange - should not cause parent render',data:{index,valueLength:value.length},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix-v2',hypothesisId:'F'})}).catch(()=>{});
-        // #endregion
         onChange(value) // Call debounced parent onChange
       }}
       placeholder={placeholder}
@@ -322,11 +317,6 @@ const CONTENT_PURPOSE_OPTIONS = [
 // Options are now loaded dynamically from campaign settings
 
 export default function CampaignPlanPage() {
-  // #region agent log
-  React.useEffect(() => {
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:387',message:'CampaignPlanPage render',data:{timestamp:Date.now()},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-debug-v3',hypothesisId:'D'})}).catch(()=>{});
-  });
-  // #endregion
   const params = useParams()
   const locale = useLocale()
   const router = useRouter()
@@ -347,12 +337,6 @@ export default function CampaignPlanPage() {
   
   const { campaigns, scheduledPosts, loading: workspaceLoading } = useWorkspace()
   const { user } = useAuth()
-  
-  // #region agent log
-  React.useEffect(() => {
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:411',message:'Workspace context changed',data:{campaignsCount:campaigns.length,scheduledPostsCount:scheduledPosts.length,workspaceLoading},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-debug-v4',hypothesisId:'G'})}).catch(()=>{});
-  }, [campaigns, scheduledPosts, workspaceLoading]);
-  // #endregion
   
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -1244,12 +1228,8 @@ export default function CampaignPlanPage() {
   }
 
   const updatePost = React.useCallback((index: number, updates: Partial<PlannedPost>) => {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1306',message:'updatePost called',data:{index,updatesKeys:Object.keys(updates),planPostsCount:plan?.posts?.length},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-debug',hypothesisId:'A'})}).catch(()=>{});
-    // #endregion
     if (!plan) return
     
-    const startTime = performance.now()
     const updatedPosts = [...plan.posts]
     // Handle conversion from arrays to single values for backward compatibility
     const normalizedUpdates: Partial<PlannedPost> = { ...updates }
@@ -1267,10 +1247,6 @@ export default function CampaignPlanPage() {
     }
     updatedPosts[index] = { ...updatedPosts[index], ...normalizedUpdates }
     setPlan({ ...plan, posts: updatedPosts })
-    const endTime = performance.now()
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1325',message:'updatePost completed',data:{duration:endTime-startTime,planChanged:true},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-debug',hypothesisId:'A'})}).catch(()=>{});
-    // #endregion
   }, [plan])
 
   // Use refs for local textarea values to avoid re-rendering all posts on every keystroke
@@ -1279,9 +1255,6 @@ export default function CampaignPlanPage() {
   // Debounced update for text fields (postFocus, additionalInstructions, imageInstructions) to prevent excessive autosaves
   // Use local state for immediate UI updates, debounce plan state updates
   const updatePostDebounced = React.useCallback((index: number, field: 'postFocus' | 'additionalInstructions' | 'imageInstructions', value: string) => {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1338',message:'updatePostDebounced called',data:{index,field,valueLength:value.length},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-fix',hypothesisId:'B'})}).catch(()=>{});
-    // #endregion
     
     // Update local ref immediately (no parent re-render)
     const key = `${index}-${field}`
@@ -1291,17 +1264,11 @@ export default function CampaignPlanPage() {
     const timerKey = `${index}-${field}`
     const existingTimer = textFieldDebounceTimers.current.get(timerKey)
     if (existingTimer) {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1355',message:'Clearing existing timer',data:{timerKey},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-fix',hypothesisId:'E'})}).catch(()=>{});
-      // #endregion
       clearTimeout(existingTimer)
     }
     
     // Set new debounced timer to update plan state (2000ms = 2 seconds)
     const timer = setTimeout(() => {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1362',message:'Timer fired - updating plan state',data:{index,field,valueLength:value.length},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-fix',hypothesisId:'E'})}).catch(()=>{});
-      // #endregion
       // Update plan state (this will trigger re-render but only after debounce)
       updatePost(index, { [field]: value })
       textFieldDebounceTimers.current.delete(timerKey)
@@ -1320,9 +1287,6 @@ export default function CampaignPlanPage() {
   // Sync local refs when plan changes externally (e.g., after load or save)
   React.useEffect(() => {
     if (!plan) return
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1370',message:'Syncing local refs from plan',data:{postsCount:plan.posts.length},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-fix-v2',hypothesisId:'C'})}).catch(()=>{});
-    // #endregion
     plan.posts.forEach((post, index) => {
       if (post.postFocus !== undefined) {
         localTextValuesRef.current.set(`${index}-postFocus`, post.postFocus)
@@ -1350,9 +1314,6 @@ export default function CampaignPlanPage() {
   // Sync textarea values when plan changes (e.g., after loading or external updates)
   // Using refs instead of state to avoid re-renders
   React.useEffect(() => {
-    // #region agent log
-    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1320',message:'Sync useEffect triggered',data:{hasPlan:!!plan,postCount:plan?.posts?.length},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix-v2',hypothesisId:'F'})}).catch(()=>{});
-    // #endregion
     if (plan) {
       plan.posts.forEach((post, index) => {
         // Update textarea refs with plan values
@@ -1821,18 +1782,12 @@ export default function CampaignPlanPage() {
   
   // Update sidebar props whenever relevant state changes
   React.useEffect(() => {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1989',message:'setSidebarProps useEffect triggered',data:{postsStableKey,plannedPostsForSidebarKey,sidebarDecisionsKey,pendingPostsCount,postsWithDecisionsCount,totalPublications,selectedPostIndex,currentView},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-debug-v6',hypothesisId:'I'})}).catch(()=>{});
-    // #endregion
     
     // Create a dependency key from all primitive values
     const depsKey = `${postsStableKey}-${plannedPostsForSidebarKey}-${sidebarDecisionsKey}-${selectedPostIndex}-${currentView}-${pendingPostsCount}-${postsWithDecisionsCount}-${totalPublications}`
     
     // Only update if dependencies actually changed
     if (prevDepsRef.current === depsKey) {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1998',message:'Skipping setSidebarProps - no changes',data:{depsKey},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-debug-v6',hypothesisId:'I'})}).catch(()=>{});
-      // #endregion
       return
     }
     
@@ -2109,9 +2064,6 @@ export default function CampaignPlanPage() {
             </div>
             <div className="space-y-6">
               {plan.posts.map((post, index) => {
-                // #region agent log
-                fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:2249',message:'Post component render',data:{index,postId:post.scheduledFor},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-debug',hypothesisId:'C'})}).catch(()=>{});
-                // #endregion
                 const isAccepted = postDecisions.get(index) === 'accept'
                 const isDiscarded = postDecisions.get(index) === 'discard'
                 const isBlocked = isAccepted || isDiscarded
