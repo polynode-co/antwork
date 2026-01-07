@@ -1091,7 +1091,6 @@ export function ComposeCanvas({
         await onDraftUpdate({
           content: { ...draftPost.content, text: finalText.trim() }
         })
-        toast.success(tToasts('allChangesApplied'))
       } catch (error) {
         console.error('Error updating draft:', error)
         toast.error('Failed to save changes')
@@ -1128,7 +1127,6 @@ export function ComposeCanvas({
           // #region agent log
           fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:handleAcceptAll-after-refreshPosts',message:'After refreshPosts',data:{postId,editContentLength:editContent.length,displayPostId:displayPost?.id,displayPostTextLength:displayPost?.content?.text?.length||0},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
           // #endregion
-          toast.success(tToasts('allChangesApplied'))
         } else {
           toast.error(tToasts('failedApplyChanges'))
         }
@@ -1421,7 +1419,6 @@ export function ComposeCanvas({
               return finalMap
             })
           }, 100)
-          toast.success('All changes accepted!')
         } else if (mode === 'review') {
           // In review mode, save to post
           const mediaUrls = editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
@@ -1457,7 +1454,6 @@ export function ComposeCanvas({
                 return finalMap
               })
             }, 100)
-            toast.success('All changes accepted!')
           }).catch((error) => {
             console.error('Error updating post:', error)
             toast.error('Failed to save changes')
@@ -1551,8 +1547,6 @@ export function ComposeCanvas({
               return finalMap
             })
           }, 100)
-          
-          toast.success('All changes accepted!')
         }).catch((error) => {
           console.error('Error updating draft:', error)
           toast.error('Failed to save changes')
