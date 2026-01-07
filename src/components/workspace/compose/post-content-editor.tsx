@@ -74,9 +74,6 @@ export function PostContentEditor({
     const textarea = textareaRef.current
     if (!textarea) return
 
-    // #region agent log
-    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'post-content-editor.tsx:useEffect-initialHeight',message:'Initial height effect triggered',data:{initialHeight,savedHeightCurrent:savedHeightRef.current,shouldApply:initialHeight && initialHeight !== savedHeightRef.current,textareaOffsetHeight:textarea.offsetHeight},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
-    // #endregion
 
     if (initialHeight && initialHeight !== savedHeightRef.current) {
       // Temporarily disconnect ResizeObserver to prevent it from firing during programmatic height change
@@ -91,9 +88,6 @@ export function PostContentEditor({
       // Update savedHeightRef BEFORE calling onHeightChange to prevent ResizeObserver loop
       savedHeightRef.current = initialHeight
       onHeightChange?.(initialHeight)
-      // #region agent log
-      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'post-content-editor.tsx:useEffect-initialHeight-applied',message:'Applied initial height with locked dimensions',data:{appliedHeight:initialHeight},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
-      // #endregion
       
       // Reconnect ResizeObserver after applying height
       if (resizeObserverRef.current) {
@@ -107,23 +101,14 @@ export function PostContentEditor({
     const textarea = textareaRef.current
     if (!textarea) return
 
-    // #region agent log
-    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'post-content-editor.tsx:useEffect-resizeObserver-setup',message:'Setting up ResizeObserver',data:{isGenerating,savedHeightCurrent:savedHeightRef.current,textareaOffsetHeight:textarea.offsetHeight},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
-    // #endregion
 
     const handleResize = () => {
       if (!isGenerating) {
         const currentHeight = textarea.offsetHeight
-        // #region agent log
-        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'post-content-editor.tsx:handleResize',message:'ResizeObserver callback fired',data:{currentHeight,savedHeightCurrent:savedHeightRef.current,willUpdate:currentHeight !== savedHeightRef.current},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
-        // #endregion
         // Only update if height actually changed (user resized)
         if (currentHeight !== savedHeightRef.current) {
           savedHeightRef.current = currentHeight
           onHeightChange?.(currentHeight)
-          // #region agent log
-          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'post-content-editor.tsx:handleResize-called-onHeightChange',message:'Called onHeightChange from ResizeObserver',data:{newHeight:currentHeight},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
-          // #endregion
         }
       }
     }
@@ -138,9 +123,6 @@ export function PostContentEditor({
       const initialHeight = textarea.offsetHeight
       savedHeightRef.current = initialHeight
       onHeightChange?.(initialHeight)
-      // #region agent log
-      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'post-content-editor.tsx:useEffect-resizeObserver-initial-report',message:'Reported initial height to parent',data:{reportedHeight:initialHeight},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
-      // #endregion
     }
 
     return () => {
@@ -299,11 +281,8 @@ export function PostContentEditor({
               "placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 placeholder:font-normal placeholder:text-sm",
               isGenerating ? "text-gray-500 dark:text-palette-cream/70" : "text-palette-dark dark:text-palette-cream"
             )}
-            // #region agent log
             onFocus={() => {
-              fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'post-content-editor.tsx:textarea-focus',message:'Textarea focused',data:{isGenerating,disabled:isGenerating,contentLength:content.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E'})}).catch(()=>{});
             }}
-            // #endregion
             placeholder={content.length === 0 ? displayPlaceholder : placeholder || displayPlaceholder}
             style={{ 
               resize: 'none',

@@ -6,18 +6,10 @@ import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/t
 
 const adminDb = getAdminDb();
 
-let requestCounter = 0;
-
 export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
     const { postId, content, scheduledFor, platforms, userId, textSuggestions, platformTexts } = body;
-
-    // #region agent log
-    requestCounter += 1;
-    const reqId = `req-${Date.now()}-${requestCounter}`;
-    await fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api/posts/update:entry',message:'PUT /api/posts/update received',data:{reqId,requestCount:requestCounter,postId,hasContent:!!content,hasTextSuggestions:!!textSuggestions,contentTextLength:content?.text?.length||0},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
-    // #endregion
 
     if (!postId) {
       return NextResponse.json(

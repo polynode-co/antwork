@@ -70,9 +70,6 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
 
     // Helper function to completely clear the input
     const clearInput = React.useCallback(() => {
-      // #region agent log
-      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'chatbot-input.tsx:clearInput:entry',message:'clearInput called',data:{hasContentEditableRef:!!contentEditableRef.current,hasElementRef:!!elementRef.current},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
-      // #endregion
       
       const element = contentEditableRef.current || elementRef.current
       if (element) {
@@ -83,36 +80,21 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
         element.innerHTML = ""
         element.textContent = ""
         
-        // #region agent log
-        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'chatbot-input.tsx:clearInput:after-clear',message:'DOM cleared',data:{innerHTML:element.innerHTML,textContent:element.textContent,childCount:element.childNodes.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
-        // #endregion
       } else {
-        // #region agent log
-        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'chatbot-input.tsx:clearInput:no-element',message:'No element found to clear',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
-        // #endregion
       }
       setMentionChips([])
       setTextContent("")
       setIsCleared(true)
       
-      // #region agent log
-      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'chatbot-input.tsx:clearInput:exit',message:'clearInput complete, state updated',data:{isCleared:true},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
-      // #endregion
     }, [])
 
     // Sync textContent state with value prop and update DOM
     React.useEffect(() => {
       const newValue = value || ""
       
-      // #region agent log
-      fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'chatbot-input.tsx:useEffect:entry',message:'useEffect triggered',data:{newValue:newValue,valueProp:value,isCleared:isCleared,currentTextContent:contentEditableRef.current?.textContent||''},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
-      // #endregion
       
       // If we manually cleared and value is still empty, keep it cleared
       if (isCleared && !newValue) {
-        // #region agent log
-        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'chatbot-input.tsx:useEffect:early-return',message:'Early return - isCleared and empty value',data:{isCleared:isCleared,newValue:newValue},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'D'})}).catch(()=>{});
-        // #endregion
         return
       }
       
@@ -130,16 +112,10 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
         // If value is empty, make sure DOM is cleared
         if (!newValue) {
           if (currentText || contentEditableRef.current.innerHTML.trim()) {
-            // #region agent log
-            fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'chatbot-input.tsx:useEffect:clearing-dom',message:'useEffect clearing DOM because value is empty',data:{currentText:currentText,innerHTML:contentEditableRef.current.innerHTML},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
-            // #endregion
             clearInput()
           }
         } else if (currentText !== newValue) {
           // Update with new value
-          // #region agent log
-          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'chatbot-input.tsx:useEffect:updating-dom',message:'useEffect updating DOM with new value',data:{currentText:currentText,newValue:newValue},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'C'})}).catch(()=>{});
-          // #endregion
           contentEditableRef.current.innerHTML = ""
           contentEditableRef.current.textContent = newValue
         }
@@ -173,18 +149,12 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault()
         
-        // #region agent log
-        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'chatbot-input.tsx:handleKeyDown:enter',message:'Enter key pressed',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A',runId:'post-fix'})}).catch(()=>{});
-        // #endregion
         
         // Use currentTarget from the event - guaranteed to be the element that fired the event
         const element = e.currentTarget
         const text = element.textContent?.trim() || ""
         const pageUrls = mentionChips.map(c => c.value)
         
-        // #region agent log
-        fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'chatbot-input.tsx:handleKeyDown:before-send',message:'Extracted text before send',data:{text:text,textLength:text.length,hasElement:!!element,isGenerating:isGenerating,disabled:disabled,willSend:!!(text&&!isGenerating&&!disabled)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A',runId:'post-fix'})}).catch(()=>{});
-        // #endregion
         
         if (text && !isGenerating && !disabled) {
           // Clear the element directly using currentTarget
@@ -194,9 +164,6 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
           element.innerHTML = ""
           element.textContent = ""
           
-          // #region agent log
-          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'chatbot-input.tsx:handleKeyDown:after-clear',message:'After clearing element',data:{innerHTML:element.innerHTML,textContent:element.textContent,childCount:element.childNodes.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B',runId:'post-fix'})}).catch(()=>{});
-          // #endregion
           
           // Clear state
           setMentionChips([])
@@ -206,20 +173,11 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
           // Notify parent that input is empty
           onChange?.("")
           
-          // #region agent log
-          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'chatbot-input.tsx:handleKeyDown:after-onChange',message:'After onChange called with empty string',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'E',runId:'post-fix'})}).catch(()=>{});
-          // #endregion
           
-          // #region agent log
-          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'chatbot-input.tsx:handleKeyDown:calling-onSend',message:'About to call onSend callback',data:{textLength:text.length,textPreview:text.substring(0,50),pageUrlsCount:pageUrls.length,selectedTool,stackTrace:new Error().stack?.split('\n').slice(1,6).join('|')},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H8'})}).catch(()=>{});
-          // #endregion
           
           // Send the message
           onSend?.(text, pageUrls, selectedTool)
           
-          // #region agent log
-          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'chatbot-input.tsx:handleKeyDown:after-onSend',message:'After onSend callback completed',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H8'})}).catch(()=>{});
-          // #endregion
         }
       }
     }
@@ -414,24 +372,15 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
             >
               <div
                 ref={(node) => {
-                  // #region agent log
-                  fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'chatbot-input.tsx:ref-callback',message:'Ref callback called',data:{hasNode:!!node,nodeType:node?.nodeName,willSet:!!node},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B',runId:'investigation'})}).catch(()=>{});
-                  // #endregion
                   
                   if (node) {
                     elementRef.current = node // Store in reliable ref
                     contentEditableRef.current = node
                     
-                    // #region agent log
-                    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'chatbot-input.tsx:ref-set',message:'Refs set to node',data:{elementRefSet:!!elementRef.current,contentEditableRefSet:!!contentEditableRef.current},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B',runId:'investigation'})}).catch(()=>{});
-                    // #endregion
                   } else {
                     elementRef.current = null
                     contentEditableRef.current = null
                     
-                    // #region agent log
-                    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'chatbot-input.tsx:ref-cleared',message:'Refs cleared to null',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B',runId:'investigation'})}).catch(()=>{});
-                    // #endregion
                   }
                   // Forward ref to parent component
                   const refValue = ref as React.Ref<HTMLDivElement>
