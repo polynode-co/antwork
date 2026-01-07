@@ -122,7 +122,7 @@ export default function UsagePage() {
   // Show loading state until component is mounted and auth is ready
   if (!mounted || authLoading || isLoading) {
     return (
-      <div className="flex-1 overflow-auto bg-white">
+      <div className="flex-1 overflow-auto bg-white dark:bg-[#222222]">
         <div className="max-w-7xl mx-auto p-6 md:p-8">
           <div className="mb-8">
             <Skeleton className="h-10 w-32 mb-4" />
@@ -131,7 +131,7 @@ export default function UsagePage() {
           </div>
           <div className="grid gap-6 md:grid-cols-2">
             {[1, 2, 3, 4].map((i) => (
-              <Card key={i} className="bg-white border-gray-300">
+              <Card key={i} className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-gray-700">
                 <CardHeader>
                   <Skeleton className="h-6 w-48" />
                 </CardHeader>
@@ -148,7 +148,7 @@ export default function UsagePage() {
 
   if (!usageData) {
     return (
-      <div className="flex-1 overflow-auto bg-white">
+      <div className="flex-1 overflow-auto bg-white dark:bg-[#222222]">
         <div className="max-w-7xl mx-auto p-6 md:p-8">
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
@@ -164,7 +164,7 @@ export default function UsagePage() {
   const { plan, usage, subscriptionStatus } = usageData;
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-white dark:bg-[#222222]">
       <div className="max-w-7xl mx-auto px-6 py-6 md:px-8 md:py-8">
         {/* Header */}
         <PageHeader
@@ -172,14 +172,14 @@ export default function UsagePage() {
           subtitle={t('subtitle')}
           icon={TrendingUp}
           action={
-              <div className="px-4 py-2 rounded-lg bg-gradient-to-r from-palette-gold/20 to-palette-blue/20 border border-palette-gold/30">
+              <div className="px-4 py-2 rounded-lg bg-gradient-to-r from-palette-gold/20 to-palette-blue/20 dark:from-palette-orange/20 dark:to-palette-orange/10 border border-palette-gold/30 dark:border-palette-orange/30">
                 <div className="flex items-center gap-2">
-                  <Crown className="w-5 h-5 text-palette-navy" />
-                  <span className="font-semibold text-palette-navy">
+                  <Crown className="w-5 h-5 text-palette-navy dark:text-palette-orange" />
+                  <span className="font-semibold text-palette-navy dark:text-palette-cream">
                     {getPlanDisplayName(plan)} {t('plan')}
                   </span>
                 </div>
-                <p className="text-xs text-palette-navy/60 mt-0.5">
+                <p className="text-xs text-palette-navy/60 dark:text-palette-cream/60 mt-0.5">
                   {t('status')}: {subscriptionStatus}
                 </p>
               </div>
@@ -193,15 +193,15 @@ export default function UsagePage() {
         {/* Usage Cards */}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-6">
           {/* Social Accounts */}
-          <Card className="bg-white border-gray-300 shadow-sm">
-            <CardHeader className="border-b border-gray-200 bg-gradient-to-r from-palette-cream/30 to-transparent pb-6">
+          <Card className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-gray-700 shadow-sm">
+            <CardHeader className="border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-palette-cream/30 dark:from-palette-orange/10 to-transparent pb-6">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-palette-navy/5">
-                  <Users className="w-6 h-6 text-palette-navy" />
+                <div className="p-2 rounded-lg bg-palette-navy/5 dark:bg-palette-orange/10">
+                  <Users className="w-6 h-6 text-palette-navy dark:text-palette-orange" />
                 </div>
                 <div>
-                  <CardTitle className="text-2xl text-palette-navy">{t('socialAccounts.title')}</CardTitle>
-                  <CardDescription className="text-base mt-1">
+                  <CardTitle className="text-2xl text-palette-navy dark:text-palette-cream">{t('socialAccounts.title')}</CardTitle>
+                  <CardDescription className="text-base mt-1 dark:text-palette-cream/70">
                     {t('socialAccounts.description')}
                   </CardDescription>
                 </div>
@@ -210,10 +210,10 @@ export default function UsagePage() {
             <CardContent className="pt-6">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-3xl font-bold text-palette-navy">
+                  <span className="text-3xl font-bold text-palette-navy dark:text-palette-cream">
                     {usage.socialAccounts.current}
                   </span>
-                  <span className="text-lg text-palette-navy/60">
+                  <span className="text-lg text-palette-navy/60 dark:text-palette-cream/60">
                     / {usage.socialAccounts.limit} {t('socialAccounts.accounts')}
                   </span>
                 </div>
@@ -235,15 +235,15 @@ export default function UsagePage() {
           </Card>
 
           {/* Scheduled Posts */}
-          <Card className="bg-white border-gray-300 shadow-sm">
-            <CardHeader className="border-b border-gray-200 bg-gradient-to-r from-palette-cream/30 to-transparent pb-6">
+          <Card className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-gray-700 shadow-sm">
+            <CardHeader className="border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-palette-cream/30 dark:from-palette-orange/10 to-transparent pb-6">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-palette-navy/5">
-                  <Calendar className="w-6 h-6 text-palette-navy" />
+                <div className="p-2 rounded-lg bg-palette-navy/5 dark:bg-palette-orange/10">
+                  <Calendar className="w-6 h-6 text-palette-navy dark:text-palette-orange" />
                 </div>
                 <div>
-                  <CardTitle className="text-2xl text-palette-navy">{t('scheduledPosts.title')}</CardTitle>
-                  <CardDescription className="text-base mt-1">
+                  <CardTitle className="text-2xl text-palette-navy dark:text-palette-cream">{t('scheduledPosts.title')}</CardTitle>
+                  <CardDescription className="text-base mt-1 dark:text-palette-cream/70">
                     {t('scheduledPosts.description')}
                   </CardDescription>
                 </div>
@@ -252,10 +252,10 @@ export default function UsagePage() {
             <CardContent className="pt-6">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-3xl font-bold text-palette-navy">
+                  <span className="text-3xl font-bold text-palette-navy dark:text-palette-cream">
                     {usage.scheduledPosts.current}
                   </span>
-                  <span className="text-lg text-palette-navy/60">
+                  <span className="text-lg text-palette-navy/60 dark:text-palette-cream/60">
                     / {usage.scheduledPosts.limit === null ? '∞' : usage.scheduledPosts.limit} {t('scheduledPosts.posts')}
                   </span>
                 </div>
@@ -276,8 +276,8 @@ export default function UsagePage() {
                     )}
                   </>
                 ) : (
-                  <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                    <p className="text-sm text-green-800 font-medium">
+                  <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700 rounded-lg p-4">
+                    <p className="text-sm text-green-800 dark:text-green-400 font-medium">
                       ✓ {t('scheduledPosts.unlimited')}
                     </p>
                   </div>
@@ -287,15 +287,15 @@ export default function UsagePage() {
           </Card>
 
           {/* AI Credits */}
-          <Card className="bg-white border-gray-300 shadow-sm">
-            <CardHeader className="border-b border-gray-200 bg-gradient-to-r from-palette-cream/30 to-transparent pb-6">
+          <Card className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-gray-700 shadow-sm">
+            <CardHeader className="border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-palette-cream/30 dark:from-palette-orange/10 to-transparent pb-6">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-palette-navy/5">
-                  <Sparkles className="w-6 h-6 text-palette-navy" />
+                <div className="p-2 rounded-lg bg-palette-navy/5 dark:bg-palette-orange/10">
+                  <Sparkles className="w-6 h-6 text-palette-navy dark:text-palette-orange" />
                 </div>
                 <div>
-                  <CardTitle className="text-2xl text-palette-navy">{t('aiCredits.title')}</CardTitle>
-                  <CardDescription className="text-base mt-1">
+                  <CardTitle className="text-2xl text-palette-navy dark:text-palette-cream">{t('aiCredits.title')}</CardTitle>
+                  <CardDescription className="text-base mt-1 dark:text-palette-cream/70">
                     {t('aiCredits.description')}
                   </CardDescription>
                 </div>
@@ -304,10 +304,10 @@ export default function UsagePage() {
             <CardContent className="pt-6">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-3xl font-bold text-palette-navy">
+                  <span className="text-3xl font-bold text-palette-navy dark:text-palette-cream">
                     {(usage.aiCredits.limit - usage.aiCredits.current).toLocaleString()}
                   </span>
-                  <span className="text-lg text-palette-navy/60">
+                  <span className="text-lg text-palette-navy/60 dark:text-palette-cream/60">
                     / {usage.aiCredits.limit.toLocaleString()} {t('aiCredits.credits')}
                   </span>
                 </div>
@@ -317,16 +317,16 @@ export default function UsagePage() {
                   indicatorClassName={getUsageColor(getUsagePercentage(usage.aiCredits.current, usage.aiCredits.limit))}
                 />
                 <div className="space-y-2">
-                  <div className="text-sm text-palette-navy/60">
+                  <div className="text-sm text-palette-navy/60 dark:text-palette-cream/60">
                     {t('aiCredits.used', { count: usage.aiCredits.current.toLocaleString() })}
                   </div>
                   {usage.aiCredits.overage && usage.aiCredits.overage > 0 && (
                     <div className="space-y-1">
-                      <div className="text-sm font-medium text-orange-600">
+                      <div className="text-sm font-medium text-orange-600 dark:text-orange-400">
                         {t('aiCredits.overage', { count: usage.aiCredits.overage.toLocaleString() })}
                       </div>
                       {usage.aiCredits.estimatedCharge !== undefined && usage.aiCredits.estimatedCharge > 0 && (
-                        <div className="text-sm text-palette-navy/60">
+                        <div className="text-sm text-palette-navy/60 dark:text-palette-cream/60">
                           {t('aiCredits.estimatedCharge', { amount: usage.aiCredits.estimatedCharge.toFixed(2) })}
                         </div>
                       )}
@@ -352,9 +352,9 @@ export default function UsagePage() {
                   </Alert>
                 )}
                 {usage.aiCredits.current >= usage.aiCredits.limit * 0.9 && usage.aiCredits.current < usage.aiCredits.limit && (
-                  <Alert className="mt-4 border-yellow-200 bg-yellow-50">
-                    <AlertCircle className="h-4 w-4 text-yellow-600" />
-                    <AlertDescription className="text-yellow-800">
+                  <Alert className="mt-4 border-yellow-200 dark:border-orange-700 bg-yellow-50 dark:bg-orange-900/20">
+                    <AlertCircle className="h-4 w-4 text-yellow-600 dark:text-orange-400" />
+                    <AlertDescription className="text-yellow-800 dark:text-orange-400">
                       {t('aiCredits.runningLow')}
                     </AlertDescription>
                   </Alert>
@@ -364,15 +364,15 @@ export default function UsagePage() {
           </Card>
 
           {/* Workspaces */}
-          <Card className="bg-white border-gray-300 shadow-sm">
-            <CardHeader className="border-b border-gray-200 bg-gradient-to-r from-palette-cream/30 to-transparent pb-6">
+          <Card className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-gray-700 shadow-sm">
+            <CardHeader className="border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-palette-cream/30 dark:from-palette-orange/10 to-transparent pb-6">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-palette-navy/5">
-                  <Briefcase className="w-6 h-6 text-palette-navy" />
+                <div className="p-2 rounded-lg bg-palette-navy/5 dark:bg-palette-orange/10">
+                  <Briefcase className="w-6 h-6 text-palette-navy dark:text-palette-orange" />
                 </div>
                 <div>
-                  <CardTitle className="text-2xl text-palette-navy">{t('workspaces.title')}</CardTitle>
-                  <CardDescription className="text-base mt-1">
+                  <CardTitle className="text-2xl text-palette-navy dark:text-palette-cream">{t('workspaces.title')}</CardTitle>
+                  <CardDescription className="text-base mt-1 dark:text-palette-cream/70">
                     {t('workspaces.description')}
                   </CardDescription>
                 </div>
@@ -381,10 +381,10 @@ export default function UsagePage() {
             <CardContent className="pt-6">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-3xl font-bold text-palette-navy">
+                  <span className="text-3xl font-bold text-palette-navy dark:text-palette-cream">
                     {usage.workspaces.current}
                   </span>
-                  <span className="text-lg text-palette-navy/60">
+                  <span className="text-lg text-palette-navy/60 dark:text-palette-cream/60">
                     / {usage.workspaces.limit} {t('workspaces.workspaces')}
                   </span>
                 </div>
@@ -407,23 +407,23 @@ export default function UsagePage() {
         </div>
 
         {/* Upgrade CTA */}
-        <Card className="bg-gradient-to-r from-palette-gold/10 to-palette-blue/10 border-palette-gold/30 shadow-lg mb-0">
+        <Card className="bg-gradient-to-r from-palette-gold/10 to-palette-blue/10 dark:from-palette-orange/10 dark:to-palette-orange/5 border-palette-gold/30 dark:border-palette-orange/30 shadow-lg mb-0">
           <CardContent className="pt-6 pb-6">
             <div className="flex flex-col md:flex-row items-center justify-between gap-6">
               <div className="flex items-center gap-4">
-                <div className="p-3 rounded-lg bg-palette-gold/20">
-                  <Crown className="w-8 h-8 text-palette-navy" />
+                <div className="p-3 rounded-lg bg-palette-gold/20 dark:bg-palette-orange/20">
+                  <Crown className="w-8 h-8 text-palette-navy dark:text-palette-orange" />
                 </div>
                 <div>
-                  <h3 className="text-2xl font-bold text-palette-navy mb-1">{t('upgrade.title')}</h3>
-                  <p className="text-palette-navy/70">
+                  <h3 className="text-2xl font-bold text-palette-navy dark:text-palette-cream mb-1">{t('upgrade.title')}</h3>
+                  <p className="text-palette-navy/70 dark:text-palette-cream/70">
                     {t('upgrade.description')}
                   </p>
                 </div>
               </div>
               <Button
                 onClick={() => router.push('/pricing')}
-                className="bg-palette-dark hover:bg-palette-dark/90 text-white font-semibold px-8 py-6 text-lg"
+                className="bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/90 dark:hover:bg-palette-orange/90 text-white dark:text-primary-foreground font-semibold px-8 py-6 text-lg"
               >
                 {t('upgrade.viewPlans')}
               </Button>

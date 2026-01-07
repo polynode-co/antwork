@@ -1627,13 +1627,13 @@
   "usage": {
     "title": "Usage & Quotas",
     "subtitle": "Monitor your account usage and plan limits",
-    "back": "Back",
+    "back": "Back to Workspace",
     "plan": "Plan",
     "status": "Status",
     "failedToLoad": "Failed to load usage data. Please try again later.",
     "socialAccounts": {
       "title": "Social Accounts",
-      "description": "Connected social media accounts",
+      "description": "Connected social media accounts across all workspaces (per account limit)",
       "accounts": "accounts",
       "limitReached": "You've reached your social accounts limit. Upgrade to connect more accounts."
     },
