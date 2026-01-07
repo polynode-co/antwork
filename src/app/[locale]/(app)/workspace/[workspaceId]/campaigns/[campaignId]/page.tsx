@@ -535,7 +535,7 @@ export default function CampaignDetailsPage() {
           <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-white dark:bg-[#2a2a2a] rounded-lg flex items-center justify-center border border-gray-200 dark:border-palette-cream/10">
+                <div className="w-12 h-12 bg-white dark:bg-gray-900/30 rounded-lg flex items-center justify-center border border-gray-200 dark:border-palette-cream/10">
                   <FileText className="h-6 w-6 text-palette-navy dark:text-palette-cream" />
                 </div>
                 <div>
@@ -549,8 +549,8 @@ export default function CampaignDetailsPage() {
           <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 ${POST_STATUS_COLORS.draft.bg} rounded-lg flex items-center justify-center`}>
-                  <FileText className={`h-6 w-6 ${POST_STATUS_COLORS.draft.icon}`} />
+                <div className={`w-12 h-12 ${POST_STATUS_COLORS.draft.bg} dark:bg-gray-900/30 rounded-lg flex items-center justify-center`}>
+                  <FileText className={`h-6 w-6 ${POST_STATUS_COLORS.draft.icon} dark:text-palette-cream`} />
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{campaignPosts.filter(post => post.status === 'draft').length}</p>
@@ -563,8 +563,8 @@ export default function CampaignDetailsPage() {
           <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 ${POST_STATUS_COLORS.scheduled.bg} rounded-lg flex items-center justify-center`}>
-                  <Clock className={`h-6 w-6 ${POST_STATUS_COLORS.scheduled.icon}`} />
+                <div className={`w-12 h-12 ${POST_STATUS_COLORS.scheduled.bg} dark:bg-blue-900/30 rounded-lg flex items-center justify-center`}>
+                  <Clock className={`h-6 w-6 ${POST_STATUS_COLORS.scheduled.icon} dark:text-blue-500`} />
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{campaignPosts.filter(post => post.status === 'scheduled' && post.scheduledFor > new Date()).length}</p>
@@ -577,8 +577,8 @@ export default function CampaignDetailsPage() {
           <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 ${POST_STATUS_COLORS.published.bg} rounded-lg flex items-center justify-center`}>
-                  <CheckCircle2 className={`h-6 w-6 ${POST_STATUS_COLORS.published.icon}`} />
+                <div className={`w-12 h-12 ${POST_STATUS_COLORS.published.bg} dark:bg-green-900/30 rounded-lg flex items-center justify-center`}>
+                  <CheckCircle2 className={`h-6 w-6 ${POST_STATUS_COLORS.published.icon} dark:text-green-500`} />
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{campaignPosts.filter(post => post.status === 'published' || (post.scheduledFor <= new Date() && post.status === 'scheduled')).length}</p>
@@ -591,8 +591,8 @@ export default function CampaignDetailsPage() {
           <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 ${POST_STATUS_COLORS.failed.bg} rounded-lg flex items-center justify-center`}>
-                  <AlertCircle className={`h-6 w-6 ${POST_STATUS_COLORS.failed.icon}`} />
+                <div className={`w-12 h-12 ${POST_STATUS_COLORS.failed.bg} dark:bg-red-900/30 rounded-lg flex items-center justify-center`}>
+                  <AlertCircle className={`h-6 w-6 ${POST_STATUS_COLORS.failed.icon} dark:text-red-500`} />
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{campaignPosts.filter(post => post.status === 'failed').length}</p>

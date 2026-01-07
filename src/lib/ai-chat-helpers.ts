@@ -310,7 +310,8 @@ export function createStreamHandler(
     credits: number;
     citations: Citation[];
     fullText: string;
-  }) => void
+  }) => void,
+  continuationStream?: (incompleteText: string) => Promise<StreamingResult>
 ): ReadableStream {
   const encoder = new TextEncoder();
   const accumulatedGroundingMetadata: GroundingMetadata[] = [];
@@ -321,8 +322,13 @@ export function createStreamHandler(
   return new ReadableStream({
     async start(controller) {
       try {
+        let chunkCount = 0;
+        // #region agent log
+        await fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-helpers.ts:stream-start',message:'Stream handler started',data:{userId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
+        // #endregion
         // Stream chunks
         for await (const chunk of result.stream) {
+          chunkCount++;
           // Track tokens
           if (chunk.usageMetadata?.promptTokenCount) {
             totalInputTokens = chunk.usageMetadata.promptTokenCount;
@@ -343,19 +349,113 @@ export function createStreamHandler(
             accumulatedText += text;
             const data = JSON.stringify({ text });
             controller.enqueue(encoder.encode(`data: ${data}\n\n`));
+            // #region agent log
+            await fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-helpers.ts:chunk-processed',message:'Chunk processed and enqueued',data:{chunkCount,textLength:text.length,accumulatedTextLength:accumulatedText.length,textPreview:text.substring(0,50)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
+            // #endregion
+          } else {
+            // #region agent log
+            await fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-helpers.ts:chunk-no-text',message:'Chunk received but no text',data:{chunkCount,hasUsageMetadata:!!chunk.usageMetadata,hasGroundingMetadata:!!groundingMetadata},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
+            // #endregion
           }
         }
+        // #region agent log
+        await fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-helpers.ts:stream-loop-complete',message:'Stream loop completed',data:{chunkCount,totalChunks:chunkCount,accumulatedTextLength:accumulatedText.length,accumulatedTextPreview:accumulatedText.substring(0,100),totalInputTokens,totalOutputTokens},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
+        // #endregion
 
         // Insert citation markers
-        const annotatedText = insertCitationMarkers(accumulatedText, accumulatedGroundingMetadata);
+        let annotatedText = insertCitationMarkers(accumulatedText, accumulatedGroundingMetadata);
+        // #region agent log
+        await fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-helpers.ts:before-citations',message:'Before inserting citations',data:{accumulatedTextLength:accumulatedText.length,annotatedTextLength:annotatedText.length,hasCitations:annotatedText !== accumulatedText},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
+        // #endregion
 
-        // Send annotated text if different
+        // Check if text is incomplete (doesn't end with proper punctuation)
+        const endsWithPunctuation = annotatedText.match(/[.!?]\s*$/);
+        const isIncomplete = !endsWithPunctuation && annotatedText.trim().length > 0;
+        // #region agent log
+        await fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-helpers.ts:check-incomplete',message:'Checking if text is incomplete',data:{annotatedTextLength:annotatedText.length,endsWithPunctuation:!!endsWithPunctuation,isIncomplete,hasContinuationFunction:!!continuationStream,textEndsWith:annotatedText.substring(Math.max(0,annotatedText.length-20))},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
+        // #endregion
+
+        // If incomplete and continuation function provided, continue generation
+        if (isIncomplete && continuationStream) {
+          try {
+            // #region agent log
+            await fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-helpers.ts:continuation-start',message:'Starting continuation generation',data:{incompleteTextLength:annotatedText.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
+            // #endregion
+            const continuationResult = await continuationStream(annotatedText);
+            let continuationText = '';
+            
+            for await (const chunk of continuationResult.stream) {
+              const text = chunk.candidates?.[0]?.content?.parts?.[0]?.text;
+              if (text) {
+                continuationText += text;
+                const data = JSON.stringify({ text });
+                controller.enqueue(encoder.encode(`data: ${data}\n\n`));
+              }
+              
+              // Track tokens from continuation
+              if (chunk.usageMetadata?.promptTokenCount) {
+                totalInputTokens += chunk.usageMetadata.promptTokenCount;
+              }
+              if (chunk.usageMetadata?.candidatesTokenCount) {
+                totalOutputTokens += chunk.usageMetadata.candidatesTokenCount;
+              }
+            }
+            
+            if (continuationText) {
+              // #region agent log
+              const continuationEndsWithPunctuation = continuationText.match(/[.!?]\s*$/);
+              await fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-helpers.ts:continuation-text-check',message:'Checking continuation text',data:{continuationTextLength:continuationText.length,continuationEndsWithPunctuation:!!continuationEndsWithPunctuation,continuationEndsWith:continuationText.substring(Math.max(0,continuationText.length-30))},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
+              // #endregion
+              
+              // Append continuation, ensuring no duplication
+              const lastSentence = annotatedText.trim().split(/[.!?]\s*/).pop() || '';
+              const continuationStarts = continuationText.trim().substring(0, Math.min(50, continuationText.length));
+              
+              // If continuation doesn't start with the last sentence, append it
+              if (!continuationStarts.toLowerCase().includes(lastSentence.toLowerCase().substring(0, 20))) {
+                annotatedText = annotatedText.trim() + ' ' + continuationText.trim();
+              } else {
+                // Continuation might have repeated content, just use the original
+                annotatedText = annotatedText.trim();
+              }
+              
+              // Ensure it ends with punctuation
+              const finalEndsWithPunctuation = annotatedText.match(/[.!?]\s*$/);
+              if (!finalEndsWithPunctuation) {
+                annotatedText = annotatedText.trim() + '.';
+              }
+              // #region agent log
+              await fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-helpers.ts:continuation-complete',message:'Continuation generation complete',data:{continuationTextLength:continuationText.length,finalTextLength:annotatedText.length,finalEndsWithPunctuation:!!finalEndsWithPunctuation,finalEndsWith:annotatedText.substring(Math.max(0,annotatedText.length-50))},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
+              // #endregion
+            }
+          } catch (continuationError) {
+            console.error('Error in continuation generation:', continuationError);
+            // If continuation fails, at least ensure the text ends properly
+            if (!annotatedText.match(/[.!?]\s*$/)) {
+              annotatedText = annotatedText.trim() + '.';
+            }
+            // #region agent log
+            await fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-helpers.ts:continuation-error',message:'Continuation generation failed',data:{error:String(continuationError)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
+            // #endregion
+          }
+        } else if (isIncomplete) {
+          // If incomplete but no continuation function, at least add punctuation
+          annotatedText = annotatedText.trim() + '.';
+          // #region agent log
+          await fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-helpers.ts:incomplete-no-continuation',message:'Text incomplete but no continuation function, adding punctuation',data:{finalTextLength:annotatedText.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H6'})}).catch(()=>{});
+          // #endregion
+        }
+
+        // Send annotated text if different from original accumulated text
         if (annotatedText !== accumulatedText) {
           const correctionData = JSON.stringify({
             textWithCitations: annotatedText,
             replacePrevious: true,
           });
           controller.enqueue(encoder.encode(`data: ${correctionData}\n\n`));
+          // #region agent log
+          await fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-helpers.ts:citations-sent',message:'Citations text sent',data:{annotatedTextLength:annotatedText.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
+          // #endregion
         }
 
         // Calculate credits
@@ -387,7 +487,13 @@ export function createStreamHandler(
         });
 
         controller.enqueue(encoder.encode(`data: ${finalData}\n\n`));
+        // #region agent log
+        await fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-helpers.ts:final-done-sent',message:'Final done message sent',data:{finalTextLength:annotatedText.length||accumulatedText.length,hasCitations:citations.length>0,totalOutputTokens},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H5'})}).catch(()=>{});
+        // #endregion
         controller.close();
+        // #region agent log
+        await fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-helpers.ts:stream-closed',message:'Stream controller closed',data:{finalTextLength:annotatedText.length||accumulatedText.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
+        // #endregion
       } catch (error) {
         console.error('Error in stream:', error);
         const errorData = JSON.stringify({

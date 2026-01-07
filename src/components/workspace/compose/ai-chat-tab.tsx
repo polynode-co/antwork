@@ -193,8 +193,11 @@ export function AIChatTab({
   // #region agent log
   React.useEffect(() => {
     const hasPending = hasPendingChanges(textSuggestions)
-    fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:render-check',message:'AIChatTab render - checking props and conditions',data:{hasTextSuggestions:!!textSuggestions,textSuggestionsChunksCount:textSuggestions?.chunks?.length||0,hasOnAcceptAll:!!onAcceptAll,hasOnDiscardAll:!!onDiscardAll,hasPendingChanges:hasPending,currentSuggestion:!!currentSuggestion,currentMode,shouldShowButtons:!currentSuggestion && !!textSuggestions && hasPending && !!onAcceptAll && !!onDiscardAll,postId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
-  }, [textSuggestions, onAcceptAll, onDiscardAll, currentSuggestion, currentMode, postId]);
+    const lastMessage = messages.length > 0 ? messages[messages.length - 1] : null
+    const lastMessageIsAssistant = lastMessage?.role === 'assistant' && lastMessage?.mode === 'text'
+    const shouldShowButtonsOnLastMessage = lastMessageIsAssistant && !!textSuggestions && hasPending && !!onAcceptAll && !!onDiscardAll
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:textSuggestions-effect',message:'textSuggestions prop changed - checking conditions',data:{hasTextSuggestions:!!textSuggestions,textSuggestionsChunksCount:textSuggestions?.chunks?.length||0,hasOnAcceptAll:!!onAcceptAll,hasOnDiscardAll:!!onDiscardAll,hasPendingChanges:hasPending,currentSuggestion:!!currentSuggestion,currentMode,lastMessageIsAssistant,shouldShowButtonsOnLastMessage,messagesCount:messages.length,postId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H3'})}).catch(()=>{});
+  }, [textSuggestions, onAcceptAll, onDiscardAll, currentSuggestion, currentMode, postId, messages.length]);
   // #endregion
   
   // Clear currentSuggestion when textSuggestions has no more pending changes
@@ -666,18 +669,76 @@ export function AIChatTab({
       const decoder = new TextDecoder()
       let accumulatedText = ''
         let buffer = ''
+      let readCount = 0;
+      let lastDoneReceived = false;
 
       if (!reader) {
         throw new Error('No reader available')
       }
       
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:stream-start',message:'Starting to read stream',data:{callId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
+      // #endregion
+      
       while (true) {
         const { done, value } = await reader.read()
+        readCount++;
         
-        if (done) break
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:reader-read',message:'Reader.read() called',data:{callId,readCount,done,hasValue:!!value,valueLength:value?.length||0,bufferLength:buffer.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
+        // #endregion
+        
+        if (done) {
+          // #region agent log
+          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:reader-done',message:'Reader done=true, breaking loop',data:{callId,readCount,accumulatedTextLength:accumulatedText.length,bufferLength:buffer.length,lastDoneReceived,accumulatedTextPreview:accumulatedText.substring(0,100)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
+          // #endregion
+          // Process remaining buffer before breaking
+          if (buffer.trim()) {
+            // #region agent log
+            fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:processing-final-buffer',message:'Processing final buffer before break',data:{callId,bufferLength:buffer.length,bufferContent:buffer.substring(0,200)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
+            // #endregion
+            const lines = buffer.split('\n\n')
+            for (const line of lines) {
+              if (line.startsWith('data: ')) {
+                try {
+                  const dataStr = line.slice(6).trim()
+                  const data = JSON.parse(dataStr)
+                  
+                  if (data.error) {
+                    throw new Error(data.error)
+                  }
+                  
+                  if (data.text) {
+                    accumulatedText += data.text
+                    setCurrentSuggestion(accumulatedText)
+                  }
+                  
+                  if (data.textWithCitations) {
+                    accumulatedText = data.textWithCitations
+                    setCurrentSuggestion(accumulatedText)
+                  }
+                  
+                  if (data.done) {
+                    lastDoneReceived = true
+                    if (data.citations) {
+                      setCurrentCitations(data.citations)
+                    }
+                  }
+                } catch (parseError) {
+                  console.error('Failed to parse SSE message:', line, parseError)
+                }
+              }
+            }
+          }
+          break
+        }
 
         const chunk = decoder.decode(value, { stream: true })
         buffer += chunk
+        
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:chunk-decoded',message:'Chunk decoded and added to buffer',data:{callId,readCount,chunkLength:chunk.length,bufferLengthBefore:buffer.length-chunk.length,bufferLengthAfter:buffer.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
+        // #endregion
         
         const lines = buffer.split('\n\n')
         buffer = lines.pop() || ''
@@ -696,7 +757,7 @@ export function AIChatTab({
                 accumulatedText += data.text
                 setCurrentSuggestion(accumulatedText)
                 // #region agent log
-                fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:streaming-text',message:'Streaming text chunk received',data:{accumulatedTextLength:accumulatedText.length,isDone:data.done,hasOnApplySuggestionWithDiff:!!onApplySuggestionWithDiff},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+                fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:streaming-text',message:'Streaming text chunk received',data:{callId,accumulatedTextLength:accumulatedText.length,textChunkLength:data.text.length,isDone:data.done,hasOnApplySuggestionWithDiff:!!onApplySuggestionWithDiff},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
                 // #endregion
               }
               
@@ -705,27 +766,36 @@ export function AIChatTab({
                 accumulatedText = data.textWithCitations
                 setCurrentSuggestion(accumulatedText)
                 // #region agent log
-                fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:streaming-textWithCitations',message:'Streaming textWithCitations received',data:{accumulatedTextLength:accumulatedText.length,isDone:data.done,hasOnApplySuggestionWithDiff:!!onApplySuggestionWithDiff},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'A'})}).catch(()=>{});
+                fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:streaming-textWithCitations',message:'Streaming textWithCitations received',data:{callId,accumulatedTextLength:accumulatedText.length,isDone:data.done,hasOnApplySuggestionWithDiff:!!onApplySuggestionWithDiff},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
                 // #endregion
               }
               
               // Capture citations from final message
-              if (data.done && data.citations) {
-                setCurrentCitations(data.citations)
-                // #region agent log
-                fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:streaming-done-citations',message:'Streaming done with citations',data:{accumulatedTextLength:accumulatedText.length,hasOnApplySuggestionWithDiff:!!onApplySuggestionWithDiff,currentMode},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
-                // #endregion
-              } else if (data.done) {
-                // #region agent log
-                fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:streaming-done',message:'Streaming done without citations',data:{accumulatedTextLength:accumulatedText.length,hasOnApplySuggestionWithDiff:!!onApplySuggestionWithDiff,currentMode},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
-                // #endregion
+              if (data.done) {
+                lastDoneReceived = true
+                if (data.citations) {
+                  setCurrentCitations(data.citations)
+                  // #region agent log
+                  fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:streaming-done-citations',message:'Streaming done with citations',data:{callId,accumulatedTextLength:accumulatedText.length,hasOnApplySuggestionWithDiff:!!onApplySuggestionWithDiff,currentMode},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H5'})}).catch(()=>{});
+                  // #endregion
+                } else {
+                  // #region agent log
+                  fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:streaming-done',message:'Streaming done without citations',data:{callId,accumulatedTextLength:accumulatedText.length,hasOnApplySuggestionWithDiff:!!onApplySuggestionWithDiff,currentMode},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H5'})}).catch(()=>{});
+                  // #endregion
+                }
               }
               } catch (parseError) {
                 console.error('Failed to parse SSE message:', line, parseError)
+                // #region agent log
+                fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:parse-error',message:'Failed to parse SSE message',data:{callId,line:line.substring(0,100),error:String(parseError)},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
+                // #endregion
               }
             }
           }
         }
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:stream-loop-exit',message:'Exited stream reading loop',data:{callId,readCount,accumulatedTextLength:accumulatedText.length,lastDoneReceived,accumulatedTextPreview:accumulatedText.substring(0,200),finalBufferLength:buffer.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
+      // #endregion
       }
     } catch (error) {
       console.error('Error sending message:', error)
@@ -883,6 +953,13 @@ export function AIChatTab({
         )}
 
         {messages.map((message, index) => {
+          // #region agent log
+          const isLastMessage = index === messages.length - 1
+          const isLastAssistantMessage = isLastMessage && message.role === 'assistant'
+          const hasPending = hasPendingChanges(textSuggestions)
+          const shouldShowButtonsOnMessage = isLastAssistantMessage && !!textSuggestions && hasPending && !!onAcceptAll && !!onDiscardAll && message.mode === 'text'
+          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:message-render',message:'Rendering message in chat history',data:{index,isLastMessage,isLastAssistantMessage,messageRole:message.role,messageMode:message.mode,hasTextSuggestions:!!textSuggestions,hasPending,hasOnAcceptAll:!!onAcceptAll,hasOnDiscardAll:!!onDiscardAll,shouldShowButtonsOnMessage,textSuggestionsChunksCount:textSuggestions?.chunks?.length||0},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
+          // #endregion
           
           return (
           <div
@@ -935,6 +1012,27 @@ export function AIChatTab({
               ) : (
               <CitationText text={message.content} citations={message.citations} />
               )}
+              {/* Show Apply All / Discard All buttons on last assistant message when there are pending text suggestions */}
+              {shouldShowButtonsOnMessage && (
+                <div className="flex gap-2 mt-3 pt-3 border-t border-gray-200 dark:border-palette-cream/10">
+                  <Button
+                    size="sm"
+                    onClick={onAcceptAll}
+                    className="bg-green-600 hover:bg-green-700 text-white flex-1"
+                  >
+                    <Check className="h-4 w-4 mr-1" />
+                    Apply All Changes
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={onDiscardAll}
+                    className="bg-gray-500 hover:bg-gray-600 text-white flex-1"
+                  >
+                    <X className="h-4 w-4 mr-1" />
+                    Discard All
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
         )})}
@@ -944,10 +1042,38 @@ export function AIChatTab({
           <div className="flex justify-start">
             <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 dark:bg-[#2a2a2a] text-gray-900 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10">
               <CitationText text={currentSuggestion} citations={currentCitations} />
-              {/* Only show Accept/Discard buttons if auto-apply is NOT enabled (no onApplySuggestionWithDiff callback).
+              {/* Show Apply All / Discard All buttons when textSuggestions has pending changes */}
+              {(() => {
+                // #region agent log
+                const hasPending = hasPendingChanges(textSuggestions)
+                const shouldShowApplyAllButtons = !isGenerating && !!textSuggestions && hasPending && !!onAcceptAll && !!onDiscardAll
+                fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:currentSuggestion-buttons',message:'Evaluating Apply All buttons on currentSuggestion',data:{isGenerating,hasTextSuggestions:!!textSuggestions,hasPending,hasOnAcceptAll:!!onAcceptAll,hasOnDiscardAll:!!onDiscardAll,shouldShowApplyAllButtons,textSuggestionsChunksCount:textSuggestions?.chunks?.length||0},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
+                // #endregion
+                return shouldShowApplyAllButtons
+              })() && (
+                <div className="flex gap-2 mt-3 pt-3 border-t border-gray-200 dark:border-palette-cream/10">
+                  <Button
+                    size="sm"
+                    onClick={onAcceptAll}
+                    className="bg-green-600 hover:bg-green-700 text-white flex-1"
+                  >
+                    <Check className="h-4 w-4 mr-1" />
+                    Apply All Changes
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={onDiscardAll}
+                    className="bg-gray-500 hover:bg-gray-600 text-white flex-1"
+                  >
+                    <X className="h-4 w-4 mr-1" />
+                    Discard All
+                  </Button>
+                </div>
+              )}
+              {/* Only show Accept/Discard buttons if auto-apply is NOT enabled AND there are no pending textSuggestions.
                   When auto-apply is active, suggestions are automatically applied as diffs in the text area,
                   so these buttons are redundant and clicking them would cause duplicate API calls. */}
-              {!isGenerating && !onApplySuggestionWithDiff && (
+              {!isGenerating && !onApplySuggestionWithDiff && !hasPendingChanges(textSuggestions) && (
                 <div className="flex gap-2 mt-3 pt-3 border-t border-gray-200 dark:border-palette-cream/10">
                   <Button
                     size="sm"
@@ -1035,8 +1161,11 @@ export function AIChatTab({
         {(() => {
           // #region agent log
           const hasPending = hasPendingChanges(textSuggestions)
-          const shouldShow = !currentSuggestion && !!textSuggestions && hasPending && !!onAcceptAll && !!onDiscardAll
-          fetch('http://127.0.0.1:7243/ingest/17acadd0-b16a-4bc9-80d6-5d2e3c1c29a3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:render-buttons-condition',message:'Evaluating button render condition',data:{hasCurrentSuggestion:!!currentSuggestion,hasTextSuggestions:!!textSuggestions,hasPending,hasOnAcceptAll:!!onAcceptAll,hasOnDiscardAll:!!onDiscardAll,shouldShow,textSuggestionsChunksCount:textSuggestions?.chunks?.length||0,addedChunksCount:textSuggestions?.chunks?.filter(c=>c.type==='added'&&c.accepted!==true).length||0},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
+          const lastMessage = messages.length > 0 ? messages[messages.length - 1] : null
+          const lastMessageIsAssistant = lastMessage?.role === 'assistant' && lastMessage?.mode === 'text'
+          // Show buttons here only if there's no last assistant message (buttons will be on the message itself)
+          const shouldShow = !currentSuggestion && !!textSuggestions && hasPending && !!onAcceptAll && !!onDiscardAll && !lastMessageIsAssistant
+          fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:render-buttons-condition',message:'Evaluating button render condition for standalone buttons',data:{hasCurrentSuggestion:!!currentSuggestion,hasTextSuggestions:!!textSuggestions,hasPending,hasOnAcceptAll:!!onAcceptAll,hasOnDiscardAll:!!onDiscardAll,shouldShow,lastMessageIsAssistant,lastMessageRole:lastMessage?.role,lastMessageMode:lastMessage?.mode,textSuggestionsChunksCount:textSuggestions?.chunks?.length||0,addedChunksCount:textSuggestions?.chunks?.filter(c=>c.type==='added'&&c.accepted!==true).length||0},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2'})}).catch(()=>{});
           // #endregion
           return shouldShow
         })() && (

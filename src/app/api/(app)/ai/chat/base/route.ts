@@ -195,9 +195,40 @@ export async function POST(request: NextRequest) {
       },
       // No tools array - pure model knowledge
     });
+    // #region agent log
+    await fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api/ai/chat/base:stream-created',message:'Stream created from generateContentStream',data:{maxOutputTokens:2048,conversationHistoryLength:conversationHistory.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H3'})}).catch(()=>{});
+    // #endregion
 
-    // Create and return stream
-    const stream = createStreamHandler(result, userId);
+    // Create continuation function for incomplete text
+    const continuationStream = async (incompleteText: string) => {
+      // Build continuation prompt with the incomplete text
+      const continuationPrompt = `Complete the following social media post. It was cut off mid-sentence. Finish it naturally with proper punctuation. Do not repeat any content, just complete it from where it left off:
+
+${incompleteText}
+
+Complete the post:`;
+      
+      // Create continuation request
+      const continuationResult = await generativeModel.generateContentStream({
+        contents: [
+          ...conversationHistory,
+          {
+            role: 'user',
+            parts: [{ text: continuationPrompt }],
+          },
+        ],
+        generationConfig: {
+          temperature: 0.4,
+          topP: 0.95,
+          maxOutputTokens: 1024, // Enough to complete the post
+        },
+      });
+      
+      return continuationResult;
+    };
+
+    // Create and return stream with continuation function
+    const stream = createStreamHandler(result, userId, undefined, continuationStream);
 
     return new Response(stream, {
       headers: {

@@ -58,7 +58,7 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
     const mutedColors = [
       'hsl(220, 70%, 50%)',   // Muted blue
       'hsl(160, 60%, 45%)',   // Muted teal
-      'hsl(30, 80%, 55%)',    // Muted orange
+      'hsl(45, 50%, 75%)',    // Cream color (replaced yellowish orange)
       'hsl(280, 65%, 60%)',   // Muted purple
       'hsl(340, 75%, 55%)',   // Muted pink
       'hsl(200, 70%, 55%)',   // Muted cyan
@@ -329,21 +329,24 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
               stroke-width: 0.5px !important;
             }
             .recharts-cartesian-axis-line {
-              stroke: hsl(var(--border)) !important;
+              stroke: hsl(45, 5%, 45%) !important;
               stroke-width: 1.5px !important;
               opacity: 1 !important;
             }
             .recharts-cartesian-axis-tick-line {
-              stroke: hsl(var(--border)) !important;
+              stroke: hsl(45, 5%, 45%) !important;
               stroke-width: 1px !important;
               opacity: 1 !important;
             }
             .recharts-xAxis .recharts-cartesian-axis-line {
-              stroke: hsl(var(--border)) !important;
+              stroke: hsl(45, 5%, 45%) !important;
               stroke-width: 2px !important;
               opacity: 1 !important;
               visibility: visible !important;
               display: block !important;
+            }
+            .recharts-cartesian-axis-tick-value {
+              fill: hsl(45, 8%, 80%) !important;
             }
           `
         }} />
@@ -360,21 +363,21 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
               bottom: 0,
             }}
           >
-            <CartesianGrid vertical={false} horizontal={true} stroke="hsl(var(--border))" strokeDasharray="3 3" />
+            <CartesianGrid vertical={false} horizontal={true} stroke="hsl(45, 5%, 45%)" strokeDasharray="3 3" />
             <YAxis
               tickLine={false}
-              axisLine={{ stroke: 'hsl(var(--border))', strokeWidth: 1 }}
-              tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+              axisLine={{ stroke: 'hsl(45, 5%, 45%)', strokeWidth: 1 }}
+              tick={{ fill: 'hsl(45, 8%, 80%)', fontSize: 12 }}
             />
             <XAxis
               dataKey="date"
               tickMargin={8}
               minTickGap={32}
-              stroke="hsl(var(--border))"
+              stroke="hsl(45, 5%, 45%)"
               strokeWidth={1}
-              tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
-              axisLine={{ stroke: 'hsl(var(--border))', strokeWidth: 1.5 }}
-              tickLine={{ stroke: 'hsl(var(--border))', strokeWidth: 1 }}
+              tick={{ fill: 'hsl(45, 8%, 80%)', fontSize: 12 }}
+              axisLine={{ stroke: 'hsl(45, 5%, 45%)', strokeWidth: 1.5 }}
+              tickLine={{ stroke: 'hsl(45, 5%, 45%)', strokeWidth: 1 }}
               tickFormatter={(value) => {
                 const date = new Date(value)
                 return date.toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
