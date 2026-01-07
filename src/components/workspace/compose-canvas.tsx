@@ -455,7 +455,7 @@ export function ComposeCanvas({
         }
       }
     }
-  }, [displayPost?.id, displayPost, getPostText, socialAccounts, mode])
+  }, [displayPost?.id, displayPost, getPostText, socialAccounts, mode, editContent.length, textSuggestions.size])
 
   // Sync editContent when platform selection changes for viewing platform-specific text
   React.useEffect(() => {
@@ -1135,6 +1135,7 @@ export function ComposeCanvas({
         toast.error(tToasts('failedApplyChanges'))
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, tToasts])
 
   // Handle discard all changes
@@ -1822,6 +1823,11 @@ export function ComposeCanvas({
                       }
                     }}
                     initialHeight={savedHeight}
+                    // Draft actions - only show in compose mode
+                    onShowDraftSelection={mode === 'compose' ? onShowDraftSelection : undefined}
+                    onSaveDraft={mode === 'compose' ? onSaveDraft : undefined}
+                    isSavingDraft={mode === 'compose' ? isSavingDraft : false}
+                    isLoadingDrafts={mode === 'compose' ? isLoadingDrafts : false}
                   />
                   </div>
                 )

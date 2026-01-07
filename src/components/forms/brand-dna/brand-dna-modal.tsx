@@ -31,7 +31,8 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
   const t = useTranslations('dashboard.brandDna')
   
   const [currentStep, setCurrentStep] = useState(initialStep)
-  const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([1]))
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [_visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([1]))
   const [isLoading, setIsLoading] = useState(true)
   const [brandDna, setBrandDna] = useState<BrandDNA | null>(null)
   const [completion, setCompletion] = useState({

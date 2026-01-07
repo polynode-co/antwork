@@ -305,23 +305,23 @@ export function ComposeSidebar({
   return (
     <div className="w-[448px] border-l border-gray-300 dark:border-palette-cream/10 bg-background dark:bg-[#222222] flex flex-col h-screen overflow-hidden fixed top-0 right-0">
       <Tabs defaultValue="schedule" className="flex flex-col h-full w-full overflow-hidden">
-        <div className="border-b border-gray-300 dark:border-palette-cream/10 px-6 pt-6 pb-4 flex-shrink-0 overflow-hidden">
-          <TabsList className="w-full bg-gray-100 dark:bg-[#222222] border border-gray-300 dark:border-palette-cream/10 rounded-lg p-1 flex h-11">
+        <div className="border-b border-gray-300 dark:border-palette-cream/10 px-6 pt-6 pb-0 flex-shrink-0 overflow-hidden">
+          <TabsList className="w-full grid grid-cols-3 bg-transparent h-auto p-0 border-b-0 rounded-none gap-0">
             <TabsTrigger 
               value="preview" 
-              className="flex-1 rounded-md px-2 py-2 text-sm font-medium transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-[#222222] data-[state=active]:text-gray-900 dark:data-[state=active]:text-palette-cream data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 dark:data-[state=active]:border-palette-cream/10 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 dark:data-[state=inactive]:text-palette-cream/70 data-[state=inactive]:bg-transparent hover:text-gray-900 dark:hover:text-palette-cream"
+              className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-gold data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
             >
               <span className="truncate">{t('preview')}</span>
             </TabsTrigger>
             <TabsTrigger 
               value="ai" 
-              className="flex-1 rounded-md px-2 py-2 text-sm font-medium transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-[#222222] data-[state=active]:text-gray-900 dark:data-[state=active]:text-palette-cream data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 dark:data-[state=active]:border-palette-cream/10 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 dark:data-[state=inactive]:text-palette-cream/70 data-[state=inactive]:bg-transparent hover:text-gray-900 dark:hover:text-palette-cream"
+              className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-gold data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
             >
               <span className="truncate">{t('ai')}</span>
             </TabsTrigger>
             <TabsTrigger 
               value="schedule" 
-              className="flex-1 rounded-md px-2 py-2 text-sm font-medium transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-[#222222] data-[state=active]:text-gray-900 dark:data-[state=active]:text-palette-cream data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 dark:data-[state=active]:border-palette-cream/10 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 dark:data-[state=inactive]:text-palette-cream/70 data-[state=inactive]:bg-transparent hover:text-gray-900 dark:hover:text-palette-cream"
+              className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-gold data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
             >
               <span className="truncate">{t('schedule')}</span>
             </TabsTrigger>

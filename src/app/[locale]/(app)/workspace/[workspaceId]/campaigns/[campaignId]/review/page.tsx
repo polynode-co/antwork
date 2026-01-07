@@ -37,7 +37,6 @@ import { Image as ImageIcon } from 'lucide-react'
 import { useCampaignSidebar } from '@/components/workspace/campaign-sidebar-provider'
 import { BulkActionConfirmationDialog } from '@/components/ui/bulk-action-confirmation-dialog'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
-import { useSidebar } from '@/components/ui/sidebar'
 import { useActiveCampaignJob } from '@/hooks/use-active-campaign-job'
 import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
 import { useTranslations, useLocale } from 'next-intl'
@@ -153,26 +152,26 @@ function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = ''
   }, [posts, campaigns, campaignId])
 
   return (
-    <Card className={`border-none bg-white shadow-none ${className}`}>
-      <CardHeader className="py-3 bg-white">
-        <CardTitle className="text-base text-palette-navy flex items-center justify-between">
-          <button aria-label="Previous month" onClick={goPrev} className="p-1 rounded hover:bg-gray-100 border border-gray-200">
+    <Card className={`border-none bg-white dark:bg-[#2a2a2a] shadow-none ${className}`}>
+      <CardHeader className="py-3 bg-white dark:bg-[#2a2a2a]">
+        <CardTitle className="text-base text-palette-navy dark:text-palette-cream flex items-center justify-between">
+          <button aria-label="Previous month" onClick={goPrev} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-palette-cream/10 border border-gray-200 dark:border-palette-cream/10">
             <ChevronLeft className="h-4 w-4" />
           </button>
           <span>{monthLabel}</span>
-          <button aria-label="Next month" onClick={goNext} className="p-1 rounded hover:bg-gray-100 border border-gray-200">
+          <button aria-label="Next month" onClick={goNext} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-palette-cream/10 border border-gray-200 dark:border-palette-cream/10">
             <ChevronRight className="h-4 w-4" />
           </button>
         </CardTitle>
       </CardHeader>
-      <CardContent className="pt-0 pb-4 bg-white">
-        <div className="w-full overflow-hidden bg-white">
-          <div className="grid grid-cols-7 text-xs text-gray-600 mb-2 bg-white">
+      <CardContent className="pt-0 pb-4 bg-white dark:bg-[#2a2a2a]">
+        <div className="w-full overflow-hidden bg-white dark:bg-[#2a2a2a]">
+          <div className="grid grid-cols-7 text-xs text-gray-600 dark:text-palette-cream/70 mb-2 bg-white dark:bg-[#2a2a2a]">
             {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => (
               <div key={d} className="text-center py-1 font-medium min-w-0">{d}</div>
             ))}
           </div>
-          <div className="grid grid-cols-7 gap-0 border-t border-gray-300 w-full bg-white">
+          <div className="grid grid-cols-7 gap-0 border-t border-gray-200 dark:border-palette-cream/10 w-full bg-white dark:bg-[#2a2a2a]">
             {weeks.map((week, wi) => (
               <React.Fragment key={wi}>
                 {week.map((cell, ci) => {
@@ -184,9 +183,9 @@ function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = ''
                   return (
                     <div
                       key={key}
-                      className={`h-16 border-b ${rightBorder} border-gray-300 bg-white flex flex-col p-2 min-w-0 ${isToday ? 'ring-1 ring-palette-gold' : ''}`}
+                      className={`h-16 border-b ${rightBorder} border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] flex flex-col p-2 min-w-0 ${isToday ? 'ring-1 ring-palette-gold' : ''}`}
                     >
-                      <div className="text-xs text-gray-700 font-medium leading-none mb-1.5">{cell.day || ''}</div>
+                      <div className="text-xs text-gray-700 dark:text-palette-cream font-medium leading-none mb-1.5">{cell.day || ''}</div>
                       {dayPosts.length > 0 ? (
                         <div className="flex items-center justify-start gap-1 flex-wrap mt-auto pt-0.5">
                           {dayPosts.slice(0, 8).map(p => {
@@ -207,7 +206,7 @@ function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = ''
                             )
                           })}
                           {dayPosts.length > 8 && (
-                            <span className="text-[10px] text-gray-600 ml-1 flex-shrink-0">+{dayPosts.length - 8}</span>
+                            <span className="text-[10px] text-gray-600 dark:text-palette-cream/70 ml-1 flex-shrink-0">+{dayPosts.length - 8}</span>
                           )}
                         </div>
                       ) : null}
@@ -221,17 +220,17 @@ function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = ''
         
         {/* Legend */}
         {campaignsWithPosts.campaigns.length > 0 || campaignsWithPosts.hasNoCampaignPosts ? (
-          <div className="flex items-center gap-4 flex-wrap mt-4 pt-4 border-t border-gray-200">
+          <div className="flex items-center gap-4 flex-wrap mt-4 pt-4 border-t border-gray-200 dark:border-palette-cream/10">
             {campaignsWithPosts.campaigns.map(campaign => (
               <div key={campaign.id} className="flex items-center gap-1.5">
                 <div className={`h-2.5 w-2.5 rounded-full shadow ${campaignColors.get(campaign.id) || 'bg-gray-400'}`} />
-                <span className="text-xs text-gray-700 font-medium">{campaign.name}</span>
+                <span className="text-xs text-gray-700 dark:text-palette-cream font-medium">{campaign.name}</span>
               </div>
             ))}
             {campaignsWithPosts.hasNoCampaignPosts && (
               <div className="flex items-center gap-1.5">
                 <div className="h-2.5 w-2.5 rounded-full shadow bg-gray-400" />
-                <span className="text-xs text-gray-700 font-medium">No Campaign</span>
+                <span className="text-xs text-gray-700 dark:text-palette-cream font-medium">No Campaign</span>
               </div>
             )}
           </div>
@@ -258,8 +257,6 @@ export default function CampaignReviewPage() {
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
   const { setSidebarProps } = useCampaignSidebar()
-  const { state: sidebarState } = useSidebar()
-  const isSidebarCollapsed = sidebarState === 'collapsed'
   
   // Check for active post generation job - block access if job is running
   const { activeJob, loading: jobLoading } = useActiveCampaignJob(campaignId)
@@ -2079,15 +2076,15 @@ export default function CampaignReviewPage() {
             {t('backToCampaign', { defaultValue: 'Back to Campaign' })}
           </Button>
 
-          <Card className="border-gray-300 bg-white">
+          <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
             <CardContent className="flex flex-col items-center justify-center py-12">
-              <div className="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mb-4">
-                <CheckCircle2 className="h-8 w-8 text-green-600" />
+              <div className="w-16 h-16 bg-green-50 dark:bg-green-900/30 rounded-full flex items-center justify-center mb-4">
+                <CheckCircle2 className="h-8 w-8 text-green-600 dark:text-green-400" />
               </div>
-              <h3 className="text-lg font-semibold text-palette-navy mb-2">
+              <h3 className="text-lg font-semibold text-palette-navy dark:text-palette-cream mb-2">
                 {t('noPosts')}
               </h3>
-              <p className="text-palette-navy/60 text-sm text-center max-w-sm mb-6">
+              <p className="text-palette-navy/60 dark:text-palette-cream/70 text-sm text-center max-w-sm mb-6">
                 {t('noPostsDescription', { defaultValue: 'There are no draft or scheduled posts for this campaign yet.' })}
               </p>
               <Button 
@@ -2134,7 +2131,7 @@ export default function CampaignReviewPage() {
               {/* Page Title */}
               <div className="mb-2">
                 <h1 className="text-3xl font-bold text-palette-navy dark:text-palette-cream">{t('summaryTitle')}</h1>
-                <p className="text-gray-600 mt-1">
+                <p className="text-gray-600 dark:text-palette-cream/70 mt-1">
                   {campaign?.name && `${campaign.name} • `}
                   {t('overview')}
                 </p>
@@ -2143,44 +2140,44 @@ export default function CampaignReviewPage() {
               {/* High-Level Scorecards */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Total Posts */}
-                <Card className="bg-white border border-gray-300">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-gray-600 mb-1">{tSummary('totalPosts')}</p>
-                        <p className="text-3xl font-bold text-palette-navy">{summaryMetrics.totalPosts}</p>
+                        <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-1">{tSummary('totalPosts')}</p>
+                        <p className="text-3xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.totalPosts}</p>
                       </div>
-                      <div className="p-3 bg-blue-100 rounded-lg">
-                        <FileText className="h-6 w-6 text-blue-600" />
+                      <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+                        <FileText className="h-6 w-6 text-blue-600 dark:text-blue-400" />
                       </div>
                     </div>
                   </CardContent>
                 </Card>
 
                 {/* Approved Posts */}
-                <Card className="bg-white border border-gray-300">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-gray-600 mb-1">{tSummary('approved')}</p>
-                        <p className="text-3xl font-bold text-green-600">{summaryMetrics.approvedPosts}</p>
-                        <p className="text-xs text-gray-500 mt-1">{tSummary('complete', { percent: summaryMetrics.completionRate })}</p>
+                        <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-1">{tSummary('approved')}</p>
+                        <p className="text-3xl font-bold text-green-600 dark:text-green-400">{summaryMetrics.approvedPosts}</p>
+                        <p className="text-xs text-gray-500 dark:text-palette-cream/70 mt-1">{tSummary('complete', { percent: summaryMetrics.completionRate })}</p>
                       </div>
-                      <div className="p-3 bg-green-100 rounded-lg">
-                        <CheckCircle2 className="h-6 w-6 text-green-600" />
+                      <div className="p-3 bg-green-100 dark:bg-green-900/30 rounded-lg">
+                        <CheckCircle2 className="h-6 w-6 text-green-600 dark:text-green-400" />
                       </div>
                     </div>
                   </CardContent>
                 </Card>
 
                 {/* Pending Review */}
-                <Card className="bg-white border border-gray-300">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-gray-600 mb-1">Pending Review</p>
+                        <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-1">Pending Review</p>
                         <p className="text-3xl font-bold text-amber-600 dark:text-blue-400">{summaryMetrics.pendingReview}</p>
-                        <p className="text-xs text-gray-500 mt-1">{summaryMetrics.draftPostsCount} drafts</p>
+                        <p className="text-xs text-gray-500 dark:text-palette-cream/70 mt-1">{summaryMetrics.draftPostsCount} drafts</p>
                       </div>
                       <div className="p-3 bg-amber-100 dark:bg-blue-900/30 rounded-lg">
                         <Clock className="h-6 w-6 text-amber-600 dark:text-blue-400" />
@@ -2190,15 +2187,15 @@ export default function CampaignReviewPage() {
                 </Card>
 
                 {/* Discarded Posts */}
-                <Card className="bg-white border border-gray-300">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-gray-600 mb-1">{tSummary('discarded')}</p>
-                        <p className="text-3xl font-bold text-red-600">{summaryMetrics.discardedPosts}</p>
+                        <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-1">{tSummary('discarded')}</p>
+                        <p className="text-3xl font-bold text-red-600 dark:text-red-400">{summaryMetrics.discardedPosts}</p>
                       </div>
-                      <div className="p-3 bg-red-100 rounded-lg">
-                        <XCircle className="h-6 w-6 text-red-600" />
+                      <div className="p-3 bg-red-100 dark:bg-red-900/30 rounded-lg">
+                        <XCircle className="h-6 w-6 text-red-600 dark:text-red-400" />
                       </div>
                     </div>
                   </CardContent>
@@ -2208,47 +2205,47 @@ export default function CampaignReviewPage() {
               {/* Additional Metrics Row */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {/* Date Range */}
-                <Card className="bg-white border border-gray-300">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
-                        <CalendarIcon className="h-5 w-5 text-gray-600" />
-                        <p className="text-sm font-semibold text-gray-700">{tSummary('dateRange')}</p>
+                        <CalendarIcon className="h-5 w-5 text-gray-600 dark:text-palette-cream/70" />
+                        <p className="text-sm font-semibold text-gray-700 dark:text-palette-cream">{tSummary('dateRange')}</p>
                       </div>
                     </div>
                     {summaryMetrics.dateRange.minDate && summaryMetrics.dateRange.maxDate ? (
                       <div>
-                        <p className="text-lg font-bold text-palette-navy">
+                        <p className="text-lg font-bold text-gray-900 dark:text-palette-cream">
                           {summaryMetrics.dateRange.minDate.toLocaleDateString(locale, { month: 'short', day: 'numeric' })} - {summaryMetrics.dateRange.maxDate.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' })}
                         </p>
-                        <p className="text-sm text-gray-500 mt-1">{summaryMetrics.dateRange.daysSpan === 1 ? tSummary('days', { count: summaryMetrics.dateRange.daysSpan }) : tSummary('daysPlural', { count: summaryMetrics.dateRange.daysSpan })}</p>
-                        <p className="text-xs text-gray-400 mt-2">{tSummary('avgPostsPerDay', { count: summaryMetrics.avgPostsPerDay })}</p>
+                        <p className="text-sm text-gray-500 dark:text-palette-cream/70 mt-1">{summaryMetrics.dateRange.daysSpan === 1 ? tSummary('days', { count: summaryMetrics.dateRange.daysSpan }) : tSummary('daysPlural', { count: summaryMetrics.dateRange.daysSpan })}</p>
+                        <p className="text-xs text-gray-400 dark:text-palette-cream/50 mt-2">{tSummary('avgPostsPerDay', { count: summaryMetrics.avgPostsPerDay })}</p>
                       </div>
                     ) : (
-                      <p className="text-sm text-gray-500">{tSummary('noDatesScheduled')}</p>
+                      <p className="text-sm text-gray-500 dark:text-palette-cream/70">{tSummary('noDatesScheduled')}</p>
                     )}
                   </CardContent>
                 </Card>
 
                 {/* Posts with Media */}
-                <Card className="bg-white border border-gray-300">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
-                        <ImageIcon className="h-5 w-5 text-gray-600" />
-                        <p className="text-sm font-semibold text-gray-700">Media Coverage</p>
+                        <ImageIcon className="h-5 w-5 text-gray-600 dark:text-palette-cream/70" />
+                        <p className="text-sm font-semibold text-gray-700 dark:text-palette-cream">Media Coverage</p>
                       </div>
                     </div>
                     <div className="space-y-2">
                       <div className="flex items-baseline gap-2">
-                        <p className="text-3xl font-bold text-palette-navy">{summaryMetrics.postsWithMedia}</p>
-                        <p className="text-sm text-gray-500">{tSummary('withMedia')}</p>
+                        <p className="text-3xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.postsWithMedia}</p>
+                        <p className="text-sm text-gray-500 dark:text-palette-cream/70">{tSummary('withMedia')}</p>
                       </div>
                       <div className="flex items-baseline gap-2">
-                        <p className="text-lg font-semibold text-gray-600">{summaryMetrics.postsWithoutMedia}</p>
-                        <p className="text-xs text-gray-500">{tSummary('withoutMedia')}</p>
+                        <p className="text-lg font-semibold text-gray-600 dark:text-palette-cream/70">{summaryMetrics.postsWithoutMedia}</p>
+                        <p className="text-xs text-gray-500 dark:text-palette-cream/70">{tSummary('withoutMedia')}</p>
                       </div>
-                      <p className="text-xs text-gray-400 mt-1">
+                      <p className="text-xs text-gray-400 dark:text-palette-cream/50 mt-1">
                         {tSummary('percentWithMedia', { percent: summaryMetrics.totalPosts > 0 
                           ? Math.round((summaryMetrics.postsWithMedia / summaryMetrics.totalPosts) * 100) 
                           : 0 })}
@@ -2258,19 +2255,19 @@ export default function CampaignReviewPage() {
                 </Card>
 
                 {/* Total Publications */}
-                <Card className="bg-white border border-gray-300">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
-                        <Users className="h-5 w-5 text-gray-600" />
-                        <p className="text-sm font-semibold text-gray-700">{tSummary('totalPublications')}</p>
+                        <Users className="h-5 w-5 text-gray-600 dark:text-palette-cream/70" />
+                        <p className="text-sm font-semibold text-gray-700 dark:text-palette-cream">{tSummary('totalPublications')}</p>
                       </div>
                     </div>
-                    <p className="text-3xl font-bold text-palette-navy">{summaryMetrics.totalPublications}</p>
-                    <p className="text-sm text-gray-500 mt-1">
+                    <p className="text-3xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.totalPublications}</p>
+                    <p className="text-sm text-gray-500 dark:text-palette-cream/70 mt-1">
                       {summaryMetrics.totalPosts === 1 ? tSummary('acrossPosts', { count: summaryMetrics.totalPosts }) : tSummary('acrossPostsPlural', { count: summaryMetrics.totalPosts })}
                     </p>
-                    <p className="text-xs text-gray-400 mt-2">
+                    <p className="text-xs text-gray-400 dark:text-palette-cream/50 mt-2">
                       {tSummary('avgPlatformsPerPost', { count: summaryMetrics.totalPosts > 0 ? (summaryMetrics.totalPublications / summaryMetrics.totalPosts).toFixed(1) : '0' })}
                     </p>
                   </CardContent>
@@ -2280,109 +2277,109 @@ export default function CampaignReviewPage() {
               {/* Detailed Metrics Row */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Platform Distribution */}
-                <Card className="bg-white border border-gray-300">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
-                        <Users className="h-5 w-5 text-gray-600" />
-                        <p className="text-sm font-semibold text-gray-700">Platforms</p>
+                        <Users className="h-5 w-5 text-gray-600 dark:text-palette-cream/70" />
+                        <p className="text-sm font-semibold text-gray-700 dark:text-palette-cream">Platforms</p>
                       </div>
                     </div>
                     {summaryMetrics.platformCounts.length > 0 ? (
                       <div className="space-y-2">
                         {summaryMetrics.platformCounts.map(({ platform, count }) => (
                           <div key={platform} className="flex items-center justify-between">
-                            <span className="text-sm text-gray-600 capitalize">{platform}</span>
-                            <span className="text-sm font-semibold text-palette-navy">{count}</span>
+                            <span className="text-sm text-gray-600 dark:text-palette-cream/70 capitalize">{platform}</span>
+                            <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream">{count}</span>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-sm text-gray-500">No platforms assigned</p>
+                      <p className="text-sm text-gray-500 dark:text-palette-cream/70">No platforms assigned</p>
                     )}
                   </CardContent>
                 </Card>
 
                 {/* Average Characters */}
-                <Card className="bg-white border border-gray-300">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
-                        <FileText className="h-5 w-5 text-gray-600" />
-                        <p className="text-sm font-semibold text-gray-700">{tSummary('avgCharacters')}</p>
+                        <FileText className="h-5 w-5 text-gray-600 dark:text-palette-cream/70" />
+                        <p className="text-sm font-semibold text-gray-700 dark:text-palette-cream">{tSummary('avgCharacters')}</p>
                       </div>
                     </div>
-                    <p className="text-3xl font-bold text-palette-navy">{summaryMetrics.avgCharactersPerPost.toLocaleString()}</p>
-                    <p className="text-xs text-gray-400 mt-2">{tSummary('perPost')}</p>
+                    <p className="text-3xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.avgCharactersPerPost.toLocaleString()}</p>
+                    <p className="text-xs text-gray-400 dark:text-palette-cream/50 mt-2">{tSummary('perPost')}</p>
                   </CardContent>
                 </Card>
 
                 {/* Scheduled Posts */}
-                <Card className="bg-white border border-gray-300">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
-                        <Clock className="h-5 w-5 text-gray-600" />
-                        <p className="text-sm font-semibold text-gray-700">{tSummary('scheduled')}</p>
+                        <Clock className="h-5 w-5 text-gray-600 dark:text-palette-cream/70" />
+                        <p className="text-sm font-semibold text-gray-700 dark:text-palette-cream">{tSummary('scheduled')}</p>
                       </div>
                     </div>
-                    <p className="text-3xl font-bold text-blue-600">{summaryMetrics.scheduledPostsCount}</p>
-                    <p className="text-xs text-gray-400 mt-2">{tSummary('alreadyScheduled')}</p>
+                    <p className="text-3xl font-bold text-blue-600 dark:text-blue-400">{summaryMetrics.scheduledPostsCount}</p>
+                    <p className="text-xs text-gray-400 dark:text-palette-cream/50 mt-2">{tSummary('alreadyScheduled')}</p>
                   </CardContent>
                 </Card>
 
                 {/* Completion Rate */}
-                <Card className="bg-white border border-gray-300">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
-                        <CheckCircle2 className="h-5 w-5 text-gray-600" />
-                        <p className="text-sm font-semibold text-gray-700">Progress</p>
+                        <CheckCircle2 className="h-5 w-5 text-gray-600 dark:text-palette-cream/70" />
+                        <p className="text-sm font-semibold text-gray-700 dark:text-palette-cream">Progress</p>
                       </div>
                     </div>
-                    <p className="text-3xl font-bold text-green-600">{summaryMetrics.completionRate}%</p>
-                    <p className="text-xs text-gray-400 mt-2">review complete</p>
+                    <p className="text-3xl font-bold text-green-600 dark:text-green-400">{summaryMetrics.completionRate}%</p>
+                    <p className="text-xs text-gray-400 dark:text-palette-cream/50 mt-2">review complete</p>
                   </CardContent>
                 </Card>
               </div>
 
               {/* Campaign Info */}
               {campaign && (
-                <Card className="bg-white border border-gray-300">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
                   <CardHeader>
-                    <CardTitle className="text-lg font-semibold text-palette-navy">Campaign Details</CardTitle>
+                    <CardTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">Campaign Details</CardTitle>
                   </CardHeader>
                   <CardContent className="pt-0">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <p className="text-sm text-gray-600 mb-1 font-medium">Campaign Name</p>
-                        <p className="text-base font-semibold text-palette-navy">{campaign.name}</p>
+                        <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-1 font-medium">Campaign Name</p>
+                        <p className="text-base font-semibold text-gray-900 dark:text-palette-cream">{campaign.name}</p>
                       </div>
                       {campaign.description && (
                         <div>
-                          <p className="text-sm text-gray-600 mb-1 font-medium">Description</p>
-                          <p className="text-base text-gray-700 leading-relaxed">{campaign.description}</p>
+                          <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-1 font-medium">Description</p>
+                          <p className="text-base text-gray-700 dark:text-palette-cream leading-relaxed">{campaign.description}</p>
                         </div>
                       )}
                       {campaign.startDate && (
                         <div>
-                          <p className="text-sm text-gray-600 mb-1 font-medium">Start Date</p>
-                          <p className="text-base text-gray-700">
+                          <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-1 font-medium">Start Date</p>
+                          <p className="text-base text-gray-700 dark:text-palette-cream">
                             {new Date(campaign.startDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
                           </p>
                         </div>
                       )}
                       {campaign.endDate && (
                         <div>
-                          <p className="text-sm text-gray-600 mb-1 font-medium">End Date</p>
-                          <p className="text-base text-gray-700">
+                          <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-1 font-medium">End Date</p>
+                          <p className="text-base text-gray-700 dark:text-palette-cream">
                             {new Date(campaign.endDate).toLocaleDateString(locale, { month: 'long', day: 'numeric', year: 'numeric' })}
                           </p>
                         </div>
                       )}
                       <div>
-                        <p className="text-sm text-gray-600 mb-1 font-medium">Campaign Duration</p>
-                        <p className="text-base text-gray-700">
+                        <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-1 font-medium">Campaign Duration</p>
+                        <p className="text-base text-gray-700 dark:text-palette-cream">
                           {campaign.startDate && campaign.endDate ? (
                             (() => {
                               const start = new Date(campaign.startDate)
@@ -2394,8 +2391,8 @@ export default function CampaignReviewPage() {
                         </p>
                       </div>
                       <div>
-                        <p className="text-sm text-gray-600 mb-1 font-medium">Post Schedule</p>
-                        <p className="text-base text-gray-700">
+                        <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-1 font-medium">Post Schedule</p>
+                        <p className="text-base text-gray-700 dark:text-palette-cream">
                           {summaryMetrics.dateRange.daysSpan > 0 
                             ? `${summaryMetrics.totalPosts} posts over ${summaryMetrics.dateRange.daysSpan} day${summaryMetrics.dateRange.daysSpan !== 1 ? 's' : ''}`
                             : 'No posts scheduled'}
@@ -2415,7 +2412,7 @@ export default function CampaignReviewPage() {
             {/* Page Title */}
             <div className="mb-6">
               <h1 className="text-3xl font-bold text-palette-navy dark:text-palette-cream">{tCalendar('title')}</h1>
-              <p className="text-gray-600 mt-1">
+              <p className="text-gray-600 dark:text-palette-cream/70 mt-1">
                 {campaign?.name && `${campaign.name} • `}
                 Schedule overview and post timeline
               </p>

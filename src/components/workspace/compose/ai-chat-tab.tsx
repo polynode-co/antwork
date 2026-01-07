@@ -197,7 +197,7 @@ export function AIChatTab({
     const lastMessageIsAssistant = lastMessage?.role === 'assistant' && lastMessage?.mode === 'text'
     const shouldShowButtonsOnLastMessage = lastMessageIsAssistant && !!textSuggestions && hasPending && !!onAcceptAll && !!onDiscardAll
     fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx:textSuggestions-effect',message:'textSuggestions prop changed - checking conditions',data:{hasTextSuggestions:!!textSuggestions,textSuggestionsChunksCount:textSuggestions?.chunks?.length||0,hasOnAcceptAll:!!onAcceptAll,hasOnDiscardAll:!!onDiscardAll,hasPendingChanges:hasPending,currentSuggestion:!!currentSuggestion,currentMode,lastMessageIsAssistant,shouldShowButtonsOnLastMessage,messagesCount:messages.length,postId},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H3'})}).catch(()=>{});
-  }, [textSuggestions, onAcceptAll, onDiscardAll, currentSuggestion, currentMode, postId, messages.length]);
+  }, [textSuggestions, onAcceptAll, onDiscardAll, currentSuggestion, currentMode, postId, messages]);
   // #endregion
   
   // Clear currentSuggestion when textSuggestions has no more pending changes
@@ -319,7 +319,7 @@ export function AIChatTab({
         // #endregion
       }
     }
-  }, [postId, storageKey, pendingSuggestionKey, workspaceId, loadImageFromIndexedDB])
+  }, [postId, storageKey, pendingSuggestionKey, workspaceId, loadImageFromIndexedDB, messages.length])
 
   // Note: We don't prepopulate currentPost as a suggestion. The AI chat always uses currentPost
   // as the base reference for iteration, but it's not shown as a prepopulated suggestion.

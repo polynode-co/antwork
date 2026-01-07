@@ -33,13 +33,9 @@ import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-o
 import { ScheduledPost, Campaign } from '@/types/database'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
-import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { Slider } from '@/components/ui/slider'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { useCampaignSidebar } from '@/components/workspace/campaign-sidebar-provider'
-import { WorkspaceHeader } from '@/components/workspace/workspace-header'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -51,7 +47,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { BulkActionConfirmationDialog } from '@/components/ui/bulk-action-confirmation-dialog'
-import { isMediaRequired, getRequiredMediaTypes, getPlatformSpecs } from '@/lib/platforms/common/media-specs'
+import { isMediaRequired, getRequiredMediaTypes } from '@/lib/platforms/common/media-specs'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Calendar as CalendarComponent } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslations, useLocale } from 'next-intl'
@@ -312,39 +309,7 @@ const PLATFORM_OPTIONS = [
   { value: 'threads', label: 'Threads', icon: AtSign },
 ]
 
-const POST_STRUCTURE_OPTIONS = [
-  'Hook → Value → CTA',
-  'Story → Lesson → Invite',
-  'Problem → Solution → Benefit',
-  'Question → Insight → Call to Action',
-  'Fact → Explanation → Takeaway',
-  'Tip → Why it Works → CTA',
-  'Quote → Reflection → Engagement',
-  'Hook → Story → CTA',
-  'Problem → Agitation → Solution (PAS)',
-  'Before → After → Bridge (BAB)'
-]
-
-const CONTENT_FORMAT_OPTIONS = [
-  'Text-only',
-  'Text+Image',
-  'Video'
-]
-
-const DISABLED_CONTENT_FORMATS = ['Video']
-
-const CONTENT_THEME_OPTIONS = [
-  'Product Education', 'Industry Insights', 'Customer Stories', 'Behind-the-scenes',
-  'Tips & How-tos', 'Company News', 'Case Studies', 'Trends & Analysis'
-]
-
-const CONTENT_LENGTH_OPTIONS = [
-  'Very Short (1-2 sentences)',
-  'Short (2-3 sentences)',
-  'Medium (1-2 paragraphs)',
-  'Long (3+ paragraphs)',
-  'Mix'
-]
+// Removed unused constants: POST_STRUCTURE_OPTIONS, CONTENT_THEME_OPTIONS
 
 // Legacy options - kept for backward compatibility
 const CONTENT_PURPOSE_OPTIONS = [
@@ -352,36 +317,9 @@ const CONTENT_PURPOSE_OPTIONS = [
   'Generate leads', 'Showcase products',
 ]
 
-const TONE_OPTIONS = [
-  'Professional', 'Casual', 'Friendly', 'Authoritative', 'Conversational',
-  'Playful', 'Inspirational', 'Educational', 'Empathetic', 'Bold'
-]
+// Removed unused constant: TONE_OPTIONS
 
-// New options for redesigned post cards
-const GOAL_OPTIONS = [
-  'Entertain',
-  'Educate',
-  'Start a conversation',
-  'Build authority',
-  'Promote (soft)',
-  'Promote (direct)',
-]
-
-const VOICE_OPTIONS = [
-  'Founder-to-founder',
-  'Expert',
-  'Casual',
-  'Bold / opinionated',
-  'Calm & reflective',
-]
-
-const AUDIENCE_OPTIONS = [
-  'Founders',
-  'Business owners',
-  'Marketers',
-  'Developers',
-  'Custom',
-]
+// Options are now loaded dynamically from campaign settings
 
 export default function CampaignPlanPage() {
   // #region agent log
@@ -467,28 +405,6 @@ export default function CampaignPlanPage() {
     return allSocialAccounts.filter(account => campaignPlatforms.includes(account.platform))
   }, [campaign?.settings?.platforms, allSocialAccounts])
 
-  // Merge custom post structure values from campaign settings with default options
-  const availablePostStructures = React.useMemo(() => {
-    const customStructures = Array.isArray(campaign?.settings?.postStructure)
-      ? campaign.settings.postStructure
-      : campaign?.settings?.postStructure
-        ? [campaign.settings.postStructure]
-        : []
-    return Array.from(new Set([...POST_STRUCTURE_OPTIONS, ...customStructures]))
-  }, [campaign?.settings?.postStructure])
-
-  // Merge custom theme values from campaign settings with default options
-  const availableThemes = React.useMemo(() => {
-    const customThemes = Array.isArray(campaign?.settings?.contentTheme)
-      ? campaign.settings.contentTheme
-      : campaign?.settings?.contentTheme
-        ? typeof campaign.settings.contentTheme === 'string'
-          ? campaign.settings.contentTheme.split(',').map(t => t.trim()).filter(t => t)
-          : [campaign.settings.contentTheme]
-        : []
-    return Array.from(new Set([...CONTENT_THEME_OPTIONS, ...customThemes]))
-  }, [campaign?.settings?.contentTheme])
-
   // Merge custom purpose values from campaign settings with default options (legacy)
   const availablePurposes = React.useMemo(() => {
     const customPurpose = campaign?.settings?.contentPurpose
@@ -499,27 +415,29 @@ export default function CampaignPlanPage() {
     return Array.from(new Set([...CONTENT_PURPOSE_OPTIONS, ...customPurpose]))
   }, [campaign?.settings?.contentPurpose])
 
-  // Merge custom tone values from campaign settings with default options (legacy)
-  const availableTones = React.useMemo(() => {
-    const customTones: string[] = Array.isArray(campaign?.settings?.toneOfVoice) && campaign.settings.toneOfVoice.length > 0
-      ? campaign.settings.toneOfVoice.filter((t): t is string => typeof t === 'string')
-      : campaign?.settings?.toneOfVoice
-        ? typeof campaign.settings.toneOfVoice === 'string'
-          ? [campaign.settings.toneOfVoice]
-          : []
-        : []
-    return Array.from(new Set([...TONE_OPTIONS, ...customTones])) as string[]
+  // Available goals from campaign settings (step 1)
+  const availableGoals = React.useMemo(() => {
+    if (Array.isArray(campaign?.settings?.contentPurpose) && campaign.settings.contentPurpose.length > 0) {
+      return campaign.settings.contentPurpose.filter((g): g is string => typeof g === 'string' && g.trim() !== '')
+    }
+    return []
+  }, [campaign?.settings?.contentPurpose])
+
+  // Available voices from campaign settings (step 2)
+  const availableVoices = React.useMemo(() => {
+    if (Array.isArray(campaign?.settings?.toneOfVoice) && campaign.settings.toneOfVoice.length > 0) {
+      return campaign.settings.toneOfVoice.filter((v): v is string => typeof v === 'string' && v.trim() !== '')
+    }
+    return []
   }, [campaign?.settings?.toneOfVoice])
 
-  // New: Available goals (replaces purposes)
-  const availableGoals = React.useMemo(() => {
-    return GOAL_OPTIONS
-  }, [])
-
-  // New: Available voices (replaces tones)
-  const availableVoices = React.useMemo(() => {
-    return VOICE_OPTIONS
-  }, [])
+  // Available audiences from campaign settings (step 2)
+  const availableAudiences = React.useMemo(() => {
+    if (Array.isArray(campaign?.settings?.targetAudience) && campaign.settings.targetAudience.length > 0) {
+      return campaign.settings.targetAudience.filter((a): a is string => typeof a === 'string' && a.trim() !== '')
+    }
+    return []
+  }, [campaign?.settings?.targetAudience])
 
   // Reset hasLoadedPlan when campaignId changes
   useEffect(() => {
@@ -1202,14 +1120,16 @@ export default function CampaignPlanPage() {
     return plan 
       ? plan.posts.filter((_, index) => !postDecisions.has(index)).length
       : 0
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plan?.posts?.length, postDecisionsKey])
 
   // Calculate posts with decisions count (for Clear All button) (memoized to prevent infinite loops)
   const postsWithDecisionsCount = React.useMemo(() => {
-    return plan
+    return plan && postDecisions
       ? plan.posts.filter((_, index) => postDecisions.has(index)).length
       : 0
-  }, [plan?.posts?.length, postDecisionsKey])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plan, postDecisions, postDecisionsKey])
 
   const savePlan = async (showToast = true) => {
     if (!plan) return
@@ -1359,7 +1279,6 @@ export default function CampaignPlanPage() {
   // Debounced update for text fields (postFocus, additionalInstructions, imageInstructions) to prevent excessive autosaves
   // Use local state for immediate UI updates, debounce plan state updates
   const updatePostDebounced = React.useCallback((index: number, field: 'postFocus' | 'additionalInstructions' | 'imageInstructions', value: string) => {
-    const callTime = performance.now()
     // #region agent log
     fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'page.tsx:1338',message:'updatePostDebounced called',data:{index,field,valueLength:value.length},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-fix',hypothesisId:'B'})}).catch(()=>{});
     // #endregion
@@ -1395,6 +1314,7 @@ export default function CampaignPlanPage() {
   const postFieldsKey = React.useMemo(() => {
     if (!plan) return ''
     return plan.posts.map((p, i) => `${i}-${p.postFocus || ''}-${p.additionalInstructions || ''}-${p.imageInstructions || ''}`).join('|')
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plan?.posts])
 
   // Sync local refs when plan changes externally (e.g., after load or save)
@@ -1425,7 +1345,7 @@ export default function CampaignPlanPage() {
   const postTextFieldsKey = React.useMemo(() => {
     if (!plan) return ''
     return plan.posts.map((p, i) => `${i}-${p.postFocus || ''}-${p.additionalInstructions || ''}`).join('|')
-  }, [plan?.posts])
+  }, [plan])
 
   // Sync textarea values when plan changes (e.g., after loading or external updates)
   // Using refs instead of state to avoid re-renders
@@ -1456,9 +1376,10 @@ export default function CampaignPlanPage() {
 
   // Cleanup timers on unmount
   React.useEffect(() => {
+    const timers = textFieldDebounceTimers.current
     return () => {
-      textFieldDebounceTimers.current.forEach(timer => clearTimeout(timer))
-      textFieldDebounceTimers.current.clear()
+      timers.forEach(timer => clearTimeout(timer))
+      timers.clear()
     }
   }, [])
 
@@ -1785,7 +1706,8 @@ export default function CampaignPlanPage() {
         },
       }
     })
-  }, [postsStableKey, plan?.posts?.length]) // Only depend on length, not the array reference
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [postsStableKey, plan?.posts]) // Depend on plan.posts for accurate posts
 
   // Create stable key for plannedPostsForSidebar to use in dependency arrays
   const plannedPostsForSidebarKey = React.useMemo(() => {
@@ -1817,12 +1739,13 @@ export default function CampaignPlanPage() {
       }
     })
     return decisions
-  }, [postDecisionsKey, postsStableKey, plan?.posts?.length]) // Only depend on stable keys and length, not array/Map references
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [postDecisionsKey, postsStableKey, plan?.posts]) // Depend on plan.posts for accurate decisions
 
   // Create stable key for sidebarDecisions to use in dependency arrays
   const sidebarDecisionsKey = React.useMemo(() => {
     return `${postDecisionsKey}-${postsStableKey}-${plan?.posts?.length || 0}`
-  }, [postDecisionsKey, postsStableKey, plan?.posts?.length])
+  }, [postDecisionsKey, postsStableKey, plan?.posts])
 
   // Calculate total publications (sum of platforms across all planned posts)
   const totalPublications = React.useMemo(() => {
@@ -1830,7 +1753,7 @@ export default function CampaignPlanPage() {
     return plan.posts.reduce((total, post) => {
       return total + (post.platforms?.length || 0)
     }, 0)
-  }, [postsStableKey, plan?.posts])
+  }, [plan?.posts])
 
   // Memoize campaign name to prevent useEffect from running on campaign object changes
   const campaignName = React.useMemo(() => campaign?.name || 'Campaign', [campaign?.name])
@@ -1942,6 +1865,7 @@ export default function CampaignPlanPage() {
       postsWithDecisionsCount: postsWithDecisionsCount,
       totalPublications: totalPublications,
     })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     // Only depend on primitive values that we actually check in depsKey
     // This prevents the useEffect from running when function references change
@@ -1961,7 +1885,6 @@ export default function CampaignPlanPage() {
     campaignId,
     // Functions and other values are accessed via closure
     // We intentionally don't include them in deps to prevent unnecessary runs
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   ])
 
   if (planApproved) {
@@ -2022,7 +1945,6 @@ export default function CampaignPlanPage() {
   return (
     <div ref={scrollContainerRef} className="flex-1 h-full overflow-y-auto bg-background md:ml-[20rem]">
       <ErrorSuppression />
-      <WorkspaceHeader showCampaignSidebar={true} />
       <div className="px-16 xl:px-20 2xl:px-24 py-8 pb-32">
           {/* Header */}
           <div className="mb-6">
@@ -2046,6 +1968,7 @@ export default function CampaignPlanPage() {
                   
                   plan.posts.forEach(post => {
                     // Count goals (use goal field, fallback to legacy primaryPurpose)
+                    // Use the actual goal value from the post (from campaign settings)
                     const goal = post.goal || (Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] : post.primaryPurpose) || 'Unknown'
                     goalCounts[goal] = (goalCounts[goal] || 0) + 1
                     
@@ -2512,7 +2435,7 @@ export default function CampaignPlanPage() {
                                 </span>
                                 <Select
                                   value={post.goal || (Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || '')}
-                                  onValueChange={(value) => updatePost(index, { goal: value })}
+                                  onValueChange={(value: string) => updatePost(index, { goal: value })}
                                   disabled={isBlocked}
                                 >
                                   <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
@@ -2534,17 +2457,17 @@ export default function CampaignPlanPage() {
                                   <span className="text-red-500">*</span>
                                 </span>
                                 <Select
-                                  value={post.targetAudience && post.targetAudience.length > 0 && AUDIENCE_OPTIONS.slice(0, -1).includes(post.targetAudience[0]) 
+                                  value={post.targetAudience && post.targetAudience.length > 0 
                                     ? post.targetAudience[0] 
                                     : ''}
-                                  onValueChange={(value) => updatePost(index, { targetAudience: [value] })}
+                                  onValueChange={(value: string) => updatePost(index, { targetAudience: [value] })}
                                   disabled={isBlocked}
                                 >
                                   <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
                                     <SelectValue placeholder={tPostPlaceholders('selectAudience') || 'Select audience...'} />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    {AUDIENCE_OPTIONS.filter(audience => audience !== 'Custom').map(audience => (
+                                    {availableAudiences.map(audience => (
                                       <SelectItem key={audience} value={audience}>{audience}</SelectItem>
                                     ))}
                                   </SelectContent>
@@ -2560,7 +2483,7 @@ export default function CampaignPlanPage() {
                                 </span>
                                 <Select
                                   value={post.voice || (Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || '')}
-                                  onValueChange={(value) => updatePost(index, { voice: value })}
+                                  onValueChange={(value: string) => updatePost(index, { voice: value })}
                                   disabled={isBlocked}
                                 >
                                   <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>

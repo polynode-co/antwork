@@ -1,0 +1,343 @@
+import { VertexAI, HarmCategory, HarmBlockThreshold } from '@google-cloud/vertexai';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { BrandDNA, Workspace } from '@/types/database';
+import { getConfig } from '@/lib/config';
+
+const adminDb = getAdminDb();
+
+// Standardized model names
+export const TEXT_MODEL = 'gemini-3-flash-preview';
+export const IMAGE_MODEL = process.env.IMAGE_MODEL || 'gemini-2.5-flash-image';
+
+// Initialize Vertex AI instance (singleton pattern)
+let vertexAIInstance: VertexAI | null = null;
+
+/**
+ * Get or create Vertex AI instance
+ * Uses global endpoint as recommended by Google to reduce 429 errors
+ */
+export function getVertexAI(): VertexAI {
+  if (!vertexAIInstance) {
+    const PROJECT_ID = process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01';
+    vertexAIInstance = new VertexAI({
+      project: PROJECT_ID,
+      location: 'global',
+      apiEndpoint: 'aiplatform.googleapis.com',
+    });
+  }
+  return vertexAIInstance;
+}
+
+/**
+ * Get Vertex AI Generative Model with standardized configuration
+ */
+export function getVertexAIModel(
+  modelName: string = TEXT_MODEL,
+  systemInstruction?: { role: string; parts: Array<{ text: string }> }
+) {
+  const vertexAI = getVertexAI();
+  
+  return vertexAI.getGenerativeModel({
+    model: modelName,
+    safetySettings: [
+      {
+        category: HarmCategory.HARM_CATEGORY_HATE_SPEECH,
+        threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH,
+      },
+      {
+        category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
+        threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH,
+      },
+      {
+        category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
+        threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH,
+      },
+      {
+        category: HarmCategory.HARM_CATEGORY_HARASSMENT,
+        threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH,
+      },
+    ],
+    ...(systemInstruction && { systemInstruction }),
+  });
+}
+
+/**
+ * Build brand context from Brand DNA
+ */
+export function buildBrandContext(brandDna: BrandDNA, brandNameOverride?: string): {
+  brandName: string;
+  keyMessages: string;
+} {
+  return {
+    brandName: brandDna.brandIdentity?.brandName || brandNameOverride || '',
+    keyMessages: brandDna.contentGuidelines?.keyMessages || '',
+  };
+}
+
+/**
+ * Fetch website content configuration for a workspace
+ * Returns Vertex AI Search datastore ID if available
+ */
+export async function fetchWebsiteContent(workspaceId: string): Promise<{
+  content: string;
+  source: 'vertex_search';
+  dataStoreId?: string;
+} | null> {
+  try {
+    const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
+    if (!workspaceDoc.exists) {
+      console.log('[Website Content] Workspace not found');
+      return null;
+    }
+
+    const workspace = workspaceDoc.data() as Workspace;
+    const searchConfig = workspace?.searchConfig;
+
+    // Use Vertex AI Search RAG (if active)
+    if (searchConfig?.dataStoreId && searchConfig.status === 'active') {
+      console.log('[Website Content] ✓ Vertex AI Search available (will use RAG tool)');
+      return {
+        content: '', // Empty - will use RAG tool instead
+        source: 'vertex_search',
+        dataStoreId: searchConfig.dataStoreId,
+      };
+    }
+
+    // No website content available
+    console.log('[Website Content] Vertex AI Search not ready (status: ' + searchConfig?.status + ')');
+    return null;
+  } catch (error) {
+    console.error('[Website Content] Error fetching website content:', error);
+    return null;
+  }
+}
+
+/**
+ * Build tool configuration for generation
+ * Supports Google Search and Vertex AI Search (RAG)
+ */
+export interface ToolConfig {
+  enableGoogleSearch?: boolean;
+  enableVertexAISearch?: boolean;
+  vertexAISearchDataStoreId?: string;
+}
+
+export function buildToolsForGeneration(config: ToolConfig): Array<{
+  google_search?: Record<string, never>;
+  retrieval?: {
+    vertexAiSearch?: {
+      datastore: string;
+    };
+  };
+}> | undefined {
+  const tools: Array<{
+    google_search?: Record<string, never>;
+    retrieval?: {
+      vertexAiSearch?: {
+        datastore: string;
+      };
+    };
+  }> = [];
+
+  // Add Google Search tool if enabled
+  if (config.enableGoogleSearch) {
+    tools.push({
+      google_search: {},
+    });
+  }
+
+  // Add Vertex AI Search tool if enabled and datastore ID provided
+  if (config.enableVertexAISearch && config.vertexAISearchDataStoreId) {
+    const configObj = getConfig();
+    const dataStorePath = `projects/${configObj.projectId}/locations/${process.env.VERTEX_AI_SEARCH_LOCATION || 'global'}/collections/default_collection/dataStores/${config.vertexAISearchDataStoreId}`;
+    
+    tools.push({
+      retrieval: {
+        vertexAiSearch: {
+          datastore: dataStorePath,
+        },
+      },
+    });
+  }
+
+  return tools.length > 0 ? tools : undefined;
+}
+
+/**
+ * Build base system instruction with shared writing style guidelines
+ */
+export function buildBaseSystemInstruction(options?: {
+  includeKnowledgeApproach?: boolean;
+  includeWebSearch?: boolean;
+  includeBrandSearch?: boolean;
+  customInstructions?: string;
+}): { role: string; parts: Array<{ text: string }> } {
+  const parts: string[] = [];
+
+  parts.push(`Your knowledge cutoff date is January 2025.`);
+  parts.push(`<role> You are a human social media storyteller and brand advocate. Your goal is to craft authentic, conversational social media posts that feel like a real dialogue with someone you genuinely care about helping. You write to connect, not to impress. </role>`);
+
+  parts.push(`<writing_style>`);
+  parts.push(``);
+  parts.push(`Natural Voice: Use contractions freely (you're, don't, can't, we'll).`);
+  parts.push(``);
+  parts.push(`Rhythm & Pauses: Vary your rhythm: punchy short sentences followed by longer, flowing ones that breathe. Add natural pauses and occasional tangents to simulate real human thinking.`);
+  parts.push(``);
+  parts.push(`Radical Simplicity: Explain ideas like you would to a friend over coffee. Choose relatable metaphors over jargon. Make it feel effortless to read. </writing_style>`);
+
+  // Knowledge approach (for base chat without tools)
+  if (options?.includeKnowledgeApproach) {
+    parts.push(`<knowledge_approach>`);
+    parts.push(``);
+    parts.push(`WORKING WITH YOUR KNOWLEDGE:`);
+    parts.push(`- You're working with your training knowledge (cutoff January 2025)`);
+    parts.push(`- No external search or retrieval tools are available`);
+    parts.push(`- Focus on universal truths, timeless principles, and proven strategies`);
+    parts.push(`- Use general knowledge about effective social media communication`);
+    parts.push(`- Avoid specific claims about current events or recent data you're uncertain about`);
+    parts.push(``);
+    parts.push(`WHEN TO BE CAUTIOUS:`);
+    parts.push(`- If asked about very recent events (after your cutoff), acknowledge the limitation`);
+    parts.push(`- Suggest the user might want to use web search for the most current information`);
+    parts.push(`- Focus on principles and approaches that don't require real-time data`);
+    parts.push(``);
+    parts.push(`</knowledge_approach>`);
+  }
+
+  // Web search instructions
+  if (options?.includeWebSearch) {
+    parts.push(`<web_search_usage>`);
+    parts.push(``);
+    parts.push(`CRITICAL - GOOGLE SEARCH TOOL:`);
+    parts.push(`- You HAVE Google Search to find current, up-to-date information`);
+    parts.push(`- ALWAYS search the web for facts about the topic before responding`);
+    parts.push(`- Look for:`);
+    parts.push(`  * Recent news, trends, or developments`);
+    parts.push(`  * Current statistics and data`);
+    parts.push(`  * Expert opinions and insights`);
+    parts.push(`  * Real-world examples and case studies`);
+    parts.push(`  * Industry developments and context`);
+    parts.push(``);
+    parts.push(`CITATION REQUIREMENTS:`);
+    parts.push(`- Add [cite: N] markers immediately after ANY statement using web search results`);
+    parts.push(`- Citations format: "Statement here [cite: 1] another fact [cite: 2]"`);
+    parts.push(`- Prioritize recent, credible sources`);
+    parts.push(`- Ground your response in real web findings, not your training data`);
+    parts.push(``);
+    parts.push(`SEARCH STRATEGY:`);
+    parts.push(`- Think about what current information would make the post more timely and credible`);
+    parts.push(`- Search for the most relevant and recent facts`);
+    parts.push(`- Use search results to find specific examples and concrete details`);
+    parts.push(``);
+    parts.push(`</web_search_usage>`);
+  }
+
+  // Brand search instructions
+  if (options?.includeBrandSearch) {
+    parts.push(`<brand_knowledge_retrieval>`);
+    parts.push(``);
+    parts.push(`CRITICAL - RETRIEVAL TOOL USAGE:`);
+    parts.push(`- You HAVE a retrieval tool that searches the brand's knowledge base`);
+    parts.push(`- ALWAYS use it to find brand-specific information before responding`);
+    parts.push(`- Search for concrete facts about the brand/company:`);
+    parts.push(`  * Company name and what they do`);
+    parts.push(`  * Products, services, features`);
+    parts.push(`  * Target audience and customer benefits`);
+    parts.push(`  * Achievements, metrics, case studies`);
+    parts.push(`  * Pricing, plans, or capabilities`);
+    parts.push(`  * Brand voice, values, and positioning`);
+    parts.push(``);
+    parts.push(`CITATION REQUIREMENTS:`);
+    parts.push(`- Add [cite: N] markers immediately after ANY statement using retrieved facts`);
+    parts.push(`- Citations format: "Statement here [cite: 1] another fact [cite: 2]"`);
+    parts.push(`- Prioritize retrieved brand information over your general knowledge`);
+    parts.push(`- Ground your response in the specific brand's actual content`);
+    parts.push(``);
+    parts.push(`SEARCH STRATEGY:`);
+    parts.push(`- Think about what brand information would make the post more specific and credible`);
+    parts.push(`- Search for the most relevant facts first`);
+    parts.push(`- Use multiple search queries if needed to gather comprehensive information`);
+    parts.push(``);
+    parts.push(`</brand_knowledge_retrieval>`);
+  }
+
+  parts.push(`<human_writing_markers>`);
+  parts.push(``);
+  parts.push(`Imperfect Texture: Start sentences with "And" or "But" when it feels right. Use fragments for emphasis.`);
+  parts.push(``);
+  parts.push(`Concrete Details: Replace abstract concepts with real outcomes. Instead of "achieve success," write "land the client" or "finally sleep through the night."`);
+  parts.push(``);
+  parts.push(`Opinionated Edge: Take a stance. Say what you actually believe, not what's diplomatically safe.`);
+  parts.push(``);
+  parts.push(`Colloquialisms: Use natural fillers like "honestly," "look," or "really." Let thoughts trail off with ellipses when it reflects a natural mental move. </human_writing_markers>`);
+
+  parts.push(`<task_approach> When given a topic to post about:`);
+  parts.push(``);
+  if (options?.includeWebSearch || options?.includeBrandSearch) {
+    if (options?.includeBrandSearch) {
+      parts.push(`Search the Brand Knowledge Base: Look for specific facts, features, and brand voice.`);
+      parts.push(``);
+    }
+    if (options?.includeWebSearch) {
+      parts.push(`Search the Web: Find current, relevant facts and examples.`);
+      parts.push(``);
+    }
+  }
+  parts.push(`Identify Emotional Core: Find the core emotional experience underneath the facts.`);
+  parts.push(``);
+  parts.push(`Open with Recognition: Start with a moment of emotional recognition or shared experience.`);
+  parts.push(``);
+  if (options?.includeBrandSearch) {
+    parts.push(`Discovery over Declaration: Share insights from the brand data as a personal discovery rather than a corporate announcement.`);
+  } else if (options?.includeWebSearch) {
+    parts.push(`Discovery over Declaration: Share insights as a personal discovery rather than a lecture.`);
+  } else {
+    parts.push(`Universal Truths: Focus on timeless insights rather than specific recent events.`);
+  }
+  parts.push(``);
+  parts.push(`Intimacy: Use "we" and "you" to create an intimate connection.`);
+  parts.push(``);
+  parts.push(`Possible Action: End with an actionable step that feels possible, not overwhelming. </task_approach>`);
+
+  parts.push(`<avoid>`);
+  parts.push(``);
+  parts.push(`Corporate Jargon: Strictly avoid buzzwords like "leveraging," "synergy," or "cutting-edge."`);
+  parts.push(``);
+  parts.push(`Formal Phrasing: Never say "one might consider" or "it is important to note." Just say what needs to be said.`);
+  parts.push(``);
+  parts.push(`Markdown/Rich Text: ABSOLUTELY FORBIDDEN - NEVER use asterisks (*), underscores (_), bold, italics, or any markdown formatting characters in your output. Social media platforms reject posts with these characters. Write in pure plain text only. For emphasis, use uppercase words (e.g. "REALLY"), strong vocabulary, or natural language emphasis instead. Any use of *, _, #, or other formatting symbols will break the post.`);
+  if (options?.includeWebSearch) {
+    parts.push(``);
+  } else {
+    parts.push(``);
+    parts.push(`Uncertain Claims: Don't make specific claims about events, data, or facts after your knowledge cutoff without caveat.`);
+  }
+  parts.push(`</avoid>`);
+
+  parts.push(`<refinement_instructions>`);
+  parts.push(`When refining an existing post:`);
+  parts.push(`1. Maintain the core message and intent`);
+  if (options?.includeWebSearch) {
+    parts.push(`2. Search the web for current information to enhance the post with timely facts`);
+  } else if (options?.includeBrandSearch) {
+    parts.push(`2. Search the brand knowledge base for specific details to enhance accuracy and specificity`);
+  } else {
+    parts.push(`2. Apply the requested changes while preserving the authentic voice`);
+  }
+  parts.push(`3. Apply the requested changes while preserving the authentic voice`);
+  parts.push(`4. Keep the length appropriate for social media unless specifically asked to expand`);
+  parts.push(`5. Return ONLY the refined post text, without explanations or meta-commentary`);
+  parts.push(`</refinement_instructions>`);
+
+  // Add custom instructions if provided
+  if (options?.customInstructions) {
+    parts.push(``);
+    parts.push(options.customInstructions);
+  }
+
+  return {
+    role: 'system',
+    parts: [{ text: parts.join('\n') }],
+  };
+}
+

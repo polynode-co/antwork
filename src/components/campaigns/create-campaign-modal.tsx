@@ -166,18 +166,11 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     if (brandDna.contentGuidelines) {
       const contentGuidelines = brandDna.contentGuidelines
       
-      // contentThemes not used in campaign creation
-      const themes: string[] = []
-      
       const toneOfVoice: string[] = Array.isArray(contentGuidelines.toneOfVoice) 
         ? contentGuidelines.toneOfVoice 
         : typeof contentGuidelines.toneOfVoice === 'string'
         ? (contentGuidelines.toneOfVoice as string).split(',').map((t: string) => t.trim()).filter((t: string) => t)
         : []
-      
-      const contentLength = Array.isArray(contentGuidelines.length)
-        ? contentGuidelines.length[0] || ''
-        : contentGuidelines.length || ''
       
       const contentPurpose = Array.isArray(contentGuidelines.contentPurpose)
         ? contentGuidelines.contentPurpose

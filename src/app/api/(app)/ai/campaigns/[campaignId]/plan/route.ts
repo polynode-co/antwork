@@ -1,21 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { Campaign, BrandDNA } from '@/types/database';
-import { VertexAI } from '@google-cloud/vertexai';
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs';
-import { getConfig } from '@/lib/config';
+import {
+  getVertexAIModel,
+  buildBrandContext,
+  fetchWebsiteContent,
+  buildToolsForGeneration,
+  TEXT_MODEL,
+} from '@/lib/ai/shared-helpers';
 
 const adminDb = getAdminDb();
-
-// Initialize Vertex AI (same as posts/generate route)
-// Use global endpoint as recommended by Google to reduce 429 errors
-const PROJECT_ID = process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01';
-
-const vertexAI = new VertexAI({
-  project: PROJECT_ID,
-  location: 'global',
-  apiEndpoint: 'aiplatform.googleapis.com',
-});
 
 /**
  * Validate campaign settings completeness
@@ -45,121 +40,7 @@ function validateCampaignSettings(campaign: Campaign & { id?: string }): string 
   return null
 }
 
-/**
- * Fetch website content using Firecrawl scrape
- * Returns raw content for AI to analyze - more flexible than rigid extraction
- */
-async function fetchWebsiteContentWithFirecrawl(website: string): Promise<string | null> {
-  try {
-    console.log('[Campaign Plan - Firecrawl Fallback] Scraping website content:', website);
-    
-    // Import Firecrawl
-    const Firecrawl = (await import('@mendable/firecrawl-js')).default;
-    const apiKey = process.env.FIRECRAWL_API_KEY;
-    
-    if (!apiKey) {
-      console.log('[Campaign Plan - Firecrawl Fallback] FIRECRAWL_API_KEY not configured');
-      return null;
-    }
 
-    const firecrawl = new Firecrawl({ apiKey });
-
-    // Use Firecrawl scrape (not extract) to get full content
-    // Let AI decide what's relevant instead of forcing a schema
-    const result = await firecrawl.scrape(website, {
-      formats: ['markdown'],
-      onlyMainContent: true, // Skip nav, footer, etc.
-      timeout: 30000, // 30 seconds
-    });
-
-    // Get markdown content
-    let content = '';
-    if (result && typeof result === 'object') {
-      const resultObj = result as { markdown?: string; content?: string };
-      content = resultObj.markdown || resultObj.content || '';
-    }
-
-    if (content && content.length > 0) {
-      // Limit content to first ~3000 chars to avoid token limits
-      const truncatedContent = content.substring(0, 3000);
-      console.log('[Campaign Plan - Firecrawl Fallback] Successfully scraped website content (' + truncatedContent.length + ' chars)');
-      return truncatedContent;
-    }
-
-    console.log('[Campaign Plan - Firecrawl Fallback] No content scraped');
-    return null;
-  } catch (error) {
-    console.error('[Campaign Plan - Firecrawl Fallback] Error:', error);
-    return null;
-  }
-}
-
-/**
- * Fetch dynamic website content with two-tier approach:
- * 1. Vertex AI Search (uses RAG tool during generation - no pre-query needed)
- * 2. Firecrawl scrape (provides raw website content for AI to analyze)
- * 
- * This returns raw content instead of structured data, letting the AI
- * decide what information is relevant for the specific generation task.
- */
-async function fetchWebsiteContent(workspaceId: string): Promise<{
-  content: string;
-  source: 'vertex_search' | 'firecrawl';
-  dataStoreId?: string; // For Vertex AI Search RAG tool
-} | null> {
-  try {
-    // Get workspace searchConfig and Brand DNA
-    const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
-    if (!workspaceDoc.exists) {
-      console.log('[Campaign Plan - Website Content] Workspace not found');
-      return null;
-    }
-
-    const workspace = workspaceDoc.data();
-    const searchConfig = workspace?.searchConfig;
-
-    // TIER 1: Use Vertex AI Search RAG (if indexed)
-    // Note: We don't pre-query - instead we return the dataStoreId
-    // so Gemini can use it as a retrieval tool during generation
-    if (searchConfig?.dataStoreId && searchConfig.status === 'indexed') {
-      console.log('[Campaign Plan - Website Content] ✓ Tier 1: Vertex AI Search available (will use RAG tool)');
-      return {
-        content: '', // Empty - will use RAG tool instead
-        source: 'vertex_search',
-        dataStoreId: searchConfig.dataStoreId,
-      };
-    }
-
-    console.log('[Campaign Plan - Website Content] Vertex AI Search not ready (status: ' + searchConfig?.status + '), trying Tier 2');
-
-    // TIER 2: Scrape website with Firecrawl (if website available)
-    const brandDnaQuery = await adminDb.collection('brand_dna').doc(workspaceId).get();
-    if (brandDnaQuery.exists) {
-      const brandDna = brandDnaQuery.data();
-      const website = brandDna?.brandIdentity?.website;
-
-      if (website) {
-        console.log('[Campaign Plan - Website Content] Tier 2: Scraping website with Firecrawl');
-        const scrapedContent = await fetchWebsiteContentWithFirecrawl(website);
-        
-        if (scrapedContent) {
-          console.log('[Campaign Plan - Website Content] ✓ Tier 2 Success: Using Firecrawl scraped content');
-          return {
-            content: scrapedContent,
-            source: 'firecrawl',
-          };
-        }
-      }
-    }
-
-    // No website content available
-    console.log('[Campaign Plan - Website Content] No website content available (will use only Brand DNA)');
-    return null;
-  } catch (error) {
-    console.error('[Campaign Plan - Website Content] Error fetching website content:', error);
-    return null;
-  }
-}
 
 /**
  * Format platform media specifications for prompt
@@ -233,76 +114,7 @@ interface CampaignPlan {
   estimatedPosts: number;
 }
 
-// Goal options matching plan page
-const GOAL_OPTIONS = [
-  'Entertain',
-  'Educate',
-  'Start a conversation',
-  'Build authority',
-  'Promote (soft)',
-  'Promote (direct)',
-]
-
-// Voice options matching plan page
-const VOICE_OPTIONS = [
-  'Founder-to-founder',
-  'Expert',
-  'Casual',
-  'Bold / opinionated',
-  'Calm & reflective',
-]
-
-/**
- * Map campaign goal/purpose to plan page goal option
- * Maps common campaign goals to the standardized goal options
- */
-function mapToGoalOption(campaignGoal: string): string {
-  const goalLower = campaignGoal.toLowerCase().trim()
-  
-  // Direct matches
-  if (goalLower.includes('entertain') || goalLower === 'entertain') return 'Entertain'
-  if (goalLower.includes('educate') || goalLower === 'educate') return 'Educate'
-  if (goalLower.includes('conversation') || goalLower.includes('start a conversation')) return 'Start a conversation'
-  if (goalLower.includes('authority') || goalLower.includes('build authority')) return 'Build authority'
-  if (goalLower.includes('promote') && goalLower.includes('soft')) return 'Promote (soft)'
-  if (goalLower.includes('promote') && goalLower.includes('direct')) return 'Promote (direct)'
-  if (goalLower.includes('promote')) return 'Promote (soft)' // Default promote to soft
-  
-  // Semantic mappings
-  if (goalLower.includes('sell') || goalLower.includes('sales')) return 'Promote (direct)'
-  if (goalLower.includes('awareness') || goalLower.includes('brand')) return 'Build authority'
-  if (goalLower.includes('lead') || goalLower.includes('generate')) return 'Promote (soft)'
-  if (goalLower.includes('community') || goalLower.includes('engage')) return 'Start a conversation'
-  if (goalLower.includes('inspire') || goalLower.includes('motivate')) return 'Educate'
-  if (goalLower.includes('showcase') || goalLower.includes('product')) return 'Promote (soft)'
-  
-  // Default fallback
-  return 'Educate'
-}
-
-/**
- * Map campaign toneOfVoice to plan page voice option
- * Maps common tone values to the standardized voice options
- */
-function mapToVoiceOption(tone: string): string {
-  const toneLower = tone.toLowerCase().trim()
-  
-  // Direct matches
-  if (toneLower.includes('founder') || toneLower.includes('founder-to-founder')) return 'Founder-to-founder'
-  if (toneLower.includes('expert') || toneLower.includes('authoritative')) return 'Expert'
-  if (toneLower.includes('casual') || toneLower.includes('friendly') || toneLower.includes('conversational')) return 'Casual'
-  if (toneLower.includes('bold') || toneLower.includes('opinionated') || toneLower.includes('strong')) return 'Bold / opinionated'
-  if (toneLower.includes('calm') || toneLower.includes('reflective') || toneLower.includes('empathetic')) return 'Calm & reflective'
-  
-  // Semantic mappings
-  if (toneLower.includes('professional')) return 'Expert'
-  if (toneLower.includes('playful') || toneLower.includes('fun')) return 'Casual'
-  if (toneLower.includes('inspirational') || toneLower.includes('motivational')) return 'Calm & reflective'
-  if (toneLower.includes('educational')) return 'Expert'
-  
-  // Default fallback
-  return 'Expert'
-}
+// Options are now loaded directly from campaign settings - no fixed options or mapping needed
 
 // Helper function to calculate posting dates based on posting frequency
 function calculatePostingDates(
@@ -555,13 +367,14 @@ export async function POST(
       numberOfPosts: postingDates.length,
     };
 
-    // Try to fetch website content for additional brand context
+    // Try to fetch website content for additional brand context using shared helper
     const websiteContent = await fetchWebsiteContent(workspaceId);
 
     // Build brand context - only use brand name from Brand DNA (for identification)
     // All content guidelines come from campaign settings only
+    const baseBrandContext = buildBrandContext(brandDna);
     const brandContext = {
-      brandName: brandDna.brandIdentity?.brandName || '',
+      ...baseBrandContext,
       // keyMessages comes from campaign settings, not Brand DNA
       knowledgeBase: knowledgeBaseData,
     };
@@ -597,28 +410,50 @@ export async function POST(
     // Format platform media specs for prompt
     const platformMediaSpecs = formatPlatformMediaSpecsForPrompt(finalPlatforms)
 
-    // Generate plan using Vertex AI (same as posts/generate route)
-    const model = vertexAI.getGenerativeModel({
-      model: 'gemini-3-flash-preview',
-    });
+    // Get campaign goals from step 1 (stored in contentPurpose) - calculate before prompt
+    // Use them directly as set by the user - no mapping needed
+    let campaignGoals: string[] = []
+    if (Array.isArray(campaign.settings?.contentPurpose) && campaign.settings.contentPurpose.length > 0) {
+      // Use campaign goals directly as set by user
+      campaignGoals = campaign.settings.contentPurpose
+        .filter((p): p is string => typeof p === 'string' && p.trim() !== '')
+    } else if (campaign.settings?.contentPurpose) {
+      // Legacy support: if it's a string, split by comma
+      const contentPurposeStr = typeof campaign.settings.contentPurpose === 'string' 
+        ? campaign.settings.contentPurpose 
+        : String(campaign.settings.contentPurpose)
+      campaignGoals = contentPurposeStr.split(',').map((p: string) => p.trim()).filter((p: string) => p.length > 0)
+    }
+    
+    // Get available voices from campaign settings (step 2)
+    const availableVoices: string[] = Array.isArray(campaign.settings?.toneOfVoice) && campaign.settings.toneOfVoice.length > 0
+      ? campaign.settings.toneOfVoice.filter((v): v is string => typeof v === 'string' && v.trim() !== '')
+      : campaign.settings?.toneOfVoice
+        ? typeof campaign.settings.toneOfVoice === 'string'
+          ? [campaign.settings.toneOfVoice]
+          : []
+        : []
+
+    // Generate plan using Vertex AI with shared helper
+    const model = getVertexAIModel(TEXT_MODEL);
 
     const prompt = `You are a social media campaign strategist. Create a detailed campaign plan for ${brandContext.brandName}.
 
+INFORMATION SOURCES:
 ${websiteContent?.source === 'vertex_search' && websiteContent.dataStoreId ? `
-INFORMATION SOURCE:
-You have access to the brand's complete website via Vertex AI Search (datastore ID: ${websiteContent.dataStoreId}). 
-Use it to find relevant brand information, products, services, or any details that help create a comprehensive campaign plan.
-Query the website whenever you need specific information not provided in the sections below.
+- Vertex AI Search: You have access to the brand's complete website via Vertex AI Search (datastore ID: ${websiteContent.dataStoreId}). 
+  Use it to find relevant brand information, products, services, or any details that help create a comprehensive campaign plan.
+  Query the website whenever you need specific information not provided in the sections below.
 ` : ''}
-${websiteContent?.source === 'firecrawl' && websiteContent.content ? `
-WEBSITE CONTENT (Additional Context):
-Below is content from the brand's website. Use this to find relevant information for the campaign:
----
-${websiteContent.content}
----
-` : ''}
+- Google Search: You have access to Google Search to find current, up-to-date information about:
+  * Recent trends and developments in the industry
+  * Current statistics and market data
+  * Expert opinions and insights
+  * Real-world examples and case studies
+  * Industry best practices for social media campaigns
+  Use Google Search to enhance the campaign plan with timely, relevant information.
 
-CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ' AND the website content/tool provided above' : ''}. DO NOT invent, fabricate, or make up ANY information including: target audience characteristics, products, customers, metrics, news, or content themes.
+CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ', the website content/tool provided above' : ''}, and Google Search results. DO NOT invent, fabricate, or make up ANY information including: target audience characteristics, products, customers, metrics, news, or content themes. Use Google Search to find current, relevant information to enhance the campaign plan.
 
 === BRAND IDENTITY (REQUIRED - USE ONLY THESE VALUES) ===
 - Brand Name: ${brandContext.brandName}
@@ -714,24 +549,14 @@ Example: If purposes are ["Publicly launch the product", "Generate first leads",
 - Post 5: ["Generate first leads"]
 - Post 6: ["Educate about value proposition"]` : campaignContext.contentPurpose ? `The campaign purpose description is: "${campaignContext.contentPurpose}". Parse this into distinct purposes and distribute them evenly across posts.` : 'Use a variety of purposes, distributing them evenly across posts.'}
    - toneOfVoice: Array of 1-2 tones from: ${campaignContext.toneOfVoice || 'Professional, Casual, Friendly, Authoritative, Conversational, Playful, Inspirational, Educational, Empathetic, Bold'}
-   - goal: REQUIRED - Single goal value (string, not array). MUST be one of: ${GOAL_OPTIONS.map(g => `"${g}"`).join(', ')}. 
-     CRITICAL: Map the post's primaryPurpose to the closest matching goal option:
-     * "Educate" or educational purposes → "Educate"
-     * "Entertain" or entertainment purposes → "Entertain"
-     * Community building, engagement → "Start a conversation"
-     * Brand awareness, thought leadership → "Build authority"
-     * Soft promotion, lead generation, showcasing → "Promote (soft)"
-     * Direct sales, selling → "Promote (direct)"
-     * Distribute goals evenly across posts based on the campaign purposes provided above
-   - voice: REQUIRED - Single voice value (string, not array). MUST be one of: ${VOICE_OPTIONS.map(v => `"${v}"`).join(', ')}.
-     CRITICAL: Map the post's toneOfVoice to the closest matching voice option:
-     * Professional, Authoritative, Expert, Educational → "Expert"
-     * Casual, Friendly, Conversational, Playful → "Casual"
-     * Bold, Strong, Opinionated → "Bold / opinionated"
-     * Calm, Reflective, Empathetic, Inspirational → "Calm & reflective"
-     * Founder-focused content → "Founder-to-founder"
-     * Use the campaign's toneOfVoice setting: ${campaignContext.toneOfVoice || 'Not provided - default to "Expert"'}
-     * Distribute voices evenly across posts, but prioritize matching the campaign's toneOfVoice setting
+   - goal: REQUIRED - Single goal value (string, not array). 
+     ${campaignGoals.length > 0 ? `CRITICAL: The campaign goals from step 1 are: ${campaignGoals.map(g => `"${g}"`).join(', ')}. 
+     You MUST use these exact goals and distribute them evenly across posts. Each post should have one of these goals.
+     ` : 'Use the post\'s primaryPurpose as the goal value directly.'}
+   - voice: REQUIRED - Single voice value (string, not array).
+     ${availableVoices.length > 0 ? `CRITICAL: The available voices from step 2 are: ${availableVoices.map(v => `"${v}"`).join(', ')}. 
+     You MUST use one of these exact voices for each post. Distribute voices evenly across posts.
+     ` : `Use the post's toneOfVoice as the voice value directly. Campaign toneOfVoice setting: ${campaignContext.toneOfVoice || 'Not provided'}`}
    - postFocus: A 1-2 sentence description of what this specific post should focus on. This should align with the post's theme, primaryPurpose, and campaign goals. Be specific and actionable.
    - topics: Array of 3-5 specific topics for this post focus. CRITICAL: These topics MUST be based on:
      * The campaign goals and description
@@ -792,6 +617,13 @@ IMPORTANT REQUIREMENTS:
 - Make sure each post has at least one platform assigned
 `;
 
+    // Build tools using shared helper
+    const tools = buildToolsForGeneration({
+      enableGoogleSearch: true,
+      enableVertexAISearch: useGrounding && websiteContent?.source === 'vertex_search' && !!websiteContent.dataStoreId,
+      vertexAISearchDataStoreId: websiteContent?.dataStoreId,
+    });
+
     // Generate content with Vertex AI (with optional grounding)
     const generateConfig: {
       contents: Array<{ role: string; parts: Array<{ text: string }> }>;
@@ -801,7 +633,7 @@ IMPORTANT REQUIREMENTS:
         topP: number;
         topK: number;
       };
-      tools?: Array<{ retrieval: { vertexAiSearch: { datastore: string } } }>;
+      tools?: Array<{ retrieval?: { vertexAiSearch?: { datastore: string } }; google_search?: Record<string, never> }>;
     } = {
       contents: [{
         role: 'user',
@@ -813,22 +645,11 @@ IMPORTANT REQUIREMENTS:
         topP: 0.95,
         topK: 40,
       },
+      tools,
     };
 
-    // Add grounding if Vertex AI Search is available (Tier 1)
-    if (useGrounding && websiteContent?.source === 'vertex_search' && websiteContent.dataStoreId) {
-      const config = getConfig();
-      const dataStorePath = `projects/${config.projectId}/locations/${process.env.VERTEX_AI_SEARCH_LOCATION || 'global'}/collections/default_collection/dataStores/${websiteContent.dataStoreId}`;
-      generateConfig.tools = [
-        {
-          retrieval: {
-            vertexAiSearch: {
-              datastore: dataStorePath,
-            },
-          },
-        },
-      ];
-      console.log(`[Campaign Plan] Enabling Vertex AI Search grounding with datastore: ${dataStorePath}`);
+    if (tools && tools.length > 0) {
+      console.log(`[Campaign Plan] Enabling tools:`, tools.map(t => t.retrieval ? 'Vertex AI Search' : 'Google Search').join(', '));
     }
 
     const result = await model.generateContent(generateConfig);
@@ -883,11 +704,27 @@ IMPORTANT REQUIREMENTS:
           scheduledFor: date.toISOString(),
           suggestedTime: '09:00',
           platforms: requestedPlatforms || campaign.settings?.platforms || ['x'],
-          targetAudience: [campaign.settings?.targetAudience || 'General audience'],
+          targetAudience: (() => {
+            // Handle targetAudience from campaign settings - can be string or array
+            // Note: targetAudience from step 2 is stored as an array
+            const campaignAudience = campaign.settings?.targetAudience
+            if (Array.isArray(campaignAudience) && campaignAudience.length > 0) {
+              // Already an array from step 2
+              return campaignAudience
+            } else if (typeof campaignAudience === 'string' && campaignAudience.trim()) {
+              // Legacy: string format, convert to array
+              return [campaignAudience.trim()]
+            }
+            return ['General audience']
+          })(),
           primaryPurpose: [defaultPurposes[idx % defaultPurposes.length]],
           toneOfVoice: [defaultTones[idx % defaultTones.length]],
-          goal: mapToGoalOption(defaultPurposes[idx % defaultPurposes.length]),
-          voice: mapToVoiceOption(defaultTones[idx % defaultTones.length]),
+          goal: campaignGoals.length > 0 
+            ? campaignGoals[idx % campaignGoals.length]
+            : (defaultPurposes[idx % defaultPurposes.length] || ''),
+          voice: availableVoices.length > 0
+            ? availableVoices[idx % availableVoices.length]
+            : (defaultTones[idx % defaultTones.length] || ''),
           postFocus: undefined, // Will be generated by AI in normal flow
           topics: undefined, // Will be generated by AI in normal flow
         })),
@@ -896,18 +733,6 @@ IMPORTANT REQUIREMENTS:
     }
 
     // Validate and enhance the plan
-    
-    // Include custom purpose values from campaign settings
-    const customPurposes = Array.isArray(campaign.settings?.contentPurpose) && campaign.settings.contentPurpose.length > 0
-      ? campaign.settings.contentPurpose
-      : campaign.settings?.contentPurpose
-        ? [campaign.settings.contentPurpose]
-        : []
-    // Flatten to ensure all items are strings
-    const flattenedCustomPurposes = customPurposes.flat().filter((s): s is string => typeof s === 'string')
-    const defaultPurposes: string[] = flattenedCustomPurposes.length > 0
-      ? flattenedCustomPurposes
-      : ['Educate', 'Inspire']
     
     // Include custom tone values from campaign settings
     const customTones = Array.isArray(campaign.settings?.toneOfVoice) && campaign.settings.toneOfVoice.length > 0
@@ -924,22 +749,9 @@ IMPORTANT REQUIREMENTS:
     // Determine agreed platforms from campaign settings or request (use filtered compatible platforms)
     const agreedPlatforms = finalPlatforms.length > 0 ? finalPlatforms : (requestedPlatformsList || campaign.settings?.platforms || ['x'])
     
-    // Get purposes from campaign settings
-    // Since purposes are now entered as separate chips (array), use them directly
-    let purposesToDistribute: string[] = []
-    if (Array.isArray(campaign.settings?.contentPurpose) && campaign.settings.contentPurpose.length > 0) {
-      // Use purposes directly - they're already separated by the user
-      purposesToDistribute = campaign.settings.contentPurpose.filter((p): p is string => typeof p === 'string' && p.trim() !== '')
-    } else if (campaign.settings?.contentPurpose) {
-      // Legacy support: if it's a string, split by comma
-      const contentPurposeStr = typeof campaign.settings.contentPurpose === 'string' 
-        ? campaign.settings.contentPurpose 
-        : String(campaign.settings.contentPurpose)
-      purposesToDistribute = contentPurposeStr.split(',').map((p: string) => p.trim()).filter((p: string) => p.length > 0)
-    } else {
-      // Fallback to defaults
-      purposesToDistribute = defaultPurposes
-    }
+    // Use campaignGoals for distribution (these are the actual values from campaign settings)
+    // campaignGoals was calculated earlier before the prompt
+    const purposesToDistribute = campaignGoals
     
     if (!planJson.posts || !Array.isArray(planJson.posts)) {
       planJson.posts = postingDates.map((date, idx) => ({
@@ -949,8 +761,12 @@ IMPORTANT REQUIREMENTS:
         targetAudience: [campaign.settings?.targetAudience || 'General audience'],
         primaryPurpose: [purposesToDistribute[idx % purposesToDistribute.length]],
         toneOfVoice: [defaultTones[idx % defaultTones.length]],
-        goal: mapToGoalOption(purposesToDistribute[idx % purposesToDistribute.length]),
-        voice: mapToVoiceOption(defaultTones[idx % defaultTones.length]),
+        goal: campaignGoals.length > 0
+          ? campaignGoals[idx % campaignGoals.length]
+          : (purposesToDistribute[idx % purposesToDistribute.length] || ''),
+        voice: availableVoices.length > 0
+          ? availableVoices[idx % availableVoices.length]
+          : (defaultTones[idx % defaultTones.length] || ''),
         postFocus: undefined, // Will be generated by AI in normal flow
         topics: undefined, // Will be generated by AI in normal flow
       }));
@@ -967,9 +783,28 @@ IMPORTANT REQUIREMENTS:
         scheduledFor: post.scheduledFor || postingDates[idx]?.toISOString() || new Date().toISOString(),
         suggestedTime: post.suggestedTime || '09:00',
         platforms: postPlatforms.length > 0 ? postPlatforms : agreedPlatforms,
-        targetAudience: Array.isArray(post.targetAudience) && post.targetAudience.length > 0
-          ? post.targetAudience
-          : [campaign.settings?.targetAudience || 'General audience'],
+        targetAudience: (() => {
+          // Use targetAudience from AI response if available
+          if (Array.isArray(post.targetAudience) && post.targetAudience.length > 0) {
+            return post.targetAudience
+          }
+          // Fallback to campaign settings - handle both string and array
+          // Note: targetAudience from step 2 is stored as an array
+          const campaignAudience = campaign.settings?.targetAudience
+          if (Array.isArray(campaignAudience) && campaignAudience.length > 0) {
+            // Already an array from step 2
+            return campaignAudience
+          } else if (typeof campaignAudience === 'string' && campaignAudience.trim()) {
+            // Legacy: string format, convert to array
+            return [campaignAudience.trim()]
+          }
+          // Use campaign targetAudience description as fallback
+          const audienceDescription = campaign.settings?.targetAudience || ''
+          if (audienceDescription && typeof audienceDescription === 'string' && audienceDescription.trim()) {
+            return [audienceDescription.trim()]
+          }
+          return ['General audience']
+        })(),
         primaryPurpose: (() => {
           // All purposes are treated equally - use purposesToDistribute directly
           // Handle both array and string formats from AI response
@@ -998,50 +833,42 @@ IMPORTANT REQUIREMENTS:
             )
             return [matchedPurpose || purposeStr]
           }
-          // Fallback: distribute purposes evenly across posts
-          // Cycle through purposesToDistribute to ensure all purposes are represented
-          return [purposesToDistribute[idx % purposesToDistribute.length]]
+          // Fallback: distribute campaign goals evenly across posts
+          // Cycle through campaignGoals to ensure all goals are represented
+          return [campaignGoals[idx % campaignGoals.length]]
         })(),
         toneOfVoice: Array.isArray(post.toneOfVoice) && post.toneOfVoice.length > 0
           ? post.toneOfVoice
           : [defaultTones[idx % defaultTones.length]],
         goal: (() => {
-          // Use goal if provided by AI, otherwise map from primaryPurpose or campaign settings
+          // Use goal if provided by AI, otherwise use from primaryPurpose or campaign goals
           if (typeof post.goal === 'string' && post.goal.trim() !== '') {
-            const goalValue = post.goal.trim()
-            // Validate it's a valid goal option
-            if (GOAL_OPTIONS.includes(goalValue)) {
-              return goalValue
-            }
-            // If not valid, try to map it
-            return mapToGoalOption(goalValue)
+            return post.goal.trim()
           }
-          // Map from primaryPurpose if available
+          // Use from primaryPurpose if available, or use campaign goals directly
           const purposeValue = Array.isArray(post.primaryPurpose) && post.primaryPurpose.length > 0
             ? post.primaryPurpose[0]
             : typeof post.primaryPurpose === 'string'
             ? post.primaryPurpose
-            : purposesToDistribute[idx % purposesToDistribute.length]
-          return mapToGoalOption(purposeValue)
+            : campaignGoals.length > 0
+            ? campaignGoals[idx % campaignGoals.length]
+            : ''
+          return purposeValue || ''
         })(),
         voice: (() => {
-          // Use voice if provided by AI, otherwise map from toneOfVoice or campaign settings
+          // Use voice if provided by AI, otherwise use from toneOfVoice or campaign settings
           if (typeof post.voice === 'string' && post.voice.trim() !== '') {
-            const voiceValue = post.voice.trim()
-            // Validate it's a valid voice option
-            if (VOICE_OPTIONS.includes(voiceValue)) {
-              return voiceValue
-            }
-            // If not valid, try to map it
-            return mapToVoiceOption(voiceValue)
+            return post.voice.trim()
           }
-          // Map from toneOfVoice if available
+          // Use from toneOfVoice if available, or use available voices from campaign settings
           const toneValue = Array.isArray(post.toneOfVoice) && post.toneOfVoice.length > 0
             ? post.toneOfVoice[0]
             : typeof post.toneOfVoice === 'string'
             ? post.toneOfVoice
-            : defaultTones[idx % defaultTones.length]
-          return mapToVoiceOption(toneValue)
+            : availableVoices.length > 0
+            ? availableVoices[idx % availableVoices.length]
+            : (defaultTones[idx % defaultTones.length] || '')
+          return toneValue || ''
         })(),
         postFocus: typeof post.postFocus === 'string' && post.postFocus.trim() !== ''
           ? post.postFocus.trim()

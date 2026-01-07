@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { Calendar, Send, Save, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle } from 'lucide-react'
+import { Calendar, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { DateTimePicker } from './date-time-picker'
@@ -59,8 +59,10 @@ export function ComposeActions({
   isPosting = false,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   previewTheme: _previewTheme,
-  onShowDraftSelection,
-  onSaveDraft,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onShowDraftSelection: _onShowDraftSelection,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onSaveDraft: _onSaveDraft,
   onPostNow,
   onSchedule,
   onPublishModeChange,
@@ -71,7 +73,8 @@ export function ComposeActions({
   onEditDateChange,
   onEditTimeChange,
   onDateTimeUpdate,
-  isLoadingDrafts = false,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  isLoadingDrafts: _isLoadingDrafts = false,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   composeMode: _composeMode,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -513,56 +516,23 @@ export function ComposeActions({
         </div>
       )}
 
-      {/* Draft Actions - Only show in compose mode */}
-      {mode === 'compose' && (
-        <div className="flex flex-row gap-3 w-full min-w-0">
-          {/* Load Draft Button */}
-          {onShowDraftSelection && (
-            <Button
-              variant="outline"
-              onClick={onShowDraftSelection}
-              className="flex items-center justify-start gap-2 h-11 px-5 border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#222222] text-gray-700 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#222222]/80 hover:border-gray-400 dark:hover:border-palette-cream/20 shadow-sm font-medium flex-1 min-w-0"
-              disabled={isLoadingDrafts}
-            >
-              <FileTextIcon className="h-4 w-4 flex-shrink-0" />
-              <span className="truncate flex-1 min-w-0 text-left">{isLoadingDrafts ? t('loading') : t('loadDraft')}</span>
-            </Button>
-          )}
-
-          {/* Save Draft Button */}
-          {onSaveDraft && (
-            <Button
-              variant="outline"
-              onClick={onSaveDraft}
-              disabled={isSavingDraft}
-              className="flex items-center justify-start gap-2 h-11 px-5 border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#222222] text-gray-700 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#222222]/80 hover:border-gray-400 dark:hover:border-palette-cream/20 shadow-sm font-medium flex-1 min-w-0"
-            >
-              {isSavingDraft ? (
-                <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />
-              ) : (
-                <Save className="h-4 w-4 flex-shrink-0" />
-              )}
-              <span className="truncate flex-1 min-w-0 text-left">{t('saveDraft')}</span>
-            </Button>
-          )}
-        </div>
-      )}
-
-      {/* Schedule Actions - Only show in compose mode */}
+      {/* Publishing Options Section - Only show in compose mode */}
       {mode === 'compose' && (
         <div className="flex flex-col gap-4 w-full min-w-0">
+          <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">Publishing Options</span>
+          
           {/* Publish Mode Toggle */}
           {onPublishModeChange && (
-            <div className="flex items-center gap-1 border border-gray-300 dark:border-palette-cream/10 rounded-md p-1 bg-gray-100 dark:bg-[#222222]/50 w-full min-w-0 -mr-1">
+            <div className="relative flex items-center gap-0 border border-gray-200 dark:border-palette-cream/10 rounded-lg p-1 bg-gray-100 dark:bg-[#2a2a2a] w-full min-w-0 overflow-hidden shadow-inner">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => onPublishModeChange('schedule')}
                 className={cn(
-                  "h-9 px-3 text-sm font-medium transition-all flex-1 min-w-0 rounded-md",
+                  "h-10 px-4 text-sm font-medium transition-all duration-200 flex-1 min-w-0 rounded-md relative z-10",
                   publishMode === 'schedule' 
-                    ? "bg-white dark:bg-[#222222] text-gray-900 dark:text-palette-cream font-semibold border border-gray-300 dark:border-palette-cream/10 shadow-sm" 
-                    : "bg-transparent text-gray-500 dark:text-palette-cream/70 hover:text-gray-700 dark:hover:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#222222]/80"
+                    ? "bg-white dark:bg-[#2a2a2a] text-gray-900 dark:text-palette-cream font-semibold shadow-md border border-gray-200 dark:border-palette-cream/10 ring-1 ring-gray-200/50 dark:ring-palette-cream/10" 
+                    : "bg-transparent text-gray-500 dark:text-palette-cream/70 hover:text-gray-700 dark:hover:text-palette-cream hover:bg-white/50 dark:hover:bg-[#2a2a2a]/50"
                 )}
               >
                 <span className="truncate">{t('schedule')}</span>
@@ -572,10 +542,10 @@ export function ComposeActions({
                 size="sm"
                 onClick={() => onPublishModeChange('now')}
                 className={cn(
-                  "h-9 px-3 text-sm font-medium transition-all flex-1 min-w-0 rounded-md",
+                  "h-10 px-4 text-sm font-medium transition-all duration-200 flex-1 min-w-0 rounded-md relative z-10",
                   publishMode === 'now' 
-                    ? "bg-white dark:bg-[#222222] text-gray-900 dark:text-palette-cream font-semibold border border-gray-300 dark:border-palette-cream/10 shadow-sm" 
-                    : "bg-transparent text-gray-500 dark:text-palette-cream/70 hover:text-gray-700 dark:hover:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#222222]/80"
+                    ? "bg-white dark:bg-[#2a2a2a] text-gray-900 dark:text-palette-cream font-semibold shadow-md border border-gray-200 dark:border-palette-cream/10 ring-1 ring-gray-200/50 dark:ring-palette-cream/10" 
+                    : "bg-transparent text-gray-500 dark:text-palette-cream/70 hover:text-gray-700 dark:hover:text-palette-cream hover:bg-white/50 dark:hover:bg-[#2a2a2a]/50"
                 )}
               >
                 <span className="truncate">{t('now')}</span>
@@ -601,7 +571,7 @@ export function ComposeActions({
             <Button
               onClick={onSchedule}
               disabled={!scheduledDate || !scheduledTime || isSavingDraft || !isContentValid}
-              className="flex items-center justify-center gap-2 h-11 px-5 bg-black dark:bg-foreground hover:bg-gray-900 dark:hover:bg-foreground/90 text-white dark:text-background font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center justify-center gap-2 h-11 px-5 bg-palette-orange dark:bg-palette-orange hover:bg-palette-orange/90 dark:hover:bg-palette-orange/90 text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Calendar className="h-4 w-4 flex-shrink-0" />
               <span className="truncate">{t('schedule')}</span>
@@ -613,7 +583,7 @@ export function ComposeActions({
             <Button
               onClick={onPostNow}
               disabled={isPosting || isSavingDraft || !isContentValid}
-              className="flex items-center justify-center gap-2 h-11 px-5 bg-black dark:bg-foreground hover:bg-gray-900 dark:hover:bg-foreground/90 text-white dark:text-background font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center justify-center gap-2 h-11 px-5 bg-palette-orange dark:bg-palette-orange hover:bg-palette-orange/90 dark:hover:bg-palette-orange/90 text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isPosting ? (
                 <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />

@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { BrandDNA } from '@/types/database';
-import { VertexAI } from '@google-cloud/vertexai';
 import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { checkAICredits } from '@/lib/quota-helpers';
 import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
@@ -9,19 +8,15 @@ import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { retryWithBackoff } from '@/lib/utils/retry';
 import { textGenerationLimiter } from '@/lib/utils/rate-limiter';
 import { getLocaleFromRequest, getTranslatedError } from '@/lib/api-i18n';
+import {
+  getVertexAIModel,
+  buildBrandContext,
+  fetchWebsiteContent,
+  buildToolsForGeneration,
+  TEXT_MODEL,
+} from '@/lib/ai/shared-helpers';
 
 const adminDb = getAdminDb();
-
-// Initialize Vertex AI
-// Use global endpoint as recommended by Google to reduce 429 errors
-// See: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/provisioned-throughput/error-code-429
-const PROJECT_ID = process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01';
-
-const vertexAI = new VertexAI({
-  project: PROJECT_ID,
-  location: 'global',
-  apiEndpoint: 'aiplatform.googleapis.com',
-});
 
 /**
  * Validate Brand DNA completeness (simplified for new architecture)
@@ -58,87 +53,6 @@ function validateBrandDNA(brandDna: BrandDNA, toneOfVoiceParam?: string): string
   return null;
 }
 
-/**
- * Fetch website content using Vertex AI Search only
- * Firecrawl removed - only use Vertex AI Search RAG tool
- */
-async function fetchWebsiteContent(workspaceId: string): Promise<{
-  content: string;
-  source: 'vertex_search';
-  dataStoreId?: string; // For Vertex AI Search RAG tool
-} | null> {
-  try {
-    // Get workspace searchConfig
-    const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
-    if (!workspaceDoc.exists) {
-      console.log('[Website Content] Workspace not found');
-      return null;
-    }
-
-    const workspace = workspaceDoc.data();
-    const searchConfig = workspace?.searchConfig;
-
-    // Use Vertex AI Search RAG (if indexed)
-    // Note: We don't pre-query - instead we return the dataStoreId
-    // so Gemini can use it as a retrieval tool during generation
-    if (searchConfig?.dataStoreId && searchConfig.status === 'indexed') {
-      console.log('[Website Content] ✓ Vertex AI Search available (will use RAG tool)');
-      return {
-        content: '', // Empty - will use RAG tool instead
-        source: 'vertex_search',
-        dataStoreId: searchConfig.dataStoreId,
-      };
-    }
-
-    // No website content available
-    console.log('[Website Content] Vertex AI Search not ready (status: ' + searchConfig?.status + '), will use only Brand DNA');
-    return null;
-  } catch (error) {
-    console.error('[Website Content] Error fetching website content:', error);
-    return null;
-  }
-}
-
-/**
- * Format previously generated posts for prompt to ensure uniqueness
- * Optimized to be concise to save tokens while maintaining uniqueness guidance
- */
-function formatPreviouslyGeneratedPosts(
-  previouslyGeneratedPosts?: Array<{
-    content: string;
-    goal?: string;
-    postFocus?: string;
-    voice?: string;
-    targetAudience?: string;
-  }>
-): string {
-  if (!previouslyGeneratedPosts || previouslyGeneratedPosts.length === 0) {
-    return '';
-  }
-
-  // Limit to last 5 posts to save tokens while still ensuring uniqueness
-  const recentPosts = previouslyGeneratedPosts.slice(0, 5);
-  
-  const parts: string[] = [];
-  parts.push('\n=== PREVIOUSLY GENERATED POSTS (AVOID REPETITION) ===');
-  parts.push(`Already generated ${recentPosts.length} post(s). REQUIREMENTS:`);
-  parts.push('- Use DIFFERENT angles and approaches');
-  parts.push('- Use DIFFERENT angles and approaches');
-  parts.push('- Vary hooks, storytelling, and CTAs');
-  parts.push('- Do NOT repeat phrases or messaging patterns');
-  parts.push('\nPrevious posts (content previews):');
-  
-  recentPosts.forEach((post, idx) => {
-    // Truncate content to 200 chars to save tokens while showing enough context
-    const contentPreview = post.content.substring(0, 200).trim();
-    const goalLabel = post.goal || 'N/A';
-    parts.push(`${idx + 1}. [${goalLabel}] ${contentPreview}${post.content.length > 200 ? '...' : ''}`);
-  });
-  
-  parts.push('\nCRITICAL: Your new post must be UNIQUE. Use different data points and angles.');
-  
-  return parts.join('\n');
-}
 
 export async function POST(request: NextRequest) {
   try {
@@ -181,7 +95,7 @@ export async function POST(request: NextRequest) {
       existingContent,
       refinementPrompt,
       userPrompt, // User's direct prompt - takes highest priority
-      previouslyGeneratedPosts, // Previously generated posts for uniqueness
+      // Previously generated posts for uniqueness (deprecated - no longer used)
       language, // Language code for content generation (e.g., 'en', 'es', 'fr')
     } = body;
 
@@ -242,11 +156,8 @@ export async function POST(request: NextRequest) {
     // Try to fetch website content for additional brand context
     const websiteContent = await fetchWebsiteContent(workspaceId);
 
-    // Build brand context from Brand DNA
-    const brandContext = {
-      brandName: brandDna.brandIdentity?.brandName || brandName,
-      keyMessages: brandDna.contentGuidelines?.keyMessages || '',
-    };
+    // Build brand context from Brand DNA using shared helper
+    const brandContext = buildBrandContext(brandDna, brandName);
 
     // Target audience context (optional - from campaign settings or parameter)
     // In new architecture, detailed audience info should come from website via Vertex AI Search
@@ -261,7 +172,8 @@ export async function POST(request: NextRequest) {
       console.log('[Generation] Using only Brand DNA (no website content available)');
     }
 
-    const previouslyGeneratedContext = formatPreviouslyGeneratedPosts(previouslyGeneratedPosts);
+    // Previously generated posts context is no longer used
+    const previouslyGeneratedContext = '';
 
     // Build generation prompt
     let prompt = '';
@@ -275,21 +187,20 @@ export async function POST(request: NextRequest) {
       
       prompt = `You are refining an existing social media post for ${brandContext.brandName}.
 
+INFORMATION SOURCES:
 ${websiteContent?.source === 'vertex_search' && websiteContent.dataStoreId ? `
-INFORMATION SOURCE:
-You have access to the brand's complete website via Vertex AI Search (datastore ID: ${websiteContent.dataStoreId}). 
-Use it to find relevant brand information, products, services, or any details that help fulfill the user's request.
-Query the website whenever you need specific information not provided in the sections below.
+- Vertex AI Search: You have access to the brand's complete website via Vertex AI Search (datastore ID: ${websiteContent.dataStoreId}). 
+  Use it to find relevant brand information, products, services, or any details that help fulfill the user's request.
+  Query the website whenever you need specific information not provided in the sections below.
 ` : ''}
-${websiteContent?.source === 'firecrawl' && websiteContent.content ? `
-WEBSITE CONTENT (Additional Context):
-Below is content from the brand's website. Use this to find relevant information for the post:
----
-${websiteContent.content}
----
-` : ''}
+- Google Search: You have access to Google Search to find current, up-to-date information about:
+  * Recent trends and developments in the industry
+  * Current statistics and market data
+  * Expert opinions and insights
+  * Real-world examples and case studies
+  Use Google Search to enhance the post with timely, relevant information.
 
-CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ' AND the website content/tool provided above' : ''}. DO NOT invent, fabricate, or make up ANY information including: target audience characteristics, products, customers, metrics, news, or content themes.
+CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ', the website content/tool provided above' : ''}, and Google Search results. DO NOT invent, fabricate, or make up ANY information including: target audience characteristics, products, customers, metrics, news, or content themes. Use Google Search to find current, relevant information to enhance the post.
 
 
 ${primaryUserRequest ? `USER REQUEST (HIGHEST PRIORITY - FOLLOW THIS EXACTLY):
@@ -328,21 +239,20 @@ CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure
       // New generation mode
       prompt = `You are creating a social media post for ${brandContext.brandName}.
 
+INFORMATION SOURCES:
 ${websiteContent?.source === 'vertex_search' && websiteContent.dataStoreId ? `
-INFORMATION SOURCE:
-You have access to the brand's complete website via Vertex AI Search (datastore ID: ${websiteContent.dataStoreId}). 
-Use it to find relevant brand information, products, services, or any details that help fulfill the user's request.
-Query the website whenever you need specific information not provided in the sections below.
+- Vertex AI Search: You have access to the brand's complete website via Vertex AI Search (datastore ID: ${websiteContent.dataStoreId}). 
+  Use it to find relevant brand information, products, services, or any details that help fulfill the user's request.
+  Query the website whenever you need specific information not provided in the sections below.
 ` : ''}
-${websiteContent?.source === 'firecrawl' && websiteContent.content ? `
-WEBSITE CONTENT (Additional Context):
-Below is content from the brand's website. Use this to find relevant information for the post:
----
-${websiteContent.content}
----
-` : ''}
+- Google Search: You have access to Google Search to find current, up-to-date information about:
+  * Recent trends and developments in the industry
+  * Current statistics and market data
+  * Expert opinions and insights
+  * Real-world examples and case studies
+  Use Google Search to enhance the post with timely, relevant information.
 
-CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ' AND the website content/tool provided above' : ''}. DO NOT invent, fabricate, or make up ANY information including: target audience characteristics, products, customers, metrics, news, or content themes.
+CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ', the website content/tool provided above' : ''}, and Google Search results. DO NOT invent, fabricate, or make up ANY information including: target audience characteristics, products, customers, metrics, news, or content themes. Use Google Search to find current, relevant information to enhance the post.
 
 
 ${primaryUserRequest ? `USER REQUEST (HIGHEST PRIORITY - FOLLOW THIS EXACTLY):
@@ -377,10 +287,8 @@ CRITICAL: Output ONLY the post text content as plain text. Do NOT include any ma
 CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure the post has a proper ending with complete sentences. The post must be fully formed and complete.`;
     }
 
-    // Generate content with Vertex AI
-    const model = vertexAI.getGenerativeModel({
-      model: 'gemini-3-flash-preview',
-    });
+    // Generate content with Vertex AI using shared helper
+    const model = getVertexAIModel(TEXT_MODEL);
 
     // Build generation request config
     interface GenerationRequest {
@@ -395,11 +303,21 @@ CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure
         topK: number;
       };
       tools?: Array<{
-        googleSearchRetrieval: {
-          dataStore: string;
+        google_search?: Record<string, never>;
+        retrieval?: {
+          vertexAiSearch?: {
+            datastore: string;
+          };
         };
       }> | undefined;
     }
+
+    // Build tools using shared helper - enable both Google Search and Vertex AI Search
+    const tools = buildToolsForGeneration({
+      enableGoogleSearch: true,
+      enableVertexAISearch: websiteContent?.source === 'vertex_search' && !!websiteContent.dataStoreId,
+      vertexAISearchDataStoreId: websiteContent?.dataStoreId,
+    });
 
     const generationRequest: GenerationRequest = {
       contents: [{
@@ -408,27 +326,21 @@ CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure
       }],
       generationConfig: {
         temperature: 0.9,
-        maxOutputTokens: 8192, // Increased to prevent truncation - Gemini 2.5 Flash supports up to 8192 output tokens
+        maxOutputTokens: 8192, // Increased to prevent truncation - Gemini 3 Flash supports up to 8192 output tokens
         topP: 0.95,
         topK: 40,
       },
+      tools,
     };
 
-    // Add Vertex AI Search grounding tool if available (Tier 1)
-    if (websiteContent?.source === 'vertex_search' && websiteContent.dataStoreId) {
-      console.log('[Generation] Enabling Vertex AI Search grounding with datastore:', websiteContent.dataStoreId);
-      generationRequest.tools = [{
-        googleSearchRetrieval: {
-          dataStore: `projects/${process.env.GCP_PROJECT_ID}/locations/${process.env.GCP_LOCATION || 'us-central1'}/collections/default_collection/dataStores/${websiteContent.dataStoreId}`
-        }
-      }];
+    if (tools && tools.length > 0) {
+      console.log('[Generation] Enabling tools:', tools.map(t => t.retrieval ? 'Vertex AI Search' : 'Google Search').join(', '));
     }
 
     // Use rate limiter + retry with truncated exponential backoff as per Google's recommendations
     const result = await textGenerationLimiter.execute(async () => {
       return await retryWithBackoff(async () => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        return await model.generateContent(generationRequest as any);
+        return await model.generateContent(generationRequest);
       }, {
         maxRetries: 5, // Increased retries as per Google's recommendation
         initialDelayMs: 1000, // Start with 1s delay
@@ -482,6 +394,7 @@ Complete the post:`;
                 topP: 0.95,
                 topK: 40,
               },
+              tools, // Use same tools for continuation
             });
           });
           

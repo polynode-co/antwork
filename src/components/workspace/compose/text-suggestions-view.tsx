@@ -2,7 +2,6 @@
 
 import React from 'react'
 import { Check } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { TextSuggestions } from '@/lib/text-refinement'
 
 interface TextSuggestionsViewProps {
@@ -17,7 +16,8 @@ export function TextSuggestionsView({
   suggestions,
   onAcceptChunk,
   onDiscardChunk,
-  hasPendingChanges,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  hasPendingChanges: _hasPendingChanges,
   minHeight = 500,
 }: TextSuggestionsViewProps) {
   const containerRef = React.useRef<HTMLDivElement>(null)

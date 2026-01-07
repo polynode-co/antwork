@@ -1,9 +1,10 @@
 'use client'
 
 import React from 'react'
-import { Loader2, FileText, Sparkles } from 'lucide-react'
+import { Loader2, FileText, Sparkles, Save } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 
 interface PostContentEditorProps {
   content: string
@@ -14,6 +15,11 @@ interface PostContentEditorProps {
   refinementMode?: 'text' | 'image'
   onHeightChange?: (height: number) => void
   initialHeight?: number
+  // Draft actions props
+  onShowDraftSelection?: () => void
+  onSaveDraft?: () => void
+  isSavingDraft?: boolean
+  isLoadingDrafts?: boolean
 }
 
 export function PostContentEditor({
@@ -25,8 +31,13 @@ export function PostContentEditor({
   refinementMode = 'text',
   onHeightChange,
   initialHeight,
+  onShowDraftSelection,
+  onSaveDraft,
+  isSavingDraft = false,
+  isLoadingDrafts = false,
 }: PostContentEditorProps) {
   const t = useTranslations('compose.editor.postContent')
+  const tActions = useTranslations('compose.actions')
   const [isDraggingOver, setIsDraggingOver] = React.useState(false)
   
   const displayPlaceholder = placeholder || t('placeholder')
@@ -201,7 +212,7 @@ export function PostContentEditor({
   return (
     <div className="flex flex-col gap-3 h-full">
       {/* Header with label and icon */}
-      <div className="flex items-center gap-2 px-1 flex-shrink-0">
+      <div className="flex items-center justify-between gap-2 px-1 flex-shrink-0">
         <div className="flex items-center gap-2 text-palette-dark dark:text-palette-cream">
           <div className="p-1.5 rounded-md bg-palette-orange/10 dark:bg-palette-orange/20 border border-palette-orange/20 dark:border-palette-orange/30">
             <FileText className="h-4 w-4 text-palette-orange" />
@@ -215,6 +226,46 @@ export function PostContentEditor({
             </span>
           </div>
         </div>
+        {/* Draft Actions - Icon only buttons */}
+        {(onShowDraftSelection || onSaveDraft) && (
+          <div className="flex items-center gap-2">
+            {/* Load Draft Button */}
+            {onShowDraftSelection && (
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={onShowDraftSelection}
+                className="h-9 w-9 border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] text-gray-700 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/80 hover:border-gray-300 dark:hover:border-palette-cream/20 shadow-sm"
+                disabled={isLoadingDrafts}
+                title={isLoadingDrafts ? tActions('loading') : tActions('loadDraft')}
+              >
+                {isLoadingDrafts ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <FileText className="h-4 w-4" />
+                )}
+              </Button>
+            )}
+
+            {/* Save Draft Button */}
+            {onSaveDraft && (
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={onSaveDraft}
+                disabled={isSavingDraft}
+                className="h-9 w-9 border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] text-gray-700 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/80 hover:border-gray-300 dark:hover:border-palette-cream/20 shadow-sm"
+                title={tActions('saveDraft')}
+              >
+                {isSavingDraft ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Textarea Container */}

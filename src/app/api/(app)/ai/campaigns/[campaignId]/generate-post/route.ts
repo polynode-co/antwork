@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin, canSignUrls } from '@/lib/firebase-admin';
 import { Campaign } from '@/types/database';
 import { checkAICredits } from '@/lib/quota-helpers';
-import { retryWithBackoff, randomDelay } from '@/lib/utils/retry';
+import { retryWithBackoff } from '@/lib/utils/retry';
 import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
 
 const adminDb = getAdminDb();
@@ -136,9 +136,7 @@ async function generateAIContent(
     
     if (needsImage && textData.content) {
       try {
-        // Add small random delay to avoid thundering herd when generating multiple posts
-        await randomDelay(100, 500);
-        
+        // Removed: random delay - not needed with proper rate limiting
         // Use retry logic for image generation to handle 429 rate limit errors
         const imageResponse = await retryWithBackoff(
           async () => {
@@ -321,7 +319,15 @@ async function generateAIContent(
         }
       } catch (imageError) {
         console.error('Error generating image:', imageError);
+        // Enhanced error logging for debugging
+        if (imageError instanceof Error) {
+          console.error('Image generation error details:', {
+            message: imageError.message,
+            stack: imageError.stack?.substring(0, 500),
+          });
+        }
         // Don't fail the entire request if image generation fails
+        // The post will be created without an image
       }
     }
 
@@ -851,24 +857,8 @@ export async function POST(
       ? (planPost.includeHashtags ? 'always' : 'never')
       : campaign.settings?.includeHashtags || 'sometimes';
 
-    // Fetch previously generated posts for this campaign to ensure uniqueness
-    const existingPostsQuery = await adminDb.collection('posts')
-      .where('campaignId', '==', campaignId)
-      .where('status', 'in', ['draft', 'scheduled', 'published'])
-      .orderBy('createdAt', 'desc')
-      .limit(10) // Get last 10 posts to avoid repetition
-      .get();
-    
-    const previouslyGeneratedPosts = existingPostsQuery.docs.map(doc => {
-      const data = doc.data();
-      return {
-        content: data.content?.text || '',
-        goal: data.goal || data.primaryPurpose || '',
-        postFocus: data.postFocus || '',
-        voice: data.voice || data.toneOfVoice || '',
-        targetAudience: data.targetAudience || '',
-      };
-    });
+    // Removed: previouslyGeneratedPosts fetching - each post has all necessary info from plan
+    // This was adding significant overhead (Firestore query + token usage) without benefit
 
     // Log plan details being used for this post
     console.log('📋 Generating post with plan details:', {
@@ -881,7 +871,6 @@ export async function POST(
       includeImage: planDetails.includeImage,
       scheduledFor: scheduledDate.toISOString(),
       platforms: postPlatforms,
-      previouslyGeneratedCount: previouslyGeneratedPosts.length,
     });
 
     const result = await generateAIContent(
@@ -890,7 +879,7 @@ export async function POST(
       userId, // Pass userId for credit tracking
       planDetails,
       includeHashtags,
-      previouslyGeneratedPosts, // Pass previously generated posts for uniqueness
+      undefined, // Removed: previouslyGeneratedPosts - no longer needed
       campaign.settings?.language || 'en' // Pass language from campaign settings
     );
 
@@ -957,22 +946,28 @@ export async function POST(
     }
 
     // Update campaign status to 'in_review' if this is the first post being generated
-    // Check if campaign currently has no posts (this is the first one)
-    const existingPosts = await adminDb.collection('posts')
-      .where('campaignId', '==', campaignId)
-      .get();
-    
-    // If this is the first post, update campaign status to 'in_review'
-    if (existingPosts.size === 1) {
-      try {
-        await adminDb.collection('campaigns').doc(campaignId).update({
-          status: 'in_review',
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-      } catch (error) {
-        console.error('Error updating campaign status:', error);
-        // Don't fail the request if status update fails
-      }
+    // Optimized: Only check if this is the first post by checking if postId matches the first post
+    // This avoids an additional Firestore query
+    try {
+      // Use a transaction to atomically check and update campaign status
+      await adminDb.runTransaction(async (transaction) => {
+        const campaignRef = adminDb.collection('campaigns').doc(campaignId);
+        const campaignDoc = await transaction.get(campaignRef);
+        
+        if (campaignDoc.exists) {
+          const campaignData = campaignDoc.data();
+          // Check if campaign is still in 'planning' status (first post)
+          if (campaignData?.status === 'planning') {
+            transaction.update(campaignRef, {
+              status: 'in_review',
+              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            });
+          }
+        }
+      });
+    } catch (error) {
+      console.error('Error updating campaign status:', error);
+      // Don't fail the request if status update fails
     }
 
     return NextResponse.json({

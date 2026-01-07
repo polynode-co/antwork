@@ -4,11 +4,9 @@ import React from 'react'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
-import { MultiSelect } from '@/components/ui/multi-select'
 import { MultiSelectChips } from './multi-select-chips'
-import { Megaphone, FileText, Image as ImageIcon, AlertCircle, Users } from 'lucide-react'
+import { Megaphone, AlertCircle, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 const MAX_CHIP_SELECTIONS = 5
@@ -56,32 +54,6 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
     t('toneAndVoice.options.bold')
   ]
   
-  const POST_STRUCTURE_OPTIONS = [
-    t('contentStructure.postStructure.options.hookValueCta'),
-    t('contentStructure.postStructure.options.storyLessonInvite'),
-    t('contentStructure.postStructure.options.problemSolutionBenefit'),
-    t('contentStructure.postStructure.options.questionInsightCta'),
-    t('contentStructure.postStructure.options.factExplanationTakeaway'),
-    t('contentStructure.postStructure.options.tipWhyItWorksCta'),
-    t('contentStructure.postStructure.options.quoteReflectionEngagement'),
-    t('contentStructure.postStructure.options.hookStoryCta'),
-    t('contentStructure.postStructure.options.problemAgitationSolution'),
-    t('contentStructure.postStructure.options.beforeAfterBridge')
-  ]
-  
-  const CONTENT_FORMAT_OPTIONS = [
-    t('contentFormats.textOnly'),
-    t('contentFormats.textImage'),
-    t('contentFormats.video')
-  ]
-  
-  const CONTENT_LENGTH_OPTIONS = [
-    t('contentStructure.contentLength.veryShort'),
-    t('contentStructure.contentLength.short'),
-    t('contentStructure.contentLength.medium'),
-    t('contentStructure.contentLength.long'),
-    t('contentStructure.contentLength.mix')
-  ]
 
   const TARGET_AUDIENCE_OPTIONS = [
     'Entrepreneurs',
@@ -110,13 +82,6 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
     updateData({ toneOfVoice: limited })
   }
 
-  const handlePostStructureChange = (selected: string[]) => {
-    updateData({ postStructure: selected })
-  }
-
-  const handleContentFormatsChange = (selected: string[]) => {
-    updateData({ contentFormats: selected })
-  }
 
   const handleTargetAudienceChange = (selected: string[]) => {
     const limited = selected.slice(0, MAX_CHIP_SELECTIONS)
