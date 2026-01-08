@@ -86,8 +86,8 @@
     "selectWorkspace": "Select workspace",
     "noWorkspaces": "No workspaces yet",
     "loading": "Loading...",
-    "expandSidebar": "Expand sidebar",
-    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand",
+    "collapseSidebar": "Collapse",
     "loggingOut": "Logging out..."
   },
   "landing": {

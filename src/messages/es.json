@@ -86,8 +86,8 @@
     "selectWorkspace": "Seleccionar espacio de trabajo",
     "noWorkspaces": "Aún no hay espacios de trabajo",
     "loading": "Cargando...",
-    "expandSidebar": "Expandir barra lateral",
-    "collapseSidebar": "Contraer barra lateral",
+    "expandSidebar": "Expandir",
+    "collapseSidebar": "Contraer",
     "loggingOut": "Cerrando sesión..."
   },
   "landing": {
