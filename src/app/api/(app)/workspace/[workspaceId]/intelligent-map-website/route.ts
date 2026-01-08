@@ -53,7 +53,7 @@ interface IntelligentMapResponse {
  */
 async function selectBestPagesForSocialMedia(
   links: MapLink[],
-  maxPages: number = 20
+  maxPages: number = 100
 ): Promise<{ selectedUrls: string[]; reason: string }> {
   try {
     console.log('[Intelligent Map] Using Gemini to select best pages from', links.length, 'total pages');
@@ -116,7 +116,7 @@ CRITICAL: Return ONLY valid JSON. Do not include any markdown formatting, code b
       }],
       generationConfig: {
         temperature: 0.3, // Lower temperature for more focused selection
-        maxOutputTokens: 4096, // Increased from 2048 to handle larger responses
+        maxOutputTokens: 65535, // Maximum token limit to prevent truncation
         topP: 0.95,
         topK: 40,
         responseMimeType: 'application/json', // Force JSON response
@@ -192,7 +192,7 @@ CRITICAL: Return ONLY valid JSON. Do not include any markdown formatting, code b
 /**
  * Fallback heuristic-based page selection if AI fails
  */
-function fallbackPageSelection(links: MapLink[], maxPages: number = 20): {
+function fallbackPageSelection(links: MapLink[], maxPages: number = 100): {
   selectedUrls: string[];
   reason: string;
 } {
@@ -395,7 +395,7 @@ export async function POST(
     console.log('[Intelligent Map] Found', validLinks.length, 'unique pages');
 
     // Step 3: Use AI to intelligently select the best pages
-    const { selectedUrls, reason } = await selectBestPagesForSocialMedia(validLinks, 20);
+    const { selectedUrls, reason } = await selectBestPagesForSocialMedia(validLinks, 100);
 
     console.log('[Intelligent Map] AI selected', selectedUrls.length, 'pages for indexing');
 

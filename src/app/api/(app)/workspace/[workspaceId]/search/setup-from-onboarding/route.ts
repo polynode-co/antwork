@@ -133,8 +133,8 @@ export async function POST(
         console.log(`[Setup From Onboarding] Using ${pagesToIndex.length} AI-recommended pages`);
         console.log(`[Setup From Onboarding] AI Reason: ${mapData.reason || 'N/A'}`);
       } else if (mapData.allLinks && mapData.allLinks.length > 0) {
-        // Fallback to first 20 pages if AI didn't return recommendations
-        pagesToIndex = mapData.allLinks.slice(0, 20).map((link: { url: string }) => link.url);
+        // Fallback to first 100 pages if AI didn't return recommendations
+        pagesToIndex = mapData.allLinks.slice(0, 100).map((link: { url: string }) => link.url);
         console.log(`[Setup From Onboarding] Fallback: Using first ${pagesToIndex.length} discovered pages`);
       }
     } catch (error) {

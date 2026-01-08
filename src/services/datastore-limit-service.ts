@@ -1,69 +1,34 @@
 /**
  * Datastore Limit Service
- * Manages page limits for Vertex AI Search datastores based on subscription plans
+ * Manages page limits for Vertex AI Search datastores
+ * All datastores get a fixed 100-page limit regardless of subscription plan
  */
 
 import { getAdminDb, admin } from '@/lib/firebase-admin';
-import { getSubscriptionLimits, getTrialPageLimit, SubscriptionPlan } from '@/lib/subscription-limits';
-import { SubscriptionService } from './subscription-service';
+import { SubscriptionPlan } from '@/lib/subscription-limits';
 
 const adminDb = getAdminDb();
 
+// Fixed page limit for all datastores
+const FIXED_PAGE_LIMIT = 100;
+
 export class DatastoreLimitService {
   /**
-   * Get the page limit for a user based on their subscription plan
-   * Returns the maximum number of pages that can be indexed in their datastore
+   * Get the page limit for a user
+   * Returns a fixed 100-page limit for all users
    */
-  static async getPageLimitForUser(userId: string): Promise<number> {
-    try {
-      // Get user's subscription
-      const subscription = await SubscriptionService.getUserSubscription(userId);
-      
-      // If user is in trial, return trial limit
-      if (subscription?.subscriptionStatus === 'trialing') {
-        return getTrialPageLimit(); // 20 pages for trial
-      }
-      
-      // Get plan-based limit
-      const plan = subscription?.plan || 'starter';
-      const limits = getSubscriptionLimits(plan as SubscriptionPlan);
-      
-      return limits.maxIndexedPages;
-    } catch (error) {
-      console.error('❌ Error getting page limit for user:', error);
-      // Default to starter plan limit on error
-      return getSubscriptionLimits('starter').maxIndexedPages;
-    }
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  static async getPageLimitForUser(_userId: string): Promise<number> {
+    return FIXED_PAGE_LIMIT;
   }
 
   /**
-   * Get the page limit for a workspace based on the owner's subscription
+   * Get the page limit for a workspace
+   * Returns a fixed 100-page limit for all workspaces
    */
-  static async getPageLimitForWorkspace(workspaceId: string): Promise<number> {
-    try {
-      // Get workspace to find owner
-      const workspaceRef = adminDb.collection('workspaces').doc(workspaceId);
-      const workspaceDoc = await workspaceRef.get();
-      
-      if (!workspaceDoc.exists) {
-        console.error('❌ Workspace not found:', workspaceId);
-        return getSubscriptionLimits('starter').maxIndexedPages;
-      }
-      
-      const workspace = workspaceDoc.data();
-      const ownerId = workspace?.ownerId;
-      
-      if (!ownerId) {
-        console.error('❌ Workspace has no owner:', workspaceId);
-        return getSubscriptionLimits('starter').maxIndexedPages;
-      }
-      
-      // Get page limit for owner
-      return await this.getPageLimitForUser(ownerId);
-    } catch (error) {
-      console.error('❌ Error getting page limit for workspace:', error);
-      return getSubscriptionLimits('starter').maxIndexedPages;
-    }
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  static async getPageLimitForWorkspace(_workspaceId: string): Promise<number> {
+    return FIXED_PAGE_LIMIT;
   }
 
   /**
@@ -135,15 +100,14 @@ export class DatastoreLimitService {
   /**
    * Update all page limits for a user when their subscription changes
    * This updates both Brand DNA and SearchConfig for all their workspaces
+   * All datastores now get a fixed 100-page limit regardless of plan
    */
   static async updatePageLimitsForUser(userId: string, newPlan: SubscriptionPlan, isTrialing: boolean = false): Promise<void> {
     try {
-      // Calculate new page limit
-      const newPageLimit = isTrialing 
-        ? getTrialPageLimit() 
-        : getSubscriptionLimits(newPlan).maxIndexedPages;
+      // All datastores get a fixed 100-page limit
+      const newPageLimit = FIXED_PAGE_LIMIT;
       
-      console.log(`[DatastoreLimitService] Updating page limits for user ${userId} to ${newPageLimit} (plan: ${newPlan}, trial: ${isTrialing})`);
+      console.log(`[DatastoreLimitService] Updating page limits for user ${userId} to ${newPageLimit} (fixed limit, plan: ${newPlan}, trial: ${isTrialing})`);
       
       // Get all workspaces owned by this user
       const workspacesSnapshot = await adminDb
@@ -173,7 +137,7 @@ export class DatastoreLimitService {
       
       await Promise.all(updatePromises);
       
-      console.log(`✅ Updated page limits for ${workspacesSnapshot.docs.length} workspace(s) of user ${userId}`);
+      console.log(`✅ Updated page limits for ${workspacesSnapshot.docs.length} workspace(s) of user ${userId} to ${newPageLimit}`);
     } catch (error) {
       console.error('❌ Error updating page limits for user:', error);
       throw error;

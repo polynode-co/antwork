@@ -48,6 +48,7 @@ import { PlanCard } from '@/components/pricing/plan-card';
 import { PLANS } from '@/components/pricing/plan-data';
 import { PlanComparisonTable } from '@/components/pricing/plan-comparison-table';
 import { getConfig } from '@/lib/config';
+import { useTheme } from '@/contexts/theme-context';
 
 // Initialize Stripe
 const config = getConfig();
@@ -63,6 +64,7 @@ function OnboardingPageContent() {
   const isRecoveryMode = searchParams.get('recovery') === 'true';
   const t = useTranslations('onboarding');
   const tToasts = useTranslations('onboarding.toasts');
+  const { theme } = useTheme();
   const [currentStep, setCurrentStep] = useState(1);
   const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([1])); // Track visited steps, start with step 1
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
@@ -1419,9 +1421,9 @@ function OnboardingPageContent() {
 
             {/* Payment Modal */}
             <Dialog open={showPaymentModal} onOpenChange={setShowPaymentModal}>
-              <DialogContent className="sm:max-w-7xl bg-white max-h-[90vh] overflow-y-auto" onInteractOutside={(e) => e.preventDefault()}>
+              <DialogContent className="sm:max-w-7xl bg-white dark:bg-[#222222] max-h-[90vh] overflow-y-auto" onInteractOutside={(e) => e.preventDefault()}>
                 <DialogHeader>
-                  <DialogTitle className="text-xl md:text-2xl font-bold text-palette-navy">{t('payment.title')}</DialogTitle>
+                  <DialogTitle className="text-xl md:text-2xl font-bold text-palette-navy dark:text-palette-cream">{t('payment.title')}</DialogTitle>
                 </DialogHeader>
                 <div className="py-4 md:py-6">
                   <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-6 lg:gap-12">
@@ -1430,8 +1432,8 @@ function OnboardingPageContent() {
                       {isLoadingPayment ? (
                         <div className="flex items-center justify-center py-8">
                           <div className="text-center">
-                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto mb-4"></div>
-                            <p className="text-gray-600">{t('payment.loading')}</p>
+                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 dark:border-palette-cream mx-auto mb-4"></div>
+                            <p className="text-gray-600 dark:text-gray-400">{t('payment.loading')}</p>
                           </div>
                         </div>
                       ) : clientSecret ? (
@@ -1442,7 +1444,10 @@ function OnboardingPageContent() {
                             hasClientSecret: !!clientSecret,
                             clientSecretPrefix: clientSecret?.substring(0, 20),
                             selectedPlan,
+                            theme,
                           });
+                          
+                          const isDark = theme === 'dark';
                           
                           return (
                             <Elements
@@ -1450,15 +1455,19 @@ function OnboardingPageContent() {
                               options={{
                                 clientSecret,
                                 appearance: {
-                                  theme: 'stripe',
+                                  theme: isDark ? 'night' : 'stripe',
                                   variables: {
-                                    colorPrimary: '#FFC700',
-                                    colorBackground: '#ffffff',
-                                    colorText: '#183b4e',
+                                    colorPrimary: '#FF6D1F',
+                                    colorBackground: isDark ? '#222222' : '#ffffff',
+                                    colorText: isDark ? '#FAF3E1' : '#183b4e',
                                     colorDanger: '#ef4444',
+                                    colorSuccess: '#22c55e',
+                                    colorWarning: '#f59e0b',
+                                    colorTextSecondary: isDark ? '#F5E7C6' : '#6b7280',
+                                    colorTextPlaceholder: isDark ? '#9ca3af' : '#9ca3af',
+                                    borderRadius: '12px',
                                     fontFamily: 'system-ui, sans-serif',
                                     spacingUnit: '4px',
-                                    borderRadius: '12px',
                                   },
                                 },
                                 loader: 'auto',
@@ -1474,10 +1483,10 @@ function OnboardingPageContent() {
                         })()
                       ) : (
                         <div className="text-center py-8">
-                          <p className="text-red-600 mb-4">{t('payment.failed')}</p>
+                          <p className="text-red-600 dark:text-red-400 mb-4">{t('payment.failed')}</p>
                           <Button
                             onClick={() => handleStartTrial(selectedPlan)}
-                            className="bg-green-500 text-white hover:bg-green-600"
+                            className="bg-green-500 dark:bg-green-600 text-white hover:bg-green-600 dark:hover:bg-green-700"
                           >
                             {t('payment.tryAgain')}
                           </Button>
@@ -1486,62 +1495,62 @@ function OnboardingPageContent() {
                     </div>
 
                     {/* Right Column - Plan Summary */}
-                    <div className="lg:border-l lg:border-gray-200 lg:pl-8 pt-6 lg:pt-0 border-t lg:border-t-0 border-gray-200">
+                    <div className="lg:border-l lg:border-gray-200 dark:lg:border-palette-cream/20 lg:pl-8 pt-6 lg:pt-0 border-t lg:border-t-0 border-gray-200 dark:border-palette-cream/20">
                       <div className="space-y-4 md:space-y-6">
                         <div className="flex items-center gap-3">
                           {selectedPlan === 'starter' && (
-                            <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-pink-100 flex items-center justify-center">
-                              <UserCircle className="w-5 h-5 md:w-6 md:h-6 text-pink-600" />
+                            <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-pink-100 dark:bg-pink-900/30 flex items-center justify-center">
+                              <UserCircle className="w-5 h-5 md:w-6 md:h-6 text-pink-600 dark:text-pink-400" />
                             </div>
                           )}
                           {selectedPlan === 'growth' && (
-                            <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-red-100 flex items-center justify-center">
-                              <Store className="w-5 h-5 md:w-6 md:h-6 text-red-600" />
+                            <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+                              <Store className="w-5 h-5 md:w-6 md:h-6 text-red-600 dark:text-red-400" />
                             </div>
                           )}
                           {selectedPlan === 'business' && (
-                            <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-blue-100 flex items-center justify-center">
-                              <Briefcase className="w-5 h-5 md:w-6 md:h-6 text-palette-blue" />
+                            <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+                              <Briefcase className="w-5 h-5 md:w-6 md:h-6 text-palette-blue dark:text-blue-400" />
                             </div>
                           )}
                           {selectedPlan === 'agency' && (
-                            <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-green-100 flex items-center justify-center">
-                              <Users className="w-5 h-5 md:w-6 md:h-6 text-green-600" />
+                            <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                              <Users className="w-5 h-5 md:w-6 md:h-6 text-green-600 dark:text-green-400" />
                             </div>
                           )}
-                          <span className="font-semibold text-lg md:text-xl text-palette-navy capitalize">{selectedPlan}</span>
+                          <span className="font-semibold text-lg md:text-xl text-palette-navy dark:text-palette-cream capitalize">{selectedPlan}</span>
                         </div>
 
-                        <div className="bg-gradient-to-br from-palette-navy/5 to-palette-blue/5 rounded-2xl p-4 md:p-6">
-                          <h3 className="text-xs md:text-sm font-medium text-gray-600 mb-2">
+                        <div className="bg-gradient-to-br from-palette-navy/5 dark:from-palette-cream/5 to-palette-blue/5 dark:to-palette-orange/10 rounded-2xl p-4 md:p-6">
+                          <h3 className="text-xs md:text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">
                             {t('payment.summary.title', { plan: selectedPlan })}
                           </h3>
-                          <p className="text-3xl md:text-4xl font-bold text-palette-navy mb-2">
+                          <p className="text-3xl md:text-4xl font-bold text-palette-navy dark:text-palette-cream mb-2">
                             {t('payment.summary.freeTrial', { days: 7 })}
                           </p>
-                          <p className="text-base md:text-lg text-gray-600">
+                          <p className="text-base md:text-lg text-gray-600 dark:text-gray-400">
                             {t('payment.summary.thenPrice', { amount: selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00' })}
                           </p>
                         </div>
 
-                        <div className="space-y-3 md:space-y-4 bg-gray-50 rounded-xl p-4 md:p-5">
+                        <div className="space-y-3 md:space-y-4 bg-gray-50 dark:bg-[#2a2a2a] rounded-xl p-4 md:p-5 border border-gray-200 dark:border-palette-cream/10">
                           <div className="flex justify-between items-center">
-                            <span className="text-sm md:text-base text-gray-700 font-medium">{t('payment.summary.subtotal')}</span>
-                            <span className="font-bold text-base md:text-lg text-palette-navy">€{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'}</span>
+                            <span className="text-sm md:text-base text-gray-700 dark:text-gray-300 font-medium">{t('payment.summary.subtotal')}</span>
+                            <span className="font-bold text-base md:text-lg text-palette-navy dark:text-palette-cream">€{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'}</span>
                           </div>
                           
-                          <div className="h-px bg-gray-200"></div>
+                          <div className="h-px bg-gray-200 dark:bg-palette-cream/20"></div>
                           
                           <div className="flex justify-between items-center">
-                            <span className="text-sm md:text-base text-gray-700 font-medium">{t('payment.summary.totalAfterTrial')}</span>
-                            <span className="font-bold text-base md:text-lg text-palette-navy">€{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'}</span>
+                            <span className="text-sm md:text-base text-gray-700 dark:text-gray-300 font-medium">{t('payment.summary.totalAfterTrial')}</span>
+                            <span className="font-bold text-base md:text-lg text-palette-navy dark:text-palette-cream">€{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'}</span>
                           </div>
                           
-                          <div className="h-px bg-gray-200"></div>
+                          <div className="h-px bg-gray-200 dark:bg-palette-cream/20"></div>
                           
                           <div className="flex justify-between items-center">
-                            <span className="text-palette-navy font-bold text-base md:text-lg">{t('payment.summary.totalDueToday')}</span>
-                            <span className="text-palette-navy font-bold text-xl md:text-2xl">€0.00</span>
+                            <span className="text-palette-navy dark:text-palette-cream font-bold text-base md:text-lg">{t('payment.summary.totalDueToday')}</span>
+                            <span className="text-palette-navy dark:text-palette-cream font-bold text-xl md:text-2xl">€0.00</span>
                           </div>
                         </div>
                       </div>
