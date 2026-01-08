@@ -245,3 +245,5 @@ scripts/review-test-accounts-credentials.json
 *-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].json
 
 assets/*
+
+.cursor/*

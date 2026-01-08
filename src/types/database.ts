@@ -102,17 +102,6 @@ export interface BrandDNA {
   createdAt?: Date;
 }
 
-// URL Maps - separate collection for website URL management
-export interface URLMaps {
-  workspaceId: string;
-  website: string; // Domain/website URL
-  selectedPages: string[]; // URLs of pages selected for Vertex AI indexing
-  discoverablePages: Array<{url: string; title?: string; description?: string}>; // Full list of pages discovered from website
-  pageStatuses?: Record<string, PageStatus>; // Status of each page in Vertex AI datastore
-  lastMappedAt?: Date; // Timestamp of when pages were last discovered/mapped
-  createdAt: Date;
-  updatedAt: Date;
-}
 
 // Brand Extraction Status
 export interface BrandExtraction {

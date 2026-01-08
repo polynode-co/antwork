@@ -99,15 +99,8 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
 
   // Step 2: Content Guidelines (prepopulated from brand DNA, editable)
   const [contentGuidelinesData, setContentGuidelinesData] = React.useState<ContentGuidelinesFormData>({
-    contentPurpose: [],
     toneOfVoice: [],
-    postStructure: [], // Not used in campaign creation
-    contentLength: '', // Not used in campaign creation
-    postingFrequency: '',
-    contentThemes: [], // Not used in campaign creation
-    contentFormats: [], // Not used in campaign creation
     doNotMention: '',
-    includeHashtags: '', // Not used in campaign creation
     targetAudience: [],
   })
   
@@ -172,12 +165,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         ? (contentGuidelines.toneOfVoice as string).split(',').map((t: string) => t.trim()).filter((t: string) => t)
         : []
       
-      const contentPurpose = Array.isArray(contentGuidelines.contentPurpose)
-        ? contentGuidelines.contentPurpose
-        : typeof contentGuidelines.contentPurpose === 'string'
-        ? [contentGuidelines.contentPurpose]
-        : []
-      
       const targetAudience: string[] = Array.isArray(contentGuidelines.targetAudience)
         ? contentGuidelines.targetAudience
         : typeof contentGuidelines.targetAudience === 'string'
@@ -185,15 +172,8 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         : []
       
       setContentGuidelinesData({
-        contentPurpose,
         toneOfVoice,
-        postStructure: [], // Not used in campaign creation
-        contentLength: '', // Not used in campaign creation
-        postingFrequency: contentGuidelines.postingFrequency || '',
-        contentThemes: [], // Not used in campaign creation
-        contentFormats: [], // Not used in campaign creation
         doNotMention: contentGuidelines.doNotMention || '',
-        includeHashtags: '', // Not used in campaign creation
         targetAudience,
       })
     }

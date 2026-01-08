@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, getAdminDb } from '@/lib/firebase-admin';
 import { vertexSearchService } from '@/services/vertex-search-service';
-import { Timestamp } from 'firebase-admin/firestore';
 
 const adminDb = getAdminDb();
 
@@ -194,15 +193,8 @@ export async function POST(
       }
     }
 
-    // Update url_maps with selected pages and status
-    const urlMapsRef = adminDb.collection('url_maps').doc(workspaceId);
-    await urlMapsRef.set({
-      selectedPages,
-      pageStatuses,
-      updatedAt: Timestamp.now().toDate(),
-    }, { merge: true });
-
-    console.log(`[Sync Pages] Updated url_maps with ${selectedPages.length} selected pages`);
+    // Don't save selectedPages anywhere - Vertex AI target sites are the source of truth
+    console.log(`[Sync Pages] Synced ${selectedPages.length} pages with Vertex AI datastore`);
 
     return NextResponse.json({
       success: true,
@@ -286,11 +278,10 @@ export async function GET(
       );
     }
 
-    // Get url_maps to retrieve page statuses
-    const urlMapsRef = adminDb.collection('url_maps').doc(workspaceId);
-    const urlMapsDoc = await urlMapsRef.get();
-
-    if (!urlMapsDoc.exists) {
+    // Get search config
+    const searchConfig = workspaceData?.searchConfig;
+    
+    if (!searchConfig || !searchConfig.dataStoreId) {
       return NextResponse.json({
         success: true,
         pageStatuses: {},
@@ -304,8 +295,63 @@ export async function GET(
       });
     }
 
-    const urlMaps = urlMapsDoc.data();
-    const pageStatuses = urlMaps?.pageStatuses || {};
+    const dataStoreId = searchConfig.dataStoreId;
+
+    // Get target sites from Vertex AI (source of truth)
+    const targetSites = await vertexSearchService.listTargetSites(dataStoreId);
+    const targetSiteUrls = targetSites
+      .filter(site => site.type === 'INCLUDE')
+      .map(site => {
+        const url = site.uriPattern;
+        return url.startsWith('http') ? url : `https://${url}`;
+      });
+
+    if (targetSiteUrls.length === 0) {
+      return NextResponse.json({
+        success: true,
+        pageStatuses: {},
+        summary: {
+          total: 0,
+          indexed: 0,
+          pending: 0,
+          indexing: 0,
+          failed: 0,
+        },
+      });
+    }
+
+    // Check indexing status for target sites
+    const indexingStatusResults = await vertexSearchService.checkUrlsIndexingStatus(
+      dataStoreId,
+      targetSiteUrls
+    );
+
+    // Build page statuses based on real indexing data
+    const pageStatuses: Record<string, PageStatus> = {};
+    const isDomainVerificationPending = searchConfig.status === 'verification_pending';
+    
+    for (const result of indexingStatusResults) {
+      if (result.status === 'indexed') {
+        pageStatuses[result.url] = {
+          url: result.url,
+          status: 'indexed',
+          lastUpdated: new Date(),
+        };
+      } else if (result.status === 'not_in_index') {
+        pageStatuses[result.url] = {
+          url: result.url,
+          status: isDomainVerificationPending ? 'pending' : 'not_indexed',
+          lastUpdated: new Date(),
+        };
+      } else {
+        pageStatuses[result.url] = {
+          url: result.url,
+          status: 'failed',
+          lastUpdated: new Date(),
+          error: 'Error checking indexing status',
+        };
+      }
+    }
 
     return NextResponse.json({
       success: true,

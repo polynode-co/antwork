@@ -115,18 +115,6 @@ export async function DELETE(
       // Continue with deletion even if invitations deletion fails
     }
 
-    // Delete URL maps document
-    try {
-      const urlMapsRef = adminDb.collection('url_maps').doc(workspaceId);
-      const urlMapsDoc = await urlMapsRef.get();
-      if (urlMapsDoc.exists) {
-        await urlMapsRef.delete();
-        console.log(`[Workspace Delete] Deleted URL maps for workspace: ${workspaceId}`);
-      }
-    } catch (error) {
-      console.warn('[Workspace Delete] Error deleting URL maps:', error);
-      // Continue with deletion even if URL maps deletion fails
-    }
 
     // Delete brand extraction jobs
     try {

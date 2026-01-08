@@ -149,56 +149,6 @@ async function saveLogoToMediaLibrary(
 }
 
 /**
- * Map website pages using Firecrawl
- */
-async function mapWebsitePages(url: string): Promise<Array<{url: string; title?: string; description?: string}>> {
-  const firecrawl = getFirecrawl();
-  
-  try {
-    console.log('[Brand Setup] Mapping website pages:', url);
-    
-    const mapResult = await withTimeout(
-      firecrawl.map(url, {
-        includeSubdomains: false,
-        limit: 100,
-      }).then(result => ({
-        links: result.links?.map(link => typeof link === 'string' ? link : link.url || '') || []
-      })),
-      30000,
-      'Firecrawl map timeout'
-    );
-    
-    const allLinks = mapResult?.links || [];
-    console.log('[Brand Setup] Found', allLinks.length, 'pages');
-    
-    // Convert to the format expected by client
-    // Handle both string URLs and object formats from Firecrawl
-    const pages = allLinks.map((link: string | { url: string; title?: string; description?: string }) => {
-      if (typeof link === 'string') {
-        return {
-          url: link,
-          title: undefined,
-          description: undefined,
-        };
-      } else {
-        // Link is already an object with url, title, description
-        return {
-          url: link.url,
-          title: link.title,
-          description: link.description,
-        };
-      }
-    });
-    
-    return pages;
-  } catch (error) {
-    console.error('[Brand Setup] Error mapping website:', error);
-    // Return empty array on error - setup can continue without pages
-    return [];
-  }
-}
-
-/**
  * Check if error is a DNS resolution error
  */
 function isDnsResolutionError(error: unknown): boolean {
@@ -470,11 +420,8 @@ export async function POST(
 
     const startTime = Date.now();
     
-    // Run brand extraction and website mapping in parallel
-    const [extractedBranding, mappedPages] = await Promise.all([
-      extractQuickBrandingFromWebsite(normalizedWebsite),
-      mapWebsitePages(normalizedWebsite)
-    ]);
+    // Extract brand data (website mapping happens later via intelligent-map-website)
+    const extractedBranding = await extractQuickBrandingFromWebsite(normalizedWebsite);
     
     const duration = Date.now() - startTime;
     
@@ -557,128 +504,12 @@ export async function POST(
       // Continue anyway - client can still use the returned data
     }
     
-    // Save mapped pages to url_maps collection
-    let selectedUrls: string[] = [];
-    if (mappedPages.length > 0) {
-      try {
-        const urlMapsRef = adminDb.collection('url_maps').doc(workspaceId);
-        const existingUrlMaps = await urlMapsRef.get();
-        const now = admin.firestore.Timestamp.now().toDate();
-        
-        // Clean mappedPages to remove undefined values (Firestore Admin SDK doesn't accept them)
-        const cleanedPages = mappedPages.map(page => {
-          const cleaned: { url: string; title?: string; description?: string } = { url: page.url };
-          if (page.title !== undefined && page.title !== null) {
-            cleaned.title = page.title;
-          }
-          if (page.description !== undefined && page.description !== null) {
-            cleaned.description = page.description;
-          }
-          return cleaned;
-        });
-        
-        // Automatically select URLs using AI if we have pages and no existing selection
-        const existingSelectedPages = existingUrlMaps.data()?.selectedPages || [];
-        if (cleanedPages.length > 0 && existingSelectedPages.length === 0) {
-          // Run AI selection in background (non-blocking)
-          console.log(`[Brand Setup] Triggering background AI selection for ${cleanedPages.length} discovered pages`);
-          
-          // Prepare URLs with metadata for AI analysis
-          const urlsWithMetadata = cleanedPages.map(page => ({
-            url: page.url,
-            title: page.title,
-            description: page.description,
-          }));
-          
-          // Call AI selection endpoint in background (don't await)
-          const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-          const internalSecret = process.env.INTERNAL_API_SECRET;
-          
-          // Build auth header - prefer internal secret, fallback to user token
-          const authToken = isInternalCall && internalSecret 
-            ? undefined // Internal calls use x-internal-secret header
-            : authHeader?.replace('Bearer ', '');
-          
-          const headers: Record<string, string> = {
-            'Content-Type': 'application/json',
-          };
-          
-          if (internalSecret) {
-            headers['x-internal-secret'] = internalSecret;
-          }
-          if (authToken) {
-            headers['Authorization'] = `Bearer ${authToken}`;
-          }
-          
-          // Fire and forget - don't block brand extraction
-          fetch(`${baseUrl}/api/workspace/${workspaceId}/datastore/ai-select-and-create`, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({
-              urls: urlsWithMetadata,
-              maxUrls: 20,
-              scrapeContent: false, // Don't scrape content during initialization for speed
-              skipDatastoreCreation: true, // Only select URLs, don't create datastore yet (that happens later)
-            }),
-          })
-            .then(async (response) => {
-              if (response.ok) {
-                const aiResult = await response.json();
-                const aiSelectedUrls = aiResult.selectedUrls || [];
-                console.log(`[Brand Setup] Background AI selected ${aiSelectedUrls.length} URLs`);
-                
-                // Save selected pages to Brand DNA
-                if (aiSelectedUrls.length > 0) {
-                  await adminDb.collection('brand_dna').doc(workspaceId).update({
-                    'brandIdentity.selectedPages': aiSelectedUrls,
-                    'brandIdentity.pageSelectionReason': aiResult.selectionDetails?.selected?.[0]?.reason || 'AI-selected pages for social media content',
-                    updatedAt: admin.firestore.Timestamp.now(),
-                  });
-                }
-              } else {
-                const errorText = await response.text();
-                console.warn('[Brand Setup] Background AI selection failed:', errorText);
-              }
-            })
-            .catch((aiError) => {
-              console.error('[Brand Setup] Error during background AI selection:', aiError);
-              // Continue without AI selection - user can select manually later
-            });
-          
-          // Don't wait for AI selection - continue immediately
-          console.log('[Brand Setup] AI selection running in background, continuing...');
-        } else {
-          // Use existing selected pages if available
-          selectedUrls = existingSelectedPages;
-        }
-        
-        await urlMapsRef.set({
-          workspaceId,
-          website: normalizedWebsite,
-          discoverablePages: cleanedPages,
-          selectedPages: selectedUrls, // Use AI-selected URLs or existing selections
-          pageStatuses: existingUrlMaps.data()?.pageStatuses || {},
-          lastMappedAt: now.toISOString(),
-          updatedAt: now,
-          createdAt: existingUrlMaps.data()?.createdAt || now,
-        }, { merge: false }); // Use merge: false to ensure all fields are set
-        
-        console.log(`[Brand Setup] Saved ${cleanedPages.length} discovered pages and ${selectedUrls.length} selected pages to url_maps`);
-      } catch (error) {
-        console.error('[Brand Setup] Error saving to url_maps:', error);
-        // Continue anyway - client can still use the returned data
-      }
-    }
-    
-    
     return NextResponse.json({
       success: true,
       data: {
         branding: cleanBrandingOnly, // logo, colors, typography (cleaned, no undefined values)
         ...(brandData ? { brandData } : {}),
       },
-      mappedPages, // Return mapped pages for client to store in local storage
-      selectedUrls, // Return AI-selected URLs (if any)
       extractionTime: duration,
     });
   } catch (error) {

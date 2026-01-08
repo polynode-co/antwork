@@ -89,29 +89,18 @@ export async function GET(
       );
     }
 
-    // Get url_maps to retrieve selected pages
-    const urlMapsRef = adminDb.collection('url_maps').doc(workspaceId);
-    const urlMapsDoc = await urlMapsRef.get();
+    const dataStoreId = searchConfig.dataStoreId;
 
-    if (!urlMapsDoc.exists) {
-      return NextResponse.json({
-        success: true,
-        pageStatuses: {},
-        summary: {
-          total: 0,
-          indexed: 0,
-          pending: 0,
-          indexing: 0,
-          failed: 0,
-          not_indexed: 0,
-        },
+    // Get target sites from Vertex AI (source of truth)
+    const targetSites = await vertexSearchService.listTargetSites(dataStoreId);
+    const targetSiteUrls = targetSites
+      .filter(site => site.type === 'INCLUDE')
+      .map(site => {
+        const url = site.uriPattern;
+        return url.startsWith('http') ? url : `https://${url}`;
       });
-    }
 
-    const urlMaps = urlMapsDoc.data();
-    const selectedPages = urlMaps?.selectedPages || [];
-
-    if (selectedPages.length === 0) {
+    if (targetSiteUrls.length === 0) {
       return NextResponse.json({
         success: true,
         pageStatuses: {},
@@ -124,13 +113,11 @@ export async function GET(
       });
     }
 
-    const dataStoreId = searchConfig.dataStoreId;
-
     // Check REAL indexing status from Vertex AI Search datastore
-    console.log(`[Page Statuses] Checking real indexing status for ${selectedPages.length} URLs`);
+    console.log(`[Page Statuses] Checking real indexing status for ${targetSiteUrls.length} URLs`);
     const indexingStatusResults = await vertexSearchService.checkUrlsIndexingStatus(
       dataStoreId,
-      selectedPages
+      targetSiteUrls
     );
 
     // Build page statuses based on real indexing data from Vertex AI

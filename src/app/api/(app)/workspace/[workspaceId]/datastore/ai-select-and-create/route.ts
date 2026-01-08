@@ -455,25 +455,6 @@ export async function POST(
       updatedAt: now,
     });
 
-    // Initialize page statuses
-    const pageStatuses: Record<string, { url: string; status: string; lastUpdated: Date }> = {};
-    selectedUrls.forEach(url => {
-      pageStatuses[url] = {
-        url,
-        status: 'pending',
-        lastUpdated: new Date(),
-      };
-    });
-
-    // Update url_maps
-    const urlMapsRef = adminDb.collection('url_maps').doc(workspaceId);
-    await urlMapsRef.set({
-      workspaceId,
-      website: `https://${domain}`,
-      selectedPages: selectedUrls,
-      pageStatuses,
-      updatedAt: Timestamp.now().toDate(),
-    }, { merge: true });
 
     // Prepare response with selection details
     const selectionDetails = sortedScores
