@@ -79,7 +79,7 @@ export default function ComposePage() {
     scheduledDate: string
     scheduledTime: string
     selectedCampaign: string
-  }) => {
+  }, currentDraftId?: string | null) => {
     if (typeof window === 'undefined') return
     try {
       // Convert MediaFile objects to a serializable format
@@ -96,7 +96,8 @@ export default function ComposePage() {
       localStorage.setItem(composeStateKey, JSON.stringify({
         ...state,
         mediaFiles: serializableMediaFiles,
-        timestamp: Date.now()
+        timestamp: Date.now(),
+        draftId: currentDraftId || null // Track which draft this state belongs to, if any
       }))
     } catch (error) {
       console.error('Error saving persisted compose state:', error)
@@ -340,55 +341,98 @@ export default function ComposePage() {
   const performLoadDraft = useCallback(async (draftPost: ScheduledPost) => {
     try {
       console.log('performLoadDraft called with post:', draftPost.id, 'platforms:', draftPost.platforms)
-      setContent(draftPost.content.text || '')
       
-      // Convert platforms to account IDs (handles both platform names and account IDs)
-      const accountIds = convertPlatformsToAccountIds(draftPost.platforms || [])
-      console.log('Converted platforms to account IDs:', accountIds)
-      setSelectedPlatforms(accountIds)
+      // Check if localStorage has unsaved changes for this draft
+      const persistedState = loadPersistedState()
+      let hasUnsavedChanges = false
+      if (persistedState && 
+          persistedState.draftId === draftPost.id &&
+          persistedState.timestamp &&
+          draftPost.updatedAt) {
+        // Handle both Date objects and Firestore Timestamps
+        const draftUpdatedTime = draftPost.updatedAt instanceof Date 
+          ? draftPost.updatedAt.getTime()
+          : (draftPost.updatedAt && typeof draftPost.updatedAt === 'object' && 'toMillis' in draftPost.updatedAt)
+          ? (draftPost.updatedAt as { toMillis: () => number }).toMillis()
+          : new Date(draftPost.updatedAt as Date | string).getTime()
+        hasUnsavedChanges = persistedState.timestamp > draftUpdatedTime
+      }
       
-      setSelectedCampaign(draftPost.campaignId || '')
-      setDraftId(draftPost.id)
-      
-      // Load media URLs if they exist
-      // All media URLs in saved drafts should be Firebase URLs (blob URLs should have been uploaded when draft was saved)
-      if (draftPost.content?.mediaUrls && draftPost.content.mediaUrls.length > 0) {
-        // Filter to only Firebase URLs (http/https) - ignore any blob URLs as they shouldn't exist in saved drafts
-        const firebaseUrls = draftPost.content.mediaUrls.filter(url => 
-          url.startsWith('http') || url.startsWith('https')
-        )
+      // If localStorage has newer content for this draft, use it instead
+      if (hasUnsavedChanges && persistedState) {
+        console.log('Found unsaved changes in localStorage, preserving them')
+        setContent(persistedState.content || draftPost.content.text || '')
         
-        // All media URLs go to workspaceMediaUrls (single source of truth)
-        // ComposeCanvas will sync these via draftPostForCanvas and handle them uniformly
-        setWorkspaceMediaUrls(firebaseUrls)
-        setMediaFiles([]) // No blob URLs in saved drafts
+        // Restore media files from localStorage
+        if (persistedState.mediaFiles && persistedState.mediaFiles.length > 0) {
+          setMediaFiles(persistedState.mediaFiles.map((file: PersistedMediaFile) => ({
+            file: new File([], file.fileName || 'media', { type: file.fileType }),
+            preview: file.preview || file.firebaseUrl,
+            type: file.type || 'image',
+            firebaseUrl: file.firebaseUrl
+          })))
+        } else {
+          setMediaFiles([])
+        }
+        
+        setWorkspaceMediaUrls(persistedState.workspaceMediaUrls || [])
+        setSelectedPlatforms(persistedState.selectedPlatforms || [])
+        setPublishMode(persistedState.publishMode || 'now')
+        setScheduledDate(persistedState.scheduledDate || '')
+        setScheduledTime(persistedState.scheduledTime || '')
+        setSelectedCampaign(persistedState.selectedCampaign || '')
       } else {
-        setMediaFiles([])
-        setWorkspaceMediaUrls([])
+        // Load from draft as normal
+        setContent(draftPost.content.text || '')
+        
+        // Convert platforms to account IDs (handles both platform names and account IDs)
+        const accountIds = convertPlatformsToAccountIds(draftPost.platforms || [])
+        console.log('Converted platforms to account IDs:', accountIds)
+        setSelectedPlatforms(accountIds)
+        
+        setSelectedCampaign(draftPost.campaignId || '')
+        
+        // Load media URLs if they exist
+        // All media URLs in saved drafts should be Firebase URLs (blob URLs should have been uploaded when draft was saved)
+        if (draftPost.content?.mediaUrls && draftPost.content.mediaUrls.length > 0) {
+          // Filter to only Firebase URLs (http/https) - ignore any blob URLs as they shouldn't exist in saved drafts
+          const firebaseUrls = draftPost.content.mediaUrls.filter(url => 
+            url.startsWith('http') || url.startsWith('https')
+          )
+          
+          // All media URLs go to workspaceMediaUrls (single source of truth)
+          // ComposeCanvas will sync these via draftPostForCanvas and handle them uniformly
+          setWorkspaceMediaUrls(firebaseUrls)
+          setMediaFiles([]) // No blob URLs in saved drafts
+        } else {
+          setMediaFiles([])
+          setWorkspaceMediaUrls([])
+        }
+        
+        if (draftPost.scheduledFor) {
+          const date = new Date(draftPost.scheduledFor)
+          setScheduledDate(date.toISOString().split('T')[0])
+          const hours = date.getHours().toString().padStart(2, '0')
+          const minutes = date.getMinutes().toString().padStart(2, '0')
+          setScheduledTime(`${hours}:${minutes}`)
+          setPublishMode('schedule')
+        } else {
+          setPublishMode('now')
+          setScheduledDate('')
+          setScheduledTime('')
+        }
+        
+        // Clear persisted state when loading a saved draft (only if not using localStorage content)
+        clearPersistedState()
       }
       
-      if (draftPost.scheduledFor) {
-        const date = new Date(draftPost.scheduledFor)
-        setScheduledDate(date.toISOString().split('T')[0])
-        const hours = date.getHours().toString().padStart(2, '0')
-        const minutes = date.getMinutes().toString().padStart(2, '0')
-        setScheduledTime(`${hours}:${minutes}`)
-        setPublishMode('schedule')
-      } else {
-        setPublishMode('now')
-        setScheduledDate('')
-        setScheduledTime('')
-      }
-      
-      // Clear persisted state when loading a saved draft
-      clearPersistedState()
-      
+      setDraftId(draftPost.id)
       setShowDraftSelection(false)
     } catch (error) {
       console.error('Error loading post:', error)
       toast.error(tToasts('failedToLoadPost'))
     }
-  }, [setContent, setSelectedPlatforms, setSelectedCampaign, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, setWorkspaceMediaUrls, clearPersistedState, convertPlatformsToAccountIds, tToasts])
+  }, [setContent, setSelectedPlatforms, setSelectedCampaign, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, setWorkspaceMediaUrls, clearPersistedState, convertPlatformsToAccountIds, loadPersistedState, tToasts])
 
   // Helper function to upload media files to Firebase Storage
   const uploadMediaFiles = useCallback(async (files: MediaFile[]): Promise<string[]> => {
@@ -551,10 +595,8 @@ export default function ComposePage() {
   }, [pendingDraftToLoad, clearPersistedState, performLoadDraft])
 
   // Auto-save compose state to localStorage whenever it changes
+  // Always save to localStorage to preserve AI changes and unsaved edits, even if there's a draftId
   useEffect(() => {
-    // Don't save if we're loading a draft or if there's a saved draft
-    if (draftId) return
-    
     // Debounce the save
     const timeoutId = setTimeout(() => {
       savePersistedState({
@@ -567,7 +609,7 @@ export default function ComposePage() {
         scheduledDate,
         scheduledTime,
         selectedCampaign
-      })
+      }, draftId)
     }, 500) // Save after 500ms of no changes
 
     return () => clearTimeout(timeoutId)
@@ -855,9 +897,16 @@ export default function ComposePage() {
   const handleDraftUpdate = React.useCallback(async (updates: Partial<ScheduledPost>) => {
     if (!user?.uid || !workspaceId) return
 
+
+    // Track if content was updated (for auto-save)
+    let contentUpdated = false
+    let updatedContent = content
+
     // Update local state based on updates
     if (updates.content?.text !== undefined) {
       setContent(updates.content.text)
+      updatedContent = updates.content.text
+      contentUpdated = true
     }
     if (updates.platforms) {
       // Handle platforms - can be either account IDs or platform names
@@ -887,6 +936,7 @@ export default function ComposePage() {
     }
     if (updates.content?.mediaUrls) {
       const mediaUrls = updates.content!.mediaUrls!
+      contentUpdated = true
       
       // Separate blob URLs (temporary local uploads) from Firebase URLs (uploaded media)
       const blobUrls = mediaUrls.filter(url => url.startsWith('blob:'))
@@ -924,7 +974,73 @@ export default function ComposePage() {
         return [...existingBlobFiles, ...newBlobFiles]
       })
     }
-  }, [user?.uid, workspaceId, setContent, setSelectedPlatforms, setScheduledDate, setScheduledTime, socialAccounts])
+
+    // Auto-save to database if content was updated and there's a draftId
+    // This ensures AI-applied changes are persisted when user navigates away
+    if (contentUpdated && draftId) {
+      try {
+        // Use currentMediaUrls from draftPostForCanvas as the single source of truth
+        const currentMediaUrls = draftPostForCanvas?.content?.mediaUrls || []
+        
+        // Separate blob URLs (need uploading) from Firebase URLs (already uploaded)
+        const blobUrls = currentMediaUrls.filter(url => url.startsWith('blob:'))
+        const firebaseUrls = currentMediaUrls.filter(url => url.startsWith('http') || url.startsWith('https'))
+        
+        let finalMediaUrls: string[] = firebaseUrls
+        
+        // Upload blob URLs if any
+        if (blobUrls.length > 0) {
+          try {
+            const blobFiles: MediaFile[] = await Promise.all(
+              blobUrls.map(async (blobUrl) => {
+                const response = await fetch(blobUrl)
+                const blob = await response.blob()
+                const file = new File([blob], `media-${Date.now()}.${blob.type.split('/')[1] || 'png'}`, { type: blob.type })
+                return {
+                  file,
+                  preview: blobUrl,
+                  type: blob.type.startsWith('video/') ? 'video' : blob.type.startsWith('image/') ? 'image' : 'other',
+                  firebaseUrl: undefined
+                }
+              })
+            )
+            
+            const uploadedUrls = await uploadMediaFiles(blobFiles)
+            finalMediaUrls = [...firebaseUrls, ...uploadedUrls]
+          } catch (error) {
+            console.error('Error uploading media files during auto-save:', error)
+            // Continue with Firebase URLs only
+          }
+        }
+
+        // Save to database
+        await DatabaseService.saveDraftPost(user.uid, workspaceId, {
+          content: {
+            text: updatedContent,
+            mediaUrls: finalMediaUrls
+          },
+          platforms: selectedPlatforms as ScheduledPost['platforms'],
+          scheduledFor: publishMode === 'schedule' && scheduledDate && scheduledTime
+            ? (() => {
+                const date = new Date(scheduledDate)
+                const [hours, minutes] = scheduledTime.split(':')
+                date.setHours(parseInt(hours), parseInt(minutes), 0, 0)
+                return date
+              })()
+            : new Date(Date.now() + 60000), // Default: 1 minute from now
+          campaignId: selectedCampaign || null
+        } as Partial<ScheduledPost>, {
+          updateDraftId: draftId
+        })
+
+        // Refresh workspace posts to get latest data
+        await refreshPosts()
+      } catch (error) {
+        console.error('Error auto-saving draft after AI update:', error)
+        // Don't show error to user - silent fail, changes are still in local state
+      }
+    }
+  }, [user?.uid, workspaceId, setContent, setSelectedPlatforms, setScheduledDate, setScheduledTime, socialAccounts, draftId, content, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, uploadMediaFiles, draftPostForCanvas, refreshPosts])
 
   // Handle post now action
   const handlePostNow = useCallback(async () => {

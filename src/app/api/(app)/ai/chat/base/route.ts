@@ -76,14 +76,17 @@ export async function POST(request: NextRequest) {
     // Initialize model without any external tools using shared helper
     const generativeModel = getVertexAIModel(TEXT_MODEL, systemInstruction);
 
+    const generationConfig = {
+      temperature: 0.4,
+      topP: 0.95,
+      maxOutputTokens: 8192,
+    };
+    
+
     // Generate without any tools
     const result = await generativeModel.generateContentStream({
       contents: conversationHistory,
-      generationConfig: {
-        temperature: 0.4,
-        topP: 0.95,
-        maxOutputTokens: 2048,
-      },
+      generationConfig,
       // No tools array - pure model knowledge
     });
 
