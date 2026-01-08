@@ -151,6 +151,7 @@ async function exchangeCodeForToken(code: string): Promise<ThreadsTokenResponse>
   const threadsClientSecret = process.env.THREADS_CLIENT_SECRET;
   const redirectUri = `${process.env.APP_URL}/api/socials/threads/callback`;
 
+  // Step 1: Exchange authorization code for short-lived token
   const response = await fetch('https://graph.threads.net/oauth/access_token', {
     method: 'POST',
     headers: {
@@ -171,19 +172,52 @@ async function exchangeCodeForToken(code: string): Promise<ThreadsTokenResponse>
     throw new Error(`Token exchange failed: ${response.statusText}`);
   }
 
-  const tokenData = await response.json();
+  const shortLivedTokenData = await response.json();
   
   // Log what we received for debugging
-  console.log('Threads token response:', {
-    hasAccessToken: !!tokenData.access_token,
-    expires_in: tokenData.expires_in,
-    expires_in_seconds: tokenData.expires_in,
-    expires_in_days: tokenData.expires_in ? (tokenData.expires_in / 86400).toFixed(2) : 'not provided',
-    expires_in_hours: tokenData.expires_in ? (tokenData.expires_in / 3600).toFixed(2) : 'not provided',
-    user_id: tokenData.user_id
+  console.log('Threads short-lived token response:', {
+    hasAccessToken: !!shortLivedTokenData.access_token,
+    expires_in: shortLivedTokenData.expires_in,
+    expires_in_seconds: shortLivedTokenData.expires_in,
+    expires_in_days: shortLivedTokenData.expires_in ? (shortLivedTokenData.expires_in / 86400).toFixed(2) : 'not provided',
+    expires_in_hours: shortLivedTokenData.expires_in ? (shortLivedTokenData.expires_in / 3600).toFixed(2) : 'not provided',
+    user_id: shortLivedTokenData.user_id
   });
+
+  // Step 2: Exchange short-lived token for long-lived token (60 days)
+  // Similar to Instagram, we need to exchange for a long-lived token
+  // Reference: https://developers.facebook.com/docs/threads/get-started/get-access-tokens-and-permissions
+  const longLivedTokenResponse = await fetch(
+    `https://graph.threads.net/access_token?grant_type=th_exchange_token&client_secret=${threadsClientSecret!}&access_token=${shortLivedTokenData.access_token}`,
+    {
+      method: 'GET',
+    }
+  );
+
+  let longLivedToken = shortLivedTokenData.access_token;
+  let expires_in = shortLivedTokenData.expires_in || 3600; // Default to 1 hour if not provided
   
-  return tokenData;
+  if (longLivedTokenResponse.ok) {
+    const longLivedTokenData = await longLivedTokenResponse.json();
+    
+    if (longLivedTokenData.access_token) {
+      longLivedToken = longLivedTokenData.access_token;
+      expires_in = longLivedTokenData.expires_in || 5184000; // Default to 60 days (5184000 seconds) if not provided
+      console.log(`✓ Successfully exchanged for long-lived Threads token, expires in ${expires_in} seconds (${(expires_in / 86400).toFixed(1)} days)`);
+    } else {
+      console.warn('⚠️ Long-lived token exchange response missing access_token, using short-lived token (will expire in ~1 hour)');
+    }
+  } else {
+    const errorText = await longLivedTokenResponse.text();
+    console.warn(`⚠️ Failed to exchange for long-lived Threads token (${longLivedTokenResponse.status}): ${errorText}. Using short-lived token (will expire in ~1 hour).`);
+    // Continue with short-lived token - it will work for ~1 hour but user will need to reconnect
+  }
+  
+  return {
+    access_token: longLivedToken,
+    user_id: shortLivedTokenData.user_id,
+    expires_in: expires_in
+  };
 }
 
 /**

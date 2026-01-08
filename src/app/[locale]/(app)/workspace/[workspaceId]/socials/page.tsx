@@ -471,12 +471,11 @@ export default function SocialsPage() {
                 onConnect={() => handleConnect('youtube')}
                 disabled={isLimitReached}
               />
-            {/* Hidden for MVP - X (Twitter) */}
-            {/* <SocialIconButton
+            <SocialIconButton
               platform="x"
               onConnect={() => handleConnect('x')}
               disabled={isLimitReached}
-            /> */}
+            />
             <SocialIconButton
               platform="facebook"
               onConnect={() => handleConnect('facebook')}
@@ -498,12 +497,11 @@ export default function SocialsPage() {
               onConnect={() => handleConnect('tiktok')}
               disabled={isLimitReached}
             />
-            {/* Hidden for MVP - Pinterest */}
-            {/* <SocialIconButton
+            <SocialIconButton
               platform="pinterest"
               onConnect={() => handleConnect('pinterest')}
               disabled={isLimitReached}
-            /> */}
+            />
             <SocialIconButton
               platform="threads"
               onConnect={() => handleConnect('threads')}

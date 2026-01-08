@@ -111,7 +111,7 @@ export default async function LandingPage({
             {/* Social Media Platform Icons - De-emphasized */}
             <div className="flex flex-col items-center gap-2 md:gap-3 mb-4 md:mb-6">
               <p className="text-palette-cream/70 font-normal text-xs md:text-sm tracking-wide">{t('hero.platforms')}</p>
-              <div className="flex flex-wrap justify-center gap-3 md:gap-4">
+              <div className="flex flex-nowrap justify-center items-center gap-2 sm:gap-2.5 md:gap-4 w-full max-w-full overflow-hidden px-2">
                 {[
                   { name: "LinkedIn", logo: "/linkedin-logo.svg" },
                   { name: "X", logo: "/x-logo.svg" },
@@ -126,8 +126,8 @@ export default async function LandingPage({
                   const isThreads = platform.name === "Threads"
                   
                   return (
-                    <div key={index} className="group flex flex-col items-center gap-1">
-                      <div className="w-10 h-10 md:w-12 md:h-12 flex items-center justify-center group-hover:scale-110 transition-all duration-200 relative">
+                    <div key={index} className="group flex flex-col items-center gap-1 flex-shrink-0">
+                      <div className="w-8 h-8 sm:w-9 sm:h-9 md:w-12 md:h-12 flex items-center justify-center group-hover:scale-110 transition-all duration-200 relative">
                         {isThreads ? (
                           // Threads: invert colors to make white
                           <Image 
@@ -153,7 +153,7 @@ export default async function LandingPage({
                           />
                         )}
                       </div>
-                      <span className="text-xs font-normal text-palette-cream/70 transition-colors duration-200">
+                      <span className="text-[10px] sm:text-xs font-normal text-palette-cream/70 transition-colors duration-200">
                         {platform.name}
                       </span>
                     </div>

@@ -178,7 +178,7 @@ export default function StickyCtaBar() {
                   placeholder="website.com"
                   value={websiteUrl}
                   onChange={(e) => setWebsiteUrl(e.target.value)}
-                  className="w-full h-12 md:h-14 text-base border-2 border-palette-orange/40 focus:border-palette-orange rounded-xl px-4 md:px-6 bg-white shadow-lg placeholder:text-palette-navy/50"
+                  className="w-full h-12 md:h-14 text-base border-2 border-palette-orange/40 focus:border-palette-orange rounded-xl px-4 md:px-6 bg-white shadow-lg placeholder:text-palette-navy/50 text-[#222222]"
                 />
               </div>
               

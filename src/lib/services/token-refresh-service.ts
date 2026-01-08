@@ -7,6 +7,7 @@ import { refreshInstagramToken } from '@/lib/platforms/instagram/token';
 import { refreshRedditToken } from '@/lib/platforms/reddit/token';
 import { refreshTikTokToken } from '@/lib/platforms/tiktok/token';
 import { refreshPinterestToken } from '@/lib/platforms/pinterest/token';
+import { refreshThreadsToken } from '@/lib/platforms/threads/token';
 import { isTokenExpired } from '@/lib/platforms/common/token-utils';
 import { isXTokenExpired } from '@/lib/platforms/x/token';
 import { isYouTubeTokenExpired } from '@/lib/platforms/youtube/token';
@@ -28,8 +29,8 @@ const REFRESH_FUNCTIONS: Record<string, (account: SocialAccount) => Promise<stri
   reddit: refreshRedditToken,
   tiktok: refreshTikTokToken,
   pinterest: refreshPinterestToken,
-  // Note: Facebook and Threads use long-lived tokens that don't need refresh
-  // They're refreshed automatically by Meta
+  threads: refreshThreadsToken,
+  // Note: Facebook uses long-lived tokens that are refreshed automatically by Meta
 };
 
 /**
@@ -42,7 +43,7 @@ const EXPIRATION_CHECK_FUNCTIONS: Record<string, (account: SocialAccount) => boo
   reddit: isRedditTokenExpired,
   instagram: isInstagramTokenExpired,
   threads: isThreadsTokenExpired,
-  tiktok: (account) => isTokenExpired(account, 60), // 1 hour buffer
+  tiktok: (account) => isTokenExpired(account, 30 * 24 * 60), // 30 days buffer (refresh token expires in 1 year)
   pinterest: (account) => isTokenExpired(account, 5),
   // Facebook: long-lived tokens, no expiration check needed
 };

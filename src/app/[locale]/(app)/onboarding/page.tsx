@@ -1287,12 +1287,11 @@ function OnboardingPageContent() {
                     onConnect={() => handleConnectSocial('youtube')}
                     disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
                   />
-                  {/* Hidden for MVP - X (Twitter) */}
-                  {/* <SocialIconButton
+                  <SocialIconButton
                     platform="x"
                     onConnect={() => handleConnectSocial('twitter')}
                     disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
-                  /> */}
+                  />
                   <SocialIconButton
                     platform="facebook"
                     onConnect={() => handleConnectSocial('facebook')}
@@ -1314,12 +1313,11 @@ function OnboardingPageContent() {
                     onConnect={() => handleConnectSocial('tiktok')}
                     disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
                   />
-                  {/* Hidden for MVP - Pinterest */}
-                  {/* <SocialIconButton
+                  <SocialIconButton
                     platform="pinterest"
                     onConnect={() => handleConnectSocial('pinterest')}
                     disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
-                  /> */}
+                  />
                   <SocialIconButton
                     platform="threads"
                     onConnect={() => handleConnectSocial('threads')}

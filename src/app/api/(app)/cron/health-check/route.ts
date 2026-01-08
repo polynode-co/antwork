@@ -31,6 +31,7 @@ const REFRESHABLE_PLATFORMS = [
   'x',
   'youtube',
   'instagram',
+  'threads',
   'reddit',
   'tiktok',
   'pinterest',
