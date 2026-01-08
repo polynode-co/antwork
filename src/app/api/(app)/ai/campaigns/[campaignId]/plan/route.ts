@@ -548,7 +548,7 @@ Example: If purposes are ["Publicly launch the product", "Generate first leads",
 - Post 4: ["Publicly launch the product"]
 - Post 5: ["Generate first leads"]
 - Post 6: ["Educate about value proposition"]` : campaignContext.contentPurpose ? `The campaign purpose description is: "${campaignContext.contentPurpose}". Parse this into distinct purposes and distribute them evenly across posts.` : 'Use a variety of purposes, distributing them evenly across posts.'}
-   - toneOfVoice: Array of 1-2 tones from: ${campaignContext.toneOfVoice || 'Professional, Casual, Friendly, Authoritative, Conversational, Playful, Inspirational, Educational, Empathetic, Bold'}
+   - toneOfVoice: Array of 1-2 tones. ${campaignContext.toneOfVoice ? `Use tones from the brand's content guidelines: ${campaignContext.toneOfVoice}` : 'Use appropriate tones that match the brand personality and campaign goals.'}
    - goal: REQUIRED - Single goal value (string, not array). 
      ${campaignGoals.length > 0 ? `CRITICAL: The campaign goals from step 1 are: ${campaignGoals.map(g => `"${g}"`).join(', ')}. 
      You MUST use these exact goals and distribute them evenly across posts. Each post should have one of these goals.

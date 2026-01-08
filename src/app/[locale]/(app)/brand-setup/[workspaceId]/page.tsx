@@ -2,7 +2,7 @@
 
 import { useAuth } from '@/components/auth/auth-context';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
-import { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import type { BrandDNA } from '@/types/database';
@@ -13,11 +13,16 @@ import { DatabaseService } from '@/services/database-service';
 import { useWorkspace } from '@/contexts/workspace-context';
 import Image from 'next/image';
 import { BrandIdentityStep } from '@/components/forms/brand-dna/brand-identity-step';
-import { ContentGuidelinesForm, type ContentGuidelinesFormData } from '@/components/forms/brand-dna/content-guidelines-form';
+import { 
+  ToneOfVoiceStep, 
+  TargetAudienceStep, 
+  ContentGuidelinesStep,
+  type ContentGuidelinesStepData 
+} from '@/components/forms/brand-dna/content-guidelines-steps';
 
 // No longer need ExtractedBrandData - using BrandDNA interface from database types
 
-type SetupStep = 'loading' | 'brand-review' | 'content-guidelines' | 'complete';
+type SetupStep = 'loading' | 'brand-review' | 'content-tone' | 'content-audience' | 'content-guidelines' | 'complete';
 
 /**
  * Extract brand name from domain without TLD
@@ -55,6 +60,12 @@ export default function BrandSetupPage() {
   const [brandDna, setBrandDna] = useState<BrandDNA | null>(null);
   const [website, setWebsite] = useState<string>('');
   const [extractionAttempted, setExtractionAttempted] = useState(false);
+  const [contentGuidelinesSuggestions, setContentGuidelinesSuggestions] = useState<Partial<ContentGuidelinesStepData> | null>(null);
+  const [contentGuidelinesData, setContentGuidelinesData] = useState<ContentGuidelinesStepData>({
+    toneOfVoice: [],
+    doNotMention: '',
+    targetAudience: [],
+  });
   
   // Ref to prevent duplicate extraction calls (React Strict Mode runs effects twice)
   const extractionInProgress = useRef(false);
@@ -182,6 +193,16 @@ export default function BrandSetupPage() {
               
               setBrandDna(extractedBrandDna);
               
+              // Store content guidelines suggestions if available
+              if (result.data.contentGuidelinesSuggestions) {
+                const suggestions = result.data.contentGuidelinesSuggestions;
+                setContentGuidelinesSuggestions({
+                  toneOfVoice: Array.isArray(suggestions.toneOfVoice) ? suggestions.toneOfVoice : [],
+                  targetAudience: Array.isArray(suggestions.targetAudience) ? suggestions.targetAudience : [],
+                  doNotMention: suggestions.doNotMention || '',
+                });
+              }
+              
               // AI selection happens in background during setup-from-onboarding
               
               setProgress(100);
@@ -268,8 +289,8 @@ export default function BrandSetupPage() {
       console.log('[Brand Setup] Brand DNA saved successfully');
       await refreshData();
 
-      // Move to content guidelines
-      setCurrentStep('content-guidelines');
+      // Move to first content guidelines step
+      setCurrentStep('content-tone');
     } catch (error) {
       console.error('[Brand Setup] Error saving brand data:', error);
       toast.warning('Brand information may not have saved completely.');
@@ -279,43 +300,50 @@ export default function BrandSetupPage() {
   };
 
 
-  const getContentGuidelinesFormData = (): ContentGuidelinesFormData => {
-    const parseValues = (value: string | string[] | undefined): string[] => {
-      if (!value) return []
-      if (Array.isArray(value)) return value
-      return value.split(',').map(v => v.trim()).filter(v => v)
+  // Initialize content guidelines data from brand DNA or suggestions
+  React.useEffect(() => {
+    if (brandDna?.contentGuidelines) {
+      const parseValues = (value: string | string[] | undefined): string[] => {
+        if (!value) return []
+        if (Array.isArray(value)) return value
+        return value.split(',').map(v => v.trim()).filter(v => v)
+      }
+      
+      setContentGuidelinesData({
+        toneOfVoice: parseValues(brandDna.contentGuidelines.toneOfVoice),
+        doNotMention: brandDna.contentGuidelines.doNotMention || '',
+        targetAudience: parseValues(brandDna.contentGuidelines.targetAudience),
+      });
+    } else if (contentGuidelinesSuggestions) {
+      // Use suggestions if brand DNA doesn't have content guidelines yet
+      setContentGuidelinesData({
+        toneOfVoice: contentGuidelinesSuggestions.toneOfVoice || [],
+        doNotMention: contentGuidelinesSuggestions.doNotMention || '',
+        targetAudience: contentGuidelinesSuggestions.targetAudience || [],
+      });
     }
-    
-    return {
-      toneOfVoice: parseValues(brandDna?.contentGuidelines?.toneOfVoice),
-      doNotMention: brandDna?.contentGuidelines?.doNotMention || '',
-      targetAudience: parseValues(brandDna?.contentGuidelines?.targetAudience),
+  }, [brandDna, contentGuidelinesSuggestions]);
+
+  const handleContentGuidelinesStepChange = (updates: Partial<ContentGuidelinesStepData>) => {
+    setContentGuidelinesData(prev => ({ ...prev, ...updates }));
+  };
+
+  const handleContentGuidelinesStepNext = () => {
+    if (currentStep === 'content-tone') {
+      setCurrentStep('content-audience');
+    } else if (currentStep === 'content-audience') {
+      setCurrentStep('content-guidelines');
     }
   };
 
-  const handleContentGuidelinesChange = (data: ContentGuidelinesFormData) => {
-    if (!brandDna) return;
-    
-    // Only include fields that have values to avoid undefined in Firestore
-    const contentGuidelines: Partial<BrandDNA['contentGuidelines']> = {}
-    
-    if (data.toneOfVoice && data.toneOfVoice.length > 0) {
-      contentGuidelines.toneOfVoice = data.toneOfVoice
+  const handleContentGuidelinesStepBack = () => {
+    if (currentStep === 'content-guidelines') {
+      setCurrentStep('content-audience');
+    } else if (currentStep === 'content-audience') {
+      setCurrentStep('content-tone');
+    } else if (currentStep === 'content-tone') {
+      setCurrentStep('brand-review');
     }
-    
-    if (data.targetAudience && data.targetAudience.length > 0) {
-      contentGuidelines.targetAudience = data.targetAudience
-    }
-    
-    if (data.doNotMention && data.doNotMention.trim()) {
-      contentGuidelines.doNotMention = data.doNotMention.trim()
-    }
-    
-    const updatedBrandDna: BrandDNA = {
-      ...brandDna,
-      contentGuidelines
-    };
-    setBrandDna(updatedBrandDna);
   };
 
   const handleContentGuidelinesSave = async () => {
@@ -328,12 +356,26 @@ export default function BrandSetupPage() {
     try {
       console.log('[Brand Setup] Saving content guidelines...');
 
+      // Build content guidelines from step data
+      const contentGuidelines: Partial<BrandDNA['contentGuidelines']> = {};
+      
+      if (contentGuidelinesData.toneOfVoice && contentGuidelinesData.toneOfVoice.length > 0) {
+        contentGuidelines.toneOfVoice = contentGuidelinesData.toneOfVoice;
+      }
+      
+      if (contentGuidelinesData.targetAudience && contentGuidelinesData.targetAudience.length > 0) {
+        contentGuidelines.targetAudience = contentGuidelinesData.targetAudience;
+      }
+      
+      if (contentGuidelinesData.doNotMention && contentGuidelinesData.doNotMention.trim()) {
+        contentGuidelines.doNotMention = contentGuidelinesData.doNotMention.trim();
+      }
+
       // Save brand DNA with content guidelines
-      // Remove undefined values before saving to avoid Firestore errors
       const cleanedBrandDna = {
         ...brandDna,
         contentGuidelines: Object.fromEntries(
-          Object.entries(brandDna.contentGuidelines || {}).filter(([, value]) => value !== undefined)
+          Object.entries(contentGuidelines).filter(([, value]) => value !== undefined)
         )
       }
       
@@ -398,14 +440,18 @@ export default function BrandSetupPage() {
   // Define steps for sidebar
   const setupSteps = [
     { number: 1, title: 'Review Your Brand', step: 'brand-review' as SetupStep },
-    { number: 2, title: 'Content Guidelines', step: 'content-guidelines' as SetupStep },
+    { number: 2, title: 'Tone of Voice', step: 'content-tone' as SetupStep },
+    { number: 3, title: 'Target Audience', step: 'content-audience' as SetupStep },
+    { number: 4, title: 'Content Guidelines', step: 'content-guidelines' as SetupStep },
   ];
 
   const getCurrentStepNumber = () => {
     switch (currentStep) {
       case 'brand-review': return 1;
-      case 'content-guidelines': return 2;
-      case 'complete': return 2;
+      case 'content-tone': return 2;
+      case 'content-audience': return 3;
+      case 'content-guidelines': return 4;
+      case 'complete': return 4;
       default: return 0;
     }
   };
@@ -531,19 +577,23 @@ export default function BrandSetupPage() {
                     const isCompleted = getCurrentStepNumber() > step.number;
                     const canNavigate = isCompleted || isCurrent;
                     
+                    // Allow navigation to content steps if brand review is completed
+                    const isContentStep = step.step === 'content-tone' || step.step === 'content-audience' || step.step === 'content-guidelines';
+                    const canNavigateToContent = isContentStep && (getCurrentStepNumber() >= 2 || currentStep === 'brand-review');
+                    
                     return (
                       <button
                         key={step.number}
                         onClick={() => {
-                          if (canNavigate) {
+                          if (canNavigate || canNavigateToContent) {
                             setCurrentStep(step.step);
                           }
                         }}
-                        disabled={!canNavigate}
+                        disabled={!canNavigate && !canNavigateToContent}
                         className={`w-full flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 ${
                           isCurrent 
                             ? 'bg-white/10' 
-                            : canNavigate 
+                            : (canNavigate || canNavigateToContent)
                             ? 'hover:bg-white/5 cursor-pointer' 
                             : 'cursor-not-allowed'
                         }`}
@@ -658,8 +708,8 @@ export default function BrandSetupPage() {
         </div>
       )}
 
-      {/* Content Guidelines Step */}
-      {currentStep === 'content-guidelines' && brandDna && (
+      {/* Content Guidelines Steps */}
+      {(currentStep === 'content-tone' || currentStep === 'content-audience' || currentStep === 'content-guidelines') && brandDna && (
         <div className="min-h-screen flex flex-col md:flex-row bg-[#222222]">
           {/* Left Sidebar - Navy Blue with Progress */}
           <div className="hidden md:flex w-[400px] bg-palette-navy text-white p-8 flex-col relative overflow-hidden border-r border-palette-cream/10">
@@ -769,29 +819,60 @@ export default function BrandSetupPage() {
                         </div>
                       </div>
 
-          {/* Right Content Area */}
+          {/* Right Content Area - Full Screen */}
           <div className="flex-1 flex flex-col min-h-screen bg-[#222222]">
             <div className="flex-1 px-4 sm:px-6 md:px-12 pt-6 md:pt-12 overflow-y-auto">
-              <div className="max-w-3xl mx-auto pb-8">
-                <div className="mb-8 text-center">
-                  <h2 className="text-3xl font-bold text-white mb-2">
-                    Content Guidelines
+              <div className="max-w-4xl mx-auto pb-8">
+                <div className="mb-12 text-center">
+                  <h2 className="text-4xl font-bold text-white mb-4">
+                    {currentStep === 'content-tone' && 'Tone of Voice'}
+                    {currentStep === 'content-audience' && 'Target Audience'}
+                    {currentStep === 'content-guidelines' && 'Content Guidelines'}
                   </h2>
-                  <p className="text-gray-400">
-                    Define how your brand communicates and what content you want to create.
+                  <p className="text-lg text-gray-300">
+                    {currentStep === 'content-tone' && 'How should your brand sound? Select the tone that best represents your communication style.'}
+                    {currentStep === 'content-audience' && 'Who are you creating content for? Define your target audience.'}
+                    {currentStep === 'content-guidelines' && 'Are there any topics or themes you want to avoid in your content?'}
                   </p>
-                  </div>
+                </div>
                 
-                <div className="bg-white dark:bg-[#1a1a1a] rounded-2xl shadow-2xl overflow-hidden border border-gray-200 dark:border-gray-700 p-8">
-                  <ContentGuidelinesForm
-                    data={getContentGuidelinesFormData()}
-                    onChange={handleContentGuidelinesChange}
-                    showFullForm={true}
-                    showCampaignFields={false}
-                  />
+                {/* Full Screen Content - No Card */}
+                <div className="w-full">
+                  {currentStep === 'content-tone' && (
+                    <ToneOfVoiceStep
+                      data={contentGuidelinesData}
+                      suggestions={contentGuidelinesSuggestions || undefined}
+                      onChange={handleContentGuidelinesStepChange}
+                      onNext={handleContentGuidelinesStepNext}
+                      onBack={handleContentGuidelinesStepBack}
+                      isFirst={true}
+                      isLast={false}
+                    />
+                  )}
+                  {currentStep === 'content-audience' && (
+                    <TargetAudienceStep
+                      data={contentGuidelinesData}
+                      suggestions={contentGuidelinesSuggestions || undefined}
+                      onChange={handleContentGuidelinesStepChange}
+                      onNext={handleContentGuidelinesStepNext}
+                      onBack={handleContentGuidelinesStepBack}
+                      isFirst={false}
+                      isLast={false}
+                    />
+                  )}
+                  {currentStep === 'content-guidelines' && (
+                    <ContentGuidelinesStep
+                      data={contentGuidelinesData}
+                      suggestions={contentGuidelinesSuggestions || undefined}
+                      onChange={handleContentGuidelinesStepChange}
+                      onNext={handleContentGuidelinesStepNext}
+                      onBack={handleContentGuidelinesStepBack}
+                      isFirst={false}
+                      isLast={true}
+                    />
+                  )}
                 </div>
               </div>
-
             </div>
 
             {/* Footer Navigation - Sticky at bottom */}
@@ -799,19 +880,33 @@ export default function BrandSetupPage() {
               <div className="max-w-3xl mx-auto flex justify-between">
                 <Button
                   variant="ghost"
-                  onClick={() => setCurrentStep('brand-review')}
+                  onClick={handleContentGuidelinesStepBack}
                   className="text-palette-cream/70 hover:text-palette-cream hover:bg-palette-cream/10"
                 >
                   Back
                 </Button>
                 
-                <Button
-                  onClick={handleContentGuidelinesSave}
-                  className="bg-palette-orange text-white hover:bg-palette-orange/90 gap-2"
-                >
-                  Finish Brand Setup
-                  <ChevronRight className="w-4 h-4" />
-                </Button>
+                {currentStep === 'content-guidelines' ? (
+                  <Button
+                    onClick={handleContentGuidelinesSave}
+                    className="bg-palette-orange text-white hover:bg-palette-orange/90 gap-2"
+                  >
+                    Finish Brand Setup
+                    <ChevronRight className="w-4 h-4" />
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={handleContentGuidelinesStepNext}
+                    disabled={
+                      (currentStep === 'content-tone' && contentGuidelinesData.toneOfVoice.length === 0) ||
+                      (currentStep === 'content-audience' && contentGuidelinesData.targetAudience.length === 0)
+                    }
+                    className="bg-palette-orange text-white hover:bg-palette-orange/90 gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Next
+                    <ChevronRight className="w-4 h-4" />
+                  </Button>
+                )}
               </div>
             </div>
           </div>

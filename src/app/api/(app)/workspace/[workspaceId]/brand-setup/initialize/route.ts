@@ -9,6 +9,13 @@ import {
   isInsufficientCreditsError
 } from '@/app/api/(app)/ai/brand/extract/shared';
 import { initializeAdmin, adminDb, admin } from '@/lib/firebase-admin';
+import { 
+  getVertexAIModel, 
+  buildToolsForGeneration, 
+  buildBaseSystemInstruction,
+  TEXT_MODEL 
+} from '@/lib/ai/shared-helpers';
+import type { ContentGuidelines } from '@/types/database';
 
 interface QuickBrandingInfo {
   logo?: string;
@@ -32,6 +39,28 @@ interface QuickBrandingInfo {
     };
   };
   brandName?: string;
+  websiteContent?: string; // Markdown content from the homepage
+}
+
+/**
+ * Extract brand name from domain without TLD
+ * e.g., "antwork.io" -> "Antwork", "example.com" -> "Example"
+ */
+function getBrandNameFromDomain(websiteUrl: string): string {
+  try {
+    const url = new URL(websiteUrl.startsWith('http') ? websiteUrl : `https://${websiteUrl}`);
+    const hostname = url.hostname.replace(/^www\./, '');
+    const parts = hostname.split('.');
+    
+    // Get the domain name (before the TLD)
+    const domainName = parts.length > 1 ? parts[0] : parts[0];
+    
+    // Capitalize first letter
+    return domainName.charAt(0).toUpperCase() + domainName.slice(1);
+  } catch (error) {
+    console.error('[Brand Setup] Error extracting brand name from domain:', error);
+    return '';
+  }
 }
 
 /**
@@ -184,6 +213,114 @@ function getAlternateUrl(url: string): string | null {
 }
 
 /**
+ * Generate content guidelines suggestions using Google Search and website content
+ */
+async function generateContentGuidelinesSuggestions(
+  brandName: string,
+  website: string,
+  websiteContent: string = ''
+): Promise<Partial<ContentGuidelines>> {
+  try {
+    console.log('[Brand Setup] Generating content guidelines suggestions for:', brandName);
+    
+    // Build prompt for AI to generate dynamic, brand-specific suggestions
+    const prompt = `You are a brand strategist analyzing ${brandName} (${website}) to define their content guidelines.
+
+${websiteContent ? `WEBSITE CONTENT (from Firecrawl):
+${websiteContent}
+
+` : ''}Use Google Search to find additional information about ${brandName}:
+- Their actual brand voice and communication style (how they write, speak, present themselves)
+- Their real target audience and customer base (who actually uses their products/services)
+- Their industry positioning and market segment
+- Their content strategy, messaging, and values
+- Any topics they avoid or are sensitive about
+
+CRITICAL: Generate suggestions that are SPECIFIC to this brand, not generic. Base your suggestions on:
+1. The actual content and messaging from their website
+2. Real information about their business from Google Search
+3. Their industry, market position, and customer base
+4. Their actual communication style and brand personality
+
+Return ONLY a valid JSON object with no markdown formatting:
+{
+  "toneOfVoice": ["array of 2-5 specific tone descriptors that accurately reflect this brand's actual communication style - be specific and brand-appropriate"],
+  "targetAudience": ["array of 2-5 specific audience segments that actually match this brand's real customers/users - be precise and relevant"],
+  "doNotMention": "string of specific topics this brand should avoid based on their industry, values, or market position (leave empty string if none identified)"
+}
+
+IMPORTANT:
+- toneOfVoice: Use descriptors that match their ACTUAL voice from the website and research (e.g., if they're technical, use "technical" not "casual")
+- targetAudience: Use SPECIFIC segments that match their REAL customers (e.g., "SaaS startup founders" not "Entrepreneurs")
+- doNotMention: Only include topics if you find evidence they should avoid them
+- Be specific and brand-appropriate, not generic
+- Return ONLY valid JSON, no explanations or markdown`;
+
+    // Initialize Vertex AI model with Google Search
+    const systemInstruction = buildBaseSystemInstruction({
+      includeWebSearch: true,
+      includeBrandSearch: false,
+    });
+    
+    const model = getVertexAIModel(TEXT_MODEL, systemInstruction);
+    const tools = buildToolsForGeneration({
+      enableGoogleSearch: true,
+      enableVertexAISearch: false,
+    });
+    
+    const result = await model.generateContent({
+      contents: [{
+        role: 'user',
+        parts: [{ text: prompt }],
+      }],
+      generationConfig: {
+        temperature: 0.7,
+        topP: 0.95,
+        maxOutputTokens: 2048,
+      },
+      tools,
+    });
+    
+    const responseText = result.response.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    
+    if (!responseText) {
+      console.warn('[Brand Setup] No response from AI for content guidelines');
+      return {};
+    }
+    
+    // Parse JSON from response (may have markdown code blocks)
+    let jsonText = responseText.trim();
+    
+    // Remove markdown code blocks if present
+    if (jsonText.startsWith('```')) {
+      const lines = jsonText.split('\n');
+      const startIndex = lines.findIndex(line => line.includes('```'));
+      const endIndex = lines.findIndex((line, idx) => idx > startIndex && line.includes('```'));
+      
+      if (startIndex !== -1 && endIndex !== -1) {
+        jsonText = lines.slice(startIndex + 1, endIndex).join('\n');
+      }
+    }
+    
+    // Try to extract JSON object if wrapped in text
+    const jsonMatch = jsonText.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      jsonText = jsonMatch[0];
+    }
+    
+    const suggestions = JSON.parse(jsonText) as Partial<ContentGuidelines>;
+    
+    console.log('[Brand Setup] Generated content guidelines suggestions:', suggestions);
+    
+    return suggestions;
+  } catch (error) {
+    console.error('[Brand Setup] Error generating content guidelines suggestions:', error);
+    // Return empty object on error - user can fill manually
+    return {};
+  }
+}
+
+/**
  * Extract branding information from website using Firecrawl
  */
 async function extractQuickBrandingFromWebsite(url: string): Promise<QuickBrandingInfo> {
@@ -197,8 +334,9 @@ async function extractQuickBrandingFromWebsite(url: string): Promise<QuickBrandi
       async () => {
         return await withTimeout(
           firecrawl.scrape(url, {
-            formats: ['branding'],
-          }) as Promise<{ branding?: QuickBrandingInfo }>,
+            formats: ['branding', 'markdown'], // Get both branding and markdown content
+            onlyMainContent: true,
+          }) as Promise<{ branding?: QuickBrandingInfo; markdown?: string; content?: string }>,
           30000,
           'Firecrawl scrape timeout'
         );
@@ -220,6 +358,10 @@ async function extractQuickBrandingFromWebsite(url: string): Promise<QuickBrandi
     }
 
     const branding = scrapeResult.branding;
+    
+    // Extract markdown content and add it to branding data
+    const websiteContent = (scrapeResult.markdown || scrapeResult.content || '').substring(0, 8000);
+    console.log('[Brand Setup] Extracted website content:', websiteContent.length, 'chars');
     
     // Extract logo URL - Firecrawl may return it in branding.logo OR branding.images.logo
     let logoUrl = branding.logo || branding.images?.logo;
@@ -249,6 +391,7 @@ async function extractQuickBrandingFromWebsite(url: string): Promise<QuickBrandi
       colors: branding.colors,
       typography: typography,
       brandName: branding.brandName,
+      websiteContent: websiteContent, // Include the markdown content
     };
   } catch (error: unknown) {
     console.error('[Brand Setup] Extraction error:', error);
@@ -265,8 +408,8 @@ async function extractQuickBrandingFromWebsite(url: string): Promise<QuickBrandi
             async () => {
               return await withTimeout(
                 firecrawl.scrape(alternateUrl, {
-                  formats: ['branding'],
-                }) as Promise<{ branding?: QuickBrandingInfo }>,
+                  formats: ['branding', 'markdown'], // Also get markdown for alternate URL
+                }) as Promise<{ branding?: QuickBrandingInfo; markdown?: string; content?: string }>,
                 30000,
                 'Firecrawl scrape timeout'
               );
@@ -293,11 +436,15 @@ async function extractQuickBrandingFromWebsite(url: string): Promise<QuickBrandi
               }
             }
             
+            const altWebsiteContent = (alternateScrapeResult.markdown || alternateScrapeResult.content || '').substring(0, 8000);
+            console.log('[Brand Setup] Extracted website content from alternate URL:', altWebsiteContent.length, 'chars');
+            
             return {
               logo: logoUrl,
               colors: branding.colors,
               typography: branding.typography,
               brandName: branding.brandName,
+              websiteContent: altWebsiteContent,
             };
           }
         } catch (alternateError) {
@@ -458,10 +605,16 @@ export async function POST(
     }
 
     // Restructure data to match ExtractedBrandData interface
-    const { brandName, ...brandingOnly } = extractedBranding;
+    const { brandName: initialBrandName, websiteContent, ...brandingOnly } = extractedBranding;
+    let brandName = initialBrandName;
     
+    // Use fallback if brandName not extracted from website
+    if (!brandName) {
+      brandName = getBrandNameFromDomain(normalizedWebsite);
+      console.log('[Brand Setup] Using fallback brand name from domain:', brandName);
+    }
     
-    // Clean up brandingOnly to remove undefined values
+    // Clean up brandingOnly to remove undefined values (don't include websiteContent in branding response)
     const cleanBrandingOnly: Record<string, unknown> = {};
     if (brandingOnly.logo) cleanBrandingOnly.logo = brandingOnly.logo;
     if (brandingOnly.colors) cleanBrandingOnly.colors = brandingOnly.colors;
@@ -472,6 +625,23 @@ export async function POST(
     const brandData = brandName ? {
       brandName: brandName,
     } : undefined;
+    
+    // Generate content guidelines suggestions
+    let contentGuidelinesSuggestions: Partial<ContentGuidelines> = {};
+    if (brandName && normalizedWebsite) {
+      try {
+        console.log('[Brand Setup] Generating content guidelines suggestions...');
+        contentGuidelinesSuggestions = await generateContentGuidelinesSuggestions(
+          brandName,
+          normalizedWebsite,
+          websiteContent || ''
+        );
+        console.log('[Brand Setup] Content guidelines suggestions generated');
+      } catch (error) {
+        console.error('[Brand Setup] Error generating content guidelines suggestions:', error);
+        // Continue without suggestions - user can fill manually
+      }
+    }
     
     // Save extracted brand data to Brand DNA for later retrieval
     try {
@@ -489,6 +659,10 @@ export async function POST(
         updateData['brandIdentity.brandName'] = brandName;
       }
       
+      // Save content guidelines suggestions (prepopulated, user will confirm/edit)
+      if (contentGuidelinesSuggestions && Object.keys(contentGuidelinesSuggestions).length > 0) {
+        updateData['contentGuidelines'] = contentGuidelinesSuggestions;
+      }
       
       // Only save if we have data to save
       if (Object.keys(updateData).length > 1) { // More than just updatedAt
@@ -509,6 +683,7 @@ export async function POST(
       data: {
         branding: cleanBrandingOnly, // logo, colors, typography (cleaned, no undefined values)
         ...(brandData ? { brandData } : {}),
+        ...(Object.keys(contentGuidelinesSuggestions).length > 0 ? { contentGuidelinesSuggestions } : {}),
       },
       extractionTime: duration,
     });
