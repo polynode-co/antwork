@@ -14,8 +14,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { StorageService } from '@/services/storage-service'
-import { useIndexedPages } from '@/hooks/use-indexed-pages'
-import { type MentionItem } from '@/components/ui/mention-input'
 import { CitationText } from '@/components/ui/citation-text'
 import { TextSuggestions, hasPendingChanges } from '@/lib/text-refinement'
 
@@ -63,10 +61,6 @@ export function AIChatTab({
   // Use post-specific storage key if postId is provided, otherwise use workspace-level key
   const storageKey = postId ? `ai-chat-messages-${workspaceId}-${postId}` : `ai-chat-messages-${workspaceId}`
   const pendingSuggestionKey = postId ? `ai-chat-pending-${workspaceId}-${postId}` : `ai-chat-pending-${workspaceId}`
-  
-  
-  // Fetch indexed pages for mentions
-  const { pages: indexedPages, isLoading: pagesLoading } = useIndexedPages(workspaceId)
   
   // Load messages from localStorage on mount
   const [messages, setMessages] = useState<Message[]>(() => {
@@ -167,6 +161,7 @@ export function AIChatTab({
   const [input, setInput] = useState('')
   const [isGenerating, setIsGenerating] = useState(false)
   const [currentSuggestion, setCurrentSuggestion] = useState<string | null>(pendingTextSuggestion)
+  
   const [currentCitations, setCurrentCitations] = useState<Citation[]>([])
   const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(null)
   const [currentMode, setCurrentMode] = useState<'text' | 'image'>('text')
@@ -175,11 +170,9 @@ export function AIChatTab({
   // Clear currentSuggestion when textSuggestions has no more pending changes
   // This allows the "Apply All"/"Discard All" buttons to show when chunks are individually processed
   React.useEffect(() => {
-    
     // Don't clear currentSuggestion while streaming is in progress
     if (currentSuggestion && textSuggestions && !hasPendingChanges(textSuggestions) && !isGenerating) {
       // All chunks have been processed, clear the current suggestion
-      
       // Move to chat history
       const assistantMessage: Message = { 
         role: 'assistant', 
@@ -255,7 +248,7 @@ export function AIChatTab({
         previousStorageKeyRef.current = storageKey
       }
     }
-  }, [postId, storageKey, pendingSuggestionKey, workspaceId, loadImageFromIndexedDB, messages.length])
+  }, [postId, storageKey, pendingSuggestionKey, workspaceId, loadImageFromIndexedDB])
 
   // Note: We don't prepopulate currentPost as a suggestion. The AI chat always uses currentPost
   // as the base reference for iteration, but it's not shown as a prepopulated suggestion.
@@ -278,9 +271,6 @@ export function AIChatTab({
       } catch (error) {
         console.error('Error saving chat messages:', error)
       }
-    } else if (previousStorageKeyRef.current !== storageKey) {
-      // StorageKey changed but we're not reloading (shouldn't happen, but handle it)
-      // Don't update ref here - reload effect will do it
     }
   }, [messages, storageKey])
 
@@ -356,19 +346,10 @@ export function AIChatTab({
     }
   }, [currentSuggestion])
 
-  // Convert indexed pages to mention items
-  const mentionItems: MentionItem[] = React.useMemo(() => {
-    return indexedPages.map(page => ({
-      id: page.id,
-      label: page.title || page.uri,
-      value: page.uri,
-      description: page.uri,
-    }))
-  }, [indexedPages])
-
   const handleSendCallCountRef = useRef(0);
   
   const handleSend = async (prompt: string, mentionedPageUrls?: string[], selectedTool?: string | null) => {
+    // mentionedPageUrls parameter kept for backward compatibility but no longer used
     if (!prompt.trim() || isGenerating) return
 
     // Determine mode from selected tool
@@ -404,11 +385,9 @@ export function AIChatTab({
     const userMessage: Message = { 
       role: 'user', 
       content: prompt.trim(), 
-      mode: sendMode,
-      mentionedPages: mentionedPageUrls 
+      mode: sendMode
     }
     updatedMessages.push(userMessage)
-    
     setMessages(updatedMessages)
     
     
@@ -536,7 +515,6 @@ export function AIChatTab({
           workspaceId,
             currentPost: baseText,
             messages: updatedMessages,
-            mentionedPages: mentionedPageUrls,
         }),
       })
       if (!response.ok) {
@@ -547,7 +525,35 @@ export function AIChatTab({
       const reader = response.body?.getReader()
       const decoder = new TextDecoder()
       let accumulatedText = ''
-        let buffer = ''
+      let buffer = ''
+
+      // Helper function to check if a text chunk is a duplicate
+      const isDuplicateChunk = (newText: string, accumulated: string): boolean => {
+        if (!accumulated || !newText) return false
+        
+        // Check if the new text is already contained in accumulated text
+        // This handles cases where the server sends duplicate chunks
+        const newTextLower = newText.toLowerCase().trim()
+        const accumulatedLower = accumulated.toLowerCase()
+        
+        // If new text is longer than accumulated, it can't be a duplicate
+        if (newTextLower.length > accumulatedLower.length) return false
+        
+        // Check if new text appears at the start of accumulated text (duplicate of beginning)
+        if (accumulatedLower.startsWith(newTextLower)) {
+          // Check if it's a significant overlap (more than 50% of new text)
+          const overlapRatio = newTextLower.length / Math.max(accumulatedLower.length, 1)
+          return overlapRatio > 0.5
+        }
+        
+        // Check if new text is contained anywhere in accumulated (duplicate of middle/end)
+        if (accumulatedLower.includes(newTextLower)) {
+          // Only consider it a duplicate if it's a substantial match (more than 30 chars)
+          return newTextLower.length > 30
+        }
+        
+        return false
+      }
 
       if (!reader) {
         throw new Error('No reader available')
@@ -556,7 +562,6 @@ export function AIChatTab({
       
       while (true) {
         const { done, value } = await reader.read()
-        
         
         if (done) {
           // Process remaining buffer before breaking
@@ -573,6 +578,10 @@ export function AIChatTab({
                   }
                   
                   if (data.text) {
+                    // Check for duplicate chunks before adding
+                    if (isDuplicateChunk(data.text, accumulatedText)) {
+                      continue
+                    }
                     accumulatedText += data.text
                     setCurrentSuggestion(accumulatedText)
                   }
@@ -599,9 +608,9 @@ export function AIChatTab({
         const chunk = decoder.decode(value, { stream: true })
         buffer += chunk
         
-        
         const lines = buffer.split('\n\n')
-        buffer = lines.pop() || ''
+        const incompleteLine = lines.pop() || ''
+        buffer = incompleteLine
 
         for (const line of lines) {
           if (line.startsWith('data: ')) {
@@ -614,6 +623,10 @@ export function AIChatTab({
               }
               
               if (data.text) {
+                // Check for duplicate chunks before adding
+                if (isDuplicateChunk(data.text, accumulatedText)) {
+                  continue
+                }
                 accumulatedText += data.text
                 setCurrentSuggestion(accumulatedText)
               }
@@ -628,7 +641,6 @@ export function AIChatTab({
               if (data.done) {
                 if (data.citations) {
                   setCurrentCitations(data.citations)
-                } else {
                 }
               }
               } catch (parseError) {
@@ -1044,8 +1056,6 @@ export function AIChatTab({
           isGenerating={isGenerating}
             disabled={isGenerating}
           placeholder={t('placeholder')}
-          mentionItems={mentionItems}
-          mentionLoading={pagesLoading}
         />
         {/* Clear Chat Button - Bottom Right */}
         {(messages.length > 0 || currentSuggestion || currentImageUrl) && (

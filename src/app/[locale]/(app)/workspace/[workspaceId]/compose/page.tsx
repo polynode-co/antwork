@@ -207,6 +207,15 @@ export default function ComposePage() {
             return
           }
           
+          // Check content type before parsing JSON
+          const contentType = response.headers.get('content-type')
+          if (!contentType || !contentType.includes('application/json')) {
+            const text = await response.text()
+            console.error('Expected JSON but got:', contentType, text.substring(0, 200))
+            toast.error(tToasts('failedToLoadPost'))
+            return
+          }
+          
           const data = await response.json()
           const post = data.post as ScheduledPost
           
@@ -1009,8 +1018,26 @@ export default function ComposePage() {
       })
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || errorData.details || 'Failed to create post')
+        try {
+          const contentType = response.headers.get('content-type')
+          if (contentType && contentType.includes('application/json')) {
+            const errorData = await response.json()
+            throw new Error(errorData.error || errorData.details || 'Failed to create post')
+          } else {
+            await response.text()
+            throw new Error(`Failed to create post: ${response.status} ${response.statusText}`)
+          }
+        } catch (error) {
+          if (error instanceof Error) throw error
+          throw new Error('Failed to create post')
+        }
+      }
+
+      const contentType = response.headers.get('content-type')
+      if (!contentType || !contentType.includes('application/json')) {
+        const text = await response.text()
+        console.error('Expected JSON but got:', contentType, text.substring(0, 200))
+        throw new Error('Invalid response format from server')
       }
 
       const result = await response.json()
@@ -1117,8 +1144,26 @@ export default function ComposePage() {
       })
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || errorData.details || 'Failed to schedule post')
+        try {
+          const contentType = response.headers.get('content-type')
+          if (contentType && contentType.includes('application/json')) {
+            const errorData = await response.json()
+            throw new Error(errorData.error || errorData.details || 'Failed to schedule post')
+          } else {
+            await response.text()
+            throw new Error(`Failed to schedule post: ${response.status} ${response.statusText}`)
+          }
+        } catch (error) {
+          if (error instanceof Error) throw error
+          throw new Error('Failed to schedule post')
+        }
+      }
+
+      const contentType = response.headers.get('content-type')
+      if (!contentType || !contentType.includes('application/json')) {
+        const text = await response.text()
+        console.error('Expected JSON but got:', contentType, text.substring(0, 200))
+        throw new Error('Invalid response format from server')
       }
 
       const result = await response.json()

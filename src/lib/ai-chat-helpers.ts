@@ -310,8 +310,7 @@ export function createStreamHandler(
     credits: number;
     citations: Citation[];
     fullText: string;
-  }) => void,
-  continuationStream?: (incompleteText: string) => Promise<StreamingResult>
+  }) => void
 ): ReadableStream {
   const encoder = new TextEncoder();
   const accumulatedGroundingMetadata: GroundingMetadata[] = [];
@@ -355,57 +354,10 @@ export function createStreamHandler(
         const endsWithPunctuation = annotatedText.match(/[.!?]\s*$/);
         const isIncomplete = !endsWithPunctuation && annotatedText.trim().length > 0;
 
-        // If incomplete and continuation function provided, continue generation
-        if (isIncomplete && continuationStream) {
-          try {
-            const continuationResult = await continuationStream(annotatedText);
-            let continuationText = '';
-            
-            for await (const chunk of continuationResult.stream) {
-              const text = chunk.candidates?.[0]?.content?.parts?.[0]?.text;
-              if (text) {
-                continuationText += text;
-                const data = JSON.stringify({ text });
-                controller.enqueue(encoder.encode(`data: ${data}\n\n`));
-              }
-              
-              // Track tokens from continuation
-              if (chunk.usageMetadata?.promptTokenCount) {
-                totalInputTokens += chunk.usageMetadata.promptTokenCount;
-              }
-              if (chunk.usageMetadata?.candidatesTokenCount) {
-                totalOutputTokens += chunk.usageMetadata.candidatesTokenCount;
-              }
-            }
-            
-            if (continuationText) {
-              // Append continuation, ensuring no duplication
-              const lastSentence = annotatedText.trim().split(/[.!?]\s*/).pop() || '';
-              const continuationStarts = continuationText.trim().substring(0, Math.min(50, continuationText.length));
-              
-              // If continuation doesn't start with the last sentence, append it
-              if (!continuationStarts.toLowerCase().includes(lastSentence.toLowerCase().substring(0, 20))) {
-                annotatedText = annotatedText.trim() + ' ' + continuationText.trim();
-              } else {
-                // Continuation might have repeated content, just use the original
-                annotatedText = annotatedText.trim();
-              }
-              
-              // Ensure it ends with punctuation
-              const finalEndsWithPunctuation = annotatedText.match(/[.!?]\s*$/);
-              if (!finalEndsWithPunctuation) {
-                annotatedText = annotatedText.trim() + '.';
-              }
-            }
-          } catch (continuationError) {
-            console.error('Error in continuation generation:', continuationError);
-            // If continuation fails, at least ensure the text ends properly
-            if (!annotatedText.match(/[.!?]\s*$/)) {
-              annotatedText = annotatedText.trim() + '.';
-            }
-          }
-        } else if (isIncomplete) {
-          // If incomplete but no continuation function, at least add punctuation
+        // If incomplete, ensure text ends properly with punctuation
+        // Disabled continuation feature as it was causing duplicate/mixed chunks
+        if (isIncomplete) {
+          // Add punctuation if missing
           annotatedText = annotatedText.trim() + '.';
         }
 

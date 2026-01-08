@@ -282,7 +282,7 @@ export function TeamMembersTable({
             {members.map((member) => (
               <TableRow 
                 key={member.userId} 
-                className="border-gray-300 dark:border-palette-cream/10 hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-purple-50/50 dark:hover:from-blue-950/20 dark:hover:to-purple-950/20 transition-colors duration-200"
+                className="border-gray-300 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-[#222222] transition-colors duration-200"
               >
                 <TableCell className="py-4">
                   <div className="flex items-center gap-3">
