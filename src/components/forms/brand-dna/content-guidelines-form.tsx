@@ -33,33 +33,14 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
     targetAudience: data.targetAudience || []
   }
   
-  // Translated options
-  const TONE_OPTIONS = [
-    t('toneAndVoice.options.professional'),
-    t('toneAndVoice.options.casual'),
-    t('toneAndVoice.options.friendly'),
-    t('toneAndVoice.options.authoritative'),
-    t('toneAndVoice.options.conversational'),
-    t('toneAndVoice.options.playful'),
-    t('toneAndVoice.options.inspirational'),
-    t('toneAndVoice.options.educational'),
-    t('toneAndVoice.options.empathetic'),
-    t('toneAndVoice.options.bold')
-  ]
+  // Build dynamic options from existing selections only (no predefined lists)
+  const toneOptions = React.useMemo(() => {
+    return Array.from(new Set(data.toneOfVoice || []))
+  }, [data.toneOfVoice])
   
-
-  const TARGET_AUDIENCE_OPTIONS = [
-    'Entrepreneurs',
-    'Small business owners',
-    'Startup founders',
-    'Marketing professionals',
-    'Product managers',
-    'Developers',
-    'Designers',
-    'Sales professionals',
-    'Decision makers',
-    'General audience'
-  ]
+  const targetAudienceOptions = React.useMemo(() => {
+    return Array.from(new Set(safeData.targetAudience || []))
+  }, [safeData.targetAudience])
   
   // Input states for custom chip creation
   const [tonesInput, setTonesInput] = React.useState('')
@@ -124,12 +105,18 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
           </Badge>
         </div>
         <div className="space-y-4">
-          <MultiSelectChips
-            options={TONE_OPTIONS}
-            selected={data.toneOfVoice}
-            onChange={handleToneOfVoiceChange}
-            colorClass="bg-palette-navy"
-          />
+          {toneOptions.length > 0 ? (
+            <MultiSelectChips
+              options={toneOptions}
+              selected={data.toneOfVoice}
+              onChange={handleToneOfVoiceChange}
+              colorClass="bg-palette-navy"
+            />
+          ) : (
+            <div className="text-center py-4 text-gray-400 dark:text-palette-cream/50 text-sm">
+              No tone options yet. Add custom tones using the input field below.
+            </div>
+          )}
           <div className="pt-2 border-t border-gray-100 dark:border-border">
             <Input
               value={tonesInput}
@@ -160,12 +147,18 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
           </Badge>
         </div>
         <div className="space-y-4">
-          <MultiSelectChips
-            options={TARGET_AUDIENCE_OPTIONS}
-            selected={safeData.targetAudience}
-            onChange={handleTargetAudienceChange}
-            colorClass="bg-palette-navy"
-          />
+          {targetAudienceOptions.length > 0 ? (
+            <MultiSelectChips
+              options={targetAudienceOptions}
+              selected={safeData.targetAudience}
+              onChange={handleTargetAudienceChange}
+              colorClass="bg-palette-navy"
+            />
+          ) : (
+            <div className="text-center py-4 text-gray-400 dark:text-palette-cream/50 text-sm">
+              No target audience options yet. Add custom audiences using the input field below.
+            </div>
+          )}
           <div className="pt-2 border-t border-gray-100 dark:border-border">
             <Input
               value={targetAudienceInput}
