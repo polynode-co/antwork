@@ -123,19 +123,6 @@ export default function BrandSetupPage() {
           
           setBrandDna(loadedBrandDna);
           
-          // Load mapped pages from local storage (for reference, not stored in state)
-          const storedPages = localStorage.getItem(`brand-setup-pages-${workspaceId}`);
-          if (storedPages) {
-            try {
-              const pages = JSON.parse(storedPages);
-              if (Array.isArray(pages)) {
-                console.log('[Brand Setup] Loaded', pages.length, 'pages from local storage');
-              }
-            } catch (err) {
-              console.error('[Brand Setup] Error parsing stored pages:', err);
-            }
-          }
-          
           setProgress(100);
           setCurrentStep('brand-review');
         } else {
@@ -179,7 +166,6 @@ export default function BrandSetupPage() {
               colors: result.data?.branding?.colors,
               hasTypography: !!result.data?.branding?.typography,
               typography: result.data?.branding?.typography,
-              mappedPagesCount: result.mappedPages?.length,
             });
             
             if (result.data) {
@@ -196,13 +182,7 @@ export default function BrandSetupPage() {
               
               setBrandDna(extractedBrandDna);
               
-              // Store mapped pages in local storage
-              if (result.mappedPages && Array.isArray(result.mappedPages)) {
-                console.log('[Brand Setup] Storing', result.mappedPages.length, 'pages in local storage');
-                localStorage.setItem(`brand-setup-pages-${workspaceId}`, JSON.stringify(result.mappedPages));
-              }
-              
-              // AI selection happens in background during initialization
+              // AI selection happens in background during setup-from-onboarding
               
               setProgress(100);
               setCurrentStep('brand-review');
@@ -298,24 +278,17 @@ export default function BrandSetupPage() {
     }
   };
 
-  // Parse content guidelines data
-  const parseValues = (value: string | string[] | undefined): string[] => {
-    if (!value) return []
-    if (Array.isArray(value)) return value
-    return value.split(',').map(v => v.trim()).filter(v => v)
-  };
 
   const getContentGuidelinesFormData = (): ContentGuidelinesFormData => {
+    const parseValues = (value: string | string[] | undefined): string[] => {
+      if (!value) return []
+      if (Array.isArray(value)) return value
+      return value.split(',').map(v => v.trim()).filter(v => v)
+    }
+    
     return {
-      contentPurpose: Array.isArray(brandDna?.contentGuidelines?.contentPurpose) ? brandDna.contentGuidelines.contentPurpose : [],
       toneOfVoice: parseValues(brandDna?.contentGuidelines?.toneOfVoice),
-      postStructure: Array.isArray(brandDna?.contentGuidelines?.postStructure) ? brandDna.contentGuidelines.postStructure : [],
-      contentLength: brandDna?.contentGuidelines?.length || '',
-      postingFrequency: brandDna?.contentGuidelines?.postingFrequency || '',
-      contentThemes: parseValues(brandDna?.contentGuidelines?.contentThemes),
-      contentFormats: brandDna?.contentGuidelines?.formats || [],
       doNotMention: brandDna?.contentGuidelines?.doNotMention || '',
-      includeHashtags: brandDna?.contentGuidelines?.includeHashtags || '',
       targetAudience: parseValues(brandDna?.contentGuidelines?.targetAudience),
     }
   };
@@ -323,20 +296,24 @@ export default function BrandSetupPage() {
   const handleContentGuidelinesChange = (data: ContentGuidelinesFormData) => {
     if (!brandDna) return;
     
+    // Only include fields that have values to avoid undefined in Firestore
+    const contentGuidelines: Partial<BrandDNA['contentGuidelines']> = {}
+    
+    if (data.toneOfVoice && data.toneOfVoice.length > 0) {
+      contentGuidelines.toneOfVoice = data.toneOfVoice
+    }
+    
+    if (data.targetAudience && data.targetAudience.length > 0) {
+      contentGuidelines.targetAudience = data.targetAudience
+    }
+    
+    if (data.doNotMention && data.doNotMention.trim()) {
+      contentGuidelines.doNotMention = data.doNotMention.trim()
+    }
+    
     const updatedBrandDna: BrandDNA = {
       ...brandDna,
-      contentGuidelines: {
-        contentPurpose: data.contentPurpose,
-        toneOfVoice: data.toneOfVoice,
-        postStructure: data.postStructure,
-        length: data.contentLength,
-        postingFrequency: data.postingFrequency,
-        contentThemes: data.contentThemes.length > 0 ? data.contentThemes.join(', ') : undefined,
-        formats: data.contentFormats,
-        doNotMention: data.doNotMention,
-        includeHashtags: data.includeHashtags,
-        targetAudience: data.targetAudience,
-      }
+      contentGuidelines
     };
     setBrandDna(updatedBrandDna);
   };
@@ -352,8 +329,16 @@ export default function BrandSetupPage() {
       console.log('[Brand Setup] Saving content guidelines...');
 
       // Save brand DNA with content guidelines
+      // Remove undefined values before saving to avoid Firestore errors
+      const cleanedBrandDna = {
+        ...brandDna,
+        contentGuidelines: Object.fromEntries(
+          Object.entries(brandDna.contentGuidelines || {}).filter(([, value]) => value !== undefined)
+        )
+      }
+      
       const brandDnaRef = doc(db, 'brand_dna', workspaceId);
-      await setDoc(brandDnaRef, brandDna as unknown as Record<string, unknown>, { merge: true });
+      await setDoc(brandDnaRef, cleanedBrandDna as unknown as Record<string, unknown>, { merge: true });
 
       console.log('[Brand Setup] Content guidelines saved successfully');
 
@@ -399,10 +384,6 @@ export default function BrandSetupPage() {
 
   const handleComplete = () => {
     setCurrentStep('complete');
-    
-    // Clear local storage
-    localStorage.removeItem(`brand-setup-pages-${workspaceId}`);
-    console.log('[Brand Setup] Cleared local storage');
     
     // Redirect based on where we came from
     if (fromOnboarding) {
@@ -649,7 +630,7 @@ export default function BrandSetupPage() {
                   </p>
                 </div>
                 
-                <div className="bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-200 p-8">
+                <div className="bg-white dark:bg-[#1a1a1a] rounded-2xl shadow-2xl overflow-hidden border border-gray-200 dark:border-gray-700 p-8">
                   <BrandIdentityStep
                     brandDna={brandDna}
                     onDataChange={setBrandDna}
@@ -801,7 +782,7 @@ export default function BrandSetupPage() {
                   </p>
                   </div>
                 
-                <div className="bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-200 p-8">
+                <div className="bg-white dark:bg-[#1a1a1a] rounded-2xl shadow-2xl overflow-hidden border border-gray-200 dark:border-gray-700 p-8">
                   <ContentGuidelinesForm
                     data={getContentGuidelinesFormData()}
                     onChange={handleContentGuidelinesChange}

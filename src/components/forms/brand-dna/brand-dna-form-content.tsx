@@ -34,33 +34,30 @@ export function BrandDnaFormContent({
   }
 
   const contentGuidelinesFormData: ContentGuidelinesFormData = {
-    contentPurpose: Array.isArray(brandDna.contentGuidelines?.contentPurpose) ? brandDna.contentGuidelines.contentPurpose : [],
     toneOfVoice: parseValues(brandDna.contentGuidelines?.toneOfVoice),
-    postStructure: Array.isArray(brandDna.contentGuidelines?.postStructure) ? brandDna.contentGuidelines.postStructure : [],
-    contentLength: brandDna.contentGuidelines?.length || '',
-    postingFrequency: brandDna.contentGuidelines?.postingFrequency || '',
-    contentThemes: parseValues(brandDna.contentGuidelines?.contentThemes),
-    contentFormats: brandDna.contentGuidelines?.formats || [],
     doNotMention: brandDna.contentGuidelines?.doNotMention || '',
-    includeHashtags: brandDna.contentGuidelines?.includeHashtags || '',
     targetAudience: Array.isArray(brandDna.contentGuidelines?.targetAudience) ? brandDna.contentGuidelines.targetAudience : [],
   }
 
   const handleContentGuidelinesChange = (data: ContentGuidelinesFormData) => {
+    // Only include fields that have values to avoid undefined in Firestore
+    const contentGuidelines: Partial<BrandDNA['contentGuidelines']> = {}
+    
+    if (data.toneOfVoice && data.toneOfVoice.length > 0) {
+      contentGuidelines.toneOfVoice = data.toneOfVoice
+    }
+    
+    if (data.targetAudience && data.targetAudience.length > 0) {
+      contentGuidelines.targetAudience = data.targetAudience
+    }
+    
+    if (data.doNotMention && data.doNotMention.trim()) {
+      contentGuidelines.doNotMention = data.doNotMention.trim()
+    }
+    
     const updatedBrandDna: BrandDNA = {
       ...brandDna,
-      contentGuidelines: {
-        contentPurpose: data.contentPurpose,
-        toneOfVoice: data.toneOfVoice,
-        postStructure: data.postStructure,
-        length: data.contentLength,
-        postingFrequency: data.postingFrequency,
-        contentThemes: data.contentThemes.length > 0 ? data.contentThemes.join(', ') : undefined,
-        formats: data.contentFormats,
-        doNotMention: data.doNotMention,
-        includeHashtags: data.includeHashtags,
-        targetAudience: data.targetAudience,
-      }
+      contentGuidelines
     }
     onDataChange(updatedBrandDna)
   }

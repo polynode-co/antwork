@@ -12,15 +12,8 @@ import { useTranslations } from 'next-intl'
 const MAX_CHIP_SELECTIONS = 5
 
 export interface ContentGuidelinesFormData {
-  contentPurpose: string[]
   toneOfVoice: string[]
-  postStructure: string[]
-  contentLength: string
-  postingFrequency: string // Kept for backward compatibility, but not displayed in form
-  contentThemes: string[]
-  contentFormats: string[]
   doNotMention: string
-  includeHashtags?: string // Optional, for campaign creation
   targetAudience: string[]
 }
 

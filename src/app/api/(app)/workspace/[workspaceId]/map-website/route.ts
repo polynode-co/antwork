@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyIdToken, adminDb } from '@/lib/firebase-admin';
+import { verifyIdToken } from '@/lib/firebase-admin';
 import Firecrawl from '@mendable/firecrawl-js';
 
 interface MapLink {
@@ -45,10 +45,10 @@ function normalizeUrl(url: string): string {
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { workspaceId: string } }
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  { params: _ }: { params: { workspaceId: string } }
 ) {
   try {
-    const { workspaceId } = params;
 
     // Verify authentication
     const authHeader = request.headers.get('Authorization');
@@ -184,37 +184,6 @@ export async function POST(
     });
 
     console.log('[Map Website] Cleaned', cleanedLinks.length, 'pages, sample:', JSON.stringify(cleanedLinks.slice(0, 3)));
-
-    // Save discovered pages to url_maps collection (separate from brand_dna)
-    try {
-      const urlMapsRef = adminDb.collection('url_maps').doc(workspaceId);
-      
-      console.log('[Map Website] Saving', cleanedLinks.length, 'pages to url_maps collection');
-      
-      // Get existing data to preserve selectedPages
-      const existingDoc = await urlMapsRef.get();
-      const existingData = existingDoc.data();
-      
-      const urlMapsData = {
-        workspaceId,
-        website: normalizedUrl,
-        discoverablePages: cleanedLinks,
-        selectedPages: existingData?.selectedPages || [], // Preserve existing selections
-        lastMappedAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        createdAt: existingData?.createdAt || new Date().toISOString(),
-      };
-      
-      await urlMapsRef.set(urlMapsData);
-      
-      console.log('[Map Website] Successfully saved', cleanedLinks.length, 'pages to url_maps collection');
-    } catch (saveError) {
-      console.error('[Map Website] Failed to save to url_maps:', saveError);
-      return NextResponse.json(
-        { error: 'Failed to save discovered pages' },
-        { status: 500 }
-      );
-    }
 
     const response: MapResponse = {
       success: true,
