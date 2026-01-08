@@ -62,13 +62,6 @@ export function AIChatTab({
   const storageKey = postId ? `ai-chat-messages-${workspaceId}-${postId}` : `ai-chat-messages-${workspaceId}`
   const pendingSuggestionKey = postId ? `ai-chat-pending-${workspaceId}-${postId}` : `ai-chat-pending-${workspaceId}`
   
-  // #region agent log
-  const logDebug = (message: string, data: Record<string, unknown>) => {
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx',message,data:{...data,postId,storageKey},timestamp:Date.now(),sessionId:'debug-session'})}).catch(()=>{});
-  };
-  // #endregion
-  
-  
   // Load messages from localStorage on mount
   const [messages, setMessages] = useState<Message[]>(() => {
     if (typeof window !== 'undefined') {
@@ -168,6 +161,7 @@ export function AIChatTab({
   const [input, setInput] = useState('')
   const [isGenerating, setIsGenerating] = useState(false)
   const [currentSuggestion, setCurrentSuggestion] = useState<string | null>(pendingTextSuggestion)
+  
   const [currentCitations, setCurrentCitations] = useState<Citation[]>([])
   const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(null)
   const [currentMode, setCurrentMode] = useState<'text' | 'image'>('text')
@@ -176,15 +170,9 @@ export function AIChatTab({
   // Clear currentSuggestion when textSuggestions has no more pending changes
   // This allows the "Apply All"/"Discard All" buttons to show when chunks are individually processed
   React.useEffect(() => {
-    // #region agent log
-    logDebug('Clear suggestion effect: triggered', {hypothesisId:'D',currentSuggestion:!!currentSuggestion,hasPendingChanges:textSuggestions?hasPendingChanges(textSuggestions):false,isGenerating,messagesLength:messages.length});
-    // #endregion
     // Don't clear currentSuggestion while streaming is in progress
     if (currentSuggestion && textSuggestions && !hasPendingChanges(textSuggestions) && !isGenerating) {
       // All chunks have been processed, clear the current suggestion
-      // #region agent log
-      logDebug('Clear suggestion effect: clearing suggestion', {hypothesisId:'D',messagesLength:messages.length});
-      // #endregion
       // Move to chat history
       const assistantMessage: Message = { 
         role: 'assistant', 
@@ -217,29 +205,17 @@ export function AIChatTab({
 
   // Reload messages and pending suggestions when postId changes
   useEffect(() => {
-    // #region agent log
-    logDebug('Reload effect triggered', {hypothesisId:'A',postId,storageKey,messagesLength:messages.length,previousStorageKey:previousStorageKeyRef.current});
-    // #endregion
     // Set flag to prevent save effect from overwriting during reload
     isReloadingRef.current = true
     if (typeof window !== 'undefined') {
       try {
         // Reload messages for the new postId
         const stored = localStorage.getItem(storageKey)
-        // #region agent log
-        logDebug('Reload: reading from localStorage', {hypothesisId:'A',storageKey,hasStored:!!stored,storedLength:stored?JSON.parse(stored).length:0});
-        // #endregion
         if (stored) {
           const parsed = JSON.parse(stored)
           setMessages(parsed)
-          // #region agent log
-          logDebug('Reload: setMessages called', {hypothesisId:'A',parsedLength:parsed.length});
-          // #endregion
         } else {
           setMessages([])
-          // #region agent log
-          logDebug('Reload: setMessages([]) called - empty', {hypothesisId:'A'});
-          // #endregion
         }
 
         // Reload pending text suggestion
@@ -266,16 +242,10 @@ export function AIChatTab({
         })
       } catch (error) {
         console.error('Error reloading chat data:', error)
-        // #region agent log
-        logDebug('Reload: error occurred', {hypothesisId:'A',error:error instanceof Error?error.message:String(error)});
-        // #endregion
       } finally {
         // Reset reload flag and update storage key ref at the end of reload
         isReloadingRef.current = false
         previousStorageKeyRef.current = storageKey
-        // #region agent log
-        logDebug('Reload: completed', {hypothesisId:'A',isReloading:isReloadingRef.current,previousStorageKey:previousStorageKeyRef.current});
-        // #endregion
       }
     }
   }, [postId, storageKey, pendingSuggestionKey, workspaceId, loadImageFromIndexedDB])
@@ -289,14 +259,8 @@ export function AIChatTab({
 
   // Save messages to localStorage whenever they change (but not when storageKey changes)
   useEffect(() => {
-    // #region agent log
-    logDebug('Save effect triggered', {hypothesisId:'C',messagesLength:messages.length,isReloading:isReloadingRef.current,storageKey,previousStorageKey:previousStorageKeyRef.current});
-    // #endregion
     // Skip saving if we're currently reloading messages due to storageKey change
     if (isReloadingRef.current) {
-      // #region agent log
-      logDebug('Save effect: skipped (reloading)', {hypothesisId:'C'});
-      // #endregion
       return
     }
 
@@ -304,21 +268,9 @@ export function AIChatTab({
     if (previousStorageKeyRef.current === storageKey && typeof window !== 'undefined') {
       try {
         localStorage.setItem(storageKey, JSON.stringify(messages))
-        // #region agent log
-        logDebug('Save effect: saved to localStorage', {hypothesisId:'C',messagesLength:messages.length,storageKey});
-        // #endregion
       } catch (error) {
         console.error('Error saving chat messages:', error)
-        // #region agent log
-        logDebug('Save effect: error saving', {hypothesisId:'C',error:error instanceof Error?error.message:String(error)});
-        // #endregion
       }
-    } else if (previousStorageKeyRef.current !== storageKey) {
-      // StorageKey changed but we're not reloading (shouldn't happen, but handle it)
-      // Don't update ref here - reload effect will do it
-      // #region agent log
-      logDebug('Save effect: storageKey changed', {hypothesisId:'C',storageKey,previousStorageKey:previousStorageKeyRef.current});
-      // #endregion
     }
   }, [messages, storageKey])
 
@@ -404,10 +356,6 @@ export function AIChatTab({
     const sendMode: 'text' | 'image' = selectedTool === 'image-generation' ? 'image' : 'text'
 
     handleSendCallCountRef.current += 1;
-    
-    // #region agent log
-    logDebug('handleSend: entry', {hypothesisId:'B',prompt,postId,storageKey,messagesLength:messages.length,currentSuggestion:!!currentSuggestion,currentImageUrl:!!currentImageUrl});
-    // #endregion
 
     // Preserve pending suggestions in chat history before clearing them
     const updatedMessages = [...messages]
@@ -440,14 +388,7 @@ export function AIChatTab({
       mode: sendMode
     }
     updatedMessages.push(userMessage)
-    
-    // #region agent log
-    logDebug('handleSend: before setMessages', {hypothesisId:'B',updatedMessagesLength:updatedMessages.length,postId,storageKey});
-    // #endregion
     setMessages(updatedMessages)
-    // #region agent log
-    logDebug('handleSend: after setMessages', {hypothesisId:'B',updatedMessagesLength:updatedMessages.length});
-    // #endregion
     
     
     setInput('')
@@ -584,7 +525,35 @@ export function AIChatTab({
       const reader = response.body?.getReader()
       const decoder = new TextDecoder()
       let accumulatedText = ''
-        let buffer = ''
+      let buffer = ''
+
+      // Helper function to check if a text chunk is a duplicate
+      const isDuplicateChunk = (newText: string, accumulated: string): boolean => {
+        if (!accumulated || !newText) return false
+        
+        // Check if the new text is already contained in accumulated text
+        // This handles cases where the server sends duplicate chunks
+        const newTextLower = newText.toLowerCase().trim()
+        const accumulatedLower = accumulated.toLowerCase()
+        
+        // If new text is longer than accumulated, it can't be a duplicate
+        if (newTextLower.length > accumulatedLower.length) return false
+        
+        // Check if new text appears at the start of accumulated text (duplicate of beginning)
+        if (accumulatedLower.startsWith(newTextLower)) {
+          // Check if it's a significant overlap (more than 50% of new text)
+          const overlapRatio = newTextLower.length / Math.max(accumulatedLower.length, 1)
+          return overlapRatio > 0.5
+        }
+        
+        // Check if new text is contained anywhere in accumulated (duplicate of middle/end)
+        if (accumulatedLower.includes(newTextLower)) {
+          // Only consider it a duplicate if it's a substantial match (more than 30 chars)
+          return newTextLower.length > 30
+        }
+        
+        return false
+      }
 
       if (!reader) {
         throw new Error('No reader available')
@@ -593,7 +562,6 @@ export function AIChatTab({
       
       while (true) {
         const { done, value } = await reader.read()
-        
         
         if (done) {
           // Process remaining buffer before breaking
@@ -610,6 +578,10 @@ export function AIChatTab({
                   }
                   
                   if (data.text) {
+                    // Check for duplicate chunks before adding
+                    if (isDuplicateChunk(data.text, accumulatedText)) {
+                      continue
+                    }
                     accumulatedText += data.text
                     setCurrentSuggestion(accumulatedText)
                   }
@@ -636,9 +608,9 @@ export function AIChatTab({
         const chunk = decoder.decode(value, { stream: true })
         buffer += chunk
         
-        
         const lines = buffer.split('\n\n')
-        buffer = lines.pop() || ''
+        const incompleteLine = lines.pop() || ''
+        buffer = incompleteLine
 
         for (const line of lines) {
           if (line.startsWith('data: ')) {
@@ -651,6 +623,10 @@ export function AIChatTab({
               }
               
               if (data.text) {
+                // Check for duplicate chunks before adding
+                if (isDuplicateChunk(data.text, accumulatedText)) {
+                  continue
+                }
                 accumulatedText += data.text
                 setCurrentSuggestion(accumulatedText)
               }
@@ -665,7 +641,6 @@ export function AIChatTab({
               if (data.done) {
                 if (data.citations) {
                   setCurrentCitations(data.citations)
-                } else {
                 }
               }
               } catch (parseError) {
@@ -808,13 +783,7 @@ export function AIChatTab({
     <div className="flex flex-col h-full">
       {/* Chat Messages */}
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 scrollbar-thin">
-        {(() => {
-          const showWelcome = messages.length === 0 && !currentSuggestion && !currentImageUrl;
-          // #region agent log
-          logDebug('Render: welcome screen check', {hypothesisId:'E',showWelcome,messagesLength:messages.length,hasCurrentSuggestion:!!currentSuggestion,hasCurrentImageUrl:!!currentImageUrl,postId,storageKey});
-          // #endregion
-          return showWelcome;
-        })() && (
+        {messages.length === 0 && !currentSuggestion && !currentImageUrl && (
           <div className="flex items-center justify-center h-full">
             <div className="text-center px-6 max-w-sm">
               <p className="text-gray-700 dark:text-palette-cream text-base font-medium mb-2">

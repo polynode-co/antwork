@@ -201,43 +201,6 @@ export function ComposeCanvas({
   const [isContentValid, setIsContentValid] = React.useState(true)
 
 
-  // Helper function to check if image media is present
-  const hasImageMedia = React.useCallback((keptUrls: string[], newFiles: MediaFile[]): boolean => {
-    const hasImages = keptUrls.some(url => {
-      if (!url) return false
-      
-      try {
-        // Extract path before query parameters for Firebase Storage URLs
-        const urlWithoutQuery = url.split('?')[0]
-        
-        // Decode URL-encoded path to properly detect file extensions
-        // Firebase Storage URLs have encoded paths like: .../o/workspaces%2Fid%2Fmedia%2Ffile.png
-        let decodedUrl = urlWithoutQuery
-        try {
-          decodedUrl = decodeURIComponent(urlWithoutQuery)
-        } catch {
-          // If decoding fails, use original URL
-          decodedUrl = urlWithoutQuery
-        }
-        
-        const type = detectMediaTypeFromPath(decodedUrl)
-        // Also check if URL contains image extension anywhere (for Firebase Storage URLs)
-        // Check both encoded and decoded versions
-        const hasImageExtension = /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$|%|&)/i.test(urlWithoutQuery) ||
-                                 /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$|%|&)/i.test(decodedUrl) ||
-                                 /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$|%|&)/i.test(url)
-        return type === 'image' || hasImageExtension
-      } catch {
-        // If URL parsing fails, check for image extensions in the raw URL
-        return /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$|%|&)/i.test(url)
-      }
-    }) || newFiles.some(file => {
-      return file.file.type.startsWith('image/')
-    })
-    
-    return hasImages
-  }, [])
-
   // Helper function to check if video media is present
   const hasVideoMedia = React.useCallback((keptUrls: string[], newFiles: MediaFile[]): boolean => {
     const hasVideos = keptUrls.some(url => {
@@ -314,7 +277,6 @@ export function ComposeCanvas({
     }
 
     // Check what media we have
-    const hasImage = hasImageMedia(keptUrls, newFiles)
     const hasVideo = hasVideoMedia(keptUrls, newFiles)
 
     // Instagram and Pinterest are always selectable - validation bar will warn if media is missing
@@ -343,7 +305,7 @@ export function ComposeCanvas({
     }
 
     return { canSelect: true }
-  }, [hasImageMedia, hasVideoMedia])
+  }, [hasVideoMedia])
 
   // Update refs when state changes
   React.useEffect(() => {

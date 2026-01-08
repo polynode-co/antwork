@@ -87,36 +87,8 @@ export async function POST(request: NextRequest) {
       // No tools array - pure model knowledge
     });
 
-    // Create continuation function for incomplete text
-    const continuationStream = async (incompleteText: string) => {
-      // Build continuation prompt with the incomplete text
-      const continuationPrompt = `Complete the following social media post. It was cut off mid-sentence. Finish it naturally with proper punctuation. Do not repeat any content, just complete it from where it left off:
-
-${incompleteText}
-
-Complete the post:`;
-      
-      // Create continuation request
-      const continuationResult = await generativeModel.generateContentStream({
-        contents: [
-          ...conversationHistory,
-          {
-            role: 'user',
-            parts: [{ text: continuationPrompt }],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.4,
-          topP: 0.95,
-          maxOutputTokens: 1024, // Enough to complete the post
-        },
-      });
-      
-      return continuationResult;
-    };
-
-    // Create and return stream with continuation function
-    const stream = createStreamHandler(result, userId, undefined, continuationStream);
+    // Create and return stream
+    const stream = createStreamHandler(result, userId, undefined);
 
     return new Response(stream, {
       headers: {
