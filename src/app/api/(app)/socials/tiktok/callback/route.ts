@@ -142,12 +142,12 @@ export async function GET(request: NextRequest) {
 
     // TikTok access tokens expire in 24 hours (86400 seconds) - this is fixed by TikTok API
     // Refresh tokens last 1 year - we'll use those for automatic refresh
-    // Store the actual expiration time from TikTok
-    const expiresAt = expires_in
-      ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + expires_in * 1000))
-      : admin.firestore.Timestamp.fromDate(new Date(Date.now() + 24 * 60 * 60 * 1000)); // Default to 24 hours if not provided
+    // IMPORTANT: Store the REFRESH TOKEN expiration (1 year), not the access token expiration (24 hours)
+    // The access token is automatically refreshed daily, so users don't need to worry about it
+    // Users only need to reconnect when the refresh token expires (after 1 year)
+    const expiresAt = admin.firestore.Timestamp.fromDate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)); // 1 year for refresh token
     
-    console.log(`TikTok token info: access token expires in ${expires_in || 86400} seconds (${((expires_in || 86400) / 3600).toFixed(1)} hours). Refresh token valid for 1 year.`);
+    console.log(`TikTok token info: access token expires in ${expires_in || 86400} seconds (${((expires_in || 86400) / 3600).toFixed(1)} hours). Refresh token valid for 1 year. Setting expiresAt to 1 year (refresh token lifetime).`);
 
     const accountData: Record<string, unknown> = {
       workspaceId: workspaceId,

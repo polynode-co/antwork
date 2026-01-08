@@ -299,10 +299,10 @@ export function ConnectedAccountsTable({
   };
 
   return (
-    <div className="w-full overflow-x-auto border border-gray-200 dark:border-palette-cream/20 rounded-lg bg-white dark:bg-[#222222]">
-      <Table className="[&_tbody_tr]:border-gray-200 dark:[&_tbody_tr]:border-palette-cream/20 [&_thead_tr]:border-gray-200 dark:[&_thead_tr]:border-palette-cream/20">
+    <div className="w-full overflow-x-auto border border-gray-200 dark:border-palette-cream/10 rounded-lg bg-white dark:bg-[#2a2a2a]">
+      <Table className="[&_tbody_tr]:border-gray-200 dark:[&_tbody_tr]:border-palette-cream/10 [&_thead_tr]:border-gray-200 dark:[&_thead_tr]:border-palette-cream/10">
         <TableHeader>
-          <TableRow className="bg-gray-50 dark:bg-[#222222] hover:bg-gray-50 dark:hover:bg-[#222222] border-b border-gray-200 dark:border-palette-cream/20">
+          <TableRow className="bg-gray-50 dark:bg-[#2a2a2a] hover:bg-gray-50 dark:hover:bg-[#2a2a2a] border-b border-gray-200 dark:border-palette-cream/10">
             <TableHead className="w-[120px]">
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-gray-700 dark:text-palette-cream/90">{t('account')}</span>
@@ -312,7 +312,7 @@ export function ConnectedAccountsTable({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-auto p-0 font-semibold text-gray-700 dark:text-palette-cream/90 hover:text-palette-navy dark:hover:text-palette-cream"
+                className="h-auto p-0 font-semibold text-gray-700 dark:text-palette-cream/90 hover:text-palette-navy dark:hover:text-palette-cream hover:bg-transparent"
                 onClick={() => handleSort('name')}
               >
                 <div className="flex items-center gap-1">
@@ -331,7 +331,7 @@ export function ConnectedAccountsTable({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-auto p-0 font-semibold text-gray-700 dark:text-palette-cream/90 hover:text-palette-navy dark:hover:text-palette-cream"
+                className="h-auto p-0 font-semibold text-gray-700 dark:text-palette-cream/90 hover:text-palette-navy dark:hover:text-palette-cream hover:bg-transparent"
                 onClick={() => handleSort('connectedDate')}
               >
                 <div className="flex items-center gap-1">
@@ -344,7 +344,7 @@ export function ConnectedAccountsTable({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-auto p-0 font-semibold text-gray-700 dark:text-palette-cream/90 hover:text-palette-navy dark:hover:text-palette-cream"
+                className="h-auto p-0 font-semibold text-gray-700 dark:text-palette-cream/90 hover:text-palette-navy dark:hover:text-palette-cream hover:bg-transparent"
                 onClick={() => handleSort('lastSync')}
               >
                 <div className="flex items-center gap-1">
@@ -389,7 +389,7 @@ export function ConnectedAccountsTable({
               return (
                 <TableRow
                   key={account.id}
-                  className="cursor-pointer hover:bg-gray-50 dark:hover:bg-palette-cream/5 transition-colors border-b border-gray-200 dark:border-palette-cream/20"
+                  className="cursor-pointer hover:bg-gray-50 dark:hover:bg-[#222222] transition-all duration-200 border-b border-gray-200 dark:border-palette-cream/10"
                   onClick={() => handleRowClick(account.id)}
                 >
                   {/* Profile/Platform */}
@@ -520,7 +520,7 @@ export function ConnectedAccountsTable({
                             <MoreVertical className="h-4 w-4 text-gray-600 dark:text-palette-cream/70" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="bg-white dark:bg-[#222222] border-gray-300 dark:border-palette-cream/20">
+                        <DropdownMenuContent align="end" className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/20">
                           {onRefresh &&
                             account.refreshToken &&
                             account.platform !== 'facebook' &&

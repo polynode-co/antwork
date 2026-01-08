@@ -6,7 +6,7 @@ import type { SocialAccount } from '@/types/database';
 export function getTokenExpirationBuffer(platform: string): number {
   switch (platform) {
     case 'tiktok':
-      return 60; // 1 hour buffer (tokens expire in 24 hours)
+      return 30 * 24 * 60; // 30 days buffer (refresh tokens expire in 1 year, notify users in advance)
     case 'x':
       return 90; // 90 minutes buffer (tokens expire in 2 hours, checked via lastSyncAt)
     case 'youtube':

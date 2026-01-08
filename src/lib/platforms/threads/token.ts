@@ -1,8 +1,12 @@
+import { getAdminDb, admin } from '@/lib/firebase-admin';
 import type { SocialAccount } from '@/types/database';
+
+const adminDb = getAdminDb();
 
 /**
  * Check if Threads access token is expired or about to expire (within 7 days)
- * Returns true if token needs reconnection
+ * Threads tokens can be refreshed if they're at least 24 hours old but not expired
+ * Returns true if token needs refresh
  */
 export function isThreadsTokenExpired(account: SocialAccount): boolean {
   if (!account.expiresAt) {
@@ -23,7 +27,8 @@ export function isThreadsTokenExpired(account: SocialAccount): boolean {
     return false;
   }
   
-  // Warn if token expires within 7 days or is already expired
+  // Refresh if token expires within 7 days (to ensure we refresh before it expires)
+  // Threads requires token to be at least 24 hours old to refresh
   const sevenDaysFromNow = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   const isExpired = expiresAt <= sevenDaysFromNow;
   
@@ -33,5 +38,85 @@ export function isThreadsTokenExpired(account: SocialAccount): boolean {
   }
   
   return isExpired;
+}
+
+/**
+ * Refresh Threads long-lived access token
+ * Threads tokens can be refreshed if they're at least 24 hours old but not expired
+ * Refreshing gives another 60 days
+ * Reference: https://developers.facebook.com/docs/threads-platform/threads-api-with-threads-login/business-login#step-4---refresh-a-long-lived-token
+ */
+export async function refreshThreadsToken(account: SocialAccount): Promise<string> {
+  if (!account.accessToken) {
+    throw new Error('No access token available for Threads account. Please reconnect your account.');
+  }
+
+  const clientSecret = process.env.THREADS_CLIENT_SECRET || process.env.FACEBOOK_CLIENT_SECRET;
+  if (!clientSecret) {
+    throw new Error('Threads client secret not configured');
+  }
+
+  // Refresh the long-lived token
+  // Endpoint: GET /access_token?grant_type=th_refresh_token&access_token={long-lived-token}
+  const refreshResponse = await fetch(
+    `https://graph.threads.net/refresh_access_token?grant_type=th_refresh_token&access_token=${account.accessToken}`,
+    {
+      method: 'GET',
+    }
+  );
+
+  if (!refreshResponse.ok) {
+    const errorText = await refreshResponse.text();
+    console.error('Threads token refresh failed:', errorText);
+    
+    // If refresh fails, token might be expired (can't refresh expired tokens)
+    if (refreshResponse.status === 400 || refreshResponse.status === 401) {
+      const errorTextLower = errorText.toLowerCase();
+      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
+        // Mark account as needing reconnection
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        
+        throw new Error('Threads access token has expired and cannot be refreshed. Please reconnect your Threads account in Settings > Social Connections.');
+      }
+    }
+    
+    throw new Error(`Failed to refresh Threads token: ${errorText}`);
+  }
+
+  const tokenData = await refreshResponse.json() as {
+    access_token: string;
+    token_type: string;
+    expires_in: number;
+  };
+
+  if (!tokenData.access_token) {
+    throw new Error('Threads token refresh response missing access_token');
+  }
+
+  // Calculate new expiration time (60 days from now)
+  const expiresAt = new Date(Date.now() + (tokenData.expires_in || 5184000) * 1000);
+
+  // Update account in Firestore with new token
+  const accountRef = adminDb.collection('social_accounts').doc(account.id);
+  await accountRef.update({
+    accessToken: tokenData.access_token,
+    expiresAt,
+    isActive: true,
+    lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+  });
+
+  console.log(`✓ Refreshed Threads token for account: ${account.accountName} (expires in ${tokenData.expires_in || 5184000} seconds / ${((tokenData.expires_in || 5184000) / 86400).toFixed(1)} days)`);
+
+  // Update the account object with new token for immediate use
+  account.accessToken = tokenData.access_token;
+  account.expiresAt = expiresAt;
+  account.isActive = true;
+
+  return tokenData.access_token;
 }
 

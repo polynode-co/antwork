@@ -1,4 +1,4 @@
-import { getAdminDb } from '@/lib/firebase-admin';
+import { getAdminDb, admin } from '@/lib/firebase-admin';
 import type { SocialAccount } from '@/types/database';
 
 const adminDb = getAdminDb();
@@ -51,34 +51,30 @@ export async function refreshTikTokToken(account: SocialAccount): Promise<string
 
   // Update account in Firestore with new tokens
   const accountRef = adminDb.collection('social_accounts').doc(account.id);
-  const updateData: Partial<SocialAccount> = {
+  const updateData: Record<string, unknown> = {
     accessToken: access_token,
     isActive: true,
+    lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
   };
 
   if (refresh_token) {
     updateData.refreshToken = refresh_token;
   }
 
-  if (expires_in) {
-    const expiresAt = new Date();
-    expiresAt.setSeconds(expiresAt.getSeconds() + expires_in);
-    updateData.expiresAt = expiresAt;
-  }
+  // IMPORTANT: Don't update expiresAt on access token refresh
+  // expiresAt should track the REFRESH TOKEN expiration (1 year), not the access token (24 hours)
+  // Access tokens are refreshed automatically, so we only care about when the refresh token expires
+  // The refresh token expiration is set when the account is first connected and shouldn't change
 
   await accountRef.update(updateData);
-  console.log(`✓ Refreshed TikTok token for account: ${account.accountName}`);
+  console.log(`✓ Refreshed TikTok access token for account: ${account.accountName} (expires in ${expires_in || 86400} seconds / ${((expires_in || 86400) / 3600).toFixed(1)} hours). Refresh token and expiresAt remain unchanged.`);
 
   // Update the account object with new token for immediate use
   account.accessToken = access_token;
   if (refresh_token) {
     account.refreshToken = refresh_token;
   }
-  if (expires_in) {
-    const expiresAt = new Date();
-    expiresAt.setSeconds(expiresAt.getSeconds() + expires_in);
-    account.expiresAt = expiresAt;
-  }
+  // Don't update expiresAt in memory either - it should stay as the refresh token expiration
   account.isActive = true;
 
   return access_token;

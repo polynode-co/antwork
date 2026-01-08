@@ -37,7 +37,7 @@ export default function WebsiteInputCta() {
               placeholder="website.com"
               value={websiteUrl}
               onChange={(e) => setWebsiteUrl(e.target.value)}
-              className="w-full h-14 md:h-16 text-base md:text-lg border-2 border-[#ff6d1f]/30 focus:border-[#ff6d1f]/60 rounded-xl px-4 md:px-6 bg-white shadow-lg placeholder:text-gray-500"
+              className="w-full h-14 md:h-16 text-base md:text-lg border-2 border-[#ff6d1f]/30 focus:border-[#ff6d1f]/60 rounded-xl px-4 md:px-6 bg-white shadow-lg placeholder:text-gray-500 text-[#222222]"
             />
             <Button
               type="submit"
