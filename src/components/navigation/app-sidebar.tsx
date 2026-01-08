@@ -7,8 +7,8 @@ import { useState, useEffect } from "react"
 import { useTranslations } from "next-intl"
 import {
   ChevronDown,
-  ChevronsLeft,
-  ChevronsRight,
+  ChevronLeft,
+  ChevronRight,
   Plus,
   Settings,
   Megaphone,
@@ -186,9 +186,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   }
 
   return (
+    <>
     <Sidebar collapsible="icon" {...props}>
       <TooltipProvider delayDuration={0}>
-        <SidebarHeader className="relative flex flex-row items-center gap-2 p-4 pr-12 border-b border-gray-200 dark:border-sidebar-border">
+        <SidebarHeader className="relative flex flex-row items-center gap-2 p-4 border-b border-gray-200 dark:border-sidebar-border">
           {/* Workspace Selector */}
           <div className="flex-1 min-w-0">
             <DropdownMenu>
@@ -198,7 +199,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     <DropdownMenuTrigger asChild>
                       <button 
                         data-tour="workspace-dropdown"
-                        className="flex items-center justify-center w-full p-2 rounded-lg hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm transition-all"
+                        className="flex items-center justify-center w-full p-3 rounded-lg hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm transition-all"
                       >
                         <Avatar className="w-8 h-8 flex-shrink-0 rounded-lg">
                           {logoUrl ? (
@@ -219,7 +220,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 <DropdownMenuTrigger asChild>
                   <button 
                     data-tour="workspace-dropdown"
-                    className="flex items-center gap-3 w-full p-2 rounded-lg hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm transition-all"
+                    className="flex items-center gap-3 w-full p-3 rounded-lg hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm transition-all"
                   >
                     <Avatar className="w-8 h-8 flex-shrink-0 rounded-lg">
                       {logoUrl ? (
@@ -230,11 +231,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       </AvatarFallback>
                     </Avatar>
                     <div className="flex-1 text-left min-w-0">
-                      <div className="font-semibold text-sidebar-foreground truncate">
+                      <div className="font-medium text-base text-sidebar-foreground truncate">
                         {currentWorkspace?.name || t('selectWorkspace')}
                       </div>
                     </div>
-                    <ChevronDown className="h-4 w-4 text-sidebar-foreground" />
+                    <ChevronDown className="h-4 w-4 text-sidebar-foreground flex-shrink-0" />
                   </button>
                 </DropdownMenuTrigger>
               )}
@@ -295,19 +296,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-          
-          {/* Collapsible trigger - positioned on the sidebar border */}
-          <button
-            onClick={toggleSidebar}
-            className="absolute -right-4 top-1/2 -translate-y-1/2 h-6 w-6 flex items-center justify-center rounded-full bg-white dark:bg-sidebar border border-gray-300 dark:border-sidebar-border shadow-sm hover:shadow-md transition-all text-sidebar-foreground hover:text-sidebar-foreground z-50"
-            aria-label={isCollapsed ? t('expandSidebar') : t('collapseSidebar')}
-          >
-            {isCollapsed ? (
-              <ChevronsRight className="h-3.5 w-3.5" />
-            ) : (
-              <ChevronsLeft className="h-3.5 w-3.5" />
-            )}
-          </button>
         </SidebarHeader>
         
         <SidebarContent className="p-4">
@@ -649,5 +637,32 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         />
       )}
     </Sidebar>
+    
+    {/* Collapsible trigger - positioned outside sidebar in main content area */}
+    <TooltipProvider delayDuration={0}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            onClick={toggleSidebar}
+            className="group fixed top-1/2 -translate-y-1/2 z-50 w-6 h-8 flex items-center justify-center transition-all duration-200"
+            style={{ left: isCollapsed ? 'calc(var(--sidebar-width-icon, 3rem) + 32px)' : 'calc(var(--sidebar-width, 16rem) + 12px)' }}
+            aria-label={isCollapsed ? t('expandSidebar') : t('collapseSidebar')}
+          >
+            <div className="h-8 w-1 bg-gray-300 dark:bg-gray-600 group-hover:opacity-0 transition-opacity rounded-full" />
+            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+              {isCollapsed ? (
+                <ChevronRight className="h-5 w-5 text-gray-700 dark:text-gray-300" />
+              ) : (
+                <ChevronLeft className="h-5 w-5 text-gray-700 dark:text-gray-300" />
+              )}
+            </div>
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+          <p>{isCollapsed ? t('expandSidebar') : t('collapseSidebar')}</p>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+    </>
   )
 }
