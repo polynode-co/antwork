@@ -317,18 +317,8 @@ export function ComposeCanvas({
     const hasImage = hasImageMedia(keptUrls, newFiles)
     const hasVideo = hasVideoMedia(keptUrls, newFiles)
 
-    // Pinterest requires image OR video (both types are marked as required, meaning either is acceptable)
-    if (platform === 'pinterest') {
-      if (!hasImage && !hasVideo) {
-        return {
-          canSelect: false,
-          reason: `${specs.displayName} requires an image or video to be attached`
-        }
-      }
-    }
-
-    // Instagram is always selectable - validation bar will warn if media is missing
-    if (platform === 'instagram') {
+    // Instagram and Pinterest are always selectable - validation bar will warn if media is missing
+    if (platform === 'instagram' || platform === 'pinterest') {
       return { canSelect: true }
     }
 

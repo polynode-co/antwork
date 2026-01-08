@@ -14,8 +14,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { StorageService } from '@/services/storage-service'
-import { useIndexedPages } from '@/hooks/use-indexed-pages'
-import { type MentionItem } from '@/components/ui/mention-input'
 import { CitationText } from '@/components/ui/citation-text'
 import { TextSuggestions, hasPendingChanges } from '@/lib/text-refinement'
 
@@ -64,9 +62,12 @@ export function AIChatTab({
   const storageKey = postId ? `ai-chat-messages-${workspaceId}-${postId}` : `ai-chat-messages-${workspaceId}`
   const pendingSuggestionKey = postId ? `ai-chat-pending-${workspaceId}-${postId}` : `ai-chat-pending-${workspaceId}`
   
+  // #region agent log
+  const logDebug = (message: string, data: Record<string, unknown>) => {
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ai-chat-tab.tsx',message,data:{...data,postId,storageKey},timestamp:Date.now(),sessionId:'debug-session'})}).catch(()=>{});
+  };
+  // #endregion
   
-  // Fetch indexed pages for mentions
-  const { pages: indexedPages, isLoading: pagesLoading } = useIndexedPages(workspaceId)
   
   // Load messages from localStorage on mount
   const [messages, setMessages] = useState<Message[]>(() => {
@@ -175,11 +176,15 @@ export function AIChatTab({
   // Clear currentSuggestion when textSuggestions has no more pending changes
   // This allows the "Apply All"/"Discard All" buttons to show when chunks are individually processed
   React.useEffect(() => {
-    
+    // #region agent log
+    logDebug('Clear suggestion effect: triggered', {hypothesisId:'D',currentSuggestion:!!currentSuggestion,hasPendingChanges:textSuggestions?hasPendingChanges(textSuggestions):false,isGenerating,messagesLength:messages.length});
+    // #endregion
     // Don't clear currentSuggestion while streaming is in progress
     if (currentSuggestion && textSuggestions && !hasPendingChanges(textSuggestions) && !isGenerating) {
       // All chunks have been processed, clear the current suggestion
-      
+      // #region agent log
+      logDebug('Clear suggestion effect: clearing suggestion', {hypothesisId:'D',messagesLength:messages.length});
+      // #endregion
       // Move to chat history
       const assistantMessage: Message = { 
         role: 'assistant', 
@@ -212,17 +217,29 @@ export function AIChatTab({
 
   // Reload messages and pending suggestions when postId changes
   useEffect(() => {
+    // #region agent log
+    logDebug('Reload effect triggered', {hypothesisId:'A',postId,storageKey,messagesLength:messages.length,previousStorageKey:previousStorageKeyRef.current});
+    // #endregion
     // Set flag to prevent save effect from overwriting during reload
     isReloadingRef.current = true
     if (typeof window !== 'undefined') {
       try {
         // Reload messages for the new postId
         const stored = localStorage.getItem(storageKey)
+        // #region agent log
+        logDebug('Reload: reading from localStorage', {hypothesisId:'A',storageKey,hasStored:!!stored,storedLength:stored?JSON.parse(stored).length:0});
+        // #endregion
         if (stored) {
           const parsed = JSON.parse(stored)
           setMessages(parsed)
+          // #region agent log
+          logDebug('Reload: setMessages called', {hypothesisId:'A',parsedLength:parsed.length});
+          // #endregion
         } else {
           setMessages([])
+          // #region agent log
+          logDebug('Reload: setMessages([]) called - empty', {hypothesisId:'A'});
+          // #endregion
         }
 
         // Reload pending text suggestion
@@ -249,13 +266,19 @@ export function AIChatTab({
         })
       } catch (error) {
         console.error('Error reloading chat data:', error)
+        // #region agent log
+        logDebug('Reload: error occurred', {hypothesisId:'A',error:error instanceof Error?error.message:String(error)});
+        // #endregion
       } finally {
         // Reset reload flag and update storage key ref at the end of reload
         isReloadingRef.current = false
         previousStorageKeyRef.current = storageKey
+        // #region agent log
+        logDebug('Reload: completed', {hypothesisId:'A',isReloading:isReloadingRef.current,previousStorageKey:previousStorageKeyRef.current});
+        // #endregion
       }
     }
-  }, [postId, storageKey, pendingSuggestionKey, workspaceId, loadImageFromIndexedDB, messages.length])
+  }, [postId, storageKey, pendingSuggestionKey, workspaceId, loadImageFromIndexedDB])
 
   // Note: We don't prepopulate currentPost as a suggestion. The AI chat always uses currentPost
   // as the base reference for iteration, but it's not shown as a prepopulated suggestion.
@@ -266,8 +289,14 @@ export function AIChatTab({
 
   // Save messages to localStorage whenever they change (but not when storageKey changes)
   useEffect(() => {
+    // #region agent log
+    logDebug('Save effect triggered', {hypothesisId:'C',messagesLength:messages.length,isReloading:isReloadingRef.current,storageKey,previousStorageKey:previousStorageKeyRef.current});
+    // #endregion
     // Skip saving if we're currently reloading messages due to storageKey change
     if (isReloadingRef.current) {
+      // #region agent log
+      logDebug('Save effect: skipped (reloading)', {hypothesisId:'C'});
+      // #endregion
       return
     }
 
@@ -275,12 +304,21 @@ export function AIChatTab({
     if (previousStorageKeyRef.current === storageKey && typeof window !== 'undefined') {
       try {
         localStorage.setItem(storageKey, JSON.stringify(messages))
+        // #region agent log
+        logDebug('Save effect: saved to localStorage', {hypothesisId:'C',messagesLength:messages.length,storageKey});
+        // #endregion
       } catch (error) {
         console.error('Error saving chat messages:', error)
+        // #region agent log
+        logDebug('Save effect: error saving', {hypothesisId:'C',error:error instanceof Error?error.message:String(error)});
+        // #endregion
       }
     } else if (previousStorageKeyRef.current !== storageKey) {
       // StorageKey changed but we're not reloading (shouldn't happen, but handle it)
       // Don't update ref here - reload effect will do it
+      // #region agent log
+      logDebug('Save effect: storageKey changed', {hypothesisId:'C',storageKey,previousStorageKey:previousStorageKeyRef.current});
+      // #endregion
     }
   }, [messages, storageKey])
 
@@ -356,25 +394,20 @@ export function AIChatTab({
     }
   }, [currentSuggestion])
 
-  // Convert indexed pages to mention items
-  const mentionItems: MentionItem[] = React.useMemo(() => {
-    return indexedPages.map(page => ({
-      id: page.id,
-      label: page.title || page.uri,
-      value: page.uri,
-      description: page.uri,
-    }))
-  }, [indexedPages])
-
   const handleSendCallCountRef = useRef(0);
   
   const handleSend = async (prompt: string, mentionedPageUrls?: string[], selectedTool?: string | null) => {
+    // mentionedPageUrls parameter kept for backward compatibility but no longer used
     if (!prompt.trim() || isGenerating) return
 
     // Determine mode from selected tool
     const sendMode: 'text' | 'image' = selectedTool === 'image-generation' ? 'image' : 'text'
 
     handleSendCallCountRef.current += 1;
+    
+    // #region agent log
+    logDebug('handleSend: entry', {hypothesisId:'B',prompt,postId,storageKey,messagesLength:messages.length,currentSuggestion:!!currentSuggestion,currentImageUrl:!!currentImageUrl});
+    // #endregion
 
     // Preserve pending suggestions in chat history before clearing them
     const updatedMessages = [...messages]
@@ -404,12 +437,17 @@ export function AIChatTab({
     const userMessage: Message = { 
       role: 'user', 
       content: prompt.trim(), 
-      mode: sendMode,
-      mentionedPages: mentionedPageUrls 
+      mode: sendMode
     }
     updatedMessages.push(userMessage)
     
+    // #region agent log
+    logDebug('handleSend: before setMessages', {hypothesisId:'B',updatedMessagesLength:updatedMessages.length,postId,storageKey});
+    // #endregion
     setMessages(updatedMessages)
+    // #region agent log
+    logDebug('handleSend: after setMessages', {hypothesisId:'B',updatedMessagesLength:updatedMessages.length});
+    // #endregion
     
     
     setInput('')
@@ -536,7 +574,6 @@ export function AIChatTab({
           workspaceId,
             currentPost: baseText,
             messages: updatedMessages,
-            mentionedPages: mentionedPageUrls,
         }),
       })
       if (!response.ok) {
@@ -771,7 +808,13 @@ export function AIChatTab({
     <div className="flex flex-col h-full">
       {/* Chat Messages */}
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 scrollbar-thin">
-        {messages.length === 0 && !currentSuggestion && !currentImageUrl && (
+        {(() => {
+          const showWelcome = messages.length === 0 && !currentSuggestion && !currentImageUrl;
+          // #region agent log
+          logDebug('Render: welcome screen check', {hypothesisId:'E',showWelcome,messagesLength:messages.length,hasCurrentSuggestion:!!currentSuggestion,hasCurrentImageUrl:!!currentImageUrl,postId,storageKey});
+          // #endregion
+          return showWelcome;
+        })() && (
           <div className="flex items-center justify-center h-full">
             <div className="text-center px-6 max-w-sm">
               <p className="text-gray-700 dark:text-palette-cream text-base font-medium mb-2">
@@ -1044,8 +1087,6 @@ export function AIChatTab({
           isGenerating={isGenerating}
             disabled={isGenerating}
           placeholder={t('placeholder')}
-          mentionItems={mentionItems}
-          mentionLoading={pagesLoading}
         />
         {/* Clear Chat Button - Bottom Right */}
         {(messages.length > 0 || currentSuggestion || currentImageUrl) && (

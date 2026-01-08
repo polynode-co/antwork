@@ -249,9 +249,10 @@ export function ComposeActions({
     }
     
     // If we get here, we want to add the account to current section
-    // Check if platform can be selected (Instagram is always allowed)
+    // Check if platform can be selected (Instagram and Pinterest are always allowed)
     const isInstagram = account?.platform.toLowerCase() === 'instagram'
-    if (account && canSelectPlatform && !isInstagram) {
+    const isPinterest = account?.platform.toLowerCase() === 'pinterest'
+    if (account && canSelectPlatform && !isInstagram && !isPinterest) {
       const validation = canSelectPlatform(account.platform)
       if (!validation.canSelect) {
         return

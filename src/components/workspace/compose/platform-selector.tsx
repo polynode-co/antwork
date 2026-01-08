@@ -166,9 +166,10 @@ export function PlatformSelector({
       {/* Always show available platforms */}
       <TooltipProvider>
         {availableAccounts.map((account) => {
-          // Instagram is always selectable - validation bar will warn if media is missing
+          // Instagram and Pinterest are always selectable - validation bar will warn if media is missing
           const isInstagram = account.platform.toLowerCase() === 'instagram'
-          const validation = isInstagram 
+          const isPinterest = account.platform.toLowerCase() === 'pinterest'
+          const validation = (isInstagram || isPinterest)
             ? { canSelect: true }
             : (canSelectPlatform ? canSelectPlatform(account.platform) : { canSelect: true })
           const isDisabled = !validation.canSelect
