@@ -189,6 +189,34 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // AI Chat History collection
+    // Chat history has a 1:1 relationship with posts (or drafts)
+    match /ai_chat_history/{chatId} {
+      // Helper function to check if user is workspace member
+      // Uses request.resource for creates/updates, resource for reads/deletes
+      function isWorkspaceMember() {
+        return (request.resource != null && request.resource.data.workspaceId != null && 
+                request.auth.uid in get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.members) ||
+               (resource != null && resource.data.workspaceId != null && 
+                request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members);
+      }
+      
+      // Allow read if user is workspace member (or if document doesn't exist, allow read to return null)
+      // Don't require post to exist (drafts may not have posts yet)
+      allow read: if isAuthenticated() && 
+        (resource == null || isWorkspaceMember());
+      
+      // Allow create/update if user is workspace member and postId is provided
+      // Don't require post to exist (drafts may not have posts yet)
+      allow create, update: if isAuthenticated() && 
+        request.resource.data.postId != null &&
+        request.resource.data.workspaceId != null &&
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.members;
+      
+      // Allow delete if user is workspace member
+      allow delete: if isAuthenticated() && isWorkspaceMember();
+    }
+
     // Default deny all other documents
     match /{document=**} {
       allow read, write: if false;

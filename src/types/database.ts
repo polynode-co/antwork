@@ -418,3 +418,32 @@ export interface BrandExtractionJob {
   updatedAt?: Date | { toDate: () => Date } | { seconds: number; nanoseconds: number }
   completedAt?: Date | { toDate: () => Date } | { seconds: number; nanoseconds: number }
 }
+
+// Chat message citation interface
+export interface ChatCitation {
+  index: number
+  uri: string
+  title?: string
+}
+
+// Chat message interface for AI chat history
+export interface ChatMessage {
+  role: 'user' | 'assistant'
+  content: string
+  imageUrl?: string // For image generation results
+  mode?: 'text' | 'image' // Track what mode was used
+  mentionedPages?: string[] // URLs of pages mentioned for context
+  citations?: ChatCitation[] // Grounding citations from Gemini
+  status?: 'accepted' | 'discarded' | null // Track if the suggestion was accepted or discarded
+}
+
+// AI Chat History interface - 1:1 relationship with posts
+export interface AIChatHistory {
+  id: string
+  workspaceId: string
+  postId: string // Always required - chat is 1:1 with posts
+  userId: string // Creator of the chat
+  messages: ChatMessage[] // Array of messages
+  createdAt: Date
+  updatedAt: Date
+}

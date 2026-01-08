@@ -9,6 +9,7 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   mentionedPages?: string[];
+  status?: 'accepted' | 'discarded' | null;
 }
 
 export interface GroundingSegment {
@@ -291,6 +292,7 @@ interface StreamChunk {
       parts?: Array<{ text?: string }>;
     };
     groundingMetadata?: GroundingMetadata;
+    finishReason?: string;
   }>;
 }
 
@@ -390,12 +392,15 @@ export function createStreamHandler(
           });
         }
 
-        // Send final message with token info and citations
+        // Send final message with token info, citations, and final text to ensure client has complete response
+        const finalText = annotatedText || accumulatedText;
         const finalData = JSON.stringify({
           done: true,
           tokens: { input: totalInputTokens, output: totalOutputTokens },
           credits,
           citations: citations.length > 0 ? citations : undefined,
+          // Include final text to ensure client receives complete response even if chunks were missed
+          textWithCitations: finalText,
         });
 
         controller.enqueue(encoder.encode(`data: ${finalData}\n\n`));

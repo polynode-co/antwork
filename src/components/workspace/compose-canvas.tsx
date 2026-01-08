@@ -1090,7 +1090,6 @@ export function ComposeCanvas({
         await onDraftUpdate({
           content: { ...draftPost.content, text: originalText.trim() }
         })
-        toast.success('All changes discarded')
       } catch (error) {
         console.error('Error updating draft:', error)
         toast.error(tToasts('failedDiscardChanges'))
@@ -1114,7 +1113,6 @@ export function ComposeCanvas({
 
         if (response.ok) {
           await refreshPosts()
-          toast.success('All changes discarded')
         } else {
           toast.error(tToasts('failedDiscardChanges'))
         }
@@ -1170,56 +1168,13 @@ export function ComposeCanvas({
       return newMap
     })
 
-    // Update editContent to show the new text immediately (editor always editable)
-    setEditContent(trimmedText)
 
-    // Get current media URLs
-    const mediaUrls = mode === 'compose' 
-      ? (keptMediaUrls.length > 0 ? keptMediaUrls : (draftPost?.content?.mediaUrls || []))
-      : (editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
-          ? keptMediaUrls
-          : (displayPost?.content?.mediaUrls || []))
-
-    // Update draft if in compose mode
-    if (mode === 'compose' && onDraftUpdate && draftPost) {
-      try {
-        await onDraftUpdate({
-          content: { ...draftPost.content, text: trimmedText }
-        })
-      } catch (error) {
-        console.error('Error updating draft:', error)
-        toast.error('Failed to save changes')
-      }
-    } else if (mode === 'review' && displayPost) {
-      // In review mode, save to post
-      try {
-        
-        const response = await fetch('/api/posts/update', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            postId: displayPost.id,
-            content: {
-              text: trimmedText,
-              mediaUrls: mediaUrls
-            },
-            textSuggestions: suggestions,
-            userId: user?.uid
-          })
-        })
-
-
-        if (response.ok) {
-          await refreshPosts()
-        } else {
-          toast.error('Failed to save changes')
-        }
-      } catch (error) {
-        console.error('Error saving changes:', error)
-        toast.error('Failed to save changes')
-      }
-    }
-  }, [mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, editContent])
+    // DO NOT update editContent, onDraftUpdate, or save to database here
+    // This function ONLY creates the diff view for the user to review
+    // The user must explicitly click "Apply All Changes" to update the content
+    // This prevents AI suggestions from being auto-saved to localStorage before user approval
+    
+  }, [displayPost, draftPost, editContent])
 
   // Handle chunk discard
   const handleDiscardChunk = React.useCallback(async (postId: string, chunkId: string) => {

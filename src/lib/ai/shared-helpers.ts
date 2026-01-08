@@ -37,6 +37,7 @@ export function getVertexAIModel(
 ) {
   const vertexAI = getVertexAI();
   
+  
   return vertexAI.getGenerativeModel({
     model: modelName,
     safetySettings: [

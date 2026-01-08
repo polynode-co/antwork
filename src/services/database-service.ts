@@ -25,7 +25,9 @@ import {
   WorkspaceWithCampaigns,
   CampaignWithPosts,
   UserHierarchy,
-  WorkspaceHierarchy
+  WorkspaceHierarchy,
+  AIChatHistory,
+  ChatMessage
 } from '@/types/database';
 
 // Helper function to remove undefined values from objects (recursively)
@@ -687,5 +689,133 @@ export class DatabaseService {
     
     // Always use merge: true to prevent accidentally overwriting entire documents
     await firestoreSetDoc(docRef, docData, { merge: true });
+  }
+
+  // AI Chat History operations
+  // Chat history has a 1:1 relationship with posts (postId is always required)
+  
+  /**
+   * Get chat history for a specific post
+   * @param workspaceId - Workspace ID
+   * @param postId - Post ID (required)
+   * @returns Chat history document or null if not found
+   */
+  static async getChatHistory(workspaceId: string, postId: string): Promise<AIChatHistory | null> {
+    const chatId = `${workspaceId}_${postId}`;
+    const docRef = doc(db, 'ai_chat_history', chatId);
+    const docSnap = await firestoreGetDoc(docRef);
+    
+    if (!docSnap.exists()) {
+      return null;
+    }
+    
+    const data = docSnap.data();
+    const messages = data.messages || [];
+    
+    
+    return {
+      id: docSnap.id,
+      workspaceId: data.workspaceId,
+      postId: data.postId,
+      userId: data.userId,
+      messages: messages,
+      createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : new Date(data.createdAt),
+      updatedAt: data.updatedAt?.toDate ? data.updatedAt.toDate() : new Date(data.updatedAt)
+    };
+  }
+
+  /**
+   * Save or update chat history for a post
+   * @param workspaceId - Workspace ID
+   * @param postId - Post ID (required)
+   * @param messages - Array of chat messages
+   * @param userId - User ID creating/updating the chat
+   * @returns Chat history document ID
+   */
+  static async saveChatHistory(
+    workspaceId: string, 
+    postId: string, 
+    messages: ChatMessage[],
+    userId: string
+  ): Promise<string> {
+    const chatId = `${workspaceId}_${postId}`;
+    const docRef = doc(db, 'ai_chat_history', chatId);
+    const now = Timestamp.now();
+    
+    // Clean messages array: remove undefined fields from each message
+    const cleanedMessages = messages.map(msg => {
+      const cleaned: ChatMessage = {
+        role: msg.role,
+        content: msg.content
+      };
+      if (msg.imageUrl !== undefined) cleaned.imageUrl = msg.imageUrl;
+      if (msg.mode !== undefined) cleaned.mode = msg.mode;
+      if (msg.mentionedPages !== undefined && msg.mentionedPages.length > 0) cleaned.mentionedPages = msg.mentionedPages;
+      if (msg.citations !== undefined && msg.citations.length > 0) cleaned.citations = msg.citations;
+      if (msg.status !== undefined) cleaned.status = msg.status;
+      return cleaned;
+    });
+    
+    
+    // Check if document exists
+    const docSnap = await firestoreGetDoc(docRef);
+    
+    if (docSnap.exists()) {
+      // Update existing document
+      await updateDoc(docRef, {
+        messages: cleanedMessages,
+        updatedAt: now
+      });
+    } else {
+      // Create new document
+      const chatData = removeUndefined({
+        workspaceId,
+        postId,
+        userId,
+        messages: cleanedMessages,
+        createdAt: now,
+        updatedAt: now
+      });
+      
+      await firestoreSetDoc(docRef, chatData);
+    }
+    
+    return chatId;
+  }
+
+  /**
+   * Update chat history messages
+   * @param chatId - Chat history document ID (format: workspaceId_postId)
+   * @param messages - Array of chat messages
+   */
+  static async updateChatHistory(chatId: string, messages: ChatMessage[]): Promise<void> {
+    const docRef = doc(db, 'ai_chat_history', chatId);
+    
+    // Clean messages array: remove undefined fields from each message
+    const cleanedMessages = messages.map(msg => {
+      const cleaned: ChatMessage = {
+        role: msg.role,
+        content: msg.content
+      };
+      if (msg.imageUrl !== undefined) cleaned.imageUrl = msg.imageUrl;
+      if (msg.mode !== undefined) cleaned.mode = msg.mode;
+      if (msg.mentionedPages !== undefined && msg.mentionedPages.length > 0) cleaned.mentionedPages = msg.mentionedPages;
+      if (msg.citations !== undefined && msg.citations.length > 0) cleaned.citations = msg.citations;
+      return cleaned;
+    });
+    
+    await updateDoc(docRef, {
+      messages: cleanedMessages,
+      updatedAt: Timestamp.now()
+    });
+  }
+
+  /**
+   * Delete chat history
+   * @param chatId - Chat history document ID (format: workspaceId_postId)
+   */
+  static async deleteChatHistory(chatId: string): Promise<void> {
+    const docRef = doc(db, 'ai_chat_history', chatId);
+    await deleteDoc(docRef);
   }
 }
