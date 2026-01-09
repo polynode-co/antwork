@@ -10,7 +10,7 @@ const adminDb = getAdminDb();
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { userId, workspaceId, campaignId, content, scheduledFor, platforms, status } = body;
+    const { userId, workspaceId, campaignId, content, scheduledFor, platforms, status, platformMetadata } = body;
 
     // Validate required fields (campaignId is optional, content can be empty for drafts)
     // NOTE: Both "Post Now" and "Schedule" buttons use status: 'scheduled' (not 'draft')
@@ -295,7 +295,7 @@ export async function POST(request: NextRequest) {
 
     // Only reach this point if all validations passed (or if it's a draft)
     // Create the post in Firestore - this will only execute if validation succeeded
-    const postData = {
+    const postData: Record<string, unknown> = {
       workspaceId,
       campaignId,
       ownerId: userId,
@@ -308,6 +308,11 @@ export async function POST(request: NextRequest) {
       createdBy: userId,
       updatedBy: userId,
     };
+
+    // Add platformMetadata if provided (e.g., Pinterest board IDs)
+    if (platformMetadata && typeof platformMetadata === 'object') {
+      postData.platformMetadata = platformMetadata;
+    }
 
     const postRef = await adminDb.collection('posts').add(postData);
     const postId = postRef.id;

@@ -142,62 +142,12 @@ export class CloudTasksService {
           },
         },
         scheduleTime,
-        // Set retry config per task to enforce max 3 retries
-        // CRITICAL: Task-level retry config MUST be set to override queue defaults
-        // maxAttempts = 3 means: 1 initial attempt + 2 retries = 3 total attempts
-        retryConfig: {
-          maxAttempts: 3, // CRITICAL: This MUST be 3 to limit total attempts
-          maxRetryDuration: {
-            seconds: 300, // 5 minutes total retry window
-            nanos: 0,
-          },
-          maxBackoff: {
-            seconds: 60, // Maximum 1 minute between retries
-            nanos: 0,
-          },
-          minBackoff: {
-            seconds: 5, // Minimum 5 seconds between retries
-            nanos: 0,
-          },
-          maxDoublings: 16, // Maximum number of times the retry interval doubles
-        },
       };
 
       try {
-        // Log retry config to verify it's being set
-        console.log(`Creating Cloud Task for ${platform} with retry config:`, JSON.stringify({
-          maxAttempts: task.retryConfig?.maxAttempts,
-          maxRetryDuration: task.retryConfig?.maxRetryDuration,
-          maxBackoff: task.retryConfig?.maxBackoff,
-          minBackoff: task.retryConfig?.minBackoff,
-          maxDoublings: task.retryConfig?.maxDoublings,
-          scheduledFor: scheduledFor.toISOString(),
-        }, null, 2));
-        
         const [response] = await client.createTask({ parent, task });
         const taskName = response.name!;
-        
-        // Verify the created task has the correct retry config
-        // Note: retryConfig may not be in the type definition but can be present at runtime
-        interface TaskWithRetryConfig {
-          retryConfig?: {
-            maxAttempts?: number;
-            maxRetryDuration?: { seconds?: number; nanos?: number };
-          };
-        }
-        const taskResponse = response as TaskWithRetryConfig;
-        const retryConfig = taskResponse.retryConfig;
-        if (retryConfig) {
-          console.log(`Task created for ${platform}: ${taskName}`);
-          console.log(`Task retry config: maxAttempts=${retryConfig.maxAttempts}, maxRetryDuration=${JSON.stringify(retryConfig.maxRetryDuration)}`);
-          
-          if (retryConfig.maxAttempts !== 3) {
-            console.warn(`⚠️ WARNING: Task ${taskName} was created with maxAttempts=${retryConfig.maxAttempts} instead of 3!`);
-          }
-        } else {
-          console.warn(`⚠️ WARNING: Task ${taskName} was created without retry config - will use queue defaults`);
-        }
-        
+        console.log(`Task created for ${platform}: ${taskName} (scheduled for ${scheduledFor.toISOString()})`);
         taskNames[platform] = taskName;
       } catch (error) {
         console.error(`Error creating Cloud Task for ${platform}:`, error);

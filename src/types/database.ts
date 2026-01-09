@@ -311,6 +311,13 @@ export interface ScheduledPost {
     tiktok?: 'success' | 'failed' | PlatformError | PlatformSuccess;
     pinterest?: 'success' | 'failed' | PlatformError | PlatformSuccess;
   };
+  // Platform-specific metadata (e.g., Pinterest board IDs per account)
+  platformMetadata?: {
+    [accountId: string]: {
+      boardId?: string; // For Pinterest accounts
+      [key: string]: unknown; // Allow other platform-specific metadata
+    };
+  };
 }
 
 export interface SocialAccount {

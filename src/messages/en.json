@@ -2195,7 +2195,21 @@
       "saveDraft": "Save Draft",
       "schedule": "Schedule",
       "now": "Now",
-      "postNow": "Post Now"
+      "postNow": "Post Now",
+      "pinterestBoard": "Pinterest Board",
+      "loadingBoards": "Loading boards...",
+      "noBoardsFound": "No boards found. Please create a board in your Pinterest account.",
+      "boardsFetchError": "Unable to load boards. Please reconnect your Pinterest account.",
+      "selectBoard": "Select a board",
+      "createBoard": "Create Board",
+      "createBoardDescription": "Create a new Pinterest board for your pins.",
+      "boardName": "Board Name",
+      "boardNamePlaceholder": "Enter board name",
+      "boardDescription": "Description",
+      "boardDescriptionPlaceholder": "Enter board description (optional)",
+      "creating": "Creating...",
+      "create": "Create",
+      "cancel": "Cancel"
     },
     "sidebar": {
       "preview": "Preview",

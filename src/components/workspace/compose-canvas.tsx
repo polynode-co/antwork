@@ -77,6 +77,9 @@ interface ComposeCanvasProps {
   onMarkAsDraft?: () => void
   onDiscard?: () => void
   onClearDecision?: () => void
+  // Pinterest board selection props
+  pinterestBoardIds?: Record<string, string>
+  onPinterestBoardChange?: (accountId: string, boardId: string) => void
 }
 
 export function ComposeCanvas({
@@ -127,6 +130,9 @@ export function ComposeCanvas({
   onMarkAsDraft,
   onDiscard,
   onClearDecision,
+  // Pinterest board selection props
+  pinterestBoardIds = {},
+  onPinterestBoardChange,
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
@@ -1772,6 +1778,8 @@ export function ComposeCanvas({
           onMediaUpdate={handleMediaUpdate}
           onAcceptAllSuggestions={(postId) => handleAcceptAll(postId)}
           onDiscardAllSuggestions={(postId) => handleDiscardAll(postId)}
+          pinterestBoardIds={pinterestBoardIds}
+          onPinterestBoardChange={onPinterestBoardChange}
           onPlatformSelect={(platformId) => {
             const postId = displayPost?.id || draftPost?.id || 'draft-preview'
             setSelectedPlatformForView(prev => {

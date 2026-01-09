@@ -278,149 +278,23 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
 
   // Pinterest API v5 - Create Pin
   // Docs: https://developers.pinterest.com/docs/api/v5/#operation/pins/create
-  // Note: The board_id must be stored with the account or extracted from account data
-  // For now, we'll use the accountId as board_id (assuming it's a board ID)
-  // In a future enhancement, users can specify board_id in post metadata or account settings
-  
-  // Extract board_id from account
+  // Extract board_id from post metadata (platformMetadata)
   // Pinterest requires numeric board_id, not username
-  // Check if account has a stored boardId (could be in accountId if it's numeric, or in metadata)
   let boardId: string | undefined;
   
-  // Check if accountId is numeric (it might be a board ID)
-  if (/^\d+$/.test(account.accountId)) {
-    boardId = account.accountId;
-    console.log('Using board ID from accountId:', boardId);
-  } else {
-    // Try to get from account metadata if it exists
-    // Note: accountMetadata is not in the base SocialAccount type, but may be extended
-    const accountWithMetadata = account as SocialAccount & { accountMetadata?: { boardId?: string } };
-    boardId = accountWithMetadata.accountMetadata?.boardId;
-    if (boardId) {
-      console.log('Using board ID from accountMetadata:', boardId);
-    }
-  }
-  
-  // If no boardId stored, try to fetch user's boards
-  if (!boardId) {
-    try {
-      console.log('Fetching Pinterest boards for account:', account.accountName, 'using API:', apiBaseUrl);
-      const boardsResponse = await fetch(`${apiBaseUrl}/v5/boards`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${account.accessToken}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      if (!boardsResponse.ok) {
-        const errorText = await boardsResponse.text();
-        console.error(`Failed to fetch Pinterest boards (${boardsResponse.status}):`, errorText);
-        throw new Error(`Pinterest boards API error (${boardsResponse.status}): ${errorText}`);
-      }
-
-      const boardsData = await boardsResponse.json();
-      console.log('Pinterest boards response:', {
-        hasItems: !!boardsData.items,
-        itemsLength: boardsData.items?.length || 0,
-        responseKeys: Object.keys(boardsData),
-      });
-
-      // Pinterest API v5 returns boards in different formats - check both items array and direct array
-      // Also handle pagination - if there's a bookmark, try to fetch more boards
-      let boards = boardsData.items || boardsData || [];
-      const bookmark = boardsData.bookmark;
-      
-      // If we have a bookmark and no boards, try fetching the next page
-      if (bookmark && (!Array.isArray(boards) || boards.length === 0)) {
-        console.log('Fetching next page of Pinterest boards with bookmark...');
-        const nextPageResponse = await fetch(`${apiBaseUrl}/v5/boards?bookmark=${encodeURIComponent(bookmark)}`, {
-          method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${account.accessToken}`,
-            'Content-Type': 'application/json',
-          },
-        });
-        
-        if (nextPageResponse.ok) {
-          const nextPageData = await nextPageResponse.json();
-          boards = nextPageData.items || nextPageData || [];
-          console.log(`Found ${boards.length} boards on next page`);
-        }
-      }
-      
-      if (Array.isArray(boards) && boards.length > 0) {
-        // Use the first board's ID
-        boardId = boards[0].id;
-        console.log('Using first available Pinterest board:', boardId, 'from board:', boards[0].name || 'unnamed');
-        
-        // Store the board ID in the account document for future use
-        try {
-          const accountRef = adminDb.collection('social_accounts').doc(account.id);
-          await accountRef.update({
-            accountMetadata: {
-              boardId: boardId,
-            },
-          });
-          console.log('✓ Stored board ID in account metadata for future use');
-        } catch (updateError) {
-          console.warn('Could not store board ID in account metadata:', updateError);
-          // Continue anyway - we have the board ID for this publish
-        }
-      } else {
-        // No boards found - try to create a default board
-        console.log('No boards found, attempting to create a default board using API:', apiBaseUrl);
-        try {
-          const createBoardResponse = await fetch(`${apiBaseUrl}/v5/boards`, {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${account.accessToken}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              name: 'My Pins',
-              description: 'Default board for pins',
-              privacy: 'PUBLIC',
-            }),
-          });
-
-          if (createBoardResponse.ok) {
-            const newBoardData = await createBoardResponse.json();
-            boardId = newBoardData.id;
-            console.log('✓ Created default Pinterest board:', boardId);
-            
-            // Store the board ID in the account document for future use
-            try {
-              const accountRef = adminDb.collection('social_accounts').doc(account.id);
-              await accountRef.update({
-                accountMetadata: {
-                  boardId: boardId,
-                },
-              });
-              console.log('✓ Stored newly created board ID in account metadata');
-            } catch (updateError) {
-              console.warn('Could not store board ID in account metadata:', updateError);
-              // Continue anyway - we have the board ID for this publish
-            }
-          } else {
-            const errorText = await createBoardResponse.text();
-            console.error(`Failed to create Pinterest board (${createBoardResponse.status}):`, errorText);
-            throw new Error(`Could not create Pinterest board: ${errorText}`);
-          }
-        } catch (createError) {
-          console.error('Error creating Pinterest board:', createError);
-          // Will throw error below if boardId is still missing
-        }
-      }
-    } catch (error) {
-      console.error('Error fetching Pinterest boards:', error);
-      // Don't throw here - we'll throw below if boardId is still missing
+  // First, try to get board ID from post metadata (set by user in compose sidebar)
+  if (post.platformMetadata && typeof post.platformMetadata === 'object') {
+    const metadata = post.platformMetadata as Record<string, { boardId?: string }>;
+    const accountMetadata = metadata[account.id];
+    if (accountMetadata?.boardId) {
+      boardId = accountMetadata.boardId;
+      console.log('Using board ID from post platformMetadata:', boardId);
     }
   }
 
   // If still no boardId, throw error with helpful message
   if (!boardId) {
-    throw new Error('Pinterest board ID is required. Please create at least one board in your Pinterest account, or reconnect your Pinterest account to automatically create a default board.');
+    throw new Error('Pinterest board ID is required. Please select a board in the compose sidebar before publishing.');
   }
 
   const pinData: Record<string, unknown> = {

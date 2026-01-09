@@ -136,31 +136,8 @@ export async function GET(request: NextRequest) {
 
     // Get user's boards to use the first board as default
     // Docs: https://developers.pinterest.com/docs/api/v5/#operation/boards/list
-    let defaultBoardId: string | null = null;
-    try {
-      const boardsApiBaseUrl = getPinterestApiBaseUrl();
-      const boardsResponse = await fetch(
-        `${boardsApiBaseUrl}/v5/boards`,
-        {
-          method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${access_token}`,
-          },
-        }
-      );
-
-      if (boardsResponse.ok) {
-        const boardsData = await boardsResponse.json();
-        const boards = boardsData.items || [];
-        if (boards.length > 0) {
-          // Use the first board's ID
-          defaultBoardId = boards[0].id;
-        }
-      }
-    } catch (error) {
-      console.warn('Could not fetch Pinterest boards:', error);
-      // Continue without board ID - user can select it later
-    }
+    // Note: We no longer store a default board ID during connection
+    // Users will select a board in the compose sidebar when creating posts
 
     // Check if account already exists
     const existingAccounts = await adminDb.collection('social_accounts')
@@ -218,17 +195,11 @@ export async function GET(request: NextRequest) {
       console.warn('⚠️ Pinterest did not provide a refresh token');
     }
 
-    // Store the default board ID in accountMetadata for future use
     // Use the user's Pinterest ID as accountId
     const accountIdToStore = userId_pinterest;
     
-    // Store board ID in accountMetadata if available
-    if (defaultBoardId) {
-      accountData.accountMetadata = {
-        boardId: defaultBoardId,
-      };
-      console.log('✓ Storing board ID in accountMetadata:', defaultBoardId);
-    }
+    // Note: We no longer store a default board ID during connection
+    // Users will select a board in the compose sidebar when creating posts
 
     let accountDocId: string;
 

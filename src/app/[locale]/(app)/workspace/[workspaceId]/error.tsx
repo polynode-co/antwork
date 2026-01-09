@@ -20,7 +20,7 @@ export default function Error({
   }, [error])
 
   return (
-    <div className="flex items-center justify-center min-h-screen p-4 bg-white dark:bg-gray-900">
+    <div className="flex items-center justify-center min-h-screen p-4 bg-white dark:bg-[#222222]">
       <Card className="w-full max-w-md border-gray-200 dark:border-gray-700">
         <CardHeader>
           <div className="flex items-center gap-2">

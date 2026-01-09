@@ -5,12 +5,13 @@ const adminDb = getAdminDb();
 
 /**
  * Get Pinterest API base URL
- * Uses sandbox API for trial apps or when explicitly configured
+ * Uses sandbox API for dev and stg environments
+ * Uses production API for prd environment
  */
 export function getPinterestApiBaseUrl(): string {
-  // Check if sandbox is explicitly enabled via environment variable
-  const useSandbox = process.env.PINTEREST_USE_SANDBOX === 'true' || 
-                     process.env.NEXT_PUBLIC_ENV === 'dev';
+  // Use sandbox for dev and stg, production for prd
+  const env = process.env.NEXT_PUBLIC_ENV;
+  const useSandbox = env === 'dev' || env === 'stg';
   
   return useSandbox 
     ? 'https://api-sandbox.pinterest.com'
