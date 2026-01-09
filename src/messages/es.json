@@ -1957,6 +1957,7 @@
           "acceptPost": "Aceptar post",
           "clearDiscard": "Limpiar descarte",
           "discardPost": "Descartar post",
+          "clearDecision": "Limpiar decisión",
           "platformRequiresMedia": "{platform} requiere medios. Selecciona un formato con medios para usar esta plataforma."
         },
         "toasts": {
@@ -2197,13 +2198,14 @@
     "actions": {
       "reviewDecision": "Decisión de Revisión",
       "markedForApproval": "Marcado para Aprobación",
-      "saveAsDraft": "Guardar como Borrador",
+      "saveAsDraft": "Borrador",
       "markedForDiscard": "Marcado para Descartar",
       "clear": "Limpiar",
       "discard": "Descartar",
       "approve": "Aprobar",
       "publishPost": "Publicar Post",
       "publishReelShort": "Publicar Reel/Short",
+      "chooseDateTime": "Elegir Fecha/Hora",
       "loadDraft": "Cargar Borrador",
       "loading": "Cargando...",
       "saveDraft": "Guardar Borrador",

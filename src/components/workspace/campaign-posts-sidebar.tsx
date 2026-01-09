@@ -314,7 +314,8 @@ export function CampaignPostsSidebar({
             {sortedPosts.map((post, index) => {
               const decision = getPostDecision(post.id)
               const isSelected = selectedPostId === post.id
-              const postText = post.content?.text || 'No content'
+              // Use postFocus if available, otherwise fall back to content text
+              const displayText = post.postFocus || post.content?.text || 'No content'
               
               return (
                 <div 
@@ -347,7 +348,7 @@ export function CampaignPostsSidebar({
                     ) : decision === 'draft' ? (
                       <FileText className="h-3 w-3" />
                     ) : (
-                      index + 1
+                      post.planPostNumber ?? index + 1
                     )}
                   </div>
                   <div className="flex-1 min-w-0 flex items-center gap-2 overflow-hidden">
@@ -356,7 +357,7 @@ export function CampaignPostsSidebar({
                         ? 'text-sidebar-foreground font-semibold' 
                         : 'text-sidebar-foreground'
                     }`}>
-                      {truncateText(postText, 35)}
+                      {truncateText(displayText, 50)}
                     </div>
                     <div className="text-xs text-sidebar-foreground/70 flex items-center gap-1 flex-shrink-0 whitespace-nowrap">
                       <span>{formatPostDate(post.scheduledFor)}</span>

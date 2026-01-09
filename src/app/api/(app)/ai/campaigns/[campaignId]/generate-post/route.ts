@@ -466,23 +466,30 @@ export async function POST(
     
     // Trust the plan - preserve account IDs and platform names from the plan
     // The plan was already validated against campaign settings when it was created
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'generate-post/route.ts:473',message:'Processing planPost platforms',data:{planPostPlatforms:planPost.platforms,planPostPlatformsCount:Array.isArray(planPost.platforms)?planPost.platforms.length:0,availableSocialAccounts:socialAccounts.map(acc=>({id:acc.id,platform:acc.platform,isActive:acc.isActive})),availableAccountsCount:socialAccounts.length},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'F'})}).catch(()=>{});
+    // #endregion
     const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest'];
     const validatedAccountIds: string[] = [];
     const validatedPlatformNames: string[] = [];
     
     if (Array.isArray(planPost.platforms) && planPost.platforms.length > 0) {
+      const usedAccountIds = new Set<string>(); // Track account IDs to avoid duplicates
+      
       for (const platformOrId of planPost.platforms) {
         // Check if it's already a platform name
         if (supportedPlatforms.includes(platformOrId.toLowerCase())) {
-          // If it's a platform name, try to find matching account IDs for that platform
-          // If multiple accounts exist for the platform, use the first active one
-          // Otherwise, preserve the platform name
+          // If it's a platform name, find ALL matching account IDs for that platform
+          // This preserves the original intent when multiple accounts of the same platform are selected
           const accountsForPlatform = socialAccounts.filter(acc => 
-            acc.platform.toLowerCase() === platformOrId.toLowerCase() && acc.isActive
+            acc.platform.toLowerCase() === platformOrId.toLowerCase() && acc.isActive && !usedAccountIds.has(acc.id)
           );
           if (accountsForPlatform.length > 0) {
-            // Use the first active account ID for this platform
-            validatedAccountIds.push(accountsForPlatform[0].id);
+            // Include ALL active account IDs for this platform to preserve original target platforms
+            accountsForPlatform.forEach(account => {
+              validatedAccountIds.push(account.id);
+              usedAccountIds.add(account.id);
+            });
           } else {
             // No active accounts found, preserve platform name
             validatedPlatformNames.push(platformOrId.toLowerCase());
@@ -490,15 +497,19 @@ export async function POST(
         } else {
           // Treat it as an account ID and validate it exists and is active
           const account = socialAccounts.find(acc => acc.id === platformOrId && acc.isActive);
-          if (account) {
-            // Preserve the account ID
+          if (account && !usedAccountIds.has(account.id)) {
+            // Preserve the account ID (avoid duplicates)
             validatedAccountIds.push(account.id);
-          } else {
+            usedAccountIds.add(account.id);
+          } else if (!account) {
             console.warn(`Account ID ${platformOrId} not found in active social accounts`);
           }
         }
       }
     }
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'generate-post/route.ts:500',message:'Platform validation complete',data:{validatedAccountIds,validatedAccountIdsCount:validatedAccountIds.length,validatedPlatformNames,validatedPlatformNamesCount:validatedPlatformNames.length},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'G'})}).catch(()=>{});
+    // #endregion
     
     // Combine validated account IDs and platform names
     // Prefer account IDs (specific accounts) over platform names (any account of that platform)
@@ -514,6 +525,9 @@ export async function POST(
       const agreedPlatforms = campaign.settings?.platforms || ['x'];
       postPlatforms = agreedPlatforms;
     }
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'generate-post/route.ts:516',message:'Final postPlatforms determined',data:{postPlatforms,postPlatformsCount:postPlatforms.length,usedAccountIds:validatedAccountIds.length>0,usedPlatformNames:validatedPlatformNames.length>0,usedCampaignFallback:validatedAccountIds.length===0&&validatedPlatformNames.length===0},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'H'})}).catch(()=>{});
+    // #endregion
     
     // Check if user has sufficient AI credits
     // 1 call for text generation + 1 additional call if image is needed
@@ -852,6 +866,19 @@ export async function POST(
       includeImage: planPost.includeImage === true, // Whether to generate an associated image
     };
 
+    // Validate that at least postFocus or goal is provided for meaningful generation
+    // This helps catch cases where manually added posts don't have sufficient context
+    if (!planDetails.postFocus && !planDetails.goal) {
+      return NextResponse.json(
+        { 
+          error: 'Insufficient post details',
+          message: 'Please provide either a post focus or goal before generating content. Posts need at least one of these fields to generate meaningful content.',
+          details: 'Post focus and goal are both empty. Please fill in at least one of these fields in the campaign plan before generating.',
+        },
+        { status: 400 }
+      );
+    }
+
     // Determine includeHashtags: use plan setting, then campaign setting
     const includeHashtags = typeof planPost.includeHashtags === 'boolean' 
       ? (planPost.includeHashtags ? 'always' : 'never')
@@ -861,6 +888,9 @@ export async function POST(
     // This was adding significant overhead (Firestore query + token usage) without benefit
 
     // Log plan details being used for this post
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'generate-post/route.ts:864',message:'Plan details received from planPost',data:{planPostIndex:body.postIndex,planPostPlatforms:planPost.platforms,planPostGoal:planPost.goal,planPostPostFocus:planPost.postFocus,planPostVoice:planPost.voice,planPostTargetAudience:planPost.targetAudience,planPostAdditionalInstructions:planPost.additionalInstructions,planPostImageInstructions:planPost.imageInstructions,planPostIncludeImage:planPost.includeImage},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'A'})}).catch(()=>{});
+    // #endregion
     console.log('📋 Generating post with plan details:', {
       goal: planDetails.goal,
       postFocus: planDetails.postFocus,
@@ -872,6 +902,9 @@ export async function POST(
       scheduledFor: scheduledDate.toISOString(),
       platforms: postPlatforms,
     });
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'generate-post/route.ts:874',message:'Processed planDetails and postPlatforms',data:{processedGoal:planDetails.goal,processedPostFocus:planDetails.postFocus,processedVoice:planDetails.voice,processedTargetAudience:planDetails.targetAudience,processedPlatforms:postPlatforms,platformsCount:postPlatforms.length},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'B'})}).catch(()=>{});
+    // #endregion
 
     const result = await generateAIContent(
       campaign,
@@ -882,6 +915,9 @@ export async function POST(
       undefined, // Removed: previouslyGeneratedPosts - no longer needed
       campaign.settings?.language || 'en' // Pass language from campaign settings
     );
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'generate-post/route.ts:884',message:'AI content generated',data:{contentLength:result.content.length,hasImage:!!result.imageUrl,imageUrl:result.imageUrl,creditsUsed:result.tokenUsage.creditsUsed},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'C'})}).catch(()=>{});
+    // #endregion
 
     // Create the post in Firestore as DRAFT
     const postContent: { text: string; mediaUrls?: string[] } = {
@@ -913,6 +949,10 @@ export async function POST(
         ? planDetails.targetAudience[0]
         : planDetails.targetAudience) || null;
 
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'generate-post/route.ts:914',message:'Extracted post metadata from planPost',data:{extractedGoal:goal,extractedVoice:voice,extractedPostFocus:postFocus,extractedTargetAudience:targetAudience,extractedPlatforms:postPlatforms,platformsCount:postPlatforms.length},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'D'})}).catch(()=>{});
+    // #endregion
+
     const postData = {
       workspaceId,
       campaignId,
@@ -926,11 +966,16 @@ export async function POST(
       goal,
       voice,
       targetAudience,
+      // Store plan post number to maintain consistency with plan page
+      planPostNumber: typeof body.postIndex === 'number' ? body.postIndex + 1 : null, // Convert 0-based index to 1-based post number
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       createdBy: userId,
       updatedBy: userId,
     };
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'generate-post/route.ts:933',message:'Post data to be saved',data:{postDataGoal:postData.goal,postDataVoice:postData.voice,postDataPostFocus:postData.postFocus,postDataTargetAudience:postData.targetAudience,postDataPlatforms:postData.platforms,postDataPlatformsCount:postData.platforms.length,postDataPlanPostNumber:postData.planPostNumber,postDataContentLength:postData.content.text.length,postDataHasMedia:!!postData.content.mediaUrls,postDataMediaCount:postData.content.mediaUrls?.length||0},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix',hypothesisId:'E'})}).catch(()=>{});
+    // #endregion
 
     const postRef = await adminDb.collection('posts').add(postData);
     const postId = postRef.id;

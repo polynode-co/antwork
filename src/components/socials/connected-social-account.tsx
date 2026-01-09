@@ -228,7 +228,7 @@ export function ConnectedSocialAccount({
         {(selectable && selected) || borderColor ? (
           <div className={cn(
             "absolute top-0 right-0 rounded-full flex items-center justify-center border-2 border-white shadow-md z-10",
-            "w-5 h-5 bg-gray-500 dark:bg-gray-600"
+            "w-5 h-5 bg-[#ff6d1f] dark:bg-[#ff6d1f]"
           )}>
             <Check className="w-3 h-3 text-white" />
           </div>

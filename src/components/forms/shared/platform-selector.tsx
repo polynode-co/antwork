@@ -199,7 +199,7 @@ export function PlatformSelector({
     : mode === 'compact'
     ? 'grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6'
     : size === 'sm' && allowWrap
-    ? 'grid grid-cols-4 sm:grid-cols-5 gap-2 sm:gap-3' // Wrap into 2 rows for half width
+    ? 'grid grid-cols-10 sm:grid-cols-12 lg:grid-cols-15 gap-2 sm:gap-3' // Display 10-15 platforms per row
     : size === 'sm'
     ? 'grid grid-cols-6 sm:grid-cols-7 lg:grid-cols-8 gap-2'
     : 'grid grid-cols-5 gap-4 sm:gap-6'

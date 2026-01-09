@@ -412,8 +412,19 @@ export function WorkspaceSettingsModal({
       </Dialog>
 
       {/* Delete Workspace Confirmation Dialog */}
-      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent className="bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+      <AlertDialog 
+        open={showDeleteDialog} 
+        onOpenChange={(open) => {
+          // Prevent closing the dialog while deletion is in progress
+          if (!open && isDeleting) {
+            return
+          }
+          setShowDeleteDialog(open)
+        }}
+      >
+        <AlertDialogContent 
+          className="bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10"
+        >
           <AlertDialogHeader>
             <AlertDialogTitle className="text-palette-navy dark:text-palette-cream">Delete Workspace</AlertDialogTitle>
             <AlertDialogDescription className="space-y-4 text-left text-gray-600 dark:text-palette-cream/70">

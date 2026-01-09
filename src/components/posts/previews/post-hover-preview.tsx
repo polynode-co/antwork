@@ -65,7 +65,7 @@ const getPostPlatforms = (post: ScheduledPost, socialAccounts: SocialAccount[] =
 export function PostHoverPreview({ post, campaignName, className = '' }: PostHoverPreviewProps) {
   const { socialAccounts } = useSocialAccounts()
   const [isVisible, setIsVisible] = useState(false)
-  const [position, setPosition] = useState({ top: 0, left: 0 })
+  const [position, setPosition] = useState({ top: 0, left: 0, maxHeight: 384 })
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -84,59 +84,34 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
     
     const rect = e.currentTarget.getBoundingClientRect()
     const scrollX = window.scrollX || window.pageXOffset
-    const scrollY = window.scrollY || window.pageYOffset
     
-    const previewWidth = 320 // Approximate width of preview
-    const previewHeight = 400 // Approximate height
-    const padding = 16 // Increased padding to ensure dot stays visible
+    const previewWidth = 320
+    const previewHeight = 400
+    const padding = 16
+    const bottomPadding = 16
     
-    // Calculate dot position in document coordinates
-    const dotTop = rect.top + scrollY
-    const dotBottom = rect.bottom + scrollY
-    const dotHeight = rect.height
-    
-    // Calculate viewport boundaries in document coordinates
-    const viewportTop = scrollY
-    const viewportBottom = scrollY + window.innerHeight
+    // Calculate dot position in viewport coordinates
+    const dotTopInViewport = rect.top
+    const dotBottomInViewport = rect.bottom
+    const viewportHeight = window.innerHeight
+    const viewportMidpoint = viewportHeight / 2
     
     let top: number
+    let maxHeight = previewHeight
     let left = rect.left + scrollX + rect.width / 2
     
-    // Try below first (preferred)
-    const topIfBelow = dotBottom + padding
-    const bottomIfBelow = topIfBelow + previewHeight
-    const fitsBelow = bottomIfBelow <= viewportBottom
-    
-    // Try above
-    const topIfAbove = dotTop - previewHeight - padding
-    const fitsAbove = topIfAbove >= viewportTop
-    
-    if (fitsBelow) {
-      // Plenty of space below - use it
-      top = topIfBelow
-    } else if (fitsAbove) {
-      // Doesn't fit below but fits above
-      top = topIfAbove
+    // Simple rule: if dot is in upper half of viewport, show below; otherwise show above
+    // IMPORTANT: Using position:fixed, so we work with VIEWPORT coordinates, not document coordinates
+    if (dotTopInViewport < viewportMidpoint) {
+      // Upper half - show below (viewport coordinates)
+      top = dotBottomInViewport + padding
+      const availableSpace = viewportHeight - top - bottomPadding
+      maxHeight = Math.max(200, Math.min(previewHeight, availableSpace))
     } else {
-      // Doesn't fit cleanly in either direction
-      // Check which direction has more space
-      const spaceBelow = viewportBottom - dotBottom
-      const spaceAbove = dotTop - viewportTop
-      
-      if (spaceBelow >= spaceAbove) {
-        // More space below - position below the dot
-        top = dotBottom + padding
-      } else {
-        // More space above - position above the dot
-        // Make sure it doesn't cover the dot
-        top = Math.min(dotTop - padding - dotHeight, viewportTop + 8)
-      }
-    }
-    
-    // Absolute failsafe: ensure no overlap with dot
-    if (top < dotBottom && top + previewHeight > dotTop) {
-      // Would overlap - force below
-      top = dotBottom + padding
+      // Lower half - show above (viewport coordinates)
+      const availableSpace = dotTopInViewport - padding
+      maxHeight = Math.max(200, Math.min(previewHeight, availableSpace))
+      top = dotTopInViewport - maxHeight - padding
     }
     
     // Check if preview would go off screen to the right
@@ -149,7 +124,7 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
       left = scrollX + padding
     }
     
-    setPosition({ top, left })
+    setPosition({ top, left, maxHeight })
     setIsVisible(true)
   }
 
@@ -192,11 +167,12 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
             top: `${position.top}px`,
             left: `${position.left}px`,
             transform: 'translateX(-50%)',
+            maxHeight: `${position.maxHeight}px`,
           }}
           onMouseEnter={handlePreviewMouseEnter}
           onMouseLeave={handlePreviewMouseLeave}
         >
-          <div className="bg-white border border-gray-300 rounded-lg shadow-xl w-80 max-h-96 overflow-hidden flex flex-col">
+          <div className="bg-white border border-gray-300 rounded-lg shadow-xl w-80 overflow-hidden flex flex-col" style={{ maxHeight: `${position.maxHeight}px` }}>
             {/* Header */}
             <div className="p-3 border-b border-gray-200 bg-gray-50">
               {/* First row: Date, Time, and Link icon */}
@@ -366,7 +342,7 @@ export function PostHoverPreviewWrapper({
 }: PostHoverPreviewWrapperProps) {
   const { socialAccounts } = useSocialAccounts()
   const [isVisible, setIsVisible] = useState(false)
-  const [position, setPosition] = useState({ top: 0, left: 0 })
+  const [position, setPosition] = useState({ top: 0, left: 0, maxHeight: 384 })
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   useEffect(() => {
@@ -384,59 +360,34 @@ export function PostHoverPreviewWrapper({
     
     const rect = e.currentTarget.getBoundingClientRect()
     const scrollX = window.scrollX || window.pageXOffset
-    const scrollY = window.scrollY || window.pageYOffset
     
     const previewWidth = 320
     const previewHeight = 400
-    const padding = 16 // Increased padding to ensure dot stays visible
+    const padding = 16
+    const bottomPadding = 16
     
-    // Calculate dot position in document coordinates
-    const dotTop = rect.top + scrollY
-    const dotBottom = rect.bottom + scrollY
-    const dotHeight = rect.height
-    
-    // Calculate viewport boundaries in document coordinates
-    const viewportTop = scrollY
-    const viewportBottom = scrollY + window.innerHeight
+    // Calculate dot position in viewport coordinates
+    const dotTopInViewport = rect.top
+    const dotBottomInViewport = rect.bottom
+    const viewportHeight = window.innerHeight
+    const viewportMidpoint = viewportHeight / 2
     
     let top: number
+    let maxHeight = previewHeight
     let left = rect.left + scrollX + rect.width / 2
     
-    // Try below first (preferred)
-    const topIfBelow = dotBottom + padding
-    const bottomIfBelow = topIfBelow + previewHeight
-    const fitsBelow = bottomIfBelow <= viewportBottom
-    
-    // Try above
-    const topIfAbove = dotTop - previewHeight - padding
-    const fitsAbove = topIfAbove >= viewportTop
-    
-    if (fitsBelow) {
-      // Plenty of space below - use it
-      top = topIfBelow
-    } else if (fitsAbove) {
-      // Doesn't fit below but fits above
-      top = topIfAbove
+    // Simple rule: if dot is in upper half of viewport, show below; otherwise show above
+    // IMPORTANT: Using position:fixed, so we work with VIEWPORT coordinates, not document coordinates
+    if (dotTopInViewport < viewportMidpoint) {
+      // Upper half - show below (viewport coordinates)
+      top = dotBottomInViewport + padding
+      const availableSpace = viewportHeight - top - bottomPadding
+      maxHeight = Math.max(200, Math.min(previewHeight, availableSpace))
     } else {
-      // Doesn't fit cleanly in either direction
-      // Check which direction has more space
-      const spaceBelow = viewportBottom - dotBottom
-      const spaceAbove = dotTop - viewportTop
-      
-      if (spaceBelow >= spaceAbove) {
-        // More space below - position below the dot
-        top = dotBottom + padding
-      } else {
-        // More space above - position above the dot
-        // Make sure it doesn't cover the dot
-        top = Math.min(dotTop - padding - dotHeight, viewportTop + 8)
-      }
-    }
-    
-    // Absolute failsafe: ensure no overlap with dot
-    if (top < dotBottom && top + previewHeight > dotTop) {
-      // Would overlap - force below
-      top = dotBottom + padding
+      // Lower half - show above (viewport coordinates)
+      const availableSpace = dotTopInViewport - padding
+      maxHeight = Math.max(200, Math.min(previewHeight, availableSpace))
+      top = dotTopInViewport - maxHeight - padding
     }
     
     // Check if preview would go off screen to the right
@@ -455,7 +406,7 @@ export function PostHoverPreviewWrapper({
       }
     }
     
-    setPosition({ top, left })
+    setPosition({ top, left, maxHeight })
     setIsVisible(true)
   }
 
@@ -496,11 +447,12 @@ export function PostHoverPreviewWrapper({
             top: `${position.top}px`,
             left: `${position.left}px`,
             transform: 'translateX(-50%)',
+            maxHeight: `${position.maxHeight}px`,
           }}
           onMouseEnter={handlePreviewMouseEnter}
           onMouseLeave={handlePreviewMouseLeave}
         >
-          <div className="bg-white border border-gray-300 rounded-lg shadow-xl w-80 max-h-96 overflow-hidden flex flex-col">
+          <div className="bg-white border border-gray-300 rounded-lg shadow-xl w-80 overflow-hidden flex flex-col" style={{ maxHeight: `${position.maxHeight}px` }}>
             {/* Header */}
             <div className="p-3 border-b border-gray-200 bg-gray-50">
               {/* First row: Date, Time, and Link icon */}

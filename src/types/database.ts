@@ -297,6 +297,8 @@ export interface ScheduledPost {
   postStructure?: string; // e.g., "Hook → Value → CTA"
   theme?: string; // e.g., "Product Education"
   toneOfVoice?: string; // e.g., "Professional"
+  postFocus?: string; // Free text (1-2 sentences) describing the post focus
+  planPostNumber?: number | null; // Post number from campaign plan (1-based) to maintain consistency with plan page
   // Per-platform publishing status
   platformStatus?: {
     x?: 'success' | 'failed' | PlatformError | PlatformSuccess;
