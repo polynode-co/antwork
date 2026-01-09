@@ -21,7 +21,7 @@ import Image from 'next/image'
 import { 
   calculateBrandDnaCompletion
 } from '@/lib/brand-dna-completion'
-import { BrandDnaModal } from '@/components/forms/brand-dna/brand-dna-modal'
+import { WorkspaceSettingsModal } from '@/components/forms/brand-dna/workspace-settings-modal'
 import { calculatePostCount } from '@/lib/campaign-utils'
 import { Calendar as CalendarComponent } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -84,7 +84,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
   const [, setProfileCompletion] = React.useState<number>(0)
   const [isLoadingBrandDna, setIsLoadingBrandDna] = React.useState(true)
   const [brandDna, setBrandDna] = React.useState<BrandDNA | null>(null)
-  const [brandDnaModalOpen, setBrandDnaModalOpen] = React.useState(false)
+  const [workspaceSettingsModalOpen, setWorkspaceSettingsModalOpen] = React.useState(false)
   
   // Step 1: Campaign Details
   const [campaignDetails, setCampaignDetails] = React.useState({
@@ -994,10 +994,11 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         message={tLoaders('generatingCampaignPlanMessage')}
       />
       
-      {/* Brand DNA Modal */}
-      <BrandDnaModal
-        open={brandDnaModalOpen}
-        onOpenChange={setBrandDnaModalOpen}
+      {/* Workspace Settings Modal */}
+      <WorkspaceSettingsModal
+        open={workspaceSettingsModalOpen}
+        onOpenChange={setWorkspaceSettingsModalOpen}
+        initialTab={1}
       />
     </>
   )

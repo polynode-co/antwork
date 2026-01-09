@@ -19,7 +19,6 @@ import {
   PenTool,
   Users,
   Image as ImageIcon,
-  Heart,
 } from "lucide-react"
 
 import { NavUser } from "./nav-user"
@@ -44,8 +43,7 @@ import {
 } from "@/components/ui/tooltip"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { CreateWorkspaceDialog } from "@/components/forms/workspaces/create-workspace-form"
-import { UpdateWorkspaceDialog } from "@/components/forms/workspaces/update-workspace-form"
-import { BrandDnaModal } from "@/components/forms/brand-dna/brand-dna-modal"
+import { WorkspaceSettingsModal } from "@/components/forms/brand-dna/workspace-settings-modal"
 import { useAuth } from "@/components/auth/auth-context"
 import { useWorkspace } from "@/contexts/workspace-context"
 import { getImageUrl } from "@/lib/image-utils"
@@ -70,7 +68,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const isCollapsed = state === "collapsed"
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
   const [workspaceLogos, setWorkspaceLogos] = useState<Record<string, string | null>>({})
-  const [brandDnaModalOpen, setBrandDnaModalOpen] = useState(false)
+  const [workspaceSettingsModalOpen, setWorkspaceSettingsModalOpen] = useState(false)
+  const [selectedWorkspaceForSettings, setSelectedWorkspaceForSettings] = useState<typeof workspaces[0] | null>(null)
+  const [workspaceSettingsModalTab, setWorkspaceSettingsModalTab] = useState(1)
 
   // Get icon from name (first letter or first two letters)
   const getIcon = (name: string) => {
@@ -163,8 +163,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     await refreshData()
   }
 
-  const handleWorkspaceUpdated = async () => {
-    await refreshData()
+  const handleWorkspaceSettingsClick = (workspace: typeof workspaces[0], e: React.MouseEvent) => {
+    e.stopPropagation()
+    setSelectedWorkspaceForSettings(workspace)
+    setWorkspaceSettingsModalTab(3)
+    setWorkspaceSettingsModalOpen(true)
   }
 
   const handleWorkspaceClick = async (workspace: typeof workspaces[0]) => {
@@ -264,18 +267,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                             {workspace.name}
                           </span>
                         </DropdownMenuItem>
-                        <UpdateWorkspaceDialog
-                          workspace={workspace}
-                          onSuccess={handleWorkspaceUpdated}
-                          trigger={
-                            <button 
-                              className="opacity-0 group-hover:opacity-100 rounded p-0.5 transition-opacity hover:bg-black/10"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <Settings className="h-3.5 w-3.5 text-sidebar-foreground hover:text-sidebar-foreground flex-shrink-0" />
-                            </button>
-                          }
-                        />
+                        <button 
+                          className="opacity-0 group-hover:opacity-100 rounded p-0.5 transition-opacity hover:bg-black/10"
+                          onClick={(e) => handleWorkspaceSettingsClick(workspace, e)}
+                        >
+                          <Settings className="h-3.5 w-3.5 text-sidebar-foreground hover:text-sidebar-foreground flex-shrink-0" />
+                        </button>
                       </div>
                     ))
                   )}
@@ -338,30 +335,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 </button>
               )}
 
-              {/* Brand DNA */}
-              {isCollapsed ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button 
-                      onClick={() => setBrandDnaModalOpen(true)}
-                      className="flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground"
-                    >
-                      <Heart className="h-5 w-5 flex-shrink-0" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>{t('brandDna')}</p>
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <button 
-                  onClick={() => setBrandDnaModalOpen(true)}
-                  className="flex items-center gap-3 p-3 rounded-lg transition-all w-full hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground"
-                >
-                  <Heart className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-base font-medium text-sidebar-foreground">{t('brandDna')}</span>
-                </button>
-              )}
             </div>
           </div>
         )}
@@ -615,6 +588,43 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 </button>
               )}
 
+              {/* Settings */}
+              {isCollapsed ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button 
+                      onClick={() => {
+                        if (currentWorkspace) {
+                          setSelectedWorkspaceForSettings(currentWorkspace)
+                          setWorkspaceSettingsModalTab(1)
+                          setWorkspaceSettingsModalOpen(true)
+                        }
+                      }}
+                      className="flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground"
+                    >
+                      <Settings className="h-5 w-5 flex-shrink-0" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+                    <p>Settings</p>
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <button 
+                  onClick={() => {
+                    if (currentWorkspace) {
+                      setSelectedWorkspaceForSettings(currentWorkspace)
+                      setWorkspaceSettingsModalTab(1)
+                      setWorkspaceSettingsModalOpen(true)
+                    }
+                  }}
+                  className="flex items-center gap-3 p-3 rounded-lg transition-all w-full hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground"
+                >
+                  <Settings className="h-5 w-5 flex-shrink-0" />
+                  <span className="text-base font-medium text-sidebar-foreground">Settings</span>
+                </button>
+              )}
+
             </div>
           </div>
         )}
@@ -629,11 +639,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavUser />
       </SidebarFooter>
       
-      {/* Brand DNA Modal */}
-      {currentWorkspace && (
-        <BrandDnaModal
-          open={brandDnaModalOpen}
-          onOpenChange={setBrandDnaModalOpen}
+      {/* Workspace Settings Modal */}
+      {selectedWorkspaceForSettings && (
+        <WorkspaceSettingsModal
+          open={workspaceSettingsModalOpen}
+          onOpenChange={(open) => {
+            setWorkspaceSettingsModalOpen(open)
+            if (!open) {
+              setSelectedWorkspaceForSettings(null)
+            }
+          }}
+          workspace={selectedWorkspaceForSettings}
+          initialTab={workspaceSettingsModalTab}
         />
       )}
     </Sidebar>
