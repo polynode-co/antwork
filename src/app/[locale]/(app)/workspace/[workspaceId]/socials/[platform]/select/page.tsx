@@ -394,7 +394,7 @@ export default function SocialAccountSelectPage() {
   };
 
   return (
-    <div className={`min-h-screen bg-gradient-to-br ${config.bgGradient}`}>
+    <div className="min-h-screen bg-white dark:bg-[#222222]">
       <div className="container mx-auto px-4 py-12 max-w-4xl">
         {/* Header */}
         <div className="mb-10 text-center">
@@ -466,7 +466,7 @@ export default function SocialAccountSelectPage() {
             size="lg"
             onClick={handleSave}
             disabled={saving || selectedAccounts.size === 0}
-            className="px-8 shadow-md bg-[#FFC700] hover:bg-[#FFC700]/90 text-[#183b4e]"
+            className="px-8 shadow-md bg-palette-gold hover:bg-palette-gold/90 text-white"
           >
             {saving ? 'Connecting...' : `Connect ${selectedAccounts.size} ${config.accountLabel}${selectedAccounts.size === 1 ? '' : '(s)'}`}
           </Button>

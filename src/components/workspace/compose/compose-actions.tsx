@@ -556,14 +556,17 @@ export function ComposeActions({
 
           {/* Date and Time Picker - Only visible when Schedule mode is selected */}
           {publishMode === 'schedule' && scheduledDate !== undefined && scheduledTime !== undefined && (
-            <div className="w-full min-w-0">
-              <DateTimePicker
-                date={scheduledDate}
-                time={scheduledTime}
-                onDateChange={(date) => onScheduledDateChange?.(date)}
-                onTimeChange={(time) => onScheduledTimeChange?.(time)}
-                mode="compose"
-              />
+            <div className="flex flex-col gap-4 w-full min-w-0">
+              <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('chooseDateTime')}</span>
+              <div className="w-full min-w-0">
+                <DateTimePicker
+                  date={scheduledDate}
+                  time={scheduledTime}
+                  onDateChange={(date) => onScheduledDateChange?.(date)}
+                  onTimeChange={(time) => onScheduledTimeChange?.(time)}
+                  mode="compose"
+                />
+              </div>
             </div>
           )}
 
@@ -600,6 +603,7 @@ export function ComposeActions({
       {/* Date/Time Picker for Review Mode */}
       {mode === 'review' && editDate !== undefined && editTime !== undefined && (
         <div className="flex flex-col gap-4 w-full min-w-0">
+          <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('chooseDateTime')}</span>
           <div className="w-full min-w-0">
             <DateTimePicker
               date={editDate}

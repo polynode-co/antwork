@@ -635,7 +635,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                           onChange={(e) => setCampaignDetails({ ...campaignDetails, name: e.target.value })}
                           maxLength={FORM_CONSTANTS.MAX_LENGTHS.CAMPAIGN_NAME}
                           required
-                          className="bg-white dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-[#ff6d1f] focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-[#ff6d1f]/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream transition-all h-10"
+                          className="bg-gray-100 dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-[#ff6d1f] focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-[#ff6d1f]/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream transition-all h-10"
                         />
                         <p className="text-xs text-gray-500 dark:text-palette-cream/70">
                           {t('step1.nameCharacters', { current: campaignDetails.name.length, max: FORM_CONSTANTS.MAX_LENGTHS.CAMPAIGN_NAME })}
@@ -654,7 +654,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                               <Button
                                 id="startDate"
                                 variant="outline"
-                                className="w-full justify-start text-left font-normal bg-white dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-[#ff6d1f] focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-[#ff6d1f]/20 transition-all h-10 text-palette-navy dark:text-palette-cream"
+                                className="w-full justify-start text-left font-normal bg-gray-100 dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-[#ff6d1f] focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-[#ff6d1f]/20 transition-all h-10 text-palette-navy dark:text-palette-cream"
                               >
                                 <Calendar className="h-4 w-4 mr-2 text-gray-600 dark:text-palette-cream/70" />
                                 {campaignDetails.startDate ? (
@@ -708,7 +708,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                               <Button
                                 id="endDate"
                                 variant="outline"
-                                className="w-full justify-start text-left font-normal bg-white dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-[#ff6d1f] focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-[#ff6d1f]/20 transition-all h-10 text-palette-navy dark:text-palette-cream"
+                                className="w-full justify-start text-left font-normal bg-gray-100 dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-[#ff6d1f] focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-[#ff6d1f]/20 transition-all h-10 text-palette-navy dark:text-palette-cream"
                               >
                                 <Calendar className="h-4 w-4 mr-2 text-gray-600 dark:text-palette-cream/70" />
                                 {campaignDetails.endDate ? (
@@ -767,7 +767,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                             value={campaignDetails.postingFrequency}
                             onValueChange={(value) => setCampaignDetails({ ...campaignDetails, postingFrequency: value })}
                           >
-                            <SelectTrigger className="bg-white dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-[#ff6d1f] focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-[#ff6d1f]/20 h-10 transition-all text-palette-navy dark:text-palette-cream">
+                            <SelectTrigger className="bg-gray-100 dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-[#ff6d1f] focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-[#ff6d1f]/20 h-10 transition-all text-palette-navy dark:text-palette-cream">
                               <SelectValue placeholder={t('step1.selectFrequency')} />
                             </SelectTrigger>
                             <SelectContent className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10">
@@ -789,7 +789,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                             value={campaignDetails.language}
                             onValueChange={(value) => setCampaignDetails({ ...campaignDetails, language: value })}
                           >
-                            <SelectTrigger className="bg-white dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-[#ff6d1f] focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-[#ff6d1f]/20 transition-all h-10 text-palette-navy dark:text-palette-cream">
+                            <SelectTrigger className="bg-gray-100 dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-[#ff6d1f] focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-[#ff6d1f]/20 transition-all h-10 text-palette-navy dark:text-palette-cream">
                               <SelectValue>
                                 {(() => {
                                   const lang = getLanguageByCode(campaignDetails.language) || getDefaultLanguage()
@@ -856,7 +856,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                           </div>
                         </div>
                         
-                        <div className="bg-palette-cream dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus-within:border-blue-500 dark:focus-within:border-[#ff6d1f] focus-within:ring-2 focus-within:ring-blue-500/20 dark:focus-within:ring-[#ff6d1f]/20 transition-all rounded-md min-h-[100px]">
+                        <div className="bg-gray-100 dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus-within:border-blue-500 dark:focus-within:border-[#ff6d1f] focus-within:ring-2 focus-within:ring-blue-500/20 dark:focus-within:ring-[#ff6d1f]/20 transition-all rounded-md min-h-[100px]">
                           <ChipInput
                             value={campaignDetails.campaignGoals}
                             onChange={(goals) => setCampaignDetails({ ...campaignDetails, campaignGoals: goals })}
@@ -886,7 +886,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
               {currentStep === 3 && (
                 <div className="space-y-5">
                   {/* Target Platforms Section */}
-                  <div className="bg-white dark:bg-[#2a2a2a] rounded-xl p-5 shadow-sm border border-gray-200 dark:border-palette-cream/10">
+                  <div className="bg-white dark:bg-[#2a2a2a] rounded-xl px-5 py-6 shadow-sm border border-gray-200 dark:border-palette-cream/10">
                     <div className="flex items-center gap-2 mb-4">
                       <div className="p-1.5 bg-gradient-to-br from-pink-50 to-pink-100 dark:from-[#ff6d1f]/20 dark:to-[#ff6d1f]/10 rounded-lg">
                         <Megaphone className="h-4 w-4 text-pink-600 dark:text-[#ff6d1f]" />
@@ -916,6 +916,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                         contentFormats={[]}
                         excludePlatforms={['tiktok', 'youtube']}
                         alwaysSelectable={true}
+                        allowWrap={true}
                       />
                     )}
                   </div>

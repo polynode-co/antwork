@@ -36,7 +36,7 @@ export function ChipInput({ value, onChange, placeholder, className }: ChipInput
 
   return (
     <div
-      className={`min-h-[40px] max-h-[200px] overflow-y-auto w-full rounded-md border border-gray-200 dark:border-palette-cream/10 bg-palette-cream dark:bg-[#2a2a2a] px-3 py-2 text-sm focus-within:border-transparent focus-within:ring-0 focus-within:shadow-[0_0_0_4px_rgba(0,0,0,0.15)] dark:focus-within:shadow-[0_0_0_4px_rgba(255,255,255,0.1)] shadow-none ${className}`}
+      className={`min-h-[40px] max-h-[200px] overflow-y-auto w-full rounded-md border border-gray-200 dark:border-palette-cream/10 bg-gray-100 dark:bg-[#2a2a2a] px-3 py-2 text-sm focus-within:border-transparent focus-within:ring-0 focus-within:shadow-[0_0_0_4px_rgba(0,0,0,0.15)] dark:focus-within:shadow-[0_0_0_4px_rgba(255,255,255,0.1)] shadow-none ${className}`}
       onClick={() => inputRef.current?.focus()}
       style={{ boxShadow: 'none' }}
     >

@@ -65,7 +65,7 @@ export function BrandedLoading({
           alt="antwork" 
           width={config.logo} 
           height={config.logo} 
-          className={cn(config.logoClass, 'opacity-90')} 
+          className={cn(config.logoClass, 'opacity-90 dark:brightness-0 dark:invert')} 
         />
       </div>
     </div>
@@ -95,7 +95,7 @@ export function BrandedLoading({
               alt="antwork" 
               width={size === 'sm' ? 24 : size === 'md' ? 32 : 40} 
               height={size === 'sm' ? 24 : size === 'md' ? 32 : 40} 
-              className="opacity-90" 
+              className="opacity-90 dark:brightness-0 dark:invert" 
             />
           </div>
         </div>

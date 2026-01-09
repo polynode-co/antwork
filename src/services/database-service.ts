@@ -239,28 +239,28 @@ export class DatabaseService {
     for (const campaign of campaigns) {
       if (!campaign.startDate || !campaign.endDate) continue
 
-      // Don't update workflow states (in_review) or manually paused campaigns
+      // Don't update workflow states (planning, in_review) or manually paused campaigns
+      // Only 'scheduled' and 'running' campaigns should be auto-updated based on dates
       // 'scheduled' campaigns should transition to 'running' when start date arrives
-      if (campaign.status === 'in_review' || campaign.status === 'paused') {
+      if (campaign.status === 'planning' || campaign.status === 'in_review' || campaign.status === 'paused') {
         continue
       }
 
       let newStatus: Campaign['status'] = campaign.status
       
       if (now < campaign.startDate) {
-        // Don't reset 'scheduled' to 'planning' - scheduled is a workflow state
-        // Only set to 'planning' if it's already 'planning'
-        if (campaign.status === 'planning') {
-          newStatus = 'planning' // Campaign hasn't started yet
-        }
-        // Keep 'scheduled' as-is until start date arrives
+        // Keep 'scheduled' as-is until start date arrives (don't reset to planning)
+        // No status change needed
       } else if (now >= campaign.startDate && now <= campaign.endDate) {
         // Transition 'scheduled' to 'running' when start date arrives
-        if (campaign.status === 'scheduled' || campaign.status === 'planning') {
-          newStatus = 'running' // Campaign is currently running
+        if (campaign.status === 'scheduled') {
+          newStatus = 'running'
         }
       } else if (now > campaign.endDate) {
-        newStatus = 'published' // Campaign has ended
+        // Transition 'scheduled' or 'running' to 'published' when campaign ends
+        if (campaign.status === 'scheduled' || campaign.status === 'running') {
+          newStatus = 'published'
+        }
       }
 
       // Only update if status has changed

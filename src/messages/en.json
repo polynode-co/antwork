@@ -1957,6 +1957,7 @@
           "acceptPost": "Accept post",
           "clearDiscard": "Clear discard",
           "discardPost": "Discard post",
+          "clearDecision": "Clear decision",
           "platformRequiresMedia": "{platform} requires media. Select a format with media to use this platform."
         },
         "toasts": {
@@ -2181,13 +2182,14 @@
     "actions": {
       "reviewDecision": "Review Decision",
       "markedForApproval": "Marked for Approval",
-      "saveAsDraft": "Save as Draft",
+      "saveAsDraft": "Draft",
       "markedForDiscard": "Marked for Discard",
       "clear": "Clear",
       "discard": "Discard",
       "approve": "Approve",
       "publishPost": "Publish Post",
       "publishReelShort": "Publish Reel/Short",
+      "chooseDateTime": "Choose Date/Time",
       "loadDraft": "Load Draft",
       "loading": "Loading...",
       "saveDraft": "Save Draft",

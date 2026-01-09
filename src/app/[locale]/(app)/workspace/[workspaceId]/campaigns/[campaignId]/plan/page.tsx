@@ -22,6 +22,9 @@ import {
   Users,
   CheckCircle2,
   XCircle,
+  Check,
+  X,
+  RotateCcw,
   Image as ImageIcon
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -503,6 +506,7 @@ export default function CampaignPlanPage() {
                 targetAudience?: string | string[];
                 includeHashtags?: boolean;
                 additionalInstructions?: string;
+                postFocus?: string;
               }) => ({
                 ...post,
                 postStructure: Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || '',
@@ -519,6 +523,7 @@ export default function CampaignPlanPage() {
                 format: Array.isArray(post.format) ? post.format[0] || '' : post.format || '',
                 includeHashtags: typeof post.includeHashtags === 'boolean' ? post.includeHashtags : undefined,
                 additionalInstructions: post.additionalInstructions || '',
+                postFocus: post.postFocus || undefined,
               }))
             }
             setPlan(normalizedPlan)
@@ -893,32 +898,15 @@ export default function CampaignPlanPage() {
   const handleDiscardPost = async (index: number) => {
     if (!plan) return
     
-    // Remove the post from the plan
-    const updatedPosts = plan.posts.filter((_, i) => i !== index)
-    const updatedPlan = { ...plan, posts: updatedPosts, estimatedPosts: updatedPosts.length }
-    setPlan(updatedPlan)
-    
-    // Clear decision for discarded post and reindex remaining decisions
-    const newDecisions = new Map<number, 'accept' | 'discard'>()
-    postDecisions.forEach((decision, oldIndex) => {
-      if (oldIndex < index) {
-        // Keep decisions for posts before the discarded one
-        newDecisions.set(oldIndex, decision)
-      } else if (oldIndex > index) {
-        // Shift decisions for posts after the discarded one
-        newDecisions.set(oldIndex - 1, decision)
-      }
-      // Skip the discarded post's decision
-    })
+    // Mark the post as discarded instead of removing it
+    const newDecisions = new Map(postDecisions)
+    newDecisions.set(index, 'discard')
     setPostDecisions(newDecisions)
     
     // Clear selected post if it was the discarded one
     if (selectedPostIndex === index) {
       setSelectedPostIndex(null)
       setCurrentView('summary')
-    } else if (selectedPostIndex !== null && selectedPostIndex > index) {
-      // Adjust selected index if it was after the discarded post
-      setSelectedPostIndex(selectedPostIndex - 1)
     }
     
     // Save immediately to persist the change
@@ -935,7 +923,7 @@ export default function CampaignPlanPage() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ 
-          plan: updatedPlan,
+          plan,
           postDecisions: postDecisionsObj,
         }),
       })
@@ -954,20 +942,17 @@ export default function CampaignPlanPage() {
 
       // Update saved state after successful save
       setSavedPostDecisions(newDecisions)
-      setSavedDescription(updatedPlan.description)
+      setSavedDescription(plan.description)
       lastSavedStateRef.current = JSON.stringify({
-        description: updatedPlan.description,
-        posts: updatedPosts,
+        description: plan.description,
+        posts: plan.posts,
         postDecisions: Array.from(newDecisions.entries()).sort((a, b) => a[0] - b[0])
       })
       setIsSaved(true)
-      
-      toast.success(tToasts('postDiscarded'))
     } catch (error) {
       console.error('Error saving plan after discard:', error)
       toast.error(tToasts('saveError'))
       // Revert the changes if save failed
-      setPlan(plan)
       setPostDecisions(postDecisions)
     }
   }
@@ -1467,6 +1452,48 @@ export default function CampaignPlanPage() {
     return getPlanValidationError() === null
   }
 
+  // Validate a single post has all required fields
+  const isPostValid = (post: PlannedPost): boolean => {
+    // Helper to get string value (handles both string and array)
+    const getStringValue = (value: string | string[] | undefined): string => {
+      if (!value) return ''
+      if (Array.isArray(value)) return value[0] || ''
+      return value
+    }
+    
+    // Platforms: string[] (array, must have at least one)
+    const hasPlatforms = Array.isArray(post.platforms) && post.platforms.length > 0 && post.platforms.some(p => p && p.trim() !== '')
+    if (!hasPlatforms) return false
+    
+    // Target Audience: string[] (array, must have at least one)
+    const hasAudience = Array.isArray(post.targetAudience) && post.targetAudience.length > 0 && post.targetAudience.some(a => a && a.trim() !== '')
+    if (!hasAudience) return false
+    
+    // Post Focus: string (required, 1-2 sentences)
+    const postFocusValue = post.postFocus || ''
+    if (!postFocusValue.trim()) return false
+    
+    // Goal: string (required, replaces primaryPurpose)
+    const goalValue = post.goal || getStringValue(post.primaryPurpose)
+    if (!goalValue.trim()) return false
+    
+    // Voice: string (required, replaces toneOfVoice)
+    const voiceValue = post.voice || getStringValue(post.toneOfVoice)
+    if (!voiceValue.trim()) return false
+    
+    // Scheduled For: string (ISO date string)
+    if (!post.scheduledFor || typeof post.scheduledFor !== 'string' || !post.scheduledFor.trim()) {
+      return false
+    }
+    
+    // Suggested Time: string (time string)
+    if (!post.suggestedTime || typeof post.suggestedTime !== 'string' || !post.suggestedTime.trim()) {
+      return false
+    }
+    
+    return true
+  }
+
   const approveAndGenerate = async () => {
     if (!plan || !user || !campaign) return
 
@@ -1663,8 +1690,9 @@ export default function CampaignPlanPage() {
         id: `planned-${index}`,
         scheduledFor: combinedDateTime,
         content: {
-          text: `${post.postStructure || 'Post'} - ${post.theme || 'Theme'} - ${post.primaryPurpose || 'Purpose'}`,
+          text: post.postFocus || 'Post',
         },
+        postFocus: post.postFocus || undefined,
       }
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2076,10 +2104,22 @@ export default function CampaignPlanPage() {
                         postRefs.current[index] = el
                       }
                     }}
-                    className={`border-2 ${isAccepted ? 'border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/20' : isDiscarded ? 'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20' : 'border-gray-200 dark:border-palette-cream/10 bg-sidebar'} shadow-md hover:shadow-lg transition-all duration-200 relative`}>
+                    className={`border-2 border-gray-200 dark:border-palette-cream/10 bg-sidebar shadow-md hover:shadow-lg transition-all duration-200 relative`}>
                     {/* Post Number Badge */}
-                    <div className="absolute -top-3 -left-3 bg-palette-orange text-white rounded-full min-w-[2rem] h-8 px-2 flex items-center justify-center font-bold text-sm shadow-md border-2 border-gray-200 dark:border-palette-cream/10 z-10">
-                      {index + 1}
+                    <div className={`absolute -top-3 -left-3 rounded-full min-w-[2rem] h-8 px-2 flex items-center justify-center font-bold text-sm shadow-md border-2 border-gray-200 dark:border-palette-cream/10 z-10 ${
+                      isAccepted 
+                        ? 'bg-green-500 text-white' 
+                        : isDiscarded 
+                        ? 'bg-red-500 text-white' 
+                        : 'bg-palette-orange text-white'
+                    }`}>
+                      {isAccepted ? (
+                        <Check className="h-4 w-4 font-bold" strokeWidth={3} />
+                      ) : isDiscarded ? (
+                        <X className="h-4 w-4 font-bold" strokeWidth={3} />
+                      ) : (
+                        index + 1
+                      )}
                     </div>
                     <CardContent className="py-4 px-5">
                       {/* Header: Date, Time, Delete */}
@@ -2286,61 +2326,54 @@ export default function CampaignPlanPage() {
                         </div>
 
                         <div className="flex items-center gap-2 ml-auto">
-                          {postDecisions.get(index) === 'accept' ? (
-                            <>
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                onClick={() => handleClearDecision(index)}
-                                className="bg-gray-500 hover:bg-gray-600 h-8 w-8 rounded-lg transition-all"
-                                title={tPostTooltips('clearAccept')}
-                              >
-                                <XCircle className="h-4 w-4 text-white" />
-                              </Button>
-                            </>
-                          ) : postDecisions.get(index) === 'discard' ? (
-                            <>
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                onClick={() => handleAcceptPost(index)}
-                                className="bg-green-500 hover:bg-green-600 h-8 w-8 rounded-lg transition-all"
-                                title={tPostTooltips('acceptPost')}
-                              >
-                                <CheckCircle2 className="h-4 w-4 text-white" />
-                              </Button>
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                onClick={() => handleClearDecision(index)}
-                                className="bg-red-500 hover:bg-red-600 h-8 w-8 rounded-lg transition-all"
-                                title={tPostTooltips('clearDiscard')}
-                              >
-                                <XCircle className="h-4 w-4 text-white" />
-                              </Button>
-                            </>
-                          ) : (
-                            <>
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                onClick={() => handleDiscardPost(index)}
-                                className="bg-red-500 hover:bg-red-600 h-8 w-8 rounded-lg transition-all"
-                                title={tPostTooltips('discardPost')}
-                              >
-                                <XCircle className="h-4 w-4 text-white" />
-                              </Button>
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                onClick={() => handleAcceptPost(index)}
-                                className="bg-green-500 hover:bg-green-600 h-8 w-8 rounded-lg transition-all"
-                                title={tPostTooltips('acceptPost')}
-                              >
-                                <CheckCircle2 className="h-4 w-4 text-white" />
-                              </Button>
-                            </>
-                          )}
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => handleClearDecision(index)}
+                            disabled={!isAccepted && !isDiscarded}
+                            className={`h-8 w-8 rounded-lg transition-all ${
+                              !isAccepted && !isDiscarded
+                                ? 'bg-gray-500/50 cursor-not-allowed opacity-50' 
+                                : 'bg-gray-500 hover:bg-gray-600'
+                            }`}
+                            title={!isAccepted && !isDiscarded ? 'No decision to clear' : tPostTooltips('clearDecision')}
+                          >
+                            <RotateCcw className="h-4 w-4 text-white" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => handleDiscardPost(index)}
+                            disabled={isDiscarded}
+                            className={`h-8 w-8 rounded-lg transition-all ${
+                              isDiscarded 
+                                ? 'bg-red-500/50 cursor-not-allowed opacity-50' 
+                                : 'bg-red-500 hover:bg-red-600'
+                            }`}
+                            title={isDiscarded ? tPostTooltips('postDiscarded') : tPostTooltips('discardPost')}
+                          >
+                            <XCircle className="h-4 w-4 text-white" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => handleAcceptPost(index)}
+                            disabled={isAccepted || !isPostValid(post)}
+                            className={`h-8 w-8 rounded-lg transition-all ${
+                              isAccepted || !isPostValid(post)
+                                ? 'bg-green-500/50 cursor-not-allowed opacity-50' 
+                                : 'bg-green-500 hover:bg-green-600'
+                            }`}
+                            title={
+                              isAccepted 
+                                ? tPostTooltips('postAccepted') 
+                                : !isPostValid(post)
+                                ? 'Please fill in all required fields (Post Focus, Goal, Audience, Voice, Platforms, Date, Time)'
+                                : tPostTooltips('acceptPost')
+                            }
+                          >
+                            <CheckCircle2 className="h-4 w-4 text-white" />
+                          </Button>
                         </div>
                       </div>
 
