@@ -20,21 +20,21 @@ export default function Error({
   }, [error])
 
   return (
-    <div className="flex items-center justify-center min-h-screen p-4 bg-white">
-      <Card className="w-full max-w-md border-gray-200">
+    <div className="flex items-center justify-center min-h-screen p-4 bg-white dark:bg-gray-900">
+      <Card className="w-full max-w-md border-gray-200 dark:border-gray-700">
         <CardHeader>
           <div className="flex items-center gap-2">
-            <AlertCircle className="h-5 w-5 text-red-500" />
-            <CardTitle className="text-gray-900">Something went wrong</CardTitle>
+            <AlertCircle className="h-5 w-5 text-red-500 dark:text-red-400" />
+            <CardTitle className="text-gray-900 dark:text-gray-100">Something went wrong</CardTitle>
           </div>
-          <CardDescription className="text-gray-600">
+          <CardDescription className="text-gray-600 dark:text-gray-400">
             An error occurred while loading this page.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {process.env.NODE_ENV === 'development' && error.message && !error.message.includes('useContext') && (
-            <div className="p-3 bg-gray-100 rounded-md border border-gray-200">
-              <p className="text-sm font-mono text-gray-700 break-all">
+            <div className="p-3 bg-gray-100 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-700">
+              <p className="text-sm font-mono text-gray-700 dark:text-gray-300 break-all">
                 {error.message}
               </p>
             </div>

@@ -39,7 +39,7 @@ import { CampaignsPostsChart } from '@/components/workspace/campaigns-posts-char
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useTranslations, useLocale } from 'next-intl'
 import { SimplifiedBrandModal } from '@/components/forms/brand-dna/simplified-brand-modal'
-import { BrandDnaModal } from '@/components/forms/brand-dna/brand-dna-modal'
+import { WorkspaceSettingsModal } from '@/components/forms/brand-dna/workspace-settings-modal'
 
 // Helper function to extract platforms and accounts from a post
 const getPostPlatformAccounts = (
@@ -110,6 +110,9 @@ export default function WorkspaceDashboard() {
   const [brandWebsite, setBrandWebsite] = useState<string | undefined>(undefined)
   const [searchConfig, setSearchConfig] = useState<SearchConfig | null>(null)
   const hasFetchedBrandData = useRef(false)
+  const hasFetchedStatusForWorkspace = useRef<string | null>(null)
+  const prevWorkspaceIdRef = useRef<string | undefined>(undefined)
+  const prevCurrentWorkspaceIdRef = useRef<string | undefined>(undefined)
   
   // Check for showBrand query param and load brand data
   useEffect(() => {
@@ -190,7 +193,7 @@ export default function WorkspaceDashboard() {
     brandIdentity: 0,
     contentGuidelines: 0
   })
-  const [brandDnaModalOpen, setBrandDnaModalOpen] = useState(false)
+  const [workspaceSettingsModalOpen, setWorkspaceSettingsModalOpen] = useState(false)
   
   // Get workspace-specific data
   const workspaceCampaigns = useMemo(() => 
@@ -375,17 +378,69 @@ export default function WorkspaceDashboard() {
     checkPendingInvitations()
   }, [user?.email])
 
-  // Load searchConfig from workspace
+  // Load searchConfig from workspace and refresh status once on page load
   useEffect(() => {
+    const workspaceIdChanged = prevWorkspaceIdRef.current !== workspaceId
+    const currentWorkspaceIdChanged = prevCurrentWorkspaceIdRef.current !== currentWorkspace?.id
+    const workspaceKey = `${workspaceId}-${currentWorkspace?.id || 'none'}`
+    const alreadyFetched = hasFetchedStatusForWorkspace.current === workspaceKey
+
+    // Reset fetch flag if workspace actually changed
+    if (workspaceIdChanged || currentWorkspaceIdChanged) {
+      hasFetchedStatusForWorkspace.current = null
+    }
+
+    prevWorkspaceIdRef.current = workspaceId
+    prevCurrentWorkspaceIdRef.current = currentWorkspace?.id
+
     if (!currentWorkspace) {
       setSearchConfig(null)
       return
     }
 
-    // Get searchConfig from currentWorkspace
+    // Get searchConfig from currentWorkspace (initial state)
     const config = currentWorkspace.searchConfig || null
     setSearchConfig(config)
-  }, [currentWorkspace])
+
+    // Skip fetch if we've already fetched for this workspace
+    if (alreadyFetched) {
+      return
+    }
+
+    // Fetch latest status from API if searchConfig exists (only once per workspace)
+    const fetchLatestStatus = async () => {
+      if (!user || !config) {
+        return
+      }
+
+      // Mark as fetched before making the call
+      hasFetchedStatusForWorkspace.current = workspaceKey
+
+      try {
+        const token = await user.getIdToken()
+        const response = await fetch(`/api/workspace/${workspaceId}/search/status`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+        })
+
+        if (response.ok) {
+          const data = await response.json()
+          if (data.searchConfig) {
+            setSearchConfig(data.searchConfig)
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching search status:', error)
+        // Reset fetch flag on error so it can retry
+        hasFetchedStatusForWorkspace.current = null
+        // Keep the existing config if API call fails
+      }
+    }
+
+    fetchLatestStatus()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentWorkspace?.id, workspaceId]) // Only re-run when workspace or workspaceId changes
 
   // Calculate campaign overview stats (from campaigns page)
   const campaignOverviewStats = useMemo(() => {
@@ -596,7 +651,7 @@ export default function WorkspaceDashboard() {
 
                   {/* Datastore Scorecard */}
                   <button 
-                    onClick={() => setBrandDnaModalOpen(true)}
+                    onClick={() => setWorkspaceSettingsModalOpen(true)}
                     className="block w-full"
                   >
                     <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
@@ -793,7 +848,7 @@ export default function WorkspaceDashboard() {
                           return (
                             <button
                               key={section.name}
-                              onClick={() => setBrandDnaModalOpen(true)}
+                              onClick={() => setWorkspaceSettingsModalOpen(true)}
                               className="flex items-center justify-between p-3 rounded-lg border border-gray-200 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/80 hover:border-gray-300 dark:hover:border-palette-cream/20 transition-colors group w-full text-left"
                             >
                               <div className="flex items-center gap-3">
@@ -816,11 +871,14 @@ export default function WorkspaceDashboard() {
             </div>
       </div>
 
-      {/* Brand DNA Modal */}
-      <BrandDnaModal
-        open={brandDnaModalOpen}
-        onOpenChange={setBrandDnaModalOpen}
-      />
+      {/* Workspace Settings Modal */}
+      {currentWorkspace && (
+        <WorkspaceSettingsModal
+          open={workspaceSettingsModalOpen}
+          onOpenChange={setWorkspaceSettingsModalOpen}
+          initialTab={1}
+        />
+      )}
     </>
   )
 }

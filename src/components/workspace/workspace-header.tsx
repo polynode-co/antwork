@@ -18,7 +18,7 @@ import {
 } from '@/lib/brand-dna-completion'
 import { useTranslations } from 'next-intl'
 import { CommandPalette } from '@/components/workspace/command-palette'
-import { BrandDnaModal } from '@/components/forms/brand-dna/brand-dna-modal'
+import { WorkspaceSettingsModal } from '@/components/forms/brand-dna/workspace-settings-modal'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 
 export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignSidebar?: boolean }) {
@@ -38,7 +38,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
     brandIdentity: 0,
     contentGuidelines: 0
   })
-  const [brandDnaModalOpen, setBrandDnaModalOpen] = useState(false)
+  const [workspaceSettingsModalOpen, setWorkspaceSettingsModalOpen] = useState(false)
   const router = useRouter()
   const { currentWorkspace } = useWorkspace()
   const { user } = useAuth()
@@ -319,7 +319,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                   {isDomainVerificationPending && (
                     <button
                       onClick={() => {
-                        setBrandDnaModalOpen(true)
+                        setWorkspaceSettingsModalOpen(true)
                         setNotificationsOpen(false)
                       }}
                       className={`w-full flex items-center justify-between p-2 rounded-md hover:bg-accent text-left group ${pendingInvitations.length > 0 ? 'pt-2 border-t border-border' : ''}`}
@@ -342,7 +342,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                         <button
                           key={section.nameKey}
                           onClick={() => {
-                            setBrandDnaModalOpen(true)
+                            setWorkspaceSettingsModalOpen(true)
                             setNotificationsOpen(false)
                           }}
                           className="w-full flex items-center justify-between p-2 rounded-md hover:bg-accent text-left group"
@@ -386,11 +386,12 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
       </div>
       </header>
       
-      {/* Brand DNA Modal */}
+      {/* Workspace Settings Modal */}
       {currentWorkspace && (
-        <BrandDnaModal
-          open={brandDnaModalOpen}
-          onOpenChange={setBrandDnaModalOpen}
+        <WorkspaceSettingsModal
+          open={workspaceSettingsModalOpen}
+          onOpenChange={setWorkspaceSettingsModalOpen}
+          initialTab={1}
         />
       )}
     </>
