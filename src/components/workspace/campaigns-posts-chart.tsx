@@ -6,6 +6,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { useTranslations, useLocale } from 'next-intl'
+import { useTheme } from '@/contexts/theme-context'
 
 interface CampaignsPostsChartProps {
   posts: ScheduledPost[]
@@ -21,6 +22,8 @@ interface ChartDataPoint {
 export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30 }: CampaignsPostsChartProps) {
   const t = useTranslations('dashboard.postsByPlatform')
   const locale = useLocale()
+  const { theme } = useTheme()
+  const isLightMode = theme === 'light'
   // Extract unique platforms from posts
   const availablePlatforms = React.useMemo(() => {
     const platformSet = new Set<string>()
@@ -324,29 +327,29 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
         <style dangerouslySetInnerHTML={{
           __html: `
             .recharts-rectangle.recharts-tooltip-cursor {
-              fill: hsl(var(--muted) / 0.3) !important;
-              stroke: hsl(var(--muted) / 0.3) !important;
+              fill: ${isLightMode ? 'rgba(107, 114, 128, 0.15)' : 'hsl(var(--muted) / 0.3)'} !important;
+              stroke: ${isLightMode ? 'rgba(107, 114, 128, 0.3)' : 'hsl(var(--muted) / 0.3)'} !important;
               stroke-width: 0.5px !important;
             }
             .recharts-cartesian-axis-line {
-              stroke: hsl(45, 5%, 45%) !important;
+              stroke: ${isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 5%, 45%)'} !important;
               stroke-width: 1.5px !important;
               opacity: 1 !important;
             }
             .recharts-cartesian-axis-tick-line {
-              stroke: hsl(45, 5%, 45%) !important;
+              stroke: ${isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 5%, 45%)'} !important;
               stroke-width: 1px !important;
               opacity: 1 !important;
             }
             .recharts-xAxis .recharts-cartesian-axis-line {
-              stroke: hsl(45, 5%, 45%) !important;
+              stroke: ${isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 5%, 45%)'} !important;
               stroke-width: 2px !important;
               opacity: 1 !important;
               visibility: visible !important;
               display: block !important;
             }
             .recharts-cartesian-axis-tick-value {
-              fill: hsl(45, 8%, 80%) !important;
+              fill: ${isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 8%, 80%)'} !important;
             }
           `
         }} />
@@ -363,21 +366,21 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
               bottom: 0,
             }}
           >
-            <CartesianGrid vertical={false} horizontal={true} stroke="hsl(45, 5%, 45%)" strokeDasharray="3 3" />
+            <CartesianGrid vertical={false} horizontal={true} stroke={isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 5%, 45%)'} strokeDasharray="3 3" />
             <YAxis
               tickLine={false}
-              axisLine={{ stroke: 'hsl(45, 5%, 45%)', strokeWidth: 1 }}
-              tick={{ fill: 'hsl(45, 8%, 80%)', fontSize: 12 }}
+              axisLine={{ stroke: isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 5%, 45%)', strokeWidth: 1 }}
+              tick={{ fill: isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 8%, 80%)', fontSize: 12 }}
             />
             <XAxis
               dataKey="date"
               tickMargin={8}
               minTickGap={32}
-              stroke="hsl(45, 5%, 45%)"
+              stroke={isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 5%, 45%)'}
               strokeWidth={1}
-              tick={{ fill: 'hsl(45, 8%, 80%)', fontSize: 12 }}
-              axisLine={{ stroke: 'hsl(45, 5%, 45%)', strokeWidth: 1.5 }}
-              tickLine={{ stroke: 'hsl(45, 5%, 45%)', strokeWidth: 1 }}
+              tick={{ fill: isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 8%, 80%)', fontSize: 12 }}
+              axisLine={{ stroke: isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 5%, 45%)', strokeWidth: 1.5 }}
+              tickLine={{ stroke: isLightMode ? 'rgb(107, 114, 128)' : 'hsl(45, 5%, 45%)', strokeWidth: 1 }}
               tickFormatter={(value) => {
                 const date = new Date(value)
                 return date.toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
@@ -387,10 +390,11 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
               }}
             />
             <ChartTooltip
-              cursor={{ fill: 'hsl(var(--muted) / 0.3)', stroke: 'hsl(var(--muted) / 0.3)', strokeWidth: 0.5 }}
+              cursor={{ fill: isLightMode ? 'rgba(107, 114, 128, 0.15)' : 'hsl(var(--muted) / 0.3)', stroke: isLightMode ? 'rgba(107, 114, 128, 0.3)' : 'hsl(var(--muted) / 0.3)', strokeWidth: 0.5 }}
               content={
                 <ChartTooltipContent
-                  className="w-[150px]"
+                  className={`w-[150px] ${isLightMode ? 'bg-white' : ''}`}
+                  style={isLightMode ? { borderColor: 'rgb(107, 114, 128)', borderWidth: '1px', borderStyle: 'solid' } : undefined}
                   labelFormatter={(value) => {
                     return new Date(value).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
                       month: 'short',
@@ -402,7 +406,7 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
                     // item.dataKey is the platform key (e.g., 'facebook', 'linkedin')
                     const platformKey = item.dataKey as string
                     const platformLabel = chartConfig[platformKey]?.label || platformKey
-                    return [value, platformLabel]
+                    return [`${value} `, platformLabel]
                   }}
                 />
               }
