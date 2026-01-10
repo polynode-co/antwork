@@ -92,15 +92,15 @@
   },
   "landing": {
     "hero": {
-      "title": "Create Social Media Content at Scale using AI",
-      "subtitle": "Our AI learns your brand and guides you through creating and publishing authentic, on brand posts across every major platform.",
+      "title": "Create authentic social content using AI",
+      "subtitle": "Our AI learns your brand and guides you through creating and publishing authentic posts across every major platform.",
       "platforms": "One brand voice. All major platforms",
       "watchDemo": "Watch 60-Second Demo"
     },
     "howItWorks": {
       "badge": "Simple & Powerful",
       "title": "How It Works",
-      "subtitle": "From setup to content creation in three simple steps",
+      "subtitle": "From setup to automation in three simple steps",
       "step1": {
         "title": "Publish Everywhere Automatically",
         "description": "Link your social media accounts in seconds. Support for LinkedIn, X, Facebook, Threads, YouTube, Instagram, TikTok, and Pinterest—all in one place.",
