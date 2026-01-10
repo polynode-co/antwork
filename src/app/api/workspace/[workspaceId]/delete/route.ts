@@ -250,6 +250,3 @@ export async function DELETE(
     );
   }
 }
-
-
-

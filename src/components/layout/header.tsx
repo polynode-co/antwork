@@ -105,16 +105,6 @@ export function Header({
             >
               {t('pricing')}
             </Button>
-            <Button 
-              variant="ghost" 
-              onClick={() => {
-                router.push('/blog');
-                setMobileMenuOpen(false);
-              }} 
-              className="hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
-            >
-              Blog
-            </Button>
             {user && (
               <Button variant="ghost" onClick={handleHomeClick} className="hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream">
                 {t('dashboard')}
@@ -154,16 +144,6 @@ export function Header({
               className="w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
             >
               {t('pricing')}
-            </Button>
-            <Button 
-              variant="ghost" 
-              onClick={() => {
-                router.push('/blog');
-                setMobileMenuOpen(false);
-              }} 
-              className="w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
-            >
-              Blog
             </Button>
             {user && (
               <Button 

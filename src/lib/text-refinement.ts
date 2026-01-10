@@ -219,14 +219,6 @@ export function hasPendingChanges(suggestions: TextSuggestions | undefined): boo
   return suggestions.chunks.some(c => c.type === 'added' && c.accepted !== true)
 }
 
-/**
- * Checks if all changes are accepted
- */
-export function allChangesAccepted(suggestions: TextSuggestions | undefined): boolean {
-  if (!suggestions) return true
-  return !suggestions.chunks.some(c => c.type === 'added' && c.accepted !== true)
-}
-
 
 
 

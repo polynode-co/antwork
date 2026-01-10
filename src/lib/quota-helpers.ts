@@ -36,8 +36,6 @@ const LEGACY_PLAN_LIMITS = {
   },
 };
 
-type QuotaType = keyof typeof LEGACY_PLAN_LIMITS;
-
 /**
  * Check if user can create a new social account
  * @throws Error if limit is reached
@@ -188,23 +186,5 @@ export async function checkAICredits(userId: string, requiredCredits: number): P
       `Insufficient AI credits. You need ${requiredCredits} credits but only have ${creditsRemaining} remaining on your ${plan} plan. Please upgrade or wait for your next billing cycle.`
     );
   }
-}
-
-/**
- * Get limit for a specific quota type and plan
- */
-export function getLimit(quotaType: QuotaType, plan: PlanType): number | null {
-  return LEGACY_PLAN_LIMITS[quotaType][plan];
-}
-
-/**
- * Get user's plan
- */
-export async function getUserPlan(userId: string): Promise<PlanType> {
-  const adminDb = getAdminDb();
-  
-  const userDoc = await adminDb.collection('users').doc(userId).get();
-  const userData = userDoc.data();
-  return (userData?.plan as PlanType) || 'starter'; // Default to starter plan
 }
 

@@ -226,7 +226,7 @@ export function WorkspaceSettingsModal({
       setIsDeleting(true)
       
       // Call the API route to delete the workspace
-      const response = await fetch(`/api/workspace/${workspace.id}?userId=${user.uid}`, {
+      const response = await fetch(`/api/workspace/${workspace.id}/delete?userId=${user.uid}`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',

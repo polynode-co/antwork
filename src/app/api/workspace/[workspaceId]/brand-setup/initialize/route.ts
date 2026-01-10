@@ -7,7 +7,7 @@ import {
   normalizeUrl,
   handleExtractionError,
   isInsufficientCreditsError
-} from '@/app/api/(app)/ai/brand/extract/shared';
+} from '@/app/api/ai/brand/extract/shared';
 import { initializeAdmin, adminDb, admin } from '@/lib/firebase-admin';
 import { 
   getVertexAIModel, 
