@@ -3,6 +3,8 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { refreshPinterestToken, getPinterestApiBaseUrl } from '@/lib/platforms/pinterest/token';
 import type { SocialAccount } from '@/types/database';
 
+export const dynamic = 'force-dynamic';
+
 const adminDb = getAdminDb();
 
 export async function GET(request: NextRequest) {
