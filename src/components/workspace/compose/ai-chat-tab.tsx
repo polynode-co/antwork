@@ -164,6 +164,37 @@ export function AIChatTab({
     }
   }, [])
 
+  // Helper function to upload base64 image to Firebase Storage and return the URL
+  const uploadBase64ImageToStorage = useCallback(async (base64DataUrl: string): Promise<string> => {
+    try {
+      // Extract base64 and mime type from data URL
+      const matches = base64DataUrl.match(/^data:([^;]+);base64,(.+)$/)
+      if (!matches) {
+        throw new Error('Invalid base64 data URL format')
+      }
+      
+      const mimeType = matches[1] || 'image/png'
+      const base64Data = matches[2]
+      
+      // Convert base64 to File
+      const byteCharacters = atob(base64Data)
+      const byteNumbers = new Array(byteCharacters.length)
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i)
+      }
+      const byteArray = new Uint8Array(byteNumbers)
+      const blob = new Blob([byteArray], { type: mimeType })
+      const file = new File([blob], `ai-generated-${Date.now()}.${mimeType.split('/')[1] || 'png'}`, { type: mimeType })
+      
+      // Upload to Firebase Storage
+      const firebaseUrl = await StorageService.uploadWorkspaceMedia(workspaceId, file)
+      return firebaseUrl
+    } catch (error) {
+      console.error('Error uploading base64 image to Firebase Storage:', error)
+      throw error
+    }
+  }, [workspaceId])
+
   // Load pending text suggestion from localStorage on mount
   const loadPendingTextSuggestion = (): string | null => {
     if (typeof window !== 'undefined') {
@@ -604,11 +635,25 @@ export function AIChatTab({
     }
     
     // If there's a pending image suggestion, add it to history
+    // Upload to Firebase Storage first if it's a base64 data URL
     if (currentImageUrl && currentMode === 'image') {
+      let imageUrlToStore = currentImageUrl
+      
+      // If it's a base64 data URL, upload to Firebase Storage first
+      if (currentImageUrl.startsWith('data:')) {
+        try {
+          imageUrlToStore = await uploadBase64ImageToStorage(currentImageUrl)
+        } catch (error) {
+          console.error('Error uploading image before adding to history:', error)
+          toast.error('Failed to save image. It may not persist after reload.')
+          // Continue with base64 URL as fallback
+        }
+      }
+      
       const assistantMessage: Message = {
         role: 'assistant',
         content: '', // Image messages can have empty content
-        imageUrl: currentImageUrl,
+        imageUrl: imageUrlToStore,
         mode: 'image'
       }
       updatedMessages.push(assistantMessage)
@@ -981,10 +1026,11 @@ export function AIChatTab({
         // Add the Firebase URL to the post's media
         onMediaUpdate([...currentMediaUrls, firebaseUrl])
         
+        // Store the Firebase URL in the message instead of base64
         const assistantMessage: Message = { 
           role: 'assistant', 
           content: 'Image generated',
-          imageUrl: currentImageUrl,
+          imageUrl: firebaseUrl, // Use Firebase Storage URL instead of base64
           mode: 'image'
         }
         setMessages(prev => [...prev, assistantMessage])

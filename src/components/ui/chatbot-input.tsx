@@ -132,6 +132,41 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
 
     const displayPlaceholder = placeholder || samplePrompts[currentPromptIndex]
 
+    // Handle paste events to strip formatting
+    const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+      e.preventDefault()
+      
+      // Get plain text from clipboard
+      const pastedText = e.clipboardData.getData('text/plain')
+      
+      if (!pastedText) return
+      
+      const element = e.currentTarget
+      const selection = window.getSelection()
+      
+      if (!selection || selection.rangeCount === 0) {
+        // If no selection, append at the end
+        element.textContent = (element.textContent || '') + pastedText
+      } else {
+        // Replace selected text with plain text
+        const range = selection.getRangeAt(0)
+        range.deleteContents()
+        const textNode = document.createTextNode(pastedText)
+        range.insertNode(textNode)
+        
+        // Move cursor to end of inserted text
+        range.setStartAfter(textNode)
+        range.collapse(true)
+        selection.removeAllRanges()
+        selection.addRange(range)
+      }
+      
+      // Trigger input event to update state
+      const text = element.textContent || ""
+      setTextContent(text)
+      onChange?.(text)
+    }
+
     // Handle keyboard events
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (e.key === "Enter" && !e.shiftKey) {
@@ -258,6 +293,7 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
                 }
               }}
               contentEditable={!disabled && !isGenerating}
+              onPaste={handlePaste}
               onKeyDown={handleKeyDown}
               onInput={(e) => {
                 const target = e.target as HTMLDivElement
