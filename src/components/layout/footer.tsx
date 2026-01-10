@@ -105,6 +105,14 @@ export function Footer({ className }: FooterProps) {
                   {t('links.testimonials')}
                 </Link>
               </li>
+              <li>
+                <Link 
+                  href="/blog" 
+                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
+                >
+                  Blog
+                </Link>
+              </li>
             </ul>
           </div>
 
