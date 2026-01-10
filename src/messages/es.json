@@ -484,7 +484,6 @@
             "workspace": "1 espacio de trabajo",
             "scheduledPosts": "50 posts programados",
             "aiCredits": "200 créditos de IA/mes",
-            "indexedPages": "100 páginas indexadas",
             "antworkAI": "AntworkAI"
           }
         },
@@ -493,10 +492,9 @@
           "description": "Perfecto para startups y pequeñas marcas que escalan su alcance",
           "features": {
             "socialAccounts": "15 cuentas sociales",
-            "workspaces": "3 espacios de trabajo",
+            "workspaces": "5 espacios de trabajo",
             "scheduledPosts": "300 posts programados",
             "aiCredits": "600 créditos de IA/mes",
-            "indexedPages": "300 páginas indexadas",
             "antworkAI": "AntworkAI"
           }
         },
@@ -508,7 +506,6 @@
             "workspaces": "50 espacios de trabajo",
             "scheduledPosts": "Posts programados ilimitados",
             "aiCredits": "3,000 créditos de IA/mes",
-            "indexedPages": "2,000 páginas indexadas",
             "prioritySupport": "Soporte prioritario"
           }
         },
@@ -520,7 +517,6 @@
             "workspaces": "100 espacios de trabajo",
             "scheduledPosts": "Posts programados ilimitados",
             "aiCredits": "8,000 créditos de IA/mes",
-            "indexedPages": "10,000 páginas indexadas",
             "prioritySupport": "Soporte prioritario"
           }
         }

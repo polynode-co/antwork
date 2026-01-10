@@ -484,7 +484,6 @@
             "workspace": "1 workspace",
             "scheduledPosts": "50 scheduled posts",
             "aiCredits": "200 AI credits/month",
-            "indexedPages": "100 indexed pages",
             "antworkAI": "AntworkAI"
           }
         },
@@ -493,10 +492,9 @@
           "description": "Perfect for startups and small brands scaling their reach",
           "features": {
             "socialAccounts": "15 social accounts",
-            "workspaces": "3 workspaces",
+            "workspaces": "5 workspaces",
             "scheduledPosts": "300 scheduled posts",
             "aiCredits": "600 AI credits/month",
-            "indexedPages": "300 indexed pages",
             "antworkAI": "AntworkAI"
           }
         },
@@ -508,7 +506,6 @@
             "workspaces": "50 workspaces",
             "scheduledPosts": "Unlimited scheduled posts",
             "aiCredits": "3,000 AI credits/month",
-            "indexedPages": "2,000 indexed pages",
             "prioritySupport": "Priority support"
           }
         },
@@ -520,7 +517,6 @@
             "workspaces": "100 workspaces",
             "scheduledPosts": "Unlimited scheduled posts",
             "aiCredits": "8,000 AI credits/month",
-            "indexedPages": "10,000 indexed pages",
             "prioritySupport": "Priority support"
           }
         }
