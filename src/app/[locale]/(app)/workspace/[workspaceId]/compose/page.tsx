@@ -152,13 +152,6 @@ export default function ComposePage() {
   // Pinterest board selection state (accountId -> boardId)
   const [pinterestBoardIds, setPinterestBoardIds] = useState<Record<string, string>>(persistedState?.pinterestBoardIds || {})
   
-  // Restore Pinterest board IDs from persisted state
-  React.useEffect(() => {
-    if (persistedState?.pinterestBoardIds) {
-      setPinterestBoardIds(persistedState.pinterestBoardIds)
-    }
-  }, [persistedState?.pinterestBoardIds])
-  
   const handlePinterestBoardChange = useCallback((accountId: string, boardId: string) => {
     setPinterestBoardIds(prev => ({
       ...prev,
