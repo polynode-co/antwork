@@ -530,7 +530,6 @@ export function SimpleComposeForm({
         try {
           const newMediaFile = processBase64Image(result.image.base64Data, result.image.mimeType || 'image/png')
           setMediaFiles([...mediaFiles, newMediaFile])
-          toast.success(tToasts('aiImageGenerated'))
         } catch (imageError) {
           console.error('Error processing generated image:', imageError)
           toast.error(`Failed to process generated image: ${imageError instanceof Error ? imageError.message : 'Unknown error'}`)
@@ -1008,7 +1007,6 @@ export function SimpleComposeForm({
             try {
               const newMediaFile = processBase64Image(result.image.base64Data, result.image.mimeType || 'image/png')
               setMediaFiles([...mediaFiles, newMediaFile])
-              toast.success(tToasts('aiImageGenerated'))
             } catch (imageError) {
               console.error('Error processing generated image:', imageError)
               toast.error(`Failed to process generated image: ${imageError instanceof Error ? imageError.message : 'Unknown error'}`)

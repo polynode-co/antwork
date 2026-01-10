@@ -9,6 +9,9 @@ import {
   buildToolsForGeneration,
   TEXT_MODEL,
 } from '@/lib/ai/shared-helpers';
+import { checkAICredits } from '@/lib/quota-helpers';
+import { calculateCreditsFromTokens } from '@/lib/ai-credits';
+import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
 
 const adminDb = getAdminDb();
 
@@ -652,6 +655,18 @@ IMPORTANT REQUIREMENTS:
       console.log(`[Campaign Plan] Enabling tools:`, tools.map(t => t.retrieval ? 'Vertex AI Search' : 'Google Search').join(', '));
     }
 
+    // Check AI credits before generation (estimate 10 credits for campaign plan)
+    try {
+      await checkAICredits(userId, 10);
+    } catch (error) {
+      return NextResponse.json(
+        { 
+          error: error instanceof Error ? error.message : 'Insufficient AI credits',
+        },
+        { status: 403 }
+      );
+    }
+
     const result = await model.generateContent(generateConfig);
 
     const response = result.response;
@@ -660,6 +675,12 @@ IMPORTANT REQUIREMENTS:
     if (!generatedText) {
       throw new Error('No content generated from Gemini');
     }
+
+    // Extract token usage for credit calculation
+    const usageMetadata = response.usageMetadata;
+    const promptTokens = usageMetadata?.promptTokenCount || 0;
+    const outputTokens = usageMetadata?.candidatesTokenCount || 0;
+    const creditsUsed = calculateCreditsFromTokens(promptTokens, outputTokens);
 
     const text = generatedText;
 
@@ -892,10 +913,46 @@ IMPORTANT REQUIREMENTS:
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     }, { merge: true });
 
-    return NextResponse.json({
+    // Prepare response data first (before recording credits)
+    const responseData = {
       success: true,
       plan: planJson,
-    });
+    };
+
+    // Record credits ONLY after successful plan generation and saving
+    // This ensures credits are only deducted if the operation fully succeeds
+    if (creditsUsed > 0) {
+      try {
+        // Fetch workspace name for metadata
+        let workspaceName: string | undefined;
+        try {
+          const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
+          if (workspaceDoc.exists) {
+            workspaceName = workspaceDoc.data()?.name;
+          }
+        } catch (error) {
+          console.error('Error fetching workspace name:', error);
+        }
+
+        await recordAICreditUsage(userId, creditsUsed, {
+          workspaceId,
+          workspaceName,
+          operation: 'campaign-plan',
+          campaignId,
+          tokenUsage: {
+            promptTokens,
+            outputTokens,
+            totalTokens: promptTokens + outputTokens,
+          },
+        });
+      } catch (error) {
+        console.error('Error recording AI credit usage:', error);
+        // Don't fail the request if credit recording fails
+      }
+    }
+
+    // Return response - if this fails, credits would already be deducted, but this is very unlikely
+    return NextResponse.json(responseData);
   } catch (error) {
     console.error('Error generating campaign plan:', error);
     return NextResponse.json(

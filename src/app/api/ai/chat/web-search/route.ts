@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
     if (!authResult.success) {
       return authResult.response;
     }
-    const { userId, workspaceId } = authResult.data;
+    const { userId, workspaceId, workspaceData } = authResult.data;
 
     // Fetch brand DNA to get company context for Google Search
     let companyName = '';
@@ -133,7 +133,11 @@ CRITICAL:
     });
 
     // Create and return stream
-    const stream = createStreamHandler(result, userId, undefined);
+    const stream = createStreamHandler(result, userId, undefined, {
+      workspaceId,
+      workspaceName: workspaceData.name,
+      operation: 'chat-web-search',
+    });
 
     return new Response(stream, {
       headers: {

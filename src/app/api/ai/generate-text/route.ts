@@ -464,17 +464,8 @@ Complete the post:`;
     const outputTokens = usageMetadata?.candidatesTokenCount || 0;
     const creditsUsed = calculateCreditsFromTokens(promptTokens, outputTokens);
 
-    // Deduct credits and record overage to Stripe
-    if (creditsUsed > 0) {
-      try {
-        await recordAICreditUsage(userId, creditsUsed);
-      } catch (error) {
-        console.error('Error recording AI credit usage:', error);
-        // Don't fail the request if credit recording fails
-      }
-    }
-
-    return NextResponse.json({
+    // Prepare response data first (before recording credits)
+    const responseData = {
       success: true,
       content: generatedText.trim(),
       tokenUsage: {
@@ -483,7 +474,43 @@ Complete the post:`;
         outputTokens,
         totalTokens: promptTokens + outputTokens,
       },
-    });
+    };
+
+    // Record credits ONLY after successful generation and response preparation
+    // This ensures credits are only deducted if the operation fully succeeds
+    if (creditsUsed > 0) {
+      try {
+        // Fetch workspace name for metadata
+        let workspaceName: string | undefined;
+        if (workspaceId) {
+          try {
+            const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
+            if (workspaceDoc.exists) {
+              workspaceName = workspaceDoc.data()?.name;
+            }
+          } catch (error) {
+            console.error('Error fetching workspace name:', error);
+          }
+        }
+
+        await recordAICreditUsage(userId, creditsUsed, {
+          workspaceId,
+          workspaceName,
+          operation: 'generate-text',
+          tokenUsage: {
+            promptTokens,
+            outputTokens,
+            totalTokens: promptTokens + outputTokens,
+          },
+        });
+      } catch (error) {
+        console.error('Error recording AI credit usage:', error);
+        // Don't fail the request if credit recording fails
+      }
+    }
+
+    // Return response - if this fails, credits would already be deducted, but this is very unlikely
+    return NextResponse.json(responseData);
 
   } catch (error) {
     console.error('Error generating post:', error);
