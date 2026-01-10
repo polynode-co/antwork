@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { PLAN_LIMITS } from '@/lib/plan-limits';
+import { SubscriptionService } from '@/services/subscription-service';
 
 // Force dynamic rendering
 export const dynamic = 'force-dynamic';
@@ -30,6 +31,18 @@ export async function GET(request: NextRequest) {
     const plan = (userData?.plan as 'starter' | 'growth' | 'business' | 'agency') || 'starter'; // Default to starter plan
     const subscriptionStatus = userData?.subscriptionStatus || 'inactive';
     const aiCreditsUsed = (userData?.aiCreditsUsed as number) || 0;
+
+    // Get billing cycle reset date from subscription
+    let billingCycleResetDate: Date | null = null;
+    try {
+      const subscription = await SubscriptionService.getUserSubscription(userId);
+      if (subscription?.currentPeriodEnd) {
+        billingCycleResetDate = subscription.currentPeriodEnd;
+      }
+    } catch (error) {
+      console.error('Error fetching subscription for billing cycle date:', error);
+      // Continue without billing cycle date if subscription fetch fails
+    }
 
     // Get plan limits
     const limits = PLAN_LIMITS[plan];
@@ -71,6 +84,7 @@ export async function GET(request: NextRequest) {
     const usageData = {
       plan,
       subscriptionStatus,
+      billingCycleResetDate: billingCycleResetDate ? billingCycleResetDate.toISOString() : null,
       usage: {
         socialAccounts: {
           current: socialAccountsCount,

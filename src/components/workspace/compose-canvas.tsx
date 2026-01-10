@@ -649,7 +649,6 @@ export function ComposeCanvas({
       // If there's no existing content, use empty string and the prompt as refinement instructions
       const refineText = refinementMode === 'text'
       const refineImage = refinementMode === 'image'
-      const generateNewImage = !postText.trim() && refinementMode === 'image' // Generate image when in image mode with no content
 
       let refinedText = postText
       let newMediaFile: MediaFile | undefined
@@ -965,11 +964,9 @@ export function ComposeCanvas({
             }
           }
           
-          // Show success message for image refinement or generation
+          // Show success message for image refinement
           if (refineImage) {
             toast.success(tToasts('imageRefined'))
-          } else if (generateNewImage) {
-            toast.success(tToasts('aiImageGenerated'))
           }
 
           // Clean up blob URL if it exists

@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     if (!authResult.success) {
       return authResult.response;
     }
-    const { userId } = authResult.data;
+    const { userId, workspaceId, workspaceData } = authResult.data;
 
     // Check AI credits
     const estimatedCredits = 10;
@@ -91,7 +91,11 @@ export async function POST(request: NextRequest) {
     });
 
     // Create and return stream
-    const stream = createStreamHandler(result, userId, undefined);
+    const stream = createStreamHandler(result, userId, undefined, {
+      workspaceId,
+      workspaceName: workspaceData.name,
+      operation: 'chat-base',
+    });
 
     return new Response(stream, {
       headers: {

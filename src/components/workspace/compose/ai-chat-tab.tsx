@@ -699,7 +699,6 @@ export function AIChatTab({
         if (result.success && result.image?.base64Data) {
           const imageUrl = `data:${result.image.mimeType || 'image/png'};base64,${result.image.base64Data}`
           setCurrentImageUrl(imageUrl)
-          toast.success(t('imageGenerated'))
         } else {
           throw new Error('No image generated')
         }
@@ -1329,42 +1328,6 @@ export function AIChatTab({
                   </Button>
                 </div>
               )}
-            </div>
-          </div>
-        )}
-
-        {/* Pending text suggestions from post text area */}
-        {(() => {
-          const hasPending = hasPendingChanges(textSuggestions)
-          const lastMessage = messages.length > 0 ? messages[messages.length - 1] : null
-          const lastMessageIsAssistant = lastMessage?.role === 'assistant' && lastMessage?.mode === 'text'
-          // Show buttons here only if there's no last assistant message (buttons will be on the message itself)
-          const shouldShow = !currentSuggestion && !!textSuggestions && hasPending && !!onAcceptAll && !!onDiscardAll && !lastMessageIsAssistant
-          return shouldShow
-        })() && (
-          <div className="flex justify-start">
-            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-purple-50 dark:bg-purple-900/30 text-gray-900 dark:text-palette-cream border border-purple-200 dark:border-purple-800">
-              <p className="text-sm text-gray-700 dark:text-palette-cream/80 mb-3">
-                You have pending changes in the post text area. Apply or discard all changes at once.
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  onClick={handleAcceptAllWithStatus}
-                  className="bg-green-600 hover:bg-green-700 text-white flex-1"
-                >
-                  <Check className="h-4 w-4 mr-1" />
-                  Apply All Changes
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={handleDiscardAllWithStatus}
-                  className="bg-gray-500 hover:bg-gray-600 text-white flex-1"
-                >
-                  <X className="h-4 w-4 mr-1" />
-                  Discard All
-                </Button>
-              </div>
             </div>
           </div>
         )}

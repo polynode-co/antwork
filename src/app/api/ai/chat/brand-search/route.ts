@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     if (!authResult.success) {
       return authResult.response;
     }
-    const { userId, datastoreId } = authResult.data;
+    const { userId, workspaceId, workspaceData, datastoreId } = authResult.data;
 
     // Check if datastore is available
     if (!datastoreId) {
@@ -138,7 +138,11 @@ CRITICAL:
 
     // Create continuation function for incomplete text
     // Create and return stream
-    const stream = createStreamHandler(result, userId, undefined);
+    const stream = createStreamHandler(result, userId, undefined, {
+      workspaceId,
+      workspaceName: workspaceData.name,
+      operation: 'chat-brand-search',
+    });
 
     return new Response(stream, {
       headers: {

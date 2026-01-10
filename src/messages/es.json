@@ -1645,6 +1645,7 @@
       "description": "Créditos de generación de IA disponibles",
       "credits": "créditos",
       "used": "Usados: {count} créditos este ciclo de facturación",
+      "resetsOn": "Se restablece el {date}",
       "overage": "Exceso: {count} créditos más allá de tu plan",
       "estimatedCharge": "Cargo estimado: €{amount} (€0.02 por crédito)",
       "exceeded": "Has excedido tu asignación mensual. Los créditos adicionales se facturan a €0.02 por crédito.",
@@ -1657,6 +1658,11 @@
       "description": "Espacios de trabajo activos que posees",
       "workspaces": "espacios de trabajo",
       "limitReached": "Has alcanzado el límite de espacios de trabajo. Actualiza para crear más espacios de trabajo."
+    },
+    "aiCreditHistory": {
+      "title": "Historial de Uso de Créditos de IA",
+      "description": "Operaciones recientes que consumieron créditos de IA",
+      "noRecords": "Aún no se ha registrado ningún uso de créditos de IA"
     },
     "upgrade": {
       "title": "¿Necesitas Más?",

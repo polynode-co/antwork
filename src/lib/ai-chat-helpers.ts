@@ -3,7 +3,7 @@ import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { checkAICredits } from '@/lib/quota-helpers';
-import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
+import { recordAICreditUsage, AICreditUsageMetadata } from '@/lib/stripe-usage-tracking';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -312,7 +312,8 @@ export function createStreamHandler(
     credits: number;
     citations: Citation[];
     fullText: string;
-  }) => void
+  }) => void,
+  metadata?: AICreditUsageMetadata
 ): ReadableStream {
   const encoder = new TextEncoder();
   const accumulatedGroundingMetadata: GroundingMetadata[] = [];
@@ -375,9 +376,6 @@ export function createStreamHandler(
         // Calculate credits
         const credits = calculateCreditsFromTokens(totalInputTokens, totalOutputTokens);
 
-        // Record usage
-        await recordAICreditUsage(userId, credits);
-
         // Extract citations
         const citations = extractCitations(accumulatedGroundingMetadata);
 
@@ -405,6 +403,17 @@ export function createStreamHandler(
 
         controller.enqueue(encoder.encode(`data: ${finalData}\n\n`));
         controller.close();
+
+        // Record credits ONLY after successfully sending all stream data and closing the stream
+        // This ensures credits are only deducted if the operation fully succeeds
+        await recordAICreditUsage(userId, credits, {
+          ...metadata,
+          tokenUsage: {
+            promptTokens: totalInputTokens,
+            outputTokens: totalOutputTokens,
+            totalTokens: totalInputTokens + totalOutputTokens,
+          },
+        });
       } catch (error) {
         console.error('Error in stream:', error);
         const errorData = JSON.stringify({

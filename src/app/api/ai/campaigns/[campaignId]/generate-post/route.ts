@@ -43,7 +43,16 @@ async function generateAIContent(
     targetAudience?: string;
   }>,
   language?: string // Language code for content generation (e.g., 'en', 'es', 'fr')
-): Promise<{ content: string; imageUrl?: string; tokenUsage: { creditsUsed: number } }> {
+): Promise<{ 
+  content: string; 
+  imageUrl?: string; 
+  tokenUsage: { 
+    creditsUsed: number;
+    promptTokens?: number;
+    outputTokens?: number;
+    totalTokens?: number;
+  } 
+}> {
   try {
     // For server-to-server API calls within Next.js, always use localhost
     // APP_URL is for client-side and may point to ngrok (which we don't need for internal calls)
@@ -129,7 +138,12 @@ async function generateAIContent(
     }
 
     let imageUrl: string | undefined;
-    let imageTokenUsage = { creditsUsed: 0 };
+    let imageTokenUsage: { 
+      creditsUsed: number;
+      promptTokens?: number;
+      outputTokens?: number;
+      totalTokens?: number;
+    } = { creditsUsed: 0 };
     
     // Generate image if includeImage toggle is enabled
     const needsImage = planDetails?.includeImage === true;
@@ -331,9 +345,13 @@ async function generateAIContent(
       }
     }
 
-    // Combine token usage
+    // Combine token usage - aggregate all fields from both text and image generation
+    const textTokenUsage = textData.tokenUsage || { creditsUsed: 0 };
     const totalTokenUsage = {
-      creditsUsed: (textData.tokenUsage?.creditsUsed || 0) + imageTokenUsage.creditsUsed,
+      creditsUsed: (textTokenUsage.creditsUsed || 0) + (imageTokenUsage.creditsUsed || 0),
+      promptTokens: (textTokenUsage.promptTokens || 0) + (imageTokenUsage.promptTokens || 0),
+      outputTokens: (textTokenUsage.outputTokens || 0) + (imageTokenUsage.outputTokens || 0),
+      totalTokens: (textTokenUsage.totalTokens || 0) + (imageTokenUsage.totalTokens || 0),
     };
 
     return {
@@ -673,6 +691,7 @@ export async function POST(
       const basePostText = combinedData.basePost;
       const platformTexts = combinedData.optimizedTexts;
       let totalCreditsUsed = combinedData.tokenUsage?.creditsUsed || 0;
+      const combinedTokenUsage = combinedData.tokenUsage;
 
       // Generate image if needed (after text is ready)
       let sharedImageUrl: string | undefined;
@@ -816,7 +835,29 @@ export async function POST(
       // Deduct total AI credits and record overage to Stripe
       if (totalCreditsUsed > 0) {
         try {
-          await recordAICreditUsage(userId, totalCreditsUsed);
+          // Fetch workspace name for metadata
+          let workspaceName: string | undefined;
+          try {
+            const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
+            if (workspaceDoc.exists) {
+              workspaceName = workspaceDoc.data()?.name;
+            }
+          } catch (error) {
+            console.error('Error fetching workspace name:', error);
+          }
+
+          await recordAICreditUsage(userId, totalCreditsUsed, {
+            workspaceId,
+            workspaceName,
+            operation: 'generate-post',
+            campaignId,
+            postId,
+            tokenUsage: combinedTokenUsage ? {
+              promptTokens: combinedTokenUsage.promptTokens || 0,
+              outputTokens: combinedTokenUsage.outputTokens || 0,
+              totalTokens: (combinedTokenUsage.promptTokens || 0) + (combinedTokenUsage.outputTokens || 0),
+            } : undefined,
+          });
         } catch (error) {
           console.error('Error recording AI credit usage:', error);
           // Don't fail the request if credit recording fails
@@ -980,16 +1021,6 @@ export async function POST(
     const postRef = await adminDb.collection('posts').add(postData);
     const postId = postRef.id;
 
-    // Deduct AI credits and record overage to Stripe
-    if (result.tokenUsage.creditsUsed > 0) {
-      try {
-        await recordAICreditUsage(userId, result.tokenUsage.creditsUsed);
-      } catch (error) {
-        console.error('Error recording AI credit usage:', error);
-        // Don't fail the request if credit recording fails
-      }
-    }
-
     // Update campaign status to 'in_review' if this is the first post being generated
     // Optimized: Only check if this is the first post by checking if postId matches the first post
     // This avoids an additional Firestore query
@@ -1015,14 +1046,53 @@ export async function POST(
       // Don't fail the request if status update fails
     }
 
-    return NextResponse.json({
+    // Prepare response data first (before recording credits)
+    const responseData = {
       success: true,
       postId,
       scheduledFor: scheduledDate.toISOString(),
       content: result.content.substring(0, 100) + '...',
       platforms: postPlatforms,
       creditsUsed: result.tokenUsage.creditsUsed,
-    });
+    };
+
+    // Record credits ONLY after successful post creation and all operations
+    // This ensures credits are only deducted if the operation fully succeeds
+    if (result.tokenUsage.creditsUsed > 0) {
+      try {
+        // Fetch workspace name for metadata
+        let workspaceName: string | undefined;
+        try {
+          const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
+          if (workspaceDoc.exists) {
+            workspaceName = workspaceDoc.data()?.name;
+          }
+        } catch (error) {
+          console.error('Error fetching workspace name:', error);
+        }
+
+        await recordAICreditUsage(userId, result.tokenUsage.creditsUsed, {
+          workspaceId,
+          workspaceName,
+          operation: 'generate-post',
+          campaignId,
+          postId,
+          tokenUsage: result.tokenUsage.promptTokens !== undefined && result.tokenUsage.outputTokens !== undefined
+            ? {
+                promptTokens: result.tokenUsage.promptTokens,
+                outputTokens: result.tokenUsage.outputTokens,
+                totalTokens: result.tokenUsage.totalTokens || result.tokenUsage.promptTokens + result.tokenUsage.outputTokens,
+              }
+            : undefined,
+        });
+      } catch (error) {
+        console.error('Error recording AI credit usage:', error);
+        // Don't fail the request if credit recording fails
+      }
+    }
+
+    // Return response - if this fails, credits would already be deducted, but this is very unlikely
+    return NextResponse.json(responseData);
 
   } catch (error) {
     console.error('Error generating post:', error);

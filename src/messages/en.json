@@ -1645,6 +1645,7 @@
       "description": "Available AI generation credits",
       "credits": "credits",
       "used": "Used: {count} credits this billing cycle",
+      "resetsOn": "Resets on {date}",
       "overage": "Overage: {count} credits beyond your plan",
       "estimatedCharge": "Estimated charge: €{amount} (€0.02 per credit)",
       "exceeded": "You've exceeded your monthly allocation. Additional credits are being billed at €0.02 per credit.",
@@ -1657,6 +1658,11 @@
       "description": "Active workspaces you own",
       "workspaces": "workspaces",
       "limitReached": "You've reached your workspace limit. Upgrade to create more workspaces."
+    },
+    "aiCreditHistory": {
+      "title": "AI Credit Usage History",
+      "description": "Recent operations that consumed AI credits",
+      "noRecords": "No AI credit usage recorded yet"
     },
     "upgrade": {
       "title": "Need More?",

@@ -8,7 +8,7 @@
 import Stripe from 'stripe';
 import { SubscriptionService } from '@/services/subscription-service';
 import { getPlanLimits, PlanType } from '@/lib/plan-limits';
-import { getAdminDb } from './firebase-admin';
+import { getAdminDb, admin } from './firebase-admin';
 import { getAICreditsMeteredPriceId } from './stripe-price-ids';
 
 /**
@@ -219,16 +219,68 @@ export async function recordUsageToStripe(
 }
 
 /**
+ * Metadata for AI credit usage tracking
+ */
+export interface AICreditUsageMetadata {
+  workspaceId?: string;
+  workspaceName?: string;
+  operation?: string; // e.g., 'generate-text', 'generate-image', 'intelligent-map-website', etc.
+  campaignId?: string;
+  postId?: string;
+  tokenUsage?: {
+    promptTokens: number;
+    outputTokens: number;
+    totalTokens: number;
+  };
+}
+
+/**
  * Record AI credit usage with automatic overage handling
  * This is the main function to call from AI endpoints
  */
 export async function recordAICreditUsage(
   userId: string,
-  creditsUsed: number
+  creditsUsed: number,
+  metadata?: AICreditUsageMetadata
 ): Promise<void> {
   try {
+    const adminDb = getAdminDb();
+    
     // Always deduct credits from Firestore for tracking
     await SubscriptionService.incrementAICredits(userId, creditsUsed);
+    
+    // Store transaction history
+    const transactionData: {
+      userId: string;
+      creditsUsed: number;
+      workspaceId?: string;
+      workspaceName?: string;
+      operation?: string;
+      campaignId?: string;
+      postId?: string;
+      tokenUsage?: {
+        promptTokens: number;
+        outputTokens: number;
+        totalTokens: number;
+      };
+      createdAt: admin.firestore.FieldValue;
+    } = {
+      userId,
+      creditsUsed,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    };
+
+    if (metadata) {
+      if (metadata.workspaceId) transactionData.workspaceId = metadata.workspaceId;
+      if (metadata.workspaceName) transactionData.workspaceName = metadata.workspaceName;
+      if (metadata.operation) transactionData.operation = metadata.operation;
+      if (metadata.campaignId) transactionData.campaignId = metadata.campaignId;
+      if (metadata.postId) transactionData.postId = metadata.postId;
+      if (metadata.tokenUsage) transactionData.tokenUsage = metadata.tokenUsage;
+    }
+
+    // Store in ai_credit_usage collection
+    await adminDb.collection('ai_credit_usage').add(transactionData);
     
     // Check if user has exceeded monthly allocation
     const hasExceeded = await hasExceededMonthlyAllocation(userId, creditsUsed);
