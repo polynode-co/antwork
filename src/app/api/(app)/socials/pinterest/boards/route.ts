@@ -98,7 +98,7 @@ export async function GET(request: NextRequest) {
             errorMessage = 'Pinterest account was connected to sandbox but you are using production API. Please reconnect your Pinterest account.';
           }
         }
-      } catch (e) {
+      } catch {
         // If we can't parse the error, use the original message
       }
       
@@ -111,7 +111,7 @@ export async function GET(request: NextRequest) {
     const boardsData = await boardsResponse.json();
     
     // Pinterest API v5 returns boards in different formats - check both items array and direct array
-    let boards = boardsData.items || boardsData || [];
+    const boards = boardsData.items || boardsData || [];
     
     // Handle pagination - fetch all boards if there's a bookmark
     const allBoards = Array.isArray(boards) ? [...boards] : [];

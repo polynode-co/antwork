@@ -157,7 +157,7 @@ export default function ComposePage() {
     if (persistedState?.pinterestBoardIds) {
       setPinterestBoardIds(persistedState.pinterestBoardIds)
     }
-  }, [])
+  }, [persistedState?.pinterestBoardIds])
   
   const handlePinterestBoardChange = useCallback((accountId: string, boardId: string) => {
     setPinterestBoardIds(prev => ({
@@ -1217,7 +1217,7 @@ export default function ComposePage() {
     } finally {
       setIsPublishing(false)
     }
-  }, [user?.uid, workspaceId, content, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts])
+  }, [user?.uid, workspaceId, content, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds])
 
   // Handle schedule action
   const handleSchedule = useCallback(async () => {
@@ -1355,7 +1355,7 @@ export default function ComposePage() {
     } finally {
       setIsSaving(false)
     }
-  }, [user?.uid, workspaceId, content, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts])
+  }, [user?.uid, workspaceId, content, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds])
 
   // Early return check must come AFTER all hooks are called
   if (!currentWorkspace) {

@@ -378,10 +378,23 @@ export function ComposeActions({
         fetchedAccountsRef.current.add(account.id)
         failedAccountsRef.current.delete(account.id)
         
-        setPinterestBoards(prev => ({
-          ...prev,
-          [account.id]: data.boards || []
-        }))
+        setPinterestBoards(prev => {
+          // If we already have boards for this account (e.g., from manual creation),
+          // merge them with fetched boards to avoid overwriting manually created boards
+          // that might not appear in Pinterest sandbox API responses
+          const existingBoards = prev[account.id] || []
+          const fetchedBoards = data.boards || []
+          
+          // Merge boards, avoiding duplicates by ID
+          const boardMap = new Map()
+          existingBoards.forEach(board => boardMap.set(board.id, board))
+          fetchedBoards.forEach((board: { id: string; name: string }) => boardMap.set(board.id, board))
+          
+          return {
+            ...prev,
+            [account.id]: Array.from(boardMap.values())
+          }
+        })
       } catch (error) {
         console.error(`Error fetching boards for account ${account.id}:`, error)
         failedAccountsRef.current.add(account.id)
@@ -411,7 +424,7 @@ export function ComposeActions({
         onPinterestBoardChange(account.id, boards[0].id)
       }
     })
-  }, [pinterestBoards, selectedPinterestAccounts, onPinterestBoardChange])
+  }, [pinterestBoards, selectedPinterestAccounts, onPinterestBoardChange, pinterestBoardIds])
   
   // Reset auto-selected accounts when Pinterest accounts are deselected
   React.useEffect(() => {
@@ -769,10 +782,6 @@ export function ComposeActions({
                     <div className="text-sm text-red-600 dark:text-red-400">
                       {t('boardsFetchError')}
                     </div>
-                  ) : boards.length === 0 ? (
-                    <div className="text-sm text-amber-600 dark:text-amber-400">
-                      {t('noBoardsFound')}
-                    </div>
                   ) : (
                     <Select
                       value={selectedBoardId && selectedBoardId !== '__create_board__' ? selectedBoardId : ''}
@@ -791,14 +800,20 @@ export function ComposeActions({
                       }}
                     >
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder={t('selectBoard')} />
+                        <SelectValue placeholder={boards.length === 0 ? t('createBoard') : t('selectBoard')} />
                       </SelectTrigger>
                       <SelectContent>
-                        {boards.map(board => (
-                          <SelectItem key={board.id} value={board.id}>
-                            {board.name}
-                          </SelectItem>
-                        ))}
+                        {boards.length === 0 ? (
+                          <div className="px-2 py-1.5 text-sm text-gray-500 dark:text-palette-cream/60">
+                            {t('noBoardsFound')}
+                          </div>
+                        ) : (
+                          boards.map(board => (
+                            <SelectItem key={board.id} value={board.id}>
+                              {board.name}
+                            </SelectItem>
+                          ))
+                        )}
                         <SelectItem 
                           value="__create_board__" 
                           className="text-palette-gold font-semibold"
