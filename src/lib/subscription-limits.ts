@@ -10,7 +10,6 @@ export interface SubscriptionLimits {
   maxSocialAccounts: number;
   maxScheduledPosts: number | null; // null means unlimited
   maxAICredits: number;
-  maxIndexedPages: number; // Maximum pages that can be indexed in Vertex AI datastore
   maxWorkspaceMembers?: number;
   hasAdvancedAnalytics: boolean;
   hasPrioritySupport: boolean;
@@ -26,11 +25,10 @@ export function getSubscriptionLimits(plan: SubscriptionPlan): SubscriptionLimit
   switch (plan) {
     case 'growth':
       return {
-        maxWorkspaces: 3,
+        maxWorkspaces: 5,
         maxSocialAccounts: 15,
         maxScheduledPosts: 300,
         maxAICredits: 10000,
-        maxIndexedPages: 300, // Growth plan: 300 pages
         maxWorkspaceMembers: 5,
         hasAdvancedAnalytics: true,
         hasPrioritySupport: true,
@@ -43,7 +41,6 @@ export function getSubscriptionLimits(plan: SubscriptionPlan): SubscriptionLimit
         maxSocialAccounts: 100,
         maxScheduledPosts: null, // unlimited
         maxAICredits: 50000,
-        maxIndexedPages: 2000, // Business plan: 2,000 pages
         maxWorkspaceMembers: 20,
         hasAdvancedAnalytics: true,
         hasPrioritySupport: true,
@@ -56,7 +53,6 @@ export function getSubscriptionLimits(plan: SubscriptionPlan): SubscriptionLimit
         maxSocialAccounts: 500,
         maxScheduledPosts: null, // unlimited
         maxAICredits: 100000,
-        maxIndexedPages: 10000, // Agency plan: 10,000+ pages
         maxWorkspaceMembers: 20,
         hasAdvancedAnalytics: true,
         hasPrioritySupport: true,
@@ -70,7 +66,6 @@ export function getSubscriptionLimits(plan: SubscriptionPlan): SubscriptionLimit
         maxSocialAccounts: 5,
         maxScheduledPosts: 50,
         maxAICredits: 2500,
-        maxIndexedPages: 100, // Starter plan: 100 pages
         hasAdvancedAnalytics: false,
         hasPrioritySupport: false,
         hasWhiteLabelReports: false,

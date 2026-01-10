@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { useRouter } from 'next/navigation';
@@ -23,7 +24,7 @@ export default function ProductDemoSection() {
       label: t('tabs.dashboard.label'),
       icon: Monitor,
       description: t('tabs.dashboard.description'),
-      image: '/demo-dashboard.png', // Placeholder - replace with actual screenshot
+      image: '/dashboard.png',
       alt: 'Antwork Dashboard showing unified social media management'
     },
     {
@@ -107,29 +108,30 @@ export default function ProductDemoSection() {
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
                     {/* Screenshot with Annotations */}
                     <div className="relative group">
-                      <div className="relative rounded-2xl overflow-visible shadow-2xl border-4 border-palette-navy/10 bg-palette-navy/5 p-2 md:p-4">
-                        <div className="relative aspect-video bg-white rounded-lg overflow-hidden">
-                          {/* Placeholder for screenshot - replace with actual image */}
-                          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-palette-cream to-white">
-                            <div className="text-center p-8">
-                              <tab.icon className="w-16 h-16 mx-auto mb-4 text-palette-blue/50" />
-                              <p className="text-palette-cream/50 text-sm font-medium">
-                                {tab.label} Screenshot
-                              </p>
-                              <p className="text-palette-cream/30 text-xs mt-2">
-                                Replace with actual product screenshot
-                              </p>
+                      <div className="relative rounded-2xl overflow-hidden shadow-2xl border-4 border-palette-navy/10 bg-palette-navy/5">
+                        <div className="relative aspect-video rounded-lg overflow-hidden">
+                          {tab.id === 'dashboard' ? (
+                            <Image
+                              src={tab.image}
+                              alt={tab.alt}
+                              fill
+                              className="object-cover"
+                              priority={activeTab === tab.id}
+                            />
+                          ) : (
+                            /* Placeholder for other screenshots */
+                            <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-palette-cream to-white">
+                              <div className="text-center p-8">
+                                <tab.icon className="w-16 h-16 mx-auto mb-4 text-palette-blue/50" />
+                                <p className="text-palette-cream/50 text-sm font-medium">
+                                  {tab.label} Screenshot
+                                </p>
+                                <p className="text-palette-cream/30 text-xs mt-2">
+                                  Replace with actual product screenshot
+                                </p>
+                              </div>
                             </div>
-                          </div>
-                          {/* Uncomment when you have actual screenshots:
-                          <Image
-                            src={tab.image}
-                            alt={tab.alt}
-                            fill
-                            className="object-contain"
-                            priority={activeTab === tab.id}
-                          />
-                          */}
+                          )}
                         </div>
                         {/* Device frame decoration */}
                         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-1/3 h-1 bg-palette-navy/20 rounded-b-full"></div>

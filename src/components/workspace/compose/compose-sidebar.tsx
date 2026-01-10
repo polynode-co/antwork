@@ -76,6 +76,9 @@ interface ComposeSidebarProps {
   onMediaUpdate?: (mediaUrls: string[]) => void
   onAcceptAllSuggestions?: (postId: string) => void
   onDiscardAllSuggestions?: (postId: string) => void
+  // Pinterest board selection props
+  pinterestBoardIds?: Record<string, string>
+  onPinterestBoardChange?: (accountId: string, boardId: string) => void
 }
 
 export function ComposeSidebar({
@@ -137,6 +140,8 @@ export function ComposeSidebar({
   onMediaUpdate,
   onAcceptAllSuggestions,
   onDiscardAllSuggestions,
+  pinterestBoardIds,
+  onPinterestBoardChange,
 }: ComposeSidebarProps) {
   const t = useTranslations('compose.sidebar')
   
@@ -524,6 +529,8 @@ export function ComposeSidebar({
               onMarkAsDraft={onMarkAsDraft}
               onDiscard={onDiscard}
               onClearDecision={onClearDecision}
+              pinterestBoardIds={pinterestBoardIds}
+              onPinterestBoardChange={onPinterestBoardChange}
             />
           </div>
         </TabsContent>

@@ -8,6 +8,11 @@ import { DateTimePicker } from './date-time-picker'
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
 import { SocialAccount } from '@/types/database'
 import { useTranslations } from 'next-intl'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { useAuth } from '@/components/auth/auth-context'
+import { useParams } from 'next/navigation'
 
 interface ComposeActionsProps {
   mode: 'compose' | 'review'
@@ -46,6 +51,9 @@ interface ComposeActionsProps {
   onMarkAsDraft?: () => void
   onDiscard?: () => void
   onClearDecision?: () => void
+  // Pinterest board selection props
+  pinterestBoardIds?: Record<string, string> // accountId -> boardId
+  onPinterestBoardChange?: (accountId: string, boardId: string) => void
 }
 
 export function ComposeActions({
@@ -91,11 +99,21 @@ export function ComposeActions({
   onMarkAsDraft,
   onDiscard,
   onClearDecision,
+  // Pinterest board selection props
+  pinterestBoardIds = {},
+  onPinterestBoardChange,
 }: ComposeActionsProps) {
   const t = useTranslations('compose.actions')
+  const { user } = useAuth()
+  const params = useParams()
+  const workspaceId = params.workspaceId as string
   
   // Track the last section that had a selection (to determine which section Facebook/Instagram belong to)
   const [lastSelectedSection, setLastSelectedSection] = React.useState<'post' | 'reels' | null>(null)
+  
+  // Pinterest boards state
+  const [pinterestBoards, setPinterestBoards] = React.useState<Record<string, Array<{ id: string; name: string }>>>({})
+  const [loadingBoards, setLoadingBoards] = React.useState<Record<string, boolean>>({})
   
   // Filter accounts for posts (exclude TikTok and YouTube)
   const postAccounts = React.useMemo(() => {
@@ -301,6 +319,228 @@ export function ComposeActions({
     // This includes post-only accounts (LinkedIn, X, etc.) or Facebook/Instagram in post section
     return selectedPostPlatforms.length > 0
   }, [selectedPostPlatforms])
+
+  // Get selected Pinterest accounts
+  const selectedPinterestAccounts = React.useMemo(() => {
+    return socialAccounts.filter(account => {
+      const isSelected = editPlatforms.includes(account.id)
+      return account.platform.toLowerCase() === 'pinterest' && isSelected
+    })
+  }, [socialAccounts, editPlatforms])
+
+  // Track which accounts we've attempted to fetch (to prevent infinite loops)
+  const fetchedAccountsRef = React.useRef<Set<string>>(new Set())
+  const failedAccountsRef = React.useRef<Set<string>>(new Set())
+  const autoSelectedAccountsRef = React.useRef<Set<string>>(new Set())
+  
+  // Create board dialog state
+  const [createBoardDialogOpen, setCreateBoardDialogOpen] = React.useState(false)
+  const [creatingBoardForAccount, setCreatingBoardForAccount] = React.useState<SocialAccount | null>(null)
+  const [newBoardName, setNewBoardName] = React.useState('')
+  const [newBoardDescription, setNewBoardDescription] = React.useState('')
+  const [isCreatingBoard, setIsCreatingBoard] = React.useState(false)
+
+  // Fetch boards for Pinterest accounts when they're selected
+  React.useEffect(() => {
+    const fetchBoardsForAccount = async (account: SocialAccount) => {
+      // Skip if already fetched, currently loading, or previously failed
+      if (
+        fetchedAccountsRef.current.has(account.id) ||
+        loadingBoards[account.id] ||
+        failedAccountsRef.current.has(account.id)
+      ) {
+        return
+      }
+
+      if (!user?.uid || !workspaceId) {
+        return
+      }
+
+      setLoadingBoards(prev => ({ ...prev, [account.id]: true }))
+
+      try {
+        const response = await fetch(
+          `/api/socials/pinterest/boards?accountId=${encodeURIComponent(account.id)}&workspaceId=${encodeURIComponent(workspaceId)}&userId=${encodeURIComponent(user.uid)}`
+        )
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}))
+          console.error(`Failed to fetch boards for account ${account.id}:`, response.statusText, errorData)
+          
+          // Mark as failed to show error message (even for token mismatch - user needs to reconnect)
+          failedAccountsRef.current.add(account.id)
+          return
+        }
+
+        const data = await response.json()
+        
+        // Mark as fetched successfully
+        fetchedAccountsRef.current.add(account.id)
+        failedAccountsRef.current.delete(account.id)
+        
+        setPinterestBoards(prev => {
+          // If we already have boards for this account (e.g., from manual creation),
+          // merge them with fetched boards to avoid overwriting manually created boards
+          // that might not appear in Pinterest sandbox API responses
+          const existingBoards = prev[account.id] || []
+          const fetchedBoards = data.boards || []
+          
+          // Merge boards, avoiding duplicates by ID
+          const boardMap = new Map()
+          existingBoards.forEach(board => boardMap.set(board.id, board))
+          fetchedBoards.forEach((board: { id: string; name: string }) => boardMap.set(board.id, board))
+          
+          return {
+            ...prev,
+            [account.id]: Array.from(boardMap.values())
+          }
+        })
+      } catch (error) {
+        console.error(`Error fetching boards for account ${account.id}:`, error)
+        failedAccountsRef.current.add(account.id)
+      } finally {
+        setLoadingBoards(prev => ({ ...prev, [account.id]: false }))
+      }
+    }
+
+    selectedPinterestAccounts.forEach(account => {
+      fetchBoardsForAccount(account)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedPinterestAccounts, user?.uid, workspaceId])
+  
+  // Auto-select first board when boards are loaded and no board is selected
+  React.useEffect(() => {
+    if (!onPinterestBoardChange) return
+    
+    selectedPinterestAccounts.forEach(account => {
+      const boards = pinterestBoards[account.id]
+      const hasSelectedBoard = pinterestBoardIds[account.id]
+      const alreadyAutoSelected = autoSelectedAccountsRef.current.has(account.id)
+      
+      // Only auto-select if we have boards, no board is selected, and we haven't already auto-selected for this account
+      if (boards && boards.length > 0 && !hasSelectedBoard && !alreadyAutoSelected) {
+        autoSelectedAccountsRef.current.add(account.id)
+        onPinterestBoardChange(account.id, boards[0].id)
+      }
+    })
+  }, [pinterestBoards, selectedPinterestAccounts, onPinterestBoardChange, pinterestBoardIds])
+  
+  // Reset auto-selected accounts when Pinterest accounts are deselected
+  React.useEffect(() => {
+    const currentPinterestAccountIds = new Set(selectedPinterestAccounts.map(acc => acc.id))
+    
+    // Remove accounts that are no longer selected from auto-selected ref
+    autoSelectedAccountsRef.current.forEach(accountId => {
+      if (!currentPinterestAccountIds.has(accountId)) {
+        autoSelectedAccountsRef.current.delete(accountId)
+      }
+    })
+  }, [selectedPinterestAccounts])
+  
+  // Handle board creation
+  const handleCreateBoard = async () => {
+    if (!creatingBoardForAccount || !newBoardName.trim() || !user?.uid || !workspaceId) {
+      return
+    }
+    
+    setIsCreatingBoard(true)
+    
+    try {
+      const response = await fetch('/api/socials/pinterest/boards/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          workspaceId: workspaceId,
+          userId: user.uid,
+          accountId: creatingBoardForAccount.id,
+          name: newBoardName.trim(),
+          description: newBoardDescription.trim(),
+          privacy: 'PUBLIC',
+        }),
+      })
+      
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to create board')
+      }
+      
+      const data = await response.json()
+      const newBoard = data.board
+      
+      // Add new board to state
+      setPinterestBoards(prev => ({
+        ...prev,
+        [creatingBoardForAccount.id]: [...(prev[creatingBoardForAccount.id] || []), newBoard]
+      }))
+      
+      // Auto-select the newly created board
+      if (onPinterestBoardChange) {
+        onPinterestBoardChange(creatingBoardForAccount.id, newBoard.id)
+      }
+      
+      // Reset form and close dialog
+      setNewBoardName('')
+      setNewBoardDescription('')
+      setCreateBoardDialogOpen(false)
+      setCreatingBoardForAccount(null)
+      
+    } catch (error) {
+      console.error('Error creating board:', error)
+      alert(error instanceof Error ? error.message : 'Failed to create board')
+    } finally {
+      setIsCreatingBoard(false)
+    }
+  }
+  
+  // Open create board dialog
+  const openCreateBoardDialog = (account: SocialAccount) => {
+    setCreatingBoardForAccount(account)
+    setNewBoardName('')
+    setNewBoardDescription('')
+    setCreateBoardDialogOpen(true)
+  }
+
+  // Reset fetched accounts when Pinterest accounts are deselected
+  React.useEffect(() => {
+    const currentPinterestAccountIds = new Set(selectedPinterestAccounts.map(acc => acc.id))
+    
+    // Remove accounts that are no longer selected from refs
+    fetchedAccountsRef.current.forEach(accountId => {
+      if (!currentPinterestAccountIds.has(accountId)) {
+        fetchedAccountsRef.current.delete(accountId)
+        failedAccountsRef.current.delete(accountId)
+      }
+    })
+  }, [selectedPinterestAccounts])
+
+  // Clear boards when Pinterest accounts are deselected
+  React.useEffect(() => {
+    const currentPinterestAccountIds = new Set(selectedPinterestAccounts.map(acc => acc.id))
+    const boardsToKeep: Record<string, Array<{ id: string; name: string }>> = {}
+    const loadingToKeep: Record<string, boolean> = {}
+    
+    Object.keys(pinterestBoards).forEach(accountId => {
+      if (currentPinterestAccountIds.has(accountId)) {
+        boardsToKeep[accountId] = pinterestBoards[accountId]
+      }
+    })
+    
+    Object.keys(loadingBoards).forEach(accountId => {
+      if (currentPinterestAccountIds.has(accountId)) {
+        loadingToKeep[accountId] = loadingBoards[accountId]
+      }
+    })
+    
+    if (Object.keys(boardsToKeep).length !== Object.keys(pinterestBoards).length) {
+      setPinterestBoards(boardsToKeep)
+    }
+    if (Object.keys(loadingToKeep).length !== Object.keys(loadingBoards).length) {
+      setLoadingBoards(loadingToKeep)
+    }
+  }, [selectedPinterestAccounts, pinterestBoards, loadingBoards])
 
   return (
     <div className="flex flex-col gap-6 w-full min-w-0">
@@ -516,6 +756,139 @@ export function ComposeActions({
           </div>
         </div>
       )}
+
+      {/* Pinterest Board Selection - Show when Pinterest accounts are selected */}
+      {selectedPinterestAccounts.length > 0 && (
+        <div className="flex flex-col gap-4 w-full min-w-0">
+          <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('pinterestBoard')}</span>
+          <div className="flex flex-col gap-3">
+            {selectedPinterestAccounts.map(account => {
+              const boards = pinterestBoards[account.id] || []
+              const isLoading = loadingBoards[account.id]
+              const selectedBoardId = pinterestBoardIds[account.id]
+              const hasFailed = failedAccountsRef.current.has(account.id)
+
+              return (
+                <div key={account.id} className="flex flex-col gap-2">
+                  <label className="text-sm text-gray-700 dark:text-palette-cream/80">
+                    {account.accountName || 'Pinterest'}
+                  </label>
+                  {isLoading ? (
+                    <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-palette-cream/60">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>{t('loadingBoards')}</span>
+                    </div>
+                  ) : hasFailed ? (
+                    <div className="text-sm text-red-600 dark:text-red-400">
+                      {t('boardsFetchError')}
+                    </div>
+                  ) : (
+                    <Select
+                      value={selectedBoardId && selectedBoardId !== '__create_board__' ? selectedBoardId : ''}
+                      onValueChange={(value) => {
+                        if (value === '__create_board__') {
+                          openCreateBoardDialog(account)
+                          // Reset select value immediately to prevent showing "__create_board__" as selected
+                          setTimeout(() => {
+                            if (onPinterestBoardChange && selectedBoardId) {
+                              onPinterestBoardChange(account.id, selectedBoardId)
+                            }
+                          }, 0)
+                        } else if (onPinterestBoardChange) {
+                          onPinterestBoardChange(account.id, value)
+                        }
+                      }}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder={boards.length === 0 ? t('createBoard') : t('selectBoard')} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {boards.length === 0 ? (
+                          <div className="px-2 py-1.5 text-sm text-gray-500 dark:text-palette-cream/60">
+                            {t('noBoardsFound')}
+                          </div>
+                        ) : (
+                          boards.map(board => (
+                            <SelectItem key={board.id} value={board.id}>
+                              {board.name}
+                            </SelectItem>
+                          ))
+                        )}
+                        <SelectItem 
+                          value="__create_board__" 
+                          className="text-palette-gold font-semibold"
+                        >
+                          + {t('createBoard')}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Create Board Dialog */}
+      <Dialog open={createBoardDialogOpen} onOpenChange={setCreateBoardDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('createBoard')}</DialogTitle>
+            <DialogDescription>
+              {t('createBoardDescription')}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-4 py-4">
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-medium text-gray-900 dark:text-palette-cream">
+                {t('boardName')} <span className="text-red-500">*</span>
+              </label>
+              <Input
+                value={newBoardName}
+                onChange={(e) => setNewBoardName(e.target.value)}
+                placeholder={t('boardNamePlaceholder')}
+                disabled={isCreatingBoard}
+                className="w-full"
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-medium text-gray-900 dark:text-palette-cream">
+                {t('boardDescription')}
+              </label>
+              <Input
+                value={newBoardDescription}
+                onChange={(e) => setNewBoardDescription(e.target.value)}
+                placeholder={t('boardDescriptionPlaceholder')}
+                disabled={isCreatingBoard}
+                className="w-full"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setCreateBoardDialogOpen(false)}
+              disabled={isCreatingBoard}
+            >
+              {t('cancel')}
+            </Button>
+            <Button
+              onClick={handleCreateBoard}
+              disabled={isCreatingBoard || !newBoardName.trim()}
+            >
+              {isCreatingBoard ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {t('creating')}
+                </>
+              ) : (
+                t('create')
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Publishing Options Section - Only show in compose mode */}
       {mode === 'compose' && (

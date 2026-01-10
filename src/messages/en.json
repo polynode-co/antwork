@@ -92,8 +92,8 @@
   },
   "landing": {
     "hero": {
-      "title": "Automatically turn your website into on-brand social content.",
-      "subtitle": "Our AI learns your brand from your website, then generates and publishes authentic posts across every major platform — automatically.",
+      "title": "Create authentic social content using AI",
+      "subtitle": "Our AI learns your brand and guides you through creating and publishing authentic posts across every major platform.",
       "platforms": "One brand voice. All major platforms",
       "watchDemo": "Watch 60-Second Demo"
     },
@@ -110,15 +110,15 @@
       },
       "step2": {
         "title": "Sound Like Your Brand Instantly",
-        "description": "Simply provide your website URL. Our AI automatically extracts your brand identity, target audience, and knowledge base—no manual data entry required. Perfect for brands, agencies managing multiple clients, and startups running multiple SaaS products.",
-        "feature1": "Automatic brand identity extraction",
-        "feature2": "Target audience auto-detection",
-        "feature3": "Knowledge base from website content"
+        "description": "Our AI learns your brand from multiple sources—including your website—to understand your brand identity, target audience, and knowledge base. Perfect for brands, agencies managing multiple clients, and startups running multiple SaaS products.",
+        "feature1": "Brand learning from multiple sources",
+        "feature2": "Target audience detection",
+        "feature3": "Knowledge base from various content sources"
       },
       "step3": {
-        "title": "Daily Posts Without Writing",
-        "description": "Create campaigns with AI auto-generation. Our AI creates personalized posts based on your Brand DNA, schedules them automatically, and lets you review before publishing.",
-        "feature1": "AI auto-generation",
+        "title": "Create Content with AI Guidance",
+        "description": "Our AI guides you through creating personalized posts based on your Brand DNA. Review, edit, and approve each post before scheduling and publishing across your platforms.",
+        "feature1": "AI-guided content creation",
         "feature2": "Review & approve workflow",
         "feature3": "Smart scheduling & publishing"
       }
@@ -126,23 +126,23 @@
     "features": {
       "badge": "Built for You",
       "title": "Scale Your Social Media",
-      "subtitle": "Automatically extract brand DNA from websites. Manage multiple brands and SaaS products. Create authentic content at scale.",
+      "subtitle": "Our AI learns your brand from multiple sources. Manage multiple brands and SaaS products. Create authentic content at scale with guided AI assistance.",
       "tabs": {
         "brands": "For Brands",
         "agencies": "For Agencies",
         "saas": "For SaaS Founders"
       },
-      "brands": {
+        "brands": {
         "title": "Stay consistent without hiring a social team",
-        "description": "Automatically generate daily posts that sound exactly like your brand",
+        "description": "Create daily posts with AI guidance that sound exactly like your brand",
         "timeSaved": "saved per week",
         "consistency": "Brand Consistency",
         "setupTime": "Setup Time",
         "autoPosts": "Auto-Posts"
       },
-      "agencies": {
+        "agencies": {
         "title": "Manage 10–50 clients without hiring more writers",
-        "description": "Auto-extract each client's brand DNA and scale your operations",
+        "description": "AI learns each client's brand from multiple sources and scales your operations",
         "timeSaved": "saved per client per week",
         "brandsClients": "Brands/Clients",
         "dnaExtraction": "Brand DNA Extraction",
@@ -160,13 +160,13 @@
         "consistency": {
           "title": "Consistency",
           "item1": "Brand voice learning",
-          "item2": "Auto-extract Brand DNA",
+          "item2": "AI learns brand from multiple sources",
           "item3": "Platform-specific formatting"
         },
         "speed": {
           "title": "Speed",
           "item1": "5-minute setup",
-          "item2": "AI auto-generation",
+          "item2": "AI-guided content creation",
           "item3": "Smart scheduling"
         },
         "control": {
@@ -184,7 +184,7 @@
       "questions": [
         {
           "question": "Will this actually sound like my brand?",
-          "answer": "Yes! Our AI learns your brand voice from your website—your brand identity, tone of voice, and writing style. It then generates posts that match your authentic voice, not generic AI content. You can review and edit every post before it goes live to ensure it sounds exactly like you.",
+          "answer": "Yes! Our AI learns your brand voice from multiple sources—including your website—to understand your brand identity, tone of voice, and writing style. It then guides you through creating posts that match your authentic voice, not generic AI content. You can review and edit every post before it goes live to ensure it sounds exactly like you.",
           "popular": true
         },
         {
@@ -194,7 +194,7 @@
         },
         {
           "question": "What if my website isn't content-heavy?",
-          "answer": "No problem! Our AI works with any website—even simple landing pages. It extracts your brand identity from whatever content you have. You can also manually add brand information, and our AI will learn from your existing social posts if you connect accounts.",
+          "answer": "No problem! Our AI learns your brand from multiple sources—your website is just one of them. Even if your website is a simple landing page, our AI can learn from other sources you provide. You can also manually add brand information, and our AI will learn from your existing social posts if you connect accounts.",
           "popular": true
         },
         {
@@ -203,7 +203,7 @@
         },
         {
           "question": "Is there a free trial?",
-          "answer": "Yes! All users get 7 days of free trial when signing up. During your trial, you can access all features including connecting multiple social accounts, automated scheduling, content calendar, and AI-generated content. No credit card required to start.",
+          "answer": "Yes! All users get 7 days of free trial when signing up. During your trial, you can access all features including connecting multiple social accounts, scheduling, content calendar, and AI-guided content creation. Sign up and complete payment setup to get started.",
           "popular": true
         },
         {
@@ -212,8 +212,8 @@
           "popular": true
         },
         {
-          "question": "How does automatic Brand DNA extraction work?",
-          "answer": "Simply provide your website URL, and our AI automatically extracts your brand identity (name, tagline, tone of voice), and builds a knowledge base from your website content. No manual data entry required—perfect for brands, agencies managing multiple clients, and startups running multiple SaaS products."
+          "question": "How does AI brand learning work?",
+          "answer": "Our AI learns your brand from multiple sources—including your website—to understand your brand identity (name, tagline, tone of voice), and builds a knowledge base from various content sources. Perfect for brands, agencies managing multiple clients, and startups running multiple SaaS products."
         },
         {
           "question": "Which social media platforms are supported?",
@@ -221,21 +221,21 @@
         },
         {
           "question": "Is Antwork suitable for agencies managing multiple clients or startups running multiple SaaS products?",
-          "answer": "Absolutely! Antwork is built specifically for agencies and SaaS founders managing multiple products. You can manage unlimited brands in separate workspaces, automatically extract each brand's DNA from their website, and organize campaigns by brand. Perfect for scaling your agency's social media operations or managing social media for all your SaaS products from one platform."
+          "answer": "Absolutely! Antwork is built specifically for agencies and SaaS founders managing multiple products. You can manage unlimited brands in separate workspaces, and our AI learns each brand from multiple sources including their website, then organizes campaigns by brand. Perfect for scaling your agency's social media operations or managing social media for all your SaaS products from one platform."
         }
       ]
     },
     "websiteInputCta": {
       "button": "Generate My First Posts",
-      "noSignup": "No signup required",
+      "noSignup": "7-day free trial",
       "takesSeconds": "Takes ~30 seconds",
-      "noCreditCard": "No credit card"
+      "noCreditCard": "Cancel anytime"
     },
     "productDemo": {
       "badge": "See It In Action",
       "title": "Built for Brands, Agencies & SaaS Founders",
       "titleHighlight": "See It In Action",
-      "subtitle": "Watch how Antwork automatically extracts brand DNA and creates authentic content for your brand",
+      "subtitle": "Watch how Antwork learns your brand from multiple sources and guides you through creating authentic content",
       "tabs": {
         "dashboard": {
           "label": "Dashboard",
@@ -245,12 +245,12 @@
           "feature3": "Quick access to all features"
         },
         "content": {
-          "label": "Brand DNA Extraction",
-          "description": "Automatically extract brand identity, target audience, and knowledge base from your website",
-          "feature1": "Automatic brand identity extraction",
-          "feature2": "Target audience auto-detection",
-          "feature3": "Knowledge base from website content",
-          "annotation1": "Brand voice detected automatically",
+          "label": "Brand Learning",
+          "description": "Our AI learns your brand identity, target audience, and knowledge base from multiple sources including your website",
+          "feature1": "Brand learning from multiple sources",
+          "feature2": "Target audience detection",
+          "feature3": "Knowledge base from various content sources",
+          "annotation1": "Brand voice learned from multiple sources",
           "annotation2": "Platform-specific formatting"
         },
         "scheduling": {
@@ -297,7 +297,7 @@
       },
       "features": {
         "aiContentGeneration": "AI-Powered Content Generation",
-        "autoExtractBrandDna": "Auto-Extract Brand DNA from Website",
+        "autoExtractBrandDna": "AI Learns Brand from Multiple Sources",
         "platformSupport": "8+ Platform Support",
         "smartScheduling": "Smart Scheduling",
         "reviewApproval": "Review & Approval Workflow",
@@ -314,12 +314,12 @@
       },
       "differentiators": {
         "autoExtract": {
-          "title": "Auto-Extract Brand DNA",
-          "description": "Only Antwork automatically extracts brand identity, audience, and knowledge base from websites"
+          "title": "AI Learns Your Brand",
+          "description": "Only Antwork learns your brand identity, audience, and knowledge base from multiple sources including your website"
         },
         "multiBrand": {
           "title": "Multi-Brand for Agencies & SaaS Founders",
-          "description": "Manage unlimited brands and SaaS products with automatic extraction for each"
+          "description": "Manage unlimited brands and SaaS products with AI learning for each"
         },
         "reviewApproval": {
           "title": "Review & Approval",
@@ -335,16 +335,16 @@
       "items": [
         {
           "problem": "Stop manually setting up brand profiles",
-          "solution": "Auto-extract Brand DNA from website",
+          "solution": "AI learns your brand from multiple sources",
           "before": "Hours of manual data entry",
-          "after": "Automatic extraction in minutes",
+          "after": "AI learning in minutes",
           "outcome": "Setup new brands instantly"
         },
         {
           "problem": "Stop guessing target audience",
-          "solution": "AI auto-detects from your website",
+          "solution": "AI learns from multiple sources including your website",
           "before": "Manual research & guesswork",
-          "after": "Automatically extracted",
+          "after": "Learned from multiple sources",
           "outcome": "Accurate audience targeting"
         },
         {
@@ -484,7 +484,6 @@
             "workspace": "1 workspace",
             "scheduledPosts": "50 scheduled posts",
             "aiCredits": "200 AI credits/month",
-            "indexedPages": "100 indexed pages",
             "antworkAI": "AntworkAI"
           }
         },
@@ -493,10 +492,9 @@
           "description": "Perfect for startups and small brands scaling their reach",
           "features": {
             "socialAccounts": "15 social accounts",
-            "workspaces": "3 workspaces",
+            "workspaces": "5 workspaces",
             "scheduledPosts": "300 scheduled posts",
             "aiCredits": "600 AI credits/month",
-            "indexedPages": "300 indexed pages",
             "antworkAI": "AntworkAI"
           }
         },
@@ -508,7 +506,6 @@
             "workspaces": "50 workspaces",
             "scheduledPosts": "Unlimited scheduled posts",
             "aiCredits": "3,000 AI credits/month",
-            "indexedPages": "2,000 indexed pages",
             "prioritySupport": "Priority support"
           }
         },
@@ -520,7 +517,6 @@
             "workspaces": "100 workspaces",
             "scheduledPosts": "Unlimited scheduled posts",
             "aiCredits": "8,000 AI credits/month",
-            "indexedPages": "10,000 indexed pages",
             "prioritySupport": "Priority support"
           }
         }
@@ -2195,7 +2191,21 @@
       "saveDraft": "Save Draft",
       "schedule": "Schedule",
       "now": "Now",
-      "postNow": "Post Now"
+      "postNow": "Post Now",
+      "pinterestBoard": "Pinterest Board",
+      "loadingBoards": "Loading boards...",
+      "noBoardsFound": "No boards found. Please create a board in your Pinterest account.",
+      "boardsFetchError": "Unable to load boards. Please reconnect your Pinterest account.",
+      "selectBoard": "Select a board",
+      "createBoard": "Create Board",
+      "createBoardDescription": "Create a new Pinterest board for your pins.",
+      "boardName": "Board Name",
+      "boardNamePlaceholder": "Enter board name",
+      "boardDescription": "Description",
+      "boardDescriptionPlaceholder": "Enter board description (optional)",
+      "creating": "Creating...",
+      "create": "Create",
+      "cancel": "Cancel"
     },
     "sidebar": {
       "preview": "Preview",

@@ -79,6 +79,7 @@ export default function ComposePage() {
     scheduledDate: string
     scheduledTime: string
     selectedCampaign: string
+    pinterestBoardIds?: Record<string, string>
   }, currentDraftId?: string | null) => {
     if (typeof window === 'undefined') return
     try {
@@ -147,6 +148,16 @@ export default function ComposePage() {
   
   // Track Firebase URLs from workspace media (managed by ComposeCanvas, not in mediaFiles)
   const [workspaceMediaUrls, setWorkspaceMediaUrls] = useState<string[]>(persistedState?.workspaceMediaUrls || [])
+  
+  // Pinterest board selection state (accountId -> boardId)
+  const [pinterestBoardIds, setPinterestBoardIds] = useState<Record<string, string>>(persistedState?.pinterestBoardIds || {})
+  
+  const handlePinterestBoardChange = useCallback((accountId: string, boardId: string) => {
+    setPinterestBoardIds(prev => ({
+      ...prev,
+      [accountId]: boardId
+    }))
+  }, [])
 
   // Initialize campaign from URL query parameter if present
   useEffect(() => {
@@ -608,12 +619,13 @@ export default function ComposePage() {
         publishMode,
         scheduledDate,
         scheduledTime,
-        selectedCampaign
+        selectedCampaign,
+        pinterestBoardIds
       }, draftId)
     }, 500) // Save after 500ms of no changes
 
     return () => clearTimeout(timeoutId)
-  }, [composeMode, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, draftId, savePersistedState])
+  }, [composeMode, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, pinterestBoardIds, draftId, savePersistedState])
 
   // Load drafts when component mounts or when draft IDs change (using string to avoid infinite loops)
   useEffect(() => {
@@ -699,6 +711,17 @@ export default function ComposePage() {
         ? selectedPlatforms // Save account IDs directly to preserve original selections
         : [] // Empty array if no platforms selected
 
+      // Build platformMetadata for Pinterest board IDs
+      const platformMetadata: Record<string, { boardId?: string }> = {}
+      selectedPlatforms.forEach(accountId => {
+        const account = socialAccounts.find(a => a.id === accountId)
+        if (account?.platform.toLowerCase() === 'pinterest' && pinterestBoardIds[accountId]) {
+          platformMetadata[accountId] = {
+            boardId: pinterestBoardIds[accountId]
+          }
+        }
+      })
+
       // If we're working on an existing draft, update it. Otherwise, create a new one.
       const id = await DatabaseService.saveDraftPost(user.uid, workspaceId, {
         content: {
@@ -707,7 +730,8 @@ export default function ComposePage() {
         },
         platforms: platformsToSave as ScheduledPost['platforms'], // Can be account IDs or platform names
         scheduledFor,
-        campaignId: selectedCampaign || null
+        campaignId: selectedCampaign || null,
+        ...(Object.keys(platformMetadata).length > 0 && { platformMetadata })
       } as Partial<ScheduledPost>, draftId ? {
         // Update existing draft if we have one
         updateDraftId: draftId
@@ -1114,6 +1138,17 @@ export default function ComposePage() {
         currentMediaUrlsCount: currentMediaUrls.length
       })
 
+      // Build platformMetadata for Pinterest board IDs
+      const platformMetadata: Record<string, { boardId?: string }> = {}
+      selectedPlatforms.forEach(accountId => {
+        const account = socialAccounts.find(a => a.id === accountId)
+        if (account?.platform.toLowerCase() === 'pinterest' && pinterestBoardIds[accountId]) {
+          platformMetadata[accountId] = {
+            boardId: pinterestBoardIds[accountId]
+          }
+        }
+      })
+
       // Call API endpoint to create post and Cloud Tasks
       // Pass account IDs directly, not platform names
       const response = await fetch('/api/posts/create', {
@@ -1129,7 +1164,8 @@ export default function ComposePage() {
           },
           platforms: selectedPlatforms, // Save account IDs, not platform names
           scheduledFor: scheduledFor.toISOString(),
-          status: 'scheduled'
+          status: 'scheduled',
+          ...(Object.keys(platformMetadata).length > 0 && { platformMetadata })
         })
       })
 
@@ -1174,7 +1210,7 @@ export default function ComposePage() {
     } finally {
       setIsPublishing(false)
     }
-  }, [user?.uid, workspaceId, content, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts])
+  }, [user?.uid, workspaceId, content, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds])
 
   // Handle schedule action
   const handleSchedule = useCallback(async () => {
@@ -1240,6 +1276,17 @@ export default function ComposePage() {
       const [hours, minutes] = scheduledTime.split(':')
       scheduledFor.setHours(parseInt(hours), parseInt(minutes), 0, 0)
 
+      // Build platformMetadata for Pinterest board IDs
+      const platformMetadata: Record<string, { boardId?: string }> = {}
+      selectedPlatforms.forEach(accountId => {
+        const account = socialAccounts.find(a => a.id === accountId)
+        if (account?.platform.toLowerCase() === 'pinterest' && pinterestBoardIds[accountId]) {
+          platformMetadata[accountId] = {
+            boardId: pinterestBoardIds[accountId]
+          }
+        }
+      })
+
       // Call API endpoint to create post and Cloud Tasks
       // Pass account IDs directly, not platform names
       const response = await fetch('/api/posts/create', {
@@ -1255,7 +1302,8 @@ export default function ComposePage() {
           },
           platforms: selectedPlatforms, // Save account IDs, not platform names
           scheduledFor: scheduledFor.toISOString(),
-          status: 'scheduled'
+          status: 'scheduled',
+          ...(Object.keys(platformMetadata).length > 0 && { platformMetadata })
         })
       })
 
@@ -1300,7 +1348,7 @@ export default function ComposePage() {
     } finally {
       setIsSaving(false)
     }
-  }, [user?.uid, workspaceId, content, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts])
+  }, [user?.uid, workspaceId, content, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds])
 
   // Early return check must come AFTER all hooks are called
   if (!currentWorkspace) {
@@ -1361,6 +1409,8 @@ export default function ComposePage() {
               onScheduledTimeChange={setScheduledTime}
               composeMode={composeMode}
               onComposeModeChange={setComposeMode}
+              pinterestBoardIds={pinterestBoardIds}
+              onPinterestBoardChange={handlePinterestBoardChange}
             />
         </div>
       </div>
