@@ -74,12 +74,3 @@ export function getSubscriptionLimits(plan: SubscriptionPlan): SubscriptionLimit
   }
 }
 
-/**
- * Get page limit for trial users
- * Trial users get a limited number of pages (20 as per requirements)
- */
-export function getTrialPageLimit(): number {
-  return 20; // Trial: 20 pages
-}
-
-

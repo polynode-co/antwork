@@ -21,18 +21,4 @@ export class TemplateEngine {
       throw new Error(`Template ${templateName} not found or could not be rendered`);
     }
   }
-
-  /**
-   * Get list of available templates
-   */
-  static getAvailableTemplates(): string[] {
-    try {
-      return fs.readdirSync(this.templatesDir)
-        .filter(file => file.endsWith('.html'))
-        .map(file => file.replace('.html', ''));
-    } catch (error) {
-      console.error('Failed to read templates directory:', error);
-      return [];
-    }
-  }
 }

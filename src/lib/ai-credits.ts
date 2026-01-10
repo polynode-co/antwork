@@ -27,26 +27,3 @@ export function calculateCreditsFromTokens(
   return Math.max(1, Math.ceil(totalTokens / TOKENS_PER_CREDIT));
 }
 
-/**
- * Estimate credits needed for a number of posts
- * @param numberOfPosts - Number of posts to generate
- * @returns Estimated credits needed
- */
-export function estimateCreditsForPosts(numberOfPosts: number): number {
-  // Conservative estimate: 1 credit per post
-  return numberOfPosts;
-}
-
-/**
- * Format token usage for logging
- */
-export function formatTokenUsage(usage: {
-  promptTokens: number;
-  outputTokens: number;
-  totalTokens: number;
-  creditsUsed: number;
-}): string {
-  return `Tokens: ${usage.totalTokens} (${usage.promptTokens} prompt + ${usage.outputTokens} output) = ${usage.creditsUsed} credits`;
-}
-
-

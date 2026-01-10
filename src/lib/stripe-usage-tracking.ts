@@ -243,37 +243,3 @@ export async function recordAICreditUsage(
   }
 }
 
-/**
- * Get current usage period for a subscription
- * Returns the start and end dates of the current billing period
- */
-export async function getCurrentUsagePeriod(
-  subscriptionId: string
-): Promise<{ start: Date; end: Date } | null> {
-  try {
-    const subscription = await getStripeSubscription(subscriptionId);
-    
-    if (!subscription) {
-      return null;
-    }
-    
-    // Cast subscription to access period properties (Stripe uses snake_case in API responses)
-    const subscriptionData = subscription as unknown as {
-      current_period_start?: number;
-      current_period_end?: number;
-    };
-    
-    if (!subscriptionData.current_period_start || !subscriptionData.current_period_end) {
-      return null;
-    }
-    
-    return {
-      start: new Date(subscriptionData.current_period_start * 1000),
-      end: new Date(subscriptionData.current_period_end * 1000),
-    };
-  } catch (error) {
-    console.error('Error getting usage period:', error);
-    return null;
-  }
-}
-

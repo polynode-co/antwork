@@ -81,16 +81,6 @@ export async function retryWithBackoff<T>(
   throw lastError;
 }
 
-/**
- * Delay execution by a random amount to avoid thundering herd
- * @param minMs - Minimum delay in milliseconds
- * @param maxMs - Maximum delay in milliseconds
- */
-export function randomDelay(minMs: number = 100, maxMs: number = 1000): Promise<void> {
-  const delay = Math.floor(Math.random() * (maxMs - minMs + 1)) + minMs;
-  return new Promise((resolve) => setTimeout(resolve, delay));
-}
-
 
 
 

@@ -66,12 +66,3 @@ export function getPostBySlug(slug: string, locale: string = 'en'): BlogPost {
   };
 }
 
-// Get posts by tag
-export async function getPostsByTag(
-  tag: string,
-  locale: string = 'en'
-): Promise<BlogPost[]> {
-  const posts = await getAllPosts(locale);
-  return posts.filter(post => post.tags.includes(tag));
-}
-

@@ -36,11 +36,3 @@ export const POST_STATUS_COLORS = {
 
 export type PostStatus = keyof typeof POST_STATUS_COLORS
 
-export function getStatusColor(status: PostStatus): string {
-  return POST_STATUS_COLORS[status]?.full || POST_STATUS_COLORS.draft.full
-}
-
-export function getStatusIconColor(status: PostStatus): string {
-  return POST_STATUS_COLORS[status]?.icon || POST_STATUS_COLORS.draft.icon
-}
-
