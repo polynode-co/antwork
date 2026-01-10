@@ -175,25 +175,27 @@ export default async function LandingPage({
       <ProductDemoSection />
 
       {/* How It Works Section */}
-      <section id="how-it-works" className="py-24 md:py-32 bg-[#222222] relative overflow-hidden">
-        {/* Enhanced Background decoration */}
+      <section id="how-it-works" className="py-24 md:py-32 bg-gradient-to-b from-[#1a1a1a] via-[#222222] to-[#1a1a1a] relative overflow-hidden">
+        {/* Enhanced Background decoration with animated gradients */}
         <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-20 left-10 w-72 h-72 bg-palette-blue/10 rounded-full blur-3xl animate-pulse"></div>
-          <div className="absolute bottom-20 right-10 w-96 h-96 bg-palette-blue/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-palette-blue/5 rounded-full blur-3xl"></div>
+          <div className="absolute top-20 left-10 w-96 h-96 bg-[#ff6d1f]/10 rounded-full blur-3xl animate-pulse"></div>
+          <div className="absolute bottom-20 right-10 w-[500px] h-[500px] bg-palette-blue/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-palette-orange/5 rounded-full blur-3xl"></div>
+          {/* Animated grid pattern */}
+          <div className="absolute inset-0 opacity-[0.02]" style={{ backgroundImage: 'radial-gradient(circle, #F5E7C6 1px, transparent 1px)', backgroundSize: '50px 50px' }}></div>
         </div>
 
         <Container>
           <div className="text-center mb-16 md:mb-24 max-w-3xl mx-auto relative z-10">
-            <div className="inline-block mb-4 animate-fade-in-up">
-              <span className="bg-[#ff6d1f]/10 text-palette-cream px-5 py-2.5 rounded-full text-sm font-semibold border border-[#ff6d1f]/20 shadow-sm">
+            <div className="inline-block mb-6 animate-fade-in-up">
+              <span className="bg-gradient-to-r from-[#ff6d1f]/20 to-[#ff6d1f]/10 text-palette-cream px-6 py-3 rounded-full text-sm font-bold border border-[#ff6d1f]/30 shadow-lg backdrop-blur-sm">
                 {t('howItWorks.badge')}
               </span>
             </div>
-            <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-palette-cream mb-6 leading-tight animate-fade-in-up">
+            <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-palette-cream mb-6 leading-tight animate-fade-in-up bg-gradient-to-r from-palette-cream via-white to-palette-cream bg-clip-text">
               {t('howItWorks.title')}
             </h2>
-            <p className="text-lg md:text-xl text-palette-cream/70 animate-fade-in-up">
+            <p className="text-lg md:text-xl text-palette-cream/80 animate-fade-in-up">
               {(() => {
                 const subtitle = t('howItWorks.subtitle');
                 const parts = subtitle.split('three simple steps');
@@ -201,7 +203,7 @@ export default async function LandingPage({
                   return (
                     <>
                       {parts[0]}
-                      <span className="text-[#ff6d1f] font-bold">three simple steps</span>
+                      <span className="text-[#ff6d1f] font-extrabold">three simple steps</span>
                       {parts[1]}
                     </>
                   );
@@ -214,68 +216,87 @@ export default async function LandingPage({
           <div className="max-w-7xl mx-auto relative z-10">
             {/* Steps Container */}
             <div className="relative">
-              {/* Enhanced Flowing connector path - desktop only */}
-              <div className="hidden lg:block absolute top-1/3 left-0 right-0 h-24 pointer-events-none">
+              {/* Enhanced Flowing connector path with animated dots - desktop only */}
+              <div className="hidden lg:block absolute top-[40%] left-0 right-0 h-24 pointer-events-none z-0">
                 <svg className="w-full h-full" viewBox="0 0 1200 100" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+                  {/* Main flowing path */}
                   <path 
-                    d="M0 50 Q 300 20, 600 50 T 1200 50" 
+                    d="M100 50 Q 400 30, 600 50 T 1100 50" 
                     stroke="url(#flowGradient)" 
-                    strokeWidth="4" 
-                    strokeDasharray="12 8"
+                    strokeWidth="3" 
+                    strokeDasharray="15 10"
                     className="animate-dash"
-                    style={{ filter: 'drop-shadow(0 0 8px rgba(212, 175, 55, 0.3))' }}
+                    style={{ filter: 'drop-shadow(0 0 10px rgba(255, 109, 31, 0.4))' }}
                   />
+                  {/* Animated dots along the path */}
+                  <circle cx="100" cy="50" r="4" fill="#FF6D1F" opacity="0.8">
+                    <animate attributeName="cx" values="100;400;600;900;1100" dur="5s" repeatCount="indefinite" />
+                    <animate attributeName="cy" values="50;30;50;30;50" dur="5s" repeatCount="indefinite" />
+                  </circle>
+                  <circle cx="100" cy="50" r="4" fill="#F5E7C6" opacity="0.6">
+                    <animate attributeName="cx" values="100;400;600;900;1100" dur="5s" repeatCount="indefinite" begin="2.5s" />
+                    <animate attributeName="cy" values="50;30;50;30;50" dur="5s" repeatCount="indefinite" begin="2.5s" />
+                  </circle>
                   <defs>
                     <linearGradient id="flowGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#FF6D1F" stopOpacity="0.4" />
-                      <stop offset="50%" stopColor="#F5E7C6" stopOpacity="0.6" />
-                      <stop offset="100%" stopColor="#FF6D1F" stopOpacity="0.4" />
+                      <stop offset="0%" stopColor="#FF6D1F" stopOpacity="0.6" />
+                      <stop offset="50%" stopColor="#F5E7C6" stopOpacity="0.8" />
+                      <stop offset="100%" stopColor="#FF6D1F" stopOpacity="0.6" />
                     </linearGradient>
                   </defs>
                 </svg>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-6">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-8">
                 {/* Step 1 */}
                 <div className="group relative animate-fade-in-up">
-                  <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-3xl p-8 md:p-10 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:border-palette-cream/20 relative overflow-hidden">
-                    <div className="absolute inset-0 bg-gradient-to-br from-palette-blue/0 via-palette-blue/0 to-palette-blue/0 group-hover:from-palette-blue/5 group-hover:via-palette-blue/0 group-hover:to-palette-navy/5 transition-all duration-500 pointer-events-none"></div>
+                  {/* Glow effect on hover */}
+                  <div className="absolute -inset-1 bg-gradient-to-r from-[#ff6d1f]/20 via-palette-orange/20 to-[#ff6d1f]/20 rounded-3xl opacity-0 group-hover:opacity-100 blur-xl transition-opacity duration-500"></div>
+                  
+                  <div className="relative bg-gradient-to-br from-[#2a2a2a] to-[#252525] border border-palette-cream/10 rounded-3xl p-8 md:p-10 shadow-2xl hover:shadow-[0_20px_60px_-15px_rgba(255,109,31,0.3)] transition-all duration-500 transform hover:-translate-y-4 hover:border-[#ff6d1f]/30 overflow-hidden">
+                    {/* Animated background gradient */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-[#ff6d1f]/0 via-transparent to-transparent group-hover:from-[#ff6d1f]/5 group-hover:via-[#ff6d1f]/5 transition-all duration-700 pointer-events-none"></div>
                     
-                    <div className="relative mb-6 z-10">
-                      <div className="relative w-28 h-28 mx-auto">
-                        <div className="absolute inset-0 bg-gradient-to-br from-palette-blue via-palette-blue/90 to-palette-blue rounded-2xl shadow-2xl group-hover:scale-110 transition-transform duration-500 rotate-3 group-hover:rotate-6"></div>
-                        <div className="absolute inset-0 bg-gradient-to-br from-palette-blue/80 to-palette-blue rounded-2xl flex items-center justify-center">
-                          <svg className="w-14 h-14 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                    {/* Icon container with enhanced styling */}
+                    <div className="relative mb-8 z-10">
+                      <div className="relative w-32 h-32 mx-auto">
+                        {/* Outer glow ring */}
+                        <div className="absolute -inset-3 bg-gradient-to-br from-[#ff6d1f]/30 to-palette-orange/30 rounded-3xl blur-lg group-hover:blur-xl opacity-50 group-hover:opacity-100 transition-all duration-500"></div>
+                        {/* Main icon background */}
+                        <div className="absolute inset-0 bg-gradient-to-br from-[#ff6d1f] via-[#ff8547] to-palette-orange rounded-2xl shadow-2xl group-hover:scale-110 group-hover:rotate-6 transition-all duration-500"></div>
+                        {/* Icon */}
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <svg className="w-16 h-16 text-white drop-shadow-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
                           </svg>
                         </div>
-                        <div className="absolute -inset-2 border-2 border-palette-blue/30 rounded-2xl group-hover:border-palette-blue/60 group-hover:scale-110 transition-all duration-500 animate-pulse"></div>
-                      </div>
-                      <div className="absolute -top-2 -right-2 w-12 h-12 bg-gradient-to-br from-palette-blue to-palette-blue/80 rounded-full flex items-center justify-center text-white font-bold text-xl shadow-xl ring-4 ring-white z-20 group-hover:scale-110 transition-transform duration-300">
-                        1
+                        {/* Step number badge */}
+                        <div className="absolute -top-3 -right-3 w-14 h-14 bg-gradient-to-br from-white to-palette-cream rounded-full flex items-center justify-center text-[#ff6d1f] font-black text-2xl shadow-xl ring-4 ring-[#2a2a2a] z-20 group-hover:scale-110 transition-transform duration-300">
+                          1
+                        </div>
                       </div>
                     </div>
                     
-                    <h3 className="text-2xl md:text-3xl font-bold text-palette-cream mb-4 text-center z-10 relative">
+                    <h3 className="text-2xl md:text-3xl font-black text-palette-cream mb-4 text-center z-10 relative group-hover:text-white transition-colors">
                       {t('howItWorks.step1.title')}
                     </h3>
                     
-                    <p className="text-palette-cream/70 leading-relaxed text-center mb-6 text-base md:text-lg z-10 relative">
+                    <p className="text-palette-cream/70 leading-relaxed text-center mb-8 text-base md:text-lg z-10 relative group-hover:text-palette-cream/80 transition-colors">
                       {t('howItWorks.step1.description')}
                     </p>
 
-                    <div className="space-y-3 z-10 relative">
-                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
-                        <div className="w-2 h-2 bg-palette-cream rounded-full group-hover/item:scale-150 transition-transform"></div>
-                        <span>{t('howItWorks.step1.feature1')}</span>
+                    <div className="space-y-4 z-10 relative">
+                      <div className="flex items-start gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
+                        <div className="w-2 h-2 mt-1.5 bg-[#ff6d1f] rounded-full group-hover/item:scale-150 group-hover/item:shadow-[0_0_8px_rgba(255,109,31,0.6)] transition-all"></div>
+                        <span className="flex-1">{t('howItWorks.step1.feature1')}</span>
                       </div>
-                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
-                        <div className="w-2 h-2 bg-palette-cream rounded-full group-hover/item:scale-150 transition-transform"></div>
-                        <span>{t('howItWorks.step1.feature2')}</span>
+                      <div className="flex items-start gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
+                        <div className="w-2 h-2 mt-1.5 bg-[#ff6d1f] rounded-full group-hover/item:scale-150 group-hover/item:shadow-[0_0_8px_rgba(255,109,31,0.6)] transition-all"></div>
+                        <span className="flex-1">{t('howItWorks.step1.feature2')}</span>
                       </div>
-                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
-                        <div className="w-2 h-2 bg-palette-cream rounded-full group-hover/item:scale-150 transition-transform"></div>
-                        <span>{t('howItWorks.step1.feature3')}</span>
+                      <div className="flex items-start gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
+                        <div className="w-2 h-2 mt-1.5 bg-[#ff6d1f] rounded-full group-hover/item:scale-150 group-hover/item:shadow-[0_0_8px_rgba(255,109,31,0.6)] transition-all"></div>
+                        <span className="flex-1">{t('howItWorks.step1.feature3')}</span>
                       </div>
                     </div>
                   </div>
@@ -283,44 +304,53 @@ export default async function LandingPage({
 
                 {/* Step 2 */}
                 <div className="group relative lg:mt-12 animate-fade-in-up delay-200" style={{ animationDelay: '0.2s' }}>
-                  <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-3xl p-8 md:p-10 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:border-palette-cream/20 relative overflow-hidden">
-                    <div className="absolute inset-0 bg-gradient-to-br from-palette-blue/0 via-palette-blue/0 to-palette-blue/0 group-hover:from-palette-blue/5 group-hover:via-palette-blue/5 group-hover:to-palette-blue/5 transition-all duration-500 pointer-events-none"></div>
+                  {/* Glow effect on hover */}
+                  <div className="absolute -inset-1 bg-gradient-to-r from-palette-blue/20 via-palette-blue/30 to-palette-blue/20 rounded-3xl opacity-0 group-hover:opacity-100 blur-xl transition-opacity duration-500"></div>
+                  
+                  <div className="relative bg-gradient-to-br from-[#2a2a2a] to-[#252525] border border-palette-cream/10 rounded-3xl p-8 md:p-10 shadow-2xl hover:shadow-[0_20px_60px_-15px_rgba(74,144,226,0.3)] transition-all duration-500 transform hover:-translate-y-4 hover:border-palette-blue/30 overflow-hidden">
+                    {/* Animated background gradient */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-palette-blue/0 via-transparent to-transparent group-hover:from-palette-blue/5 group-hover:via-palette-blue/5 transition-all duration-700 pointer-events-none"></div>
                     
-                    <div className="relative mb-6 z-10">
-                      <div className="relative w-28 h-28 mx-auto">
-                        <div className="absolute inset-0 bg-gradient-to-br from-palette-blue via-palette-blue/90 to-palette-blue rounded-2xl shadow-2xl group-hover:scale-110 transition-transform duration-500 -rotate-3 group-hover:-rotate-6"></div>
-                        <div className="absolute inset-0 bg-gradient-to-br from-palette-blue/80 to-palette-blue rounded-2xl flex items-center justify-center">
-                          <svg className="w-14 h-14 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                    {/* Icon container with enhanced styling */}
+                    <div className="relative mb-8 z-10">
+                      <div className="relative w-32 h-32 mx-auto">
+                        {/* Outer glow ring */}
+                        <div className="absolute -inset-3 bg-gradient-to-br from-palette-blue/30 to-palette-blue/40 rounded-3xl blur-lg group-hover:blur-xl opacity-50 group-hover:opacity-100 transition-all duration-500"></div>
+                        {/* Main icon background */}
+                        <div className="absolute inset-0 bg-gradient-to-br from-palette-blue via-[#5a9dd8] to-palette-blue rounded-2xl shadow-2xl group-hover:scale-110 group-hover:-rotate-6 transition-all duration-500"></div>
+                        {/* Icon */}
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <svg className="w-16 h-16 text-white drop-shadow-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
                           </svg>
                         </div>
-                        <div className="absolute -inset-2 border-2 border-palette-blue/30 rounded-2xl group-hover:border-palette-blue/60 group-hover:scale-110 transition-all duration-500 animate-pulse"></div>
-                      </div>
-                      <div className="absolute -top-2 -right-2 w-12 h-12 bg-gradient-to-br from-palette-blue to-palette-blue/80 rounded-full flex items-center justify-center text-white font-bold text-xl shadow-xl ring-4 ring-white z-20 group-hover:scale-110 transition-transform duration-300">
-                        2
+                        {/* Step number badge */}
+                        <div className="absolute -top-3 -right-3 w-14 h-14 bg-gradient-to-br from-white to-palette-cream rounded-full flex items-center justify-center text-palette-blue font-black text-2xl shadow-xl ring-4 ring-[#2a2a2a] z-20 group-hover:scale-110 transition-transform duration-300">
+                          2
+                        </div>
                       </div>
                     </div>
                     
-                    <h3 className="text-2xl md:text-3xl font-bold text-palette-cream mb-4 text-center z-10 relative">
+                    <h3 className="text-2xl md:text-3xl font-black text-palette-cream mb-4 text-center z-10 relative group-hover:text-white transition-colors">
                       {t('howItWorks.step2.title')}
                     </h3>
                     
-                    <p className="text-palette-cream/70 leading-relaxed text-center mb-6 text-base md:text-lg z-10 relative">
+                    <p className="text-palette-cream/70 leading-relaxed text-center mb-8 text-base md:text-lg z-10 relative group-hover:text-palette-cream/80 transition-colors">
                       {t('howItWorks.step2.description')}
                     </p>
 
-                    <div className="space-y-3 z-10 relative">
-                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
-                        <div className="w-2 h-2 bg-palette-cream rounded-full group-hover/item:scale-150 transition-transform"></div>
-                        <span>{t('howItWorks.step2.feature1')}</span>
+                    <div className="space-y-4 z-10 relative">
+                      <div className="flex items-start gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
+                        <div className="w-2 h-2 mt-1.5 bg-palette-blue rounded-full group-hover/item:scale-150 group-hover/item:shadow-[0_0_8px_rgba(74,144,226,0.6)] transition-all"></div>
+                        <span className="flex-1">{t('howItWorks.step2.feature1')}</span>
                       </div>
-                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
-                        <div className="w-2 h-2 bg-palette-cream rounded-full group-hover/item:scale-150 transition-transform"></div>
-                        <span>{t('howItWorks.step2.feature2')}</span>
+                      <div className="flex items-start gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
+                        <div className="w-2 h-2 mt-1.5 bg-palette-blue rounded-full group-hover/item:scale-150 group-hover/item:shadow-[0_0_8px_rgba(74,144,226,0.6)] transition-all"></div>
+                        <span className="flex-1">{t('howItWorks.step2.feature2')}</span>
                       </div>
-                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
-                        <div className="w-2 h-2 bg-palette-cream rounded-full group-hover/item:scale-150 transition-transform"></div>
-                        <span>{t('howItWorks.step2.feature3')}</span>
+                      <div className="flex items-start gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
+                        <div className="w-2 h-2 mt-1.5 bg-palette-blue rounded-full group-hover/item:scale-150 group-hover/item:shadow-[0_0_8px_rgba(74,144,226,0.6)] transition-all"></div>
+                        <span className="flex-1">{t('howItWorks.step2.feature3')}</span>
                       </div>
                     </div>
                   </div>
@@ -328,44 +358,53 @@ export default async function LandingPage({
 
                 {/* Step 3 */}
                 <div className="group relative animate-fade-in-up delay-400" style={{ animationDelay: '0.4s' }}>
-                  <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-3xl p-8 md:p-10 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:border-palette-cream/20 relative overflow-hidden">
-                    <div className="absolute inset-0 bg-gradient-to-br from-palette-navy/0 via-palette-blue/0 to-palette-navy/0 group-hover:from-palette-navy/5 group-hover:via-palette-blue/5 group-hover:to-palette-navy/5 transition-all duration-500 pointer-events-none"></div>
+                  {/* Glow effect on hover */}
+                  <div className="absolute -inset-1 bg-gradient-to-r from-palette-navy/20 via-palette-navy/30 to-palette-navy/20 rounded-3xl opacity-0 group-hover:opacity-100 blur-xl transition-opacity duration-500"></div>
+                  
+                  <div className="relative bg-gradient-to-br from-[#2a2a2a] to-[#252525] border border-palette-cream/10 rounded-3xl p-8 md:p-10 shadow-2xl hover:shadow-[0_20px_60px_-15px_rgba(28,52,84,0.4)] transition-all duration-500 transform hover:-translate-y-4 hover:border-palette-navy/30 overflow-hidden">
+                    {/* Animated background gradient */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-palette-navy/0 via-transparent to-transparent group-hover:from-palette-navy/5 group-hover:via-palette-navy/5 transition-all duration-700 pointer-events-none"></div>
                     
-                    <div className="relative mb-6 z-10">
-                      <div className="relative w-28 h-28 mx-auto">
-                        <div className="absolute inset-0 bg-gradient-to-br from-palette-navy via-palette-navy/90 to-palette-blue rounded-2xl shadow-2xl group-hover:scale-110 transition-transform duration-500 rotate-3 group-hover:rotate-6"></div>
-                        <div className="absolute inset-0 bg-gradient-to-br from-palette-navy/80 to-palette-blue rounded-2xl flex items-center justify-center">
-                          <svg className="w-14 h-14 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    {/* Icon container with enhanced styling */}
+                    <div className="relative mb-8 z-10">
+                      <div className="relative w-32 h-32 mx-auto">
+                        {/* Outer glow ring */}
+                        <div className="absolute -inset-3 bg-gradient-to-br from-palette-navy/30 to-palette-blue/30 rounded-3xl blur-lg group-hover:blur-xl opacity-50 group-hover:opacity-100 transition-all duration-500"></div>
+                        {/* Main icon background */}
+                        <div className="absolute inset-0 bg-gradient-to-br from-palette-navy via-[#2d5a8f] to-palette-blue rounded-2xl shadow-2xl group-hover:scale-110 group-hover:rotate-6 transition-all duration-500"></div>
+                        {/* Icon */}
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <svg className="w-16 h-16 text-white drop-shadow-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                           </svg>
                         </div>
-                        <div className="absolute -inset-2 border-2 border-palette-navy/30 rounded-2xl group-hover:border-palette-navy/60 group-hover:scale-110 transition-all duration-500 animate-pulse"></div>
-                      </div>
-                      <div className="absolute -top-2 -right-2 w-12 h-12 bg-gradient-to-br from-palette-navy to-palette-navy/80 rounded-full flex items-center justify-center text-white font-bold text-xl shadow-xl ring-4 ring-white z-20 group-hover:scale-110 transition-transform duration-300">
-                        3
+                        {/* Step number badge */}
+                        <div className="absolute -top-3 -right-3 w-14 h-14 bg-gradient-to-br from-white to-palette-cream rounded-full flex items-center justify-center text-palette-navy font-black text-2xl shadow-xl ring-4 ring-[#2a2a2a] z-20 group-hover:scale-110 transition-transform duration-300">
+                          3
+                        </div>
                       </div>
                     </div>
                     
-                    <h3 className="text-2xl md:text-3xl font-bold text-palette-cream mb-4 text-center z-10 relative">
+                    <h3 className="text-2xl md:text-3xl font-black text-palette-cream mb-4 text-center z-10 relative group-hover:text-white transition-colors">
                       {t('howItWorks.step3.title')}
                     </h3>
                     
-                    <p className="text-palette-cream/70 leading-relaxed text-center mb-6 text-base md:text-lg z-10 relative">
+                    <p className="text-palette-cream/70 leading-relaxed text-center mb-8 text-base md:text-lg z-10 relative group-hover:text-palette-cream/80 transition-colors">
                       {t('howItWorks.step3.description')}
                     </p>
 
-                    <div className="space-y-3 z-10 relative">
-                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
-                        <div className="w-2 h-2 bg-palette-cream rounded-full group-hover/item:scale-150 transition-transform"></div>
-                        <span>{t('howItWorks.step3.feature1')}</span>
+                    <div className="space-y-4 z-10 relative">
+                      <div className="flex items-start gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
+                        <div className="w-2 h-2 mt-1.5 bg-palette-navy rounded-full group-hover/item:scale-150 group-hover/item:shadow-[0_0_8px_rgba(28,52,84,0.6)] transition-all"></div>
+                        <span className="flex-1">{t('howItWorks.step3.feature1')}</span>
                       </div>
-                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
-                        <div className="w-2 h-2 bg-palette-cream rounded-full group-hover/item:scale-150 transition-transform"></div>
-                        <span>{t('howItWorks.step3.feature2')}</span>
+                      <div className="flex items-start gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
+                        <div className="w-2 h-2 mt-1.5 bg-palette-navy rounded-full group-hover/item:scale-150 group-hover/item:shadow-[0_0_8px_rgba(28,52,84,0.6)] transition-all"></div>
+                        <span className="flex-1">{t('howItWorks.step3.feature2')}</span>
                       </div>
-                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
-                        <div className="w-2 h-2 bg-palette-cream rounded-full group-hover/item:scale-150 transition-transform"></div>
-                        <span>{t('howItWorks.step3.feature3')}</span>
+                      <div className="flex items-start gap-3 text-sm md:text-base text-palette-cream/80 group/item hover:text-palette-cream transition-colors">
+                        <div className="w-2 h-2 mt-1.5 bg-palette-navy rounded-full group-hover/item:scale-150 group-hover/item:shadow-[0_0_8px_rgba(28,52,84,0.6)] transition-all"></div>
+                        <span className="flex-1">{t('howItWorks.step3.feature3')}</span>
                       </div>
                     </div>
                   </div>

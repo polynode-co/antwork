@@ -92,15 +92,15 @@
   },
   "landing": {
     "hero": {
-      "title": "Convierte automáticamente tu sitio web en contenido social que refleje tu marca.",
-      "subtitle": "Nuestra IA aprende tu marca desde tu sitio web, luego genera y publica posts auténticos en todas las plataformas principales — automáticamente.",
+      "title": "Crea contenido social de marca a escala usando IA",
+      "subtitle": "Nuestra IA aprende tu marca y te guía en la creación y publicación de posts auténticos, en todas las plataformas principales.",
       "platforms": "Una voz de marca. Todas las plataformas principales",
       "watchDemo": "Ver Demo de 60 Segundos"
     },
     "howItWorks": {
       "badge": "Simple y Poderoso",
       "title": "Cómo Funciona",
-      "subtitle": "Desde la configuración hasta la automatización en tres pasos simples",
+      "subtitle": "Desde la configuración hasta la creación de contenido en tres pasos simples",
       "step1": {
         "title": "Publica en Todas Partes Automáticamente",
         "description": "Vincula tus cuentas de redes sociales en segundos. Soporte para LinkedIn, X, Facebook, Threads, YouTube, Instagram, TikTok y Pinterest—todo en un solo lugar.",
@@ -110,15 +110,15 @@
       },
       "step2": {
         "title": "Suena Como Tu Marca Instantáneamente",
-        "description": "Simplemente proporciona la URL de tu sitio web. Nuestra IA extrae automáticamente la identidad de tu marca, audiencia objetivo y base de conocimiento—sin entrada manual de datos requerida. Perfecto para marcas, agencias que gestionan múltiples clientes y startups que ejecutan múltiples productos SaaS.",
-        "feature1": "Extracción automática de identidad de marca",
-        "feature2": "Detección automática de audiencia objetivo",
-        "feature3": "Base de conocimiento del contenido del sitio web"
+        "description": "Nuestra IA aprende tu marca desde múltiples fuentes—incluyendo tu sitio web—para entender tu identidad de marca, audiencia objetivo y base de conocimiento. Perfecto para marcas, agencias que gestionan múltiples clientes y startups que ejecutan múltiples productos SaaS.",
+        "feature1": "Aprendizaje de marca desde múltiples fuentes",
+        "feature2": "Detección de audiencia objetivo",
+        "feature3": "Base de conocimiento de varias fuentes de contenido"
       },
       "step3": {
-        "title": "Posts Diarios Sin Escribir",
-        "description": "Crea campañas con generación automática de IA. Nuestra IA crea posts personalizados basados en tu ADN de Marca, los programa automáticamente y te permite revisarlos antes de publicar.",
-        "feature1": "Generación automática con IA",
+        "title": "Crea Contenido con Guía de IA",
+        "description": "Nuestra IA te guía en la creación de posts personalizados basados en tu ADN de Marca. Revisa, edita y aprueba cada post antes de programarlo y publicarlo en tus plataformas.",
+        "feature1": "Creación de contenido guiada por IA",
         "feature2": "Flujo de trabajo de revisión y aprobación",
         "feature3": "Programación y publicación inteligente"
       }
@@ -126,23 +126,23 @@
     "features": {
       "badge": "Hecho para Ti",
       "title": "Escala Tus Redes Sociales",
-      "subtitle": "Extrae automáticamente el ADN de marca de sitios web. Gestiona múltiples marcas y productos SaaS. Crea contenido auténtico a escala.",
+      "subtitle": "Nuestra IA aprende tu marca desde múltiples fuentes. Gestiona múltiples marcas y productos SaaS. Crea contenido auténtico a escala con asistencia guiada de IA.",
       "tabs": {
         "brands": "Para Marcas",
         "agencies": "Para Agencias",
         "saas": "Para Fundadores SaaS"
       },
-      "brands": {
+        "brands": {
         "title": "Mantén la consistencia sin contratar un equipo de redes sociales",
-        "description": "Genera automáticamente posts diarios que suenan exactamente como tu marca",
+        "description": "Crea posts diarios con guía de IA que suenan exactamente como tu marca",
         "timeSaved": "ahorradas por semana",
         "consistency": "Consistencia de Marca",
         "setupTime": "Tiempo de Configuración",
         "autoPosts": "Posts Automáticos"
       },
-      "agencies": {
+        "agencies": {
         "title": "Gestiona 10–50 clientes sin contratar más escritores",
-        "description": "Extrae automáticamente el ADN de marca de cada cliente y escala tus operaciones",
+        "description": "La IA aprende la marca de cada cliente desde múltiples fuentes y escala tus operaciones",
         "timeSaved": "ahorradas por cliente por semana",
         "brandsClients": "Marcas/Clientes",
         "dnaExtraction": "Extracción de ADN de Marca",
@@ -160,13 +160,13 @@
         "consistency": {
           "title": "Consistencia",
           "item1": "Aprendizaje de voz de marca",
-          "item2": "Extracción automática de ADN de Marca",
+          "item2": "IA aprende marca desde múltiples fuentes",
           "item3": "Formato específico de plataforma"
         },
         "speed": {
           "title": "Velocidad",
           "item1": "Configuración de 5 minutos",
-          "item2": "Generación automática con IA",
+          "item2": "Creación de contenido guiada por IA",
           "item3": "Programación inteligente"
         },
         "control": {
@@ -184,7 +184,7 @@
       "questions": [
         {
           "question": "¿Realmente sonará como mi marca?",
-          "answer": "¡Sí! Nuestra IA aprende la voz de tu marca desde tu sitio web—tu identidad de marca, tono de voz y estilo de escritura. Luego genera posts que coinciden con tu voz auténtica, no contenido genérico de IA. Puedes revisar y editar cada post antes de que se publique para asegurarte de que suene exactamente como tú.",
+          "answer": "¡Sí! Nuestra IA aprende la voz de tu marca desde múltiples fuentes—incluyendo tu sitio web—para entender tu identidad de marca, tono de voz y estilo de escritura. Luego te guía en la creación de posts que coinciden con tu voz auténtica, no contenido genérico de IA. Puedes revisar y editar cada post antes de que se publique para asegurarte de que suene exactamente como tú.",
           "popular": true
         },
         {
@@ -194,7 +194,7 @@
         },
         {
           "question": "¿Qué pasa si mi sitio web no tiene mucho contenido?",
-          "answer": "¡No hay problema! Nuestra IA funciona con cualquier sitio web—incluso páginas de destino simples. Extrae la identidad de tu marca de cualquier contenido que tengas. También puedes agregar manualmente información de marca, y nuestra IA aprenderá de tus posts sociales existentes si conectas cuentas.",
+          "answer": "¡No hay problema! Nuestra IA aprende tu marca desde múltiples fuentes—tu sitio web es solo una de ellas. Incluso si tu sitio web es una página de destino simple, nuestra IA puede aprender de otras fuentes que proporciones. También puedes agregar manualmente información de marca, y nuestra IA aprenderá de tus posts sociales existentes si conectas cuentas.",
           "popular": true
         },
         {
@@ -203,7 +203,7 @@
         },
         {
           "question": "¿Hay una prueba gratuita?",
-          "answer": "¡Sí! Todos los usuarios obtienen 7 días de prueba gratuita al registrarse. Durante tu prueba, puedes acceder a todas las funciones, incluyendo conectar múltiples cuentas sociales, programación automatizada, calendario de contenido y contenido generado por IA. No se requiere tarjeta de crédito para comenzar.",
+          "answer": "¡Sí! Todos los usuarios obtienen 7 días de prueba gratuita al registrarse. Durante tu prueba, puedes acceder a todas las funciones, incluyendo conectar múltiples cuentas sociales, programación, calendario de contenido y creación de contenido guiada por IA. Regístrate y completa la configuración de pago para comenzar.",
           "popular": true
         },
         {
@@ -212,8 +212,8 @@
           "popular": true
         },
         {
-          "question": "¿Cómo funciona la extracción automática de ADN de Marca?",
-          "answer": "Simplemente proporciona la URL de tu sitio web, y nuestra IA extrae automáticamente la identidad de tu marca (nombre, eslogan, tono de voz) y construye una base de conocimiento del contenido de tu sitio web. No se requiere entrada manual de datos—perfecto para marcas, agencias que gestionan múltiples clientes y startups que ejecutan múltiples productos SaaS."
+          "question": "¿Cómo funciona el aprendizaje de marca con IA?",
+          "answer": "Nuestra IA aprende tu marca desde múltiples fuentes—incluyendo tu sitio web—para entender tu identidad de marca (nombre, eslogan, tono de voz) y construye una base de conocimiento de varias fuentes de contenido. Perfecto para marcas, agencias que gestionan múltiples clientes y startups que ejecutan múltiples productos SaaS."
         },
         {
           "question": "¿Qué plataformas de redes sociales son compatibles?",
@@ -221,21 +221,21 @@
         },
         {
           "question": "¿Es Antwork adecuado para agencias que gestionan múltiples clientes o startups que ejecutan múltiples productos SaaS?",
-          "answer": "¡Absolutamente! Antwork está construido específicamente para agencias y fundadores SaaS que gestionan múltiples productos. Puedes gestionar marcas ilimitadas en espacios de trabajo separados, extraer automáticamente el ADN de cada marca desde su sitio web y organizar campañas por marca. Perfecto para escalar las operaciones de redes sociales de tu agencia o gestionar las redes sociales para todos tus productos SaaS desde una plataforma."
+          "answer": "¡Absolutamente! Antwork está construido específicamente para agencias y fundadores SaaS que gestionan múltiples productos. Puedes gestionar marcas ilimitadas en espacios de trabajo separados, y nuestra IA aprende cada marca desde múltiples fuentes incluyendo su sitio web, luego organiza campañas por marca. Perfecto para escalar las operaciones de redes sociales de tu agencia o gestionar las redes sociales para todos tus productos SaaS desde una plataforma."
         }
       ]
     },
     "websiteInputCta": {
       "button": "Generar Mis Primeros Posts",
-      "noSignup": "No se requiere registro",
+      "noSignup": "Prueba gratis de 7 días",
       "takesSeconds": "Toma ~30 segundos",
-      "noCreditCard": "Sin tarjeta de crédito"
+      "noCreditCard": "Cancela cuando quieras"
     },
     "productDemo": {
       "badge": "Véalo En Acción",
       "title": "Hecho para Marcas, Agencias y Fundadores SaaS",
       "titleHighlight": "Véalo En Acción",
-      "subtitle": "Mira cómo Antwork extrae automáticamente el ADN de marca y crea contenido auténtico para tu marca",
+      "subtitle": "Mira cómo Antwork aprende tu marca desde múltiples fuentes y te guía en la creación de contenido auténtico",
       "tabs": {
         "dashboard": {
           "label": "Dashboard",
@@ -245,12 +245,12 @@
           "feature3": "Acceso rápido a todas las funciones"
         },
         "content": {
-          "label": "Extracción de ADN de Marca",
-          "description": "Extrae automáticamente la identidad de marca, audiencia objetivo y base de conocimiento desde tu sitio web",
-          "feature1": "Extracción automática de identidad de marca",
-          "feature2": "Detección automática de audiencia objetivo",
-          "feature3": "Base de conocimiento del contenido del sitio web",
-          "annotation1": "Voz de marca detectada automáticamente",
+          "label": "Aprendizaje de Marca",
+          "description": "Nuestra IA aprende la identidad de marca, audiencia objetivo y base de conocimiento desde múltiples fuentes incluyendo tu sitio web",
+          "feature1": "Aprendizaje de marca desde múltiples fuentes",
+          "feature2": "Detección de audiencia objetivo",
+          "feature3": "Base de conocimiento de varias fuentes de contenido",
+          "annotation1": "Voz de marca aprendida desde múltiples fuentes",
           "annotation2": "Formato específico de plataforma"
         },
         "scheduling": {
@@ -297,7 +297,7 @@
       },
       "features": {
         "aiContentGeneration": "Generación de Contenido con IA",
-        "autoExtractBrandDna": "Extracción Automática de ADN de Marca desde Sitio Web",
+        "autoExtractBrandDna": "IA Aprende Marca desde Múltiples Fuentes",
         "platformSupport": "Soporte para 8+ Plataformas",
         "smartScheduling": "Programación Inteligente",
         "reviewApproval": "Flujo de Trabajo de Revisión y Aprobación",
@@ -314,12 +314,12 @@
       },
       "differentiators": {
         "autoExtract": {
-          "title": "Extracción Automática de ADN de Marca",
-          "description": "Solo Antwork extrae automáticamente la identidad de marca, audiencia y base de conocimiento desde sitios web"
+          "title": "IA Aprende Tu Marca",
+          "description": "Solo Antwork aprende la identidad de marca, audiencia y base de conocimiento desde múltiples fuentes incluyendo tu sitio web"
         },
         "multiBrand": {
           "title": "Multi-Marca para Agencias y Fundadores SaaS",
-          "description": "Gestiona marcas y productos SaaS ilimitados con extracción automática para cada uno"
+          "description": "Gestiona marcas y productos SaaS ilimitados con aprendizaje de IA para cada uno"
         },
         "reviewApproval": {
           "title": "Revisión y Aprobación",
@@ -335,16 +335,16 @@
       "items": [
         {
           "problem": "Deja de configurar perfiles de marca manualmente",
-          "solution": "Extracción automática de ADN de Marca desde sitio web",
+          "solution": "IA aprende tu marca desde múltiples fuentes",
           "before": "Horas de entrada manual de datos",
-          "after": "Extracción automática en minutos",
+          "after": "Aprendizaje de IA en minutos",
           "outcome": "Configura nuevas marcas instantáneamente"
         },
         {
           "problem": "Deja de adivinar la audiencia objetivo",
-          "solution": "La IA detecta automáticamente desde tu sitio web",
+          "solution": "IA aprende desde múltiples fuentes incluyendo tu sitio web",
           "before": "Investigación manual y conjeturas",
-          "after": "Extraído automáticamente",
+          "after": "Aprendido desde múltiples fuentes",
           "outcome": "Segmentación precisa de audiencia"
         },
         {
