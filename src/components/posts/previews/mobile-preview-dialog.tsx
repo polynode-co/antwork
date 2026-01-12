@@ -9,7 +9,6 @@ import {
   LinkedInPreview,
   FacebookPreview,
   ThreadsPreview,
-  RedditPreview,
   InstagramPreview,
   YouTubePreview,
   PinterestPreview,
@@ -166,8 +165,6 @@ export function MobilePreviewDialog({
         return <FacebookPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
       case 'threads':
         return <ThreadsPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-      case 'reddit':
-        return <RedditPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
       case 'youtube':
         return <YouTubePreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
       case 'pinterest':
@@ -195,7 +192,7 @@ export function MobilePreviewDialog({
     // selectedPlatform is guaranteed to be non-null here due to the check above
     const minimalAccount: SocialAccount = {
       id: 'preview-account',
-      platform: selectedPlatform as 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest',
+      platform: selectedPlatform as 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest',
       accountName: selectedPlatform.charAt(0).toUpperCase() + selectedPlatform.slice(1),
       accountId: '',
       workspaceId: '',

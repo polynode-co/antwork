@@ -27,7 +27,7 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
   // Extract unique platforms from posts
   const availablePlatforms = React.useMemo(() => {
     const platformSet = new Set<string>()
-    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
+    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
     
     posts.forEach((post) => {
       if (!post.platforms || post.platforms.length === 0) return
@@ -139,7 +139,7 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
         const dataPoint = dataMap.get(dateKey)
         
         if (dataPoint && post.platforms) {
-          const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
+          const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
           
           // Determine post status
           let postStatus = post.status
@@ -221,7 +221,7 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
         return
       }
 
-      const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
+      const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
       
       let postStatus = post.status
       if (postStatus === 'draft') {

@@ -315,34 +315,6 @@ export const PLATFORM_SPECS: Record<string, PlatformMediaSpecs> = {
     maxTotalItems: 1,
   },
 
-  reddit: {
-    platform: 'reddit',
-    displayName: 'Reddit',
-    mediaTypes: {
-      image: {
-        extensions: ['.jpg', '.jpeg', '.png', '.gif'],
-        mimeTypes: ['image/jpeg', 'image/png', 'image/gif'],
-        maxSizeBytes: 20 * 1024 * 1024, // 20 MB
-        maxSizeHuman: '20 MB',
-        maxItemsPerPost: 1,
-        canMixWith: [],
-        required: false,
-      },
-      video: {
-        extensions: ['.mp4', '.mov'],
-        mimeTypes: ['video/mp4', 'video/quicktime'],
-        maxSizeBytes: 1 * 1024 * 1024 * 1024, // 1 GB
-        maxSizeHuman: '1 GB',
-        maxDurationSeconds: 600, // 10 minutes
-        maxItemsPerPost: 1,
-        canMixWith: [],
-        required: false,
-      },
-    },
-    canMixImageAndVideo: false,
-    canMixDocumentWithMedia: false,
-    maxTotalItems: 1,
-  },
 
 };
 

@@ -17,7 +17,6 @@ function capitalizePlatform(name: string): string {
     'instagram': 'Instagram',
     'youtube': 'YouTube',
     'tiktok': 'TikTok',
-    'reddit': 'Reddit',
     'pinterest': 'Pinterest'
   }
   return platformMap[name.toLowerCase()] || name.charAt(0).toUpperCase() + name.slice(1)

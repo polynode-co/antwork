@@ -44,8 +44,6 @@ const getPlatformLogo = (platform: string): string | null => {
       return '/youtube-logo.svg'
     case 'instagram':
       return '/instagram-logo.png'
-    case 'reddit':
-      return '/reddit-logo.svg'
     case 'tiktok':
       return '/tiktok-logo.svg'
     case 'pinterest':

@@ -11,8 +11,6 @@ export function getTokenExpirationBuffer(platform: string): number {
       return 90; // 90 minutes buffer (tokens expire in 2 hours, checked via lastSyncAt)
     case 'youtube':
       return 45; // 45 minutes buffer (tokens expire in 1 hour, checked via lastSyncAt)
-    case 'reddit':
-      return 20 * 60; // 20 hours buffer (tokens expire in 24 hours, checked via lastSyncAt)
     case 'instagram':
       return 7 * 24 * 60; // 7 days buffer (tokens expire in 60 days)
     case 'threads':

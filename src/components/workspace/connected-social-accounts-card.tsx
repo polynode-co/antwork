@@ -31,8 +31,6 @@ const getPlatformIcon = (platform: string) => {
       return { icon: '/youtube-logo.svg', color: 'bg-[#FF0000]', isImage: true };
     case 'instagram':
       return { icon: '/instagram-logo.png', color: 'bg-gradient-to-r from-[#E4405F] to-[#FCAF45]', isImage: true };
-    case 'reddit':
-      return { icon: '/reddit-logo.svg', color: 'bg-[#FF4500]', isImage: true };
     case 'tiktok':
       return { icon: '/tiktok-logo.svg', color: 'bg-black', isImage: true };
     case 'pinterest':
@@ -56,8 +54,6 @@ const getPlatformName = (platform: string) => {
       return 'YouTube';
     case 'instagram':
       return 'Instagram';
-    case 'reddit':
-      return 'Reddit';
     case 'tiktok':
       return 'TikTok';
     case 'pinterest':
@@ -161,12 +157,11 @@ export function ConnectedSocialAccountsCard({
                       <div className="flex items-center gap-2">
                         {/* Platform Badge */}
                         <div
-                          className={`rounded-full flex items-center justify-center border-2 border-white shadow-sm w-6 h-6 ${
+                          className={`rounded-full flex items-center justify-center border-2 border-white dark:border-[#222222] shadow-sm w-6 h-6 ${
                             platformIcon.isImage
                               ? platform === 'youtube' ||
-                                platform === 'reddit' ||
                                 platform === 'pinterest'
-                                ? 'bg-white p-0.5'
+                                ? 'bg-white dark:bg-white p-0.5'
                                 : `${platformIcon.color} p-0.5`
                               : platformIcon.color
                           }`}

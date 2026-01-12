@@ -1156,7 +1156,7 @@ export function AIChatTab({
   return (
     <div className="flex flex-col h-full">
       {/* Chat Messages */}
-      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 scrollbar-thin">
+      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 compose-sidebar-scrollbar">
         {messages.length === 0 && !currentSuggestion && !currentImageUrl && (
           <div className="flex items-center justify-center h-full">
             <div className="text-center px-6 max-w-sm">

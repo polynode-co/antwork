@@ -5,7 +5,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import Image from 'next/image'
 
 interface SocialIconButtonProps {
-  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest'
+  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest'
   onConnect: () => void
   disabled?: boolean
 }
@@ -51,13 +51,6 @@ const platformConfig = {
     icon: '/instagram-logo.png',
     color: 'bg-gradient-to-r from-[#E4405F] via-[#F56040] to-[#FCAF45] hover:from-[#C13584] hover:via-[#E1306C]',
     description: 'Connect your Instagram Business account (linked to Facebook Page)',
-    isImage: true,
-  },
-  reddit: {
-    name: 'Reddit',
-    icon: '/reddit-logo.svg',
-    color: 'bg-white hover:bg-gray-100 border-2 border-gray-200',
-    description: 'Connect your Reddit account to post to subreddits',
     isImage: true,
   },
   tiktok: {

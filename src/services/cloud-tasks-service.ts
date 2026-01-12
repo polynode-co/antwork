@@ -100,14 +100,14 @@ export class CloudTasksService {
           }
         } else {
           // Not an account ID, treat as platform name
-          const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'reddit', 'tiktok', 'pinterest'];
+          const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest'];
           if (supportedPlatforms.includes(platformOrId)) {
             uniquePlatforms.add(platformOrId);
           }
         }
       } catch {
         // If lookup fails, treat as platform name
-        const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'reddit', 'tiktok', 'pinterest'];
+        const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest'];
         if (supportedPlatforms.includes(platformOrId)) {
           uniquePlatforms.add(platformOrId);
         }

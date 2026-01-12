@@ -596,7 +596,7 @@
         "socialMediaInfo": {
           "title": "2.2 Social Media Account Information",
           "items": [
-            "Social media account credentials for LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Reddit, Threads, and TikTok",
+            "Social media account credentials for LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Threads, and TikTok",
             "Access tokens for social media platforms (encrypted and securely stored)",
             "Social media profile information (name, handle, profile images)",
             "Content you create, schedule, or publish through our platform"
@@ -658,7 +658,7 @@
         "socialMediaData": {
           "title": "Social Media Connection Data - Application Functionality Only",
           "important": "Important:",
-          "content1": "When you connect your social media accounts (LinkedIn, X/Twitter, YouTube, Facebook, Instagram, Pinterest, Reddit, Threads, TikTok) to Antwork, the data we receive from these platforms is used",
+          "content1": "When you connect your social media accounts (LinkedIn, X/Twitter, YouTube, Facebook, Instagram, Pinterest, Threads, TikTok) to Antwork, the data we receive from these platforms is used",
           "exclusively": "exclusively and solely",
           "content2": "for the application's core functionality:",
           "items": [
@@ -682,7 +682,7 @@
             "Firebase (authentication and database)",
             "Google Gemini API (AI content generation)",
             "Stripe (payment processing)",
-            "Social media platforms (LinkedIn, X, YouTube, Facebook, Instagram, Pinterest, Reddit, Threads, and TikTok APIs)"
+            "Social media platforms (LinkedIn, X, YouTube, Facebook, Instagram, Pinterest, Threads, and TikTok APIs)"
           ],
           "note": "When we use third-party AI services, your brand profile data is sent to these services to generate personalized content. We ensure that data is processed securely and in accordance with our privacy commitments."
         },
@@ -821,10 +821,6 @@
           {
             "name": "Pinterest:",
             "link": "Pinterest Privacy Policy"
-          },
-          {
-            "name": "Reddit:",
-            "link": "Reddit Privacy Policy"
           },
           {
             "name": "Threads:",
@@ -1010,7 +1006,7 @@
       },
       "socialMediaIntegration": {
         "title": "10. Social Media Platform Integration",
-        "content1": "Our Service integrates with multiple social media platforms including LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Reddit, Threads, and TikTok. By connecting your social media accounts, you authorize us to:",
+        "content1": "Our Service integrates with multiple social media platforms including LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Threads, and TikTok. By connecting your social media accounts, you authorize us to:",
         "items": [
           "Access your account information and profile data",
           "Publish content on your behalf according to your scheduled posts",
@@ -1224,7 +1220,6 @@
         "threads": "Threads",
         "youtube": "YouTube",
         "instagram": "Instagram",
-        "reddit": "Reddit",
         "tiktok": "TikTok",
         "pinterest": "Pinterest"
       }
@@ -2666,7 +2661,6 @@
         "threads": "Threads account connected successfully!",
         "youtube": "YouTube account connected successfully!",
         "instagram": "Instagram account connected successfully!",
-        "reddit": "Reddit account connected successfully!",
         "tiktok": "TikTok account connected successfully!",
         "pinterest": "Pinterest account connected successfully!",
         "default": "Social account connected successfully!"
@@ -2678,7 +2672,6 @@
         "threads": "Failed to connect Threads account. Please try again.",
         "youtube": "Failed to connect YouTube Shorts account. Please try again.",
         "instagram": "Failed to connect Instagram account. Please try again.",
-        "reddit": "Failed to connect Reddit account. Please try again.",
         "tiktok": "Failed to connect TikTok account. Please try again.",
         "pinterest": "Failed to connect Pinterest account. Please try again.",
         "default": "Failed to connect social account. Please try again."
@@ -2847,7 +2840,6 @@
       "threads": "Threads",
       "youtube": "YouTube",
       "instagram": "Instagram",
-      "reddit": "Reddit",
       "tiktok": "TikTok",
       "pinterest": "Pinterest"
     },

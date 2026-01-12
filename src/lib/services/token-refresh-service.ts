@@ -4,14 +4,12 @@ import { refreshLinkedInToken } from '@/lib/platforms/linkedin/token';
 import { refreshXToken } from '@/lib/platforms/x/token';
 import { refreshYouTubeToken } from '@/lib/platforms/youtube/token';
 import { refreshInstagramToken } from '@/lib/platforms/instagram/token';
-import { refreshRedditToken } from '@/lib/platforms/reddit/token';
 import { refreshTikTokToken } from '@/lib/platforms/tiktok/token';
 import { refreshPinterestToken } from '@/lib/platforms/pinterest/token';
 import { refreshThreadsToken } from '@/lib/platforms/threads/token';
 import { isTokenExpired } from '@/lib/platforms/common/token-utils';
 import { isXTokenExpired } from '@/lib/platforms/x/token';
 import { isYouTubeTokenExpired } from '@/lib/platforms/youtube/token';
-import { isRedditTokenExpired } from '@/lib/platforms/reddit/token';
 import { isInstagramTokenExpired } from '@/lib/platforms/instagram/token';
 import { isThreadsTokenExpired } from '@/lib/platforms/threads/token';
 import { notifyTokenRefreshFailed } from './notification-service';
@@ -26,7 +24,6 @@ const REFRESH_FUNCTIONS: Record<string, (account: SocialAccount) => Promise<stri
   x: refreshXToken,
   youtube: refreshYouTubeToken,
   instagram: refreshInstagramToken,
-  reddit: refreshRedditToken,
   tiktok: refreshTikTokToken,
   pinterest: refreshPinterestToken,
   threads: refreshThreadsToken,
@@ -40,7 +37,6 @@ const EXPIRATION_CHECK_FUNCTIONS: Record<string, (account: SocialAccount) => boo
   linkedin: (account) => isTokenExpired(account, 5),
   x: isXTokenExpired,
   youtube: isYouTubeTokenExpired,
-  reddit: isRedditTokenExpired,
   instagram: isInstagramTokenExpired,
   threads: isThreadsTokenExpired,
   tiktok: (account) => isTokenExpired(account, 30 * 24 * 60), // 30 days buffer (refresh token expires in 1 year)
@@ -133,7 +129,7 @@ export async function refreshTokenWithRetry(
 /**
  * Check if account token needs refresh
  * 
- * For platforms that use lastSyncAt (X, YouTube, Reddit), checks lastSyncAt.
+ * For platforms that use lastSyncAt (X, YouTube), checks lastSyncAt.
  * For other platforms, requires expiresAt to be set.
  */
 export function needsTokenRefresh(account: SocialAccount): boolean {
@@ -144,7 +140,7 @@ export function needsTokenRefresh(account: SocialAccount): boolean {
   }
   
   // Platforms that use lastSyncAt don't require expiresAt
-  const usesLastSyncAt = ['x', 'youtube', 'reddit'].includes(account.platform);
+  const usesLastSyncAt = ['x', 'youtube'].includes(account.platform);
   
   if (!usesLastSyncAt && !account.expiresAt) {
     throw new Error(`Token expiration date (expiresAt) is required for ${account.platform} account ${account.accountName}`);

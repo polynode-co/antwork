@@ -105,17 +105,6 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
         return response.ok;
       }
       
-      case 'reddit': {
-        // Get user info
-        const response = await fetch('https://oauth.reddit.com/api/v1/me', {
-          headers: {
-            'Authorization': `Bearer ${account.accessToken}`,
-            'User-Agent': `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}/1.0`,
-          },
-        });
-        return response.ok;
-      }
-      
       case 'tiktok': {
         // Get user info - TikTok requires fields parameter
         // Using minimal fields for validation

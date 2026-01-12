@@ -3,7 +3,7 @@
 import React from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { ScheduledPost, SocialAccount } from '@/types/database'
-import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, RedditPreview, InstagramPreview, YouTubePreview, PinterestPreview, TikTokPreview } from '@/components/posts/previews/platform-previews'
+import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, InstagramPreview, YouTubePreview, PinterestPreview, TikTokPreview } from '@/components/posts/previews/platform-previews'
 import { MobilePhoneFrame } from '@/components/posts/previews/platform-previews/mobile-phone-frame'
 import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 
@@ -279,8 +279,6 @@ export function MobilePreview({
         return <FacebookPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={theme} />
       case 'threads':
         return <ThreadsPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={theme} />
-      case 'reddit':
-        return <RedditPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={theme} />
       case 'youtube':
         return <YouTubePreview post={post} account={account} mediaTypes={mediaTypesMap} theme={theme} />
       case 'pinterest':

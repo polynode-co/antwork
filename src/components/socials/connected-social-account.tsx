@@ -50,8 +50,6 @@ const getPlatformIcon = (platform: string) => {
       return { icon: '/youtube-logo.svg', color: 'bg-[#FF0000]', isImage: true };
     case 'instagram':
       return { icon: '/instagram-logo.png', color: 'bg-gradient-to-r from-[#E4405F] to-[#FCAF45]', isImage: true };
-    case 'reddit':
-      return { icon: '/reddit-logo.svg', color: 'bg-[#FF4500]', isImage: true };
     case 'tiktok':
       return { icon: '/tiktok-logo.svg', color: 'bg-black', isImage: true };
     case 'pinterest':
@@ -190,9 +188,9 @@ export function ConnectedSocialAccount({
             `absolute -bottom-1 -right-1 rounded-full flex items-center justify-center border-2 border-white dark:border-[#222222] shadow-md transition-all`,
             sizes.badge,
             platformIcon.isImage 
-              ? (account.platform === 'youtube' || account.platform === 'reddit' || account.platform === 'pinterest')
+              ? (account.platform === 'youtube' || account.platform === 'pinterest')
                 ? isSelected 
-                  ? 'bg-white dark:bg-palette-cream/20 p-0.5' 
+                  ? 'bg-white dark:bg-white p-0.5' 
                   : 'bg-gray-300 dark:bg-palette-cream/20 p-0.5'
                 : isSelected
                   ? `${platformIcon.color} p-0.5`

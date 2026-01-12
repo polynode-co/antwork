@@ -30,10 +30,6 @@ export const MOCK_CONTENT = {
   threads: {
     text: "Sometimes the best ideas come when you least expect them ✨\n\nWhat's inspiring you today?",
   },
-  reddit: {
-    title: "Just wanted to share something cool I discovered today",
-    body: "I've been working on this project for a while and finally got it working! It's been quite a journey but totally worth it.\n\nHas anyone else tried something similar?",
-  },
   youtube: {
     text: "Ultimate Guide to Getting Started | Complete Tutorial for Beginners",
     videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
@@ -139,8 +135,6 @@ export function getMockContent(platform: string) {
       return MOCK_CONTENT.facebook
     case 'threads':
       return MOCK_CONTENT.threads
-    case 'reddit':
-      return MOCK_CONTENT.reddit
     case 'youtube':
       return MOCK_CONTENT.youtube
     case 'pinterest':

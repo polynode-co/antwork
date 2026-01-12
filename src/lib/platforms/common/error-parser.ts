@@ -74,14 +74,6 @@ export function parsePlatformError(
       actionableAdvice = 'This tweet appears to be a duplicate. X may have already posted similar content recently.';
     }
   }
-  // Reddit-specific errors
-  else if (platform === 'reddit') {
-    if (lowerError.includes('subreddit') || lowerError.includes('subreddit was not found')) {
-      actionableAdvice = 'The specified subreddit was not found or you don\'t have permission to post there. Please check the subreddit name or post to your profile.';
-    } else if (lowerError.includes('forbidden') || lowerError.includes('403')) {
-      actionableAdvice = 'You don\'t have permission to post to this subreddit. Please check the subreddit rules or try posting to your profile.';
-    }
-  }
   // LinkedIn-specific errors
   else if (platform === 'linkedin') {
     if (lowerError.includes('duplicate')) {

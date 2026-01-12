@@ -7,7 +7,7 @@ import { ComposeActions } from './compose-actions'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { rebuildTextFromChunks } from '@/lib/text-refinement'
 import { TextSuggestions } from '@/lib/text-refinement'
-import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, RedditPreview, InstagramPreview, YouTubePreview, PinterestPreview, TikTokPreview } from '@/components/posts/previews/platform-previews'
+import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, InstagramPreview, YouTubePreview, PinterestPreview, TikTokPreview } from '@/components/posts/previews/platform-previews'
 import { MobilePhoneFrame } from '@/components/posts/previews/platform-previews/mobile-phone-frame'
 import { usePreviewTheme } from '@/components/posts/previews/platform-previews/use-preview-theme'
 import { detectMediaTypeFromPath } from '@/lib/platforms/client'
@@ -185,7 +185,7 @@ export function ComposeSidebar({
           text: previewText,
           mediaUrls: currentMediaUrls
         },
-        platforms: editPlatforms as ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest')[],
+        platforms: editPlatforms as ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest')[],
         platformTexts: draftPost?.platformTexts || displayPost?.platformTexts
       } as ScheduledPost
     : {
@@ -284,8 +284,6 @@ export function ComposeSidebar({
         return <FacebookPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
       case 'threads':
         return <ThreadsPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
-      case 'reddit':
-        return <RedditPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
       case 'youtube':
         return <YouTubePreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
       case 'pinterest':
@@ -355,7 +353,7 @@ export function ComposeSidebar({
         
         <TabsContent value="preview" className="flex-1 overflow-hidden m-0 mt-0 p-0">
           {displayPost && (
-            <div className="h-full overflow-y-auto overflow-x-hidden px-4 py-8 pb-16 scrollbar-thin">
+            <div className="h-full overflow-y-auto overflow-x-hidden px-4 py-8 pb-16 compose-sidebar-scrollbar">
               {selectedAccounts.length === 0 ? (
                 <div className="flex items-center justify-center h-full">
                   <div className="text-center px-6">
@@ -509,7 +507,7 @@ export function ComposeSidebar({
           )}
         </TabsContent>
         
-        <TabsContent value="schedule" className="flex-1 overflow-y-auto overflow-x-hidden m-0 mt-0 pl-4 pr-6 py-6">
+        <TabsContent value="schedule" className="flex-1 overflow-y-auto overflow-x-hidden m-0 mt-0 pl-4 pr-6 py-6 compose-sidebar-scrollbar">
           <div className="flex flex-col gap-6 w-full min-w-0">
             <ComposeActions
               mode={mode}

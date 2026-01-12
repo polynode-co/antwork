@@ -714,6 +714,45 @@ html {
     background: hsl(var(--border) / 0.5) !important; /* Slightly more opaque on hover */
   }
 
+  /* Gray scrollbar for compose sidebar - Light mode */
+  .compose-sidebar-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(156, 163, 175, 0.5) transparent;
+  }
+
+  .compose-sidebar-scrollbar::-webkit-scrollbar {
+    width: 2px;
+    height: 2px;
+  }
+
+  .compose-sidebar-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 1px;
+  }
+
+  .compose-sidebar-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(156, 163, 175, 0.3);
+    border-radius: 1px;
+    min-height: 2px;
+  }
+
+  .compose-sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(107, 114, 128, 0.5);
+  }
+
+  /* Gray scrollbar for compose sidebar - Dark mode */
+  .dark .compose-sidebar-scrollbar {
+    scrollbar-color: rgba(107, 114, 128, 0.3) transparent;
+  }
+
+  .dark .compose-sidebar-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(107, 114, 128, 0.3);
+  }
+
+  .dark .compose-sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(156, 163, 175, 0.5);
+  }
+
   /* Custom scrollbar for mention dropdown and command palette - Light mode */
   .mention-dropdown-scrollbar {
     /* Firefox - Light mode */

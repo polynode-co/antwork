@@ -48,7 +48,6 @@ export default async function PrivacyPolicyPage({
     { name: 'Facebook:', url: 'https://www.facebook.com/privacy/', linkText: tSections('thirdPartyServices.services.3.link') },
     { name: 'Instagram:', url: 'https://privacycenter.instagram.com/policy', linkText: tSections('thirdPartyServices.services.4.link') },
     { name: 'Pinterest:', url: 'https://policy.pinterest.com/privacy-policy', linkText: tSections('thirdPartyServices.services.5.link') },
-    { name: 'Reddit:', url: 'https://www.reddit.com/policies/privacy-policy', linkText: tSections('thirdPartyServices.services.6.link') },
     { name: 'Threads:', url: 'https://www.threads.net/privacy', linkText: tSections('thirdPartyServices.services.7.link') },
     { name: 'TikTok:', url: 'https://www.tiktok.com/legal/privacy-policy', linkText: tSections('thirdPartyServices.services.8.link') },
     { name: 'Google Cloud (Gemini API):', url: 'https://policies.google.com/privacy', linkText: tSections('thirdPartyServices.services.9.link') },
