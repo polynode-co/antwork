@@ -24,7 +24,6 @@ export function PostCard({ post, onClick, className = '' }: PostCardProps) {
     threads: '@',
     youtube: 'YT',
     instagram: 'IG',
-    reddit: 'r',
     tiktok: 'TT',
     pinterest: 'P'
   };
@@ -46,7 +45,7 @@ export function PostCard({ post, onClick, className = '' }: PostCardProps) {
         <span className="font-semibold">{time}</span>
         <div className="flex gap-2">
           {post.platforms.map((platform: string) => {
-            const status = post.platformStatus?.[platform as 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest'];
+            const status = post.platformStatus?.[platform as 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest'];
             const showStatus = (post.status === 'published' || post.status === 'failed') && status;
             
             // Determine background color based on status

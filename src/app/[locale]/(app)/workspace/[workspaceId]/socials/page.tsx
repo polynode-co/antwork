@@ -157,9 +157,6 @@ export default function SocialsPage() {
         case 'instagram_connected':
           toast.success(tConnectedToasts('instagram'));
           break;
-        case 'reddit_connected':
-          toast.success(tConnectedToasts('reddit'));
-          break;
         case 'tiktok_connected':
           toast.success(tConnectedToasts('tiktok'));
           break;
@@ -214,9 +211,6 @@ export default function SocialsPage() {
             break;
           case 'no_channel_found':
             toast.error(tErrorToasts('noChannelFound'));
-            break;
-          case 'reddit_auth_failed':
-            toast.error(tFailedToasts('reddit'));
             break;
           case 'tiktok_auth_failed':
             toast.error(tFailedToasts('tiktok'));
@@ -376,7 +370,7 @@ export default function SocialsPage() {
 
 
 
-  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest') => {
+  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest') => {
     if (!user?.uid) {
       toast.error(tToasts('mustBeLoggedIn'));
       return;
@@ -411,11 +405,6 @@ export default function SocialsPage() {
       window.location.href = url.toString();
     } else if (platform === 'instagram') {
       const url = new URL('/api/socials/instagram/connect', window.location.origin);
-      url.searchParams.set('workspaceId', workspaceId);
-      url.searchParams.set('userId', user.uid);
-      window.location.href = url.toString();
-    } else if (platform === 'reddit') {
-      const url = new URL('/api/socials/reddit/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();

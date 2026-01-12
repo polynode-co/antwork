@@ -11,8 +11,7 @@ export type Platform =
   | 'instagram' 
   | 'youtube' 
   | 'tiktok' 
-  | 'pinterest' 
-  | 'reddit';
+  | 'pinterest';
 
 /**
  * Maximum character limits for text content per platform
@@ -27,7 +26,6 @@ export const PLATFORM_TEXT_LIMITS: Record<Platform, number> = {
   youtube: 5000, // YouTube - 5,000 characters for descriptions
   tiktok: 2200, // TikTok - 2,200 characters
   pinterest: 800, // Pinterest - 800 characters for descriptions
-  reddit: 40000, // Reddit - 40,000 characters
 } as const;
 
 /**

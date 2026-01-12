@@ -46,7 +46,7 @@ const getPostPlatformAccounts = (
   post: ScheduledPost, 
   socialAccounts: SocialAccount[]
 ): Array<{ platform: string; account: SocialAccount | null }> => {
-  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
+  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
   const result: Array<{ platform: string; account: SocialAccount | null }> = []
   const seen = new Set<string>()
   

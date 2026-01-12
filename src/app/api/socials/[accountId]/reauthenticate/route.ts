@@ -79,9 +79,6 @@ export async function POST(
       case 'instagram':
         connectUrl = `${baseUrl}/api/socials/instagram/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}`;
         break;
-      case 'reddit':
-        connectUrl = `${baseUrl}/api/socials/reddit/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}`;
-        break;
       case 'tiktok':
         connectUrl = `${baseUrl}/api/socials/tiktok/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}`;
         break;

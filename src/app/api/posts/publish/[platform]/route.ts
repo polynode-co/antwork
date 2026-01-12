@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSuccess } from '@/types/database';
-import { constructPlatformUrl, publishToLinkedIn, publishToX, publishToYouTube, publishToThreads, publishToFacebook, publishToInstagram, publishToReddit, publishToTikTok, publishToPinterest, parsePlatformError } from '@/lib/platforms';
+import { publishToLinkedIn, publishToX, publishToYouTube, publishToThreads, publishToFacebook, publishToInstagram, publishToTikTok, publishToPinterest, parsePlatformError } from '@/lib/platforms';
 
 const adminDb = getAdminDb();
 
@@ -51,7 +51,7 @@ export async function POST(
       );
     }
 
-    const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'reddit', 'tiktok', 'pinterest'] as const;
+    const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest'] as const;
     type SupportedPlatform = typeof supportedPlatforms[number];
     if (!supportedPlatforms.includes(platform as SupportedPlatform)) {
       return NextResponse.json(
@@ -297,7 +297,7 @@ export async function POST(
     console.log(`Publishing to ${accounts.length} account(s) for platform ${platform}:`, accounts.map(a => `${a.accountName} (${a.id})`));
 
       // Publish to all accounts for this platform
-      const publishResults: Array<{ account: SocialAccount; result?: { postId?: string; publishedUrl?: string; subreddit?: string }; error?: Error }> = [];
+      const publishResults: Array<{ account: SocialAccount; result?: { postId?: string; publishedUrl?: string }; error?: Error }> = [];
       let hasSuccess = false;
       let hasFailure = false;
       let firstError: Error | undefined;
@@ -307,7 +307,7 @@ export async function POST(
       for (const account of accounts) {
         console.log(`Publishing to account ${account.accountName} (${account.id}) for platform ${platform}`);
         try {
-          let publishResult: { postId?: string; publishedUrl?: string; subreddit?: string } | undefined;
+          let publishResult: { postId?: string; publishedUrl?: string } | undefined;
           
           switch (platform) {
             case 'linkedin':
@@ -327,25 +327,6 @@ export async function POST(
               break;
             case 'instagram':
               publishResult = await publishToInstagram(account, post);
-              break;
-            case 'reddit':
-              publishResult = await publishToReddit(account, post);
-              console.log(`Reddit publish result for ${postId} on account ${account.accountName}:`, publishResult);
-              // Reddit publish function constructs URL internally, but ensure it's set
-              if (publishResult?.postId && !publishResult.publishedUrl) {
-                const postText = post.content?.text?.trim() || '';
-                let subreddit = `u_${account.accountName}`;
-                const subredditMatch = postText.match(/\br\/(\w+)/i);
-                if (subredditMatch && subredditMatch[1]) {
-                  subreddit = subredditMatch[1];
-                }
-                publishResult.publishedUrl = constructPlatformUrl('reddit', publishResult.postId, account, subreddit);
-              }
-              // Ensure publishResult is valid after Reddit publish
-              if (!publishResult || (!publishResult.postId && !publishResult.publishedUrl)) {
-                console.error(`Reddit publish returned invalid result for ${postId} on account ${account.accountName}:`, publishResult);
-                throw new Error('Reddit publish completed but no valid result returned');
-              }
               break;
             case 'tiktok':
               publishResult = await publishToTikTok(account, post);
@@ -577,7 +558,7 @@ export async function POST(
             }
           } catch {
             // If it's not an account ID, treat it as a platform name
-            if (['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'reddit', 'tiktok', 'pinterest'].includes(platformOrId)) {
+            if (['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest'].includes(platformOrId)) {
               platformsSet.add(platformOrId);
             }
           }

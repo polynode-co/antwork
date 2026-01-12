@@ -115,7 +115,7 @@ export async function PUT(request: NextRequest) {
             }
           }
         } catch {
-          const knownPlatforms = ['x', 'twitter', 'linkedin', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'reddit'];
+          const knownPlatforms = ['x', 'twitter', 'linkedin', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest'];
           if (knownPlatforms.includes(platformOrId.toLowerCase())) {
             platformName = platformOrId.toLowerCase();
             accountName = platformName;
@@ -155,7 +155,7 @@ export async function PUT(request: NextRequest) {
             }
           }
         } catch {
-          const knownPlatforms: Platform[] = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest', 'reddit'];
+          const knownPlatforms: Platform[] = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest'];
           const lowerPlatform = platformOrId.toLowerCase();
           if (knownPlatforms.includes(lowerPlatform as Platform)) {
             platformName = lowerPlatform as Platform;

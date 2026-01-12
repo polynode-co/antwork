@@ -169,7 +169,6 @@ export interface Workspace {
       threads?: boolean;
       youtube?: boolean;
       instagram?: boolean;
-      reddit?: boolean;
       tiktok?: boolean;
       pinterest?: boolean;
     };
@@ -181,7 +180,6 @@ export interface Workspace {
       threads?: string[];
       youtube?: string[];
       instagram?: string[];
-      reddit?: string[];
       tiktok?: string[];
       pinterest?: string[];
     };
@@ -279,7 +277,7 @@ export interface ScheduledPost {
     mediaUrls?: string[];
   };
   scheduledFor: Date;
-  platforms: ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest')[];
+  platforms: ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest')[];
   status: 'draft' | 'scheduled' | 'published' | 'failed';
   // Platform-specific text optimizations (when optimizeByPlatform is enabled)
   // Key is platform name (e.g., 'x', 'linkedin'), value is optimized text for that platform
@@ -307,7 +305,6 @@ export interface ScheduledPost {
     threads?: 'success' | 'failed' | PlatformError | PlatformSuccess;
     youtube?: 'success' | 'failed' | PlatformError | PlatformSuccess;
     instagram?: 'success' | 'failed' | PlatformError | PlatformSuccess;
-    reddit?: 'success' | 'failed' | PlatformError | PlatformSuccess;
     tiktok?: 'success' | 'failed' | PlatformError | PlatformSuccess;
     pinterest?: 'success' | 'failed' | PlatformError | PlatformSuccess;
   };
@@ -324,7 +321,7 @@ export interface SocialAccount {
   id: string;
   workspaceId: string; // Workspace ID this account belongs to
   ownerId: string; // User ID who owns this account
-  platform: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest';
+  platform: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest';
   accountId: string; // Platform-specific account ID (Page ID for Facebook, Instagram User ID, etc.)
   accountName: string; // Display name on the platform
   accountHandle: string; // @username or handle

@@ -58,8 +58,6 @@ function HomeRedirectContent() {
           successMessage = 'YouTube account connected successfully!';
         } else if (success === 'instagram_connected') {
           successMessage = 'Instagram account connected successfully!';
-        } else if (success === 'reddit_connected') {
-          successMessage = 'Reddit account connected successfully!';
         } else if (success === 'tiktok_connected') {
           successMessage = 'TikTok account connected successfully!';
         } else if (success === 'pinterest_connected') {

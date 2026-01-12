@@ -108,7 +108,7 @@ export async function POST(request: NextRequest) {
         } catch {
           // If lookup fails, treat as account ID that might not exist yet
           // Check if it's a known platform name instead
-          const knownPlatforms = ['x', 'twitter', 'linkedin', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'reddit'];
+          const knownPlatforms = ['x', 'twitter', 'linkedin', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest'];
           if (knownPlatforms.includes(platformOrId.toLowerCase())) {
             platformName = platformOrId.toLowerCase();
             accountName = platformName;
@@ -186,7 +186,7 @@ export async function POST(request: NextRequest) {
           }
         } catch {
           // If lookup fails, check if it's a known platform name instead
-          const knownPlatforms: Platform[] = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest', 'reddit'];
+          const knownPlatforms: Platform[] = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest'];
           const lowerPlatform = platformOrId.toLowerCase();
           if (knownPlatforms.includes(lowerPlatform as Platform)) {
             platformName = lowerPlatform as Platform;
@@ -228,7 +228,7 @@ export async function POST(request: NextRequest) {
       
       // Validate token health for all selected accounts BEFORE creating post
       // Extract account IDs from platforms array (filter out platform names)
-      const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest', 'reddit'];
+      const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest'];
       const accountIds: string[] = [];
       
       for (const platformOrId of platforms) {

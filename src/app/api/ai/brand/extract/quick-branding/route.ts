@@ -60,8 +60,8 @@ function isValidBrandLogo(logoUrl: string | undefined): boolean {
     // List of social media platform names to filter out
     const socialMediaKeywords = [
       'linkedin', 'facebook', 'twitter', 'x.com', 'instagram',
-      'youtube', 'tiktok', 'pinterest', 'reddit', 'threads',
-      'snapchat', 'whatsapp', 'telegram', 'discord', 'slack',
+      'youtube', 'tiktok', 'pinterest', 'threads',
+      'snapchat', 'whatsapp', 'telegram', 'slack',
     ];
 
     // Check if logo URL or domain contains social media platform names

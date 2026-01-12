@@ -73,7 +73,7 @@ export default function CampaignsPage() {
   // Get unique platforms from campaign posts
   const getUniquePlatforms = (campaignId: string) => {
     const platformSet = new Set<string>()
-    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
+    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
     const campaignPosts = getCampaignPosts(campaignId)
     
     campaignPosts.forEach(post => {

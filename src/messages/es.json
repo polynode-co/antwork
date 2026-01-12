@@ -596,7 +596,7 @@
         "socialMediaInfo": {
           "title": "2.2 Información de Cuentas de Redes Sociales",
           "items": [
-            "Credenciales de cuentas de redes sociales para LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Reddit, Threads y TikTok",
+            "Credenciales de cuentas de redes sociales para LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Threads y TikTok",
             "Tokens de acceso para plataformas de redes sociales (encriptados y almacenados de forma segura)",
             "Información de perfil de redes sociales (nombre, identificador, imágenes de perfil)",
             "Contenido que creas, programas o publicas a través de nuestra plataforma"
@@ -658,7 +658,7 @@
         "socialMediaData": {
           "title": "Datos de Conexión de Redes Sociales - Solo Funcionalidad de la Aplicación",
           "important": "Importante:",
-          "content1": "Cuando conectas tus cuentas de redes sociales (LinkedIn, X/Twitter, YouTube, Facebook, Instagram, Pinterest, Reddit, Threads, TikTok) a Antwork, los datos que recibimos de estas plataformas se usan",
+          "content1": "Cuando conectas tus cuentas de redes sociales (LinkedIn, X/Twitter, YouTube, Facebook, Instagram, Pinterest, Threads, TikTok) a Antwork, los datos que recibimos de estas plataformas se usan",
           "exclusively": "exclusiva y únicamente",
           "content2": "para la funcionalidad principal de la aplicación:",
           "items": [
@@ -682,7 +682,7 @@
             "Firebase (autenticación y base de datos)",
             "Google Gemini API (generación de contenido con IA)",
             "Stripe (procesamiento de pagos)",
-            "Plataformas de redes sociales (APIs de LinkedIn, X, YouTube, Facebook, Instagram, Pinterest, Reddit, Threads y TikTok)"
+            "Plataformas de redes sociales (APIs de LinkedIn, X, YouTube, Facebook, Instagram, Pinterest, Threads y TikTok)"
           ],
           "note": "Cuando usamos servicios de IA de terceros, los datos de tu perfil de marca se envían a estos servicios para generar contenido personalizado. Nos aseguramos de que los datos se procesen de forma segura y de acuerdo con nuestros compromisos de privacidad."
         },
@@ -821,10 +821,6 @@
           {
             "name": "Pinterest:",
             "link": "Política de Privacidad de Pinterest"
-          },
-          {
-            "name": "Reddit:",
-            "link": "Política de Privacidad de Reddit"
           },
           {
             "name": "Threads:",
@@ -1010,7 +1006,7 @@
       },
       "socialMediaIntegration": {
         "title": "10. Integración con Plataformas de Redes Sociales",
-        "content1": "Nuestro Servicio se integra con múltiples plataformas de redes sociales incluyendo LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Reddit, Threads y TikTok. Al conectar tus cuentas de redes sociales, nos autorizas a:",
+        "content1": "Nuestro Servicio se integra con múltiples plataformas de redes sociales incluyendo LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Threads y TikTok. Al conectar tus cuentas de redes sociales, nos autorizas a:",
         "items": [
           "Acceder a la información de tu cuenta y datos de perfil",
           "Publicar contenido en tu nombre según tus posts programados",
@@ -1224,7 +1220,6 @@
         "threads": "Threads",
         "youtube": "YouTube",
         "instagram": "Instagram",
-        "reddit": "Reddit",
         "tiktok": "TikTok",
         "pinterest": "Pinterest"
       }
@@ -2666,7 +2661,6 @@
         "threads": "¡Cuenta de Threads conectada exitosamente!",
         "youtube": "¡Cuenta de YouTube conectada exitosamente!",
         "instagram": "¡Cuenta de Instagram conectada exitosamente!",
-        "reddit": "¡Cuenta de Reddit conectada exitosamente!",
         "tiktok": "¡Cuenta de TikTok conectada exitosamente!",
         "pinterest": "¡Cuenta de Pinterest conectada exitosamente!",
         "default": "¡Cuenta social conectada exitosamente!"
@@ -2678,7 +2672,6 @@
         "threads": "Error al conectar la cuenta de Threads. Por favor intenta de nuevo.",
         "youtube": "Error al conectar la cuenta de YouTube Shorts. Por favor intenta de nuevo.",
         "instagram": "Error al conectar la cuenta de Instagram. Por favor intenta de nuevo.",
-        "reddit": "Error al conectar la cuenta de Reddit. Por favor intenta de nuevo.",
         "tiktok": "Error al conectar la cuenta de TikTok. Por favor intenta de nuevo.",
         "pinterest": "Error al conectar la cuenta de Pinterest. Por favor intenta de nuevo.",
         "default": "Error al conectar la cuenta social. Por favor intenta de nuevo."
@@ -2847,7 +2840,6 @@
       "threads": "Threads",
       "youtube": "YouTube",
       "instagram": "Instagram",
-      "reddit": "Reddit",
       "tiktok": "TikTok",
       "pinterest": "Pinterest"
     },

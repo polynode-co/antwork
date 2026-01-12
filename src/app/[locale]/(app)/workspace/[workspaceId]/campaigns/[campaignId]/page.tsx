@@ -236,7 +236,7 @@ export default function CampaignDetailsPage() {
   // Get unique platforms from campaign posts (must be before early return)
   const getUniquePlatforms = React.useMemo(() => {
     const platformSet = new Set<string>()
-    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
+    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
     
     campaignPosts.forEach(post => {
       post.platforms.forEach(platformOrId => {
@@ -411,8 +411,6 @@ export default function CampaignDetailsPage() {
         return '/youtube-logo.svg'
       case 'instagram':
         return '/instagram-logo.png'
-      case 'reddit':
-        return '/reddit-logo.svg'
       case 'tiktok':
         return '/tiktok-logo.svg'
       case 'pinterest':

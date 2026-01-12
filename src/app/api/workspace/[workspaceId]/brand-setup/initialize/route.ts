@@ -76,8 +76,8 @@ function isValidBrandLogo(logoUrl: string | undefined): boolean {
   // List of social media keywords to exclude (check both hostname and filename)
   const socialKeywords = [
     'facebook', 'twitter', 'x-logo', 'linkedin', 'instagram',
-    'youtube', 'tiktok', 'pinterest', 'reddit', 'threads',
-    'snapchat', 'discord', 'whatsapp', 'telegram', 'wechat'
+    'youtube', 'tiktok', 'pinterest', 'threads',
+    'snapchat', 'whatsapp', 'telegram', 'wechat'
   ];
   
   try {

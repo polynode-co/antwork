@@ -62,8 +62,6 @@ export const getPlatformLogo = (platform: string): string | null => {
       return '/youtube-logo.svg'
     case 'instagram':
       return '/instagram-logo.png'
-    case 'reddit':
-      return '/reddit-logo.svg'
     case 'tiktok':
       return '/tiktok-logo.svg'
     case 'pinterest':
@@ -88,8 +86,6 @@ export const getPlatformDisplayName = (platform: string): string => {
       return 'YouTube'
     case 'instagram':
       return 'Instagram'
-    case 'reddit':
-      return 'Reddit'
     case 'tiktok':
       return 'TikTok'
     case 'pinterest':
@@ -104,7 +100,7 @@ export const getPostPlatformAccounts = (
   post: ScheduledPost, 
   socialAccounts: SocialAccount[]
 ): Array<{ platform: string; account: SocialAccount | null }> => {
-  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
+  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
   const result: Array<{ platform: string; account: SocialAccount | null }> = []
   const seen = new Set<string>()
   
@@ -265,7 +261,7 @@ export const getPostOverallStatus = (
   // Extract platform names from ALL target accounts
   // platformStatus is keyed by platform name, so we need to determine which platform names to check
   // We need to check ALL platforms that have accounts, including multiple accounts of the same platform
-  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
+  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
   const platformNamesToCheck = new Set<string>()
   
   // If platformAccounts are provided directly, use them (most accurate - includes all accounts)

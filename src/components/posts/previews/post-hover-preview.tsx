@@ -30,8 +30,6 @@ const getPlatformLogo = (platform: string): string | null => {
       return '/youtube-logo.svg'
     case 'instagram':
       return '/instagram-logo.png'
-    case 'reddit':
-      return '/reddit-logo.svg'
     case 'tiktok':
       return '/tiktok-logo.svg'
     case 'pinterest':
@@ -43,7 +41,7 @@ const getPlatformLogo = (platform: string): string | null => {
 
 // Get unique platforms from post (handles both platform names and account IDs)
 const getPostPlatforms = (post: ScheduledPost, socialAccounts: SocialAccount[] = []): string[] => {
-  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
+  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
   const platformSet = new Set<string>()
   
   for (const platformOrId of post.platforms) {

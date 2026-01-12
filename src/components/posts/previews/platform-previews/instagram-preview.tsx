@@ -19,7 +19,6 @@ import { XPreview } from './x-preview'
 import { LinkedInPreview } from './linkedin-preview'
 import { FacebookPreview } from './facebook-preview'
 import { ThreadsPreview } from './threads-preview'
-import { RedditPreview } from './reddit-preview'
 import { YouTubePreview } from './youtube-preview'
 import { PinterestPreview } from './pinterest-preview'
 import { TikTokPreview } from './tiktok-preview'
@@ -257,8 +256,6 @@ export function InstagramPreview({
         return <FacebookPreview post={post} account={currentPlatformAccount} mediaTypes={mediaTypes} theme={theme} />
       case 'threads':
         return <ThreadsPreview post={post} account={currentPlatformAccount} mediaTypes={mediaTypes} theme={theme} />
-      case 'reddit':
-        return <RedditPreview post={post} account={currentPlatformAccount} mediaTypes={mediaTypes} theme={theme} />
       case 'youtube':
         return <YouTubePreview post={post} account={currentPlatformAccount} mediaTypes={mediaTypes} theme={theme} />
       case 'pinterest':

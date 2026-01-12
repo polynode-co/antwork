@@ -138,11 +138,8 @@ const nextConfig = {
       // Keeping in allowed domains for compatibility, but optimization will fail
       'firebasestorage.googleapis.com',
       'yt3.ggpht.com',
-      'www.redditstatic.com',
-      'i.redd.it',
       's.pinimg.com',
       'i.pinimg.com',
-      'cdn.discordapp.com',
       'images.unsplash.com',
       'commondatastorage.googleapis.com',
       'localhost',
@@ -203,22 +200,6 @@ const nextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'www.redditstatic.com',
-      },
-      {
-        protocol: 'https',
-        hostname: '*.redditstatic.com',
-      },
-      {
-        protocol: 'https',
-        hostname: 'i.redd.it',
-      },
-      {
-        protocol: 'https',
-        hostname: '*.redd.it',
-      },
-      {
-        protocol: 'https',
         hostname: 's.pinimg.com',
       },
       {
@@ -236,10 +217,6 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: '*.tiktokcdn-us.com',
-      },
-      {
-        protocol: 'https',
-        hostname: 'cdn.discordapp.com',
       },
       {
         protocol: 'https',

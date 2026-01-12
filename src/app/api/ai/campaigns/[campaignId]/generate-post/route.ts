@@ -487,7 +487,7 @@ export async function POST(
     // #region agent log
     fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'generate-post/route.ts:473',message:'Processing planPost platforms',data:{planPostPlatforms:planPost.platforms,planPostPlatformsCount:Array.isArray(planPost.platforms)?planPost.platforms.length:0,availableSocialAccounts:socialAccounts.map(acc=>({id:acc.id,platform:acc.platform,isActive:acc.isActive})),availableAccountsCount:socialAccounts.length},timestamp:Date.now(),sessionId:'debug-session',runId:'pre-fix',hypothesisId:'F'})}).catch(()=>{});
     // #endregion
-    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest'];
+    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest'];
     const validatedAccountIds: string[] = [];
     const validatedPlatformNames: string[] = [];
     

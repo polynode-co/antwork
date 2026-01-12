@@ -128,8 +128,6 @@ const getPlatformLogo = (platform: string): string | null => {
       return '/youtube-logo.svg'
     case 'instagram':
       return '/instagram-logo.png'
-    case 'reddit':
-      return '/reddit-logo.svg'
     case 'tiktok':
       return '/tiktok-logo.svg'
     case 'pinterest':
@@ -147,7 +145,6 @@ const getPlatformDisplayName = (platform: string): string => {
     threads: 'Threads',
     youtube: 'YouTube',
     instagram: 'Instagram',
-    reddit: 'Reddit',
     tiktok: 'TikTok',
     pinterest: 'Pinterest'
   }
@@ -183,7 +180,7 @@ export function CampaignsTableView({
   // Get unique platforms from campaign posts
   const getUniquePlatforms = (campaignId: string) => {
     const platformSet = new Set<string>()
-    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
+    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
     const campaignPosts = scheduledPosts.filter(post => post.campaignId === campaignId)
     
     campaignPosts.forEach(post => {
@@ -368,7 +365,6 @@ export function CampaignsTableView({
                       { value: 'threads', label: 'Threads' },
                       { value: 'youtube', label: 'YouTube' },
                       { value: 'instagram', label: 'Instagram' },
-                      { value: 'reddit', label: 'Reddit' },
                       { value: 'tiktok', label: 'TikTok' },
                       { value: 'pinterest', label: 'Pinterest' },
                     ].map((platform) => {

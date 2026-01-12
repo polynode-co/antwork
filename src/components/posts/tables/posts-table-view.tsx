@@ -484,7 +484,6 @@ export function PostsTableView({
                           { value: 'threads', label: 'Threads' },
                           { value: 'youtube', label: 'YouTube' },
                           { value: 'instagram', label: 'Instagram' },
-                          { value: 'reddit', label: 'Reddit' },
                           { value: 'tiktok', label: 'TikTok' },
                           { value: 'pinterest', label: 'Pinterest' },
                         ].map((platform) => {

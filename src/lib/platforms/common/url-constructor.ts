@@ -7,7 +7,6 @@ export function constructPlatformUrl(
   platform: string,
   postId: string,
   account: SocialAccount,
-  subreddit?: string
 ): string | undefined {
   switch (platform) {
     case 'x':
@@ -52,14 +51,6 @@ export function constructPlatformUrl(
       // postId from Instagram API is usually the shortcode already
       // If it's an ID, we might need to convert it, but typically it's the shortcode
       return `https://www.instagram.com/p/${postId}/`;
-    
-    case 'reddit':
-      // Reddit URL format: https://www.reddit.com/r/{subreddit}/comments/{postId}/
-      // Post ID format is usually like "t3_xxxxx" or just "xxxxx"
-      const cleanPostId = postId.replace('t3_', '');
-      // Use provided subreddit or fallback to account name or user profile
-      const redditSubreddit = subreddit || (account.accountName ? `u_${account.accountName}` : 'user');
-      return `https://www.reddit.com/r/${redditSubreddit}/comments/${cleanPostId}/`;
     
     case 'tiktok':
       // TikTok URL format: https://www.tiktok.com/@username/video/{videoId}

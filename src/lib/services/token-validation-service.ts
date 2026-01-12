@@ -3,7 +3,6 @@ import type { SocialAccount } from '@/types/database';
 import { needsTokenRefresh, refreshAccountToken } from './token-refresh-service';
 import { isXTokenExpired } from '@/lib/platforms/x/token';
 import { isYouTubeTokenExpired } from '@/lib/platforms/youtube/token';
-import { isRedditTokenExpired } from '@/lib/platforms/reddit/token';
 
 const adminDb = getAdminDb();
 
@@ -83,14 +82,12 @@ export async function validateAccountToken(account: SocialAccount): Promise<Toke
     }
   }
   
-  // For platforms that use lastSyncAt instead of expiresAt (X, YouTube, Reddit)
+  // For platforms that use lastSyncAt instead of expiresAt (X, YouTube)
   // These platforms set expiresAt to 1 year but track actual token age via lastSyncAt
   if (hasRefreshToken && account.lastSyncAt) {
     if (account.platform === 'x' && isXTokenExpired(account)) {
       result.needsRefresh = true;
     } else if (account.platform === 'youtube' && isYouTubeTokenExpired(account)) {
-      result.needsRefresh = true;
-    } else if (account.platform === 'reddit' && isRedditTokenExpired(account)) {
       result.needsRefresh = true;
     }
   }

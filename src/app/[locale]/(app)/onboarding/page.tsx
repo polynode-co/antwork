@@ -393,7 +393,6 @@ function OnboardingPageContent() {
         'threads_connected': 'Threads',
         'youtube_connected': 'YouTube',
         'instagram_connected': 'Instagram',
-        'reddit_connected': 'Reddit',
         'tiktok_connected': 'TikTok',
         'pinterest_connected': 'Pinterest',
       };
@@ -882,7 +881,7 @@ function OnboardingPageContent() {
     }
   };
 
-  const handleConnectSocial = async (platform: 'twitter' | 'facebook' | 'instagram' | 'linkedin' | 'youtube' | 'threads' | 'reddit' | 'tiktok' | 'pinterest') => {
+  const handleConnectSocial = async (platform: 'twitter' | 'facebook' | 'instagram' | 'linkedin' | 'youtube' | 'threads' | 'tiktok' | 'pinterest') => {
     if (!user?.uid) {
       toast.error('Please sign in to continue');
       return;
@@ -947,7 +946,6 @@ function OnboardingPageContent() {
       linkedin: 'linkedin',
       youtube: 'youtube',
       threads: 'threads',
-      reddit: 'reddit',
       tiktok: 'tiktok',
       pinterest: 'pinterest'
     };

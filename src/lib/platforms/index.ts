@@ -54,7 +54,6 @@ export { publishToYouTube } from './youtube/publisher';
 export { publishToThreads } from './threads/publisher';
 export { publishToFacebook } from './facebook/publisher';
 export { publishToInstagram } from './instagram/publisher';
-export { publishToReddit } from './reddit/publisher';
 export { publishToTikTok } from './tiktok/publisher';
 export { publishToPinterest } from './pinterest/publisher';
 
