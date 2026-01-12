@@ -3,6 +3,7 @@
 import React from 'react'
 import { ActionDialog, FormField } from '@/components/ui/action-dialog'
 import { DatabaseService } from '@/services/database-service'
+import { setupWorkspace } from '@/services/workspace-setup-service'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useRouter } from 'next/navigation'
@@ -10,14 +11,10 @@ import { toast } from 'sonner'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
 import { Button } from '@/components/ui/button'
 import { Globe, Sparkles, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react'
-import Image from 'next/image'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useTranslations } from 'next-intl'
-import { db } from '@/lib/firebase'
-import { doc, setDoc, Timestamp } from 'firebase/firestore'
-import type { BrandDNA } from '@/types/database'
 
 interface CreateWorkspaceDialogProps {
   trigger: React.ReactNode
@@ -29,6 +26,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
   const { refreshData } = useWorkspace()
   const router = useRouter()
   const tToasts = useTranslations('toasts.common')
+  const t = useTranslations('workspaceForm.createDialog')
   const [website, setWebsite] = React.useState('')
   const [noWebsite, setNoWebsite] = React.useState(false)
   const [workspaceName, setWorkspaceName] = React.useState('')
@@ -59,7 +57,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
     const domainPattern = /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)$/;
     
     if (!domainPattern.test(trimmedUrl)) {
-      return 'Please enter a valid website URL (e.g., example.com or www.example.com)';
+      return t('errors.invalidUrl');
     }
 
     // Additional check: must have at least a domain and TLD
@@ -67,7 +65,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
     const parts = urlWithoutProtocol.split('.');
     
     if (parts.length < 2 || parts[parts.length - 1].length < 2) {
-      return 'Please enter a valid website URL with a domain and extension';
+      return t('errors.invalidUrlWithExtension');
     }
 
     return null;
@@ -171,34 +169,19 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
         }
       }
       
-      // Create workspace
-      const newWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
-        name: finalWorkspaceName,
-        description: ''
-      })
+      // Prepare website for setup (if provided)
+      const websiteToSave = !noWebsite && website.trim() ? website.trim() : undefined;
       
-      console.log('[Create Workspace] Successfully created workspace:', newWorkspaceId)
+      // Use the centralized workspace setup service
+      // This handles: workspace creation, brand DNA saving, brand extraction, and datastore creation
+      const result = await setupWorkspace({
+        userId: user.uid,
+        workspaceName: finalWorkspaceName,
+        website: websiteToSave,
+        userToken: token,
+      });
       
-      // Save website to Brand DNA if provided
-      const websiteToSave = !noWebsite && website.trim() ? normalizeWebsiteUrl(website.trim()) : null
-      
-      if (websiteToSave) {
-        try {
-          const brandDnaData: Partial<BrandDNA> = {
-            workspaceId: newWorkspaceId,
-            updatedAt: Timestamp.now().toDate(),
-            brandIdentity: {
-              website: websiteToSave
-            }
-          }
-          
-          const brandDnaRef = doc(db, 'brand_dna', newWorkspaceId)
-          await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true })
-          console.log('[Create Workspace] Website saved to Brand DNA')
-        } catch (error) {
-          console.error('[Create Workspace] Error saving website to Brand DNA:', error)
-        }
-      }
+      console.log('[Create Workspace] Workspace setup completed:', result);
       
       // Close dialog
       if (dialogCloseRef.current) {
@@ -215,15 +198,14 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       refreshData().catch(console.error)
       onSuccess?.()
       
-      // Redirect based on whether website was provided
+      // Redirect to brand setup page (where user can review extracted data)
       if (websiteToSave) {
         console.log('[Create Workspace] Redirecting to brand setup with website:', websiteToSave)
-        toast.success('Workspace created! Setting up your brand...')
-        router.push(`/brand-setup/${newWorkspaceId}?from=workspace`)
+        router.push(`/brand-setup/${result.workspaceId}?from=workspace`)
       } else {
         console.log('[Create Workspace] No website provided, redirecting to dashboard')
         toast.success('Workspace created successfully!')
-        router.push(`/workspace/${newWorkspaceId}/dashboard`)
+        router.push(`/workspace/${result.workspaceId}/dashboard`)
       }
     } catch (error) {
       console.error('Error creating workspace:', error)
@@ -246,11 +228,11 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
     <>
       <ActionDialog
         trigger={trigger}
-        title="Create New Workspace"
-        description="Create a new workspace to organize your campaigns and content. Add your website to automatically extract brand information."
+        title={t('title')}
+        description={t('description')}
         fields={fields}
         onSubmit={handleSubmit}
-        submitLabel="Create Workspace"
+        submitLabel={t('create')}
         onOpenChange={handleDialogOpenChange}
         footer={({ handleSubmit: submit, canSubmit, isLoading, setDialogOpen }) => {
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -265,7 +247,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
               <div className="flex items-center gap-2">
                 <Globe className="w-5 h-5 text-palette-navy/60 dark:text-palette-cream/60" />
                 <Label htmlFor="website" className="text-sm font-semibold text-palette-navy dark:text-palette-cream">
-                  Website URL
+                  {t('websiteUrl')}
                 </Label>
               </div>
               <div className="space-y-2">
@@ -293,7 +275,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                   <Input
                     id="website"
                     type="text"
-                    placeholder="example.com"
+                    placeholder={t('placeholder')}
                     value={website}
                     onChange={(e) => {
                       const value = e.target.value
@@ -361,13 +343,13 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                     htmlFor="no-website"
                     className="text-sm text-palette-navy/70 dark:text-palette-cream/70 cursor-pointer font-normal"
                   >
-                    I do not have a website
+                    {t('noWebsite')}
                   </Label>
                 </div>
                 {!noWebsite && website.trim() && (
                   <p className="text-xs text-palette-navy/60 dark:text-palette-cream/60 flex items-center gap-1">
                     <Sparkles className="w-3 h-3" />
-                    Brand information will be automatically extracted from your website
+                    {t('brandInfoExtract')}
                   </p>
                 )}
               </div>
@@ -378,12 +360,12 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
               <div className="pb-3 border-b border-palette-navy/10 dark:border-palette-cream/10">
                 <div className="space-y-1.5">
                   <Label htmlFor="workspace-name" className="text-sm font-semibold text-palette-navy dark:text-palette-cream">
-                    Workspace Name <span className="text-red-500 dark:text-red-400">*</span>
+                    {t('workspaceNameRequired')}
                   </Label>
                   <Input
                     id="workspace-name"
                     type="text"
-                    placeholder="Enter workspace name"
+                    placeholder={t('workspaceNamePlaceholder')}
                     value={workspaceName}
                     onChange={(e) => {
                       const newValue = e.target.value.slice(0, FORM_CONSTANTS.MAX_LENGTHS.WORKSPACE_NAME)
@@ -394,7 +376,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                     className="bg-white dark:bg-[#222222] border-gray-300 dark:border-palette-cream/20 focus:border-palette-navy/40 dark:focus:border-palette-gold focus:ring-2 focus:ring-palette-navy/20 dark:focus:ring-palette-gold/30 placeholder:text-gray-400 dark:placeholder:text-palette-cream/40 text-palette-navy dark:text-palette-cream"
                   />
                   <p className="text-xs text-palette-navy/60 dark:text-palette-cream/60">
-                    {workspaceName.length}/{FORM_CONSTANTS.MAX_LENGTHS.WORKSPACE_NAME} characters
+                    {workspaceName.length}/{FORM_CONSTANTS.MAX_LENGTHS.WORKSPACE_NAME} {t('characters')}
                   </p>
                 </div>
               </div>
@@ -409,29 +391,22 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                 className="bg-white dark:bg-[#222222] border-gray-300 dark:border-palette-cream/20 text-palette-navy dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a] px-6 shadow-sm"
                 disabled={isLoading}
               >
-                Cancel
+                {t('cancel')}
               </Button>
               <Button 
                 type="button"
                 onClick={submit} 
-                className="bg-palette-navy dark:bg-palette-navy text-white dark:text-white hover:bg-palette-navy/90 dark:hover:bg-palette-navy/90 gap-2 px-6 shadow-sm"
+                className="bg-palette-navy dark:bg-palette-gold text-white dark:text-white hover:bg-palette-navy/90 dark:hover:bg-palette-gold/90 gap-2 px-6 shadow-sm"
                 disabled={isLoading || (noWebsite && !workspaceName.trim())}
               >
                 {isLoading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Creating...
+                    {t('creating')}
                   </>
                 ) : (
                   <>
-                    Create Workspace
-                    <Image 
-                      src="/logo.svg" 
-                      alt="Antwork Logo" 
-                      width={16} 
-                      height={16}
-                      className="object-contain"
-                    />
+                    {t('create')}
                   </>
                 )}
               </Button>
