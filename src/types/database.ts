@@ -66,6 +66,7 @@ export interface ContentGuidelines {
   keyMessages?: string;
   contentThemes?: string;
   doNotMention?: string;
+  mainGoals?: string[]; // Main goals for social media content (e.g., ['Increase brand awareness', 'Drive website traffic', 'Generate leads'])
   toneOfVoice?: string[]; // Brand tone of voice (moved from BrandIdentity) - array like other chip-based fields
   targetAudience?: string[]; // e.g., ['Entrepreneurs', 'Small business owners', 'Marketing professionals']
   

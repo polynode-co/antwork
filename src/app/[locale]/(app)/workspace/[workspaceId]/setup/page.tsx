@@ -231,34 +231,9 @@ export default function WorkspaceSetupPage() {
       // Refresh workspace context in background
       refreshData().catch(console.error)
       
-      
-      // Trigger Vertex AI Search datastore creation in background if website is available
-      if (reviewedData.brandData?.website) {
-        
-        console.log('[Workspace Setup] Triggering Vertex AI Search setup...');
-        const token = await user.getIdToken();
-        
-        
-        fetch(`/api/workspace/${workspaceId}/search/setup-from-onboarding`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        }).then(async (response) => {
-          
-          if (response.ok) {
-            console.log('[Workspace Setup] ✅ Vertex AI Search setup initiated successfully');
-          } else {
-            const error = await response.json().catch(() => ({}));
-            console.warn('[Workspace Setup] ⚠️ Vertex AI Search setup failed:', error);
-          }
-        }).catch((error) => {
-          
-          console.warn('[Workspace Setup] ⚠️ Error triggering Vertex AI Search setup:', error);
-        });
-      } else {
-      }
+      // Note: Datastore creation now starts automatically in the background
+      // immediately after workspace creation (if website was provided)
+      // See workspace-setup-service.ts for the datastore creation trigger
       
       toast.success('Brand information saved successfully!')
     } catch (error) {

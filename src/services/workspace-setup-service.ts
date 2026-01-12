@@ -4,8 +4,9 @@
  * Handles the complete workspace creation and setup flow:
  * 1. Creates workspace
  * 2. Saves website to brand_dna (if provided)
- * 3. Triggers brand extraction (if website provided)
- * 4. Checks for branding data and determines if modal should be shown
+ * 3. Triggers brand extraction in background (if website provided)
+ * 4. Triggers datastore creation in background (if website provided)
+ * 5. Checks for branding data and determines if modal should be shown
  * 
  * Used by both onboarding and workspace creation dialog.
  */
@@ -143,13 +144,44 @@ async function extractBrandInfo(workspaceId: string, website: string, userToken:
 }
 
 /**
+ * Trigger datastore creation (non-blocking)
+ */
+async function createDatastore(workspaceId: string, userToken: string): Promise<void> {
+  try {
+    console.log('[Workspace Setup] Starting datastore creation...');
+    
+    const response = await fetch(`/api/workspace/${workspaceId}/search/setup-from-onboarding`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${userToken}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || 'Datastore creation failed');
+    }
+
+    const result = await response.json();
+    console.log('[Workspace Setup] ✅ Datastore creation completed:', result);
+  } catch (error) {
+    console.error('[Workspace Setup] ⚠️ Error during datastore creation:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Failed to create datastore';
+    // Don't show toast for datastore errors as it's a background operation
+    console.warn(`[Workspace Setup] ${errorMessage}. Datastore can be created later from settings.`);
+  }
+}
+
+/**
  * Complete workspace setup flow
  * 
  * This function handles:
  * 1. Creating the workspace
  * 2. Saving website to brand_dna (if provided)
- * 3. Triggering brand extraction (if website provided)
- * 4. Determining if brand modal should be shown
+ * 3. Triggering brand extraction in background (if website provided)
+ * 4. Triggering datastore creation in background (if website provided)
+ * 5. Determining if brand modal should be shown
  * 
  * @returns WorkspaceSetupResult with workspaceId, shouldShowBrandModal flag, and redirectUrl
  */
@@ -173,11 +205,14 @@ export async function setupWorkspace(
     // Save website to brand_dna first
     await saveWebsiteToBrandDna(workspaceId, normalizedWebsite);
     
-    // Run brand extraction (non-blocking)
+    // Run brand extraction and datastore creation in background (non-blocking)
     const setupPromises: Promise<void>[] = [];
     
     // Brand extraction
     setupPromises.push(extractBrandInfo(workspaceId, normalizedWebsite, userToken));
+    
+    // Datastore creation - starts immediately in background
+    setupPromises.push(createDatastore(workspaceId, userToken));
     
     // Don't wait for these to complete - they run in background
     Promise.all(setupPromises).catch((error) => {

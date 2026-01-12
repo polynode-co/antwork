@@ -1,24 +1,23 @@
 "use client"
 
 import React from 'react'
-import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
 import { MultiSelectChips } from './multi-select-chips'
-import { Megaphone, AlertCircle, Users } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-const MAX_CHIP_SELECTIONS = 5
+// Removed selection limit - users can add as many as needed
 
 export interface ContentGuidelinesStepData {
+  mainGoals: string[]
   toneOfVoice: string[]
   doNotMention: string
   targetAudience: string[]
 }
 
 export interface ContentGuidelinesStepProps {
-  step: 'tone' | 'audience' | 'guidelines'
+  step: 'goals' | 'tone' | 'audience' | 'guidelines'
   data: ContentGuidelinesStepData
   suggestions?: Partial<ContentGuidelinesStepData>
   onChange: (updates: Partial<ContentGuidelinesStepData>) => void
@@ -29,7 +28,107 @@ export interface ContentGuidelinesStepProps {
 }
 
 /**
- * Step 1: Tone of Voice
+ * Step 1: Main Goals
+ */
+export function MainGoalsStep({ 
+  data, 
+  suggestions, 
+  onChange,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onNext: _onNext,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onBack: _onBack,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  isFirst: _isFirst = false,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  isLast: _isLast = false
+}: Omit<ContentGuidelinesStepProps, 'step'>) {
+  const tSetup = useTranslations('brandSetup.contentSteps.goals')
+  
+  const [goalsInput, setGoalsInput] = React.useState('')
+  
+  // Initialize with suggestions if available and data is empty
+  React.useEffect(() => {
+    if (suggestions?.mainGoals && data.mainGoals.length === 0) {
+      onChange({ mainGoals: suggestions.mainGoals })
+    }
+  }, [suggestions, data.mainGoals.length, onChange])
+  
+  // Build options from suggestions + existing selections (no fixed list)
+  const availableOptions = React.useMemo(() => {
+    const allOptions = new Set<string>()
+    // Add suggestions
+    if (suggestions?.mainGoals) {
+      suggestions.mainGoals.forEach(goal => allOptions.add(goal))
+    }
+    // Add already selected ones
+    data.mainGoals.forEach(goal => allOptions.add(goal))
+    return Array.from(allOptions)
+  }, [suggestions?.mainGoals, data.mainGoals])
+  
+  const handleMainGoalsChange = (selected: string[]) => {
+    onChange({ mainGoals: selected })
+  }
+  
+  const handleAddGoalChip = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && goalsInput.trim()) {
+      e.preventDefault()
+      if (!data.mainGoals.includes(goalsInput.trim())) {
+        const updated = [...data.mainGoals, goalsInput.trim()]
+        onChange({ mainGoals: updated })
+        setGoalsInput('')
+      }
+    }
+  }
+  
+  const canContinue = data.mainGoals.length > 0
+  
+  return (
+    <div className="space-y-8 w-full">
+      {suggestions?.mainGoals && suggestions.mainGoals.length > 0 && (
+        <div className="flex items-center gap-2 text-sm text-gray-400 mb-2">
+          <Sparkles className="w-4 h-4 text-blue-400" />
+          <span>{tSetup('aiExtractedNote')}</span>
+        </div>
+      )}
+      <div className="space-y-6">
+        
+        <div className="space-y-6">
+        {availableOptions.length > 0 ? (
+          <MultiSelectChips
+            options={availableOptions}
+            selected={data.mainGoals}
+            onChange={handleMainGoalsChange}
+            colorClass="bg-palette-navy"
+          />
+        ) : (
+          <div className="text-center py-8 text-gray-400">
+            <p>{tSetup('addGoalPrompt')}</p>
+          </div>
+        )}
+        <div className="pt-4 border-t border-gray-700">
+          <Input
+            value={goalsInput}
+            onChange={(e) => setGoalsInput(e.target.value)}
+            onKeyDown={handleAddGoalChip}
+            placeholder={tSetup('placeholder')}
+            className="!border-gray-600 dark:!border-gray-600 bg-gray-800/50 dark:bg-gray-800/50 focus:!border-blue-500 dark:focus:!border-blue-500 focus-visible:!border-blue-500 dark:focus-visible:!border-blue-500 focus:ring-2 focus-visible:ring-2 focus:ring-blue-500/20 dark:focus:ring-blue-500/20 dark:focus-visible:ring-blue-500/20 transition-all duration-200 placeholder:text-gray-500 dark:placeholder:text-gray-500 text-white dark:text-white h-12 text-base"
+          />
+        </div>
+        </div>
+        
+        {!canContinue && (
+          <p className="text-sm text-red-400 mt-4">
+            {tSetup('required')}
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Step 2: Tone of Voice
  */
 export function ToneOfVoiceStep({ 
   data, 
@@ -45,6 +144,7 @@ export function ToneOfVoiceStep({
   isLast: _isLast = false
 }: Omit<ContentGuidelinesStepProps, 'step'>) {
   const t = useTranslations('dashboard.brandDna.forms.contentGuidelines')
+  const tSetup = useTranslations('brandSetup.contentSteps.tone')
   
   const [tonesInput, setTonesInput] = React.useState('')
   
@@ -68,14 +168,13 @@ export function ToneOfVoiceStep({
   }, [suggestions?.toneOfVoice, data.toneOfVoice])
   
   const handleToneOfVoiceChange = (selected: string[]) => {
-    const limited = selected.slice(0, MAX_CHIP_SELECTIONS)
-    onChange({ toneOfVoice: limited })
+    onChange({ toneOfVoice: selected })
   }
   
   const handleAddToneChip = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && tonesInput.trim()) {
       e.preventDefault()
-      if (!data.toneOfVoice.includes(tonesInput.trim()) && data.toneOfVoice.length < MAX_CHIP_SELECTIONS) {
+      if (!data.toneOfVoice.includes(tonesInput.trim())) {
         const updated = [...data.toneOfVoice, tonesInput.trim()]
         onChange({ toneOfVoice: updated })
         setTonesInput('')
@@ -87,52 +186,13 @@ export function ToneOfVoiceStep({
   
   return (
     <div className="space-y-8 w-full">
-      {/* Suggestions Banner - Full Width */}
       {suggestions?.toneOfVoice && suggestions.toneOfVoice.length > 0 && (
-        <div className="bg-gradient-to-r from-blue-500/20 to-blue-600/20 border border-blue-400/30 rounded-xl p-6 mb-8">
-          <div className="flex items-start gap-3">
-            <Megaphone className="h-6 w-6 text-blue-400 mt-1 flex-shrink-0" />
-            <div className="flex-1">
-              <p className="text-base font-semibold text-blue-200 mb-3">
-                Suggested based on your brand research:
-              </p>
-              <div className="flex flex-wrap gap-3">
-                {suggestions.toneOfVoice.map((tone) => (
-                  <Badge 
-                    key={tone}
-                    variant="outline"
-                    className="bg-blue-500/30 border-blue-400/50 text-blue-100 text-sm px-4 py-2"
-                  >
-                    {tone}
-                  </Badge>
-                ))}
-              </div>
-              <p className="text-sm text-blue-300/80 mt-3">
-                You can edit, add, or remove these suggestions
-              </p>
-            </div>
-          </div>
+        <div className="flex items-center gap-2 text-sm text-gray-400 mb-2">
+          <Sparkles className="w-4 h-4 text-blue-400" />
+          <span>{tSetup('aiExtractedNote')}</span>
         </div>
       )}
-      
       <div className="space-y-6">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <div className="p-3 bg-gradient-to-br from-blue-500/20 to-blue-600/20 rounded-xl">
-              <Megaphone className="h-6 w-6 text-blue-400" />
-            </div>
-            <div>
-              <h3 className="text-2xl font-semibold text-white flex items-center gap-2">
-                {t('toneAndVoice.title')}
-                <span className="text-red-400 font-semibold">*</span>
-              </h3>
-              <p className="text-sm text-gray-400 mt-1">{t('toneAndVoice.description')}</p>
-            </div>
-          </div>
-          <Badge variant="outline" className="text-sm font-medium border-gray-500 bg-gray-800/50 text-gray-300 px-3 py-1">
-            {data.toneOfVoice.length} / {MAX_CHIP_SELECTIONS}
-          </Badge>
-        </div>
         
         <div className="space-y-6">
         {availableOptions.length > 0 ? (
@@ -144,7 +204,7 @@ export function ToneOfVoiceStep({
           />
         ) : (
           <div className="text-center py-8 text-gray-400">
-            <p>Add tone options using the input field below</p>
+            <p>{tSetup('addTonePrompt')}</p>
           </div>
         )}
         <div className="pt-4 border-t border-gray-700">
@@ -160,7 +220,7 @@ export function ToneOfVoiceStep({
         
         {!canContinue && (
           <p className="text-sm text-red-400 mt-4">
-            Please select at least one tone of voice
+            {tSetup('required')}
           </p>
         )}
       </div>
@@ -184,6 +244,7 @@ export function TargetAudienceStep({
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   isLast: _isLast = false
 }: Omit<ContentGuidelinesStepProps, 'step'>) {
+  const tSetup = useTranslations('brandSetup.contentSteps.audience')
   const [targetAudienceInput, setTargetAudienceInput] = React.useState('')
   
   // Initialize with suggestions if available and data is empty
@@ -206,14 +267,13 @@ export function TargetAudienceStep({
   }, [suggestions?.targetAudience, data.targetAudience])
   
   const handleTargetAudienceChange = (selected: string[]) => {
-    const limited = selected.slice(0, MAX_CHIP_SELECTIONS)
-    onChange({ targetAudience: limited })
+    onChange({ targetAudience: selected })
   }
   
   const handleAddTargetAudienceChip = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && targetAudienceInput.trim()) {
       e.preventDefault()
-      if (!data.targetAudience.includes(targetAudienceInput.trim()) && data.targetAudience.length < MAX_CHIP_SELECTIONS) {
+      if (!data.targetAudience.includes(targetAudienceInput.trim())) {
         const updated = [...data.targetAudience, targetAudienceInput.trim()]
         onChange({ targetAudience: updated })
         setTargetAudienceInput('')
@@ -225,52 +285,13 @@ export function TargetAudienceStep({
   
   return (
     <div className="space-y-8 w-full">
-      {/* Suggestions Banner - Full Width */}
       {suggestions?.targetAudience && suggestions.targetAudience.length > 0 && (
-        <div className="bg-gradient-to-r from-green-500/20 to-green-600/20 border border-green-400/30 rounded-xl p-6 mb-8">
-          <div className="flex items-start gap-3">
-            <Users className="h-6 w-6 text-green-400 mt-1 flex-shrink-0" />
-            <div className="flex-1">
-              <p className="text-base font-semibold text-green-200 mb-3">
-                Suggested based on your brand research:
-              </p>
-              <div className="flex flex-wrap gap-3">
-                {suggestions.targetAudience.map((audience) => (
-                  <Badge 
-                    key={audience}
-                    variant="outline"
-                    className="bg-green-500/30 border-green-400/50 text-green-100 text-sm px-4 py-2"
-                  >
-                    {audience}
-                  </Badge>
-                ))}
-              </div>
-              <p className="text-sm text-green-300/80 mt-3">
-                You can edit, add, or remove these suggestions
-              </p>
-            </div>
-          </div>
+        <div className="flex items-center gap-2 text-sm text-gray-400 mb-2">
+          <Sparkles className="w-4 h-4 text-blue-400" />
+          <span>{tSetup('aiExtractedNote')}</span>
         </div>
       )}
-      
       <div className="space-y-6">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <div className="p-3 bg-gradient-to-br from-green-500/20 to-green-600/20 rounded-xl">
-              <Users className="h-6 w-6 text-green-400" />
-            </div>
-            <div>
-              <h3 className="text-2xl font-semibold text-white flex items-center gap-2">
-                Target Audience
-                <span className="text-red-400 font-semibold">*</span>
-              </h3>
-              <p className="text-sm text-gray-400 mt-1">Define who your content is for</p>
-            </div>
-          </div>
-          <Badge variant="outline" className="text-sm font-medium border-gray-500 bg-gray-800/50 text-gray-300 px-3 py-1">
-            {data.targetAudience.length} / {MAX_CHIP_SELECTIONS}
-          </Badge>
-        </div>
         
         <div className="space-y-6">
         {availableOptions.length > 0 ? (
@@ -282,7 +303,7 @@ export function TargetAudienceStep({
           />
         ) : (
           <div className="text-center py-8 text-gray-400">
-            <p>Add target audience options using the input field below</p>
+            <p>{tSetup('addAudiencePrompt')}</p>
           </div>
         )}
         <div className="pt-4 border-t border-gray-700">
@@ -290,7 +311,7 @@ export function TargetAudienceStep({
             value={targetAudienceInput}
             onChange={(e) => setTargetAudienceInput(e.target.value)}
             onKeyDown={handleAddTargetAudienceChip}
-            placeholder="Add custom target audience and press Enter"
+            placeholder={tSetup('placeholder')}
             className="!border-gray-600 dark:!border-gray-600 bg-gray-800/50 dark:bg-gray-800/50 focus:!border-green-500 dark:focus:!border-green-500 focus-visible:!border-green-500 dark:focus-visible:!border-green-500 focus:ring-2 focus-visible:ring-2 focus:ring-green-500/20 dark:focus:ring-green-500/20 dark:focus-visible:ring-green-500/20 transition-all duration-200 placeholder:text-gray-500 dark:placeholder:text-gray-500 text-white dark:text-white h-12 text-base"
           />
         </div>
@@ -298,7 +319,7 @@ export function TargetAudienceStep({
         
         {!canContinue && (
           <p className="text-sm text-red-400 mt-4">
-            Please select at least one target audience
+            {tSetup('required')}
           </p>
         )}
       </div>
@@ -323,6 +344,7 @@ export function ContentGuidelinesStep({
   isLast: _isLast = false
 }: Omit<ContentGuidelinesStepProps, 'step'>) {
   const t = useTranslations('dashboard.brandDna.forms.contentGuidelines')
+  const tSetup = useTranslations('brandSetup.contentSteps.guidelines')
   
   // Initialize with suggestions if available and data is empty
   React.useEffect(() => {
@@ -333,46 +355,15 @@ export function ContentGuidelinesStep({
   
   return (
     <div className="space-y-8 w-full">
-      {/* Suggestions Banner - Full Width */}
-      {suggestions?.doNotMention && suggestions.doNotMention.trim() && (
-        <div className="bg-gradient-to-r from-red-500/20 to-red-600/20 border border-red-400/30 rounded-xl p-6 mb-8">
-          <div className="flex items-start gap-3">
-            <AlertCircle className="h-6 w-6 text-red-400 mt-1 flex-shrink-0" />
-            <div className="flex-1">
-              <p className="text-base font-semibold text-red-200 mb-2">
-                Suggested based on your brand research:
-              </p>
-              <p className="text-sm text-red-100/90">
-                {suggestions.doNotMention}
-              </p>
-              <p className="text-sm text-red-300/80 mt-3">
-                You can edit or remove this suggestion
-              </p>
-            </div>
-          </div>
+      {suggestions?.doNotMention && suggestions.doNotMention.trim() !== '' && (
+        <div className="flex items-center gap-2 text-sm text-gray-400 mb-2">
+          <Sparkles className="w-4 h-4 text-blue-400" />
+          <span>{tSetup('aiExtractedNote')}</span>
         </div>
       )}
-      
       <div className="space-y-6">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="p-3 bg-gradient-to-br from-red-500/20 to-red-600/20 rounded-xl">
-            <AlertCircle className="h-6 w-6 text-red-400" />
-          </div>
-          <div className="flex-1">
-            <h3 className="text-2xl font-semibold text-white flex items-center gap-2">
-              {t('guidelines.title')}
-              <Badge variant="outline" className="text-xs bg-gray-800/50 text-gray-400 border-gray-600 font-normal ml-2">
-                {t('guidelines.topicsToAvoid.optional')}
-              </Badge>
-            </h3>
-            <p className="text-sm text-gray-400 mt-1">Topics or themes to avoid in your content</p>
-          </div>
-        </div>
         
         <div className="space-y-4">
-          <Label htmlFor="doNotMention" className="text-base font-semibold text-gray-300">
-            {t('guidelines.topicsToAvoid.label')}
-          </Label>
           <Textarea
             id="doNotMention"
             value={data.doNotMention}
@@ -383,7 +374,7 @@ export function ContentGuidelinesStep({
         </div>
         
         <p className="text-sm text-gray-400">
-          This step is optional. You can skip it if you don&apos;t have any topics to avoid.
+          {tSetup('optional')}
         </p>
       </div>
     </div>

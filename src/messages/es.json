@@ -8,6 +8,8 @@
     "back": "Atrás",
     "next": "Siguiente",
     "previous": "Anterior",
+    "continue": "Continuar",
+    "completeSetup": "Completar Configuración",
     "loading": "Cargando...",
     "loadingDashboard": "Cargando tu panel...",
     "error": "Error",
@@ -90,6 +92,120 @@
     "expandSidebar": "Expandir",
     "collapseSidebar": "Contraer",
     "loggingOut": "Cerrando sesión..."
+  },
+  "workspaceForm": {
+    "createDialog": {
+      "title": "Crear Nuevo Espacio de Trabajo",
+      "description": "Crea un nuevo espacio de trabajo para organizar tus campañas y contenido. Agrega tu sitio web para extraer automáticamente la información de marca.",
+      "websiteUrl": "URL del Sitio Web",
+      "placeholder": "ejemplo.com",
+      "noWebsite": "No tengo un sitio web",
+      "brandInfoExtract": "La información de marca se extraerá automáticamente de tu sitio web",
+      "workspaceName": "Nombre del Espacio de Trabajo",
+      "workspaceNamePlaceholder": "Ingresa el nombre del espacio de trabajo",
+      "workspaceNameRequired": "Nombre del Espacio de Trabajo *",
+      "characters": "caracteres",
+      "cancel": "Cancelar",
+      "create": "Crear Espacio de Trabajo",
+      "creating": "Creando...",
+      "errors": {
+        "invalidUrl": "Por favor ingresa una URL válida (ej: ejemplo.com o www.ejemplo.com)",
+        "invalidUrlWithExtension": "Por favor ingresa una URL válida con un dominio y extensión"
+      }
+    }
+  },
+  "brandSetup": {
+    "loading": {
+      "title": "Configurando Tu Espacio de Trabajo",
+      "progress": "Progreso",
+      "loadingWorkspace": "Cargando información del espacio de trabajo",
+      "extractingBrandIdentity": "Extrayendo identidad de marca (logo, colores, tipografía)",
+      "extractingMainGoals": "Extrayendo objetivos principales",
+      "extractingToneAndAudience": "Extrayendo tono de voz y audiencia objetivo",
+      "extractingContentGuidelines": "Extrayendo pautas de contenido",
+      "hint": "Esto usualmente toma 30-40 segundos"
+    },
+    "sidebar": {
+      "title": "Configuración de Marca",
+      "subtitle": "Configuremos tu identidad de marca y base de conocimientos",
+      "aiExtractedNote": "Los datos mostrados fueron extraídos automáticamente de tu sitio web por IA. Puedes revisarlos y editarlos.",
+      "setupProgress": "Progreso de Configuración",
+      "progress": "Progreso",
+      "of": "de"
+    },
+    "common": {
+      "back": "Atrás",
+      "continue": "Continuar",
+      "next": "Siguiente",
+      "completeSetup": "Completar Configuración"
+    },
+    "steps": {
+      "reviewBrand": "🎨 Revisar Tu Marca",
+      "mainGoals": "🎯 Objetivos Principales",
+      "toneOfVoice": "💬 Tono y Voz",
+      "targetAudience": "👥 Audiencia Objetivo",
+      "contentGuidelines": "📝 Pautas de Contenido"
+    },
+    "review": {
+      "title": "Revisar Tu Marca",
+      "descriptionExtracted": "Hemos extraído información de tu sitio web. Revisa y edita según sea necesario.",
+      "descriptionManual": "No pudimos extraer todos los detalles automáticamente. Por favor completa la información de tu marca a continuación.",
+      "continue": "Continuar a Pautas de Contenido",
+      "subSteps": {
+        "basicInfo": "ℹ️ Información Básica",
+        "colors": "🎨 Paleta de Colores",
+        "typography": "✍️ Tipografía",
+        "basicInfoDescription": "Revisa el logotipo, nombre y URL del sitio web de tu marca",
+        "colorsDescription": "Revisa y ajusta la paleta de colores de tu marca",
+        "typographyDescription": "Revisa y ajusta la tipografía de tu marca"
+      }
+    },
+    "contentSteps": {
+      "goals": {
+        "title": "🎯 Objetivos Principales",
+        "description": "¿Cuáles son tus objetivos principales al crear contenido en redes sociales?",
+        "aiExtractedNote": "Sugerencias extraídas por IA de tu sitio web",
+        "addGoalPrompt": "Agrega objetivos personalizados usando el campo de entrada a continuación",
+        "placeholder": "Agrega objetivo personalizado y presiona Enter",
+        "required": "Por favor selecciona al menos un objetivo principal"
+      },
+      "tone": {
+        "title": "💬 Tono y Voz",
+        "description": "¿Cómo debe sonar tu marca? Selecciona el tono que mejor representa tu estilo de comunicación.",
+        "aiExtractedNote": "Sugerencias extraídas por IA de tu sitio web",
+        "suggestedBanner": "Sugerido basado en tu investigación de marca:",
+        "suggestedEdit": "Puedes editar, agregar o eliminar estas sugerencias",
+        "addTonePrompt": "Agrega opciones de tono usando el campo de entrada a continuación",
+        "required": "Por favor selecciona al menos un tono de voz"
+      },
+      "audience": {
+        "title": "👥 Audiencia Objetivo",
+        "description": "¿Para quién estás creando contenido? Define tu audiencia objetivo.",
+        "aiExtractedNote": "Sugerencias extraídas por IA de tu sitio web",
+        "fieldTitle": "Audiencia Objetivo",
+        "fieldDescription": "Define para quién es tu contenido",
+        "suggestedBanner": "Sugerido basado en tu investigación de marca:",
+        "suggestedEdit": "Puedes editar, agregar o eliminar estas sugerencias",
+        "addAudiencePrompt": "Agrega opciones de audiencia objetivo usando el campo de entrada a continuación",
+        "placeholder": "Agrega audiencia personalizada y presiona Enter",
+        "required": "Por favor selecciona al menos una audiencia objetivo"
+      },
+      "guidelines": {
+        "title": "📝 Pautas de Contenido",
+        "description": "¿Hay algún tema o tópico que quieras evitar en tu contenido?",
+        "aiExtractedNote": "Sugerencias extraídas por IA de tu sitio web",
+        "fieldDescription": "Temas o tópicos para evitar en tu contenido",
+        "suggestedBanner": "Sugerido basado en tu investigación de marca:",
+        "suggestedEdit": "Puedes editar o eliminar esta sugerencia",
+        "optional": "Este paso es opcional. Puedes omitirlo si no tienes temas para evitar."
+      }
+    },
+    "navigation": {
+      "back": "Atrás",
+      "next": "Siguiente",
+      "finish": "Finalizar Configuración de Marca"
+    },
+    "step": "Paso"
   },
   "landing": {
     "hero": {
@@ -1239,11 +1355,13 @@
               "label": "Logotipo de la Marca",
               "alt": "Logotipo de la marca",
               "uploadInstruction": "Sube el logotipo de tu marca (imagen cuadrada, máx. 5MB)",
-              "removeButton": "Eliminar Logotipo"
+              "removeButton": "Eliminar Logotipo",
+              "aiExtractedTooltip": "Logo extraído por IA de tu sitio web"
             },
             "brandName": {
               "label": "Nombre de la Marca",
-              "placeholder": "ej., Acme Corp"
+              "placeholder": "ej., Acme Corp",
+              "aiExtractedTooltip": "Extraído por IA de tu sitio web"
             },
             "brandType": {
               "label": "Tipo de Marca",
@@ -1266,6 +1384,7 @@
           },
           "colorPalette": {
             "title": "Paleta de Colores",
+            "aiExtractedNote": "Colores extraídos por IA de tu sitio web",
             "colors": {
               "primary": "Primario",
               "secondary": "Secundario",
@@ -1279,6 +1398,7 @@
           },
           "typography": {
             "title": "Tipografía",
+            "aiExtractedNote": "Tipografías extraídas por IA de tu sitio web",
             "primaryFont": {
               "label": "Fuente principal"
             },
@@ -3240,8 +3360,15 @@
       "mustBeLoggedInToCreateWorkspace": "Debes iniciar sesión para crear un espacio de trabajo",
       "workspaceCreated": "¡Espacio de trabajo creado exitosamente!",
       "failedCreateWorkspace": "Error al crear el espacio de trabajo. Por favor intenta de nuevo.",
+      "workspaceNotFound": "Espacio de trabajo no encontrado",
+      "noWebsiteConfigured": "No hay sitio web configurado para este espacio de trabajo",
+      "failedExtractBrand": "No se pudieron extraer los datos de marca. Puedes agregarlos manualmente.",
+      "failedLoadBrand": "Error al cargar los datos de marca.",
+      "enterBrandName": "Por favor ingresa el nombre de tu marca",
+      "brandInfoMayNotHaveSaved": "La información de marca puede no haberse guardado completamente.",
+      "brandSetupComplete": "¡Configuración de marca completa! Tu base de conocimientos se está creando en segundo plano.",
+      "failedSaveContentGuidelines": "Error al guardar las pautas de contenido. Por favor intenta de nuevo.",
       "brandExtracted": "¡Información de marca extraída exitosamente!",
-      "failedExtractBrand": "Error al extraer información de marca. Puedes completarla manualmente más tarde.",
       "partialExtractionBranding": "No se pudo extraer parte de la información de marca. El branding visual (logo, colores) puede estar incompleto.",
       "partialExtractionBrandData": "No se pudo extraer parte de la información de marca. Los detalles de la marca pueden estar incompletos.",
       "websiteUrlRequired": "La URL del sitio web es requerida",

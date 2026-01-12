@@ -8,6 +8,8 @@
     "back": "Back",
     "next": "Next",
     "previous": "Previous",
+    "continue": "Continue",
+    "completeSetup": "Complete Setup",
     "loading": "Loading...",
     "loadingDashboard": "Loading your dashboard...",
     "error": "Error",
@@ -90,6 +92,120 @@
     "expandSidebar": "Expand",
     "collapseSidebar": "Collapse",
     "loggingOut": "Logging out..."
+  },
+  "workspaceForm": {
+    "createDialog": {
+      "title": "Create New Workspace",
+      "description": "Create a new workspace to organize your campaigns and content. Add your website to automatically extract brand information.",
+      "websiteUrl": "Website URL",
+      "placeholder": "example.com",
+      "noWebsite": "I do not have a website",
+      "brandInfoExtract": "Brand information will be automatically extracted from your website",
+      "workspaceName": "Workspace Name",
+      "workspaceNamePlaceholder": "Enter workspace name",
+      "workspaceNameRequired": "Workspace Name *",
+      "characters": "characters",
+      "cancel": "Cancel",
+      "create": "Create Workspace",
+      "creating": "Creating...",
+      "errors": {
+        "invalidUrl": "Please enter a valid website URL (e.g., example.com or www.example.com)",
+        "invalidUrlWithExtension": "Please enter a valid website URL with a domain and extension"
+      }
+    }
+  },
+  "brandSetup": {
+    "loading": {
+      "title": "Setting Up Your Workspace",
+      "progress": "Progress",
+      "loadingWorkspace": "Loading workspace information",
+      "extractingBrandIdentity": "Extracting brand identity (logo, colors, typography)",
+      "extractingMainGoals": "Extracting main goals",
+      "extractingToneAndAudience": "Extracting tone of voice and target audience",
+      "extractingContentGuidelines": "Extracting content guidelines",
+      "hint": "This usually takes 30-40 seconds"
+    },
+    "sidebar": {
+      "title": "Brand Setup",
+      "subtitle": "Let's configure your brand identity and knowledge base",
+      "aiExtractedNote": "The data shown was automatically extracted from your website by AI. You can review and edit it.",
+      "setupProgress": "Setup Progress",
+      "progress": "Progress",
+      "of": "of"
+    },
+    "common": {
+      "back": "Back",
+      "continue": "Continue",
+      "next": "Next",
+      "completeSetup": "Complete Setup"
+    },
+    "steps": {
+      "reviewBrand": "🎨 Review Your Brand",
+      "mainGoals": "🎯 Main Goals",
+      "toneOfVoice": "💬 Tone of Voice",
+      "targetAudience": "👥 Target Audience",
+      "contentGuidelines": "📝 Content Guidelines"
+    },
+    "review": {
+      "title": "Review Your Brand",
+      "descriptionExtracted": "We've extracted information from your website. Review and edit as needed.",
+      "descriptionManual": "We couldn't extract all details automatically. Please fill in your brand information below.",
+      "continue": "Continue to Content Guidelines",
+      "subSteps": {
+        "basicInfo": "ℹ️ Basic Information",
+        "colors": "🎨 Color Palette",
+        "typography": "✍️ Typography",
+        "basicInfoDescription": "Review your brand logo, name, and website URL",
+        "colorsDescription": "Review and adjust your brand color palette",
+        "typographyDescription": "Review and adjust your brand typography"
+      }
+    },
+    "contentSteps": {
+      "goals": {
+        "title": "🎯 Main Goals",
+        "description": "What are your main goals for creating social media content?",
+        "aiExtractedNote": "Suggestions extracted by AI from your website",
+        "addGoalPrompt": "Add custom goals using the input field below",
+        "placeholder": "Add custom goal and press Enter",
+        "required": "Please select at least one main goal"
+      },
+      "tone": {
+        "title": "💬 Tone of Voice",
+        "description": "How should your brand sound? Select the tone that best represents your communication style.",
+        "aiExtractedNote": "Suggestions extracted by AI from your website",
+        "suggestedBanner": "Suggested based on your brand research:",
+        "suggestedEdit": "You can edit, add, or remove these suggestions",
+        "addTonePrompt": "Add tone options using the input field below",
+        "required": "Please select at least one tone of voice"
+      },
+      "audience": {
+        "title": "👥 Target Audience",
+        "description": "Who are you creating content for? Define your target audience.",
+        "aiExtractedNote": "Suggestions extracted by AI from your website",
+        "fieldTitle": "Target Audience",
+        "fieldDescription": "Define who your content is for",
+        "suggestedBanner": "Suggested based on your brand research:",
+        "suggestedEdit": "You can edit, add, or remove these suggestions",
+        "addAudiencePrompt": "Add target audience options using the input field below",
+        "placeholder": "Add custom target audience and press Enter",
+        "required": "Please select at least one target audience"
+      },
+      "guidelines": {
+        "title": "📝 Content Guidelines",
+        "description": "Are there any topics or themes you want to avoid in your content?",
+        "aiExtractedNote": "Suggestions extracted by AI from your website",
+        "fieldDescription": "Topics or themes to avoid in your content",
+        "suggestedBanner": "Suggested based on your brand research:",
+        "suggestedEdit": "You can edit or remove this suggestion",
+        "optional": "This step is optional. You can skip it if you don't have any topics to avoid."
+      }
+    },
+    "navigation": {
+      "back": "Back",
+      "next": "Next",
+      "finish": "Finish Brand Setup"
+    },
+    "step": "Step"
   },
   "landing": {
     "hero": {
@@ -1239,11 +1355,13 @@
               "label": "Brand Logo",
               "alt": "Brand logo",
               "uploadInstruction": "Upload your brand logo (square image, max 5MB)",
-              "removeButton": "Remove Logo"
+              "removeButton": "Remove Logo",
+              "aiExtractedTooltip": "Logo extracted by AI from your website"
             },
             "brandName": {
               "label": "Brand Name",
-              "placeholder": "e.g., Acme Corp"
+              "placeholder": "e.g., Acme Corp",
+              "aiExtractedTooltip": "Extracted by AI from your website"
             },
             "brandType": {
               "label": "Brand Type",
@@ -1266,6 +1384,7 @@
           },
           "colorPalette": {
             "title": "Color Palette",
+            "aiExtractedNote": "Colors extracted by AI from your website",
             "colors": {
               "primary": "Primary",
               "secondary": "Secondary",
@@ -1279,6 +1398,7 @@
           },
           "typography": {
             "title": "Typography",
+            "aiExtractedNote": "Typography extracted by AI from your website",
             "primaryFont": {
               "label": "Primary font"
             },
@@ -3234,8 +3354,15 @@
       "mustBeLoggedInToCreateWorkspace": "You must be logged in to create a workspace",
       "workspaceCreated": "Workspace created successfully!",
       "failedCreateWorkspace": "Failed to create workspace. Please try again.",
+      "workspaceNotFound": "Workspace not found",
+      "noWebsiteConfigured": "No website configured for this workspace",
+      "failedExtractBrand": "Failed to extract brand data. You can add it manually.",
+      "failedLoadBrand": "Failed to load brand data.",
+      "enterBrandName": "Please enter your brand name",
+      "brandInfoMayNotHaveSaved": "Brand information may not have saved completely.",
+      "brandSetupComplete": "Brand setup complete! Your knowledge base is being created in the background.",
+      "failedSaveContentGuidelines": "Failed to save content guidelines. Please try again.",
       "brandExtracted": "Brand information extracted successfully!",
-      "failedExtractBrand": "Failed to extract brand information. You can fill it in manually later.",
       "partialExtractionBranding": "Some brand information could not be extracted. Visual branding (logo, colors) may be incomplete.",
       "partialExtractionBrandData": "Some brand information could not be extracted. Brand details may be incomplete.",
       "websiteUrlRequired": "Website URL is required",

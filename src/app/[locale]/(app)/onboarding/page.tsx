@@ -866,8 +866,9 @@ function OnboardingPageContent() {
         // Continue with redirect even if check fails
       }
       
-      // Note: Vertex AI Search datastore creation is now triggered after payment confirmation
-      // See stripe-payment-form.tsx for the setup trigger (happens in Step 4)
+      // Note: Vertex AI Search datastore creation now starts automatically in the background
+      // immediately after workspace creation (if website was provided)
+      // See workspace-setup-service.ts for the datastore creation trigger
       
       toast.success(tToasts('welcome'));
       

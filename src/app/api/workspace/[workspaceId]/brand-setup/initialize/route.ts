@@ -218,13 +218,21 @@ function getAlternateUrl(url: string): string | null {
 async function generateContentGuidelinesSuggestions(
   brandName: string,
   website: string,
-  websiteContent: string = ''
+  websiteContent: string = '',
+  language: string = 'en'
 ): Promise<Partial<ContentGuidelines>> {
   try {
-    console.log('[Brand Setup] Generating content guidelines suggestions for:', brandName);
+    console.log('[Brand Setup] Generating content guidelines suggestions for:', brandName, 'in language:', language);
+    
+    // Determine language instruction
+    const languageInstruction = language === 'es' 
+      ? 'IMPORTANTE: Responde SOLO en ESPAÑOL. Todos los valores deben estar en español.'
+      : 'IMPORTANT: Respond in ENGLISH only. All values must be in English.';
     
     // Build prompt for AI to generate dynamic, brand-specific suggestions
     const prompt = `You are a brand strategist analyzing ${brandName} (${website}) to define their content guidelines.
+
+${languageInstruction}
 
 ${websiteContent ? `WEBSITE CONTENT (from Firecrawl):
 ${websiteContent}
@@ -244,14 +252,17 @@ CRITICAL: Generate suggestions that are SPECIFIC to this brand, not generic. Bas
 
 Return ONLY a valid JSON object with no markdown formatting:
 {
-  "toneOfVoice": ["array of 2-5 specific tone descriptors that accurately reflect this brand's actual communication style - be specific and brand-appropriate"],
-  "targetAudience": ["array of 2-5 specific audience segments that actually match this brand's real customers/users - be precise and relevant"],
-  "doNotMention": "string of specific topics this brand should avoid based on their industry, values, or market position (leave empty string if none identified)"
+  "mainGoals": ["array of 2-5 specific main goals for creating social media content based on their business objectives and industry (e.g., '${language === 'es' ? 'Aumentar el reconocimiento de marca' : 'Increase brand awareness'}', '${language === 'es' ? 'Generar tráfico al sitio web' : 'Drive website traffic'}', '${language === 'es' ? 'Generar leads' : 'Generate leads'}', '${language === 'es' ? 'Construir comunidad' : 'Build community'}', '${language === 'es' ? 'Educar a la audiencia' : 'Educate audience'}') - IN ${language === 'es' ? 'SPANISH' : 'ENGLISH'}"],
+  "toneOfVoice": ["array of 2-5 specific tone descriptors that accurately reflect this brand's actual communication style - be specific and brand-appropriate - IN ${language === 'es' ? 'SPANISH' : 'ENGLISH'}"],
+  "targetAudience": ["array of 2-5 specific audience segments that actually match this brand's real customers/users - be precise and relevant - IN ${language === 'es' ? 'SPANISH' : 'ENGLISH'}"],
+  "doNotMention": "string of specific topics this brand should avoid based on their industry, values, or market position (leave empty string if none identified) - IN ${language === 'es' ? 'SPANISH' : 'ENGLISH'}"
 }
 
 IMPORTANT:
-- toneOfVoice: Use descriptors that match their ACTUAL voice from the website and research (e.g., if they're technical, use "technical" not "casual")
-- targetAudience: Use SPECIFIC segments that match their REAL customers (e.g., "SaaS startup founders" not "Entrepreneurs")
+- ALL TEXT VALUES MUST BE IN ${language === 'es' ? 'SPANISH' : 'ENGLISH'}
+- mainGoals: Analyze their business model, industry, and website content to determine their PRIMARY social media objectives (e.g., B2B SaaS might focus on '${language === 'es' ? 'Generar leads' : 'Generate leads'}' and '${language === 'es' ? 'Establecer liderazgo de pensamiento' : 'Establish thought leadership'}', while e-commerce might focus on '${language === 'es' ? 'Aumentar ventas' : 'Increase sales'}' and '${language === 'es' ? 'Mostrar productos' : 'Showcase products'}')
+- toneOfVoice: Use descriptors that match their ACTUAL voice from the website and research (e.g., if they're technical, use "${language === 'es' ? 'técnico' : 'technical'}" not "${language === 'es' ? 'casual' : 'casual'}")
+- targetAudience: Use SPECIFIC segments that match their REAL customers (e.g., "${language === 'es' ? 'Fundadores de startups SaaS' : 'SaaS startup founders'}" not "${language === 'es' ? 'Emprendedores' : 'Entrepreneurs'}")
 - doNotMention: Only include topics if you find evidence they should avoid them
 - Be specific and brand-appropriate, not generic
 - Return ONLY valid JSON, no explanations or markdown`;
@@ -626,6 +637,10 @@ export async function POST(
       brandName: brandName,
     } : undefined;
     
+    // Get user's language preference from Accept-Language header
+    const acceptLanguage = request.headers.get('accept-language') || 'en';
+    const userLanguage = acceptLanguage.startsWith('es') ? 'es' : 'en';
+    
     // Generate content guidelines suggestions
     let contentGuidelinesSuggestions: Partial<ContentGuidelines> = {};
     if (brandName && normalizedWebsite) {
@@ -634,7 +649,8 @@ export async function POST(
         contentGuidelinesSuggestions = await generateContentGuidelinesSuggestions(
           brandName,
           normalizedWebsite,
-          websiteContent || ''
+          websiteContent || '',
+          userLanguage
         );
         console.log('[Brand Setup] Content guidelines suggestions generated');
       } catch (error) {
