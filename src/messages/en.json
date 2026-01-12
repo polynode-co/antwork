@@ -2148,6 +2148,7 @@
       "draft": "Draft",
       "scheduled": "Scheduled",
       "published": "Published",
+      "success": "Published",
       "failed": "Failed"
     },
     "table": {
@@ -2185,6 +2186,23 @@
       "mediaFormatIssue": "There's an issue with your media files. Please check that your media files are in a supported format and within size limits.",
       "serverError": "{platform}'s servers are experiencing issues. Please try again in a few minutes. If the problem persists, contact support.",
       "connectionIssue": "Connection issue with {platform}. Please check your internet connection and try again."
+    },
+    "details": {
+      "title": "Post Details",
+      "edit": "Edit",
+      "delete": "Delete",
+      "schedule": "Schedule",
+      "date": "Date:",
+      "time": "Time:",
+      "metadata": "Metadata",
+      "created": "Created:",
+      "updated": "Updated:",
+      "published": "Published:",
+      "content": "Content",
+      "media": "Media ({count})",
+      "platforms": "Platforms ({count})",
+      "noPlatforms": "No platforms assigned",
+      "viewPublishedPost": "View published post"
     }
   },
   "compose": {

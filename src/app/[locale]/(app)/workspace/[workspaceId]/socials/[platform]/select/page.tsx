@@ -266,9 +266,9 @@ export default function SocialAccountSelectPage() {
       }
 
       const responseData = await response.json();
-      toast.success(config.successMessage(selectedAccounts.size));
       
       // Redirect based on onboarding flag
+      // Note: Toast will be shown on the destination page using translated messages
       if (responseData.onboarding) {
         router.push(`/onboarding?success=${platform}_connected`);
       } else {

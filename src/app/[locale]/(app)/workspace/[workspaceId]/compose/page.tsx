@@ -173,8 +173,17 @@ export default function ComposePage() {
 
   // TikTok configuration state (accountId -> { privacyLevel, allowComments })
   const [tiktokConfigs, setTiktokConfigs] = useState<Record<string, { privacyLevel?: string; allowComments?: boolean }>>(persistedState?.tiktokConfigs || {})
+
+  // #region agent log
+  useEffect(() => {
+    fetch('http://127.0.0.1:7244/ingest/73ae78a2-3da6-4f48-979e-64364476c4ad',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose/page.tsx:175',message:'tiktokConfigs state initialized',data:{tiktokConfigs,persistedTiktokConfigs:persistedState?.tiktokConfigs},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'E'})}).catch(()=>{});
+  }, [tiktokConfigs, persistedState?.tiktokConfigs])
+  // #endregion
   
   const handleTiktokConfigChange = useCallback((accountId: string, config: { privacyLevel?: string; allowComments?: boolean }) => {
+    // #region agent log
+    fetch('http://127.0.0.1:7244/ingest/73ae78a2-3da6-4f48-979e-64364476c4ad',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose/page.tsx:177',message:'handleTiktokConfigChange called',data:{accountId,config,prevConfig:tiktokConfigs[accountId]},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'E'})}).catch(()=>{});
+    // #endregion
     setTiktokConfigs(prev => ({
       ...prev,
       [accountId]: {
@@ -182,7 +191,7 @@ export default function ComposePage() {
         ...config
       }
     }))
-  }, [])
+  }, [tiktokConfigs])
 
   // Initialize campaign from URL query parameter if present
   useEffect(() => {
@@ -869,22 +878,6 @@ export default function ComposePage() {
   }, [draftId, clearPersistedState, refreshPosts, tToasts])
 
 
-
-  // Filter social accounts based on compose mode
-  const filteredSocialAccounts = useMemo(() => {
-    if (composeMode === 'reels-shorts') {
-      // Reels/Shorts mode: Facebook, Instagram, TikTok, YouTube
-      return socialAccounts.filter(account => 
-        ['facebook', 'instagram', 'tiktok', 'youtube'].includes(account.platform.toLowerCase())
-      )
-    } else {
-      // Posts mode: Facebook, Instagram, and all the rest (excluding TikTok and YouTube)
-      return socialAccounts.filter(account => 
-        !['tiktok', 'youtube'].includes(account.platform.toLowerCase())
-      )
-    }
-  }, [socialAccounts, composeMode])
-
   // Clear selected platforms when switching modes if they're incompatible
   useEffect(() => {
     setSelectedPlatforms(prev => {
@@ -1458,7 +1451,7 @@ export default function ComposePage() {
               reviewPosts={workspacePostsForCanvas.filter(p => p.campaignId === selectedCampaignId || !selectedCampaignId)}
               scheduledPosts={workspacePostsForCanvas}
               campaigns={workspaceCampaigns}
-              socialAccounts={filteredSocialAccounts}
+              socialAccounts={socialAccounts}
               currentView="post"
               selectedPostId={draftPostForCanvas.id}
               onPostSelect={() => {}}
