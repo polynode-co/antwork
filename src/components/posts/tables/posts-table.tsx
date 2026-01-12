@@ -17,9 +17,9 @@ import {
   Layout,
   Palette,
   MessageSquare,
-  X,
   RotateCw,
-  ExternalLink
+  ExternalLink,
+  Send
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -190,6 +190,7 @@ export function PostsTable({
   const tToasts = useTranslations('toasts.common')
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
   const [isUnscheduling, setIsUnscheduling] = useState<string | null>(null)
+  const [isPostingNow, setIsPostingNow] = useState<string | null>(null)
   const { user } = useAuth()
   const allSelected = posts.length > 0 && selectedPosts.size === posts.length
 
@@ -234,6 +235,50 @@ export function PostsTable({
       toast.error(tToasts('failedUnschedule'))
     } finally {
       setIsUnscheduling(null)
+    }
+  }
+
+  const handlePostNow = async (e: React.MouseEvent, post: ScheduledPost) => {
+    e.stopPropagation()
+    if (!user?.uid) {
+      toast.error(tToasts('mustBeLoggedIn'))
+      return
+    }
+
+    if (post.status !== 'scheduled' && post.status !== 'draft') {
+      toast.error('Only scheduled or draft posts can be posted now')
+      return
+    }
+
+    setIsPostingNow(post.id)
+    try {
+      // Set scheduled time to 1 minute from now
+      const scheduledDateTime = new Date()
+      scheduledDateTime.setMinutes(scheduledDateTime.getMinutes() + 1)
+
+      const response = await fetch('/api/posts/update', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          postId: post.id,
+          scheduledFor: scheduledDateTime.toISOString(),
+          status: post.status === 'draft' ? 'scheduled' : undefined,
+          userId: user.uid
+        })
+      })
+
+      const data = await response.json()
+      if (response.ok && data.success) {
+        toast.success(tToasts('postScheduledForNow'))
+        window.location.reload()
+      } else {
+        toast.error(data.error || tToasts('failedPostNow'))
+      }
+    } catch (error) {
+      console.error('Error posting now:', error)
+      toast.error(tToasts('failedPostNow'))
+    } finally {
+      setIsPostingNow(null)
     }
   }
 
@@ -529,15 +574,27 @@ export function PostsTable({
                             </DropdownMenuItem>
                           )}
                           
-                          {/* Unschedule - for scheduled posts */}
+                          {/* Post Now - for scheduled and draft posts */}
+                          {(post.status === 'scheduled' || post.status === 'draft') && (
+                            <DropdownMenuItem 
+                              onClick={(e) => handlePostNow(e, post)}
+                              disabled={isPostingNow === post.id}
+                              className="cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              <Send className="h-4 w-4 mr-2" />
+                              {isPostingNow === post.id ? 'Posting Now...' : 'Post Now'}
+                            </DropdownMenuItem>
+                          )}
+                          
+                          {/* Move to Draft - for scheduled posts */}
                           {post.status === 'scheduled' && (
                             <DropdownMenuItem 
                               onClick={(e) => handleUnschedule(e, post)}
                               disabled={isUnscheduling === post.id}
                               className="cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                              <X className="h-4 w-4 mr-2" />
-                              {isUnscheduling === post.id ? 'Unscheduling...' : 'Unschedule'}
+                              <FileText className="h-4 w-4 mr-2" />
+                              {isUnscheduling === post.id ? 'Moving to Draft...' : 'Move to Draft'}
                             </DropdownMenuItem>
                           )}
                           

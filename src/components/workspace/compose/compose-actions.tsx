@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
 import { useAuth } from '@/components/auth/auth-context'
 import { useParams } from 'next/navigation'
 
@@ -54,6 +55,12 @@ interface ComposeActionsProps {
   // Pinterest board selection props
   pinterestBoardIds?: Record<string, string> // accountId -> boardId
   onPinterestBoardChange?: (accountId: string, boardId: string) => void
+  // Pinterest pin title props
+  pinterestPinTitles?: Record<string, string> // accountId -> pinTitle
+  onPinterestPinTitleChange?: (accountId: string, pinTitle: string) => void
+  // TikTok configuration props
+  tiktokConfigs?: Record<string, { privacyLevel?: string; allowComments?: boolean }> // accountId -> config
+  onTiktokConfigChange?: (accountId: string, config: { privacyLevel?: string; allowComments?: boolean }) => void
 }
 
 export function ComposeActions({
@@ -102,6 +109,12 @@ export function ComposeActions({
   // Pinterest board selection props
   pinterestBoardIds = {},
   onPinterestBoardChange,
+  // Pinterest pin title props
+  pinterestPinTitles = {},
+  onPinterestPinTitleChange,
+  // TikTok configuration props
+  tiktokConfigs = {},
+  onTiktokConfigChange,
 }: ComposeActionsProps) {
   const t = useTranslations('compose.actions')
   const { user } = useAuth()
@@ -325,6 +338,14 @@ export function ComposeActions({
     return socialAccounts.filter(account => {
       const isSelected = editPlatforms.includes(account.id)
       return account.platform.toLowerCase() === 'pinterest' && isSelected
+    })
+  }, [socialAccounts, editPlatforms])
+
+  // Get selected TikTok accounts
+  const selectedTiktokAccounts = React.useMemo(() => {
+    return socialAccounts.filter(account => {
+      const isSelected = editPlatforms.includes(account.id)
+      return account.platform.toLowerCase() === 'tiktok' && isSelected
     })
   }, [socialAccounts, editPlatforms])
 
@@ -757,72 +778,159 @@ export function ComposeActions({
         </div>
       )}
 
-      {/* Pinterest Board Selection - Show when Pinterest accounts are selected */}
+      {/* Pinterest Configuration - Show when Pinterest accounts are selected */}
       {selectedPinterestAccounts.length > 0 && (
         <div className="flex flex-col gap-4 w-full min-w-0">
-          <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('pinterestBoard')}</span>
-          <div className="flex flex-col gap-3">
+          <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('pinterestConfiguration')}</span>
+          <div className="flex flex-col gap-4">
             {selectedPinterestAccounts.map(account => {
               const boards = pinterestBoards[account.id] || []
               const isLoading = loadingBoards[account.id]
               const selectedBoardId = pinterestBoardIds[account.id]
               const hasFailed = failedAccountsRef.current.has(account.id)
+              const pinTitle = pinterestPinTitles[account.id] || ''
 
               return (
-                <div key={account.id} className="flex flex-col gap-2">
+                <div key={account.id} className="flex flex-col gap-4">
                   <label className="text-sm text-gray-700 dark:text-palette-cream/80">
                     {account.accountName || 'Pinterest'}
                   </label>
-                  {isLoading ? (
-                    <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-palette-cream/60">
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>{t('loadingBoards')}</span>
-                    </div>
-                  ) : hasFailed ? (
-                    <div className="text-sm text-red-600 dark:text-red-400">
-                      {t('boardsFetchError')}
-                    </div>
-                  ) : (
+                  
+                  {/* Board Selection */}
+                  <div className="flex flex-col gap-2">
+                    <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('board')}</span>
+                    {isLoading ? (
+                      <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-palette-cream/60">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>{t('loadingBoards')}</span>
+                      </div>
+                    ) : hasFailed ? (
+                      <div className="text-sm text-red-600 dark:text-red-400">
+                        {t('boardsFetchError')}
+                      </div>
+                    ) : (
+                      <Select
+                        value={selectedBoardId && selectedBoardId !== '__create_board__' ? selectedBoardId : ''}
+                        onValueChange={(value) => {
+                          if (value === '__create_board__') {
+                            openCreateBoardDialog(account)
+                            // Reset select value immediately to prevent showing "__create_board__" as selected
+                            setTimeout(() => {
+                              if (onPinterestBoardChange && selectedBoardId) {
+                                onPinterestBoardChange(account.id, selectedBoardId)
+                              }
+                            }, 0)
+                          } else if (onPinterestBoardChange) {
+                            onPinterestBoardChange(account.id, value)
+                          }
+                        }}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder={boards.length === 0 ? t('createBoard') : t('selectBoard')} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {boards.length === 0 ? (
+                            <div className="px-2 py-1.5 text-sm text-gray-500 dark:text-palette-cream/60">
+                              {t('noBoardsFound')}
+                            </div>
+                          ) : (
+                            boards.map(board => (
+                              <SelectItem key={board.id} value={board.id}>
+                                {board.name}
+                              </SelectItem>
+                            ))
+                          )}
+                          <SelectItem 
+                            value="__create_board__" 
+                            className="text-palette-gold font-semibold"
+                          >
+                            + {t('createBoard')}
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  </div>
+
+                  {/* Pin Title */}
+                  <div className="flex flex-col gap-2">
+                    <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('titleOptional')}</span>
+                    <Input
+                      value={pinTitle}
+                      onChange={(e) => {
+                        if (onPinterestPinTitleChange) {
+                          onPinterestPinTitleChange(account.id, e.target.value)
+                        }
+                      }}
+                      placeholder={t('pinTitlePlaceholder')}
+                      maxLength={100}
+                      className="w-full"
+                    />
+                    <span className="text-xs text-gray-500 dark:text-palette-cream/60">
+                      {pinTitle.length}/100
+                    </span>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* TikTok Configuration - Show when TikTok accounts are selected */}
+      {selectedTiktokAccounts.length > 0 && (
+        <div className="flex flex-col gap-4 w-full min-w-0">
+          <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('tiktokConfiguration')}</span>
+          <div className="flex flex-col gap-4">
+            {selectedTiktokAccounts.map(account => {
+              const tiktokConfig = tiktokConfigs[account.id] || {}
+              const privacyLevel = tiktokConfig.privacyLevel || 'PUBLIC_TO_EVERYONE'
+              const allowComments = tiktokConfig.allowComments !== undefined ? tiktokConfig.allowComments : true
+
+              return (
+                <div key={account.id} className="flex flex-col gap-4">
+                  <label className="text-sm text-gray-700 dark:text-palette-cream/80">
+                    {account.accountName || 'TikTok'}
+                  </label>
+                  
+                  {/* Privacy Settings */}
+                  <div className="flex flex-col gap-2">
+                    <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('privacy')}</span>
                     <Select
-                      value={selectedBoardId && selectedBoardId !== '__create_board__' ? selectedBoardId : ''}
+                      value={privacyLevel}
                       onValueChange={(value) => {
-                        if (value === '__create_board__') {
-                          openCreateBoardDialog(account)
-                          // Reset select value immediately to prevent showing "__create_board__" as selected
-                          setTimeout(() => {
-                            if (onPinterestBoardChange && selectedBoardId) {
-                              onPinterestBoardChange(account.id, selectedBoardId)
-                            }
-                          }, 0)
-                        } else if (onPinterestBoardChange) {
-                          onPinterestBoardChange(account.id, value)
+                        if (onTiktokConfigChange) {
+                          onTiktokConfigChange(account.id, { privacyLevel: value })
                         }
                       }}
                     >
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder={boards.length === 0 ? t('createBoard') : t('selectBoard')} />
+                        <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {boards.length === 0 ? (
-                          <div className="px-2 py-1.5 text-sm text-gray-500 dark:text-palette-cream/60">
-                            {t('noBoardsFound')}
-                          </div>
-                        ) : (
-                          boards.map(board => (
-                            <SelectItem key={board.id} value={board.id}>
-                              {board.name}
-                            </SelectItem>
-                          ))
-                        )}
-                        <SelectItem 
-                          value="__create_board__" 
-                          className="text-palette-gold font-semibold"
-                        >
-                          + {t('createBoard')}
-                        </SelectItem>
+                        <SelectItem value="PUBLIC_TO_EVERYONE">{t('privacyPublic')}</SelectItem>
+                        <SelectItem value="MUTUAL_FOLLOW_FRIENDS">{t('privacyFriends')}</SelectItem>
+                        <SelectItem value="SELF_ONLY">{t('privacyPrivate')}</SelectItem>
                       </SelectContent>
                     </Select>
-                  )}
+                  </div>
+
+                  {/* Allow Comments Toggle */}
+                  <div className="flex flex-col gap-2">
+                    <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('allowComments')}</span>
+                    <div className="flex items-center gap-3">
+                      <Switch
+                        checked={allowComments}
+                        onCheckedChange={(checked) => {
+                          if (onTiktokConfigChange) {
+                            onTiktokConfigChange(account.id, { allowComments: checked })
+                          }
+                        }}
+                      />
+                      <span className="text-sm text-gray-700 dark:text-palette-cream/80">
+                        {allowComments ? t('commentsEnabled') : t('commentsDisabled')}
+                      </span>
+                    </div>
+                  </div>
                 </div>
               )
             })}

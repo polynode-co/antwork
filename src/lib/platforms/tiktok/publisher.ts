@@ -128,6 +128,23 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
     contentType: videoContentType
   });
 
+  // Extract TikTok configuration from post metadata (set by user in compose sidebar)
+  let privacyLevel = 'PUBLIC_TO_EVERYONE'; // Default to public
+  let allowComments = true; // Default to allowing comments
+  
+  if (post.platformMetadata && typeof post.platformMetadata === 'object') {
+    const metadata = post.platformMetadata as Record<string, { privacyLevel?: string; allowComments?: boolean }>;
+    const accountMetadata = metadata[account.id];
+    if (accountMetadata?.privacyLevel) {
+      privacyLevel = accountMetadata.privacyLevel;
+      console.log('Using privacy level from post platformMetadata:', privacyLevel);
+    }
+    if (accountMetadata?.allowComments !== undefined) {
+      allowComments = accountMetadata.allowComments;
+      console.log('Using allow comments from post platformMetadata:', allowComments);
+    }
+  }
+
   // TikTok Content Posting API v2
   // Step 1: Initialize upload to get upload URL
   // Docs: https://developers.tiktok.com/doc/content-posting-api-v2-init-upload/
@@ -148,9 +165,9 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
         },
         post_info: {
           title: postText.substring(0, 150), // TikTok title limit is 150 chars
-          privacy_level: 'SELF_ONLY', // TikTok's required level for an unaudited client
+          privacy_level: privacyLevel,
           disable_duet: false,
-          disable_comment: false,
+          disable_comment: !allowComments, // Invert because API uses disable_comment
           disable_stitch: false,
           video_cover_timestamp_ms: 1000, // First second of video
         },

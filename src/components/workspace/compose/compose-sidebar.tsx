@@ -79,6 +79,12 @@ interface ComposeSidebarProps {
   // Pinterest board selection props
   pinterestBoardIds?: Record<string, string>
   onPinterestBoardChange?: (accountId: string, boardId: string) => void
+  // Pinterest pin title props
+  pinterestPinTitles?: Record<string, string>
+  onPinterestPinTitleChange?: (accountId: string, pinTitle: string) => void
+  // TikTok configuration props
+  tiktokConfigs?: Record<string, { privacyLevel?: string; allowComments?: boolean }>
+  onTiktokConfigChange?: (accountId: string, config: { privacyLevel?: string; allowComments?: boolean }) => void
 }
 
 export function ComposeSidebar({
@@ -142,6 +148,10 @@ export function ComposeSidebar({
   onDiscardAllSuggestions,
   pinterestBoardIds,
   onPinterestBoardChange,
+  pinterestPinTitles,
+  onPinterestPinTitleChange,
+  tiktokConfigs,
+  onTiktokConfigChange,
 }: ComposeSidebarProps) {
   const t = useTranslations('compose.sidebar')
   
@@ -531,6 +541,10 @@ export function ComposeSidebar({
               onClearDecision={onClearDecision}
               pinterestBoardIds={pinterestBoardIds}
               onPinterestBoardChange={onPinterestBoardChange}
+              pinterestPinTitles={pinterestPinTitles}
+              onPinterestPinTitleChange={onPinterestPinTitleChange}
+              tiktokConfigs={tiktokConfigs}
+              onTiktokConfigChange={onTiktokConfigChange}
             />
           </div>
         </TabsContent>

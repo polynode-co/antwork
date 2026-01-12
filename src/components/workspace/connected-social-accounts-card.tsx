@@ -208,10 +208,9 @@ export function ConnectedSocialAccountsCard({
                           : null;
 
                         return (
-                          <Link
+                          <div
                             key={account.id}
-                            href={`/workspace/${workspaceId}/socials/account/${account.id}`}
-                            className="flex items-center gap-2 p-2 rounded hover:bg-white transition-colors group"
+                            className="flex items-center gap-2 p-2 rounded"
                           >
                             <Avatar className="w-6 h-6 border border-gray-200">
                               {profileImageUrl ? (
@@ -257,8 +256,7 @@ export function ConnectedSocialAccountsCard({
                                   </p>
                                 )}
                             </div>
-                            <ArrowRight className="h-3 w-3 text-gray-400 group-hover:text-gray-600 opacity-0 group-hover:opacity-100 transition-all" />
-                          </Link>
+                          </div>
                         );
                       })}
 
