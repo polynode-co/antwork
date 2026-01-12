@@ -167,8 +167,8 @@ const getStatusIcon = (post: ScheduledPost, platformAccounts?: Array<{ platform:
   
   if (status === 'scheduled') {
     return (
-      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-[#ff6d1f]/10 group-hover:bg-[#ff6d1f]/20 dark:bg-[#ff6d1f]/10 dark:group-hover:bg-[#ff6d1f]/20 transition-colors">
-        <Clock className="h-5 w-5 text-[#ff6d1f] dark:text-[#ff6d1f]" />
+      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-50 group-hover:bg-blue-100 dark:bg-blue-900/30 dark:group-hover:bg-blue-900/50 transition-colors">
+        <Clock className="h-5 w-5 text-blue-600 dark:text-blue-500" />
       </div>
     )
   }
@@ -373,10 +373,10 @@ export function PostsTableView({
                       </TabsTrigger>
                       <TabsTrigger 
                         value="scheduled" 
-                        className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                        className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-blue-600 dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
                       >
                         <div className="flex items-center gap-2">
-                          <Clock className="h-4 w-4 text-[#ff6d1f] dark:text-[#ff6d1f]" />
+                          <Clock className="h-4 w-4 text-blue-600 dark:text-blue-500" />
                           <span>{tStatus('scheduled')} ({stats.scheduled})</span>
                         </div>
                       </TabsTrigger>
@@ -928,7 +928,7 @@ export function PostsTableView({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-orange-50 dark:hover:bg-[#2a2a2a]/50 hover:text-[#ff6d1f] dark:hover:text-[#ff6d1f] rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-blue-50 dark:hover:bg-[#2a2a2a]/50 hover:text-blue-600 dark:hover:text-blue-500 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
                                   onClick={(e) => handleUnschedule(e, post)}
                                   disabled={isUnscheduling === post.id}
                                   title="Move to Draft"

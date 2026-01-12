@@ -28,7 +28,6 @@ import { getImageUrl } from '@/lib/image-utils';
 
 interface ConnectedAccountsTableProps {
   accounts: SocialAccount[];
-  workspaceId: string;
   onDisconnect?: (accountId: string, accountName: string, platform: string) => void;
   onRefresh?: (accountId: string, accountName: string, platform: string) => void;
   onReauthenticate?: (accountId: string, accountName: string, platform: string) => void;
@@ -226,7 +225,6 @@ const getIcon = (name: string) => {
 
 export function ConnectedAccountsTable({
   accounts,
-  workspaceId,
   onDisconnect,
   onRefresh,
   onReauthenticate,

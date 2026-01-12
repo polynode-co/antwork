@@ -581,7 +581,6 @@ export default function SocialsPage() {
             </div>
             <ConnectedAccountsTable
               accounts={accounts}
-              workspaceId={workspaceId}
               onDisconnect={handleDisconnectAccount}
               onRefresh={handleRefreshAccount}
               onReauthenticate={handleReauthenticateAccount}
