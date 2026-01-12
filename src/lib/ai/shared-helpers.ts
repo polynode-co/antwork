@@ -7,7 +7,7 @@ const adminDb = getAdminDb();
 
 // Standardized model names
 export const TEXT_MODEL = 'gemini-3-flash-preview';
-export const IMAGE_MODEL = process.env.IMAGE_MODEL || 'gemini-2.5-flash-image';
+export const IMAGE_MODEL = process.env.IMAGE_MODEL || 'gemini-2.5-flash-imagez';
 
 // Initialize Vertex AI instance (singleton pattern)
 let vertexAIInstance: VertexAI | null = null;

@@ -332,19 +332,19 @@ export function ComposeSidebar({
           <TabsList className="w-full grid grid-cols-3 bg-transparent h-auto p-0 border-b-0 rounded-none gap-0">
             <TabsTrigger 
               value="preview" 
-              className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-gold data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
+              className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
             >
               <span className="truncate">{t('preview')}</span>
             </TabsTrigger>
             <TabsTrigger 
               value="ai" 
-              className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-gold data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
+              className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
             >
               <span className="truncate">{t('ai')}</span>
             </TabsTrigger>
             <TabsTrigger 
               value="schedule" 
-              className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-gold data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
+              className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
             >
               <span className="truncate">{t('schedule')}</span>
             </TabsTrigger>

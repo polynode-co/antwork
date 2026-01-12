@@ -1,10 +1,10 @@
 'use client'
 
 import React from 'react'
-import { Loader2, FileText, Sparkles, Save } from 'lucide-react'
+import { Loader2, FileText, Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
+import { PostActionsBar } from './post-actions-bar'
 
 interface PostContentEditorProps {
   content: string
@@ -37,8 +37,8 @@ export function PostContentEditor({
   isLoadingDrafts = false,
 }: PostContentEditorProps) {
   const t = useTranslations('compose.editor.postContent')
-  const tActions = useTranslations('compose.actions')
   const [isDraggingOver, setIsDraggingOver] = React.useState(false)
+  const [cursorPosition, setCursorPosition] = React.useState<number>(0)
   
   const displayPlaceholder = placeholder || t('placeholder')
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
@@ -50,22 +50,12 @@ export function PostContentEditor({
     const textarea = textareaRef.current
     if (!textarea) return
 
+    // With height: 100%, the textarea maintains its size automatically
+    // Just manage overflow state
     if (isGenerating) {
-      // When generating starts, save current height if not already saved
-      if (!savedHeightRef.current) {
-        savedHeightRef.current = textarea.offsetHeight
-      }
-      // Lock the height to the saved value
-      textarea.style.height = `${savedHeightRef.current}px`
       textarea.style.overflow = 'hidden'
     } else {
-      // When generating stops, restore normal behavior
-      if (savedHeightRef.current) {
-        textarea.style.height = ''
-        textarea.style.overflow = ''
-        // Update saved height to current height for next time
-        savedHeightRef.current = textarea.offsetHeight
-      }
+      textarea.style.overflow = ''
     }
   }, [isGenerating])
 
@@ -74,33 +64,14 @@ export function PostContentEditor({
     const textarea = textareaRef.current
     if (!textarea) return
 
-
-    if (initialHeight && initialHeight !== savedHeightRef.current) {
-      // Temporarily disconnect ResizeObserver to prevent it from firing during programmatic height change
-      if (resizeObserverRef.current) {
-        resizeObserverRef.current.disconnect()
-      }
-      
-      // Lock the textarea to the saved height to prevent content-based auto-sizing
-      textarea.style.height = `${initialHeight}px`
-      textarea.style.minHeight = `${initialHeight}px`
-      textarea.style.maxHeight = `${initialHeight}px`
-      // Update savedHeightRef BEFORE calling onHeightChange to prevent ResizeObserver loop
-      savedHeightRef.current = initialHeight
-      onHeightChange?.(initialHeight)
-      
-      // Reconnect ResizeObserver after applying height
-      if (resizeObserverRef.current) {
-        resizeObserverRef.current.observe(textarea)
-      }
-    }
+    // With height: 100%, the textarea should fill its container naturally
+    // No need to set explicit heights
   }, [initialHeight, onHeightChange])
 
   // Track height changes when not generating and report to parent
   React.useEffect(() => {
     const textarea = textareaRef.current
     if (!textarea) return
-
 
     const handleResize = () => {
       if (!isGenerating) {
@@ -190,6 +161,41 @@ export function PostContentEditor({
     }
   }
 
+  // Track cursor position
+  const handleSelectionChange = () => {
+    if (textareaRef.current) {
+      setCursorPosition(textareaRef.current.selectionStart)
+    }
+  }
+
+  // Handle emoji insertion
+  const handleEmojiSelect = (emoji: string) => {
+    const textarea = textareaRef.current
+    if (!textarea || isGenerating) return
+
+    // Use the tracked cursor position
+    const position = cursorPosition
+
+    // Insert emoji at cursor position
+    const beforeCursor = content.substring(0, position)
+    const afterCursor = content.substring(position)
+    
+    const newContent = `${beforeCursor}${emoji}${afterCursor}`
+    
+    // Check if new content exceeds maxLength
+    if (newContent.length <= maxLength) {
+      onChange(newContent)
+      
+      // Set cursor position after inserted emoji
+      setTimeout(() => {
+        const newCursorPosition = position + emoji.length
+        textarea.setSelectionRange(newCursorPosition, newCursorPosition)
+        textarea.focus()
+        setCursorPosition(newCursorPosition)
+      }, 0)
+    }
+  }
+
   
   return (
     <div className="flex flex-col gap-3 h-full">
@@ -208,51 +214,11 @@ export function PostContentEditor({
             </span>
           </div>
         </div>
-        {/* Draft Actions - Icon only buttons */}
-        {(onShowDraftSelection || onSaveDraft) && (
-          <div className="flex items-center gap-2">
-            {/* Load Draft Button */}
-            {onShowDraftSelection && (
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={onShowDraftSelection}
-                className="h-9 w-9 border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] text-gray-700 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/80 hover:border-gray-300 dark:hover:border-palette-cream/20 shadow-sm"
-                disabled={isLoadingDrafts}
-                title={isLoadingDrafts ? tActions('loading') : tActions('loadDraft')}
-              >
-                {isLoadingDrafts ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <FileText className="h-4 w-4" />
-                )}
-              </Button>
-            )}
-
-            {/* Save Draft Button */}
-            {onSaveDraft && (
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={onSaveDraft}
-                disabled={isSavingDraft}
-                className="h-9 w-9 border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] text-gray-700 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/80 hover:border-gray-300 dark:hover:border-palette-cream/20 shadow-sm"
-                title={tActions('saveDraft')}
-              >
-                {isSavingDraft ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="h-4 w-4" />
-                )}
-              </Button>
-            )}
-          </div>
-        )}
       </div>
 
       {/* Textarea Container */}
       <div className={cn(
-        "rounded-lg border shadow-sm transition-all duration-200 relative overflow-visible flex-1 min-h-0 flex flex-col",
+        "rounded-lg border shadow-sm transition-all duration-200 relative overflow-visible flex-1 min-h-[546px] flex flex-col",
         isGenerating 
           ? "border-palette-orange/30 bg-gray-200 dark:bg-[#3a3a3a]/50 dark:border-palette-orange/40" 
           : "border-gray-300 dark:border-palette-cream/10 bg-gray-100 dark:bg-[#3a3a3a] hover:border-palette-orange/40 dark:hover:border-palette-orange/50 hover:shadow-md",
@@ -260,7 +226,7 @@ export function PostContentEditor({
           ? "ring-2 ring-palette-orange ring-offset-2 dark:ring-offset-background border-palette-orange/60 dark:border-palette-orange/70 shadow-lg" 
           : ""
       )}>
-        <div className="pt-4 px-4 pb-2 pr-6 relative flex-1 min-h-0 flex flex-col">
+        <div className="pt-4 pl-4 pb-4 pr-0.5 relative flex-1 min-h-0 flex flex-col">
           <textarea
             ref={textareaRef}
             value={content}
@@ -273,10 +239,13 @@ export function PostContentEditor({
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
+            onSelect={handleSelectionChange}
+            onClick={handleSelectionChange}
+            onKeyUp={handleSelectionChange}
             maxLength={maxLength}
             disabled={isGenerating}
             className={cn(
-              "post-textarea-scrollbar border-0 bg-transparent whitespace-pre-wrap overflow-y-auto p-0 pr-2 pb-3 focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed w-full rounded-md flex-1",
+              "post-textarea-scrollbar border-0 bg-transparent whitespace-pre-wrap overflow-y-auto pt-0 pl-0 pr-0 pb-4 focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed w-full rounded-md flex-1",
               "text-base leading-relaxed tracking-wide font-normal",
               "placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 placeholder:font-normal placeholder:text-sm",
               isGenerating ? "text-gray-500 dark:text-palette-cream/70" : "text-palette-dark dark:text-palette-cream"
@@ -286,7 +255,7 @@ export function PostContentEditor({
             placeholder={content.length === 0 ? displayPlaceholder : placeholder || displayPlaceholder}
             style={{ 
               resize: 'none',
-              minHeight: initialHeight ? `${initialHeight}px` : '500px'
+              height: '100%'
             }}
           />
           
@@ -302,25 +271,19 @@ export function PostContentEditor({
               </div>
             </div>
           )}
-          
-          {/* Character Count */}
-          <div className={cn(
-            "absolute bottom-[6px] right-[6px] text-xs px-2 py-1 rounded-md z-20 pointer-events-none flex items-center gap-1.5",
-            isGenerating 
-              ? "text-gray-600 dark:text-palette-cream/70 bg-gray-200 dark:bg-[#3a3a3a]/50" 
-              : "text-gray-600 dark:text-palette-cream/70 bg-gray-100 dark:bg-[#3a3a3a] border border-gray-200/50 dark:border-palette-cream/10"
-          )}>
-            <span className={cn(
-              "font-medium tabular-nums",
-              content.length > maxLength * 0.9 ? 'text-palette-orange' : '',
-              content.length > maxLength ? 'text-red-600 dark:text-red-400 font-semibold' : ''
-            )}>
-              {content.length}
-            </span>
-            <span className="text-gray-400 dark:text-palette-cream/50">/</span>
-            <span className="text-gray-400 dark:text-palette-cream/50">{maxLength}</span>
-          </div>
         </div>
+        
+        {/* Actions Bar */}
+        <PostActionsBar
+          onShowDraftSelection={onShowDraftSelection}
+          onSaveDraft={onSaveDraft}
+          isSavingDraft={isSavingDraft}
+          isLoadingDrafts={isLoadingDrafts}
+          isGenerating={isGenerating}
+          characterCount={content.length}
+          maxLength={maxLength}
+          onEmojiSelect={handleEmojiSelect}
+        />
       </div>
     </div>
   )

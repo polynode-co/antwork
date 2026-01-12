@@ -1044,10 +1044,6 @@ export function ComposeActions({
                 const privacyLevel = tiktokConfig.privacyLevel || 'PUBLIC_TO_EVERYONE'
                 const allowComments = tiktokConfig.allowComments !== undefined ? tiktokConfig.allowComments : true
 
-                // #region agent log
-                fetch('http://127.0.0.1:7244/ingest/73ae78a2-3da6-4f48-979e-64364476c4ad',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-actions.tsx:836',message:'TikTok config rendering',data:{accountId:account.id,tiktokConfig,allowComments,privacyLevel,hasOnTiktokConfigChange:!!onTiktokConfigChange},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'A,B,C,E'})}).catch(()=>{});
-                // #endregion
-
                 return (
                   <div key={account.id} className="flex flex-col gap-4">
                     <div className="flex items-center gap-2">
@@ -1095,9 +1091,6 @@ export function ComposeActions({
                       <Switch
                         checked={allowComments}
                         onCheckedChange={(checked) => {
-                          // #region agent log
-                          fetch('http://127.0.0.1:7244/ingest/73ae78a2-3da6-4f48-979e-64364476c4ad',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-actions.tsx:874',message:'Switch onChange called',data:{checked,accountId:account.id},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'C'})}).catch(()=>{});
-                          // #endregion
                           if (onTiktokConfigChange) {
                             onTiktokConfigChange(account.id, { allowComments: checked })
                           }
@@ -1229,7 +1222,7 @@ export function ComposeActions({
                 className={cn(
                   "h-10 px-4 text-sm font-medium transition-all duration-200 flex-1 min-w-0 rounded-md relative z-10",
                   publishMode === 'schedule' 
-                    ? "bg-white dark:bg-[#2a2a2a] text-gray-900 dark:text-palette-cream font-semibold shadow-md border border-gray-200 dark:border-palette-cream/10 ring-1 ring-gray-200/50 dark:ring-palette-cream/10" 
+                    ? "bg-palette-orange dark:bg-palette-orange text-white font-semibold shadow-md border border-palette-orange dark:border-palette-orange ring-1 ring-palette-orange/50 dark:ring-palette-orange/50" 
                     : "bg-transparent text-gray-500 dark:text-palette-cream/70 hover:text-gray-700 dark:hover:text-palette-cream hover:bg-white/50 dark:hover:bg-[#2a2a2a]/50"
                 )}
               >
@@ -1242,7 +1235,7 @@ export function ComposeActions({
                 className={cn(
                   "h-10 px-4 text-sm font-medium transition-all duration-200 flex-1 min-w-0 rounded-md relative z-10",
                   publishMode === 'now' 
-                    ? "bg-white dark:bg-[#2a2a2a] text-gray-900 dark:text-palette-cream font-semibold shadow-md border border-gray-200 dark:border-palette-cream/10 ring-1 ring-gray-200/50 dark:ring-palette-cream/10" 
+                    ? "bg-palette-orange dark:bg-palette-orange text-white font-semibold shadow-md border border-palette-orange dark:border-palette-orange ring-1 ring-palette-orange/50 dark:ring-palette-orange/50" 
                     : "bg-transparent text-gray-500 dark:text-palette-cream/70 hover:text-gray-700 dark:hover:text-palette-cream hover:bg-white/50 dark:hover:bg-[#2a2a2a]/50"
                 )}
               >

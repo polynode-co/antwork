@@ -753,6 +753,51 @@ html {
     background: rgba(156, 163, 175, 0.5);
   }
 
+  /* Post textarea scrollbar - Light mode */
+  .post-textarea-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(156, 163, 175, 0.5) transparent;
+    /* Position scrollbar at the very edge */
+    scrollbar-gutter: stable;
+  }
+
+  .post-textarea-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .post-textarea-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+    margin: 2px 0;
+  }
+
+  .post-textarea-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(156, 163, 175, 0.4);
+    border-radius: 3px;
+    border: 1px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .post-textarea-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(107, 114, 128, 0.6);
+    background-clip: padding-box;
+  }
+
+  /* Post textarea scrollbar - Dark mode */
+  .dark .post-textarea-scrollbar {
+    scrollbar-color: rgba(250, 243, 225, 0.3) transparent;
+  }
+
+  .dark .post-textarea-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(250, 243, 225, 0.3);
+    border: 1px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .dark .post-textarea-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(250, 243, 225, 0.45);
+    background-clip: padding-box;
+  }
+
   /* Custom scrollbar for mention dropdown and command palette - Light mode */
   .mention-dropdown-scrollbar {
     /* Firefox - Light mode */
