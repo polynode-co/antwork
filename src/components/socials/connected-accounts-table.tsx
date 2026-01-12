@@ -3,7 +3,6 @@
 import React, { useState, useMemo } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -239,7 +238,6 @@ export function ConnectedAccountsTable({
   const tActions = useTranslations('socials.actions');
   const tEmpty = useTranslations('socials.connectedAccounts');
   
-  const router = useRouter();
   const [sortBy, setSortBy] = useState<SortColumn>('connectedDate');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
 
@@ -293,10 +291,6 @@ export function ConnectedAccountsTable({
 
     return sorted;
   }, [accounts, sortBy, sortOrder]);
-
-  const handleRowClick = (accountId: string) => {
-    router.push(`/workspace/${workspaceId}/socials/account/${accountId}`);
-  };
 
   return (
     <div className="w-full overflow-x-auto border border-gray-200 dark:border-palette-cream/10 rounded-lg bg-white dark:bg-[#2a2a2a]">
@@ -389,8 +383,7 @@ export function ConnectedAccountsTable({
               return (
                 <TableRow
                   key={account.id}
-                  className="cursor-pointer hover:bg-gray-50 dark:hover:bg-[#222222] transition-all duration-200 border-b border-gray-200 dark:border-palette-cream/10"
-                  onClick={() => handleRowClick(account.id)}
+                  className="hover:bg-gray-50 dark:hover:bg-[#222222] transition-all duration-200 border-b border-gray-200 dark:border-palette-cream/10"
                 >
                   {/* Profile/Platform */}
                   <TableCell>
