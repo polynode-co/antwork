@@ -32,7 +32,7 @@ import { useRouter } from 'next/navigation'
 import { useParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { useAuth } from '@/components/auth/auth-context'
-import { useTranslations } from 'next-intl'
+import { useTranslations, useLocale } from 'next-intl'
 import { translatePlatformError } from '@/lib/error-translations'
 
 interface PostDetailsModalProps {
@@ -65,8 +65,12 @@ export function PostDetailsModal({
   const router = useRouter()
   const params = useParams()
   const workspaceId = params.workspaceId as string
+  const locale = useLocale()
   const { user } = useAuth()
   const t = useTranslations('posts.errors')
+  const tDetails = useTranslations('posts.details')
+  const tStatus = useTranslations('posts.status')
+  const tDelete = useTranslations('posts.delete')
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
   const [expandedErrors, setExpandedErrors] = useState<Set<number>>(new Set())
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false)
@@ -104,18 +108,18 @@ export function PostDetailsModal({
       })
       
       if (response.ok) {
-        toast.success('Post deleted successfully')
+        toast.success(tDelete('success'))
         onOpenChange(false)
         if (onUpdate) {
           await onUpdate()
         }
       } else {
         const data = await response.json().catch(() => ({}))
-        toast.error((data as { error?: string })?.error || 'Failed to delete post')
+        toast.error((data as { error?: string })?.error || tDelete('error'))
       }
     } catch (error) {
       console.error('Error deleting post:', error)
-      toast.error('Failed to delete post')
+      toast.error(tDelete('error'))
     } finally {
       setIsDeleting(false)
       setShowDeleteConfirmation(false)
@@ -132,17 +136,18 @@ export function PostDetailsModal({
   }
 
   const platformAccounts = getPostPlatformAccounts(post, socialAccounts)
-  const scheduledDate = toDate(post.scheduledFor).toLocaleDateString('en-US', {
+  const dateLocale = locale === 'es' ? 'es-ES' : 'en-US'
+  const scheduledDate = toDate(post.scheduledFor).toLocaleDateString(dateLocale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric'
   })
-  const scheduledTime = toDate(post.scheduledFor).toLocaleTimeString('en-US', {
+  const scheduledTime = toDate(post.scheduledFor).toLocaleTimeString(dateLocale, {
     hour: '2-digit',
     minute: '2-digit',
     hour12: true
   })
-  const createdDate = post.createdAt ? toDate(post.createdAt).toLocaleDateString('en-US', {
+  const createdDate = post.createdAt ? toDate(post.createdAt).toLocaleDateString(dateLocale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -150,7 +155,7 @@ export function PostDetailsModal({
     minute: '2-digit',
     hour12: true
   }) : 'N/A'
-  const updatedDate = post.updatedAt ? toDate(post.updatedAt).toLocaleDateString('en-US', {
+  const updatedDate = post.updatedAt ? toDate(post.updatedAt).toLocaleDateString(dateLocale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -158,7 +163,7 @@ export function PostDetailsModal({
     minute: '2-digit',
     hour12: true
   }) : 'N/A'
-  const publishedDate = post.publishedAt ? toDate(post.publishedAt).toLocaleDateString('en-US', {
+  const publishedDate = post.publishedAt ? toDate(post.publishedAt).toLocaleDateString(dateLocale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -196,7 +201,7 @@ export function PostDetailsModal({
                 <div className="p-2 bg-palette-navy/10 dark:bg-palette-cream/10 rounded-lg">
                   <FileText className="h-5 w-5 text-palette-navy dark:text-palette-cream" />
                 </div>
-                <span>Post Details</span>
+                <span>{tDetails('title')}</span>
               </DialogTitle>
               {canEdit && (
                 <div className="flex items-center gap-2 flex-shrink-0">
@@ -207,7 +212,7 @@ export function PostDetailsModal({
                     className="gap-2 border-gray-300 dark:border-palette-cream/20 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-300 dark:hover:border-blue-600 hover:text-blue-700 dark:hover:text-blue-400"
                   >
                     <Edit className="h-4 w-4" />
-                    Edit
+                    {tDetails('edit')}
                   </Button>
                   <Button
                     variant="outline"
@@ -216,7 +221,7 @@ export function PostDetailsModal({
                     className="gap-2 border-red-300 dark:border-red-700 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 hover:border-red-400 dark:hover:border-red-600"
                   >
                     <Trash2 className="h-4 w-4" />
-                    Delete
+                    {tDetails('delete')}
                   </Button>
                 </div>
               )}
@@ -228,7 +233,7 @@ export function PostDetailsModal({
               >
                 <span className="flex items-center gap-2">
                   {getStatusIcon(post.status)}
-                  <span className="capitalize text-xs font-bold">{post.status}</span>
+                  <span className="capitalize text-xs font-bold">{tStatus(post.status as 'draft' | 'scheduled' | 'published' | 'failed')}</span>
                 </span>
               </Badge>
               {campaign && (
@@ -247,20 +252,20 @@ export function PostDetailsModal({
             <div className="bg-white dark:bg-[#2a2a2a] rounded-lg p-4 shadow-sm border border-gray-200 dark:border-palette-cream/10">
               <div className="flex items-center gap-2 mb-2">
                 <Calendar className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                <h3 className="text-sm font-semibold text-palette-navy dark:text-palette-cream">Schedule</h3>
+                <h3 className="text-sm font-semibold text-palette-navy dark:text-palette-cream">{tDetails('schedule')}</h3>
               </div>
               <div className="space-y-1.5 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-gray-700 dark:text-palette-cream/70 font-medium flex items-center gap-1">
                     <Calendar className="h-3 w-3 text-blue-500 dark:text-blue-400" />
-                    Date:
+                    {tDetails('date')}
                   </span>
                   <span className="text-gray-900 dark:text-palette-cream font-semibold">{scheduledDate}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-gray-700 dark:text-palette-cream/70 font-medium flex items-center gap-1">
                     <Clock className="h-3 w-3 text-blue-500 dark:text-blue-400" />
-                    Time:
+                    {tDetails('time')}
                   </span>
                   <span className="text-gray-900 dark:text-palette-cream font-semibold">{scheduledTime}</span>
                 </div>
@@ -271,20 +276,20 @@ export function PostDetailsModal({
             <div className="bg-white dark:bg-[#2a2a2a] rounded-lg p-4 shadow-sm border border-gray-200 dark:border-palette-cream/10">
               <div className="flex items-center gap-2 mb-2">
                 <FileText className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-                <h3 className="text-sm font-semibold text-palette-navy dark:text-palette-cream">Metadata</h3>
+                <h3 className="text-sm font-semibold text-palette-navy dark:text-palette-cream">{tDetails('metadata')}</h3>
               </div>
               <div className="space-y-1 text-xs">
                 <div className="flex justify-between items-center">
-                  <span className="text-gray-600 dark:text-palette-cream/70">Created:</span>
+                  <span className="text-gray-600 dark:text-palette-cream/70">{tDetails('created')}</span>
                   <span className="text-gray-800 dark:text-palette-cream text-right">{createdDate}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-gray-600 dark:text-palette-cream/70">Updated:</span>
+                  <span className="text-gray-600 dark:text-palette-cream/70">{tDetails('updated')}</span>
                   <span className="text-gray-800 dark:text-palette-cream text-right">{updatedDate}</span>
                 </div>
                 {publishedDate && (
                   <div className="flex justify-between items-center">
-                    <span className="text-gray-600 dark:text-palette-cream/70">Published:</span>
+                    <span className="text-gray-600 dark:text-palette-cream/70">{tDetails('published')}</span>
                     <span className="text-gray-800 dark:text-palette-cream text-right">{publishedDate}</span>
                   </div>
                 )}
@@ -296,7 +301,7 @@ export function PostDetailsModal({
           <div className="bg-white dark:bg-[#2a2a2a] rounded-lg p-4 shadow-sm border border-gray-200 dark:border-palette-cream/10">
             <div className="flex items-center gap-2 mb-3">
               <FileText className="h-4 w-4 text-green-600 dark:text-green-400" />
-              <h3 className="text-sm font-semibold text-palette-navy dark:text-palette-cream">Content</h3>
+              <h3 className="text-sm font-semibold text-palette-navy dark:text-palette-cream">{tDetails('content')}</h3>
             </div>
             <p className="text-gray-800 dark:text-palette-cream text-sm leading-relaxed whitespace-pre-wrap break-words overflow-wrap-anywhere">{post.content.text}</p>
             
@@ -321,7 +326,7 @@ export function PostDetailsModal({
             <div>
               <div className="flex items-center gap-2 mb-2">
                 <ImageIcon className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                <h3 className="text-sm font-semibold text-palette-navy dark:text-palette-cream">Media ({post.content.mediaUrls.length})</h3>
+                <h3 className="text-sm font-semibold text-palette-navy dark:text-palette-cream">{tDetails('media', { count: post.content.mediaUrls.length })}</h3>
               </div>
               <div className="grid grid-cols-3 gap-3">
                 {post.content.mediaUrls.map((url, idx) => {
@@ -384,7 +389,7 @@ export function PostDetailsModal({
           <div>
             <div className="flex items-center gap-2 mb-4">
               <Target className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-              <h3 className="text-sm font-semibold text-palette-navy dark:text-palette-cream">Platforms ({platformAccounts.length})</h3>
+              <h3 className="text-sm font-semibold text-palette-navy dark:text-palette-cream">{tDetails('platforms', { count: platformAccounts.length })}</h3>
             </div>
             <div className="space-y-3">
               {platformAccounts.length > 0 ? (
@@ -477,7 +482,7 @@ export function PostDetailsModal({
                           >
                             <span className="flex items-center gap-1.5">
                               {getStatusIcon(platformStatus)}
-                              <span className="capitalize font-bold">{platformStatus}</span>
+                              <span className="capitalize font-bold">{tStatus((platformStatus === 'success' ? 'published' : platformStatus) as 'draft' | 'scheduled' | 'published' | 'failed')}</span>
                             </span>
                           </Badge>
                           {publishedUrl && (
@@ -486,7 +491,7 @@ export function PostDetailsModal({
                               target="_blank"
                               rel="noopener noreferrer"
                               className="p-1.5 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
-                              title="View published post"
+                              title={tDetails('viewPublishedPost')}
                             >
                               <ExternalLink className="h-4 w-4" />
                             </a>
@@ -557,7 +562,7 @@ export function PostDetailsModal({
                 })
               ) : (
                 <div className="text-center py-8 bg-gray-50 dark:bg-[#1f1f1f] rounded-xl border-2 border-dashed border-gray-300 dark:border-palette-cream/10">
-                  <p className="text-sm text-gray-500 dark:text-palette-cream/70 font-medium">No platforms assigned</p>
+                  <p className="text-sm text-gray-500 dark:text-palette-cream/70 font-medium">{tDetails('noPlatforms')}</p>
                 </div>
               )}
             </div>

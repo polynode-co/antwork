@@ -2148,6 +2148,7 @@
       "draft": "Borrador",
       "scheduled": "Programadas",
       "published": "Publicadas",
+      "success": "Publicadas",
       "failed": "Fallidas"
     },
     "table": {
@@ -2185,6 +2186,23 @@
       "mediaFormatIssue": "Hay un problema con tus archivos multimedia. Por favor, verifica que tus archivos multimedia estén en un formato compatible y dentro de los límites de tamaño.",
       "serverError": "Los servidores de {platform} están experimentando problemas. Por favor, intenta de nuevo en unos minutos. Si el problema persiste, contacta con soporte.",
       "connectionIssue": "Problema de conexión con {platform}. Por favor, verifica tu conexión a internet e intenta de nuevo."
+    },
+    "details": {
+      "title": "Detalles del Post",
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "schedule": "Programación",
+      "date": "Fecha:",
+      "time": "Hora:",
+      "metadata": "Metadatos",
+      "created": "Creado:",
+      "updated": "Actualizado:",
+      "published": "Publicado:",
+      "content": "Contenido",
+      "media": "Medios ({count})",
+      "platforms": "Plataformas ({count})",
+      "noPlatforms": "No hay plataformas asignadas",
+      "viewPublishedPost": "Ver post publicado"
     }
   },
   "compose": {

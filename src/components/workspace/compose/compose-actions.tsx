@@ -98,7 +98,8 @@ export function ComposeActions({
   editPlatforms = [],
   onPlatformAdd,
   onPlatformRemove,
-  canSelectPlatform,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  canSelectPlatform: _canSelectPlatform,
   isContentValid = true,
   // Review mode props
   reviewDecision,
@@ -280,15 +281,7 @@ export function ComposeActions({
     }
     
     // If we get here, we want to add the account to current section
-    // Check if platform can be selected (Instagram and Pinterest are always allowed)
-    const isInstagram = account?.platform.toLowerCase() === 'instagram'
-    const isPinterest = account?.platform.toLowerCase() === 'pinterest'
-    if (account && canSelectPlatform && !isInstagram && !isPinterest) {
-      const validation = canSelectPlatform(account.platform)
-      if (!validation.canSelect) {
-        return
-      }
-    }
+    // All platforms are always selectable - validation bar handles validation
     
     // Remove ALL selections from the opposite section to ensure mutual exclusivity
     // Selecting in one section clears the other section completely
@@ -318,20 +311,6 @@ export function ComposeActions({
     onPlatformAdd?.(accountId)
   }
   
-  // Check if accounts should be disabled based on selections in the other section
-  // Use the computed selectedPostPlatforms and selectedReelsShortsPlatforms to determine
-  // which section has selections, and disable the opposite section accordingly
-  const arePostAccountsDisabled = React.useMemo(() => {
-    // Disable post accounts if reels section has any selections
-    // This includes reels-only accounts (TikTok, YouTube) or Facebook/Instagram in reels section
-    return selectedReelsShortsPlatforms.length > 0
-  }, [selectedReelsShortsPlatforms])
-  
-  const areReelsShortsAccountsDisabled = React.useMemo(() => {
-    // Disable reels accounts if post section has any selections
-    // This includes post-only accounts (LinkedIn, X, etc.) or Facebook/Instagram in post section
-    return selectedPostPlatforms.length > 0
-  }, [selectedPostPlatforms])
 
   // Get selected Pinterest accounts
   const selectedPinterestAccounts = React.useMemo(() => {
@@ -660,29 +639,13 @@ export function ComposeActions({
                 isSelected = selectedPostPlatforms.includes(account.id)
               }
               
-              // Check if platform can be selected (media requirements)
-              // Instagram is always selectable - validation bar will warn if media is missing
-              const isInstagram = account.platform.toLowerCase() === 'instagram'
-              const canSelect = isInstagram 
-                ? true 
-                : (account && canSelectPlatform
-                    ? canSelectPlatform(account.platform).canSelect
-                    : true)
-              
-              // Disable if:
-              // 1. Any accounts are selected in reels section (full mutual exclusivity), OR
-              // 2. Platform cannot be selected due to media requirements (except Instagram)
-              const isDisabled = (arePostAccountsDisabled && !isSelected) || !canSelect
+              // All platforms are always selectable - validation bar handles all validation
               return (
                 <div key={account.id} className="flex flex-col items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => !isDisabled && handlePlatformToggle(account.id, true)}
-                    disabled={isDisabled}
-                    className={cn(
-                      "relative transition-all rounded-full p-0.5",
-                      isDisabled && "opacity-30 cursor-not-allowed"
-                    )}
+                    onClick={() => handlePlatformToggle(account.id, true)}
+                    className="relative transition-all rounded-full p-0.5 cursor-pointer"
                   >
                     <ConnectedSocialAccount
                       account={account}
@@ -690,14 +653,10 @@ export function ComposeActions({
                       showConnectedDate={false}
                       hideAccountInfo={true}
                       selectable={false}
-                      disabled={isDisabled}
                       borderColor={isSelected ? 'border-palette-gold' : undefined}
                     />
                   </button>
-                  <span className={cn(
-                    "text-xs text-center max-w-[60px] truncate",
-                    isDisabled ? "text-gray-400 dark:text-palette-cream/50" : "text-gray-700 dark:text-palette-cream"
-                  )}>
+                  <span className="text-xs text-center max-w-[60px] truncate text-gray-700 dark:text-palette-cream">
                     {account.accountName || account.platform}
                   </span>
                 </div>
@@ -731,29 +690,13 @@ export function ComposeActions({
                 isSelected = selectedReelsShortsPlatforms.includes(account.id)
               }
               
-              // Check if platform can be selected (media requirements)
-              // Instagram is always selectable - validation bar will warn if media is missing
-              const isInstagram = account.platform.toLowerCase() === 'instagram'
-              const canSelect = isInstagram 
-                ? true 
-                : (account && canSelectPlatform
-                    ? canSelectPlatform(account.platform).canSelect
-                    : true)
-              
-              // Disable if:
-              // 1. Any accounts are selected in post section (full mutual exclusivity), OR
-              // 2. Platform cannot be selected due to media requirements (except Instagram)
-              const isDisabled = (areReelsShortsAccountsDisabled && !isSelected) || !canSelect
+              // All platforms are always selectable - validation bar handles all validation
               return (
                 <div key={account.id} className="flex flex-col items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => !isDisabled && handlePlatformToggle(account.id, false)}
-                    disabled={isDisabled}
-                    className={cn(
-                      "relative transition-all rounded-full p-0.5",
-                      isDisabled && "opacity-30 cursor-not-allowed"
-                    )}
+                    onClick={() => handlePlatformToggle(account.id, false)}
+                    className="relative transition-all rounded-full p-0.5 cursor-pointer"
                   >
                     <ConnectedSocialAccount
                       account={account}
@@ -761,14 +704,10 @@ export function ComposeActions({
                       showConnectedDate={false}
                       hideAccountInfo={true}
                       selectable={false}
-                      disabled={isDisabled}
                       borderColor={isSelected ? 'border-palette-gold' : undefined}
                     />
                   </button>
-                  <span className={cn(
-                    "text-xs text-center max-w-[60px] truncate",
-                    isDisabled ? "text-gray-400 dark:text-palette-cream/50" : "text-gray-700 dark:text-palette-cream"
-                  )}>
+                  <span className="text-xs text-center max-w-[60px] truncate text-gray-700 dark:text-palette-cream">
                     {account.accountName || account.platform}
                   </span>
                 </div>
@@ -863,7 +802,7 @@ export function ComposeActions({
                       }}
                       placeholder={t('pinTitlePlaceholder')}
                       maxLength={100}
-                      className="w-full"
+                      className="w-full border-gray-300 dark:border-gray-600 placeholder:text-gray-400 dark:placeholder:text-gray-500"
                     />
                     <span className="text-xs text-gray-500 dark:text-palette-cream/60">
                       {pinTitle.length}/100
@@ -885,6 +824,10 @@ export function ComposeActions({
               const tiktokConfig = tiktokConfigs[account.id] || {}
               const privacyLevel = tiktokConfig.privacyLevel || 'PUBLIC_TO_EVERYONE'
               const allowComments = tiktokConfig.allowComments !== undefined ? tiktokConfig.allowComments : true
+
+              // #region agent log
+              fetch('http://127.0.0.1:7244/ingest/73ae78a2-3da6-4f48-979e-64364476c4ad',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-actions.tsx:836',message:'TikTok config rendering',data:{accountId:account.id,tiktokConfig,allowComments,privacyLevel,hasOnTiktokConfigChange:!!onTiktokConfigChange},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'A,B,C,E'})}).catch(()=>{});
+              // #endregion
 
               return (
                 <div key={account.id} className="flex flex-col gap-4">
@@ -915,21 +858,19 @@ export function ComposeActions({
                   </div>
 
                   {/* Allow Comments Toggle */}
-                  <div className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-3">
                     <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('allowComments')}</span>
-                    <div className="flex items-center gap-3">
-                      <Switch
-                        checked={allowComments}
-                        onCheckedChange={(checked) => {
-                          if (onTiktokConfigChange) {
-                            onTiktokConfigChange(account.id, { allowComments: checked })
-                          }
-                        }}
-                      />
-                      <span className="text-sm text-gray-700 dark:text-palette-cream/80">
-                        {allowComments ? t('commentsEnabled') : t('commentsDisabled')}
-                      </span>
-                    </div>
+                    <Switch
+                      checked={allowComments}
+                      onCheckedChange={(checked) => {
+                        // #region agent log
+                        fetch('http://127.0.0.1:7244/ingest/73ae78a2-3da6-4f48-979e-64364476c4ad',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-actions.tsx:874',message:'Switch onChange called',data:{checked,accountId:account.id},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'C'})}).catch(()=>{});
+                        // #endregion
+                        if (onTiktokConfigChange) {
+                          onTiktokConfigChange(account.id, { allowComments: checked })
+                        }
+                      }}
+                    />
                   </div>
                 </div>
               )

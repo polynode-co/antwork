@@ -310,6 +310,10 @@ export default function CampaignDetailsPage() {
     setShowDeleteConfirmation(true)
   }
 
+  const handleRowClick = (post: ScheduledPost) => {
+    setSelectedPost(post)
+  }
+
   const handleSortChange = (column: 'date' | 'status' | 'platform' | 'created') => {
     if (sortBy === column) {
       setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')
@@ -694,6 +698,7 @@ export default function CampaignDetailsPage() {
               onPreviewClick={handlePreviewClick}
               onEditPost={handleEditPost}
               onDeletePost={handleDeletePost}
+              onRowClick={handleRowClick}
               statusTab={statusTab}
               stats={stats}
               onStatusTabChange={setStatusTab}

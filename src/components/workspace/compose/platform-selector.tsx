@@ -1,11 +1,10 @@
 'use client'
 
 import React from 'react'
-import { XCircle } from 'lucide-react'
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
 import { SocialAccount } from '@/types/database'
 import { cn } from '@/lib/utils'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Tooltip, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 interface PlatformSelectorProps {
   platforms: string[]
@@ -37,7 +36,8 @@ export function PlatformSelector({
   showAvailablePlatforms: _showAvailablePlatforms,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onToggleAvailablePlatforms: _onToggleAvailablePlatforms,
-  canSelectPlatform,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  canSelectPlatform: _canSelectPlatform,
 }: PlatformSelectorProps) {
   // Only filter by account ID to allow multiple accounts from the same platform
   const availableAccounts = socialAccounts.filter(account => 
@@ -163,33 +163,18 @@ export function PlatformSelector({
         )
       })}
       
-      {/* Always show available platforms */}
+      {/* Always show available platforms - all platforms are always selectable, validation bar handles validation */}
       <TooltipProvider>
         {availableAccounts.map((account) => {
-          // Instagram and Pinterest are always selectable - validation bar will warn if media is missing
-          const isInstagram = account.platform.toLowerCase() === 'instagram'
-          const isPinterest = account.platform.toLowerCase() === 'pinterest'
-          const validation = (isInstagram || isPinterest)
-            ? { canSelect: true }
-            : (canSelectPlatform ? canSelectPlatform(account.platform) : { canSelect: true })
-          const isDisabled = !validation.canSelect
-          
           return (
             <Tooltip key={account.id}>
               <TooltipTrigger asChild>
                 <button
                   onClick={() => {
-                    if (isDisabled) {
-                      return
-                    }
                     onPlatformAdd(account.id)
                   }}
-                  disabled={isDisabled}
                   className={cn(
-                    "relative transition-opacity rounded-full",
-                    isDisabled 
-                      ? "opacity-30 cursor-not-allowed" 
-                      : "opacity-50 hover:opacity-70"
+                    "relative transition-opacity rounded-full opacity-50 hover:opacity-70"
                   )}
                 >
                   <div className="relative">
@@ -200,19 +185,9 @@ export function PlatformSelector({
                       hideAccountInfo={true}
                       selectable={false}
                     />
-                    {isDisabled && (
-                      <div className="absolute top-0 left-0 w-4 h-4 bg-red-500 rounded-full flex items-center justify-center border-2 border-white shadow-md z-10">
-                        <XCircle className="h-2.5 w-2.5 text-white" strokeWidth={3} fill="currentColor" />
-                      </div>
-                    )}
                   </div>
                 </button>
               </TooltipTrigger>
-              {isDisabled && validation.reason && (
-                <TooltipContent className="bg-gray-900 text-white px-4 py-2 max-w-xs">
-                  <p>{validation.reason}</p>
-                </TooltipContent>
-              )}
             </Tooltip>
           )
         })}

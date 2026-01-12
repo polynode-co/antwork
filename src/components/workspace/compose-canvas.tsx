@@ -146,6 +146,11 @@ export function ComposeCanvas({
   tiktokConfigs = {},
   onTiktokConfigChange,
 }: ComposeCanvasProps) {
+  // #region agent log
+  React.useEffect(() => {
+    fetch('http://127.0.0.1:7244/ingest/73ae78a2-3da6-4f48-979e-64364476c4ad',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:146',message:'ComposeCanvas received tiktokConfigs',data:{tiktokConfigs,hasOnTiktokConfigChange:!!onTiktokConfigChange},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'E'})}).catch(()=>{});
+  }, [tiktokConfigs, onTiktokConfigChange])
+  // #endregion
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
   const { state: sidebarState } = useSidebar()
@@ -1826,16 +1831,7 @@ export function ComposeCanvas({
               return
             }
 
-            // Instagram is always selectable - validation bar will warn if media is missing
-            const isInstagram = account.platform.toLowerCase() === 'instagram'
-            if (!isInstagram) {
-              const validation = canSelectPlatform(account.platform, keptMediaUrls, [])
-              if (!validation.canSelect) {
-                toast.error(validation.reason || `Cannot select ${account.platform}`)
-                return
-              }
-            }
-
+            // All platforms are always selectable - validation bar will handle validation
             setEditPlatforms(prev => {
               const updated = [...prev, platformId]
               if (mode === 'compose' && onDraftUpdate && draftPost) {
