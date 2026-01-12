@@ -15,7 +15,7 @@ export type Platform =
 
 /**
  * Maximum character limits for text content per platform
- * Based on official platform API documentation and current limits (2024)
+ * Based on official platform API documentation and current limits (2026)
  */
 export const PLATFORM_TEXT_LIMITS: Record<Platform, number> = {
   x: 280, // X (Twitter) - 280 characters
@@ -24,7 +24,7 @@ export const PLATFORM_TEXT_LIMITS: Record<Platform, number> = {
   threads: 500, // Threads - 500 characters
   instagram: 2200, // Instagram - 2,200 characters
   youtube: 5000, // YouTube - 5,000 characters for descriptions
-  tiktok: 2200, // TikTok - 2,200 characters
+  tiktok: 4000, // TikTok - 4,000 characters (updated 2026 for SEO)
   pinterest: 800, // Pinterest - 800 characters for descriptions
 } as const;
 
