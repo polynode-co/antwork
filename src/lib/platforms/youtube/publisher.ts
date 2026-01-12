@@ -143,6 +143,18 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     normalizedTags.push('Shorts');
   }
 
+  // Extract YouTube configuration from post metadata (set by user in compose sidebar)
+  let privacyStatus = 'public'; // Default to public
+  
+  if (post.platformMetadata && typeof post.platformMetadata === 'object') {
+    const metadata = post.platformMetadata as Record<string, { privacyStatus?: string }>;
+    const accountMetadata = metadata[account.id];
+    if (accountMetadata?.privacyStatus) {
+      privacyStatus = accountMetadata.privacyStatus;
+      console.log('Using privacy status from post platformMetadata:', privacyStatus);
+    }
+  }
+
   // YouTube Data API v3 - Resumable upload
   // Step 1: Initialize resumable upload
   const videoMetadata = {
@@ -153,7 +165,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
       categoryId: '22', // People & Blogs category
     },
     status: {
-      privacyStatus: 'public', // Can be changed to 'unlisted' or 'private' if needed
+      privacyStatus: privacyStatus, // Uses user-configured privacy setting
     },
   };
 

@@ -82,6 +82,8 @@ export default function ComposePage() {
     pinterestBoardIds?: Record<string, string>
     pinterestPinTitles?: Record<string, string>
     tiktokConfigs?: Record<string, { privacyLevel?: string; allowComments?: boolean }>
+    instagramReelConfigs?: Record<string, { postToGrid?: boolean }>
+    instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
   }, currentDraftId?: string | null) => {
     if (typeof window === 'undefined') return
     try {
@@ -192,6 +194,32 @@ export default function ComposePage() {
       }
     }))
   }, [tiktokConfigs])
+
+  // Instagram Reel configuration state (accountId -> { postToGrid })
+  const [instagramReelConfigs, setInstagramReelConfigs] = useState<Record<string, { postToGrid?: boolean }>>(persistedState?.instagramReelConfigs || {})
+  
+  const handleInstagramReelConfigChange = useCallback((accountId: string, config: { postToGrid?: boolean }) => {
+    setInstagramReelConfigs(prev => ({
+      ...prev,
+      [accountId]: {
+        ...prev[accountId],
+        ...config
+      }
+    }))
+  }, [])
+
+  // Instagram/Facebook Post configuration state (accountId -> { publishType })
+  const [instagramFacebookPostConfigs, setInstagramFacebookPostConfigs] = useState<Record<string, { publishType?: 'timeline' | 'story' }>>(persistedState?.instagramFacebookPostConfigs || {})
+  
+  const handleInstagramFacebookPostConfigChange = useCallback((accountId: string, config: { publishType?: 'timeline' | 'story' }) => {
+    setInstagramFacebookPostConfigs(prev => ({
+      ...prev,
+      [accountId]: {
+        ...prev[accountId],
+        ...config
+      }
+    }))
+  }, [])
 
   // Initialize campaign from URL query parameter if present
   useEffect(() => {
@@ -656,12 +684,14 @@ export default function ComposePage() {
         selectedCampaign,
         pinterestBoardIds,
         pinterestPinTitles,
-        tiktokConfigs
+        tiktokConfigs,
+        instagramReelConfigs,
+        instagramFacebookPostConfigs
       }, draftId)
     }, 500) // Save after 500ms of no changes
 
     return () => clearTimeout(timeoutId)
-  }, [composeMode, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, draftId, savePersistedState])
+  }, [composeMode, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, draftId, savePersistedState])
 
   // Load drafts when component mounts or when draft IDs change (using string to avoid infinite loops)
   useEffect(() => {
@@ -747,8 +777,8 @@ export default function ComposePage() {
         ? selectedPlatforms // Save account IDs directly to preserve original selections
         : [] // Empty array if no platforms selected
 
-      // Build platformMetadata for Pinterest board IDs, pin titles, and TikTok settings
-      const platformMetadata: Record<string, { boardId?: string; pinTitle?: string; privacyLevel?: string; allowComments?: boolean }> = {}
+      // Build platformMetadata for Pinterest board IDs, pin titles, TikTok settings, and Instagram/Facebook settings
+      const platformMetadata: Record<string, { boardId?: string; pinTitle?: string; privacyLevel?: string; allowComments?: boolean; postToGrid?: boolean; publishType?: 'timeline' | 'story' }> = {}
       selectedPlatforms.forEach(accountId => {
         const account = socialAccounts.find(a => a.id === accountId)
         if (account?.platform.toLowerCase() === 'pinterest') {
@@ -770,6 +800,30 @@ export default function ComposePage() {
           }
           if (tiktokConfig?.allowComments !== undefined) {
             metadata.allowComments = tiktokConfig.allowComments
+          }
+          if (Object.keys(metadata).length > 0) {
+            platformMetadata[accountId] = metadata
+          }
+        } else if (account?.platform.toLowerCase() === 'instagram') {
+          const metadata: { postToGrid?: boolean; publishType?: 'timeline' | 'story' } = {}
+          // Check for reel config (postToGrid)
+          const instagramReelConfig = instagramReelConfigs[accountId]
+          if (instagramReelConfig?.postToGrid !== undefined) {
+            metadata.postToGrid = instagramReelConfig.postToGrid
+          }
+          // Check for post config (publishType)
+          const instagramPostConfig = instagramFacebookPostConfigs[accountId]
+          if (instagramPostConfig?.publishType) {
+            metadata.publishType = instagramPostConfig.publishType
+          }
+          if (Object.keys(metadata).length > 0) {
+            platformMetadata[accountId] = metadata
+          }
+        } else if (account?.platform.toLowerCase() === 'facebook') {
+          const metadata: { publishType?: 'timeline' | 'story' } = {}
+          const facebookPostConfig = instagramFacebookPostConfigs[accountId]
+          if (facebookPostConfig?.publishType) {
+            metadata.publishType = facebookPostConfig.publishType
           }
           if (Object.keys(metadata).length > 0) {
             platformMetadata[accountId] = metadata
@@ -1177,8 +1231,8 @@ export default function ComposePage() {
         currentMediaUrlsCount: currentMediaUrls.length
       })
 
-      // Build platformMetadata for Pinterest board IDs, pin titles, and TikTok settings
-      const platformMetadata: Record<string, { boardId?: string; pinTitle?: string; privacyLevel?: string; allowComments?: boolean }> = {}
+      // Build platformMetadata for Pinterest board IDs, pin titles, TikTok settings, and Instagram/Facebook settings
+      const platformMetadata: Record<string, { boardId?: string; pinTitle?: string; privacyLevel?: string; allowComments?: boolean; postToGrid?: boolean; publishType?: 'timeline' | 'story' }> = {}
       selectedPlatforms.forEach(accountId => {
         const account = socialAccounts.find(a => a.id === accountId)
         if (account?.platform.toLowerCase() === 'pinterest') {
@@ -1200,6 +1254,30 @@ export default function ComposePage() {
           }
           if (tiktokConfig?.allowComments !== undefined) {
             metadata.allowComments = tiktokConfig.allowComments
+          }
+          if (Object.keys(metadata).length > 0) {
+            platformMetadata[accountId] = metadata
+          }
+        } else if (account?.platform.toLowerCase() === 'instagram') {
+          const metadata: { postToGrid?: boolean; publishType?: 'timeline' | 'story' } = {}
+          // Check for reel config (postToGrid)
+          const instagramReelConfig = instagramReelConfigs[accountId]
+          if (instagramReelConfig?.postToGrid !== undefined) {
+            metadata.postToGrid = instagramReelConfig.postToGrid
+          }
+          // Check for post config (publishType)
+          const instagramPostConfig = instagramFacebookPostConfigs[accountId]
+          if (instagramPostConfig?.publishType) {
+            metadata.publishType = instagramPostConfig.publishType
+          }
+          if (Object.keys(metadata).length > 0) {
+            platformMetadata[accountId] = metadata
+          }
+        } else if (account?.platform.toLowerCase() === 'facebook') {
+          const metadata: { publishType?: 'timeline' | 'story' } = {}
+          const facebookPostConfig = instagramFacebookPostConfigs[accountId]
+          if (facebookPostConfig?.publishType) {
+            metadata.publishType = facebookPostConfig.publishType
           }
           if (Object.keys(metadata).length > 0) {
             platformMetadata[accountId] = metadata
@@ -1268,7 +1346,7 @@ export default function ComposePage() {
     } finally {
       setIsPublishing(false)
     }
-  }, [user?.uid, workspaceId, content, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs])
+  }, [user?.uid, workspaceId, content, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs])
 
   // Handle schedule action
   const handleSchedule = useCallback(async () => {
@@ -1334,8 +1412,8 @@ export default function ComposePage() {
       const [hours, minutes] = scheduledTime.split(':')
       scheduledFor.setHours(parseInt(hours), parseInt(minutes), 0, 0)
 
-      // Build platformMetadata for Pinterest board IDs, pin titles, and TikTok settings
-      const platformMetadata: Record<string, { boardId?: string; pinTitle?: string; privacyLevel?: string; allowComments?: boolean }> = {}
+      // Build platformMetadata for Pinterest board IDs, pin titles, TikTok settings, and Instagram/Facebook settings
+      const platformMetadata: Record<string, { boardId?: string; pinTitle?: string; privacyLevel?: string; allowComments?: boolean; postToGrid?: boolean; publishType?: 'timeline' | 'story' }> = {}
       selectedPlatforms.forEach(accountId => {
         const account = socialAccounts.find(a => a.id === accountId)
         if (account?.platform.toLowerCase() === 'pinterest') {
@@ -1357,6 +1435,30 @@ export default function ComposePage() {
           }
           if (tiktokConfig?.allowComments !== undefined) {
             metadata.allowComments = tiktokConfig.allowComments
+          }
+          if (Object.keys(metadata).length > 0) {
+            platformMetadata[accountId] = metadata
+          }
+        } else if (account?.platform.toLowerCase() === 'instagram') {
+          const metadata: { postToGrid?: boolean; publishType?: 'timeline' | 'story' } = {}
+          // Check for reel config (postToGrid)
+          const instagramReelConfig = instagramReelConfigs[accountId]
+          if (instagramReelConfig?.postToGrid !== undefined) {
+            metadata.postToGrid = instagramReelConfig.postToGrid
+          }
+          // Check for post config (publishType)
+          const instagramPostConfig = instagramFacebookPostConfigs[accountId]
+          if (instagramPostConfig?.publishType) {
+            metadata.publishType = instagramPostConfig.publishType
+          }
+          if (Object.keys(metadata).length > 0) {
+            platformMetadata[accountId] = metadata
+          }
+        } else if (account?.platform.toLowerCase() === 'facebook') {
+          const metadata: { publishType?: 'timeline' | 'story' } = {}
+          const facebookPostConfig = instagramFacebookPostConfigs[accountId]
+          if (facebookPostConfig?.publishType) {
+            metadata.publishType = facebookPostConfig.publishType
           }
           if (Object.keys(metadata).length > 0) {
             platformMetadata[accountId] = metadata
@@ -1425,7 +1527,7 @@ export default function ComposePage() {
     } finally {
       setIsSaving(false)
     }
-  }, [user?.uid, workspaceId, content, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs])
+  }, [user?.uid, workspaceId, content, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs])
 
   // Early return check must come AFTER all hooks are called
   if (!currentWorkspace) {
@@ -1492,6 +1594,10 @@ export default function ComposePage() {
               onPinterestPinTitleChange={handlePinterestPinTitleChange}
               tiktokConfigs={tiktokConfigs}
               onTiktokConfigChange={handleTiktokConfigChange}
+              instagramReelConfigs={instagramReelConfigs}
+              onInstagramReelConfigChange={handleInstagramReelConfigChange}
+              instagramFacebookPostConfigs={instagramFacebookPostConfigs}
+              onInstagramFacebookPostConfigChange={handleInstagramFacebookPostConfigChange}
             />
         </div>
       </div>

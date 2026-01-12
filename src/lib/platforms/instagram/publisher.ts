@@ -448,11 +448,49 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       access_token: account.accessToken,
     };
 
-    if (mediaItem.type === 'video') {
-      // Use REELS for single videos (VIDEO type is obsolete)
+    // Extract Instagram/Facebook Post configuration from post metadata (set by user in compose sidebar)
+    let publishType: 'timeline' | 'story' = 'timeline'; // Default to timeline (feed)
+    let postToGrid = false;
+    
+    if (post.platformMetadata && typeof post.platformMetadata === 'object') {
+      const metadata = post.platformMetadata as Record<string, { 
+        publishType?: 'timeline' | 'story'; 
+        postToGrid?: boolean;
+      }>;
+      const accountMetadata = metadata[account.id];
+      
+      if (accountMetadata?.publishType) {
+        publishType = accountMetadata.publishType;
+        console.log('Using publish type from post platformMetadata:', publishType);
+      }
+      
+      if (accountMetadata?.postToGrid === true) {
+        postToGrid = true;
+      }
+    }
+
+    // Determine media type based on user's publish type selection and media type
+    if (publishType === 'story') {
+      // User wants to publish as a Story
+      containerPayload.media_type = 'STORIES';
+      if (mediaItem.type === 'video') {
+        containerPayload.video_url = mediaItem.url;
+      } else {
+        containerPayload.image_url = mediaItem.url;
+      }
+      console.log('Publishing as Instagram Story');
+    } else if (mediaItem.type === 'video') {
+      // Timeline post with video - use REELS
       containerPayload.media_type = 'REELS';
       containerPayload.video_url = mediaItem.url;
+      
+      // Check if user wants to also post this reel to their grid/feed
+      if (postToGrid) {
+        containerPayload.share_to_feed = 'true';
+        console.log('Reel will be shared to feed/grid as per user configuration');
+      }
     } else {
+      // Timeline post with image - regular feed post
       containerPayload.image_url = mediaItem.url;
     }
 
@@ -461,8 +499,10 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
     }
   
     console.log('Creating Instagram media container...', {
-      mediaType: mediaItem.type === 'video' ? 'REELS' : 'IMAGE',
+      publishType,
+      mediaType: containerPayload.media_type || (mediaItem.type === 'video' ? 'REELS' : 'IMAGE'),
       hasCaption: !!postText,
+      shareToFeed: containerPayload.share_to_feed === 'true',
       accountId: instagramAccountId,
       loginType: isBusinessLogin ? 'Business Login for Instagram' : 'Facebook Login for Business',
       apiHost

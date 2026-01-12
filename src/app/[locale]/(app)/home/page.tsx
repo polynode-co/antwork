@@ -7,6 +7,7 @@ import { useAuth } from '@/components/auth/auth-context';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
 
 /**
  * /home is a redirect-only route that always navigates users to their workspace.
@@ -24,6 +25,7 @@ function HomeRedirectContent() {
   } = useWorkspace();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const t = useTranslations('common');
 
   useEffect(() => {
     setMounted(true);
@@ -172,12 +174,13 @@ function HomeRedirectContent() {
   }, [mounted, authLoading, workspaceLoading, hasRedirected]);
 
   // Show loading state while redirecting
-  return <BrandedLoading message="Loading your dashboard..." />;
+  return <BrandedLoading message={t('loadingDashboard')} />;
 }
 
 export default function HomeRedirect() {
+  const t = useTranslations('common');
   return (
-    <Suspense fallback={<BrandedLoading message="Loading your dashboard..." />}>
+    <Suspense fallback={<BrandedLoading message={t('loadingDashboard')} />}>
       <HomeRedirectContent />
     </Suspense>
   );
