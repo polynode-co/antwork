@@ -340,7 +340,7 @@ export function MediaSelectionDialog({
       >
         <DialogHeader className="pb-6">
           <DialogTitle className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{t('title')}</DialogTitle>
-          <DialogDescription className="text-base mt-2 text-palette-navy/70 dark:text-muted-foreground">
+          <DialogDescription className="text-base mt-2 text-palette-navy/70 dark:text-palette-cream/60">
             {t('description')}
           </DialogDescription>
         </DialogHeader>
@@ -364,7 +364,7 @@ export function MediaSelectionDialog({
           <TabsContent value="upload" className="flex-1 overflow-auto mt-0">
             <div className="space-y-6">
               <div 
-                className="border-2 border-dashed border-gray-300 dark:border-border rounded-xl p-12 text-center bg-gray-50/50 dark:bg-muted/30 hover:border-palette-gold/50 dark:hover:border-palette-gold/50 hover:bg-gray-50 dark:hover:bg-muted/50 transition-all cursor-pointer group"
+                className="border-2 border-dashed border-gray-300 dark:border-border rounded-xl p-12 text-center bg-gray-50/50 dark:bg-[#2a2a2a]/50 hover:border-palette-orange/50 dark:hover:border-palette-orange/50 hover:bg-gray-50 dark:hover:bg-[#333333]/50 transition-all cursor-pointer group"
                 onDrop={handleDrop}
                 onDragOver={handleDragOver}
               >
@@ -377,13 +377,13 @@ export function MediaSelectionDialog({
                   className="hidden"
                 />
                 <label htmlFor="file-upload" className="cursor-pointer flex flex-col items-center">
-                  <div className="mb-4 p-4 rounded-full bg-white dark:bg-[#222222] group-hover:bg-palette-gold/10 dark:group-hover:bg-palette-gold/20 transition-colors">
-                    <Upload className="w-10 h-10 mx-auto text-gray-400 dark:text-palette-cream/60 group-hover:text-palette-gold transition-colors" />
+                  <div className="mb-4 p-4 rounded-full bg-white dark:bg-[#222222] group-hover:bg-palette-orange/10 dark:group-hover:bg-palette-orange/20 transition-colors">
+                    <Upload className="w-10 h-10 mx-auto text-gray-400 dark:text-palette-cream/60 group-hover:text-palette-orange transition-colors" />
                   </div>
                   <p className="text-base font-semibold text-gray-800 dark:text-palette-cream mb-1">
                     {t('upload.instruction')}
                   </p>
-                  <p className="text-sm text-gray-500 dark:text-muted-foreground">
+                  <p className="text-sm text-gray-500 dark:text-palette-cream/60">
                     {t('upload.fileTypes')}
                   </p>
                 </label>
@@ -400,7 +400,7 @@ export function MediaSelectionDialog({
                       
                       return (
                         <div key={index} className="relative group">
-                          <div className="aspect-square rounded-xl overflow-hidden bg-gray-100 dark:bg-muted border-2 border-gray-200 dark:border-border shadow-sm hover:shadow-md hover:border-palette-gold/50 dark:hover:border-palette-gold/50 transition-all">
+                          <div className="aspect-square rounded-xl overflow-hidden bg-gray-100 dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-border shadow-sm hover:shadow-md hover:border-palette-orange/50 dark:hover:border-palette-orange/50 transition-all">
                             {isImage ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
@@ -425,7 +425,7 @@ export function MediaSelectionDialog({
                                     }
                                   }}
                                 />
-                                <div className="video-fallback absolute inset-0 flex items-center justify-center bg-gray-100 dark:bg-muted" style={{ display: 'none' }}>
+                                <div className="video-fallback absolute inset-0 flex items-center justify-center bg-gray-100 dark:bg-[#2a2a2a]" style={{ display: 'none' }}>
                                   <Video className="w-8 h-8 text-gray-400 dark:text-palette-cream/60" />
                                 </div>
                                 {/* Play icon overlay */}
@@ -476,15 +476,15 @@ export function MediaSelectionDialog({
           <TabsContent value="workspace" className="flex-1 overflow-auto mt-0">
             {loadingMedia ? (
               <div className="flex items-center justify-center py-16">
-                <Loader2 className="w-10 h-10 animate-spin text-palette-gold" />
+                <Loader2 className="w-10 h-10 animate-spin text-palette-orange" />
               </div>
             ) : workspaceMedia.length === 0 ? (
               <div className="text-center py-16">
-                <div className="inline-flex p-4 rounded-full bg-gray-100 dark:bg-muted mb-4">
+                <div className="inline-flex p-4 rounded-full bg-gray-100 dark:bg-[#2a2a2a] mb-4">
                   <ImageIcon className="w-12 h-12 text-gray-400 dark:text-palette-cream/60" />
                 </div>
                 <p className="text-base text-gray-600 dark:text-palette-cream font-medium">{t('workspace.emptyState.title')}</p>
-                <p className="text-sm text-gray-500 dark:text-muted-foreground mt-1">{t('workspace.emptyState.description')}</p>
+                <p className="text-sm text-gray-500 dark:text-palette-cream/60 mt-1">{t('workspace.emptyState.description')}</p>
               </div>
             ) : (
               <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
@@ -497,11 +497,11 @@ export function MediaSelectionDialog({
                       className={cn(
                         "relative group cursor-pointer rounded-xl overflow-hidden border-2 transition-all shadow-sm hover:shadow-md",
                         isSelected
-                          ? "border-palette-gold ring-2 ring-palette-gold/30 shadow-md"
-                          : "border-gray-200 dark:border-border hover:border-palette-gold/50 dark:hover:border-palette-gold/50"
+                          ? "border-palette-orange ring-2 ring-palette-orange/30 shadow-md"
+                          : "border-gray-200 dark:border-border hover:border-palette-orange/50 dark:hover:border-palette-orange/50"
                       )}
                     >
-                      <div className="aspect-square bg-gray-100 dark:bg-muted relative">
+                      <div className="aspect-square bg-gray-100 dark:bg-[#2a2a2a] relative">
                         {item.type === 'image' ? (
                           <Image
                             src={item.url}
@@ -531,7 +531,7 @@ export function MediaSelectionDialog({
                         <Eye className="w-4 h-4" />
                       </button>
                       {isSelected && (
-                        <div className="absolute top-2 right-2 bg-palette-gold text-palette-navy rounded-full p-1.5 shadow-lg">
+                        <div className="absolute top-2 right-2 bg-palette-orange text-white rounded-full p-1.5 shadow-lg">
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                           </svg>
@@ -552,14 +552,14 @@ export function MediaSelectionDialog({
           <Button 
             variant="outline" 
             onClick={() => onOpenChange(false)} 
-            className="px-6 py-2.5 border-gray-300 dark:border-border text-gray-700 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-muted hover:border-gray-400 dark:hover:border-border transition-all"
+            className="px-6 py-2.5 border-gray-300 dark:border-border text-gray-700 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a] hover:border-gray-400 dark:hover:border-border transition-all"
           >
             {tCommon('cancel')}
           </Button>
           <Button
             onClick={handleConfirm}
             disabled={!hasSelection}
-            className="px-6 py-2.5 bg-palette-navy hover:bg-palette-navy/90 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm hover:shadow-md font-medium"
+            className="px-6 py-2.5 bg-palette-orange dark:bg-palette-orange hover:bg-palette-orange/90 dark:hover:bg-palette-orange/90 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm hover:shadow-md font-medium"
           >
             {t('addButton')} {selectedWorkspaceItems.size + uploadFiles.length > 0 && `(${selectedWorkspaceItems.size + uploadFiles.length})`}
           </Button>
@@ -617,7 +617,7 @@ function PreviewContent({ item, onClose }: { item: WorkspaceMediaItem; onClose: 
       <DialogHeader className="px-6 pt-6 pb-4">
         <DialogTitle className="text-lg font-semibold text-palette-navy dark:text-palette-cream">{item.name}</DialogTitle>
       </DialogHeader>
-      <div className="flex-1 overflow-auto p-6 flex items-center justify-center bg-gray-50 dark:bg-muted/30">
+      <div className="flex-1 overflow-auto p-6 flex items-center justify-center bg-gray-50 dark:bg-[#2a2a2a]/50">
         {item.type === 'image' ? (
           <div className="relative max-w-full max-h-[70vh]">
             <Image
@@ -648,7 +648,7 @@ function PreviewContent({ item, onClose }: { item: WorkspaceMediaItem; onClose: 
           <div className="flex flex-col items-center justify-center p-12">
             <FileIcon className="w-16 h-16 text-gray-400 dark:text-palette-cream/60 mb-4" />
             <p className="text-gray-600 dark:text-palette-cream font-medium">{item.name}</p>
-            <p className="text-sm text-gray-500 dark:text-muted-foreground mt-2">{t('previewDialog.previewNotAvailable')}</p>
+            <p className="text-sm text-gray-500 dark:text-palette-cream/60 mt-2">{t('previewDialog.previewNotAvailable')}</p>
           </div>
         )}
       </div>
@@ -696,7 +696,7 @@ function PreviewUploadFileContent({ file, onClose }: { file: File; onClose: () =
       <DialogHeader className="px-6 pt-6 pb-4">
         <DialogTitle className="text-lg font-semibold text-palette-navy dark:text-palette-cream">{file.name}</DialogTitle>
       </DialogHeader>
-      <div className="flex-1 overflow-auto p-6 flex items-center justify-center bg-gray-50 dark:bg-muted/30">
+      <div className="flex-1 overflow-auto p-6 flex items-center justify-center bg-gray-50 dark:bg-[#2a2a2a]/50">
         {isImage ? (
           <div className="relative max-w-full max-h-[70vh] flex items-center justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -724,13 +724,13 @@ function PreviewUploadFileContent({ file, onClose }: { file: File; onClose: () =
           <div className="flex flex-col items-center justify-center p-12">
             <FileIcon className="w-16 h-16 text-gray-400 dark:text-palette-cream/60 mb-4" />
             <p className="text-gray-600 dark:text-palette-cream font-medium">{file.name}</p>
-            <p className="text-sm text-gray-500 dark:text-muted-foreground mt-2">{t('previewDialog.pdfPreviewNotAvailable')}</p>
+            <p className="text-sm text-gray-500 dark:text-palette-cream/60 mt-2">{t('previewDialog.pdfPreviewNotAvailable')}</p>
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center p-12">
             <FileIcon className="w-16 h-16 text-gray-400 dark:text-palette-cream/60 mb-4" />
             <p className="text-gray-600 dark:text-palette-cream font-medium">{file.name}</p>
-            <p className="text-sm text-gray-500 dark:text-muted-foreground mt-2">{t('previewDialog.previewNotAvailable')}</p>
+            <p className="text-sm text-gray-500 dark:text-palette-cream/60 mt-2">{t('previewDialog.previewNotAvailable')}</p>
           </div>
         )}
       </div>

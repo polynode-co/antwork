@@ -3,7 +3,6 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { BrandDNA } from '@/types/database';
 import { checkAICredits } from '@/lib/quota-helpers';
 import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
-import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { VertexAI } from '@google-cloud/vertexai';
 import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { retryWithBackoff } from '@/lib/utils/retry';
@@ -34,31 +33,6 @@ interface ChatMessage {
 
 export async function POST(request: NextRequest) {
   try {
-    // Check if this is an internal server-to-server call
-    // Internal calls can pass userId in X-Internal-User-Id header
-    const internalUserId = request.headers.get('X-Internal-User-Id');
-    let userId: string;
-
-    if (internalUserId && internalUserId.trim() !== '') {
-      // Internal server call - use provided userId
-      userId = internalUserId;
-    } else {
-      // External client call - verify authentication
-      const authResult = await verifyAuthOrRespond(request);
-      if (authResult instanceof NextResponse) {
-        return authResult; // Return error response
-      }
-      userId = authResult.userId;
-    }
-
-    // Validate userId is present
-    if (!userId || userId.trim() === '') {
-      return NextResponse.json(
-        { error: 'User ID is required' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const {
       workspaceId,
@@ -99,17 +73,22 @@ export async function POST(request: NextRequest) {
     }
 
     const brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
+
+    // Get user ID from brand DNA (if available)
+    const userId = brandDnaQuery.docs[0].data()?.userId as string | undefined;
     
-    // Check AI credits
-    try {
-      await checkAICredits(userId, 1); // Estimate 1 credit for image generation
-    } catch (error) {
-      return NextResponse.json(
-        { 
-          error: error instanceof Error ? error.message : 'Insufficient AI credits',
-        },
-        { status: 403 }
-      );
+    // Check AI credits (if userId available)
+    if (userId) {
+      try {
+        await checkAICredits(userId, 1); // Estimate 1 credit for image generation
+      } catch (error) {
+        return NextResponse.json(
+          { 
+            error: error instanceof Error ? error.message : 'Insufficient AI credits',
+          },
+          { status: 403 }
+        );
+      }
     }
 
     // Build comprehensive brand context for image generation
@@ -422,8 +401,18 @@ The brand colors, typography, and visual identity are non-negotiable - they defi
     const outputTokens = usageMetadata?.candidatesTokenCount || 0;
     const creditsUsed = calculateCreditsFromTokens(promptTokens, outputTokens);
 
-    // Prepare response data first (before recording credits)
-    const responseData = {
+    // Deduct credits and record overage to Stripe (if userId available)
+    if (userId && creditsUsed > 0) {
+      try {
+        await recordAICreditUsage(userId, creditsUsed);
+      } catch (error) {
+        console.error('Error recording AI credit usage:', error);
+        // Don't fail the request if credit recording fails
+      }
+    }
+
+    // Return the generated image
+    return NextResponse.json({
       success: true,
       image: {
         base64Data: generatedImageBase64,
@@ -435,43 +424,7 @@ The brand colors, typography, and visual identity are non-negotiable - they defi
         outputTokens,
         totalTokens: promptTokens + outputTokens,
       },
-    };
-
-    // Record credits ONLY after successful generation and response preparation
-    // This ensures credits are only deducted if the operation fully succeeds
-    if (creditsUsed > 0) {
-      try {
-        // Fetch workspace name for metadata
-        let workspaceName: string | undefined;
-        if (workspaceId) {
-          try {
-            const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
-            if (workspaceDoc.exists) {
-              workspaceName = workspaceDoc.data()?.name;
-            }
-          } catch (error) {
-            console.error('Error fetching workspace name:', error);
-          }
-        }
-
-        await recordAICreditUsage(userId, creditsUsed, {
-          workspaceId,
-          workspaceName,
-          operation: 'generate-image',
-          tokenUsage: {
-            promptTokens,
-            outputTokens,
-            totalTokens: promptTokens + outputTokens,
-          },
-        });
-      } catch (error) {
-        console.error('Error recording AI credit usage:', error);
-        // Don't fail the request if credit recording fails
-      }
-    }
-
-    // Return response - if this fails, credits would already be deducted, but this is very unlikely
-    return NextResponse.json(responseData);
+    });
 
   } catch (error) {
     console.error('Error generating image:', error);

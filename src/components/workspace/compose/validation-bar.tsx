@@ -22,6 +22,7 @@ interface ValidationBarProps {
   platformTexts?: Record<string, string> // Platform-specific texts (key is platform name lowercase)
   onValidationChange?: (hasErrors: boolean) => void // Callback to report validation status
   className?: string
+  reelsPlatforms?: string[] // Account IDs of platforms selected in reels/shorts section
 }
 
 interface PlatformValidation {
@@ -46,6 +47,7 @@ export function ValidationBar({
   platformTexts,
   onValidationChange,
   className,
+  reelsPlatforms = [],
 }: ValidationBarProps) {
   const t = useTranslations('compose.validation')
   
@@ -151,7 +153,17 @@ export function ValidationBar({
       let mediaValid = true
       let mediaError: string | undefined
 
-      if (isMediaRequired(platformName)) {
+      // Check if this platform is in the reels/shorts section
+      const isInReelsSection = reelsPlatforms.includes(platformId)
+
+      // If platform is in reels/shorts section, it MUST have a video attached
+      if (isInReelsSection) {
+        if (!hasVideo) {
+          mediaValid = false
+          mediaError = t('requiresVideo', { platform: displayName })
+        }
+      } else if (isMediaRequired(platformName)) {
+        // Standard media validation for non-reels platforms
         const requiredTypes = getRequiredMediaTypes(platformName)
         
         if (requiredTypes.length === 0) {
@@ -201,7 +213,7 @@ export function ValidationBar({
         overallValid,
       }
     })
-  }, [selectedPlatforms, socialAccounts, textToValidate, mediaUrls, platformTexts, hasImageMedia, hasVideoMedia, t])
+  }, [selectedPlatforms, socialAccounts, textToValidate, mediaUrls, platformTexts, hasImageMedia, hasVideoMedia, reelsPlatforms, t])
 
   const allValid = validations.length > 0 ? validations.every(v => v.overallValid) : true
   

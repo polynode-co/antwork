@@ -40,7 +40,7 @@ export default function Error({
             </div>
           )}
           <div className="flex gap-2">
-            <Button onClick={reset} variant="default">
+            <Button onClick={reset} className="bg-black text-white hover:bg-gray-800">
               Try again
             </Button>
             <Button 
@@ -49,7 +49,7 @@ export default function Error({
                   window.location.href = '/home'
                 }
               }} 
-              variant="outline"
+              className="bg-black text-white hover:bg-gray-800"
             >
               Go to Home
             </Button>

@@ -235,6 +235,41 @@ export function ComposeCanvas({
   const [textSuggestions, setTextSuggestions] = React.useState<Map<string, TextSuggestions>>(new Map()) // Post ID -> text suggestions with diff chunks
   const [isContentValid, setIsContentValid] = React.useState(true)
 
+  // Compute which platforms are in the reels/shorts section
+  // A platform is considered to be in reels section if:
+  // 1. It's TikTok or YouTube (reels-only platforms), OR
+  // 2. It's Facebook or Instagram AND there are other reels-only platforms selected (TikTok/YouTube)
+  const reelsPlatforms = React.useMemo(() => {
+    const reelsOnlyPlatforms = ['tiktok', 'youtube']
+    const dualModePlatforms = ['facebook', 'instagram']
+    
+    const selectedAccounts = editPlatforms
+      .map(platformId => socialAccounts.find(acc => acc.id === platformId))
+      .filter(acc => acc !== undefined)
+    
+    const hasReelsOnlyPlatforms = selectedAccounts.some(acc => 
+      reelsOnlyPlatforms.includes(acc.platform.toLowerCase())
+    )
+    
+    // If any reels-only platforms (TikTok/YouTube) are selected,
+    // then dual-mode platforms (Facebook/Instagram) are also in reels section
+    if (hasReelsOnlyPlatforms) {
+      return editPlatforms.filter(platformId => {
+        const account = socialAccounts.find(acc => acc.id === platformId)
+        if (!account) return false
+        const platform = account.platform.toLowerCase()
+        return reelsOnlyPlatforms.includes(platform) || dualModePlatforms.includes(platform)
+      })
+    }
+    
+    // If no reels-only platforms are selected, check if ONLY dual-mode platforms are selected
+    // In this case, they might still be in reels section based on context, but we default to posts
+    return editPlatforms.filter(platformId => {
+      const account = socialAccounts.find(acc => acc.id === platformId)
+      if (!account) return false
+      return reelsOnlyPlatforms.includes(account.platform.toLowerCase())
+    })
+  }, [editPlatforms, socialAccounts])
 
   // Helper function to check if video media is present
   const hasVideoMedia = React.useCallback((keptUrls: string[], newFiles: MediaFile[]): boolean => {
@@ -1551,7 +1586,7 @@ export function ComposeCanvas({
   return (
     <div className="flex items-stretch h-full overflow-hidden mr-[448px]">
       {/* Left Column: Post Card */}
-      <div className={`flex-1 min-w-0 flex flex-col overflow-hidden transition-all duration-200 ${
+      <div className={`flex-1 min-w-0 flex flex-col overflow-hidden ${
         isSidebarCollapsed 
           ? 'max-w-5xl xl:max-w-6xl 2xl:max-w-7xl pr-12' 
           : 'max-w-4xl xl:max-w-5xl 2xl:max-w-6xl pr-24'
@@ -1566,6 +1601,7 @@ export function ComposeCanvas({
               socialAccounts={socialAccounts}
               platformTexts={displayPost?.platformTexts}
               onValidationChange={(hasErrors) => setIsContentValid(!hasErrors)}
+              reelsPlatforms={reelsPlatforms}
             />
           )}
 
@@ -1687,7 +1723,7 @@ export function ComposeCanvas({
                 const isGeneratingNewImage = isGeneratingImage && isImageRefinementMode && !selectedImageUrl
                 
                 return (
-                  <div className="flex-[1] min-h-0 flex flex-col">
+                  <div className="flex-[1] min-h-0 flex flex-col mt-6">
                   <div className="flex flex-col gap-3 h-full">
                     {/* Media Section Header */}
                     <div className="flex items-center gap-2 px-1">
