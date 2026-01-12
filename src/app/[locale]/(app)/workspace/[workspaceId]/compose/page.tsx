@@ -80,6 +80,8 @@ export default function ComposePage() {
     scheduledTime: string
     selectedCampaign: string
     pinterestBoardIds?: Record<string, string>
+    pinterestPinTitles?: Record<string, string>
+    tiktokConfigs?: Record<string, { privacyLevel?: string; allowComments?: boolean }>
   }, currentDraftId?: string | null) => {
     if (typeof window === 'undefined') return
     try {
@@ -156,6 +158,29 @@ export default function ComposePage() {
     setPinterestBoardIds(prev => ({
       ...prev,
       [accountId]: boardId
+    }))
+  }, [])
+
+  // Pinterest pin title state (accountId -> pinTitle)
+  const [pinterestPinTitles, setPinterestPinTitles] = useState<Record<string, string>>(persistedState?.pinterestPinTitles || {})
+  
+  const handlePinterestPinTitleChange = useCallback((accountId: string, pinTitle: string) => {
+    setPinterestPinTitles(prev => ({
+      ...prev,
+      [accountId]: pinTitle
+    }))
+  }, [])
+
+  // TikTok configuration state (accountId -> { privacyLevel, allowComments })
+  const [tiktokConfigs, setTiktokConfigs] = useState<Record<string, { privacyLevel?: string; allowComments?: boolean }>>(persistedState?.tiktokConfigs || {})
+  
+  const handleTiktokConfigChange = useCallback((accountId: string, config: { privacyLevel?: string; allowComments?: boolean }) => {
+    setTiktokConfigs(prev => ({
+      ...prev,
+      [accountId]: {
+        ...prev[accountId],
+        ...config
+      }
     }))
   }, [])
 
@@ -620,12 +645,14 @@ export default function ComposePage() {
         scheduledDate,
         scheduledTime,
         selectedCampaign,
-        pinterestBoardIds
+        pinterestBoardIds,
+        pinterestPinTitles,
+        tiktokConfigs
       }, draftId)
     }, 500) // Save after 500ms of no changes
 
     return () => clearTimeout(timeoutId)
-  }, [composeMode, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, pinterestBoardIds, draftId, savePersistedState])
+  }, [composeMode, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, draftId, savePersistedState])
 
   // Load drafts when component mounts or when draft IDs change (using string to avoid infinite loops)
   useEffect(() => {
@@ -711,13 +738,32 @@ export default function ComposePage() {
         ? selectedPlatforms // Save account IDs directly to preserve original selections
         : [] // Empty array if no platforms selected
 
-      // Build platformMetadata for Pinterest board IDs
-      const platformMetadata: Record<string, { boardId?: string }> = {}
+      // Build platformMetadata for Pinterest board IDs, pin titles, and TikTok settings
+      const platformMetadata: Record<string, { boardId?: string; pinTitle?: string; privacyLevel?: string; allowComments?: boolean }> = {}
       selectedPlatforms.forEach(accountId => {
         const account = socialAccounts.find(a => a.id === accountId)
-        if (account?.platform.toLowerCase() === 'pinterest' && pinterestBoardIds[accountId]) {
-          platformMetadata[accountId] = {
-            boardId: pinterestBoardIds[accountId]
+        if (account?.platform.toLowerCase() === 'pinterest') {
+          const metadata: { boardId?: string; pinTitle?: string } = {}
+          if (pinterestBoardIds[accountId]) {
+            metadata.boardId = pinterestBoardIds[accountId]
+          }
+          if (pinterestPinTitles[accountId]) {
+            metadata.pinTitle = pinterestPinTitles[accountId]
+          }
+          if (Object.keys(metadata).length > 0) {
+            platformMetadata[accountId] = metadata
+          }
+        } else if (account?.platform.toLowerCase() === 'tiktok') {
+          const metadata: { privacyLevel?: string; allowComments?: boolean } = {}
+          const tiktokConfig = tiktokConfigs[accountId]
+          if (tiktokConfig?.privacyLevel) {
+            metadata.privacyLevel = tiktokConfig.privacyLevel
+          }
+          if (tiktokConfig?.allowComments !== undefined) {
+            metadata.allowComments = tiktokConfig.allowComments
+          }
+          if (Object.keys(metadata).length > 0) {
+            platformMetadata[accountId] = metadata
           }
         }
       })
@@ -1138,13 +1184,32 @@ export default function ComposePage() {
         currentMediaUrlsCount: currentMediaUrls.length
       })
 
-      // Build platformMetadata for Pinterest board IDs
-      const platformMetadata: Record<string, { boardId?: string }> = {}
+      // Build platformMetadata for Pinterest board IDs, pin titles, and TikTok settings
+      const platformMetadata: Record<string, { boardId?: string; pinTitle?: string; privacyLevel?: string; allowComments?: boolean }> = {}
       selectedPlatforms.forEach(accountId => {
         const account = socialAccounts.find(a => a.id === accountId)
-        if (account?.platform.toLowerCase() === 'pinterest' && pinterestBoardIds[accountId]) {
-          platformMetadata[accountId] = {
-            boardId: pinterestBoardIds[accountId]
+        if (account?.platform.toLowerCase() === 'pinterest') {
+          const metadata: { boardId?: string; pinTitle?: string } = {}
+          if (pinterestBoardIds[accountId]) {
+            metadata.boardId = pinterestBoardIds[accountId]
+          }
+          if (pinterestPinTitles[accountId]) {
+            metadata.pinTitle = pinterestPinTitles[accountId]
+          }
+          if (Object.keys(metadata).length > 0) {
+            platformMetadata[accountId] = metadata
+          }
+        } else if (account?.platform.toLowerCase() === 'tiktok') {
+          const metadata: { privacyLevel?: string; allowComments?: boolean } = {}
+          const tiktokConfig = tiktokConfigs[accountId]
+          if (tiktokConfig?.privacyLevel) {
+            metadata.privacyLevel = tiktokConfig.privacyLevel
+          }
+          if (tiktokConfig?.allowComments !== undefined) {
+            metadata.allowComments = tiktokConfig.allowComments
+          }
+          if (Object.keys(metadata).length > 0) {
+            platformMetadata[accountId] = metadata
           }
         }
       })
@@ -1210,7 +1275,7 @@ export default function ComposePage() {
     } finally {
       setIsPublishing(false)
     }
-  }, [user?.uid, workspaceId, content, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds])
+  }, [user?.uid, workspaceId, content, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs])
 
   // Handle schedule action
   const handleSchedule = useCallback(async () => {
@@ -1276,13 +1341,32 @@ export default function ComposePage() {
       const [hours, minutes] = scheduledTime.split(':')
       scheduledFor.setHours(parseInt(hours), parseInt(minutes), 0, 0)
 
-      // Build platformMetadata for Pinterest board IDs
-      const platformMetadata: Record<string, { boardId?: string }> = {}
+      // Build platformMetadata for Pinterest board IDs, pin titles, and TikTok settings
+      const platformMetadata: Record<string, { boardId?: string; pinTitle?: string; privacyLevel?: string; allowComments?: boolean }> = {}
       selectedPlatforms.forEach(accountId => {
         const account = socialAccounts.find(a => a.id === accountId)
-        if (account?.platform.toLowerCase() === 'pinterest' && pinterestBoardIds[accountId]) {
-          platformMetadata[accountId] = {
-            boardId: pinterestBoardIds[accountId]
+        if (account?.platform.toLowerCase() === 'pinterest') {
+          const metadata: { boardId?: string; pinTitle?: string } = {}
+          if (pinterestBoardIds[accountId]) {
+            metadata.boardId = pinterestBoardIds[accountId]
+          }
+          if (pinterestPinTitles[accountId]) {
+            metadata.pinTitle = pinterestPinTitles[accountId]
+          }
+          if (Object.keys(metadata).length > 0) {
+            platformMetadata[accountId] = metadata
+          }
+        } else if (account?.platform.toLowerCase() === 'tiktok') {
+          const metadata: { privacyLevel?: string; allowComments?: boolean } = {}
+          const tiktokConfig = tiktokConfigs[accountId]
+          if (tiktokConfig?.privacyLevel) {
+            metadata.privacyLevel = tiktokConfig.privacyLevel
+          }
+          if (tiktokConfig?.allowComments !== undefined) {
+            metadata.allowComments = tiktokConfig.allowComments
+          }
+          if (Object.keys(metadata).length > 0) {
+            platformMetadata[accountId] = metadata
           }
         }
       })
@@ -1348,7 +1432,7 @@ export default function ComposePage() {
     } finally {
       setIsSaving(false)
     }
-  }, [user?.uid, workspaceId, content, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds])
+  }, [user?.uid, workspaceId, content, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs])
 
   // Early return check must come AFTER all hooks are called
   if (!currentWorkspace) {
@@ -1411,6 +1495,10 @@ export default function ComposePage() {
               onComposeModeChange={setComposeMode}
               pinterestBoardIds={pinterestBoardIds}
               onPinterestBoardChange={handlePinterestBoardChange}
+              pinterestPinTitles={pinterestPinTitles}
+              onPinterestPinTitleChange={handlePinterestPinTitleChange}
+              tiktokConfigs={tiktokConfigs}
+              onTiktokConfigChange={handleTiktokConfigChange}
             />
         </div>
       </div>

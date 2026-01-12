@@ -80,6 +80,12 @@ interface ComposeCanvasProps {
   // Pinterest board selection props
   pinterestBoardIds?: Record<string, string>
   onPinterestBoardChange?: (accountId: string, boardId: string) => void
+  // Pinterest pin title props
+  pinterestPinTitles?: Record<string, string>
+  onPinterestPinTitleChange?: (accountId: string, pinTitle: string) => void
+  // TikTok configuration props
+  tiktokConfigs?: Record<string, { privacyLevel?: string; allowComments?: boolean }>
+  onTiktokConfigChange?: (accountId: string, config: { privacyLevel?: string; allowComments?: boolean }) => void
 }
 
 export function ComposeCanvas({
@@ -133,6 +139,12 @@ export function ComposeCanvas({
   // Pinterest board selection props
   pinterestBoardIds = {},
   onPinterestBoardChange,
+  // Pinterest pin title props
+  pinterestPinTitles = {},
+  onPinterestPinTitleChange,
+  // TikTok configuration props
+  tiktokConfigs = {},
+  onTiktokConfigChange,
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
@@ -1777,6 +1789,10 @@ export function ComposeCanvas({
           onDiscardAllSuggestions={(postId) => handleDiscardAll(postId)}
           pinterestBoardIds={pinterestBoardIds}
           onPinterestBoardChange={onPinterestBoardChange}
+          pinterestPinTitles={pinterestPinTitles}
+          onPinterestPinTitleChange={onPinterestPinTitleChange}
+          tiktokConfigs={tiktokConfigs}
+          onTiktokConfigChange={onTiktokConfigChange}
           onPlatformSelect={(platformId) => {
             const postId = displayPost?.id || draftPost?.id || 'draft-preview'
             setSelectedPlatformForView(prev => {

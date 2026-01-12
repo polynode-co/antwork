@@ -282,13 +282,18 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
   // Pinterest requires numeric board_id, not username
   let boardId: string | undefined;
   
-  // First, try to get board ID from post metadata (set by user in compose sidebar)
+  // First, try to get board ID and pin title from post metadata (set by user in compose sidebar)
+  let pinTitle: string | undefined;
   if (post.platformMetadata && typeof post.platformMetadata === 'object') {
-    const metadata = post.platformMetadata as Record<string, { boardId?: string }>;
+    const metadata = post.platformMetadata as Record<string, { boardId?: string; pinTitle?: string }>;
     const accountMetadata = metadata[account.id];
     if (accountMetadata?.boardId) {
       boardId = accountMetadata.boardId;
       console.log('Using board ID from post platformMetadata:', boardId);
+    }
+    if (accountMetadata?.pinTitle) {
+      pinTitle = accountMetadata.pinTitle;
+      console.log('Using pin title from post platformMetadata:', pinTitle);
     }
   }
 
@@ -301,6 +306,11 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
     board_id: boardId,
     description: postText.substring(0, 500), // Pinterest description limit is 800 chars, but keeping shorter for safety
   };
+
+  // Add title if provided (Pinterest API v5 supports title field)
+  if (pinTitle && pinTitle.trim()) {
+    pinData.title = pinTitle.trim().substring(0, 100); // Pinterest title limit is 100 chars
+  }
 
   if (isVideo && mediaId) {
     // For videos, use video_id source type with media_id

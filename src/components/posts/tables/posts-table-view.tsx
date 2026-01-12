@@ -19,9 +19,9 @@ import {
   Filter,
   Check,
   RefreshCw,
-  X,
   RotateCw,
-  ExternalLink
+  ExternalLink,
+  Send
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -213,6 +213,7 @@ export function PostsTableView({
   const tToasts = useTranslations('toasts.common')
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
   const [isUnscheduling, setIsUnscheduling] = useState<string | null>(null)
+  const [isPostingNow, setIsPostingNow] = useState<string | null>(null)
   const { user } = useAuth()
 
   const handleUnschedule = async (e: React.MouseEvent, post: ScheduledPost) => {
@@ -223,7 +224,7 @@ export function PostsTableView({
     }
 
     if (post.status !== 'scheduled') {
-      toast.error('Only scheduled posts can be unscheduled')
+      toast.error('Only scheduled posts can be moved to draft')
       return
     }
 
@@ -244,13 +245,61 @@ export function PostsTableView({
           window.location.reload()
         }
       } else {
-        toast.error(data.error || 'Failed to unschedule post')
+        toast.error(data.error || 'Failed to move post to draft')
       }
     } catch (error) {
       console.error('Error unscheduling post:', error)
       toast.error(tToasts('failedUnschedule'))
     } finally {
       setIsUnscheduling(null)
+    }
+  }
+
+  const handlePostNow = async (e: React.MouseEvent, post: ScheduledPost) => {
+    e.stopPropagation()
+    if (!user?.uid) {
+      toast.error(tToasts('mustBeLoggedIn'))
+      return
+    }
+
+    if (post.status !== 'scheduled' && post.status !== 'draft') {
+      toast.error('Only scheduled or draft posts can be posted now')
+      return
+    }
+
+    setIsPostingNow(post.id)
+    try {
+      // Set scheduled time to 1 minute from now
+      const scheduledDateTime = new Date()
+      scheduledDateTime.setMinutes(scheduledDateTime.getMinutes() + 1)
+
+      const response = await fetch('/api/posts/update', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          postId: post.id,
+          scheduledFor: scheduledDateTime.toISOString(),
+          status: post.status === 'draft' ? 'scheduled' : undefined,
+          userId: user.uid
+        })
+      })
+
+      const data = await response.json()
+      if (response.ok && data.success) {
+        toast.success(tToasts('postScheduledForNow'))
+        if (onRefresh) {
+          onRefresh()
+        } else {
+          window.location.reload()
+        }
+      } else {
+        toast.error(data.error || tToasts('failedPostNow'))
+      }
+    } catch (error) {
+      console.error('Error posting now:', error)
+      toast.error(tToasts('failedPostNow'))
+    } finally {
+      setIsPostingNow(null)
     }
   }
 
@@ -851,7 +900,28 @@ export function PostsTableView({
                             </Tooltip>
                           )}
 
-                          {/* Unschedule - for scheduled posts */}
+                          {/* Post Now - for scheduled and draft posts */}
+                          {(post.status === 'scheduled' || post.status === 'draft') && (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-green-50 dark:hover:bg-[#2a2a2a]/50 hover:text-green-600 dark:hover:text-green-500 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
+                                  onClick={(e) => handlePostNow(e, post)}
+                                  disabled={isPostingNow === post.id}
+                                  title="Post Now"
+                                >
+                                  <Send className="h-4 w-4" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>{isPostingNow === post.id ? 'Posting Now...' : 'Post Now'}</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          )}
+
+                          {/* Move to Draft - for scheduled posts */}
                           {post.status === 'scheduled' && (
                             <Tooltip>
                               <TooltipTrigger asChild>
@@ -861,13 +931,13 @@ export function PostsTableView({
                                   className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-orange-50 dark:hover:bg-[#2a2a2a]/50 hover:text-[#ff6d1f] dark:hover:text-[#ff6d1f] rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
                                   onClick={(e) => handleUnschedule(e, post)}
                                   disabled={isUnscheduling === post.id}
-                                  title="Unschedule Post"
+                                  title="Move to Draft"
                                 >
-                                  <X className="h-4 w-4" />
+                                  <FileText className="h-4 w-4" />
                                 </Button>
                               </TooltipTrigger>
                               <TooltipContent>
-                                <p>{isUnscheduling === post.id ? 'Unscheduling...' : 'Unschedule Post'}</p>
+                                <p>{isUnscheduling === post.id ? 'Moving to Draft...' : 'Move to Draft'}</p>
                               </TooltipContent>
                             </Tooltip>
                           )}

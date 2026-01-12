@@ -9,7 +9,7 @@ const adminDb = getAdminDb();
 export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
-    const { postId, content, scheduledFor, platforms, userId, textSuggestions, platformTexts } = body;
+    const { postId, content, scheduledFor, platforms, userId, textSuggestions, platformTexts, status } = body;
 
     if (!postId) {
       return NextResponse.json(
@@ -186,6 +186,10 @@ export async function PUT(request: NextRequest) {
     if (platformTexts !== undefined) {
       updateData.platformTexts = platformTexts;
     }
+
+    if (status !== undefined) {
+      updateData.status = status;
+    }
     
     // Store validation warnings in the post document for reference
     if (validationWarnings.length > 0) {
@@ -230,8 +234,9 @@ export async function PUT(request: NextRequest) {
 
       updateData.scheduledFor = admin.firestore.Timestamp.fromDate(newScheduledDate);
 
-      // Only update Cloud Tasks if post is scheduled (not draft)
-      if (postData?.status === 'scheduled') {
+      // Update Cloud Tasks if post is scheduled (either already scheduled or being changed to scheduled)
+      const willBeScheduled = status === 'scheduled' || (status === undefined && postData?.status === 'scheduled');
+      if (willBeScheduled) {
         const platformsToUse = platforms !== undefined ? platforms : postData?.platforms || [];
         
         // Update the Cloud Tasks

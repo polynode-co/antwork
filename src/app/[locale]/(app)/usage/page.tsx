@@ -22,6 +22,23 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AICreditUsageTable } from '@/components/usage/ai-credit-usage-table';
 import { AICreditUsageRecord } from '@/app/api/user/ai-credit-usage/route';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 
 interface UsageData {
   plan: 'starter' | 'growth' | 'business' | 'agency';
@@ -61,6 +78,8 @@ export default function UsagePage() {
   const [isLoadingUsageHistory, setIsLoadingUsageHistory] = useState(false);
   const [workspaceFilter, setWorkspaceFilter] = useState<string[]>([]);
   const [operationFilter, setOperationFilter] = useState<string[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(25);
 
   // Ensure component is mounted (client-side only)
   useEffect(() => {
@@ -199,6 +218,17 @@ export default function UsagePage() {
       return true;
     });
   }, [aiCreditUsage, workspaceFilter, operationFilter]);
+
+  // Pagination calculations
+  const totalPages = Math.ceil(filteredAiCreditUsage.length / rowsPerPage);
+  const startIndex = (currentPage - 1) * rowsPerPage;
+  const endIndex = startIndex + rowsPerPage;
+  const paginatedAiCreditUsage = filteredAiCreditUsage.slice(startIndex, endIndex);
+
+  // Reset to page 1 when filters change or rows per page changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [workspaceFilter, operationFilter, rowsPerPage]);
 
   // Show loading state until component is mounted and auth is ready
   if (!mounted || authLoading || isLoading) {
@@ -502,7 +532,7 @@ export default function UsagePage() {
         {/* AI Credit Usage History */}
         <div className="mt-6">
           <AICreditUsageTable
-            records={filteredAiCreditUsage}
+            records={paginatedAiCreditUsage}
             isLoading={isLoadingUsageHistory}
             title={t('aiCreditHistory.title') || 'AI Credit Usage History'}
             description={t('aiCreditHistory.description') || 'Recent operations that consumed AI credits'}
@@ -513,6 +543,147 @@ export default function UsagePage() {
             availableWorkspaces={availableWorkspaces}
             availableOperations={availableOperations}
           />
+
+          {/* Pagination */}
+          {!isLoadingUsageHistory && filteredAiCreditUsage.length > 0 && (
+            <div className="mt-6 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="text-sm text-palette-dark/70 dark:text-palette-cream/70 font-medium whitespace-nowrap">
+                  {t('pagination.showing', {
+                    start: startIndex + 1,
+                    end: Math.min(endIndex, filteredAiCreditUsage.length),
+                    total: filteredAiCreditUsage.length,
+                    record: filteredAiCreditUsage.length === 1 ? t('pagination.record') : t('pagination.records')
+                  })}
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-palette-dark/70 dark:text-palette-cream/70 whitespace-nowrap">{t('pagination.rowsPerPage')}</span>
+                  <Select value={rowsPerPage.toString()} onValueChange={(value) => setRowsPerPage(Number(value))}>
+                    <SelectTrigger className="w-20 h-8 text-sm border-gray-200 dark:border-palette-cream/20 hover:border-gray-300 dark:hover:border-palette-cream/30 transition-colors bg-white dark:bg-[#2a2a2a] text-palette-dark dark:text-palette-cream">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="25">25</SelectItem>
+                      <SelectItem value="50">50</SelectItem>
+                      <SelectItem value="100">100</SelectItem>
+                      <SelectItem value="200">200</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              {totalPages > 1 && (
+                <div className="flex items-center">
+                  <Pagination>
+                    <PaginationContent>
+                      <PaginationItem>
+                        <PaginationPrevious
+                          href="#"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            if (currentPage > 1) setCurrentPage(currentPage - 1);
+                          }}
+                          className={cn(
+                            currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer',
+                            "text-palette-dark dark:text-palette-cream hover:bg-gray-100 dark:hover:bg-accent"
+                          )}
+                        />
+                      </PaginationItem>
+                      
+                      {(() => {
+                        const pages: (number | 'ellipsis')[] = [];
+                        
+                        // Always show first page
+                        pages.push(1);
+                        
+                        // Add ellipsis if there's a gap after page 1
+                        if (currentPage > 3) {
+                          pages.push('ellipsis');
+                        }
+                        
+                        // Add pages around current page
+                        for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
+                          if (i !== 1 && i !== totalPages) {
+                            pages.push(i);
+                          }
+                        }
+                        
+                        // Add ellipsis if there's a gap before last page
+                        if (currentPage < totalPages - 2) {
+                          pages.push('ellipsis');
+                        }
+                        
+                        // Always show last page (if more than 1 page)
+                        if (totalPages > 1) {
+                          pages.push(totalPages);
+                        }
+                        
+                        // Remove duplicates
+                        const uniquePages: (number | 'ellipsis')[] = [];
+                        let lastWasEllipsis = false;
+                        pages.forEach((page) => {
+                          if (page === 'ellipsis') {
+                            if (!lastWasEllipsis) {
+                              uniquePages.push('ellipsis');
+                              lastWasEllipsis = true;
+                            }
+                          } else {
+                            if (!uniquePages.includes(page)) {
+                              uniquePages.push(page);
+                              lastWasEllipsis = false;
+                            }
+                          }
+                        });
+                        
+                        return uniquePages.map((page, idx) => {
+                          if (page === 'ellipsis') {
+                            return (
+                              <PaginationItem key={`ellipsis-${idx}`}>
+                                <PaginationEllipsis className="text-palette-dark/70 dark:text-palette-cream/70" />
+                              </PaginationItem>
+                            );
+                          }
+                          return (
+                            <PaginationItem key={page}>
+                              <PaginationLink
+                                href="#"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  setCurrentPage(page);
+                                }}
+                                isActive={currentPage === page}
+                                className={cn(
+                                  "cursor-pointer",
+                                  currentPage === page 
+                                    ? "bg-[#ff6d1f] text-white dark:text-palette-cream border-0 shadow-sm hover:bg-[#ff6d1f]/90 dark:bg-[#ff6d1f] dark:hover:bg-[#ff6d1f]/90 font-semibold" 
+                                    : "hover:bg-gray-100 dark:hover:bg-[#2a2a2a] text-palette-dark/70 dark:text-palette-cream/70"
+                                )}
+                              >
+                                {page}
+                              </PaginationLink>
+                            </PaginationItem>
+                          );
+                        });
+                      })()}
+                      
+                      <PaginationItem>
+                        <PaginationNext
+                          href="#"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            if (currentPage < totalPages) setCurrentPage(currentPage + 1);
+                          }}
+                          className={cn(
+                            currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer',
+                            "text-palette-dark dark:text-palette-cream hover:bg-gray-100 dark:hover:bg-accent"
+                          )}
+                        />
+                      </PaginationItem>
+                    </PaginationContent>
+                  </Pagination>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>
