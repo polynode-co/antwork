@@ -66,8 +66,8 @@ export const PLATFORM_SPECS: Record<string, PlatformMediaSpecs> = {
         mimeTypes: ['image/jpeg', 'image/png'],
         maxSizeBytes: 5 * 1024 * 1024, // 5 MB
         maxSizeHuman: '5 MB',
-        maxResolution: { width: 1600, height: 900 },
-        aspectRatios: ['16:9'],
+        maxResolution: { width: 1920, height: 1080 },
+        aspectRatios: ['16:9', '1:1'],
         maxItemsPerPost: 4,
         canMixWith: [],
         required: false,
@@ -77,8 +77,8 @@ export const PLATFORM_SPECS: Record<string, PlatformMediaSpecs> = {
         mimeTypes: ['image/gif'],
         maxSizeBytes: 15 * 1024 * 1024, // 15 MB
         maxSizeHuman: '15 MB',
-        maxResolution: { width: 1600, height: 900 },
-        aspectRatios: ['16:9'],
+        maxResolution: { width: 1920, height: 1080 },
+        aspectRatios: ['16:9', '1:1'],
         maxItemsPerPost: 1,
         canMixWith: [],
         required: false,
@@ -88,8 +88,8 @@ export const PLATFORM_SPECS: Record<string, PlatformMediaSpecs> = {
         mimeTypes: ['video/mp4', 'video/quicktime'],
         maxSizeBytes: 512 * 1024 * 1024, // 512 MB
         maxSizeHuman: '512 MB',
-        maxResolution: { width: 1280, height: 720 },
-        aspectRatios: ['16:9'],
+        maxResolution: { width: 1920, height: 1080 },
+        aspectRatios: ['16:9', '1:1'],
         maxDurationSeconds: 140, // 2 min 20 sec
         maxItemsPerPost: 1,
         canMixWith: [],
@@ -116,11 +116,12 @@ export const PLATFORM_SPECS: Record<string, PlatformMediaSpecs> = {
         required: false,
       },
       video: {
-        extensions: ['.mp4', '.mov'],
-        mimeTypes: ['video/mp4', 'video/quicktime'],
+        extensions: ['.mp4', '.mkv', '.webm', '.mpeg', '.flv'],
+        mimeTypes: ['video/mp4', 'video/x-matroska', 'video/webm', 'video/mpeg', 'video/x-flv'],
         maxSizeBytes: 5 * 1024 * 1024 * 1024, // 5 GB
         maxSizeHuman: '5 GB',
-        maxResolution: { width: 1920, height: 1080 },
+        maxResolution: { width: 4096, height: 2304 },
+        minResolution: { width: 256, height: 144 },
         maxDurationSeconds: 600, // 10 minutes
         maxItemsPerPost: 1,
         canMixWith: [],
@@ -248,7 +249,7 @@ export const PLATFORM_SPECS: Record<string, PlatformMediaSpecs> = {
         maxSizeHuman: '32 GB',
         maxResolution: { width: 1080, height: 1920 }, // Shorts optimized
         aspectRatios: ['9:16'],
-        maxDurationSeconds: 60, // Shorts must be <= 60 seconds
+        maxDurationSeconds: 180, // Shorts can be up to 3 minutes
         maxItemsPerPost: 1,
         canMixWith: [],
         required: true, // YouTube Shorts requires video
@@ -264,13 +265,13 @@ export const PLATFORM_SPECS: Record<string, PlatformMediaSpecs> = {
     displayName: 'TikTok',
     mediaTypes: {
       video: {
-        extensions: ['.mp4', '.mov'],
-        mimeTypes: ['video/mp4', 'video/quicktime'],
-        maxSizeBytes: 4 * 1024 * 1024 * 1024, // 4 GB
-        maxSizeHuman: '4 GB',
+        extensions: ['.mp4', '.mov', '.mpeg', '.3gp', '.avi'],
+        mimeTypes: ['video/mp4', 'video/quicktime', 'video/mpeg', 'video/3gpp', 'video/x-msvideo'],
+        maxSizeBytes: 500 * 1024 * 1024, // 500 MB
+        maxSizeHuman: '500 MB',
         maxResolution: { width: 1080, height: 1920 },
-        aspectRatios: ['9:16'],
-        maxDurationSeconds: 180, // 3 minutes
+        aspectRatios: ['9:16', '16:9', '1:1'],
+        maxDurationSeconds: 600, // 10 minutes
         maxItemsPerPost: 1,
         canMixWith: [],
         required: true, // TikTok requires video
