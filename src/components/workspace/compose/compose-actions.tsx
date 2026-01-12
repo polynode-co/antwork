@@ -2,7 +2,7 @@
 
 import React from 'react'
 import Image from 'next/image'
-import { Calendar, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle } from 'lucide-react'
+import { Calendar, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { DateTimePicker } from './date-time-picker'
@@ -145,8 +145,18 @@ export function ComposeActions({
   // Track the last section that had a selection (to determine which section Facebook/Instagram belong to)
   const [lastSelectedSection, setLastSelectedSection] = React.useState<'post' | 'reels' | null>(null)
   
-  // Pinterest boards state
-  const [pinterestBoards, setPinterestBoards] = React.useState<Record<string, Array<{ id: string; name: string }>>>({})
+  // Pinterest boards state - initialize from localStorage if available
+  const [pinterestBoards, setPinterestBoards] = React.useState<Record<string, Array<{ id: string; name: string }>>>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem(`pinterest-boards-${workspaceId}`)
+        return stored ? JSON.parse(stored) : {}
+      } catch {
+        return {}
+      }
+    }
+    return {}
+  })
   const [loadingBoards, setLoadingBoards] = React.useState<Record<string, boolean>>({})
   
   // Filter accounts for posts (exclude TikTok and YouTube)
@@ -374,7 +384,19 @@ export function ComposeActions({
   }, [socialAccounts, selectedReelsShortsPlatforms])
 
   // Track which accounts we've attempted to fetch (to prevent infinite loops)
-  const fetchedAccountsRef = React.useRef<Set<string>>(new Set())
+  // Initialize from localStorage to persist across page refreshes
+  const getInitialFetchedAccounts = (): Set<string> => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem(`pinterest-fetched-${workspaceId}`)
+        return stored ? new Set<string>(JSON.parse(stored)) : new Set<string>()
+      } catch {
+        return new Set<string>()
+      }
+    }
+    return new Set<string>()
+  }
+  const fetchedAccountsRef = React.useRef<Set<string>>(getInitialFetchedAccounts())
   const failedAccountsRef = React.useRef<Set<string>>(new Set())
   const autoSelectedAccountsRef = React.useRef<Set<string>>(new Set())
   
@@ -385,75 +407,93 @@ export function ComposeActions({
   const [newBoardDescription, setNewBoardDescription] = React.useState('')
   const [isCreatingBoard, setIsCreatingBoard] = React.useState(false)
 
-  // Fetch boards for Pinterest accounts when they're selected
-  React.useEffect(() => {
-    const fetchBoardsForAccount = async (account: SocialAccount) => {
-      // Skip if already fetched, currently loading, or previously failed
-      if (
-        fetchedAccountsRef.current.has(account.id) ||
-        loadingBoards[account.id] ||
-        failedAccountsRef.current.has(account.id)
-      ) {
-        return
-      }
-
-      if (!user?.uid || !workspaceId) {
-        return
-      }
-
-      setLoadingBoards(prev => ({ ...prev, [account.id]: true }))
-
-      try {
-        const response = await fetch(
-          `/api/socials/pinterest/boards?accountId=${encodeURIComponent(account.id)}&workspaceId=${encodeURIComponent(workspaceId)}&userId=${encodeURIComponent(user.uid)}`
-        )
-
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}))
-          console.error(`Failed to fetch boards for account ${account.id}:`, response.statusText, errorData)
-          
-          // Mark as failed to show error message (even for token mismatch - user needs to reconnect)
-          failedAccountsRef.current.add(account.id)
-          return
-        }
-
-        const data = await response.json()
-        
-        // Mark as fetched successfully
-        fetchedAccountsRef.current.add(account.id)
-        failedAccountsRef.current.delete(account.id)
-        
-        setPinterestBoards(prev => {
-          // If we already have boards for this account (e.g., from manual creation),
-          // merge them with fetched boards to avoid overwriting manually created boards
-          // that might not appear in Pinterest sandbox API responses
-          const existingBoards = prev[account.id] || []
-          const fetchedBoards = data.boards || []
-          
-          // Merge boards, avoiding duplicates by ID
-          const boardMap = new Map()
-          existingBoards.forEach(board => boardMap.set(board.id, board))
-          fetchedBoards.forEach((board: { id: string; name: string }) => boardMap.set(board.id, board))
-          
-          return {
-            ...prev,
-            [account.id]: Array.from(boardMap.values())
-          }
-        })
-      } catch (error) {
-        console.error(`Error fetching boards for account ${account.id}:`, error)
-        failedAccountsRef.current.add(account.id)
-      } finally {
-        setLoadingBoards(prev => ({ ...prev, [account.id]: false }))
-      }
+  // Function to fetch boards for a specific Pinterest account
+  const fetchBoardsForAccount = React.useCallback(async (account: SocialAccount, forceRefresh = false) => {
+    // Skip if already fetched (unless forcing refresh), currently loading, or previously failed (unless forcing refresh)
+    if (
+      (!forceRefresh && fetchedAccountsRef.current.has(account.id)) ||
+      loadingBoards[account.id] ||
+      (!forceRefresh && failedAccountsRef.current.has(account.id))
+    ) {
+      return
     }
 
-    selectedPinterestAccounts.forEach(account => {
-      fetchBoardsForAccount(account)
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedPinterestAccounts, user?.uid, workspaceId])
-  
+    if (!user?.uid || !workspaceId) {
+      return
+    }
+
+    setLoadingBoards(prev => ({ ...prev, [account.id]: true }))
+
+    try {
+      const response = await fetch(
+        `/api/socials/pinterest/boards?accountId=${encodeURIComponent(account.id)}&workspaceId=${encodeURIComponent(workspaceId)}&userId=${encodeURIComponent(user.uid)}`
+      )
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        console.error(`Failed to fetch boards for account ${account.id}:`, response.statusText, errorData)
+        
+        // Mark as failed to show error message (even for token mismatch - user needs to reconnect)
+        failedAccountsRef.current.add(account.id)
+        return
+      }
+
+      const data = await response.json()
+      
+      // Mark as fetched successfully (always mark as fetched after successful fetch)
+      fetchedAccountsRef.current.add(account.id)
+      failedAccountsRef.current.delete(account.id)
+      
+      // Persist fetched accounts to localStorage
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(`pinterest-fetched-${workspaceId}`, JSON.stringify(Array.from(fetchedAccountsRef.current)))
+        } catch (error) {
+          console.error('Failed to save fetched accounts to localStorage:', error)
+        }
+      }
+      
+      setPinterestBoards(prev => {
+        // If we already have boards for this account (e.g., from manual creation),
+        // merge them with fetched boards to avoid overwriting manually created boards
+        // that might not appear in Pinterest sandbox API responses
+        const existingBoards = prev[account.id] || []
+        const fetchedBoards = data.boards || []
+        
+        // Merge boards, avoiding duplicates by ID
+        const boardMap = new Map()
+        existingBoards.forEach(board => boardMap.set(board.id, board))
+        fetchedBoards.forEach((board: { id: string; name: string }) => boardMap.set(board.id, board))
+        
+        const newBoards = {
+          ...prev,
+          [account.id]: Array.from(boardMap.values())
+        }
+        
+        // Persist to localStorage
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem(`pinterest-boards-${workspaceId}`, JSON.stringify(newBoards))
+          } catch (error) {
+            console.error('Failed to save boards to localStorage:', error)
+          }
+        }
+        
+        return newBoards
+      })
+    } catch (error) {
+      console.error(`Error fetching boards for account ${account.id}:`, error)
+      failedAccountsRef.current.add(account.id)
+    } finally {
+      setLoadingBoards(prev => ({ ...prev, [account.id]: false }))
+    }
+  }, [user?.uid, workspaceId, loadingBoards])
+
+  // Function to handle refresh button click
+  const handleRefreshBoards = React.useCallback(async (account: SocialAccount) => {
+    await fetchBoardsForAccount(account, true)
+  }, [fetchBoardsForAccount])
+
   // Auto-select first board when boards are loaded and no board is selected
   React.useEffect(() => {
     if (!onPinterestBoardChange) return
@@ -516,10 +556,23 @@ export function ComposeActions({
       const newBoard = data.board
       
       // Add new board to state
-      setPinterestBoards(prev => ({
-        ...prev,
-        [creatingBoardForAccount.id]: [...(prev[creatingBoardForAccount.id] || []), newBoard]
-      }))
+      setPinterestBoards(prev => {
+        const newBoards = {
+          ...prev,
+          [creatingBoardForAccount.id]: [...(prev[creatingBoardForAccount.id] || []), newBoard]
+        }
+        
+        // Persist to localStorage
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem(`pinterest-boards-${workspaceId}`, JSON.stringify(newBoards))
+          } catch (error) {
+            console.error('Failed to save boards to localStorage:', error)
+          }
+        }
+        
+        return newBoards
+      })
       
       // Auto-select the newly created board
       if (onPinterestBoardChange) {
@@ -548,44 +601,18 @@ export function ComposeActions({
     setCreateBoardDialogOpen(true)
   }
 
-  // Reset fetched accounts when Pinterest accounts are deselected
+  // Reset auto-selected state when Pinterest accounts are deselected (but keep boards)
   React.useEffect(() => {
     const currentPinterestAccountIds = new Set(selectedPinterestAccounts.map(acc => acc.id))
     
-    // Remove accounts that are no longer selected from refs
-    fetchedAccountsRef.current.forEach(accountId => {
+    // Remove accounts that are no longer selected from auto-selected ref only
+    // Keep boards and fetched state so they persist
+    autoSelectedAccountsRef.current.forEach(accountId => {
       if (!currentPinterestAccountIds.has(accountId)) {
-        fetchedAccountsRef.current.delete(accountId)
-        failedAccountsRef.current.delete(accountId)
+        autoSelectedAccountsRef.current.delete(accountId)
       }
     })
   }, [selectedPinterestAccounts])
-
-  // Clear boards when Pinterest accounts are deselected
-  React.useEffect(() => {
-    const currentPinterestAccountIds = new Set(selectedPinterestAccounts.map(acc => acc.id))
-    const boardsToKeep: Record<string, Array<{ id: string; name: string }>> = {}
-    const loadingToKeep: Record<string, boolean> = {}
-    
-    Object.keys(pinterestBoards).forEach(accountId => {
-      if (currentPinterestAccountIds.has(accountId)) {
-        boardsToKeep[accountId] = pinterestBoards[accountId]
-      }
-    })
-    
-    Object.keys(loadingBoards).forEach(accountId => {
-      if (currentPinterestAccountIds.has(accountId)) {
-        loadingToKeep[accountId] = loadingBoards[accountId]
-      }
-    })
-    
-    if (Object.keys(boardsToKeep).length !== Object.keys(pinterestBoards).length) {
-      setPinterestBoards(boardsToKeep)
-    }
-    if (Object.keys(loadingToKeep).length !== Object.keys(loadingBoards).length) {
-      setLoadingBoards(loadingToKeep)
-    }
-  }, [selectedPinterestAccounts, pinterestBoards, loadingBoards])
 
   return (
     <div className="flex flex-col gap-6 w-full min-w-0">
@@ -916,18 +943,21 @@ export function ComposeActions({
                     
                     {/* Board Selection */}
                     <div className="flex flex-col gap-2">
-                      <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('board')}</span>
-                      {isLoading ? (
-                        <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-palette-cream/60">
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          <span>{t('loadingBoards')}</span>
-                        </div>
-                      ) : hasFailed ? (
-                        <div className="text-sm text-red-600 dark:text-red-400">
-                          {t('boardsFetchError')}
-                        </div>
-                      ) : (
-                        <Select
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('board')}</span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRefreshBoards(account)}
+                          disabled={isLoading}
+                          className="h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-[#2a2a2a]"
+                          title={t('refreshBoards') || 'Refresh boards'}
+                        >
+                          <RefreshCw className={cn("h-3.5 w-3.5", isLoading && "animate-spin")} />
+                        </Button>
+                      </div>
+                      <Select
                           value={selectedBoardId && selectedBoardId !== '__create_board__' ? selectedBoardId : ''}
                           onValueChange={(value) => {
                             if (value === '__create_board__') {
@@ -944,10 +974,19 @@ export function ComposeActions({
                           }}
                         >
                           <SelectTrigger className="w-full">
-                            <SelectValue placeholder={boards.length === 0 ? t('createBoard') : t('selectBoard')} />
+                            <SelectValue placeholder={boards.length === 0 ? t('selectBoard') : t('selectBoard')} />
                           </SelectTrigger>
                           <SelectContent>
-                            {boards.length === 0 ? (
+                            {isLoading ? (
+                              <div className="flex items-center gap-2 px-2 py-1.5 text-sm text-gray-500 dark:text-palette-cream/60">
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                <span>{t('loadingBoards')}</span>
+                              </div>
+                            ) : hasFailed ? (
+                              <div className="px-2 py-1.5 text-sm text-red-600 dark:text-red-400">
+                                {t('boardsFetchError')}
+                              </div>
+                            ) : boards.length === 0 ? (
                               <div className="px-2 py-1.5 text-sm text-gray-500 dark:text-palette-cream/60">
                                 {t('noBoardsFound')}
                               </div>
@@ -958,15 +997,16 @@ export function ComposeActions({
                                 </SelectItem>
                               ))
                             )}
-                            <SelectItem 
-                              value="__create_board__" 
-                              className="text-palette-gold font-semibold"
-                            >
-                              + {t('createBoard')}
-                            </SelectItem>
+                            {!isLoading && (
+                              <SelectItem 
+                                value="__create_board__" 
+                                className="text-palette-gold font-semibold"
+                              >
+                                + {t('createBoard')}
+                              </SelectItem>
+                            )}
                           </SelectContent>
                         </Select>
-                      )}
                     </div>
 
                     {/* Pin Title */}

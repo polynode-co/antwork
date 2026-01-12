@@ -27,7 +27,8 @@ import {
   Building2,
   ArrowRight,
   Database,
-  Share2
+  Share2,
+  RefreshCw
 } from 'lucide-react'
 import { DatabaseService } from '@/services/database-service'
 import { getCampaignStatus } from '@/lib/campaign-status'
@@ -108,9 +109,32 @@ export default function WorkspaceDashboard() {
     brandName?: string;
   } | null>(null)
   const [brandWebsite, setBrandWebsite] = useState<string | undefined>(undefined)
-  const [searchConfig, setSearchConfig] = useState<SearchConfig | null>(null)
+  const [searchConfig, setSearchConfig] = useState<SearchConfig | null>(() => {
+    // Initialize from localStorage if available
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem(`datastore-status-${workspaceId}`)
+        return stored ? JSON.parse(stored) : null
+      } catch {
+        return null
+      }
+    }
+    return null
+  })
+  const [isRefreshingDatastore, setIsRefreshingDatastore] = useState(false)
   const hasFetchedBrandData = useRef(false)
-  const hasFetchedStatusForWorkspace = useRef<string | null>(null)
+  const getInitialFetchedStatus = (): string | null => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem(`datastore-fetched-${workspaceId}`)
+        return stored || null
+      } catch {
+        return null
+      }
+    }
+    return null
+  }
+  const hasFetchedStatusForWorkspace = useRef<string | null>(getInitialFetchedStatus())
   const prevWorkspaceIdRef = useRef<string | undefined>(undefined)
   const prevCurrentWorkspaceIdRef = useRef<string | undefined>(undefined)
   
@@ -378,17 +402,10 @@ export default function WorkspaceDashboard() {
     checkPendingInvitations()
   }, [user?.email])
 
-  // Load searchConfig from workspace and refresh status once on page load
+  // Load searchConfig from workspace - no automatic fetch, only from localStorage
   useEffect(() => {
     const workspaceIdChanged = prevWorkspaceIdRef.current !== workspaceId
     const currentWorkspaceIdChanged = prevCurrentWorkspaceIdRef.current !== currentWorkspace?.id
-    const workspaceKey = `${workspaceId}-${currentWorkspace?.id || 'none'}`
-    const alreadyFetched = hasFetchedStatusForWorkspace.current === workspaceKey
-
-    // Reset fetch flag if workspace actually changed
-    if (workspaceIdChanged || currentWorkspaceIdChanged) {
-      hasFetchedStatusForWorkspace.current = null
-    }
 
     prevWorkspaceIdRef.current = workspaceId
     prevCurrentWorkspaceIdRef.current = currentWorkspace?.id
@@ -398,49 +415,65 @@ export default function WorkspaceDashboard() {
       return
     }
 
-    // Get searchConfig from currentWorkspace (initial state)
-    const config = currentWorkspace.searchConfig || null
-    setSearchConfig(config)
-
-    // Skip fetch if we've already fetched for this workspace
-    if (alreadyFetched) {
-      return
-    }
-
-    // Fetch latest status from API if searchConfig exists (only once per workspace)
-    const fetchLatestStatus = async () => {
-      if (!user || !config) {
-        return
-      }
-
-      // Mark as fetched before making the call
-      hasFetchedStatusForWorkspace.current = workspaceKey
-
-      try {
-        const token = await user.getIdToken()
-        const response = await fetch(`/api/workspace/${workspaceId}/search/status`, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-          },
-        })
-
-        if (response.ok) {
-          const data = await response.json()
-          if (data.searchConfig) {
-            setSearchConfig(data.searchConfig)
+    // Only load from localStorage if workspace changed
+    if (workspaceIdChanged || currentWorkspaceIdChanged) {
+      if (typeof window !== 'undefined') {
+        try {
+          const stored = localStorage.getItem(`datastore-status-${workspaceId}`)
+          if (stored) {
+            setSearchConfig(JSON.parse(stored))
+          } else {
+            // Fall back to workspace data if no localStorage
+            setSearchConfig(currentWorkspace.searchConfig || null)
           }
+        } catch {
+          // Fall back to workspace data on error
+          setSearchConfig(currentWorkspace.searchConfig || null)
         }
-      } catch (error) {
-        console.error('Error fetching search status:', error)
-        // Reset fetch flag on error so it can retry
-        hasFetchedStatusForWorkspace.current = null
-        // Keep the existing config if API call fails
+      } else {
+        setSearchConfig(currentWorkspace.searchConfig || null)
       }
     }
-
-    fetchLatestStatus()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentWorkspace?.id, workspaceId]) // Only re-run when workspace or workspaceId changes
+
+  // Function to manually refresh datastore status
+  const handleRefreshDatastoreStatus = useCallback(async () => {
+    if (!user || !currentWorkspace) return
+
+    setIsRefreshingDatastore(true)
+
+    try {
+      const token = await user.getIdToken()
+      const response = await fetch(`/api/workspace/${workspaceId}/search/status`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        if (data.searchConfig) {
+          setSearchConfig(data.searchConfig)
+          // Persist to localStorage
+          if (typeof window !== 'undefined') {
+            try {
+              const workspaceKey = `${workspaceId}-${currentWorkspace.id || 'none'}`
+              localStorage.setItem(`datastore-status-${workspaceId}`, JSON.stringify(data.searchConfig))
+              localStorage.setItem(`datastore-fetched-${workspaceId}`, workspaceKey)
+              hasFetchedStatusForWorkspace.current = workspaceKey
+            } catch (error) {
+              console.error('Failed to save datastore status to localStorage:', error)
+            }
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error refreshing datastore status:', error)
+    } finally {
+      setIsRefreshingDatastore(false)
+    }
+  }, [user, currentWorkspace, workspaceId])
 
   // Calculate campaign overview stats (from campaigns page)
   const campaignOverviewStats = useMemo(() => {
@@ -650,14 +683,15 @@ export default function WorkspaceDashboard() {
                   </Link>
 
                   {/* Datastore Scorecard */}
-                  <button 
-                    onClick={() => setWorkspaceSettingsModalOpen(true)}
-                    className="block w-full"
-                  >
-                    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
+                  <div className="block w-full">
+                    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300 h-full">
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between mb-2">
-                          <div className={`p-2 rounded-lg ${
+                          <button
+                            onClick={() => setWorkspaceSettingsModalOpen(true)}
+                            className="flex-1 flex items-center justify-between cursor-pointer"
+                          >
+                            <div className={`p-2 rounded-lg ${
                             searchConfig?.status === 'active' ? 'bg-green-100 dark:bg-green-900/30' :
                             searchConfig?.status === 'indexing' ? 'bg-blue-100 dark:bg-blue-900/30' :
                             searchConfig?.status === 'verification_pending' ? 'bg-amber-100 dark:bg-[#ff6d1f]/20' :
@@ -673,8 +707,20 @@ export default function WorkspaceDashboard() {
                               searchConfig?.status === 'failed' ? 'text-red-600 dark:text-red-400' :
                               'text-gray-600 dark:text-palette-cream/50'
                             }`} />
-                          </div>
-                          <span className="text-xs text-gray-500 dark:text-palette-cream/70">{tDatastore('label')}</span>
+                            </div>
+                            <span className="text-xs text-gray-500 dark:text-palette-cream/70">{tDatastore('label')}</span>
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleRefreshDatastoreStatus()
+                            }}
+                            disabled={isRefreshingDatastore}
+                            className="ml-2 p-1.5 hover:bg-gray-100 dark:hover:bg-[#2a2a2a] rounded transition-colors"
+                            title="Refresh datastore status"
+                          >
+                            <RefreshCw className={`h-4 w-4 text-gray-600 dark:text-palette-cream/70 ${isRefreshingDatastore ? 'animate-spin' : ''}`} />
+                          </button>
                         </div>
                         <div className="mb-1">
                           <Badge variant="secondary" className={`${
@@ -711,7 +757,7 @@ export default function WorkspaceDashboard() {
                         )}
                       </CardContent>
                     </Card>
-                  </button>
+                  </div>
 
                 </div>
               </div>
