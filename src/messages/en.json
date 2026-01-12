@@ -2083,6 +2083,45 @@
         "reviewError": "Failed to finish review",
         "createPostError": "Failed to create post"
       }
+    },
+    "details": {
+      "backToCampaigns": "Back to Campaigns",
+      "editPlan": "Edit Plan",
+      "viewCampaignReview": "View Campaign Review",
+      "editCampaign": "Edit Campaign",
+      "deleteCampaign": "Delete Campaign",
+      "campaignNotFound": "Campaign not found, redirecting...",
+      "total": "Total",
+      "drafts": "Drafts",
+      "scheduled": "Scheduled",
+      "published": "Published",
+      "failed": "Failed",
+      "campaignDetails": "Campaign Details",
+      "startDate": "Start Date",
+      "endDate": "End Date",
+      "postFrequency": "Post Frequency",
+      "targetAudience": "Target Audience",
+      "contentTheme": "Content Theme",
+      "notSet": "Not set",
+      "noPostsYet": "No posts yet",
+      "reviewGeneratedPosts": "Review and approve your generated posts",
+      "viewCampaignPlan": "View your campaign plan to manage posts",
+      "scheduleFirstPost": "Schedule your first post for this campaign to get started",
+      "viewCampaignPlanButton": "View Campaign Plan",
+      "deleteConfirm": {
+        "title": "Delete Campaign",
+        "description": "Are you sure you want to delete \"{name}\"? This will also delete all associated posts. This action cannot be undone.",
+        "cancel": "Cancel",
+        "deleting": "Deleting...",
+        "delete": "Delete Campaign"
+      },
+      "toasts": {
+        "postDeleted": "Post deleted successfully",
+        "postDeleteFailed": "Failed to delete post",
+        "campaignDeleted": "Campaign deleted successfully!",
+        "campaignDeletedWithPosts": "Campaign and {count} associated posts deleted successfully!",
+        "campaignDeleteFailed": "Failed to delete campaign"
+      }
     }
   },
   "posts": {

@@ -303,21 +303,6 @@ export default function WorkspaceCalendar() {
   ]), [t])
 
 
-  // Platform-specific colors for publications mode
-  const platformColors = useMemo(() => {
-    const colors: Record<string, string> = {
-      'x': 'bg-black',
-      'linkedin': 'bg-[#0A66C2]',
-      'facebook': 'bg-[#1877F2]',
-      'threads': 'bg-black',
-      'youtube': 'bg-[#FF0000]',
-      'instagram': 'bg-gradient-to-r from-[#E4405F] via-[#F56040] to-[#FCAF45]',
-      'reddit': 'bg-[#FF4500]',
-      'tiktok': 'bg-black',
-      'pinterest': 'bg-[#BD081C]'
-    }
-    return colors
-  }, [])
 
 
   // Get status for a post
@@ -329,25 +314,23 @@ export default function WorkspaceCalendar() {
   // Get status indicator styling
   const getStatusIndicator = useCallback((post: ScheduledPost) => {
     const status = getPostStatus(post)
-    // Always use gray for dots, status is indicated by border/ring color
-    const baseColor = 'bg-gray-400'
     
     if (status === 'published') {
       return {
-        className: `${baseColor} ring-2 ring-green-500 ring-offset-0`,
+        className: 'bg-green-500',
         borderClass: 'border-2 border-green-500',
-        icon: null // Icons too small for 2.5px dots, using ring instead
+        icon: null
       }
     } else if (status === 'failed') {
       return {
-        className: `${baseColor} ring-2 ring-red-500 ring-offset-0`,
+        className: 'bg-red-500',
         borderClass: 'border-2 border-red-500',
         icon: null
       }
     } else {
       return {
-        className: `${baseColor} ring-1 ring-accent ring-offset-0`,
-        borderClass: 'border border-accent',
+        className: 'bg-blue-500',
+        borderClass: 'border border-blue-500',
         icon: null
       }
     }
@@ -909,22 +892,21 @@ export default function WorkspaceCalendar() {
                           const platformStatus = getPlatformStatus(post, firstPlatform)
                           // Map platform status to display status
                           status = platformStatus === 'success' ? 'published' : platformStatus === 'failed' ? 'failed' : 'scheduled'
-                          // Create status indicator based on platform status
-                          const baseColor = platformColors[firstPlatform] || 'bg-gray-400'
+                          // Create status indicator based on platform status - use solid status colors
                           if (status === 'published') {
                             statusIndicator = {
-                              className: `${baseColor} ring-2 ring-green-500 ring-offset-0`,
+                              className: 'bg-green-500',
                               borderClass: 'border-2 border-green-500'
                             }
                           } else if (status === 'failed') {
                             statusIndicator = {
-                              className: `${baseColor} ring-2 ring-red-500 ring-offset-0`,
+                              className: 'bg-red-500',
                               borderClass: 'border-2 border-red-500'
                             }
                           } else {
                             statusIndicator = {
-                              className: `${baseColor} ring-1 ring-accent ring-offset-0`,
-                              borderClass: 'border border-accent'
+                              className: 'bg-blue-500',
+                              borderClass: 'border border-blue-500'
                             }
                           }
                         } else {
@@ -1247,20 +1229,6 @@ export default function WorkspaceCalendar() {
                           const campaign = campaigns.find(c => c.id === post.campaignId)
                           const postPlatforms = getPostPlatforms(post)
                           
-                          // In publications mode, get platform-specific status; otherwise use overall post status
-                          let status: 'scheduled' | 'published' | 'failed'
-                          
-                          if (aggregationMode === 'publications' && postPlatforms.length > 0) {
-                            // Get platform-specific status for the first (and only) platform in publications mode
-                            const platform = postPlatforms[0]
-                            const platformStatus = getPlatformStatus(post, platform)
-                            // Map platform status to display status
-                            status = platformStatus === 'success' ? 'published' : platformStatus === 'failed' ? 'failed' : 'scheduled'
-                          } else {
-                            // Use overall post status for aggregated mode
-                            status = getPostStatus(post)
-                          }
-                          
                           const cardMaxHeight = Math.min(hourHeight * 0.9, 120) // Max height is 90% of hour or 120px
                           
                           return (
@@ -1298,19 +1266,14 @@ export default function WorkspaceCalendar() {
                                   }
                                 }}
                               >
-                                {/* Header: Time and Status */}
-                                <div className="flex items-center justify-between mb-1.5">
-                                  <div className="flex items-center gap-1.5">
+                                {/* Header: Time */}
+                                <div className="mb-1.5">
+                                  <div className="flex items-center justify-between mb-1">
                                     <span className="text-xs font-semibold text-gray-700 dark:text-palette-cream">{time}</span>
-                                    <div className={`h-1.5 w-1.5 rounded-full ${
-                                      status === 'published' ? 'bg-green-500' : 
-                                      status === 'failed' ? 'bg-red-500' : 
-                                      'bg-accent'
-                                    }`} />
                                   </div>
                                   {/* Platform icons */}
-                                  <div className="flex items-center gap-1 flex-shrink-0">
-                                      {postPlatforms.slice(0, 3).map((platform) => {
+                                  <div className="flex items-center gap-1 flex-wrap">
+                                      {postPlatforms.map((platform) => {
                                         const platformLogo = getPlatformLogo(platform)
                                         return platformLogo ? (
                                           <div key={platform} className="h-3.5 w-3.5 flex items-center justify-center">
@@ -1327,9 +1290,6 @@ export default function WorkspaceCalendar() {
                                           </div>
                                         ) : null
                                       })}
-                                    {postPlatforms.length > 3 && (
-                                      <span className="text-[10px] text-gray-500 font-medium">+{postPlatforms.length - 3}</span>
-                                    )}
                                   </div>
                                 </div>
                                 
@@ -1377,16 +1337,6 @@ export default function WorkspaceCalendar() {
                           const displayMins = totalMinutes % 60
                           const time = `${displayHours.toString().padStart(2, '0')}:${displayMins.toString().padStart(2, '0')}`
                           
-                          // Get status
-                          let status: 'scheduled' | 'published' | 'failed'
-                          if (aggregationMode === 'publications' && postPlatforms.length > 0) {
-                            const platform = postPlatforms[0]
-                            const platformStatus = getPlatformStatus(draggedPostData, platform)
-                            status = platformStatus === 'success' ? 'published' : platformStatus === 'failed' ? 'failed' : 'scheduled'
-                          } else {
-                            status = getPostStatus(draggedPostData)
-                          }
-                          
                           const cardMaxHeight = Math.min(hourHeight * 0.9, 120)
                           
                           return (
@@ -1413,19 +1363,14 @@ export default function WorkspaceCalendar() {
                                   handleDragEnd()
                                 }}
                               >
-                                {/* Header: Time and Status */}
-                                <div className="flex items-center justify-between mb-1.5">
-                                  <div className="flex items-center gap-1.5">
+                                {/* Header: Time */}
+                                <div className="mb-1.5">
+                                  <div className="flex items-center justify-between mb-1">
                                     <span className="text-xs font-semibold text-gray-700 dark:text-palette-cream">{time}</span>
-                                    <div className={`h-1.5 w-1.5 rounded-full ${
-                                      status === 'published' ? 'bg-green-500' : 
-                                      status === 'failed' ? 'bg-red-500' : 
-                                      'bg-accent'
-                                    }`} />
                                   </div>
                                   {/* Platform icons */}
-                                  <div className="flex items-center gap-1 flex-shrink-0">
-                                    {postPlatforms.slice(0, 3).map((platform) => {
+                                  <div className="flex items-center gap-1 flex-wrap">
+                                    {postPlatforms.map((platform) => {
                                       const platformLogo = getPlatformLogo(platform)
                                       return platformLogo ? (
                                         <div key={platform} className="h-3.5 w-3.5 flex items-center justify-center">
@@ -1442,9 +1387,6 @@ export default function WorkspaceCalendar() {
                                         </div>
                                       ) : null
                                     })}
-                                    {postPlatforms.length > 3 && (
-                                      <span className="text-[10px] text-gray-500 dark:text-palette-cream/60 font-medium">+{postPlatforms.length - 3}</span>
-                                    )}
                                   </div>
                                 </div>
                                 
@@ -1492,7 +1434,7 @@ export default function WorkspaceCalendar() {
                   className="flex items-center gap-2 px-2 py-1 cursor-pointer hover:opacity-80 transition-all rounded-md hover:bg-gray-50 dark:hover:bg-muted"
                   title={statusFilter.has('published') ? t('clickToHide') : t('clickToShow')}
                 >
-                  <div className={`h-4 w-4 rounded-full shadow-md bg-gray-400 ring-2 ring-green-500 ring-offset-0 ${statusFilter.has('published') ? '' : 'opacity-30'}`} />
+                  <div className={`h-4 w-4 rounded-full shadow-md bg-green-500 ${statusFilter.has('published') ? '' : 'opacity-30'}`} />
                   <span className={`text-xs font-semibold ${statusFilter.has('published') ? 'text-gray-800 dark:text-palette-cream' : 'text-gray-400 dark:text-muted-foreground line-through'}`}>
                     {t('status.published') || 'Published'}
                   </span>
@@ -1502,7 +1444,7 @@ export default function WorkspaceCalendar() {
                   className="flex items-center gap-2 px-2 py-1 cursor-pointer hover:opacity-80 transition-all rounded-md hover:bg-gray-50 dark:hover:bg-muted"
                   title={statusFilter.has('failed') ? t('clickToHide') : t('clickToShow')}
                 >
-                  <div className={`h-4 w-4 rounded-full shadow-md bg-gray-400 ring-2 ring-red-500 ring-offset-0 ${statusFilter.has('failed') ? '' : 'opacity-30'}`} />
+                  <div className={`h-4 w-4 rounded-full shadow-md bg-red-500 ${statusFilter.has('failed') ? '' : 'opacity-30'}`} />
                   <span className={`text-xs font-semibold ${statusFilter.has('failed') ? 'text-gray-800 dark:text-palette-cream' : 'text-gray-400 dark:text-muted-foreground line-through'}`}>
                     {t('status.failed') || 'Failed'}
                   </span>
@@ -1512,7 +1454,7 @@ export default function WorkspaceCalendar() {
                   className="flex items-center gap-2 px-2 py-1 cursor-pointer hover:opacity-80 transition-all rounded-md hover:bg-gray-50 dark:hover:bg-muted"
                   title={statusFilter.has('scheduled') ? t('clickToHide') : t('clickToShow')}
                 >
-                  <div className={`h-4 w-4 rounded-full shadow-md bg-gray-400 ring-1 ring-accent ring-offset-0 ${statusFilter.has('scheduled') ? '' : 'opacity-30'}`} />
+                  <div className={`h-4 w-4 rounded-full shadow-md bg-blue-500 ${statusFilter.has('scheduled') ? '' : 'opacity-30'}`} />
                   <span className={`text-xs font-semibold ${statusFilter.has('scheduled') ? 'text-gray-800 dark:text-palette-cream' : 'text-gray-400 dark:text-muted-foreground line-through'}`}>
                     {t('status.scheduled') || 'Scheduled'}
                   </span>
@@ -1546,7 +1488,7 @@ export default function WorkspaceCalendar() {
                     'pinterest': t('platforms.pinterest'),
                   }
                   const platformName = platformNames[platform] || platform
-                  const color = platformColors[platform] || 'bg-gray-400'
+                  const platformLogo = getPlatformLogo(platform)
                   const isVisible = platformFilter.size === 0 || platformFilter.has(platform)
                   
                   return (
@@ -1556,7 +1498,18 @@ export default function WorkspaceCalendar() {
                       className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-all px-2 py-1 rounded-md hover:bg-gray-50 dark:hover:bg-muted"
                       title={isVisible ? t('clickToHide') : t('clickToShow')}
                     >
-                      <div className={`h-3 w-3 rounded-full shadow-md ${color} ${isVisible ? '' : 'opacity-30'}`} />
+                      {platformLogo ? (
+                        <div className={`relative h-4 w-4 ${isVisible ? '' : 'opacity-30'}`}>
+                          <Image
+                            src={platformLogo}
+                            alt={platformName}
+                            fill
+                            className="object-contain"
+                          />
+                        </div>
+                      ) : (
+                        <div className={`h-3 w-3 rounded-full shadow-md bg-gray-400 ${isVisible ? '' : 'opacity-30'}`} />
+                      )}
                       <span className={`text-xs font-semibold ${isVisible ? 'text-gray-800 dark:text-palette-cream' : 'text-gray-400 dark:text-muted-foreground line-through'}`}>
                         {platformName}
                       </span>
@@ -1577,8 +1530,7 @@ export default function WorkspaceCalendar() {
                   className="flex items-center gap-2 px-2 py-1 cursor-pointer hover:opacity-80 transition-all rounded-md hover:bg-gray-50 dark:hover:bg-muted"
                   title={statusFilter.has('published') ? t('clickToHide') : t('clickToShow')}
                 >
-                  <div className={`h-6 w-6 rounded shadow-md bg-white dark:bg-[#222222] border-2 border-green-500 flex items-center justify-center ${statusFilter.has('published') ? '' : 'opacity-30'}`}>
-                    <div className="h-2 w-2 rounded-full bg-gray-400" />
+                  <div className={`h-6 w-6 rounded shadow-md bg-green-500 ${statusFilter.has('published') ? '' : 'opacity-30'}`}>
                   </div>
                   <span className={`text-xs font-semibold ${statusFilter.has('published') ? 'text-gray-800 dark:text-palette-cream' : 'text-gray-400 dark:text-muted-foreground line-through'}`}>
                     {t('status.published') || 'Published'}
@@ -1589,8 +1541,7 @@ export default function WorkspaceCalendar() {
                   className="flex items-center gap-2 px-2 py-1 cursor-pointer hover:opacity-80 transition-all rounded-md hover:bg-gray-50 dark:hover:bg-muted"
                   title={statusFilter.has('failed') ? t('clickToHide') : t('clickToShow')}
                 >
-                  <div className={`h-6 w-6 rounded shadow-md bg-white dark:bg-[#222222] border-2 border-red-500 flex items-center justify-center ${statusFilter.has('failed') ? '' : 'opacity-30'}`}>
-                    <div className="h-2 w-2 rounded-full bg-gray-400" />
+                  <div className={`h-6 w-6 rounded shadow-md bg-red-500 ${statusFilter.has('failed') ? '' : 'opacity-30'}`}>
                   </div>
                   <span className={`text-xs font-semibold ${statusFilter.has('failed') ? 'text-gray-800 dark:text-palette-cream' : 'text-gray-400 dark:text-muted-foreground line-through'}`}>
                     {t('status.failed') || 'Failed'}
@@ -1601,8 +1552,7 @@ export default function WorkspaceCalendar() {
                   className="flex items-center gap-2 px-2 py-1 cursor-pointer hover:opacity-80 transition-all rounded-md hover:bg-gray-50 dark:hover:bg-muted"
                   title={statusFilter.has('scheduled') ? t('clickToHide') : t('clickToShow')}
                 >
-                  <div className={`h-6 w-6 rounded shadow-md bg-white dark:bg-[#222222] border border-accent flex items-center justify-center ${statusFilter.has('scheduled') ? '' : 'opacity-30'}`}>
-                    <div className="h-2 w-2 rounded-full bg-gray-400" />
+                  <div className={`h-6 w-6 rounded shadow-md bg-blue-500 ${statusFilter.has('scheduled') ? '' : 'opacity-30'}`}>
                   </div>
                   <span className={`text-xs font-semibold ${statusFilter.has('scheduled') ? 'text-gray-800 dark:text-palette-cream' : 'text-gray-400 dark:text-muted-foreground line-through'}`}>
                     {t('status.scheduled') || 'Scheduled'}

@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import { useTranslations, useLocale } from 'next-intl'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { ArrowLeft, Calendar, CalendarDays, Repeat, FileText, Clock, CheckCircle2, AlertCircle, Target, Sparkles, Edit, Trash2, MoreVertical } from 'lucide-react'
@@ -47,6 +48,10 @@ import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-o
 export default function CampaignDetailsPage() {
   const params = useParams()
   const router = useRouter()
+  const locale = useLocale()
+  const t = useTranslations('campaigns.details')
+  const tDelete = useTranslations('campaigns.details.deleteConfirm')
+  const tToasts = useTranslations('campaigns.details.toasts')
   const workspaceId = params.workspaceId as string
   const campaignId = params.campaignId as string
   
@@ -264,7 +269,7 @@ export default function CampaignDetailsPage() {
   if (!workspaceLoading && !campaignsLoading && campaigns.length > 0 && !campaign) {
     return (
       <div className="flex items-center justify-center h-full">
-        <BrandedLoading message="Campaign not found, redirecting..." />
+        <BrandedLoading message={t('campaignNotFound')} />
       </div>
     )
   }
@@ -327,14 +332,14 @@ export default function CampaignDetailsPage() {
       
       if (response.ok) {
         await refreshPosts()
-        toast.success('Post deleted successfully')
+        toast.success(tToasts('postDeleted'))
         setPostToDelete(null)
       } else {
-        toast.error('Failed to delete post')
+        toast.error(tToasts('postDeleteFailed'))
       }
     } catch (error) {
       console.error('Error deleting post:', error)
-      toast.error('Failed to delete post')
+      toast.error(tToasts('postDeleteFailed'))
     } finally {
       setIsDeleting(false)
     }
@@ -368,15 +373,15 @@ export default function CampaignDetailsPage() {
       await refreshData()
       
       const successMessage = result.postsDeleted > 0 
-        ? `Campaign and ${result.postsDeleted} associated posts deleted successfully!`
-        : 'Campaign deleted successfully!'
+        ? tToasts('campaignDeletedWithPosts', { count: result.postsDeleted })
+        : tToasts('campaignDeleted')
       toast.success(successMessage)
       
       // Redirect to campaigns list
       router.push(`/workspace/${workspaceId}/campaigns`)
     } catch (error) {
       console.error('Error deleting campaign:', error)
-      toast.error(error instanceof Error ? error.message : 'Failed to delete campaign')
+      toast.error(error instanceof Error ? error.message : tToasts('campaignDeleteFailed'))
     } finally {
       setIsDeletingCampaign(false)
       setShowDeleteCampaignDialog(false)
@@ -427,7 +432,7 @@ export default function CampaignDetailsPage() {
                 className="text-palette-navy dark:text-palette-cream hover:bg-palette-gold/10 dark:hover:bg-[#2a2a2a]/50"
               >
                 <ArrowLeft className="h-4 w-4 mr-2" />
-                Back to Campaigns
+                {t('backToCampaigns')}
               </Button>
             </div>
 
@@ -483,7 +488,7 @@ export default function CampaignDetailsPage() {
                   className="bg-palette-dark hover:bg-palette-dark/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white font-semibold"
                 >
                   <Sparkles className="h-4 w-4 mr-2" />
-                  Edit Plan
+                  {t('editPlan')}
                 </Button>
               )}
               {campaignStatus.status === 'in_review' && (
@@ -496,7 +501,7 @@ export default function CampaignDetailsPage() {
                   title={activeJob ? 'Please wait for post generation to complete' : undefined}
                 >
                   <Sparkles className="h-4 w-4 mr-2" />
-                  View Campaign Review
+                  {t('viewCampaignReview')}
                 </Button>
               )}
               <DropdownMenu>
@@ -515,14 +520,14 @@ export default function CampaignDetailsPage() {
                     className="cursor-pointer text-palette-dark dark:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50"
                   >
                     <Edit className="h-4 w-4 mr-2" />
-                    Edit Campaign
+                    {t('editCampaign')}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => setShowDeleteCampaignDialog(true)}
                     className="cursor-pointer text-red-600 dark:text-red-500 focus:text-red-600 dark:focus:text-red-500 hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50"
                   >
                     <Trash2 className="h-4 w-4 mr-2" />
-                    Delete Campaign
+                    {t('deleteCampaign')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -540,7 +545,7 @@ export default function CampaignDetailsPage() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{campaignPosts.length}</p>
-                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">Total</p>
+                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">{t('total')}</p>
                 </div>
               </div>
             </CardContent>
@@ -554,7 +559,7 @@ export default function CampaignDetailsPage() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{campaignPosts.filter(post => post.status === 'draft').length}</p>
-                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">Drafts</p>
+                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">{t('drafts')}</p>
                 </div>
               </div>
             </CardContent>
@@ -568,7 +573,7 @@ export default function CampaignDetailsPage() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{campaignPosts.filter(post => post.status === 'scheduled' && post.scheduledFor > new Date()).length}</p>
-                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">Scheduled</p>
+                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">{t('scheduled')}</p>
                 </div>
               </div>
             </CardContent>
@@ -582,7 +587,7 @@ export default function CampaignDetailsPage() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{campaignPosts.filter(post => post.status === 'published' || (post.scheduledFor <= new Date() && post.status === 'scheduled')).length}</p>
-                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">Published</p>
+                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">{t('published')}</p>
                 </div>
               </div>
             </CardContent>
@@ -596,7 +601,7 @@ export default function CampaignDetailsPage() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{campaignPosts.filter(post => post.status === 'failed').length}</p>
-                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">Failed</p>
+                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">{t('failed')}</p>
                 </div>
               </div>
             </CardContent>
@@ -606,7 +611,7 @@ export default function CampaignDetailsPage() {
         {/* Campaign Details (Unified) */}
         <Card className="mb-6 border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
           <CardHeader>
-            <CardTitle className="text-lg text-palette-navy dark:text-palette-cream">Campaign Details</CardTitle>
+            <CardTitle className="text-lg text-palette-navy dark:text-palette-cream">{t('campaignDetails')}</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
             <div className="flex items-start gap-3">
@@ -614,14 +619,14 @@ export default function CampaignDetailsPage() {
                 <CalendarDays className="h-4 w-4 text-blue-600 dark:text-blue-500" />
               </div>
               <div>
-                <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/70 mb-1">Start Date</p>
+                <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/70 mb-1">{t('startDate')}</p>
                 <p className="text-sm text-palette-navy dark:text-palette-cream">
-                  {campaign.startDate ? new Date(campaign.startDate).toLocaleDateString('en-US', { 
+                  {campaign.startDate ? new Date(campaign.startDate).toLocaleDateString(locale, { 
                     weekday: 'long', 
                     year: 'numeric', 
                     month: 'long', 
                     day: 'numeric' 
-                  }) : 'Not set'}
+                  }) : t('notSet')}
                 </p>
               </div>
             </div>
@@ -630,14 +635,14 @@ export default function CampaignDetailsPage() {
                 <Calendar className="h-4 w-4 text-orange-600 dark:text-orange-500" />
               </div>
               <div>
-                <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/70 mb-1">End Date</p>
+                <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/70 mb-1">{t('endDate')}</p>
                 <p className="text-sm text-palette-navy dark:text-palette-cream">
-                  {campaign.endDate ? new Date(campaign.endDate).toLocaleDateString('en-US', { 
+                  {campaign.endDate ? new Date(campaign.endDate).toLocaleDateString(locale, { 
                     weekday: 'long', 
                     year: 'numeric', 
                     month: 'long', 
                     day: 'numeric' 
-                  }) : 'Not set'}
+                  }) : t('notSet')}
                 </p>
               </div>
             </div>
@@ -646,9 +651,9 @@ export default function CampaignDetailsPage() {
                 <Repeat className="h-4 w-4 text-green-600 dark:text-green-500" />
               </div>
               <div>
-                <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/70 mb-1">Post Frequency</p>
+                <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/70 mb-1">{t('postFrequency')}</p>
                 <p className="text-sm text-palette-navy dark:text-palette-cream capitalize">
-                  {campaign.postFrequency?.replace('-', ' ') || 'Not set'}
+                  {campaign.postFrequency?.replace('-', ' ') || t('notSet')}
                 </p>
               </div>
             </div>
@@ -658,7 +663,7 @@ export default function CampaignDetailsPage() {
                   <Target className="h-4 w-4 text-purple-600 dark:text-purple-500" />
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/70 mb-1">Target Audience</p>
+                  <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/70 mb-1">{t('targetAudience')}</p>
                   <p className="text-sm text-palette-navy dark:text-palette-cream">{campaign.settings.targetAudience}</p>
                 </div>
               </div>
@@ -669,7 +674,7 @@ export default function CampaignDetailsPage() {
                   <FileText className="h-4 w-4 text-indigo-600 dark:text-indigo-500" />
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/70 mb-1">Content Theme</p>
+                  <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/70 mb-1">{t('contentTheme')}</p>
                   <p className="text-sm text-palette-navy dark:text-palette-cream">{campaign.settings.contentTheme}</p>
             </div>
           </div>
@@ -698,18 +703,18 @@ export default function CampaignDetailsPage() {
         ) : (
           <EmptyState
             icon={FileText}
-            title="No posts yet"
+            title={t('noPostsYet')}
             description={
               campaignStatus.status === 'in_review' 
-                ? "Review and approve your generated posts" 
+                ? t('reviewGeneratedPosts')
                 : campaignStatus.status === 'planning'
-                ? "View your campaign plan to manage posts"
-                : "Schedule your first post for this campaign to get started"
+                ? t('viewCampaignPlan')
+                : t('scheduleFirstPost')
             }
             action={
               campaignStatus.status === 'in_review' || campaignStatus.status === 'planning'
                 ? {
-                    label: campaignStatus.status === 'in_review' ? 'View Campaign Review' : 'View Campaign Plan',
+                    label: campaignStatus.status === 'in_review' ? t('viewCampaignReview') : t('viewCampaignPlanButton'),
                     onClick: () => {
                       if (campaignStatus.status === 'in_review') {
                         router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
@@ -781,10 +786,10 @@ export default function CampaignDetailsPage() {
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy dark:text-palette-cream">
               <Trash2 className="h-5 w-5 text-red-600 dark:text-red-500" />
-              Delete Campaign
+              {tDelete('title')}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-sm text-gray-600 dark:text-palette-cream/70 pt-2">
-              Are you sure you want to delete &quot;{campaign?.name}&quot;? This will also delete all associated posts. This action cannot be undone.
+              {tDelete('description', { name: campaign?.name || '' })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -792,14 +797,14 @@ export default function CampaignDetailsPage() {
               disabled={isDeletingCampaign}
               className="border-gray-300 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/50 text-palette-dark dark:text-palette-cream"
             >
-              Cancel
+              {tDelete('cancel')}
             </AlertDialogCancel>
             <Button
               onClick={handleDeleteCampaign}
               disabled={isDeletingCampaign}
               className="bg-red-600 text-white hover:bg-red-700 focus:ring-red-600"
             >
-              {isDeletingCampaign ? 'Deleting...' : 'Delete Campaign'}
+              {isDeletingCampaign ? tDelete('deleting') : tDelete('delete')}
             </Button>
           </AlertDialogFooter>
           </AlertDialogContent>

@@ -2083,6 +2083,45 @@
         "reviewError": "Error al finalizar la revisión",
         "createPostError": "Error al crear el post"
       }
+    },
+    "details": {
+      "backToCampaigns": "Volver a Campañas",
+      "editPlan": "Editar Plan",
+      "viewCampaignReview": "Ver Revisión de Campaña",
+      "editCampaign": "Editar Campaña",
+      "deleteCampaign": "Eliminar Campaña",
+      "campaignNotFound": "Campaña no encontrada, redirigiendo...",
+      "total": "Total",
+      "drafts": "Borradores",
+      "scheduled": "Programadas",
+      "published": "Publicadas",
+      "failed": "Fallidas",
+      "campaignDetails": "Detalles de la Campaña",
+      "startDate": "Fecha de Inicio",
+      "endDate": "Fecha de Fin",
+      "postFrequency": "Frecuencia de Publicación",
+      "targetAudience": "Audiencia Objetivo",
+      "contentTheme": "Tema de Contenido",
+      "notSet": "No establecido",
+      "noPostsYet": "Aún no hay posts",
+      "reviewGeneratedPosts": "Revisa y aprueba tus posts generados",
+      "viewCampaignPlan": "Ver tu plan de campaña para gestionar posts",
+      "scheduleFirstPost": "Programa tu primer post para esta campaña para comenzar",
+      "viewCampaignPlanButton": "Ver Plan de Campaña",
+      "deleteConfirm": {
+        "title": "Eliminar Campaña",
+        "description": "¿Estás seguro de que quieres eliminar \"{name}\"? Esto también eliminará todos los posts asociados. Esta acción no se puede deshacer.",
+        "cancel": "Cancelar",
+        "deleting": "Eliminando...",
+        "delete": "Eliminar Campaña"
+      },
+      "toasts": {
+        "postDeleted": "Post eliminado exitosamente",
+        "postDeleteFailed": "Error al eliminar el post",
+        "campaignDeleted": "¡Campaña eliminada exitosamente!",
+        "campaignDeletedWithPosts": "¡Campaña y {count} posts asociados eliminados exitosamente!",
+        "campaignDeleteFailed": "Error al eliminar la campaña"
+      }
     }
   },
   "posts": {

@@ -378,7 +378,7 @@ export function PostsTable({
                             <div className={`p-1.5 rounded-md ${
                               post.status === 'draft' 
                                 ? 'bg-[#2a2a2a] text-palette-cream/70 dark:bg-[#2a2a2a] dark:text-palette-cream/70' 
-                                : 'bg-[#ff6d1f]/10 text-[#ff6d1f] dark:bg-[#ff6d1f]/10 dark:text-[#ff6d1f]'
+                                : 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-500'
                             }`}>
                               {post.status === 'draft' ? (
                                 <Clock className="h-3.5 w-3.5" />
