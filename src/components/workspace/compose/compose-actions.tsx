@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import Image from 'next/image'
 import { Calendar, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -14,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { useAuth } from '@/components/auth/auth-context'
 import { useParams } from 'next/navigation'
+import { getPlatformLogo } from '@/lib/platform-utils'
 
 interface ComposeActionsProps {
   mode: 'compose' | 'review'
@@ -61,6 +63,15 @@ interface ComposeActionsProps {
   // TikTok configuration props
   tiktokConfigs?: Record<string, { privacyLevel?: string; allowComments?: boolean }> // accountId -> config
   onTiktokConfigChange?: (accountId: string, config: { privacyLevel?: string; allowComments?: boolean }) => void
+  // Instagram Reel configuration props
+  instagramReelConfigs?: Record<string, { postToGrid?: boolean }> // accountId -> config
+  onInstagramReelConfigChange?: (accountId: string, config: { postToGrid?: boolean }) => void
+  // Instagram/Facebook Post configuration props
+  instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }> // accountId -> config
+  onInstagramFacebookPostConfigChange?: (accountId: string, config: { publishType?: 'timeline' | 'story' }) => void
+  // YouTube configuration props
+  youtubeConfigs?: Record<string, { privacyStatus?: string }> // accountId -> config
+  onYoutubeConfigChange?: (accountId: string, config: { privacyStatus?: string }) => void
 }
 
 export function ComposeActions({
@@ -116,6 +127,15 @@ export function ComposeActions({
   // TikTok configuration props
   tiktokConfigs = {},
   onTiktokConfigChange,
+  // Instagram Reel configuration props
+  instagramReelConfigs = {},
+  onInstagramReelConfigChange,
+  // Instagram/Facebook Post configuration props
+  instagramFacebookPostConfigs = {},
+  onInstagramFacebookPostConfigChange,
+  // YouTube configuration props
+  youtubeConfigs = {},
+  onYoutubeConfigChange,
 }: ComposeActionsProps) {
   const t = useTranslations('compose.actions')
   const { user } = useAuth()
@@ -327,6 +347,31 @@ export function ComposeActions({
       return account.platform.toLowerCase() === 'tiktok' && isSelected
     })
   }, [socialAccounts, editPlatforms])
+
+  // Get selected Instagram accounts in reels section
+  const selectedInstagramReelsAccounts = React.useMemo(() => {
+    return socialAccounts.filter(account => {
+      const isSelected = selectedReelsShortsPlatforms.includes(account.id)
+      return account.platform.toLowerCase() === 'instagram' && isSelected
+    })
+  }, [socialAccounts, selectedReelsShortsPlatforms])
+
+  // Get selected Instagram/Facebook accounts in post section
+  const selectedInstagramFacebookPostAccounts = React.useMemo(() => {
+    return socialAccounts.filter(account => {
+      const isSelected = selectedPostPlatforms.includes(account.id)
+      const platform = account.platform.toLowerCase()
+      return (platform === 'instagram' || platform === 'facebook') && isSelected
+    })
+  }, [socialAccounts, selectedPostPlatforms])
+
+  // Get selected YouTube accounts in reels section
+  const selectedYoutubeAccounts = React.useMemo(() => {
+    return socialAccounts.filter(account => {
+      const isSelected = selectedReelsShortsPlatforms.includes(account.id)
+      return account.platform.toLowerCase() === 'youtube' && isSelected
+    })
+  }, [socialAccounts, selectedReelsShortsPlatforms])
 
   // Track which accounts we've attempted to fetch (to prevent infinite loops)
   const fetchedAccountsRef = React.useRef<Set<string>>(new Set())
@@ -717,168 +762,6 @@ export function ComposeActions({
         </div>
       )}
 
-      {/* Pinterest Configuration - Show when Pinterest accounts are selected */}
-      {selectedPinterestAccounts.length > 0 && (
-        <div className="flex flex-col gap-4 w-full min-w-0">
-          <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('pinterestConfiguration')}</span>
-          <div className="flex flex-col gap-4">
-            {selectedPinterestAccounts.map(account => {
-              const boards = pinterestBoards[account.id] || []
-              const isLoading = loadingBoards[account.id]
-              const selectedBoardId = pinterestBoardIds[account.id]
-              const hasFailed = failedAccountsRef.current.has(account.id)
-              const pinTitle = pinterestPinTitles[account.id] || ''
-
-              return (
-                <div key={account.id} className="flex flex-col gap-4">
-                  <label className="text-sm text-gray-700 dark:text-palette-cream/80">
-                    {account.accountName || 'Pinterest'}
-                  </label>
-                  
-                  {/* Board Selection */}
-                  <div className="flex flex-col gap-2">
-                    <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('board')}</span>
-                    {isLoading ? (
-                      <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-palette-cream/60">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>{t('loadingBoards')}</span>
-                      </div>
-                    ) : hasFailed ? (
-                      <div className="text-sm text-red-600 dark:text-red-400">
-                        {t('boardsFetchError')}
-                      </div>
-                    ) : (
-                      <Select
-                        value={selectedBoardId && selectedBoardId !== '__create_board__' ? selectedBoardId : ''}
-                        onValueChange={(value) => {
-                          if (value === '__create_board__') {
-                            openCreateBoardDialog(account)
-                            // Reset select value immediately to prevent showing "__create_board__" as selected
-                            setTimeout(() => {
-                              if (onPinterestBoardChange && selectedBoardId) {
-                                onPinterestBoardChange(account.id, selectedBoardId)
-                              }
-                            }, 0)
-                          } else if (onPinterestBoardChange) {
-                            onPinterestBoardChange(account.id, value)
-                          }
-                        }}
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder={boards.length === 0 ? t('createBoard') : t('selectBoard')} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {boards.length === 0 ? (
-                            <div className="px-2 py-1.5 text-sm text-gray-500 dark:text-palette-cream/60">
-                              {t('noBoardsFound')}
-                            </div>
-                          ) : (
-                            boards.map(board => (
-                              <SelectItem key={board.id} value={board.id}>
-                                {board.name}
-                              </SelectItem>
-                            ))
-                          )}
-                          <SelectItem 
-                            value="__create_board__" 
-                            className="text-palette-gold font-semibold"
-                          >
-                            + {t('createBoard')}
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                    )}
-                  </div>
-
-                  {/* Pin Title */}
-                  <div className="flex flex-col gap-2">
-                    <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('titleOptional')}</span>
-                    <Input
-                      value={pinTitle}
-                      onChange={(e) => {
-                        if (onPinterestPinTitleChange) {
-                          onPinterestPinTitleChange(account.id, e.target.value)
-                        }
-                      }}
-                      placeholder={t('pinTitlePlaceholder')}
-                      maxLength={100}
-                      className="w-full border-gray-300 dark:border-gray-600 placeholder:text-gray-400 dark:placeholder:text-gray-500"
-                    />
-                    <span className="text-xs text-gray-500 dark:text-palette-cream/60">
-                      {pinTitle.length}/100
-                    </span>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* TikTok Configuration - Show when TikTok accounts are selected */}
-      {selectedTiktokAccounts.length > 0 && (
-        <div className="flex flex-col gap-4 w-full min-w-0">
-          <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('tiktokConfiguration')}</span>
-          <div className="flex flex-col gap-4">
-            {selectedTiktokAccounts.map(account => {
-              const tiktokConfig = tiktokConfigs[account.id] || {}
-              const privacyLevel = tiktokConfig.privacyLevel || 'PUBLIC_TO_EVERYONE'
-              const allowComments = tiktokConfig.allowComments !== undefined ? tiktokConfig.allowComments : true
-
-              // #region agent log
-              fetch('http://127.0.0.1:7244/ingest/73ae78a2-3da6-4f48-979e-64364476c4ad',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-actions.tsx:836',message:'TikTok config rendering',data:{accountId:account.id,tiktokConfig,allowComments,privacyLevel,hasOnTiktokConfigChange:!!onTiktokConfigChange},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'A,B,C,E'})}).catch(()=>{});
-              // #endregion
-
-              return (
-                <div key={account.id} className="flex flex-col gap-4">
-                  <label className="text-sm text-gray-700 dark:text-palette-cream/80">
-                    {account.accountName || 'TikTok'}
-                  </label>
-                  
-                  {/* Privacy Settings */}
-                  <div className="flex flex-col gap-2">
-                    <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('privacy')}</span>
-                    <Select
-                      value={privacyLevel}
-                      onValueChange={(value) => {
-                        if (onTiktokConfigChange) {
-                          onTiktokConfigChange(account.id, { privacyLevel: value })
-                        }
-                      }}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="PUBLIC_TO_EVERYONE">{t('privacyPublic')}</SelectItem>
-                        <SelectItem value="MUTUAL_FOLLOW_FRIENDS">{t('privacyFriends')}</SelectItem>
-                        <SelectItem value="SELF_ONLY">{t('privacyPrivate')}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {/* Allow Comments Toggle */}
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('allowComments')}</span>
-                    <Switch
-                      checked={allowComments}
-                      onCheckedChange={(checked) => {
-                        // #region agent log
-                        fetch('http://127.0.0.1:7244/ingest/73ae78a2-3da6-4f48-979e-64364476c4ad',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-actions.tsx:874',message:'Switch onChange called',data:{checked,accountId:account.id},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'C'})}).catch(()=>{});
-                        // #endregion
-                        if (onTiktokConfigChange) {
-                          onTiktokConfigChange(account.id, { allowComments: checked })
-                        }
-                      }}
-                    />
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
       {/* Create Board Dialog */}
       <Dialog open={createBoardDialogOpen} onOpenChange={setCreateBoardDialogOpen}>
         <DialogContent>
@@ -943,6 +826,358 @@ export function ComposeActions({
       {mode === 'compose' && (
         <div className="flex flex-col gap-4 w-full min-w-0">
           <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">Publishing Options</span>
+          
+          {/* Instagram/Facebook Post Configuration - Show when Instagram or Facebook accounts are selected in post section */}
+          {selectedInstagramFacebookPostAccounts.length > 0 && (
+            <>
+              <div className="border-t border-gray-200 dark:border-palette-cream/10"></div>
+              <div className="flex flex-col gap-4">
+                {selectedInstagramFacebookPostAccounts.map(account => {
+                  const config = instagramFacebookPostConfigs[account.id] || {}
+                  const publishType = config.publishType || 'timeline'
+                  const platform = account.platform.toLowerCase()
+
+                  return (
+                    <div key={account.id} className="flex flex-col gap-4">
+                      <div className="flex items-center gap-2">
+                        {getPlatformLogo(platform) && (
+                          <div className="relative w-5 h-5 flex-shrink-0">
+                            <Image
+                              src={getPlatformLogo(platform)!}
+                              alt={platform}
+                              width={20}
+                              height={20}
+                              className="object-contain w-full h-full"
+                            />
+                          </div>
+                        )}
+                        <label className="text-sm font-medium text-gray-700 dark:text-palette-cream/80">
+                          {account.accountName || (platform === 'instagram' ? 'Instagram' : 'Facebook')}
+                        </label>
+                      </div>
+                      
+                      {/* Publish Type Dropdown */}
+                      <div className="flex flex-col gap-2">
+                        <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('publishType')}</span>
+                        <Select
+                          value={publishType}
+                          onValueChange={(value: 'timeline' | 'story') => {
+                            if (onInstagramFacebookPostConfigChange) {
+                              onInstagramFacebookPostConfigChange(account.id, { publishType: value })
+                            }
+                          }}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="timeline">{t('timeline')}</SelectItem>
+                            <SelectItem value="story">{t('story')}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </>
+          )}
+          
+          {/* Pinterest Configuration - Show when Pinterest accounts are selected */}
+          {selectedPinterestAccounts.length > 0 && (
+            <>
+              <div className="border-t border-gray-200 dark:border-palette-cream/10"></div>
+              <div className="flex flex-col gap-4">
+                {selectedPinterestAccounts.map(account => {
+                const boards = pinterestBoards[account.id] || []
+                const isLoading = loadingBoards[account.id]
+                const selectedBoardId = pinterestBoardIds[account.id]
+                const hasFailed = failedAccountsRef.current.has(account.id)
+                const pinTitle = pinterestPinTitles[account.id] || ''
+
+                return (
+                  <div key={account.id} className="flex flex-col gap-4">
+                    <div className="flex items-center gap-2">
+                      {getPlatformLogo('pinterest') && (
+                        <div className="relative w-5 h-5 flex-shrink-0">
+                          <Image
+                            src={getPlatformLogo('pinterest')!}
+                            alt="Pinterest"
+                            width={20}
+                            height={20}
+                            className="object-contain w-full h-full"
+                          />
+                        </div>
+                      )}
+                      <label className="text-sm font-medium text-gray-700 dark:text-palette-cream/80">
+                        {account.accountName || 'Pinterest'}
+                      </label>
+                    </div>
+                    
+                    {/* Board Selection */}
+                    <div className="flex flex-col gap-2">
+                      <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('board')}</span>
+                      {isLoading ? (
+                        <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-palette-cream/60">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span>{t('loadingBoards')}</span>
+                        </div>
+                      ) : hasFailed ? (
+                        <div className="text-sm text-red-600 dark:text-red-400">
+                          {t('boardsFetchError')}
+                        </div>
+                      ) : (
+                        <Select
+                          value={selectedBoardId && selectedBoardId !== '__create_board__' ? selectedBoardId : ''}
+                          onValueChange={(value) => {
+                            if (value === '__create_board__') {
+                              openCreateBoardDialog(account)
+                              // Reset select value immediately to prevent showing "__create_board__" as selected
+                              setTimeout(() => {
+                                if (onPinterestBoardChange && selectedBoardId) {
+                                  onPinterestBoardChange(account.id, selectedBoardId)
+                                }
+                              }, 0)
+                            } else if (onPinterestBoardChange) {
+                              onPinterestBoardChange(account.id, value)
+                            }
+                          }}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder={boards.length === 0 ? t('createBoard') : t('selectBoard')} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {boards.length === 0 ? (
+                              <div className="px-2 py-1.5 text-sm text-gray-500 dark:text-palette-cream/60">
+                                {t('noBoardsFound')}
+                              </div>
+                            ) : (
+                              boards.map(board => (
+                                <SelectItem key={board.id} value={board.id}>
+                                  {board.name}
+                                </SelectItem>
+                              ))
+                            )}
+                            <SelectItem 
+                              value="__create_board__" 
+                              className="text-palette-gold font-semibold"
+                            >
+                              + {t('createBoard')}
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    </div>
+
+                    {/* Pin Title */}
+                    <div className="flex flex-col gap-2">
+                      <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('titleOptional')}</span>
+                      <Input
+                        value={pinTitle}
+                        onChange={(e) => {
+                          if (onPinterestPinTitleChange) {
+                            onPinterestPinTitleChange(account.id, e.target.value)
+                          }
+                        }}
+                        placeholder={t('pinTitlePlaceholder')}
+                        maxLength={100}
+                        className="w-full border-gray-300 dark:border-gray-600 placeholder:text-gray-400 dark:placeholder:text-gray-500"
+                      />
+                      <span className="text-xs text-gray-500 dark:text-palette-cream/60">
+                        {pinTitle.length}/100
+                      </span>
+                    </div>
+                  </div>
+                )
+              })}
+              </div>
+            </>
+          )}
+
+          {/* TikTok Configuration - Show when TikTok accounts are selected */}
+          {selectedTiktokAccounts.length > 0 && (
+            <>
+              <div className="border-t border-gray-200 dark:border-palette-cream/10"></div>
+              <div className="flex flex-col gap-4">
+                {selectedTiktokAccounts.map(account => {
+                const tiktokConfig = tiktokConfigs[account.id] || {}
+                const privacyLevel = tiktokConfig.privacyLevel || 'PUBLIC_TO_EVERYONE'
+                const allowComments = tiktokConfig.allowComments !== undefined ? tiktokConfig.allowComments : true
+
+                // #region agent log
+                fetch('http://127.0.0.1:7244/ingest/73ae78a2-3da6-4f48-979e-64364476c4ad',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-actions.tsx:836',message:'TikTok config rendering',data:{accountId:account.id,tiktokConfig,allowComments,privacyLevel,hasOnTiktokConfigChange:!!onTiktokConfigChange},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'A,B,C,E'})}).catch(()=>{});
+                // #endregion
+
+                return (
+                  <div key={account.id} className="flex flex-col gap-4">
+                    <div className="flex items-center gap-2">
+                      {getPlatformLogo('tiktok') && (
+                        <div className="relative w-5 h-5 flex-shrink-0">
+                          <Image
+                            src={getPlatformLogo('tiktok')!}
+                            alt="TikTok"
+                            width={20}
+                            height={20}
+                            className="object-contain w-full h-full"
+                          />
+                        </div>
+                      )}
+                      <label className="text-sm font-medium text-gray-700 dark:text-palette-cream/80">
+                        {account.accountName || 'TikTok'}
+                      </label>
+                    </div>
+                    
+                    {/* Privacy Settings */}
+                    <div className="flex flex-col gap-2">
+                      <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('privacy')}</span>
+                      <Select
+                        value={privacyLevel}
+                        onValueChange={(value) => {
+                          if (onTiktokConfigChange) {
+                            onTiktokConfigChange(account.id, { privacyLevel: value })
+                          }
+                        }}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="PUBLIC_TO_EVERYONE">{t('privacyPublic')}</SelectItem>
+                          <SelectItem value="MUTUAL_FOLLOW_FRIENDS">{t('privacyFriends')}</SelectItem>
+                          <SelectItem value="SELF_ONLY">{t('privacyPrivate')}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Allow Comments Toggle */}
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('allowComments')}</span>
+                      <Switch
+                        checked={allowComments}
+                        onCheckedChange={(checked) => {
+                          // #region agent log
+                          fetch('http://127.0.0.1:7244/ingest/73ae78a2-3da6-4f48-979e-64364476c4ad',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-actions.tsx:874',message:'Switch onChange called',data:{checked,accountId:account.id},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'C'})}).catch(()=>{});
+                          // #endregion
+                          if (onTiktokConfigChange) {
+                            onTiktokConfigChange(account.id, { allowComments: checked })
+                          }
+                        }}
+                      />
+                    </div>
+                  </div>
+                )
+              })}
+              </div>
+            </>
+          )}
+
+          {/* Instagram Reel Configuration - Show when Instagram accounts are selected in reels section */}
+          {selectedInstagramReelsAccounts.length > 0 && (
+            <>
+              <div className="border-t border-gray-200 dark:border-palette-cream/10"></div>
+              <div className="flex flex-col gap-4">
+                {selectedInstagramReelsAccounts.map(account => {
+                const instagramConfig = instagramReelConfigs[account.id] || {}
+                const postToGrid = instagramConfig.postToGrid || false
+
+                return (
+                  <div key={account.id} className="flex flex-col gap-4">
+                    <div className="flex items-center gap-2">
+                      {getPlatformLogo('instagram') && (
+                        <div className="relative w-5 h-5 flex-shrink-0">
+                          <Image
+                            src={getPlatformLogo('instagram')!}
+                            alt="Instagram"
+                            width={20}
+                            height={20}
+                            className="object-contain w-full h-full"
+                          />
+                        </div>
+                      )}
+                      <label className="text-sm font-medium text-gray-700 dark:text-palette-cream/80">
+                        {account.accountName || 'Instagram'}
+                      </label>
+                    </div>
+                    
+                    {/* Post to Grid Toggle */}
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('postToGrid')}</span>
+                      <Switch
+                        checked={postToGrid}
+                        onCheckedChange={(checked) => {
+                          if (onInstagramReelConfigChange) {
+                            onInstagramReelConfigChange(account.id, { postToGrid: checked })
+                          }
+                        }}
+                      />
+                    </div>
+                  </div>
+                )
+              })}
+              </div>
+            </>
+          )}
+
+          {/* YouTube Configuration - Show when YouTube accounts are selected in reels section */}
+          {selectedYoutubeAccounts.length > 0 && (
+            <>
+              <div className="border-t border-gray-200 dark:border-palette-cream/10"></div>
+              <div className="flex flex-col gap-4">
+                {selectedYoutubeAccounts.map(account => {
+                const youtubeConfig = youtubeConfigs[account.id] || {}
+                const privacyStatus = youtubeConfig.privacyStatus || 'public'
+
+                return (
+                  <div key={account.id} className="flex flex-col gap-4">
+                    <div className="flex items-center gap-2">
+                      {getPlatformLogo('youtube') && (
+                        <div className="relative w-5 h-5 flex-shrink-0">
+                          <Image
+                            src={getPlatformLogo('youtube')!}
+                            alt="YouTube"
+                            width={20}
+                            height={20}
+                            className="object-contain w-full h-full"
+                          />
+                        </div>
+                      )}
+                      <label className="text-sm font-medium text-gray-700 dark:text-palette-cream/80">
+                        {account.accountName || 'YouTube'}
+                      </label>
+                    </div>
+                    
+                    {/* Privacy Settings */}
+                    <div className="flex flex-col gap-2">
+                      <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('privacy')}</span>
+                      <Select
+                        value={privacyStatus}
+                        onValueChange={(value) => {
+                          if (onYoutubeConfigChange) {
+                            onYoutubeConfigChange(account.id, { privacyStatus: value })
+                          }
+                        }}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="public">{t('privacyPublic')}</SelectItem>
+                          <SelectItem value="private">{t('privacyPrivate')}</SelectItem>
+                          <SelectItem value="unlisted">{t('privacyUnlisted')}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                )
+              })}
+              </div>
+            </>
+          )}
+          
+          {/* Separator before publish mode toggle - only show if there are platform configs */}
+          {(selectedPinterestAccounts.length > 0 || selectedTiktokAccounts.length > 0 || selectedInstagramReelsAccounts.length > 0 || selectedYoutubeAccounts.length > 0) && (
+            <div className="border-t border-gray-200 dark:border-palette-cream/10"></div>
+          )}
           
           {/* Publish Mode Toggle */}
           {onPublishModeChange && (

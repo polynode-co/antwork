@@ -85,6 +85,12 @@ interface ComposeSidebarProps {
   // TikTok configuration props
   tiktokConfigs?: Record<string, { privacyLevel?: string; allowComments?: boolean }>
   onTiktokConfigChange?: (accountId: string, config: { privacyLevel?: string; allowComments?: boolean }) => void
+  // Instagram Reel configuration props
+  instagramReelConfigs?: Record<string, { postToGrid?: boolean }>
+  onInstagramReelConfigChange?: (accountId: string, config: { postToGrid?: boolean }) => void
+  // Instagram/Facebook Post configuration props
+  instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
+  onInstagramFacebookPostConfigChange?: (accountId: string, config: { publishType?: 'timeline' | 'story' }) => void
 }
 
 export function ComposeSidebar({
@@ -152,6 +158,10 @@ export function ComposeSidebar({
   onPinterestPinTitleChange,
   tiktokConfigs,
   onTiktokConfigChange,
+  instagramReelConfigs,
+  onInstagramReelConfigChange,
+  instagramFacebookPostConfigs,
+  onInstagramFacebookPostConfigChange,
 }: ComposeSidebarProps) {
   const t = useTranslations('compose.sidebar')
   
@@ -545,6 +555,10 @@ export function ComposeSidebar({
               onPinterestPinTitleChange={onPinterestPinTitleChange}
               tiktokConfigs={tiktokConfigs}
               onTiktokConfigChange={onTiktokConfigChange}
+              instagramReelConfigs={instagramReelConfigs}
+              onInstagramReelConfigChange={onInstagramReelConfigChange}
+              instagramFacebookPostConfigs={instagramFacebookPostConfigs}
+              onInstagramFacebookPostConfigChange={onInstagramFacebookPostConfigChange}
             />
           </div>
         </TabsContent>

@@ -86,6 +86,12 @@ interface ComposeCanvasProps {
   // TikTok configuration props
   tiktokConfigs?: Record<string, { privacyLevel?: string; allowComments?: boolean }>
   onTiktokConfigChange?: (accountId: string, config: { privacyLevel?: string; allowComments?: boolean }) => void
+  // Instagram Reel configuration props
+  instagramReelConfigs?: Record<string, { postToGrid?: boolean }>
+  onInstagramReelConfigChange?: (accountId: string, config: { postToGrid?: boolean }) => void
+  // Instagram/Facebook Post configuration props
+  instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
+  onInstagramFacebookPostConfigChange?: (accountId: string, config: { publishType?: 'timeline' | 'story' }) => void
 }
 
 export function ComposeCanvas({
@@ -145,6 +151,12 @@ export function ComposeCanvas({
   // TikTok configuration props
   tiktokConfigs = {},
   onTiktokConfigChange,
+  // Instagram Reel configuration props
+  instagramReelConfigs = {},
+  onInstagramReelConfigChange,
+  // Instagram/Facebook Post configuration props
+  instagramFacebookPostConfigs = {},
+  onInstagramFacebookPostConfigChange,
 }: ComposeCanvasProps) {
   // #region agent log
   React.useEffect(() => {
@@ -1798,6 +1810,10 @@ export function ComposeCanvas({
           onPinterestPinTitleChange={onPinterestPinTitleChange}
           tiktokConfigs={tiktokConfigs}
           onTiktokConfigChange={onTiktokConfigChange}
+          instagramReelConfigs={instagramReelConfigs}
+          onInstagramReelConfigChange={onInstagramReelConfigChange}
+          instagramFacebookPostConfigs={instagramFacebookPostConfigs}
+          onInstagramFacebookPostConfigChange={onInstagramFacebookPostConfigChange}
           onPlatformSelect={(platformId) => {
             const postId = displayPost?.id || draftPost?.id || 'draft-preview'
             setSelectedPlatformForView(prev => {
