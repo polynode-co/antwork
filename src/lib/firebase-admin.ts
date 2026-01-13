@@ -59,7 +59,7 @@ export async function verifyIdToken(token: string) {
  * In local dev without service account credentials, this will return false
  * 
  * URL signing requires a service account key with client_email.
- * In production (Cloud Run), Application Default Credentials work.
+ * In production (Cloud Run), Application Default Credentials work with proper IAM roles.
  * In local dev, we need GOOGLE_APPLICATION_CREDENTIALS pointing to a service account key.
  */
 export function canSignUrls(): boolean {

@@ -1,4 +1,4 @@
-import { getAdminDb, admin, canSignUrls } from '@/lib/firebase-admin';
+import { getAdminDb, admin } from '@/lib/firebase-admin';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshPinterestToken, getPinterestApiBaseUrl } from './token';
@@ -114,28 +114,35 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
 
       // Try to get signed URL first (if credentials are available)
       // For videos, use longer expiration since Pinterest needs time to download and process
-      if (canSignUrls()) {
-        try {
-          const expirationTime = isVideo 
-            ? Date.now() + 7200000 // 2 hours for videos (Pinterest needs more time)
-            : Date.now() + 3600000; // 1 hour for images
-          const [signedUrl] = await file.getSignedUrl({
-            action: 'read',
-            expires: expirationTime,
-          });
-          mediaUrl = signedUrl;
-          if (isVideo) {
-            console.log('Generated 2-hour signed URL for Pinterest video (Pinterest needs time to download and process)');
-          }
-        } catch (signError: unknown) {
-          // Only log if it's not a credential error
-          const error = signError as Error;
-          if (!error?.message?.includes('client_email') && 
-              !error?.message?.includes('Cannot sign data')) {
-            console.warn(`Could not generate signed URL for Pinterest ${isVideo ? 'video' : 'image'}: ${signError}`);
-          }
-          // Fall through to try making file public
+      // Use v4 signing which works better with Application Default Credentials in Cloud Run
+      try {
+        const expirationTime = isVideo 
+          ? Date.now() + 7200000 // 2 hours for videos (Pinterest needs more time)
+          : Date.now() + 7200000; // 2 hours for images (Pinterest sandbox needs more time)
+        
+        console.log(`Attempting to generate v4 signed URL for Pinterest ${isVideo ? 'video' : 'image'}...`);
+        
+        const [signedUrl] = await file.getSignedUrl({
+          action: 'read',
+          expires: expirationTime,
+          version: 'v4',
+        });
+        
+        mediaUrl = signedUrl;
+        console.log(`✓ Generated v4 signed URL for Pinterest ${isVideo ? 'video' : 'image'} (expires in 2 hours)`);
+      } catch (signError: unknown) {
+        const error = signError as Error;
+        const errorMessage = error?.message || String(signError);
+        const isCredentialError = errorMessage.includes('client_email') || 
+                                 errorMessage.includes('Cannot sign data') ||
+                                 errorMessage.includes('Could not load the default credentials');
+        
+        if (isCredentialError) {
+          console.log(`ℹ️ Signed URL generation skipped (credential issue) for Pinterest ${isVideo ? 'video' : 'image'}. Will try fallback methods.`);
+        } else {
+          console.warn(`⚠️ Could not generate signed URL for Pinterest ${isVideo ? 'video' : 'image'}: ${errorMessage}. Will try fallback methods.`);
         }
+        // Fall through to try making file public
       }
       
       // If we don't have a signed URL, try making the file public

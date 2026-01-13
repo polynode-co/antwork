@@ -1,4 +1,4 @@
-import { getAdminDb, admin, canSignUrls } from '@/lib/firebase-admin';
+import { getAdminDb, admin } from '@/lib/firebase-admin';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { isThreadsTokenExpired } from './token';
@@ -114,23 +114,26 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
             console.warn(`Cannot make ${isVideo ? 'video' : 'image'} file public (uniform bucket-level access enabled).`);
           }
           // Try signed URL if credentials are available
-          if (canSignUrls()) {
-            try {
-              const [signedUrl] = await file.getSignedUrl({
-                action: 'read',
-                expires: Date.now() + 3600000, // 1 hour
-              });
-              mediaUrlToUse = signedUrl;
-              console.warn(`Using signed URL for ${isVideo ? 'video' : 'image'} (public URL failed)`);
-            } catch (signError: unknown) {
-              // Only log if it's not a credential error
-              const errorMessage = signError instanceof Error ? signError.message : String(signError);
-              if (!errorMessage.includes('client_email') && 
-                  !errorMessage.includes('Cannot sign data')) {
-                console.warn(`Signed URL generation failed: ${signError}`);
-              }
-              // Fall through to use original URL
+          // Use v4 signing which works better with Application Default Credentials in Cloud Run
+          try {
+            const [signedUrl] = await file.getSignedUrl({
+              action: 'read',
+              expires: Date.now() + 7200000, // 2 hours (Threads needs time to download)
+              version: 'v4',
+            });
+            mediaUrlToUse = signedUrl;
+            console.log(`✓ Using v4 signed URL for ${isVideo ? 'video' : 'image'} (public URL failed)`);
+          } catch (signError: unknown) {
+            // Only log if it's not a credential error
+            const errorMessage = signError instanceof Error ? signError.message : String(signError);
+            const isCredentialError = errorMessage.includes('client_email') || 
+                                     errorMessage.includes('Cannot sign data') ||
+                                     errorMessage.includes('Could not load the default credentials');
+            
+            if (!isCredentialError) {
+              console.warn(`⚠️ Signed URL generation failed for Threads: ${errorMessage}`);
             }
+            // Fall through to use original URL
           }
           
           // Last resort: use original URL
