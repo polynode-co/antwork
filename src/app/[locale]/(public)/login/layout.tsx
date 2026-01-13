@@ -24,7 +24,6 @@ export async function generateMetadata({
     title: titles[locale as keyof typeof titles] || titles.en,
     description: descriptions[locale as keyof typeof descriptions] || descriptions.en,
     path: '/login',
-    noIndex: true, // Login pages typically shouldn't be indexed
   });
 }
 

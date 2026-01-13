@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import Image from 'next/image';
 import { useAuth } from '@/components/auth/auth-context';
 import { Link, useRouter } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
 import { Menu, X } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/ui/language-switcher';
+import { cn } from '@/lib/utils';
 
 interface HeaderProps {
   onSignIn?: () => void;
@@ -84,25 +85,25 @@ export function Header({
           {/* Right: Desktop Navigation */}
           <div className="hidden md:flex items-center gap-4">
             <LanguageSwitcher />
-            <Button 
-              variant="ghost" 
-              asChild
-              className="hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
+            <Link 
+              href="/pricing"
+              className={cn(
+                buttonVariants({ variant: "ghost" }),
+                "hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
+              )}
             >
-              <Link href="/pricing">
-                {t('pricing')}
-              </Link>
-            </Button>
+              {t('pricing')}
+            </Link>
             {user && (
-              <Button 
-                variant="ghost" 
-                asChild
-                className="hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
+              <Link 
+                href="/home"
+                className={cn(
+                  buttonVariants({ variant: "ghost" }),
+                  "hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
+                )}
               >
-                <Link href="/home">
-                  {t('dashboard')}
-                </Link>
-              </Button>
+                {t('dashboard')}
+              </Link>
             )}
             {user ? (
               <Button 
@@ -113,15 +114,15 @@ export function Header({
                 {t('signOut')}
               </Button>
             ) : (
-              <Button 
-                variant="ghost" 
-                asChild
-                className="hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
+              <Link 
+                href="/login"
+                className={cn(
+                  buttonVariants({ variant: "ghost" }),
+                  "hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
+                )}
               >
-                <Link href="/login">
-                  {t('signIn')}
-                </Link>
-              </Button>
+                {t('signIn')}
+              </Link>
             )}
           </div>
 
@@ -140,55 +141,53 @@ export function Header({
         </div>
 
         {/* Mobile Menu */}
-        {mobileMenuOpen && (
-          <div className="md:hidden mt-4 pb-4 border-t border-palette-cream/10 pt-4 space-y-2">
-            <div className="px-2 pb-2">
-              <LanguageSwitcher />
-            </div>
+        <div className={`md:hidden mt-4 pb-4 border-t border-palette-cream/10 pt-4 space-y-2 ${mobileMenuOpen ? 'block' : 'hidden'}`}>
+          <div className="px-2 pb-2">
+            <LanguageSwitcher />
+          </div>
+          <Link 
+            href="/pricing"
+            onClick={() => setMobileMenuOpen(false)} 
+            className={cn(
+              buttonVariants({ variant: "ghost" }),
+              "w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
+            )}
+          >
+            {t('pricing')}
+          </Link>
+          {user && (
+            <Link 
+              href="/home"
+              onClick={() => setMobileMenuOpen(false)} 
+              className={cn(
+                buttonVariants({ variant: "ghost" }),
+                "w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
+              )}
+            >
+              {t('dashboard')}
+            </Link>
+          )}
+          {user ? (
             <Button 
               variant="ghost" 
-              asChild
-              onClick={() => setMobileMenuOpen(false)} 
+              onClick={handleAuthClick} 
               className="w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
             >
-              <Link href="/pricing">
-                {t('pricing')}
-              </Link>
+              {t('signOut')}
             </Button>
-            {user && (
-              <Button 
-                variant="ghost" 
-                asChild
-                onClick={() => setMobileMenuOpen(false)} 
-                className="w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
-              >
-                <Link href="/home">
-                  {t('dashboard')}
-                </Link>
-              </Button>
-            )}
-            {user ? (
-              <Button 
-                variant="ghost" 
-                onClick={handleAuthClick} 
-                className="w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
-              >
-                {t('signOut')}
-              </Button>
-            ) : (
-              <Button 
-                variant="ghost" 
-                asChild
-                onClick={() => setMobileMenuOpen(false)} 
-                className="w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
-              >
-                <Link href="/login">
-                  {t('signIn')}
-                </Link>
-              </Button>
-            )}
-          </div>
-        )}
+          ) : (
+            <Link 
+              href="/login"
+              onClick={() => setMobileMenuOpen(false)} 
+              className={cn(
+                buttonVariants({ variant: "ghost" }),
+                "w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
+              )}
+            >
+              {t('signIn')}
+            </Link>
+          )}
+        </div>
       </div>
     </header>
   );

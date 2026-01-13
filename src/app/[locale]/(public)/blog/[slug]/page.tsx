@@ -34,8 +34,15 @@ export async function generateMetadata({
   
   // Check if post exists in the requested locale
   if (!postExistsInLocale(slug, locale)) {
-    // Return 404 if post doesn't exist in this locale
-    notFound();
+    // Return noindex metadata if post doesn't exist
+    // Actual 404 will be handled by the page component
+    return {
+      title: 'Post Not Found',
+      robots: {
+        index: false,
+        follow: false,
+      },
+    };
   }
   
   const post = getPostBySlug(slug, locale);
@@ -112,12 +119,12 @@ export default async function BlogPostPage({
   const { locale, slug } = await params;
   setRequestLocale(locale);
   
-  let post;
-  try {
-    post = getPostBySlug(slug, locale);
-  } catch {
-    notFound();
+  // Check if post exists BEFORE trying to load it
+  if (!postExistsInLocale(slug, locale)) {
+    notFound(); // This will return proper 404
   }
+  
+  const post = getPostBySlug(slug, locale);
   
   return (
     <main className="bg-[#222222] min-h-screen">
