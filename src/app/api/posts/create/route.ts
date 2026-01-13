@@ -250,11 +250,23 @@ export async function POST(request: NextRequest) {
         // If there are errors (tokens expired or will expire), return error
         if (tokenValidation.errors.length > 0) {
           console.error('❌ Token validation failed:', tokenValidation.errors);
+          
+          // Extract platform and account information from error messages
+          const failedAccounts = tokenValidation.results
+            .filter(r => !r.isValid)
+            .map(r => ({
+              accountId: r.accountId,
+              accountName: r.accountName,
+              platform: r.platform,
+              error: r.error || 'Token is invalid'
+            }));
+          
           return NextResponse.json(
             {
               error: 'One or more social accounts need to be reconnected',
               details: tokenValidation.errors.join('; '),
               tokenErrors: tokenValidation.errors,
+              failedAccounts, // Include structured account information
             },
             { status: 400 }
           );

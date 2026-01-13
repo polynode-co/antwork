@@ -215,7 +215,6 @@ export function PostsTableView({
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
   const [isUnscheduling, setIsUnscheduling] = useState<string | null>(null)
   const [isPostingNow, setIsPostingNow] = useState<string | null>(null)
-  const [isRetryingFailed, setIsRetryingFailed] = useState(false)
   const { user } = useAuth()
 
   const handleUnschedule = async (e: React.MouseEvent, post: ScheduledPost) => {
@@ -312,69 +311,6 @@ export function PostsTableView({
     }
   }
 
-  const handleRetryAllFailed = async () => {
-    if (!user?.uid) {
-      toast.error(tToasts('mustBeLoggedIn'))
-      return
-    }
-
-    // Get all failed posts from current filtered rows
-    const failedPosts = rows
-      .filter(row => row.post.status === 'failed')
-      .map(row => row.post)
-
-    if (failedPosts.length === 0) {
-      toast.info(tToasts('noFailedPostsToRetry'))
-      return
-    }
-
-    setIsRetryingFailed(true)
-    toast.loading(tToasts('retryingFailedPosts'))
-    try {
-      const response = await fetch('/api/posts/retry-failed', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          postIds: failedPosts.map(post => post.id),
-          userId: user.uid,
-          workspaceId: failedPosts[0]?.workspaceId // Use workspaceId from first post
-        })
-      })
-
-      const data = await response.json()
-      if (response.ok && data.success) {
-        const count = data.summary.succeeded
-        toast.success(count === 1 ? tToasts('retryFailedSuccess', { count }) : tToasts('retryFailedSuccessPlural', { count }))
-        if (onRefresh) {
-          onRefresh()
-        } else {
-          window.location.reload()
-        }
-      } else {
-        const failedCount = data.summary?.failed || 0
-        const succeededCount = data.summary?.succeeded || 0
-        if (succeededCount > 0 && failedCount > 0) {
-          toast.warning(
-            succeededCount === 1 
-              ? tToasts('retryFailedPartial', { succeeded: succeededCount, failed: failedCount })
-              : tToasts('retryFailedPartialPlural', { succeeded: succeededCount, failed: failedCount })
-          )
-          if (onRefresh) {
-            onRefresh()
-          }
-        } else {
-          toast.error(data.error || tToasts('retryFailedError'))
-        }
-      }
-    } catch (error) {
-      console.error('Error retrying failed posts:', error)
-      toast.error(tToasts('retryFailedError'))
-    } finally {
-      setIsRetryingFailed(false)
-    }
-  }
-
-
   const handleHeaderClick = (column: 'date' | 'status' | 'platform' | 'created') => {
     onSortChange(column)
   }
@@ -441,28 +377,6 @@ export function PostsTableView({
                     </TabsList>
                   </Tabs>
                   <div className="flex items-center gap-2">
-                    {/* Retry All Failed Button - only show on failed tab and when there are failed posts */}
-                    {statusTab === 'failed' && stats.failed > 0 && (
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={handleRetryAllFailed}
-                              disabled={isRetryingFailed}
-                              className="h-8 px-3 hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 dark:text-red-500 hover:text-red-700 dark:hover:text-red-400 font-medium"
-                            >
-                              <RotateCw className={cn("h-4 w-4 mr-2", isRetryingFailed && "animate-spin")} />
-                              {isRetryingFailed ? t('retryingAllFailed') : t('retryAllFailed')}
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p>{stats.failed === 1 ? t('retryAllFailedTooltip', { count: stats.failed }) : t('retryAllFailedTooltipPlural', { count: stats.failed })}</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    )}
                     {onRefresh && (
                       <TooltipProvider>
                         <Tooltip>

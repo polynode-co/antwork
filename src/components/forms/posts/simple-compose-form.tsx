@@ -1192,6 +1192,18 @@ export function SimpleComposeForm({
 
       if (!response.ok) {
         const errorData = await response.json()
+        
+        // Check if this is a token validation error with specific accounts
+        if (errorData.failedAccounts && Array.isArray(errorData.failedAccounts) && errorData.failedAccounts.length > 0) {
+          const platformNames = errorData.failedAccounts
+            .map((acc: { platform: string; accountName: string }) => 
+              `${acc.accountName} (${acc.platform.charAt(0).toUpperCase() + acc.platform.slice(1)})`
+            )
+            .join(', ')
+          
+          throw new Error(`Please reconnect: ${platformNames}`)
+        }
+        
         throw new Error(errorData.error || 'Failed to create post')
       }
 
