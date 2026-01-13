@@ -3,8 +3,6 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Header } from '@/components/layout/header';
-import { Footer } from '@/components/layout/footer';
 import { Shield, Lock, FileText, Globe, Users, Clock, Mail } from 'lucide-react';
 import { setRequestLocale } from 'next-intl/server';
 import { getMessages, createTranslator } from '@/lib/translations';
@@ -55,10 +53,7 @@ export default async function PrivacyPolicyPage({
   ];
 
   return (
-    <div className="min-h-screen bg-[#222222] flex flex-col">
-      <Header />
-      
-        <main className="flex-1">
+    <div className="min-h-screen bg-[#222222] flex flex-col"><main className="flex-1">
           {/* Hero Section */}
           <div className="bg-[#222222] text-palette-cream py-20 relative overflow-hidden flex items-center min-h-[400px]">
             {/* Ant decorations */}
@@ -556,9 +551,6 @@ export default async function PrivacyPolicyPage({
           </div>
         </div>
         </div>
-      </main>
-      
-      <Footer />
-    </div>
+      </main></div>
   );
 }

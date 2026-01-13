@@ -3,8 +3,6 @@ import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { getAllPosts, getPostBySlug, postExistsInLocale } from '@/lib/blog';
 import { siteConfig } from '@/lib/seo';
-import { Header } from '@/components/layout/header';
-import { Footer } from '@/components/layout/footer';
 import { mdxComponents } from '@/components/blog/mdx-components';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import Link from 'next/link';
@@ -124,10 +122,7 @@ export default async function BlogPostPage({
   const post = getPostBySlug(slug, locale);
   
   return (
-    <main className="bg-[#222222] min-h-screen">
-      <Header />
-      
-      <article className="pt-32 pb-20">
+    <article className="pt-32 pb-20 bg-[#222222] min-h-screen">
         <div className="container mx-auto px-4 max-w-4xl">
           {/* Back link */}
           <Link 
@@ -197,10 +192,7 @@ export default async function BlogPostPage({
             </div>
           </div>
         </div>
-      </article>
-      
-      <Footer />
-    </main>
+    </article>
   );
 }
 

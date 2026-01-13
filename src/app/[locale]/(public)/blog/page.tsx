@@ -3,8 +3,6 @@ import { setRequestLocale } from 'next-intl/server';
 import { getAllPosts } from '@/lib/blog';
 import { generatePageMetadata } from '@/lib/seo';
 import { BlogCard } from '@/components/blog/blog-card';
-import { Header } from '@/components/layout/header';
-import { Footer } from '@/components/layout/footer';
 
 export async function generateMetadata({
   params,
@@ -32,10 +30,7 @@ export default async function BlogPage({
   const posts = await getAllPosts(locale);
   
   return (
-    <main className="bg-[#222222] min-h-screen">
-      <Header />
-      
-      <div className="pt-32 pb-20">
+    <main className="bg-[#222222] min-h-screen"><div className="pt-32 pb-20">
         <div className="container mx-auto px-4">
           {/* Header */}
           <div className="text-center mb-16">
@@ -60,10 +55,7 @@ export default async function BlogPage({
             </div>
           )}
         </div>
-      </div>
-      
-      <Footer />
-    </main>
+      </div></main>
   );
 }
 

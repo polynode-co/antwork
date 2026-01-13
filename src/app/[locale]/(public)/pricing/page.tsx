@@ -2,8 +2,6 @@
 
 import React from "react";
 import Image from 'next/image';
-import { Header } from "@/components/layout/header";
-import { Footer } from "@/components/layout/footer";
 import { PlanComparisonTable } from "@/components/pricing/plan-comparison-table";
 import { PlanCard } from "@/components/pricing/plan-card";
 import { PLANS } from "@/components/pricing/plan-data";
@@ -164,9 +162,7 @@ export default function PricingPage() {
   };
   
   return (
-    <main className="bg-[#222222] min-h-screen">
-      <Header onSignIn={() => router.push('/login')} />
-      
+    <div className="bg-[#222222] min-h-screen">
       {/* Add padding for fixed header */}
       <div className="pt-20">
         {/* Pricing Section */}
@@ -239,8 +235,6 @@ export default function PricingPage() {
           </Container>
         </section>
       </div>
-
-      <Footer />
-    </main>
+    </div>
   );
 }
