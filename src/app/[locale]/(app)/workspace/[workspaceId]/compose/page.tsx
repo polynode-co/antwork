@@ -235,6 +235,8 @@ export default function ComposePage() {
   // Load post from URL query parameter if present
   useEffect(() => {
     const postIdFromUrl = searchParams.get('postId')
+    const isReuse = searchParams.get('reuse') === 'true'
+    
     if (!postIdFromUrl) {
       // Clear ref if no postId in URL
       loadedPostIdRef.current = null
@@ -251,19 +253,41 @@ export default function ComposePage() {
       // Mark as loaded
       loadedPostIdRef.current = postIdFromUrl
       
-      // Only load if post is draft or scheduled (can be edited)
-      if (post.status === 'draft' || post.status === 'scheduled') {
+      // If reusing, load content from any post status and create a new draft
+      if (isReuse) {
         // Check if there's unsaved content before loading
         if (hasUnsavedContent()) {
           // Show confirmation dialog
           setPendingDraftToLoad(post)
+          setIsPendingReuse(true)
           setShowUnsavedChangesDialog(true)
         } else {
-          performLoadDraft(post)
+          // Load content but don't keep the post ID (will create new draft when saved)
+          performLoadDraft(post).then(() => {
+            // Clear draft ID after loading so it saves as a new draft
+            setDraftId(null)
+          })
+          // Remove the postId and reuse params from URL without reloading
+          const newUrl = new URL(window.location.href)
+          newUrl.searchParams.delete('postId')
+          newUrl.searchParams.delete('reuse')
+          window.history.replaceState({}, '', newUrl.toString())
         }
+      } else {
+        // Only load if post is draft or scheduled (can be edited)
+        if (post.status === 'draft' || post.status === 'scheduled') {
+          // Check if there's unsaved content before loading
+          if (hasUnsavedContent()) {
+            // Show confirmation dialog
+            setPendingDraftToLoad(post)
+            setShowUnsavedChangesDialog(true)
+          } else {
+            performLoadDraft(post)
+          }
         } else {
           toast.error(tToasts('onlyDraftScheduledEditable'))
         }
+      }
     }
     
     if (!postToLoad) {
@@ -321,6 +345,7 @@ export default function ComposePage() {
   // State for unsaved changes confirmation dialog
   const [pendingDraftToLoad, setPendingDraftToLoad] = useState<ScheduledPost | null>(null)
   const [showUnsavedChangesDialog, setShowUnsavedChangesDialog] = useState(false)
+  const [isPendingReuse, setIsPendingReuse] = useState(false)
 
   // Memoize draft IDs to detect changes without causing infinite loops
   const draftIdsString = useMemo(() => {
@@ -642,6 +667,17 @@ export default function ComposePage() {
       // Now load the requested draft
       await performLoadDraft(pendingDraftToLoad)
       
+      // If reusing, clear draft ID so it saves as a new draft
+      if (isPendingReuse) {
+        setDraftId(null)
+        setIsPendingReuse(false)
+        // Remove the postId and reuse params from URL without reloading
+        const newUrl = new URL(window.location.href)
+        newUrl.searchParams.delete('postId')
+        newUrl.searchParams.delete('reuse')
+        window.history.replaceState({}, '', newUrl.toString())
+      }
+      
       setShowUnsavedChangesDialog(false)
       setPendingDraftToLoad(null)
       toast.success(tToasts('contentSavedAndDraftLoaded'))
@@ -651,7 +687,7 @@ export default function ComposePage() {
     } finally {
       setIsSaving(false)
     }
-  }, [pendingDraftToLoad, user?.uid, workspaceId, content, mediaFiles, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, draftId, uploadMediaFiles, clearPersistedState, performLoadDraft, tToasts])
+  }, [pendingDraftToLoad, user?.uid, workspaceId, content, mediaFiles, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, draftId, uploadMediaFiles, clearPersistedState, performLoadDraft, isPendingReuse, tToasts])
 
   // Handle discard and load
   const handleDiscardAndLoadDraft = useCallback(async () => {
@@ -663,9 +699,20 @@ export default function ComposePage() {
     // Load the draft
     await performLoadDraft(pendingDraftToLoad)
     
+    // If reusing, clear draft ID so it saves as a new draft
+    if (isPendingReuse) {
+      setDraftId(null)
+      setIsPendingReuse(false)
+      // Remove the postId and reuse params from URL without reloading
+      const newUrl = new URL(window.location.href)
+      newUrl.searchParams.delete('postId')
+      newUrl.searchParams.delete('reuse')
+      window.history.replaceState({}, '', newUrl.toString())
+    }
+    
     setShowUnsavedChangesDialog(false)
     setPendingDraftToLoad(null)
-  }, [pendingDraftToLoad, clearPersistedState, performLoadDraft])
+  }, [pendingDraftToLoad, isPendingReuse, clearPersistedState, performLoadDraft])
 
   // Auto-save compose state to localStorage whenever it changes
   // Always save to localStorage to preserve AI changes and unsaved edits, even if there's a draftId

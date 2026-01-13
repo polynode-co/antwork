@@ -242,6 +242,11 @@ export default function PostsPage() {
     router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)
   }
 
+  const handleReusePost = (post: ScheduledPost) => {
+    // Navigate to compose page with post ID and reuse flag to duplicate the post
+    router.push(`/workspace/${workspaceId}/compose?postId=${post.id}&reuse=true`)
+  }
+
   const handleRowClick = (post: ScheduledPost) => {
     setSelectedPostForDetails(post)
   }
@@ -334,6 +339,7 @@ export default function PostsPage() {
             onPreviewClick={handlePreviewClick}
             onEditPost={handleEditPost}
             onDeletePost={handleDeletePost}
+            onReusePost={handleReusePost}
             onRowClick={handleRowClick}
             platformFilter={platformFilter}
             campaignFilter={campaignFilter}
