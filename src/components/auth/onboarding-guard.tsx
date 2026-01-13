@@ -19,22 +19,27 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
   const router = useRouter();
   const pathname = useSafePathname();
 
+  // During SSR (server-side), pathname will be null and we should render immediately
+  // to allow search engines to crawl public pages. Guards only apply on client-side.
+  const isServer = typeof window === 'undefined';
+
+  // Strip locale prefix from pathname (e.g., /en/login -> /login)
+  // Locale prefixes are always 2 characters: /en, /es, etc.
+  const pathnameWithoutLocale = pathname?.replace(/^\/[a-z]{2}(\/|$)/, '/') || null;
+
+  // Allow access to public routes
+  const publicRoutes = ['/', '/login', '/onboarding', '/pricing', '/blog', '/privacy', '/terms', '/data-deletion-request', '/data-deletion-status'];
+  // Allow any route starting with /onboarding or /blog (includes /blog/[slug], /onboarding/complete, etc.)
+  const isPublicRoute = (pathnameWithoutLocale && publicRoutes.includes(pathnameWithoutLocale)) || 
+                       pathnameWithoutLocale?.startsWith('/onboarding') || 
+                       pathnameWithoutLocale?.startsWith('/blog') ||
+                       pathnameWithoutLocale?.startsWith('/api/');
+
   useEffect(() => {
     // Don't redirect while loading or before pathname is available
     if (loading || pathname === null) return;
 
-    // Strip locale prefix from pathname (e.g., /en/login -> /login)
-    // Locale prefixes are always 2 characters: /en, /es, etc.
-    const pathnameWithoutLocale = pathname.replace(/^\/[a-z]{2}(\/|$)/, '/');
-
-    // Allow access to public routes
-    const publicRoutes = ['/', '/login', '/onboarding', '/pricing', '/blog', '/privacy', '/terms', '/data-deletion-request', '/data-deletion-status'];
-    // Allow any route starting with /onboarding or /blog (includes /blog/[slug], /onboarding/complete, etc.)
-    const isPublicRoute = (pathnameWithoutLocale && publicRoutes.includes(pathnameWithoutLocale)) || 
-                         pathnameWithoutLocale?.startsWith('/onboarding') || 
-                         pathnameWithoutLocale?.startsWith('/blog') ||
-                         pathnameWithoutLocale?.startsWith('/api/');
-    
+    // Skip guard logic for public routes
     if (isPublicRoute) return;
 
     // Redirect to /login if not authenticated
@@ -52,10 +57,26 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
         router.push('/onboarding');
       }
     }
-  }, [user, userProfile, loading, pathname, router]);
+  }, [user, userProfile, loading, pathname, pathnameWithoutLocale, isPublicRoute, router]);
 
-  // Show loading state while checking authentication or pathname
-  if (loading || pathname === null) {
+  // During SSR, always render children immediately (guards only work client-side)
+  if (isServer) {
+    return <>{children}</>;
+  }
+
+  // During initial client render (before pathname is available), render children
+  // to match SSR output and prevent hydration errors
+  if (pathname === null) {
+    return <>{children}</>;
+  }
+
+  // For public routes on client, render immediately without waiting for auth to load
+  if (isPublicRoute) {
+    return <>{children}</>;
+  }
+
+  // Show loading state while checking authentication for protected routes
+  if (loading) {
     return <BrandedLoading message="Loading..." size="sm" />;
   }
 

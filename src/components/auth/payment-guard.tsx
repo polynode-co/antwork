@@ -28,16 +28,22 @@ export function PaymentGuard({ children }: PaymentGuardProps) {
   const router = useRouter();
   const pathname = useSafePathname();
 
+  // During SSR (server-side), pathname will be null and we should render immediately
+  // to allow search engines to crawl public pages. Guards only apply on client-side.
+  const isServer = typeof window === 'undefined';
+
+  // Strip locale prefix from pathname (e.g., /en/login -> /login)
+  // Locale prefixes are always 2 characters: /en, /es, etc.
+  const pathnameWithoutLocale = pathname?.replace(/^\/[a-z]{2}(\/|$)/, '/') || null;
+
+  // Check if current route is exempt
+  const isExempt = (pathnameWithoutLocale && exemptRoutes.some(route => pathnameWithoutLocale.startsWith(route))) || pathnameWithoutLocale === '/';
+
   useEffect(() => {
     // Wait for auth to load and pathname to be available
     if (loading || pathname === null) return;
 
-    // Strip locale prefix from pathname (e.g., /en/login -> /login)
-    // Locale prefixes are always 2 characters: /en, /es, etc.
-    const pathnameWithoutLocale = pathname.replace(/^\/[a-z]{2}(\/|$)/, '/');
-
-    // Check if current route is exempt
-    const isExempt = exemptRoutes.some(route => pathnameWithoutLocale?.startsWith(route)) || pathnameWithoutLocale === '/';
+    // Skip guard logic for exempt routes
     if (isExempt) return;
 
     // If no user, redirect to auth
@@ -56,21 +62,27 @@ export function PaymentGuard({ children }: PaymentGuardProps) {
 
     // DEVELOPMENT MODE: Skip trial expiration check
     // In production, you would check subscription status here
-  }, [user, userProfile, loading, router, pathname]);
+  }, [user, userProfile, loading, router, pathname, pathnameWithoutLocale, isExempt]);
 
-  // Show loading state while checking auth or pathname
-  if (loading || pathname === null) {
-    return <BrandedLoading message="Verifying access..." size="sm" />;
+  // During SSR, always render children immediately (guards only work client-side)
+  if (isServer) {
+    return <>{children}</>;
   }
 
-  // Strip locale prefix from pathname (e.g., /en/login -> /login)
-  // Locale prefixes are always 2 characters: /en, /es, etc.
-  const pathnameWithoutLocale = pathname.replace(/^\/[a-z]{2}(\/|$)/, '/');
+  // During initial client render (before pathname is available), render children
+  // to match SSR output and prevent hydration errors
+  if (pathname === null) {
+    return <>{children}</>;
+  }
 
-  // Check if current route is exempt
-  const isExempt = exemptRoutes.some(route => pathnameWithoutLocale?.startsWith(route)) || pathnameWithoutLocale === '/';
+  // For exempt routes (public pages) on client, render immediately without waiting for auth
   if (isExempt) {
     return <>{children}</>;
+  }
+
+  // Show loading state while checking auth for protected routes
+  if (loading) {
+    return <BrandedLoading message="Verifying access..." size="sm" />;
   }
 
   // If no user, don't render children (will redirect)
