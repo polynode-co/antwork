@@ -18,7 +18,6 @@ import {
   Palette,
   MessageSquare,
   RotateCw,
-  ExternalLink,
   Send
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -32,7 +31,6 @@ import { renderBoldText, canEditOrDeletePost } from '@/lib/utils'
 import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
 import { useAuth } from '@/components/auth/auth-context'
 import { toast } from 'sonner'
-import { getPublishedUrl } from '../shared/table-utils'
 import { useTranslations } from 'next-intl'
 
 // Helper function to get platform status
@@ -285,34 +283,6 @@ export function PostsTable({
     }
   }
 
-  const handleViewPublished = (e: React.MouseEvent, post: ScheduledPost) => {
-    e.stopPropagation()
-    // Get the first published URL from any platform
-    const platforms = getPostPlatforms(post, socialAccounts)
-    for (const platform of platforms) {
-      const account = socialAccounts.find(acc => acc.platform === platform && acc.isActive)
-      if (account) {
-        const publishedUrl = getPublishedUrl(post, platform, account)
-        if (publishedUrl) {
-          window.open(publishedUrl, '_blank')
-          return
-        }
-      }
-    }
-    toast.error(tToasts('noPublishedUrl'))
-  }
-
-  const hasPublishedUrl = (post: ScheduledPost): boolean => {
-    const platforms = getPostPlatforms(post, socialAccounts)
-    for (const platform of platforms) {
-      const account = socialAccounts.find(acc => acc.platform === platform && acc.isActive)
-      if (account) {
-        const publishedUrl = getPublishedUrl(post, platform, account)
-        if (publishedUrl) return true
-      }
-    }
-    return false
-  }
 
   return (
     <>
@@ -559,17 +529,6 @@ export function PostsTable({
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="bg-[#2a2a2a] border-palette-cream/10 dark:bg-[#2a2a2a] dark:border-palette-cream/10 shadow-lg">
-                          {/* View Published Post - for published posts */}
-                          {post.status === 'published' && hasPublishedUrl(post) && (
-                            <DropdownMenuItem 
-                              onClick={(e) => handleViewPublished(e, post)}
-                              className="cursor-pointer"
-                            >
-                              <ExternalLink className="h-4 w-4 mr-2" />
-                              View Published Post
-                            </DropdownMenuItem>
-                          )}
-                          
                           {/* Post Now - for scheduled and draft posts */}
                           {(post.status === 'scheduled' || post.status === 'draft') && (
                             <DropdownMenuItem 
@@ -605,37 +564,31 @@ export function PostsTable({
                             </DropdownMenuItem>
                           )}
                           
-                          {/* Edit - for draft, scheduled, and failed posts */}
-                          {onEditPost && (
+                          {/* Edit - only for draft, scheduled, and failed posts */}
+                          {onEditPost && canEditOrDeletePost(post) && (
                             <DropdownMenuItem 
                               onClick={(e) => {
                                 e.stopPropagation()
-                                if (canEditOrDeletePost(post)) {
-                                  onEditPost(post)
-                                }
+                                onEditPost(post)
                               }}
-                              disabled={!canEditOrDeletePost(post)}
-                              className="cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="cursor-pointer"
                             >
                               <Edit className="h-4 w-4 mr-2" />
-                              {canEditOrDeletePost(post) ? 'View/Edit Post' : 'Cannot edit published posts'}
+                              View/Edit Post
                             </DropdownMenuItem>
                           )}
                           
-                          {/* Delete - for draft, scheduled, and failed posts */}
-                          {onDeletePost && (
+                          {/* Delete - only for draft, scheduled, and failed posts */}
+                          {onDeletePost && canEditOrDeletePost(post) && (
                             <DropdownMenuItem 
                               onClick={(e) => {
                                 e.stopPropagation()
-                                if (canEditOrDeletePost(post)) {
-                                  onDeletePost(post)
-                                }
+                                onDeletePost(post)
                               }}
-                              disabled={!canEditOrDeletePost(post)}
-                              className="text-red-600 cursor-pointer focus:text-red-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="text-red-600 cursor-pointer focus:text-red-600"
                             >
                               <Trash2 className="h-4 w-4 mr-2" />
-                              {canEditOrDeletePost(post) ? 'Delete Post' : 'Cannot delete published posts'}
+                              Delete Post
                             </DropdownMenuItem>
                           )}
                         </DropdownMenuContent>

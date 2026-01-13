@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 interface PostActionsBarProps {
   onShowDraftSelection?: () => void
@@ -71,94 +72,114 @@ export function PostActionsBar({
       isGenerating && "opacity-50 pointer-events-none"
     )}>
       {/* Left Side - Action Buttons */}
-      <div className="flex items-center gap-1.5">
-        {/* Save Draft Button */}
-        {onSaveDraft && (
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onSaveDraft}
-            disabled={isSavingDraft || isGenerating}
-            className={cn(
-              "h-8 w-8 hover:bg-gray-200 dark:hover:bg-[#4a4a4a] text-gray-600 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream transition-colors",
-              "border border-gray-200 dark:border-palette-cream/10 bg-gray-100 dark:bg-[#3a3a3a]"
-            )}
-            title={tActions('saveDraft')}
-          >
-            {isSavingDraft ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Save className="h-4 w-4" />
-            )}
-          </Button>
-        )}
+      <TooltipProvider delayDuration={300}>
+        <div className="flex items-center gap-1.5">
+          {/* Save Draft Button */}
+          {onSaveDraft && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={onSaveDraft}
+                  disabled={isSavingDraft || isGenerating}
+                  className={cn(
+                    "h-8 w-8 hover:bg-gray-200 dark:hover:bg-[#4a4a4a] text-gray-600 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream transition-colors",
+                    "border border-gray-200 dark:border-palette-cream/10 bg-gray-100 dark:bg-[#3a3a3a]"
+                  )}
+                >
+                  {isSavingDraft ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent className="bg-gray-900 text-white border-gray-800">
+                <p>{tActions('saveDraft')}</p>
+              </TooltipContent>
+            </Tooltip>
+          )}
 
-        {/* Load Draft Button */}
-        {onShowDraftSelection && (
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onShowDraftSelection}
-            disabled={isLoadingDrafts || isGenerating}
-            className={cn(
-              "h-8 w-8 hover:bg-gray-200 dark:hover:bg-[#4a4a4a] text-gray-600 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream transition-colors",
-              "border border-gray-200 dark:border-palette-cream/10 bg-gray-100 dark:bg-[#3a3a3a]"
-            )}
-            title={isLoadingDrafts ? tActions('loading') : tActions('loadDraft')}
-          >
-            {isLoadingDrafts ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <FileText className="h-4 w-4" />
-            )}
-          </Button>
-        )}
+          {/* Load Draft Button */}
+          {onShowDraftSelection && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={onShowDraftSelection}
+                  disabled={isLoadingDrafts || isGenerating}
+                  className={cn(
+                    "h-8 w-8 hover:bg-gray-200 dark:hover:bg-[#4a4a4a] text-gray-600 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream transition-colors",
+                    "border border-gray-200 dark:border-palette-cream/10 bg-gray-100 dark:bg-[#3a3a3a]"
+                  )}
+                >
+                  {isLoadingDrafts ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <FileText className="h-4 w-4" />
+                  )}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent className="bg-gray-900 text-white border-gray-800">
+                <p>{isLoadingDrafts ? tActions('loading') : tActions('loadDraft')}</p>
+              </TooltipContent>
+            </Tooltip>
+          )}
 
-        {/* Add Emoji Button with Popover */}
-        <Popover open={isEmojiPickerOpen} onOpenChange={setIsEmojiPickerOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              disabled={isGenerating}
-              className={cn(
-                "h-8 w-8 hover:bg-gray-200 dark:hover:bg-[#4a4a4a] text-gray-600 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream transition-colors",
-                "border border-gray-200 dark:border-palette-cream/10 bg-gray-100 dark:bg-[#3a3a3a]"
-              )}
-              title={tActions('addEmoji')}
+          {/* Add Emoji Button with Popover */}
+          <Popover open={isEmojiPickerOpen} onOpenChange={setIsEmojiPickerOpen}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    disabled={isGenerating}
+                    className={cn(
+                      "h-8 w-8 hover:bg-gray-200 dark:hover:bg-[#4a4a4a] text-gray-600 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream transition-colors",
+                      "border border-gray-200 dark:border-palette-cream/10 bg-gray-100 dark:bg-[#3a3a3a]"
+                    )}
+                  >
+                    <Smile className="h-4 w-4" />
+                  </Button>
+                </PopoverTrigger>
+              </TooltipTrigger>
+              <TooltipContent className="bg-gray-900 text-white border-gray-800">
+                <p>{tActions('addEmoji')}</p>
+              </TooltipContent>
+            </Tooltip>
+            <PopoverContent 
+              className="w-80 p-2 max-h-96 overflow-y-auto" 
+              align="start"
+              side="top"
             >
-              <Smile className="h-4 w-4" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent 
-            className="w-80 p-2 max-h-96 overflow-y-auto" 
-            align="start"
-            side="top"
-          >
-            <div className="space-y-3">
-              {EMOJI_CATEGORIES.map((category) => (
-                <div key={category.name} className="space-y-2">
-                  <h4 className="text-xs font-semibold text-gray-700 dark:text-palette-cream/80 px-1">
-                    {category.name}
-                  </h4>
-                  <div className="grid grid-cols-8 gap-1">
-                    {category.emojis.map((emoji) => (
-                      <button
-                        key={emoji}
-                        onClick={() => handleEmojiClick(emoji)}
-                        className="text-2xl hover:bg-gray-100 dark:hover:bg-[#3a3a3a] rounded p-1 transition-colors flex items-center justify-center"
-                        type="button"
-                      >
-                        {emoji}
-                      </button>
-                    ))}
+              <div className="space-y-3">
+                {EMOJI_CATEGORIES.map((category) => (
+                  <div key={category.name} className="space-y-2">
+                    <h4 className="text-xs font-semibold text-gray-700 dark:text-palette-cream/80 px-1">
+                      {category.name}
+                    </h4>
+                    <div className="grid grid-cols-8 gap-1">
+                      {category.emojis.map((emoji) => (
+                        <button
+                          key={emoji}
+                          onClick={() => handleEmojiClick(emoji)}
+                          className="text-2xl hover:bg-gray-100 dark:hover:bg-[#3a3a3a] rounded p-1 transition-colors flex items-center justify-center"
+                          type="button"
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          </PopoverContent>
-        </Popover>
-      </div>
+                ))}
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+      </TooltipProvider>
 
       {/* Right Side - Character Count */}
       <div className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-palette-cream/70">

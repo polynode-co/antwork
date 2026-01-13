@@ -305,6 +305,11 @@ export default function CampaignDetailsPage() {
     router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)
   }
 
+  const handleReusePost = (post: ScheduledPost) => {
+    // Navigate to compose page with post ID and reuse flag to duplicate the post
+    router.push(`/workspace/${workspaceId}/compose?postId=${post.id}&reuse=true`)
+  }
+
   const handleDeletePost = (post: ScheduledPost) => {
     setPostToDelete(post)
     setShowDeleteConfirmation(true)
@@ -696,6 +701,7 @@ export default function CampaignDetailsPage() {
               onPreviewClick={handlePreviewClick}
               onEditPost={handleEditPost}
               onDeletePost={handleDeletePost}
+              onReusePost={handleReusePost}
               onRowClick={handleRowClick}
               statusTab={statusTab}
               stats={stats}

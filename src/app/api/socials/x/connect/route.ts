@@ -67,6 +67,7 @@ export async function GET(request: NextRequest) {
     'tweet.write',
     'users.read',
     'offline.access',
+    'media.write',  // Required for X API v2 media upload
   ].join(' ')
 
   // Force user to enter email/login instead of auto-selecting logged-in account
