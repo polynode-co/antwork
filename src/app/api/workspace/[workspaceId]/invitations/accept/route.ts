@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Store invitation ID in a cookie or session
-    // Redirect to login/signup with invitation context
+    // Redirect to login with invitation context
     const redirectUrl = new URL('/login', req.url);
     redirectUrl.searchParams.set('invitation', invitationId);
     redirectUrl.searchParams.set('email', invitation.invitedEmail);
