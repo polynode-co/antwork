@@ -4,8 +4,6 @@ import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
-import { Header } from '@/components/layout/header';
-import { Footer } from '@/components/layout/footer';
 import { StructuredData } from '@/components/seo/structured-data';
 import { organizationStructuredData, softwareApplicationStructuredData, faqStructuredData } from '@/lib/seo';
 import FounderSection from '@/components/landing/founder-section';
@@ -77,10 +75,8 @@ export default async function LandingPage({
   }>;
 
   return (
-    <main>
+    <>
       <div className="relative bg-[#222222]">
-        <Header />
-        
         <Hero
           title={
             <div className="flex flex-col space-y-4 md:space-y-6" id="hero">
@@ -497,8 +493,6 @@ export default async function LandingPage({
 
       {/* Founder Section */}
       <FounderSection />
-
-      <Footer />
       
       {/* Structured Data for SEO */}
       <StructuredData data={[
@@ -506,6 +500,6 @@ export default async function LandingPage({
         softwareApplicationStructuredData(locale),
         faqStructuredData(faqs)
       ]} />
-    </main>
+    </>
   );
 }

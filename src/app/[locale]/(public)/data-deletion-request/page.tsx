@@ -10,8 +10,6 @@ import { AlertCircle, CheckCircle, Loader2, Trash2 } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { useAuth } from '@/components/auth/auth-context'
 import { useTranslations } from 'next-intl'
-import { Header } from '@/components/layout/header'
-import { Footer } from '@/components/layout/footer'
 
 /**
  * Data Deletion Request Page
@@ -124,13 +122,9 @@ export default function DataDeletionRequestPage() {
 
   if (authLoading) {
     return (
-      <main className="bg-[#222222] min-h-screen">
-        <Header />
-        <div className="pt-32 pb-20 flex items-center justify-center">
+      <main className="bg-[#222222] min-h-screen"><div className="pt-32 pb-20 flex items-center justify-center">
           <Loader2 className="w-8 h-8 animate-spin text-palette-gold" />
-        </div>
-        <Footer />
-      </main>
+        </div></main>
     )
   }
 
@@ -139,9 +133,7 @@ export default function DataDeletionRequestPage() {
     // Show verification required message
     if (confirmationCode === 'VERIFICATION_REQUIRED') {
       return (
-        <main className="bg-[#222222] min-h-screen">
-          <Header />
-          <div className="pt-32 pb-20 flex items-center justify-center p-4">
+        <main className="bg-[#222222] min-h-screen"><div className="pt-32 pb-20 flex items-center justify-center p-4">
             <Card className="w-full max-w-md bg-[#2a2a2a] border border-palette-cream/10">
               <CardHeader>
                 <div className="flex items-center gap-3 mb-2">
@@ -210,17 +202,13 @@ export default function DataDeletionRequestPage() {
               </div>
             </CardContent>
           </Card>
-          </div>
-          <Footer />
-        </main>
+          </div></main>
       )
     }
 
     // Show confirmation code (for direct requests without verification)
     return (
-      <main className="bg-[#222222] min-h-screen">
-        <Header />
-        <div className="pt-32 pb-20 flex items-center justify-center p-4">
+      <main className="bg-[#222222] min-h-screen"><div className="pt-32 pb-20 flex items-center justify-center p-4">
           <Card className="w-full max-w-md bg-[#2a2a2a] border border-palette-cream/10">
             <CardHeader>
               <div className="flex items-center gap-3 mb-2">
@@ -273,16 +261,12 @@ export default function DataDeletionRequestPage() {
             </div>
           </CardContent>
         </Card>
-        </div>
-        <Footer />
-      </main>
+        </div></main>
     )
   }
 
   return (
-    <main className="bg-[#222222] min-h-screen">
-      <Header />
-      <div className="pt-32 pb-20 flex items-center justify-center p-4">
+    <main className="bg-[#222222] min-h-screen"><div className="pt-32 pb-20 flex items-center justify-center p-4">
         <Card className="w-full max-w-lg bg-[#2a2a2a] border border-palette-cream/10 shadow-lg">
           <CardHeader className="pb-4">
             <div className="flex items-center gap-3 mb-2">
@@ -404,9 +388,7 @@ export default function DataDeletionRequestPage() {
             </div>
           </CardContent>
         </Card>
-      </div>
-      <Footer />
-    </main>
+      </div></main>
   )
 }
 

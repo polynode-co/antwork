@@ -2,8 +2,6 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Header } from '@/components/layout/header';
-import { Footer } from '@/components/layout/footer';
 import { FileText, Shield, Scale, AlertCircle, Mail, Clock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { setRequestLocale } from 'next-intl/server';
@@ -43,10 +41,7 @@ export default async function TermsPage({
   const appName = process.env.NEXT_PUBLIC_APP_NAME || 'Antwork';
 
   return (
-    <div className="min-h-screen bg-[#222222] flex flex-col">
-      <Header />
-      
-        <main className="flex-1">
+    <div className="min-h-screen bg-[#222222] flex flex-col"><main className="flex-1">
           {/* Hero Section */}
           <div className="bg-[#222222] text-palette-cream py-20 relative overflow-hidden flex items-center min-h-[400px]">
             {/* Ant decorations */}
@@ -427,9 +422,6 @@ export default async function TermsPage({
             </div>
           </div>
       </div>
-      </main>
-      
-      <Footer />
-    </div>
+      </main></div>
   );
 }
