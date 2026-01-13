@@ -1538,6 +1538,21 @@ export default function ComposePage() {
           const contentType = response.headers.get('content-type')
           if (contentType && contentType.includes('application/json')) {
             const errorData = await response.json()
+            
+            // Check if this is a token validation error with specific accounts
+            if (errorData.failedAccounts && Array.isArray(errorData.failedAccounts) && errorData.failedAccounts.length > 0) {
+              const platformNames = errorData.failedAccounts
+                .map((acc: { platform: string; accountName: string }) => 
+                  `${acc.accountName} (${acc.platform.charAt(0).toUpperCase() + acc.platform.slice(1)})`
+                )
+                .join(', ')
+              
+              const errorWithPlatforms = new Error(`Please reconnect: ${platformNames}`)
+              // Store the structured data for potential future use
+              ;(errorWithPlatforms as Error & { failedAccounts?: unknown }).failedAccounts = errorData.failedAccounts
+              throw errorWithPlatforms
+            }
+            
             throw new Error(errorData.error || errorData.details || 'Failed to schedule post')
           } else {
             await response.text()

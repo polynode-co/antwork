@@ -3397,7 +3397,8 @@
       "confirmationCodeCopied": "Código de confirmación copiado al portapapeles",
       "failedCopyCode": "Error al copiar código de confirmación",
       "allPlatformsDeselected": "Todas las plataformas deseleccionadas. Por favor escribe algo de contenido primero.",
-      "deletePostsFromPostsPage": "Por favor elimina las publicaciones desde la página de publicaciones"
+      "deletePostsFromPostsPage": "Por favor elimina las publicaciones desde la página de publicaciones",
+      "accountNeedsReconnection": "La cuenta necesita reconexión: {accounts}. Por favor ve a Conexiones Sociales para reconectar."
     }
   },
   "subscription": {

@@ -3391,7 +3391,8 @@
       "confirmationCodeCopied": "Confirmation code copied to clipboard",
       "failedCopyCode": "Failed to copy confirmation code",
       "allPlatformsDeselected": "All platforms deselected. Please write some content first.",
-      "deletePostsFromPostsPage": "Please delete posts from the posts page"
+      "deletePostsFromPostsPage": "Please delete posts from the posts page",
+      "accountNeedsReconnection": "Account needs reconnection: {accounts}. Please go to Social Connections to reconnect."
     }
   },
   "subscription": {
