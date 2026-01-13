@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
-import { getAllPosts, getPostBySlug, postExistsInLocale, getAvailableLocalesForPost } from '@/lib/blog';
+import { getAllPosts, getPostBySlug, postExistsInLocale } from '@/lib/blog';
 import { siteConfig } from '@/lib/seo';
 import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
@@ -56,39 +56,19 @@ export async function generateMetadata({
   
   const post = getPostBySlug(slug, locale);
   
-  // Get available locales for this specific post
-  const availableLocales = getAvailableLocalesForPost(slug);
-  
-  // Double-check: only include locales where the post actually exists
-  // This prevents hreflang pointing to non-existent translations
-  const verifiedLocales = availableLocales.filter(locale => 
-    postExistsInLocale(slug, locale)
-  );
-  
-  // Only generate hreflang if we have at least one verified locale
-  // (which should always be the current locale, but be safe)
-  const alternates: Record<string, string> = {};
-  if (verifiedLocales.length > 0) {
-    for (const availableLocale of verifiedLocales) {
-      const localePath = availableLocale === 'en' ? '' : `/${availableLocale}`;
-      alternates[availableLocale] = `${siteConfig.url}${localePath}/blog/${slug}`;
-    }
-    
-    // Set x-default to English if available, otherwise first available locale
-    alternates['x-default'] = verifiedLocales.includes('en')
-      ? `${siteConfig.url}/blog/${slug}`
-      : `${siteConfig.url}/${verifiedLocales[0]}/blog/${slug}`;
-  }
-  
-  // Build canonical URL
+  // Blog posts are unique per language (not translations of each other)
+  // So we only generate hreflang for the current language, not cross-language links
   const localePath = locale === 'en' ? '' : `/${locale}`;
   const canonicalUrl = `${siteConfig.url}${localePath}/blog/${slug}`;
   
+  // Self-referencing hreflang (current language only)
+  const alternates: Record<string, string> = {
+    [locale]: canonicalUrl,
+    'x-default': canonicalUrl,
+  }
+  
   // Determine Open Graph locale
   const ogLocale = locale === 'es' ? 'es_ES' : 'en_US';
-  const ogLocaleAlternates = verifiedLocales
-    .filter(l => l !== locale)
-    .map(l => l === 'es' ? 'es_ES' : 'en_US');
   
   return {
     title: `${post.title} - Antwork Blog`,
@@ -98,13 +78,11 @@ export async function generateMetadata({
     metadataBase: new URL(siteConfig.url),
     alternates: {
       canonical: canonicalUrl,
-      // Only include languages if we have verified locales (prevents broken hreflang)
-      ...(Object.keys(alternates).length > 0 && { languages: alternates }),
+      languages: alternates,
     },
     openGraph: {
       type: 'article',
       locale: ogLocale,
-      alternateLocale: ogLocaleAlternates,
       url: canonicalUrl,
       title: `${post.title} - Antwork Blog`,
       description: post.description,

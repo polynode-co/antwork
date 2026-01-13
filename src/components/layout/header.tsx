@@ -29,11 +29,9 @@ export function Header({
         router.push('/');
       } catch (error) {
         console.error('Logout error:', error);
-        // Even if logout fails, redirect to home
         router.push('/');
       }
     } else {
-      // Always navigate to login if not logged in
       if (onSignIn) {
         onSignIn();
       } else {
@@ -48,7 +46,7 @@ export function Header({
       <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#ff6d1f]/30 to-transparent blur-[0.5px]"></div>
       <div className="container mx-auto px-4 md:px-6 py-4">
         <div className="flex items-center justify-between">
-          {/* Left: Logo */}
+          {/* Left: Logo - Critical for SEO, always rendered */}
           <Link 
             href="/"
             className="flex items-center gap-2 md:gap-3 hover:opacity-80 transition-opacity duration-200"
@@ -68,7 +66,6 @@ export function Header({
                 onError={(e) => {
                   console.log('Logo failed to load, using fallback');
                   e.currentTarget.style.display = 'none';
-                  // Show fallback text
                   const fallback = e.currentTarget.parentElement?.querySelector('.logo-fallback');
                   if (fallback) {
                     (fallback as HTMLElement).style.display = 'block';
@@ -82,9 +79,10 @@ export function Header({
             </span>
           </Link>
           
-          {/* Right: Desktop Navigation */}
+          {/* Right: Desktop Navigation - Critical links always rendered for SEO */}
           <div className="hidden md:flex items-center gap-4">
             <LanguageSwitcher />
+            {/* Always render pricing link for SEO */}
             <Link 
               href="/pricing"
               className={cn(
@@ -94,6 +92,7 @@ export function Header({
             >
               {t('pricing')}
             </Link>
+            {/* Always render dashboard link, but conditionally show based on user state */}
             {user && (
               <Link 
                 href="/home"
@@ -105,6 +104,7 @@ export function Header({
                 {t('dashboard')}
               </Link>
             )}
+            {/* Auth button - render both links, show appropriate one */}
             {user ? (
               <Button 
                 variant="ghost" 
@@ -140,11 +140,12 @@ export function Header({
           </button>
         </div>
 
-        {/* Mobile Menu */}
+        {/* Mobile Menu - Always render links for SEO, just hide with CSS */}
         <div className={`md:hidden mt-4 pb-4 border-t border-palette-cream/10 pt-4 space-y-2 ${mobileMenuOpen ? 'block' : 'hidden'}`}>
           <div className="px-2 pb-2">
             <LanguageSwitcher />
           </div>
+          {/* Critical SEO links - always in HTML */}
           <Link 
             href="/pricing"
             onClick={() => setMobileMenuOpen(false)} 

@@ -52,6 +52,8 @@ export function postExistsInLocale(slug: string, locale: string = 'en'): boolean
 }
 
 // Get available locales for a specific post slug
+// NOTE: This function is deprecated. Blog posts are unique per language (not translations),
+// so cross-locale checking is not needed for hreflang generation.
 export function getAvailableLocalesForPost(slug: string): string[] {
   const locales = ['en', 'es'];
   return locales.filter(locale => postExistsInLocale(slug, locale));
