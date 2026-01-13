@@ -9,17 +9,26 @@ import { mdxComponents } from '@/components/blog/mdx-components';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import Link from 'next/link';
 
+// Prevent Next.js from attempting to render params not in generateStaticParams
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
-  // Generate paths for all locales
+  // Only generate paths for posts that actually exist in each locale
   const locales = ['en', 'es'];
   const params = [];
   
   for (const locale of locales) {
     const posts = await getAllPosts(locale);
-    params.push(...posts.map(post => ({ 
-      locale,
-      slug: post.slug 
-    })));
+    // Only add params for posts that exist in this specific locale
+    for (const post of posts) {
+      // Double-check the post file actually exists for this locale
+      if (postExistsInLocale(post.slug, locale)) {
+        params.push({ 
+          locale,
+          slug: post.slug 
+        });
+      }
+    }
   }
   
   return params;
