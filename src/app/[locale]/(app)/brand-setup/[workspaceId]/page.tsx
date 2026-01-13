@@ -3,6 +3,7 @@
 import { useAuth } from '@/components/auth/auth-context';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import React, { useEffect, useState, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import type { BrandDNA } from '@/types/database';
@@ -173,6 +174,15 @@ export default function BrandSetupPage() {
           setMessage(t('loading.extractingBrandIdentity') + '...');
           setProgress(30);
           
+          // Wait a moment to show brand identity extraction step
+          await new Promise(resolve => setTimeout(resolve, 500));
+          
+          // Now show all three content guideline extractions as loading (they happen in parallel on backend)
+          flushSync(() => {
+            setProgress(50);
+            setMessage(t('loading.extractingMainGoals') + ', ' + t('loading.extractingToneAndAudience') + ', ' + t('loading.extractingContentGuidelines') + '...');
+          });
+          
           // Trigger brand setup initialization
           const token = await user.getIdToken();
         
@@ -204,9 +214,8 @@ export default function BrandSetupPage() {
             });
             
             if (result.data) {
-              // Update progress for brand identity extraction
-              setProgress(50);
-              setMessage(t('loading.extractingMainGoals') + '...');
+              // Brief moment to show completion of parallel tasks
+              await new Promise(resolve => setTimeout(resolve, 600));
               
               // Convert extracted data to BrandDNA format
               const extractedBrandDna: BrandDNA = {
@@ -226,10 +235,6 @@ export default function BrandSetupPage() {
                 setLogoPreview(result.data.branding.logo);
               }
               
-              // Update progress for main goals extraction
-              setProgress(70);
-              setMessage(t('loading.extractingToneAndAudience') + '...');
-              
               // Store content guidelines suggestions if available
               if (result.data.contentGuidelinesSuggestions) {
                 const suggestions = result.data.contentGuidelinesSuggestions;
@@ -241,9 +246,8 @@ export default function BrandSetupPage() {
                 });
               }
               
-              // Update progress for content guidelines extraction
+              // Update progress to completion
               setProgress(100);
-              setMessage(t('loading.extractingContentGuidelines') + '...');
               
               // AI selection happens in background during setup-from-onboarding
               
@@ -600,21 +604,22 @@ export default function BrandSetupPage() {
                 </div>
                 <span className="text-sm text-white/90 font-medium">{t('loading.extractingBrandIdentity')}</span>
               </div>
-              <div className={`flex items-center gap-3 p-3 rounded-lg ${progress >= 50 ? 'bg-green-500/10 border border-green-500/30' : progress >= 30 ? 'bg-palette-orange/10 border border-palette-orange/30' : 'bg-white/5 border border-white/10'}`}>
-                <div className={`flex items-center justify-center w-6 h-6 rounded-full ${progress >= 50 ? 'bg-green-500/20 text-green-500' : progress >= 30 ? 'bg-palette-orange/20 text-palette-orange' : 'bg-white/10 text-white/40'}`}>
-                  {progress >= 50 ? (<CheckCircle2 className="w-4 h-4" />) : progress >= 30 ? (<div className="w-3 h-3 border-2 border-palette-orange border-t-transparent rounded-full animate-spin" />) : (<Sparkles className="w-4 h-4" />)}
+              {/* Last three items run in parallel - all active at once when progress >= 50 */}
+              <div className={`flex items-center gap-3 p-3 rounded-lg ${progress >= 100 ? 'bg-green-500/10 border border-green-500/30' : progress >= 50 ? 'bg-palette-orange/10 border border-palette-orange/30' : 'bg-white/5 border border-white/10'}`}>
+                <div className={`flex items-center justify-center w-6 h-6 rounded-full ${progress >= 100 ? 'bg-green-500/20 text-green-500' : progress >= 50 ? 'bg-palette-orange/20 text-palette-orange' : 'bg-white/10 text-white/40'}`}>
+                  {progress >= 100 ? (<CheckCircle2 className="w-4 h-4" />) : progress >= 50 ? (<div className="w-3 h-3 border-2 border-palette-orange border-t-transparent rounded-full animate-spin" />) : (<Sparkles className="w-4 h-4" />)}
                 </div>
                 <span className="text-sm text-white/90 font-medium">{t('loading.extractingMainGoals')}</span>
               </div>
-              <div className={`flex items-center gap-3 p-3 rounded-lg ${progress >= 70 ? 'bg-green-500/10 border border-green-500/30' : progress >= 50 ? 'bg-palette-orange/10 border border-palette-orange/30' : 'bg-white/5 border border-white/10'}`}>
-                <div className={`flex items-center justify-center w-6 h-6 rounded-full ${progress >= 70 ? 'bg-green-500/20 text-green-500' : progress >= 50 ? 'bg-palette-orange/20 text-palette-orange' : 'bg-white/10 text-white/40'}`}>
-                  {progress >= 70 ? (<CheckCircle2 className="w-4 h-4" />) : progress >= 50 ? (<div className="w-3 h-3 border-2 border-palette-orange border-t-transparent rounded-full animate-spin" />) : (<Sparkles className="w-4 h-4" />)}
+              <div className={`flex items-center gap-3 p-3 rounded-lg ${progress >= 100 ? 'bg-green-500/10 border border-green-500/30' : progress >= 50 ? 'bg-palette-orange/10 border border-palette-orange/30' : 'bg-white/5 border border-white/10'}`}>
+                <div className={`flex items-center justify-center w-6 h-6 rounded-full ${progress >= 100 ? 'bg-green-500/20 text-green-500' : progress >= 50 ? 'bg-palette-orange/20 text-palette-orange' : 'bg-white/10 text-white/40'}`}>
+                  {progress >= 100 ? (<CheckCircle2 className="w-4 h-4" />) : progress >= 50 ? (<div className="w-3 h-3 border-2 border-palette-orange border-t-transparent rounded-full animate-spin" />) : (<Sparkles className="w-4 h-4" />)}
                 </div>
                 <span className="text-sm text-white/90 font-medium">{t('loading.extractingToneAndAudience')}</span>
               </div>
-              <div className={`flex items-center gap-3 p-3 rounded-lg ${progress >= 100 ? 'bg-green-500/10 border border-green-500/30' : progress >= 70 ? 'bg-palette-orange/10 border border-palette-orange/30' : 'bg-white/5 border border-white/10'}`}>
-                <div className={`flex items-center justify-center w-6 h-6 rounded-full ${progress >= 100 ? 'bg-green-500/20 text-green-500' : progress >= 70 ? 'bg-palette-orange/20 text-palette-orange' : 'bg-white/10 text-white/40'}`}>
-                  {progress >= 100 ? (<CheckCircle2 className="w-4 h-4" />) : progress >= 70 ? (<div className="w-3 h-3 border-2 border-palette-orange border-t-transparent rounded-full animate-spin" />) : (<Sparkles className="w-4 h-4" />)}
+              <div className={`flex items-center gap-3 p-3 rounded-lg ${progress >= 100 ? 'bg-green-500/10 border border-green-500/30' : progress >= 50 ? 'bg-palette-orange/10 border border-palette-orange/30' : 'bg-white/5 border border-white/10'}`}>
+                <div className={`flex items-center justify-center w-6 h-6 rounded-full ${progress >= 100 ? 'bg-green-500/20 text-green-500' : progress >= 50 ? 'bg-palette-orange/20 text-palette-orange' : 'bg-white/10 text-white/40'}`}>
+                  {progress >= 100 ? (<CheckCircle2 className="w-4 h-4" />) : progress >= 50 ? (<div className="w-3 h-3 border-2 border-palette-orange border-t-transparent rounded-full animate-spin" />) : (<Sparkles className="w-4 h-4" />)}
                 </div>
                 <span className="text-sm text-white/90 font-medium">{t('loading.extractingContentGuidelines')}</span>
               </div>
@@ -736,16 +741,6 @@ export default function BrandSetupPage() {
                   })}
                 </div>
               </div>
-
-              {/* AI Extracted Note */}
-              {currentStep === 'brand-review' && (
-                <div className="mt-auto p-4 bg-blue-500/10 border border-blue-400/30 rounded-lg flex items-start gap-3">
-                  <Sparkles className="w-5 h-5 text-blue-400 flex-shrink-0" />
-                  <p className="text-sm text-blue-200">
-                    {t('sidebar.aiExtractedNote')}
-                  </p>
-                </div>
-              )}
 
               {/* Progress Bar */}
               <div className="mt-auto">
@@ -958,16 +953,6 @@ export default function BrandSetupPage() {
                   })}
                 </div>
               </div>
-
-              {/* AI Extracted Note */}
-              {(currentStep === 'content-goals' || currentStep === 'content-tone' || currentStep === 'content-audience' || currentStep === 'content-guidelines') && (
-                <div className="mt-auto p-4 bg-blue-500/10 border border-blue-400/30 rounded-lg flex items-start gap-3">
-                  <Sparkles className="w-5 h-5 text-blue-400 flex-shrink-0" />
-                  <p className="text-sm text-blue-200">
-                    {t('sidebar.aiExtractedNote')}
-                  </p>
-                </div>
-              )}
 
               {/* Progress Bar */}
               <div className="mt-auto">
