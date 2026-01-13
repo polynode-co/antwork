@@ -4,34 +4,23 @@ import React, { useState } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import Image from 'next/image';
 import { useAuth } from '@/components/auth/auth-context';
-import { useRouter } from '@/i18n/routing';
-import { useTranslations, useLocale } from 'next-intl';
+import { Link, useRouter } from '@/i18n/routing';
+import { useTranslations } from 'next-intl';
 import { Menu, X } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { cn } from '@/lib/utils';
 
 interface HeaderProps {
   onSignIn?: () => void;
-  locale?: string; // Accept locale as prop for SSR reliability
 }
 
 export function Header({ 
-  onSignIn,
-  locale: localeProp
+  onSignIn
 }: HeaderProps) {
   const { user, logout } = useAuth();
   const router = useRouter();
   const t = useTranslations('navigation');
-  const localeFromHook = useLocale();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  
-  // Use prop if provided, otherwise fallback to hook (prop is more reliable for SSR)
-  const locale = localeProp || localeFromHook;
-  
-  // Helper to get locale-prefixed path
-  const getLocalePath = (path: string) => {
-    return locale === 'en' ? path : `/${locale}${path}`;
-  };
   
   const handleAuthClick = async () => {
     if (user) {
@@ -60,8 +49,8 @@ export function Header({
       <div className="container mx-auto px-4 md:px-6 py-4">
         <div className="flex items-center justify-between">
           {/* Left: Logo */}
-          <a 
-            href={getLocalePath('/')}
+          <Link 
+            href="/"
             className="flex items-center gap-2 md:gap-3 hover:opacity-80 transition-opacity duration-200"
             onClick={() => setMobileMenuOpen(false)}
           >
@@ -91,30 +80,30 @@ export function Header({
             <span className="text-xl md:text-2xl font-bold text-palette-cream">
               {process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}
             </span>
-          </a>
+          </Link>
           
           {/* Right: Desktop Navigation */}
           <div className="hidden md:flex items-center gap-4">
             <LanguageSwitcher />
-            <a 
-              href={getLocalePath('/pricing')}
+            <Link 
+              href="/pricing"
               className={cn(
                 buttonVariants({ variant: "ghost" }),
                 "hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
               )}
             >
               {t('pricing')}
-            </a>
+            </Link>
             {user && (
-              <a 
-                href={getLocalePath('/home')}
+              <Link 
+                href="/home"
                 className={cn(
                   buttonVariants({ variant: "ghost" }),
                   "hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
                 )}
               >
                 {t('dashboard')}
-              </a>
+              </Link>
             )}
             {user ? (
               <Button 
@@ -125,15 +114,15 @@ export function Header({
                 {t('signOut')}
               </Button>
             ) : (
-              <a 
-                href={getLocalePath('/login')}
+              <Link 
+                href="/login"
                 className={cn(
                   buttonVariants({ variant: "ghost" }),
                   "hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
                 )}
               >
                 {t('signIn')}
-              </a>
+              </Link>
             )}
           </div>
 
@@ -156,8 +145,8 @@ export function Header({
           <div className="px-2 pb-2">
             <LanguageSwitcher />
           </div>
-          <a 
-            href={getLocalePath('/pricing')}
+          <Link 
+            href="/pricing"
             onClick={() => setMobileMenuOpen(false)} 
             className={cn(
               buttonVariants({ variant: "ghost" }),
@@ -165,10 +154,10 @@ export function Header({
             )}
           >
             {t('pricing')}
-          </a>
+          </Link>
           {user && (
-            <a 
-              href={getLocalePath('/home')}
+            <Link 
+              href="/home"
               onClick={() => setMobileMenuOpen(false)} 
               className={cn(
                 buttonVariants({ variant: "ghost" }),
@@ -176,7 +165,7 @@ export function Header({
               )}
             >
               {t('dashboard')}
-            </a>
+            </Link>
           )}
           {user ? (
             <Button 
@@ -187,8 +176,8 @@ export function Header({
               {t('signOut')}
             </Button>
           ) : (
-            <a 
-              href={getLocalePath('/login')}
+            <Link 
+              href="/login"
               onClick={() => setMobileMenuOpen(false)} 
               className={cn(
                 buttonVariants({ variant: "ghost" }),
@@ -196,7 +185,7 @@ export function Header({
               )}
             >
               {t('signIn')}
-            </a>
+            </Link>
           )}
         </div>
       </div>
