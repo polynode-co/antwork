@@ -12,16 +12,21 @@ import { cn } from '@/lib/utils';
 
 interface HeaderProps {
   onSignIn?: () => void;
+  locale?: string; // Accept locale as prop for SSR reliability
 }
 
 export function Header({ 
-  onSignIn
+  onSignIn,
+  locale: localeProp
 }: HeaderProps) {
   const { user, logout } = useAuth();
   const router = useRouter();
   const t = useTranslations('navigation');
-  const locale = useLocale();
+  const localeFromHook = useLocale();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  
+  // Use prop if provided, otherwise fallback to hook (prop is more reliable for SSR)
+  const locale = localeProp || localeFromHook;
   
   // Helper to get locale-prefixed path
   const getLocalePath = (path: string) => {
