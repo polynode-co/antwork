@@ -30,7 +30,17 @@ export function LanguageSwitcher() {
       }
     }
     
-    // Update the locale in the URL and navigate
+    // Check if we're on a blog post page (individual post, not listing)
+    // Pattern: /blog/[slug] where slug doesn't contain '/'
+    const blogPostMatch = pathname.match(/^\/blog\/([^\/]+)$/)
+    if (blogPostMatch) {
+      // We're on a blog post page. Since not all posts exist in all languages,
+      // redirect to the blog listing page to avoid 404s
+      router.replace('/blog', { locale: newLocale })
+      return
+    }
+    
+    // For all other pages, update the locale in the URL and navigate
     router.replace(pathname, { locale: newLocale })
   }
 

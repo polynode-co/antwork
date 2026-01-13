@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label'
 import { AlertCircle, CheckCircle, Loader2, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { useAuth } from '@/components/auth/auth-context'
-import { useTranslations } from 'next-intl'
+import { useTranslations, useLocale } from 'next-intl'
 
 /**
  * Data Deletion Request Page
@@ -33,6 +33,7 @@ export default function DataDeletionRequestPage() {
   const { user, loading: authLoading } = useAuth()
   const t = useTranslations('dataDeletion.request')
   const tErrors = useTranslations('dataDeletion.request.errors')
+  const locale = useLocale()
   const [email, setEmail] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [confirmationCode, setConfirmationCode] = useState<string | null>(null)
@@ -372,18 +373,18 @@ export default function DataDeletionRequestPage() {
 
           {/* Links */}
           <div className="pt-2 space-y-2">
-            <Link
-              href="/"
+            <a
+              href={locale === 'en' ? '/' : `/${locale}`}
               className="text-sm text-palette-gold hover:text-palette-gold/80 font-medium underline block text-center"
             >
               {t('returnToAntwork')}
-            </Link>
-            <Link
-              href="/privacy"
+            </a>
+            <a
+              href={locale === 'en' ? '/privacy' : `/${locale}/privacy`}
               className="text-xs text-palette-navy/60 hover:text-palette-navy/80 underline block text-center"
             >
               {t('privacyPolicy')}
-            </Link>
+            </a>
           </div>
         </CardContent>
       </Card>

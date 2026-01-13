@@ -4,7 +4,7 @@ import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useRouter } from '@/i18n/routing';
 import Image from 'next/image';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,7 +14,8 @@ import { ArrowLeft, Mail, Lock, User, Loader2 } from 'lucide-react';
 import { useAuth } from '@/components/auth/auth-context';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
+import { cn } from '@/lib/utils';
 
 // Helper function to convert Firebase auth error codes to user-friendly messages
 function getAuthErrorMessage(errorCode: string, t: ReturnType<typeof useTranslations<'login.errors'>>): string {
@@ -67,8 +68,8 @@ function AuthForm() {
   const [resetError, setResetError] = useState<string | null>(null);
 
   const { signIn, signUp, signInWithGoogle, resetPassword } = useAuth();
-  const router = useRouter();
   const searchParams = useSearchParams();
+  const locale = useLocale();
 
   // Check for error or success in URL params
   useEffect(() => {
@@ -181,9 +182,6 @@ function AuthForm() {
     setError(null);
   };
 
-  const handleBackToLanding = () => {
-    router.push('/');
-  };
 
   const handlePasswordReset = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -232,14 +230,16 @@ function AuthForm() {
       </div>
       <div className="w-full max-w-md space-y-8 relative z-10">
         {/* Back Button */}
-        <Button
-          variant="ghost"
-          onClick={handleBackToLanding}
-          className="text-palette-cream hover:bg-palette-cream/10 hover:text-palette-cream transition-colors"
+        <a
+          href={locale === 'en' ? '/' : `/${locale}`}
+          className={cn(
+            buttonVariants({ variant: "ghost" }),
+            "text-palette-cream hover:bg-palette-cream/10 hover:text-palette-cream transition-colors"
+          )}
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
           {t('backToHome')}
-        </Button>
+        </a>
 
         {/* Branding */}
         <div className="text-center space-y-4">
