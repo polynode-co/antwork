@@ -288,16 +288,44 @@ IMPORTANT:
         temperature: 0.7,
         topP: 0.95,
         maxOutputTokens: 2048,
+        responseMimeType: 'application/json', // Force JSON response
       },
       tools,
+    });
+    
+    console.log('[Brand Setup] AI response structure:', {
+      hasResponse: !!result.response,
+      hasCandidates: !!result.response?.candidates,
+      candidatesLength: result.response?.candidates?.length || 0,
+      firstCandidate: result.response?.candidates?.[0] ? {
+        hasContent: !!result.response.candidates[0].content,
+        hasParts: !!result.response.candidates[0].content?.parts,
+        partsLength: result.response.candidates[0].content?.parts?.length || 0,
+      } : null,
     });
     
     const responseText = result.response.candidates?.[0]?.content?.parts?.[0]?.text || '';
     
     if (!responseText) {
       console.warn('[Brand Setup] No response from AI for content guidelines');
+      console.warn('[Brand Setup] Full result:', JSON.stringify(result, null, 2));
+      
+      // Check for finish reason
+      const finishReason = result.response.candidates?.[0]?.finishReason;
+      if (finishReason) {
+        console.warn('[Brand Setup] Finish reason:', finishReason);
+      }
+      
+      // Check for safety ratings
+      const safetyRatings = result.response.candidates?.[0]?.safetyRatings;
+      if (safetyRatings && safetyRatings.length > 0) {
+        console.warn('[Brand Setup] Safety ratings:', safetyRatings);
+      }
+      
       return {};
     }
+    
+    console.log('[Brand Setup] Raw AI response text (first 500 chars):', responseText.substring(0, 500));
     
     // Parse JSON from response (may have markdown code blocks)
     let jsonText = responseText.trim();
@@ -310,6 +338,7 @@ IMPORTANT:
       
       if (startIndex !== -1 && endIndex !== -1) {
         jsonText = lines.slice(startIndex + 1, endIndex).join('\n');
+        console.log('[Brand Setup] Extracted JSON from markdown code block');
       }
     }
     
@@ -317,9 +346,27 @@ IMPORTANT:
     const jsonMatch = jsonText.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
       jsonText = jsonMatch[0];
+      console.log('[Brand Setup] Extracted JSON from text wrapper');
     }
     
-    const suggestions = JSON.parse(jsonText) as Partial<ContentGuidelines>;
+    let suggestions: Partial<ContentGuidelines> = {};
+    try {
+      suggestions = JSON.parse(jsonText) as Partial<ContentGuidelines>;
+      
+      console.log('[Brand Setup] Successfully parsed JSON:', {
+        hasMainGoals: !!suggestions.mainGoals && Array.isArray(suggestions.mainGoals) && suggestions.mainGoals.length > 0,
+        hasToneOfVoice: !!suggestions.toneOfVoice && Array.isArray(suggestions.toneOfVoice) && suggestions.toneOfVoice.length > 0,
+        hasTargetAudience: !!suggestions.targetAudience && Array.isArray(suggestions.targetAudience) && suggestions.targetAudience.length > 0,
+        hasDoNotMention: !!suggestions.doNotMention,
+        mainGoalsCount: Array.isArray(suggestions.mainGoals) ? suggestions.mainGoals.length : 0,
+        toneOfVoiceCount: Array.isArray(suggestions.toneOfVoice) ? suggestions.toneOfVoice.length : 0,
+        targetAudienceCount: Array.isArray(suggestions.targetAudience) ? suggestions.targetAudience.length : 0,
+      });
+    } catch (parseError) {
+      console.error('[Brand Setup] Failed to parse JSON:', parseError);
+      console.error('[Brand Setup] JSON text that failed to parse:', jsonText.substring(0, 1000));
+      return {};
+    }
     
     console.log('[Brand Setup] Generated content guidelines suggestions:', suggestions);
     
@@ -645,18 +692,40 @@ export async function POST(
     let contentGuidelinesSuggestions: Partial<ContentGuidelines> = {};
     if (brandName && normalizedWebsite) {
       try {
-        console.log('[Brand Setup] Generating content guidelines suggestions...');
+        console.log('[Brand Setup] Generating content guidelines suggestions...', {
+          brandName,
+          website: normalizedWebsite,
+          websiteContentLength: websiteContent?.length || 0,
+          language: userLanguage,
+        });
         contentGuidelinesSuggestions = await generateContentGuidelinesSuggestions(
           brandName,
           normalizedWebsite,
           websiteContent || '',
           userLanguage
         );
-        console.log('[Brand Setup] Content guidelines suggestions generated');
+        console.log('[Brand Setup] Content guidelines suggestions generated:', {
+          hasMainGoals: !!contentGuidelinesSuggestions.mainGoals && Array.isArray(contentGuidelinesSuggestions.mainGoals) && contentGuidelinesSuggestions.mainGoals.length > 0,
+          hasToneOfVoice: !!contentGuidelinesSuggestions.toneOfVoice && Array.isArray(contentGuidelinesSuggestions.toneOfVoice) && contentGuidelinesSuggestions.toneOfVoice.length > 0,
+          hasTargetAudience: !!contentGuidelinesSuggestions.targetAudience && Array.isArray(contentGuidelinesSuggestions.targetAudience) && contentGuidelinesSuggestions.targetAudience.length > 0,
+          hasDoNotMention: !!contentGuidelinesSuggestions.doNotMention,
+          mainGoals: contentGuidelinesSuggestions.mainGoals,
+          toneOfVoice: contentGuidelinesSuggestions.toneOfVoice,
+          targetAudience: contentGuidelinesSuggestions.targetAudience,
+          doNotMention: contentGuidelinesSuggestions.doNotMention,
+        });
       } catch (error) {
         console.error('[Brand Setup] Error generating content guidelines suggestions:', error);
+        if (error instanceof Error) {
+          console.error('[Brand Setup] Error stack:', error.stack);
+        }
         // Continue without suggestions - user can fill manually
       }
+    } else {
+      console.warn('[Brand Setup] Skipping content guidelines generation:', {
+        hasBrandName: !!brandName,
+        hasWebsite: !!normalizedWebsite,
+      });
     }
     
     // Save extracted brand data to Brand DNA for later retrieval
@@ -677,7 +746,33 @@ export async function POST(
       
       // Save content guidelines suggestions (prepopulated, user will confirm/edit)
       if (contentGuidelinesSuggestions && Object.keys(contentGuidelinesSuggestions).length > 0) {
-        updateData['contentGuidelines'] = contentGuidelinesSuggestions;
+        // Validate and clean the content guidelines before saving
+        const cleanedGuidelines: Partial<ContentGuidelines> = {};
+        
+        if (contentGuidelinesSuggestions.mainGoals && Array.isArray(contentGuidelinesSuggestions.mainGoals) && contentGuidelinesSuggestions.mainGoals.length > 0) {
+          cleanedGuidelines.mainGoals = contentGuidelinesSuggestions.mainGoals.filter(goal => goal && typeof goal === 'string' && goal.trim().length > 0);
+        }
+        
+        if (contentGuidelinesSuggestions.toneOfVoice && Array.isArray(contentGuidelinesSuggestions.toneOfVoice) && contentGuidelinesSuggestions.toneOfVoice.length > 0) {
+          cleanedGuidelines.toneOfVoice = contentGuidelinesSuggestions.toneOfVoice.filter(tone => tone && typeof tone === 'string' && tone.trim().length > 0);
+        }
+        
+        if (contentGuidelinesSuggestions.targetAudience && Array.isArray(contentGuidelinesSuggestions.targetAudience) && contentGuidelinesSuggestions.targetAudience.length > 0) {
+          cleanedGuidelines.targetAudience = contentGuidelinesSuggestions.targetAudience.filter(audience => audience && typeof audience === 'string' && audience.trim().length > 0);
+        }
+        
+        if (contentGuidelinesSuggestions.doNotMention && typeof contentGuidelinesSuggestions.doNotMention === 'string' && contentGuidelinesSuggestions.doNotMention.trim().length > 0) {
+          cleanedGuidelines.doNotMention = contentGuidelinesSuggestions.doNotMention.trim();
+        }
+        
+        if (Object.keys(cleanedGuidelines).length > 0) {
+          updateData['contentGuidelines'] = cleanedGuidelines;
+          console.log('[Brand Setup] Saving cleaned content guidelines:', cleanedGuidelines);
+        } else {
+          console.warn('[Brand Setup] Content guidelines suggestions were empty after cleaning, not saving');
+        }
+      } else {
+        console.warn('[Brand Setup] No content guidelines suggestions to save');
       }
       
       // Only save if we have data to save
