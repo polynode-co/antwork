@@ -2,9 +2,8 @@
 
 import React from 'react';
 import Image from 'next/image';
-import { Link } from '@/i18n/routing';
 import { Linkedin, Mail } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 
 interface FooterProps {
   className?: string;
@@ -22,6 +21,12 @@ const Logo = ({ name, icon, className }: { name: string, icon: React.ReactNode, 
 export function Footer({ className }: FooterProps) {
   const currentYear = new Date().getFullYear();
   const t = useTranslations('landing.footer');
+  const locale = useLocale();
+  
+  // Helper to get locale-prefixed path
+  const getLocalePath = (path: string) => {
+    return locale === 'en' ? path : `/${locale}${path}`;
+  };
 
   return (
     <footer className={`bg-palette-navy border-t border-palette-gold/20 text-palette-cream ${className || ''}`}>
@@ -74,44 +79,44 @@ export function Footer({ className }: FooterProps) {
             </h3>
             <ul className="space-y-3">
               <li>
-                <Link 
-                  href="/#features" 
+                <a 
+                  href={getLocalePath('/#features')}
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
                   {t('links.features')}
-                </Link>
+                </a>
               </li>
               <li>
-                <Link 
-                  href="/pricing" 
+                <a 
+                  href={getLocalePath('/pricing')}
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
                   {t('links.pricing')}
-                </Link>
+                </a>
               </li>
               <li>
-                <Link 
-                  href="/#how-it-works" 
+                <a 
+                  href={getLocalePath('/#how-it-works')}
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
                   {t('links.howItWorks')}
-                </Link>
+                </a>
               </li>
               <li>
-                <Link 
-                  href="/#testimonials" 
+                <a 
+                  href={getLocalePath('/#testimonials')}
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
                   {t('links.testimonials')}
-                </Link>
+                </a>
               </li>
               <li>
-                <Link 
-                  href="/blog" 
+                <a 
+                  href={getLocalePath('/blog')}
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
                   Blog
-                </Link>
+                </a>
               </li>
             </ul>
           </div>
@@ -123,20 +128,20 @@ export function Footer({ className }: FooterProps) {
             </h3>
             <ul className="space-y-3">
               <li>
-                <Link 
-                  href="/#about" 
+                <a 
+                  href={getLocalePath('/#about')}
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
                   {t('links.aboutUs')}
-                </Link>
+                </a>
               </li>
               <li>
-                <Link 
-                  href="/login" 
+                <a 
+                  href={getLocalePath('/login')}
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
                   {t('links.signIn')}
-                </Link>
+                </a>
               </li>
             </ul>
           </div>
@@ -148,20 +153,20 @@ export function Footer({ className }: FooterProps) {
             </h3>
             <ul className="space-y-3">
               <li>
-                <Link 
-                  href="/privacy" 
+                <a 
+                  href={getLocalePath('/privacy')}
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
                   {t('links.privacyPolicy')}
-                </Link>
+                </a>
               </li>
               <li>
-                <Link 
-                  href="/terms" 
+                <a 
+                  href={getLocalePath('/terms')}
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
                   {t('links.termsOfService')}
-                </Link>
+                </a>
               </li>
             </ul>
           </div>

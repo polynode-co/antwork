@@ -9,17 +9,26 @@ import { mdxComponents } from '@/components/blog/mdx-components';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import Link from 'next/link';
 
+// Prevent Next.js from attempting to render params not in generateStaticParams
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
-  // Generate paths for all locales
+  // Only generate paths for posts that actually exist in each locale
   const locales = ['en', 'es'];
   const params = [];
   
   for (const locale of locales) {
     const posts = await getAllPosts(locale);
-    params.push(...posts.map(post => ({ 
-      locale,
-      slug: post.slug 
-    })));
+    // Only add params for posts that exist in this specific locale
+    for (const post of posts) {
+      // Double-check the post file actually exists for this locale
+      if (postExistsInLocale(post.slug, locale)) {
+        params.push({ 
+          locale,
+          slug: post.slug 
+        });
+      }
+    }
   }
   
   return params;
@@ -34,8 +43,15 @@ export async function generateMetadata({
   
   // Check if post exists in the requested locale
   if (!postExistsInLocale(slug, locale)) {
-    // Return 404 if post doesn't exist in this locale
-    notFound();
+    // Return noindex metadata if post doesn't exist
+    // Actual 404 will be handled by the page component
+    return {
+      title: 'Post Not Found',
+      robots: {
+        index: false,
+        follow: false,
+      },
+    };
   }
   
   const post = getPostBySlug(slug, locale);
@@ -112,12 +128,12 @@ export default async function BlogPostPage({
   const { locale, slug } = await params;
   setRequestLocale(locale);
   
-  let post;
-  try {
-    post = getPostBySlug(slug, locale);
-  } catch {
-    notFound();
+  // Check if post exists BEFORE trying to load it
+  if (!postExistsInLocale(slug, locale)) {
+    notFound(); // This will return proper 404
   }
+  
+  const post = getPostBySlug(slug, locale);
   
   return (
     <main className="bg-[#222222] min-h-screen">
