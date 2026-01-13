@@ -14,8 +14,10 @@ import { ArrowLeft, Mail, Lock, User, Loader2 } from 'lucide-react';
 import { useAuth } from '@/components/auth/auth-context';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
+import { Header } from '@/components/layout/header';
+import { Link } from '@/i18n/routing';
 
 // Helper function to convert Firebase auth error codes to user-friendly messages
 function getAuthErrorMessage(errorCode: string, t: ReturnType<typeof useTranslations<'login.errors'>>): string {
@@ -69,7 +71,6 @@ function AuthForm() {
 
   const { signIn, signUp, signInWithGoogle, resetPassword } = useAuth();
   const searchParams = useSearchParams();
-  const locale = useLocale();
 
   // Check for error or success in URL params
   useEffect(() => {
@@ -216,22 +217,24 @@ function AuthForm() {
   };
 
   return (
-    <div className="min-h-screen bg-[#222222] flex items-center justify-center p-4 relative">
-      {/* Scattered Ants Decoration - Hidden on mobile */}
-      <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
-        <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-10 transform -rotate-12 brightness-0 invert" />
-        <Image src="/logo.svg" alt="" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-8 transform rotate-45 brightness-0 invert" />
-        <Image src="/logo.svg" alt="" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-12 transform rotate-12 brightness-0 invert" />
-        <Image src="/logo.svg" alt="" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-10 transform -rotate-30 brightness-0 invert" />
-        <Image src="/logo.svg" alt="" width={45} height={45} className="absolute bottom-[15%] right-[25%] opacity-8 transform rotate-20 brightness-0 invert" />
-        <Image src="/logo.svg" alt="" width={28} height={28} className="absolute top-[60%] left-[25%] opacity-10 transform -rotate-15 brightness-0 invert" />
-        <Image src="/logo.svg" alt="" width={32} height={32} className="absolute top-[15%] left-[8%] opacity-8 transform rotate-60 brightness-0 invert" />
-        <Image src="/logo.svg" alt="" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-12 transform -rotate-25 brightness-0 invert" />
-      </div>
-      <div className="w-full max-w-md space-y-8 relative z-10">
+    <main className="bg-[#222222] min-h-screen flex flex-col">
+      <Header />
+      <div className="flex-1 flex items-center justify-center p-4 relative">
+        {/* Scattered Ants Decoration - Hidden on mobile */}
+        <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
+          <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-10 transform -rotate-12 brightness-0 invert" />
+          <Image src="/logo.svg" alt="" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-8 transform rotate-45 brightness-0 invert" />
+          <Image src="/logo.svg" alt="" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-12 transform rotate-12 brightness-0 invert" />
+          <Image src="/logo.svg" alt="" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-10 transform -rotate-30 brightness-0 invert" />
+          <Image src="/logo.svg" alt="" width={45} height={45} className="absolute bottom-[15%] right-[25%] opacity-8 transform rotate-20 brightness-0 invert" />
+          <Image src="/logo.svg" alt="" width={28} height={28} className="absolute top-[60%] left-[25%] opacity-10 transform -rotate-15 brightness-0 invert" />
+          <Image src="/logo.svg" alt="" width={32} height={32} className="absolute top-[15%] left-[8%] opacity-8 transform rotate-60 brightness-0 invert" />
+          <Image src="/logo.svg" alt="" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-12 transform -rotate-25 brightness-0 invert" />
+        </div>
+        <div className="w-full max-w-md space-y-8 relative z-10">
         {/* Back Button */}
-        <a
-          href={locale === 'en' ? '/' : `/${locale}`}
+        <Link
+          href="/"
           className={cn(
             buttonVariants({ variant: "ghost" }),
             "text-palette-cream hover:bg-palette-cream/10 hover:text-palette-cream transition-colors"
@@ -239,7 +242,7 @@ function AuthForm() {
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
           {t('backToHome')}
-        </a>
+        </Link>
 
         {/* Branding */}
         <div className="text-center space-y-4">
@@ -518,8 +521,9 @@ function AuthForm() {
             )}
           </DialogContent>
         </Dialog>
+        </div>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -638,8 +642,10 @@ function AuthPageContent() {
   // (Google OAuth emails are automatically verified, so this mainly affects email/password signups)
   if (user && !user.emailVerified) {
     return (
-      <div className="min-h-screen bg-[#222222] flex items-center justify-center p-4">
-        <Card className="w-full max-w-md border-palette-cream/10 bg-[#2a2a2a] shadow-xl">
+      <main className="bg-[#222222] min-h-screen flex flex-col">
+        <Header />
+        <div className="flex-1 flex items-center justify-center p-4">
+          <Card className="w-full max-w-md border-palette-cream/10 bg-[#2a2a2a] shadow-xl">
           <CardHeader className="space-y-3 pb-6">
             <CardTitle className="text-2xl font-bold text-center text-palette-cream">
               {tVerifyEmail('title')}
@@ -689,7 +695,8 @@ function AuthPageContent() {
             </div>
           </CardContent>
         </Card>
-      </div>
+        </div>
+      </main>
     );
   }
 

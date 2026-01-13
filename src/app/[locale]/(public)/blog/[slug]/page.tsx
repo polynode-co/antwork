@@ -59,17 +59,26 @@ export async function generateMetadata({
   // Get available locales for this specific post
   const availableLocales = getAvailableLocalesForPost(slug);
   
-  // Build hreflang alternates only for locales where this post exists
-  const alternates: Record<string, string> = {};
-  for (const availableLocale of availableLocales) {
-    const localePath = availableLocale === 'en' ? '' : `/${availableLocale}`;
-    alternates[availableLocale] = `${siteConfig.url}${localePath}/blog/${slug}`;
-  }
+  // Double-check: only include locales where the post actually exists
+  // This prevents hreflang pointing to non-existent translations
+  const verifiedLocales = availableLocales.filter(locale => 
+    postExistsInLocale(slug, locale)
+  );
   
-  // Set x-default to English if available, otherwise first available locale
-  alternates['x-default'] = availableLocales.includes('en')
-    ? `${siteConfig.url}/blog/${slug}`
-    : `${siteConfig.url}/${availableLocales[0]}/blog/${slug}`;
+  // Only generate hreflang if we have at least one verified locale
+  // (which should always be the current locale, but be safe)
+  const alternates: Record<string, string> = {};
+  if (verifiedLocales.length > 0) {
+    for (const availableLocale of verifiedLocales) {
+      const localePath = availableLocale === 'en' ? '' : `/${availableLocale}`;
+      alternates[availableLocale] = `${siteConfig.url}${localePath}/blog/${slug}`;
+    }
+    
+    // Set x-default to English if available, otherwise first available locale
+    alternates['x-default'] = verifiedLocales.includes('en')
+      ? `${siteConfig.url}/blog/${slug}`
+      : `${siteConfig.url}/${verifiedLocales[0]}/blog/${slug}`;
+  }
   
   // Build canonical URL
   const localePath = locale === 'en' ? '' : `/${locale}`;
@@ -77,7 +86,7 @@ export async function generateMetadata({
   
   // Determine Open Graph locale
   const ogLocale = locale === 'es' ? 'es_ES' : 'en_US';
-  const ogLocaleAlternates = availableLocales
+  const ogLocaleAlternates = verifiedLocales
     .filter(l => l !== locale)
     .map(l => l === 'es' ? 'es_ES' : 'en_US');
   
@@ -89,7 +98,8 @@ export async function generateMetadata({
     metadataBase: new URL(siteConfig.url),
     alternates: {
       canonical: canonicalUrl,
-      languages: alternates,
+      // Only include languages if we have verified locales (prevents broken hreflang)
+      ...(Object.keys(alternates).length > 0 && { languages: alternates }),
     },
     openGraph: {
       type: 'article',
