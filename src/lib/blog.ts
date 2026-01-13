@@ -38,6 +38,25 @@ export async function getAllPosts(locale: string = 'en'): Promise<BlogPost[]> {
   return posts;
 }
 
+// Check if a post exists in a specific locale
+export function postExistsInLocale(slug: string, locale: string = 'en'): boolean {
+  const fullPath = path.join(
+    process.cwd(),
+    'content',
+    'blog',
+    locale,
+    `${slug}.mdx`
+  );
+  
+  return fs.existsSync(fullPath);
+}
+
+// Get available locales for a specific post slug
+export function getAvailableLocalesForPost(slug: string): string[] {
+  const locales = ['en', 'es'];
+  return locales.filter(locale => postExistsInLocale(slug, locale));
+}
+
 // Get single post by slug
 export function getPostBySlug(slug: string, locale: string = 'en'): BlogPost {
   const fullPath = path.join(

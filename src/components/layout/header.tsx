@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import { useAuth } from '@/components/auth/auth-context';
-import { useRouter } from '@/i18n/routing';
+import { Link, useRouter } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
 import { Menu, X } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/ui/language-switcher';
@@ -21,18 +21,6 @@ export function Header({
   const t = useTranslations('navigation');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   
-  const handleLogoClick = () => {
-    router.push('/');
-    setMobileMenuOpen(false);
-  };
-
-  const handleHomeClick = () => {
-    if (user) {
-      router.push('/home');
-    }
-    setMobileMenuOpen(false);
-  };
-
   const handleAuthClick = async () => {
     if (user) {
       try {
@@ -60,11 +48,12 @@ export function Header({
       <div className="container mx-auto px-4 md:px-6 py-4">
         <div className="flex items-center justify-between">
           {/* Left: Logo */}
-          <div className="flex items-center gap-2 md:gap-3">
-            <div 
-              className="flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity duration-200 flex-shrink-0"
-              onClick={handleLogoClick}
-            >
+          <Link 
+            href="/" 
+            className="flex items-center gap-2 md:gap-3 hover:opacity-80 transition-opacity duration-200"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            <div className="flex items-center justify-center flex-shrink-0">
               <Image 
                 src="/logo.svg" 
                 alt={`${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} Logo`} 
@@ -87,32 +76,53 @@ export function Header({
               />
               <span className="logo-fallback hidden text-[#f3e7d0] font-bold text-sm">A</span>
             </div>
-            <span 
-              className="text-xl md:text-2xl font-bold text-palette-cream cursor-pointer hover:opacity-80 transition-opacity duration-200"
-              onClick={handleLogoClick}
-            >
+            <span className="text-xl md:text-2xl font-bold text-palette-cream">
               {process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}
             </span>
-          </div>
+          </Link>
           
           {/* Right: Desktop Navigation */}
           <div className="hidden md:flex items-center gap-4">
             <LanguageSwitcher />
             <Button 
               variant="ghost" 
-              onClick={() => router.push('/pricing')} 
+              asChild
               className="hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
             >
-              {t('pricing')}
+              <Link href="/pricing">
+                {t('pricing')}
+              </Link>
             </Button>
             {user && (
-              <Button variant="ghost" onClick={handleHomeClick} className="hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream">
-                {t('dashboard')}
+              <Button 
+                variant="ghost" 
+                asChild
+                className="hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
+              >
+                <Link href="/home">
+                  {t('dashboard')}
+                </Link>
               </Button>
             )}
-            <Button variant="ghost" onClick={handleAuthClick} className="hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream">
-              {user ? t('signOut') : t('signIn')}
-            </Button>
+            {user ? (
+              <Button 
+                variant="ghost" 
+                onClick={handleAuthClick} 
+                className="hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
+              >
+                {t('signOut')}
+              </Button>
+            ) : (
+              <Button 
+                variant="ghost" 
+                asChild
+                className="hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
+              >
+                <Link href="/login">
+                  {t('signIn')}
+                </Link>
+              </Button>
+            )}
           </div>
 
           {/* Right: Mobile Hamburger */}
@@ -137,30 +147,46 @@ export function Header({
             </div>
             <Button 
               variant="ghost" 
-              onClick={() => {
-                router.push('/pricing');
-                setMobileMenuOpen(false);
-              }} 
+              asChild
+              onClick={() => setMobileMenuOpen(false)} 
               className="w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
             >
-              {t('pricing')}
+              <Link href="/pricing">
+                {t('pricing')}
+              </Link>
             </Button>
             {user && (
               <Button 
                 variant="ghost" 
-                onClick={handleHomeClick} 
+                asChild
+                onClick={() => setMobileMenuOpen(false)} 
                 className="w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
               >
-                {t('dashboard')}
+                <Link href="/home">
+                  {t('dashboard')}
+                </Link>
               </Button>
             )}
-            <Button 
-              variant="ghost" 
-              onClick={handleAuthClick} 
-              className="w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
-            >
-              {user ? t('signOut') : t('signIn')}
-            </Button>
+            {user ? (
+              <Button 
+                variant="ghost" 
+                onClick={handleAuthClick} 
+                className="w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
+              >
+                {t('signOut')}
+              </Button>
+            ) : (
+              <Button 
+                variant="ghost" 
+                asChild
+                onClick={() => setMobileMenuOpen(false)} 
+                className="w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
+              >
+                <Link href="/login">
+                  {t('signIn')}
+                </Link>
+              </Button>
+            )}
           </div>
         )}
       </div>

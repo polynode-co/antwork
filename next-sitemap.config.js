@@ -43,6 +43,17 @@ module.exports = {
     '/brand-setup/*',
     '/data-deletion-status',
     '/usage',
+    // Exclude /en/* public routes since English is the default locale (localePrefix: 'as-needed')
+    // These URLs redirect to the non-prefixed versions and should not be in sitemap
+    '/en',
+    '/en/',
+    '/en/login',
+    '/en/pricing',
+    '/en/privacy',
+    '/en/terms',
+    '/en/data-deletion-request',
+    '/en/blog',
+    '/en/blog/*',
   ],
   robotsTxtOptions: {
     policies: [
@@ -151,17 +162,23 @@ module.exports = {
       
       // Add blog posts dynamically
       try {
-        const { getAllPosts } = await import('./src/lib/blog');
+        const fs = require('fs');
+        const path = require('path');
+        
         for (const locale of locales) {
-          const posts = await getAllPosts(locale);
-          for (const post of posts) {
-            const path = locale === 'en' ? `/blog/${post.slug}` : `/${locale}/blog/${post.slug}`;
-            paths.push({
-              loc: path,
-              lastmod: post.date,
-              changefreq: 'monthly',
-              priority: 0.7,
-            });
+          const blogDir = path.join(process.cwd(), 'content', 'blog', locale);
+          if (fs.existsSync(blogDir)) {
+            const files = fs.readdirSync(blogDir).filter(file => file.endsWith('.mdx'));
+            for (const file of files) {
+              const slug = file.replace(/\.mdx$/, '');
+              const urlPath = locale === 'en' ? `/blog/${slug}` : `/${locale}/blog/${slug}`;
+              paths.push({
+                loc: urlPath,
+                lastmod: new Date().toISOString(),
+                changefreq: 'monthly',
+                priority: 0.7,
+              });
+            }
           }
         }
       } catch (error) {
@@ -185,6 +202,14 @@ module.exports = {
         lastmod: new Date().toISOString(),
         noindex: true,
       };
+    }
+    
+    // Filter out /en/* paths since English is the default locale (localePrefix: 'as-needed')
+    // These URLs redirect to non-prefixed versions and should not be in sitemap
+    // Check both with and without domain prefix
+    const pathWithoutDomain = path.replace(baseUrl, '');
+    if (pathWithoutDomain.startsWith('/en') || pathWithoutDomain.startsWith('/en/') || pathWithoutDomain === '/en') {
+      return null;
     }
     
     // For production: normal sitemap entries

@@ -76,7 +76,9 @@ export default async function LocaleLayout({
   )
 }
 
-// Generate metadata for SEO with hreflang
+// Generate metadata for SEO
+// Note: Hreflang alternates are now handled by individual page generateMetadata functions
+// This prevents incorrect hreflang tags for pages that don't exist in all locales
 export async function generateMetadata({
   params,
 }: {
@@ -89,18 +91,8 @@ export async function generateMetadata({
     return {}
   }
 
-  const baseUrl = 'https://antwork.io'
-  
-  // Generate hreflang alternates for all pages
-  return {
-    alternates: {
-      languages: {
-        'en': baseUrl,
-        'es': `${baseUrl}/es`,
-        'x-default': baseUrl,
-      },
-    },
-  }
+  // Return empty metadata - let individual pages handle their own alternates
+  return {}
 }
 
 
