@@ -16,7 +16,6 @@ import { BrandedLoading } from '@/components/ui/branded-loading';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
-import { Header } from '@/components/layout/header';
 import { Link } from '@/i18n/routing';
 
 // Helper function to convert Firebase auth error codes to user-friendly messages
@@ -217,9 +216,7 @@ function AuthForm() {
   };
 
   return (
-    <main className="bg-[#222222] min-h-screen flex flex-col">
-      <Header />
-      <div className="flex-1 flex items-center justify-center p-4 relative">
+    <div className="flex-1 flex items-center justify-center p-4 relative bg-[#222222] min-h-screen">
         {/* Scattered Ants Decoration - Hidden on mobile */}
         <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
           <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-10 transform -rotate-12 brightness-0 invert" />
@@ -521,9 +518,8 @@ function AuthForm() {
             )}
           </DialogContent>
         </Dialog>
-        </div>
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -642,9 +638,7 @@ function AuthPageContent() {
   // (Google OAuth emails are automatically verified, so this mainly affects email/password signups)
   if (user && !user.emailVerified) {
     return (
-      <main className="bg-[#222222] min-h-screen flex flex-col">
-        <Header />
-        <div className="flex-1 flex items-center justify-center p-4">
+      <div className="flex-1 flex items-center justify-center p-4 bg-[#222222] min-h-screen">
           <Card className="w-full max-w-md border-palette-cream/10 bg-[#2a2a2a] shadow-xl">
           <CardHeader className="space-y-3 pb-6">
             <CardTitle className="text-2xl font-bold text-center text-palette-cream">
@@ -695,8 +689,7 @@ function AuthPageContent() {
             </div>
           </CardContent>
         </Card>
-        </div>
-      </main>
+      </div>
     );
   }
 
