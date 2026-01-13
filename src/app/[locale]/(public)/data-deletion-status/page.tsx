@@ -7,6 +7,8 @@ import { FacebookDataDeletionService } from '@/services/facebook-data-deletion-s
 import { CopyConfirmationCode } from '@/components/data-deletion/copy-confirmation-code';
 import { setRequestLocale } from 'next-intl/server';
 import { getMessages, createTranslator } from '@/lib/translations';
+import type { Metadata } from 'next';
+import { generatePageMetadata } from '@/lib/seo';
 
 interface DataDeletionStatusPageProps {
   searchParams: {
@@ -23,6 +25,33 @@ interface DataDeletionStatusPageProps {
 
 // Force dynamic rendering since this page uses searchParams
 export const dynamic = 'force-dynamic';
+
+// Generate metadata for SEO
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  
+  const titles = {
+    en: 'Data Deletion Status - Antwork',
+    es: 'Estado de Eliminación de Datos - Antwork',
+  };
+  
+  const descriptions = {
+    en: 'Check the status of your data deletion request from Antwork.',
+    es: 'Verifica el estado de tu solicitud de eliminación de datos de Antwork.',
+  };
+  
+  return generatePageMetadata({
+    locale,
+    title: titles[locale as keyof typeof titles] || titles.en,
+    description: descriptions[locale as keyof typeof descriptions] || descriptions.en,
+    path: '/data-deletion-status',
+    noIndex: true, // This page should not be indexed (contains user-specific data)
+  });
+}
 
 export default async function DataDeletionStatusPage({ searchParams, params }: DataDeletionStatusPageProps) {
   const { locale } = await params;

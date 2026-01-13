@@ -1,7 +1,7 @@
 import { Inter } from 'next/font/google'
 import '@/styles/globals.css'
 import type { Metadata } from 'next'
-import { HtmlLang } from '@/components/locale/html-lang'
+import { headers } from 'next/headers'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -25,15 +25,18 @@ export const viewport = {
   initialScale: 1,
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  // Extract locale from middleware-set header
+  const headersList = await headers()
+  const locale = headersList.get('x-locale') || 'en'
+  
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <body className={inter.className}>
-        <HtmlLang />
         {children}
       </body>
     </html>

@@ -1,8 +1,8 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
-import { getAllPosts, getPostBySlug } from '@/lib/blog';
-import { generatePageMetadata } from '@/lib/seo';
+import { getAllPosts, getPostBySlug, postExistsInLocale, getAvailableLocalesForPost } from '@/lib/blog';
+import { siteConfig } from '@/lib/seo';
 import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
 import { mdxComponents } from '@/components/blog/mdx-components';
@@ -32,33 +32,76 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, slug } = await params;
   
-  try {
-    const post = getPostBySlug(slug, locale);
-    
-    // Use generatePageMetadata helper for canonical and hreflang support
-    const baseMetadata = generatePageMetadata({
-      locale,
+  // Check if post exists in the requested locale
+  if (!postExistsInLocale(slug, locale)) {
+    // Return 404 if post doesn't exist in this locale
+    notFound();
+  }
+  
+  const post = getPostBySlug(slug, locale);
+  
+  // Get available locales for this specific post
+  const availableLocales = getAvailableLocalesForPost(slug);
+  
+  // Build hreflang alternates only for locales where this post exists
+  const alternates: Record<string, string> = {};
+  for (const availableLocale of availableLocales) {
+    const localePath = availableLocale === 'en' ? '' : `/${availableLocale}`;
+    alternates[availableLocale] = `${siteConfig.url}${localePath}/blog/${slug}`;
+  }
+  
+  // Set x-default to English if available, otherwise first available locale
+  alternates['x-default'] = availableLocales.includes('en')
+    ? `${siteConfig.url}/blog/${slug}`
+    : `${siteConfig.url}/${availableLocales[0]}/blog/${slug}`;
+  
+  // Build canonical URL
+  const localePath = locale === 'en' ? '' : `/${locale}`;
+  const canonicalUrl = `${siteConfig.url}${localePath}/blog/${slug}`;
+  
+  // Determine Open Graph locale
+  const ogLocale = locale === 'es' ? 'es_ES' : 'en_US';
+  const ogLocaleAlternates = availableLocales
+    .filter(l => l !== locale)
+    .map(l => l === 'es' ? 'es_ES' : 'en_US');
+  
+  return {
+    title: `${post.title} - Antwork Blog`,
+    description: post.description,
+    keywords: post.tags.join(', '),
+    authors: [{ name: post.author }],
+    metadataBase: new URL(siteConfig.url),
+    alternates: {
+      canonical: canonicalUrl,
+      languages: alternates,
+    },
+    openGraph: {
+      type: 'article',
+      locale: ogLocale,
+      alternateLocale: ogLocaleAlternates,
+      url: canonicalUrl,
       title: `${post.title} - Antwork Blog`,
       description: post.description,
-      path: `/blog/${slug}`,
-      image: post.image,
-    });
-    
-    // Merge with article-specific Open Graph data
-    return {
-      ...baseMetadata,
-      openGraph: {
-        ...baseMetadata.openGraph,
-        type: 'article',
-        publishedTime: post.date,
-        authors: [post.author],
-      },
-    };
-  } catch {
-    return {
-      title: 'Post Not Found',
-    };
-  }
+      siteName: siteConfig.name,
+      publishedTime: post.date,
+      authors: [post.author],
+      images: post.image ? [
+        {
+          url: post.image,
+          width: 1200,
+          height: 630,
+          alt: post.title,
+        },
+      ] : [],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${post.title} - Antwork Blog`,
+      description: post.description,
+      images: post.image ? [post.image] : [],
+      creator: siteConfig.creator,
+    },
+  };
 }
 
 export default async function BlogPostPage({

@@ -46,6 +46,14 @@ export async function middleware(request: NextRequest) {
   // Handle locale routing with next-intl
   const response = intlMiddleware(request)
   
+  // Extract locale from pathname for root layout lang attribute
+  // Check if pathname starts with a locale prefix
+  const localeMatch = pathname.match(/^\/(es)(\/|$)/)
+  const detectedLocale = localeMatch ? localeMatch[1] : 'en'
+  
+  // Add locale as a custom header for root layout to read
+  response.headers.set('x-locale', detectedLocale)
+  
   // Add Cross-Origin-Opener-Policy header to allow popups for Firebase Auth
   response.headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
 
