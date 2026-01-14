@@ -6,16 +6,50 @@ import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { StructuredData } from '@/components/seo/structured-data';
 import { organizationStructuredData, softwareApplicationStructuredData, faqStructuredData } from '@/lib/seo';
-import FounderSection from '@/components/landing/founder-section';
-import ProductDemoSection from '@/components/landing/product-demo-section';
-import BenefitsSection from '@/components/landing/benefits-section';
-import ComparisonSection from '@/components/landing/comparison-section';
 import WebsiteInputCta from '@/components/landing/website-input-cta';
-import { FAQAccordion } from '@/components/landing/faq-accordion';
 import { ScrollToDemoButton } from '@/components/landing/scroll-to-demo-button';
-import { CTAButton } from '@/components/landing/cta-button';
-import { FeaturesTabs } from '@/components/landing/features-tabs';
-import { PricingSection } from '@/components/landing/pricing-section';
+import dynamicImport from 'next/dynamic';
+
+// Lazy load below-the-fold components to reduce initial bundle size
+const ProductDemoSection = dynamicImport(() => import('@/components/landing/product-demo-section'), {
+  loading: () => <div className="min-h-screen" />,
+  ssr: true,
+});
+
+const BenefitsSection = dynamicImport(() => import('@/components/landing/benefits-section'), {
+  loading: () => <div className="min-h-screen" />,
+  ssr: true,
+});
+
+const ComparisonSection = dynamicImport(() => import('@/components/landing/comparison-section'), {
+  loading: () => <div className="min-h-screen" />,
+  ssr: true,
+});
+
+const PricingSection = dynamicImport(() => import('@/components/landing/pricing-section').then(mod => ({ default: mod.PricingSection })), {
+  loading: () => <div className="min-h-screen" />,
+  ssr: true,
+});
+
+const FounderSection = dynamicImport(() => import('@/components/landing/founder-section'), {
+  loading: () => <div className="min-h-screen" />,
+  ssr: true,
+});
+
+const FAQAccordion = dynamicImport(() => import('@/components/landing/faq-accordion').then(mod => ({ default: mod.FAQAccordion })), {
+  loading: () => <div className="min-h-[400px]" />,
+  ssr: true,
+});
+
+const FeaturesTabs = dynamicImport(() => import('@/components/landing/features-tabs').then(mod => ({ default: mod.FeaturesTabs })), {
+  loading: () => <div className="min-h-[600px]" />,
+  ssr: true,
+});
+
+const CTAButton = dynamicImport(() => import('@/components/landing/cta-button').then(mod => ({ default: mod.CTAButton })), {
+  loading: () => <div className="h-20" />,
+  ssr: true,
+});
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
@@ -30,6 +64,10 @@ const Hero = ({ title, subtitle, children, className }: { title: React.ReactNode
     </div>
   </section>
 );
+
+// Enable static generation for better performance
+export const dynamic = 'force-static';
+export const revalidate = 3600; // Revalidate every hour
 
 export async function generateMetadata({
   params,
@@ -80,16 +118,16 @@ export default async function LandingPage({
         <Hero
           title={
             <div className="flex flex-col space-y-4 md:space-y-6" id="hero">
-              {/* Scattered Ants Decoration - Hidden on mobile */}
+              {/* Scattered Ants Decoration - Hidden on mobile, lazy loaded */}
               <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
-                <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-10 transform -rotate-12 brightness-0 invert" />
-                <Image src="/logo.svg" alt="" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-8 transform rotate-45 brightness-0 invert" />
-                <Image src="/logo.svg" alt="" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-12 transform rotate-12 brightness-0 invert" />
-                <Image src="/logo.svg" alt="" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-10 transform -rotate-30 brightness-0 invert" />
-                <Image src="/logo.svg" alt="" width={45} height={45} className="absolute bottom-[15%] right-[25%] opacity-8 transform rotate-20 brightness-0 invert" />
-                <Image src="/logo.svg" alt="" width={28} height={28} className="absolute top-[60%] left-[25%] opacity-10 transform -rotate-15 brightness-0 invert" />
-                <Image src="/logo.svg" alt="" width={32} height={32} className="absolute top-[15%] left-[8%] opacity-8 transform rotate-60 brightness-0 invert" />
-                <Image src="/logo.svg" alt="" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-12 transform -rotate-25 brightness-0 invert" />
+                <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-10 transform -rotate-12 brightness-0 invert" loading="lazy" />
+                <Image src="/logo.svg" alt="" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-8 transform rotate-45 brightness-0 invert" loading="lazy" />
+                <Image src="/logo.svg" alt="" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-12 transform rotate-12 brightness-0 invert" loading="lazy" />
+                <Image src="/logo.svg" alt="" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-10 transform -rotate-30 brightness-0 invert" loading="lazy" />
+                <Image src="/logo.svg" alt="" width={45} height={45} className="absolute bottom-[15%] right-[25%] opacity-8 transform rotate-20 brightness-0 invert" loading="lazy" />
+                <Image src="/logo.svg" alt="" width={28} height={28} className="absolute top-[60%] left-[25%] opacity-10 transform -rotate-15 brightness-0 invert" loading="lazy" />
+                <Image src="/logo.svg" alt="" width={32} height={32} className="absolute top-[15%] left-[8%] opacity-8 transform rotate-60 brightness-0 invert" loading="lazy" />
+                <Image src="/logo.svg" alt="" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-12 transform -rotate-25 brightness-0 invert" loading="lazy" />
               </div>
               
               <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-palette-cream leading-tight animate-fadeIn relative z-10 px-4 max-w-4xl mx-auto">
@@ -136,6 +174,7 @@ export default async function LandingPage({
                               aspectRatio: 'auto',
                               filter: 'invert(1) opacity(0.7)'
                             }}
+                            loading="eager"
                             unoptimized
                           />
                         ) : (
@@ -146,6 +185,7 @@ export default async function LandingPage({
                             height={40} 
                             className="object-contain w-full h-full transition-all duration-200 brightness-0 invert opacity-70"
                             style={{ aspectRatio: 'auto' }}
+                            loading="eager"
                           />
                         )}
                       </div>

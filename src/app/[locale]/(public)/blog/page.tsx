@@ -4,6 +4,10 @@ import { getAllPosts } from '@/lib/blog';
 import { generatePageMetadata } from '@/lib/seo';
 import { BlogCard } from '@/components/blog/blog-card';
 
+// Enable static generation for better performance
+export const dynamic = 'force-static';
+export const revalidate = 3600; // Revalidate every hour
+
 export async function generateMetadata({
   params,
 }: {

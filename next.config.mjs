@@ -39,10 +39,18 @@ const nextConfig = {
   // Enable standalone output for Docker builds
   output: 'standalone',
   
+  // Optimize performance
+  swcMinify: true,
+  compress: true,
+  poweredByHeader: false,
+  
+  // Optimize React for production
+  reactStrictMode: true,
+  
   experimental: {
     // Enable server components directory
     serverComponentsExternalPackages: ['firebase-admin', '@google-cloud/tasks'],
-    // Optimize package imports for faster builds
+    // Optimize package imports for faster builds and smaller bundles
     optimizePackageImports: [
       'lucide-react',
       '@radix-ui/react-icons',
@@ -52,8 +60,24 @@ const nextConfig = {
       '@radix-ui/react-dropdown-menu',
       '@radix-ui/react-select',
       '@radix-ui/react-textarea',
+      '@radix-ui/react-accordion',
+      '@radix-ui/react-tabs',
+      '@radix-ui/react-tooltip',
+      'framer-motion',
+      'recharts',
     ],
+    // Optimize CSS loading
+    optimizeCss: true,
   },
+  
+  // Compiler optimizations
+  // Note: compiler.removeConsole is not supported with Turbopack
+  // Uncomment below if you need console removal in production builds without Turbopack
+  // compiler: {
+  //   removeConsole: process.env.NODE_ENV === 'production' ? {
+  //     exclude: ['error', 'warn'],
+  //   } : false,
+  // },
 
   webpack: (config, { isServer }) => {
     config.resolve.alias = {
@@ -117,6 +141,39 @@ const nextConfig = {
     config.bail = false;
     
     return config;
+  },
+  
+  // Add HTTP headers for performance
+  async headers() {
+    return [
+      {
+        source: '/:all*(svg|jpg|jpeg|png|webp|gif|ico)',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
+        source: '/_next/static/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
+        source: '/api/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'no-store, max-age=0',
+          },
+        ],
+      },
+    ];
   },
   
   // Image optimization

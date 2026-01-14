@@ -3,7 +3,12 @@ import '@/styles/globals.css'
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 
-const inter = Inter({ subsets: ['latin'] })
+const inter = Inter({ 
+  subsets: ['latin'],
+  display: 'swap', // Ensure text remains visible during font load
+  preload: true,
+  variable: '--font-inter',
+})
 
 const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
 
@@ -17,6 +22,10 @@ export const metadata: Metadata = {
   robots: {
     index: !isDev,
     follow: !isDev,
+  },
+  // Preconnect to critical third-party domains for faster resource loading
+  other: {
+    'dns-prefetch': 'https://fonts.googleapis.com',
   },
 }
 
@@ -36,6 +45,14 @@ export default async function RootLayout({
   
   return (
     <html lang={locale} suppressHydrationWarning>
+      <head>
+        {/* Preconnect to critical third-party domains */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
+        <link rel="dns-prefetch" href="https://www.google-analytics.com" />
+        <link rel="dns-prefetch" href="https://firebasestorage.googleapis.com" />
+      </head>
       <body className={inter.className}>
         {children}
       </body>

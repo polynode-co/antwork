@@ -116,7 +116,8 @@ export default function ProductDemoSection() {
                               alt={tab.alt}
                               fill
                               className="object-cover"
-                              priority={activeTab === tab.id}
+                              priority
+                              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                             />
                           ) : (
                             /* Placeholder for other screenshots */
