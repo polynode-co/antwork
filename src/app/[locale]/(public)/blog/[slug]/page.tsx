@@ -55,15 +55,9 @@ export async function generateMetadata({
   const post = getPostBySlug(slug, locale);
   
   // Blog posts are unique per language (not translations of each other)
-  // So we only generate hreflang for the current language, not cross-language links
+  // So we DO NOT generate hreflang links to avoid linking to non-existent translations
   const localePath = locale === 'en' ? '' : `/${locale}`;
   const canonicalUrl = `${siteConfig.url}${localePath}/blog/${slug}`;
-  
-  // Self-referencing hreflang (current language only)
-  const alternates: Record<string, string> = {
-    [locale]: canonicalUrl,
-    'x-default': canonicalUrl,
-  }
   
   // Determine Open Graph locale
   const ogLocale = locale === 'es' ? 'es_ES' : 'en_US';
@@ -76,7 +70,7 @@ export async function generateMetadata({
     metadataBase: new URL(siteConfig.url),
     alternates: {
       canonical: canonicalUrl,
-      languages: alternates,
+      // Do NOT set languages - blog posts don't have translations
     },
     openGraph: {
       type: 'article',
