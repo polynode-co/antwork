@@ -49,6 +49,7 @@ import {
 } from '../shared/table-utils'
 import { canEditOrDeletePost, cn } from '@/lib/utils'
 import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
+import { SchedulePostModal } from '../dialogs/schedule-post-modal'
 import { getImageUrl } from '@/lib/image-utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { toast } from 'sonner'
@@ -215,6 +216,7 @@ export function PostsTableView({
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
   const [isUnscheduling, setIsUnscheduling] = useState<string | null>(null)
   const [isPostingNow, setIsPostingNow] = useState<string | null>(null)
+  const [postToSchedule, setPostToSchedule] = useState<ScheduledPost | null>(null)
   const { user } = useAuth()
 
   const handleUnschedule = async (e: React.MouseEvent, post: ScheduledPost) => {
@@ -833,6 +835,32 @@ export function PostsTableView({
                     {!hideActions && (
                       <TableCell className="px-5 py-2.5" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1.5">
+                          {/* Schedule Post - only for draft and scheduled posts (excluding failed) */}
+                          {(() => {
+                            const overallStatus = getPostOverallStatus(post, undefined, platformAccounts);
+                            return (post.status === 'draft' || post.status === 'scheduled') && overallStatus !== 'failed';
+                          })() && (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-600 dark:hover:text-purple-400 rounded-md"
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    setPostToSchedule(post)
+                                  }}
+                                  title={t('schedulePost')}
+                                >
+                                  <Clock className="h-4 w-4" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>{t('schedulePostTooltip')}</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          )}
+
                           {/* Post Preview */}
                           {platformAccounts.length > 0 && (
                             <Tooltip>
@@ -1018,6 +1046,20 @@ export function PostsTableView({
             onOpenChange={(open) => !open && setPreviewMedia(null)}
           />
         )}
+
+        {/* Schedule Post Modal */}
+        <SchedulePostModal
+          post={postToSchedule}
+          open={!!postToSchedule}
+          onOpenChange={(open) => !open && setPostToSchedule(null)}
+          onScheduleComplete={() => {
+            if (onRefresh) {
+              onRefresh()
+            } else {
+              window.location.reload()
+            }
+          }}
+        />
       </>
     )
   }
@@ -1039,6 +1081,20 @@ export function PostsTableView({
           onOpenChange={(open) => !open && setPreviewMedia(null)}
         />
       )}
+
+      {/* Schedule Post Modal */}
+      <SchedulePostModal
+        post={postToSchedule}
+        open={!!postToSchedule}
+        onOpenChange={(open) => !open && setPostToSchedule(null)}
+        onScheduleComplete={() => {
+          if (onRefresh) {
+            onRefresh()
+          } else {
+            window.location.reload()
+          }
+        }}
+      />
     </>
   )
 }

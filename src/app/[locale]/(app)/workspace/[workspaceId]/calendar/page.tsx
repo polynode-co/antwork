@@ -870,7 +870,7 @@ export default function WorkspaceCalendar() {
                         {day.date}
                       </span>
                     </div>
-                    <div className="grid grid-cols-10 gap-x-7 gap-y-7 justify-items-center px-1.5" onClick={(e) => e.stopPropagation()}>
+                    <div className="grid grid-cols-8 gap-x-1 gap-y-1 justify-items-center px-1.5" onClick={(e) => e.stopPropagation()}>
                       {posts.slice(0, 50).map((post) => {
                         const campaign = campaigns.find(c => c.id === post.campaignId)
                         const postHasMedia = hasMedia(post)
