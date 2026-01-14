@@ -366,9 +366,9 @@ export function ConnectedAccountsTable({
                 onReauthenticate ||
                 onDisconnect;
 
-              // For TikTok and Instagram, use regular img tag to bypass Next.js optimization
+              // For TikTok, Instagram, and Facebook, use regular img tag to bypass Next.js optimization
               // These platforms' CDN URLs sometimes have CORS/authentication issues
-              const shouldUseUnoptimized = account.platform === 'tiktok' || account.platform === 'instagram';
+              const shouldUseUnoptimized = account.platform === 'tiktok' || account.platform === 'instagram' || account.platform === 'facebook';
               // Use getImageUrl for Firebase Storage URLs, but keep original URLs for external CDNs
               const profileImageUrl = account.profileImageUrl 
                 ? (account.profileImageUrl.includes('firebasestorage.googleapis.com') 
@@ -388,7 +388,7 @@ export function ConnectedAccountsTable({
                         <Avatar className="w-10 h-10 border-2 border-gray-200 dark:border-palette-cream/20">
                           {profileImageUrl ? (
                             shouldUseUnoptimized ? (
-                              // For TikTok and Instagram, use regular img tag to bypass Next.js optimization
+                              // For TikTok, Instagram, and Facebook, use regular img tag to bypass Next.js optimization
                               // This allows the browser to handle CORS/authentication directly
                               // eslint-disable-next-line @next/next/no-img-element
                               <img

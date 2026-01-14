@@ -158,11 +158,6 @@ export function ComposeCanvas({
   instagramFacebookPostConfigs = {},
   onInstagramFacebookPostConfigChange,
 }: ComposeCanvasProps) {
-  // #region agent log
-  React.useEffect(() => {
-    fetch('http://127.0.0.1:7244/ingest/73ae78a2-3da6-4f48-979e-64364476c4ad',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'compose-canvas.tsx:146',message:'ComposeCanvas received tiktokConfigs',data:{tiktokConfigs,hasOnTiktokConfigChange:!!onTiktokConfigChange},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'E'})}).catch(()=>{});
-  }, [tiktokConfigs, onTiktokConfigChange])
-  // #endregion
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
   const { state: sidebarState } = useSidebar()

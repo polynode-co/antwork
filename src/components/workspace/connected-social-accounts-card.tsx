@@ -194,8 +194,11 @@ export function ConnectedSocialAccountsCard({
                     {/* Show first 2 accounts */}
                     <div className="space-y-1.5 mt-2">
                       {accounts.slice(0, 2).map((account) => {
+                        // Bypass Next.js optimization for platforms with CDN restrictions
                         const shouldUseUnoptimized =
-                          account.platform === 'tiktok' || account.platform === 'instagram';
+                          account.platform === 'tiktok' || 
+                          account.platform === 'instagram' || 
+                          account.platform === 'facebook';
                         const profileImageUrl = account.profileImageUrl
                           ? account.profileImageUrl.includes('firebasestorage.googleapis.com')
                             ? getImageUrl(account.profileImageUrl)
