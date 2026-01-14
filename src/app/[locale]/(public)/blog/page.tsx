@@ -4,9 +4,8 @@ import { getAllPosts } from '@/lib/blog';
 import { generatePageMetadata } from '@/lib/seo';
 import { BlogCard } from '@/components/blog/blog-card';
 
-// Enable static generation for better performance
-export const dynamic = 'force-static';
-export const revalidate = 3600; // Revalidate every hour
+// Use ISR for caching with dynamic rendering for locale headers
+export const revalidate = 3600; // Cache for 1 hour with on-demand revalidation
 
 export async function generateMetadata({
   params,
