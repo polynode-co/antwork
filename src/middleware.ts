@@ -61,6 +61,13 @@ export async function middleware(request: NextRequest) {
   // The locale prefix will be added by next-intl middleware for non-default locales
   const pathWithoutLocale = pathname.replace(/^\/es/, '') || pathname
   
+  // Remove hreflang Link headers for blog post routes
+  // Blog posts are unique per language and don't have translations
+  if (pathWithoutLocale.startsWith('/blog/') && pathWithoutLocale !== '/blog' && pathWithoutLocale !== '/blog/') {
+    // Remove the Link header that contains hreflang alternates
+    response.headers.delete('Link')
+  }
+  
   // Allow public routes (next-intl will add locale prefix)
   if (publicRoutes.some(route => pathWithoutLocale === route || pathWithoutLocale.startsWith(`${route}/`))) {
     return response

@@ -274,9 +274,9 @@ export default function DataDeletionRequestPage() {
                 <Trash2 className="w-6 h-6 text-red-400" />
               </div>
               <div className="flex-1">
-                <CardTitle className="text-xl text-palette-cream">
+                <h1 className="text-xl font-semibold text-palette-cream mb-1">
                   {t('title')}
-                </CardTitle>
+                </h1>
                 <CardDescription className="text-palette-cream/70">
                   {t('subtitle')}
                 </CardDescription>

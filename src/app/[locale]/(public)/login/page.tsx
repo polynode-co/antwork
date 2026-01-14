@@ -256,7 +256,13 @@ function AuthForm() {
             </div>
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-[#f3e7d0]">antwork</h1>
+            <h1 className="sr-only">
+              {isSignUp 
+                ? t('createAccountTitle')
+                : t('signInTitle')
+              }
+            </h1>
+            <h2 className="text-3xl font-bold text-[#f3e7d0]">antwork</h2>
             <p className="text-palette-cream/70 mt-2">
               {isSignUp 
                 ? t('createAccount')

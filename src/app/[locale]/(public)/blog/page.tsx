@@ -11,10 +11,15 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   
+  const titles = {
+    en: 'Social Media Marketing Blog - Antwork | AI Automation Insights',
+    es: 'Blog de Marketing en Redes Sociales - Antwork | Insights de Automatización con IA',
+  };
+  
   return generatePageMetadata({
     locale,
-    title: 'Blog - Antwork',
-    description: 'Insights on social media automation, AI-powered content, and building in public.',
+    title: titles[locale as keyof typeof titles] || titles.en,
+    description: 'Discover insights on social media automation, AI-powered content creation, and building in public. Learn best practices for managing multiple platforms, scheduling posts, and growing your online presence.',
     path: '/blog',
   });
 }

@@ -5,7 +5,7 @@ import { getAllPosts, getPostBySlug, postExistsInLocale } from '@/lib/blog';
 import { siteConfig } from '@/lib/seo';
 import { mdxComponents } from '@/components/blog/mdx-components';
 import { MDXRemote } from 'next-mdx-remote/rsc';
-import Link from 'next/link';
+import { Link } from '@/i18n/routing';
 
 // Prevent Next.js from attempting to render params not in generateStaticParams
 export const dynamicParams = false;
@@ -120,7 +120,7 @@ export default async function BlogPostPage({
         <div className="container mx-auto px-4 max-w-4xl">
           {/* Back link */}
           <Link 
-            href={`/${locale}/blog`}
+            href="/blog"
             className="inline-flex items-center text-palette-orange hover:underline mb-8"
           >
             ← Back to Blog
@@ -178,7 +178,7 @@ export default async function BlogPostPage({
                 Automate your social media content with AI-powered brand learning
               </p>
               <Link
-                href={`/${locale}/login`}
+                href="/login"
                 className="inline-block bg-palette-orange text-white px-8 py-3 rounded-lg font-semibold hover:bg-palette-orange/90 transition-colors"
               >
                 Get Started Free
