@@ -1,5 +1,5 @@
 import React from 'react';
-import Link from 'next/link';
+import { Link } from '@/i18n/routing';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -19,10 +19,15 @@ export async function generateMetadata({
   const messages = getMessages(locale);
   const t = createTranslator(messages, 'privacy');
   
+  const descriptions = {
+    en: 'Your privacy is our priority. Learn how Antwork protects your data, handles social media integrations, and ensures GDPR compliance. Understand your rights and how we use AI to generate personalized content.',
+    es: 'Tu privacidad es nuestra prioridad. Aprende cómo Antwork protege tus datos, gestiona integraciones de redes sociales y garantiza el cumplimiento del RGPD. Entiende tus derechos y cómo usamos IA para generar contenido personalizado.',
+  };
+  
   return generatePageMetadata({
     locale,
     title: `${t('title')} - Antwork`,
-    description: String(t('subtitle')),
+    description: descriptions[locale as keyof typeof descriptions] || descriptions.en,
     path: '/privacy',
   });
 }
@@ -286,7 +291,7 @@ export default async function PrivacyPolicyPage({
                 <h3 className="text-lg font-semibold mb-2 text-palette-cream">{tSections('yourRights.dataDeletion.title')}</h3>
                 <p className="text-palette-cream/70 mb-3">
                   {tSections('yourRights.dataDeletion.content1')}{' '}
-                  <Link href={`/${locale}/data-deletion-request`} className="text-[#ff6d1f] hover:underline font-medium">{tSections('yourRights.dataDeletion.link')}</Link>
+                  <Link href="/data-deletion-request" className="text-[#ff6d1f] hover:underline font-medium">{tSections('yourRights.dataDeletion.link')}</Link>
                   {' '}{tSections('yourRights.dataDeletion.content2')}
                 </p>
                 
@@ -298,7 +303,7 @@ export default async function PrivacyPolicyPage({
                         {idx === 0 ? (
                           <>
                             {step.split('Data Deletion Request page')[0]}
-                            <Link href={`/${locale}/data-deletion-request`} className="text-[#ff6d1f] hover:underline font-medium">{tSections('yourRights.dataDeletion.link')}</Link>
+                            <Link href="/data-deletion-request" className="text-[#ff6d1f] hover:underline font-medium">{tSections('yourRights.dataDeletion.link')}</Link>
                             {step.split('Data Deletion Request page')[1]}
                           </>
                         ) : (
@@ -329,7 +334,7 @@ export default async function PrivacyPolicyPage({
                         {idx === 3 ? (
                           <>
                             {item.split('Data Deletion Status page')[0]}
-                            <Link href={`/${locale}/data-deletion-status`} className="text-[#ff6d1f] hover:underline">{item.split('Data Deletion Status page')[0].split('at our')[0]}at our{' '}
+                            <Link href="/data-deletion-status" className="text-[#ff6d1f] hover:underline">{item.split('Data Deletion Status page')[0].split('at our')[0]}at our{' '}
                             <span>{item.split('Data Deletion Status page')[0].split('at our')[1]}</span>
                             </Link>
                             {item.split('Data Deletion Status page')[1]}

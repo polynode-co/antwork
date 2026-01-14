@@ -1,5 +1,5 @@
 import React from 'react';
-import Link from 'next/link';
+import { Link } from '@/i18n/routing';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FileText, Shield, Scale, AlertCircle, Mail, Clock } from 'lucide-react';
@@ -19,10 +19,15 @@ export async function generateMetadata({
   const messages = getMessages(locale);
   const t = createTranslator(messages, 'terms');
   
+  const descriptions = {
+    en: 'Please read these terms carefully before using Antwork. Understand your rights, responsibilities, and our service usage policies for AI-powered social media automation.',
+    es: 'Por favor lee estos términos cuidadosamente antes de usar Antwork. Entiende tus derechos, responsabilidades y nuestras políticas de uso del servicio para automatización de redes sociales con IA.',
+  };
+  
   return generatePageMetadata({
     locale,
     title: `${t('title')} - Antwork`,
-    description: String(t('subtitle')),
+    description: descriptions[locale as keyof typeof descriptions] || descriptions.en,
     path: '/terms',
   });
 }
@@ -286,7 +291,7 @@ export default async function TermsPage({
               <CardContent className="space-y-4 pt-6">
                 <p className="text-palette-cream/70 leading-relaxed">
                   {tSections('privacyPolicy.content')}{' '}
-                  <Link href={`/${locale}/privacy`} className="text-[#ff6d1f] hover:underline font-semibold">{tSections('privacyPolicy.link')}</Link>,{' '}
+                  <Link href="/privacy" className="text-[#ff6d1f] hover:underline font-semibold">{tSections('privacyPolicy.link')}</Link>,{' '}
                   {tSections('privacyPolicy.content2')}
                 </p>
               </CardContent>

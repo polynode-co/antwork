@@ -17,7 +17,7 @@ export async function generateMetadata({
   return generatePageMetadata({
     locale,
     title: 'Pricing - Antwork | AI Social Media Automation Plans',
-    description: 'Choose the perfect plan for your social media automation needs. Start free with 3 social accounts, AI content generation, and automated scheduling. Upgrade to Pro for unlimited accounts and advanced features.',
+    description: 'Choose the perfect plan for your social media automation needs. Start free with 3 social accounts, AI content generation, and automated scheduling. Upgrade for unlimited accounts and advanced features.',
     path: '/pricing',
     keywords: [
       'Antwork pricing',
