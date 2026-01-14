@@ -6,48 +6,20 @@ import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { StructuredData } from '@/components/seo/structured-data';
 import { organizationStructuredData, softwareApplicationStructuredData, faqStructuredData } from '@/lib/seo';
+import FounderSection from '@/components/landing/founder-section';
+import ProductDemoSection from '@/components/landing/product-demo-section';
+import BenefitsSection from '@/components/landing/benefits-section';
+import ComparisonSection from '@/components/landing/comparison-section';
 import WebsiteInputCta from '@/components/landing/website-input-cta';
+import { FAQAccordion } from '@/components/landing/faq-accordion';
 import { ScrollToDemoButton } from '@/components/landing/scroll-to-demo-button';
+import { CTAButton } from '@/components/landing/cta-button';
+import { FeaturesTabs } from '@/components/landing/features-tabs';
 import dynamicImport from 'next/dynamic';
 
-// Lazy load below-the-fold components to reduce initial bundle size
-const ProductDemoSection = dynamicImport(() => import('@/components/landing/product-demo-section'), {
-  loading: () => <div className="min-h-screen" />,
-  ssr: true,
-});
-
-const BenefitsSection = dynamicImport(() => import('@/components/landing/benefits-section'), {
-  loading: () => <div className="min-h-screen" />,
-  ssr: true,
-});
-
-const ComparisonSection = dynamicImport(() => import('@/components/landing/comparison-section'), {
-  loading: () => <div className="min-h-screen" />,
-  ssr: true,
-});
-
+// Only lazy load the pricing section (furthest below fold)
 const PricingSection = dynamicImport(() => import('@/components/landing/pricing-section').then(mod => ({ default: mod.PricingSection })), {
   loading: () => <div className="min-h-screen" />,
-  ssr: true,
-});
-
-const FounderSection = dynamicImport(() => import('@/components/landing/founder-section'), {
-  loading: () => <div className="min-h-screen" />,
-  ssr: true,
-});
-
-const FAQAccordion = dynamicImport(() => import('@/components/landing/faq-accordion').then(mod => ({ default: mod.FAQAccordion })), {
-  loading: () => <div className="min-h-[400px]" />,
-  ssr: true,
-});
-
-const FeaturesTabs = dynamicImport(() => import('@/components/landing/features-tabs').then(mod => ({ default: mod.FeaturesTabs })), {
-  loading: () => <div className="min-h-[600px]" />,
-  ssr: true,
-});
-
-const CTAButton = dynamicImport(() => import('@/components/landing/cta-button').then(mod => ({ default: mod.CTAButton })), {
-  loading: () => <div className="h-20" />,
   ssr: true,
 });
 
@@ -65,9 +37,9 @@ const Hero = ({ title, subtitle, children, className }: { title: React.ReactNode
   </section>
 );
 
-// Enable static generation for better performance
-export const dynamic = 'force-static';
-export const revalidate = 3600; // Revalidate every hour
+// Use dynamic rendering to ensure locale headers are available
+// Enable ISR for caching benefits without build-time rendering issues
+export const revalidate = 3600; // Cache for 1 hour with on-demand revalidation
 
 export async function generateMetadata({
   params,

@@ -40,6 +40,8 @@ export default async function RootLayout({
   children: React.ReactNode
 }) {
   // Extract locale from middleware-set header
+  // With ISR (not force-static), middleware runs on first request,
+  // ensuring headers are available and locale is correctly set
   const headersList = await headers()
   const locale = headersList.get('x-locale') || 'en'
   
