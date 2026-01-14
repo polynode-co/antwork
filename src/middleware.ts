@@ -25,22 +25,31 @@ const intlMiddleware = createMiddleware(routing)
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   
-  // Skip locale routing for static assets (images, fonts, XML files, etc.)
-  const staticFileExtensions = ['.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico', '.woff', '.woff2', '.ttf', '.eot', '.xml', '.txt']
-  const isStaticFile = staticFileExtensions.some(ext => pathname.toLowerCase().endsWith(ext))
+  // Quick path check for static assets - return early to avoid processing
+  // Check first character for common static file patterns
+  const firstChar = pathname.charAt(pathname.lastIndexOf('.') + 1);
+  const isLikelyStatic = firstChar && /[a-z0-9]/i.test(firstChar) && pathname.includes('.');
   
-  if (isStaticFile) {
-    // If static file is requested with locale prefix, rewrite to remove it
-    // e.g., /es/logo.svg -> /logo.svg
-    // Note: English doesn't have a prefix with 'as-needed' locale strategy
-    const pathWithoutLocale = pathname.replace(/^\/es\//, '/')
-    if (pathWithoutLocale !== pathname) {
-      const url = request.nextUrl.clone()
-      url.pathname = pathWithoutLocale
-      return NextResponse.rewrite(url)
+  if (isLikelyStatic) {
+    const lowerPath = pathname.toLowerCase();
+    const staticExtensions = ['.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico', '.woff', '.woff2', '.ttf', '.eot', '.xml', '.txt'];
+    const isStaticFile = staticExtensions.some(ext => lowerPath.endsWith(ext));
+    
+    if (isStaticFile) {
+      // If static file is requested with locale prefix, rewrite to remove it
+      // e.g., /es/logo.svg -> /logo.svg
+      // Note: English doesn't have a prefix with 'as-needed' locale strategy
+      const pathWithoutLocale = pathname.replace(/^\/es\//, '/');
+      if (pathWithoutLocale !== pathname) {
+        const url = request.nextUrl.clone();
+        url.pathname = pathWithoutLocale;
+        return NextResponse.rewrite(url);
+      }
+      // Static file without locale prefix - serve directly with cache headers
+      const response = NextResponse.next();
+      response.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+      return response;
     }
-    // Static file without locale prefix - serve directly
-    return NextResponse.next()
   }
   
   // Handle locale routing with next-intl
