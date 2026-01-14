@@ -131,8 +131,8 @@ export function PostActionsBar({
           {/* Add Emoji Button with Popover */}
           <Popover open={isEmojiPickerOpen} onOpenChange={setIsEmojiPickerOpen}>
             <Tooltip>
-              <TooltipTrigger asChild>
-                <PopoverTrigger asChild>
+              <PopoverTrigger asChild>
+                <TooltipTrigger asChild>
                   <Button
                     variant="ghost"
                     size="icon"
@@ -144,8 +144,8 @@ export function PostActionsBar({
                   >
                     <Smile className="h-4 w-4" />
                   </Button>
-                </PopoverTrigger>
-              </TooltipTrigger>
+                </TooltipTrigger>
+              </PopoverTrigger>
               <TooltipContent className="bg-gray-900 text-white border-gray-800">
                 <p>{tActions('addEmoji')}</p>
               </TooltipContent>

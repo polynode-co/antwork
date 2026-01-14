@@ -1737,8 +1737,8 @@ export function SimpleComposeForm({
               {/* Emoji */}
               <Popover open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
                 <Tooltip>
-                  <TooltipTrigger asChild>
-                    <PopoverTrigger asChild>
+                  <PopoverTrigger asChild>
+                    <TooltipTrigger asChild>
                       <Button
                         variant="ghost"
                         size="sm"
@@ -1746,8 +1746,8 @@ export function SimpleComposeForm({
                       >
                         <Smile className="w-5 h-5" />
                       </Button>
-                    </PopoverTrigger>
-                  </TooltipTrigger>
+                    </TooltipTrigger>
+                  </PopoverTrigger>
                   <TooltipContent className="bg-gray-900 text-white">
                     <p>Add emoji</p>
                   </TooltipContent>

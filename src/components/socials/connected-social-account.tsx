@@ -149,8 +149,9 @@ export function ConnectedSocialAccount({
           onClick={selectable && !disabled ? handleClick : undefined}
         >
           {account.profileImageUrl ? (
-            (account.platform === 'tiktok' || account.platform === 'instagram') ? (
-              // For TikTok and Instagram, use regular img tag to bypass Next.js optimization
+            (account.platform === 'tiktok' || account.platform === 'instagram' || account.platform === 'facebook') ? (
+              // For TikTok, Instagram, and Facebook, use regular img tag to bypass Next.js optimization
+              // These platforms' CDNs often block requests from image optimization services
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={account.profileImageUrl}
