@@ -65,7 +65,8 @@ export interface ContentGuidelines {
   // Content strategy
   keyMessages?: string;
   contentThemes?: string;
-  doNotMention?: string;
+  additionalGuidance?: string; // Catch-all field for additional brand guidance not captured in other structured fields - includes brand nuances, topics to avoid, communication preferences, content rules, industry sensitivities, or any other important context for AI content generation
+  doNotMention?: string; // @deprecated - Use additionalGuidance instead. Kept for backward compatibility with existing data.
   mainGoals?: string[]; // Main goals for social media content (e.g., ['Increase brand awareness', 'Drive website traffic', 'Generate leads'])
   toneOfVoice?: string[]; // Brand tone of voice (moved from BrandIdentity) - array like other chip-based fields
   targetAudience?: string[]; // e.g., ['Entrepreneurs', 'Small business owners', 'Marketing professionals']
@@ -237,7 +238,8 @@ export interface Campaign {
     };
     // Content Guidelines fields
     keyMessages?: string;
-    doNotMention?: string;
+    additionalGuidance?: string; // Catch-all for brand guidance not captured in other fields
+    doNotMention?: string; // @deprecated - Use additionalGuidance instead. Kept for backward compatibility.
     toneOfVoice?: string[];
     contentPurpose?: string[];
     postStructure?: string[];

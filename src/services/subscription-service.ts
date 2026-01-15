@@ -240,6 +240,32 @@ export class SubscriptionService {
   }
 
   /**
+   * Get user's effective plan (considers trial status)
+   * Trial users get starter plan limits regardless of their chosen plan
+   * Non-trial users get their actual plan limits
+   */
+  static async getEffectivePlan(userId: string): Promise<UserSubscription['plan']> {
+    try {
+      const subscription = await this.getUserSubscription(userId);
+      
+      if (!subscription) {
+        return 'starter'; // Default to starter plan
+      }
+      
+      // Trial users always get starter plan limits
+      if (subscription.subscriptionStatus === 'trialing') {
+        return 'starter';
+      }
+      
+      // Non-trial users get their chosen plan
+      return subscription.plan;
+    } catch (error) {
+      console.error('❌ Error getting effective plan:', error);
+      return 'starter'; // Default to starter plan
+    }
+  }
+
+  /**
    * Clear all subscription data for a user (used when customer is deleted from Stripe)
    * Uses Admin SDK for server-side operations (bypasses security rules)
    */
@@ -471,12 +497,25 @@ export class SubscriptionService {
   /**
    * Get AI credits remaining for a user
    * Uses Admin SDK for server-side operations
+   * Trial users get starter plan limits regardless of chosen plan
    */
   static async getAICreditsRemaining(userId: string): Promise<number> {
     try {
       const subscription = await this.getUserSubscription(userId);
-      const plan = subscription?.plan || 'starter'; // Default to starter plan
-      const limits = this.getSubscriptionLimits(plan);
+      
+      // Determine effective plan: starter for trial users, actual plan otherwise
+      let effectivePlan: UserSubscription['plan'] = 'starter';
+      if (subscription) {
+        if (subscription.subscriptionStatus === 'trialing') {
+          // Trial users always get starter plan limits
+          effectivePlan = 'starter';
+        } else {
+          // Non-trial users get their chosen plan limits
+          effectivePlan = subscription.plan;
+        }
+      }
+      
+      const limits = this.getSubscriptionLimits(effectivePlan);
 
       const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
       const userDoc = await userRef.get();

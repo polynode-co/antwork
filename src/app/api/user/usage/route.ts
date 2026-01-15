@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     }
 
     const userData = userDoc.data();
-    const plan = (userData?.plan as 'starter' | 'growth' | 'business' | 'agency') || 'starter'; // Default to starter plan
+    const userPlan = (userData?.plan as 'starter' | 'growth' | 'business' | 'agency') || 'starter'; // User's chosen plan
     const subscriptionStatus = userData?.subscriptionStatus || 'inactive';
     const aiCreditsUsed = (userData?.aiCreditsUsed as number) || 0;
 
@@ -44,8 +44,11 @@ export async function GET(request: NextRequest) {
       // Continue without billing cycle date if subscription fetch fails
     }
 
-    // Get plan limits
-    const limits = PLAN_LIMITS[plan];
+    // Get effective plan (starter for trial users, actual plan otherwise)
+    const effectivePlan = await SubscriptionService.getEffectivePlan(userId);
+    
+    // Get plan limits based on effective plan
+    const limits = PLAN_LIMITS[effectivePlan];
     
     // Calculate overage credits (credits beyond monthly allocation)
     // Only count overage if user has an active subscription
@@ -82,7 +85,8 @@ export async function GET(request: NextRequest) {
 
     // Build response
     const usageData = {
-      plan,
+      plan: userPlan, // User's chosen plan (what they'll transition to after trial)
+      effectivePlan, // Effective plan used for limits (starter during trial)
       subscriptionStatus,
       billingCycleResetDate: billingCycleResetDate ? billingCycleResetDate.toISOString() : null,
       usage: {

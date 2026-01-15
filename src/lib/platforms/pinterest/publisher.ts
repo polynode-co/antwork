@@ -11,42 +11,21 @@ const adminDb = getAdminDb();
  * Pinterest API v5 requires image or video media
  */
 export async function publishToPinterest(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
-  // Check if we're using sandbox API
   const apiBaseUrl = getPinterestApiBaseUrl();
-  const isSandbox = apiBaseUrl.includes('sandbox');
   
-  // In sandbox mode, try to refresh token to ensure we have a sandbox-compatible token
-  // Production tokens won't work with sandbox API
-  // If refresh fails with token mismatch error, we'll handle it below
-  if (isSandbox && account.refreshToken) {
-    try {
-      console.log('Sandbox mode detected, refreshing token to ensure sandbox compatibility...');
-      await refreshPinterestToken(account);
-      console.log('✓ Token refreshed for sandbox API');
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      // If it's a token mismatch error, don't continue - the account needs reconnection
-      if (errorMessage.includes('sandbox-compatible') || errorMessage.includes('authorization grant is invalid')) {
-        throw error; // Re-throw to be handled by error handler below
-      }
-      console.warn('Pinterest token refresh failed in sandbox mode:', error);
-      // Continue - will try with current token and handle 401 below
-    }
-  } else {
-    // In production mode, check if token needs refresh
-    if (account.expiresAt && account.refreshToken) {
-      const expiresAt = account.expiresAt instanceof Date 
-        ? account.expiresAt 
-        : (account.expiresAt as unknown as { toDate?: () => Date })?.toDate?.() || null;
-      
-      if (expiresAt && expiresAt <= new Date(Date.now() + 5 * 60 * 1000)) { // 5 minutes buffer
-        try {
-          console.log(`Pinterest token expiring soon for account ${account.accountName}, refreshing...`);
-          await refreshPinterestToken(account);
-          console.log(`✓ Proactively refreshed Pinterest token for account ${account.accountName}`);
-        } catch (refreshError) {
-          console.warn('Pinterest token refresh failed, will attempt publish with current token:', refreshError);
-        }
+  // Check if token needs refresh
+  if (account.expiresAt && account.refreshToken) {
+    const expiresAt = account.expiresAt instanceof Date 
+      ? account.expiresAt 
+      : (account.expiresAt as unknown as { toDate?: () => Date })?.toDate?.() || null;
+    
+    if (expiresAt && expiresAt <= new Date(Date.now() + 5 * 60 * 1000)) { // 5 minutes buffer
+      try {
+        console.log(`Pinterest token expiring soon for account ${account.accountName}, refreshing...`);
+        await refreshPinterestToken(account);
+        console.log(`✓ Proactively refreshed Pinterest token for account ${account.accountName}`);
+      } catch (refreshError) {
+        console.warn('Pinterest token refresh failed, will attempt publish with current token:', refreshError);
       }
     }
   }
@@ -118,7 +97,7 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
       try {
         const expirationTime = isVideo 
           ? Date.now() + 7200000 // 2 hours for videos (Pinterest needs more time)
-          : Date.now() + 7200000; // 2 hours for images (Pinterest sandbox needs more time)
+          : Date.now() + 7200000; // 2 hours for images (Pinterest needs time to process)
         
         console.log(`Attempting to generate v4 signed URL for Pinterest ${isVideo ? 'video' : 'image'}...`);
         
@@ -354,42 +333,6 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
     
     if (response.status === 401 || response.status === 403) {
       const errorTextLower = errorText.toLowerCase();
-      const isSandboxMode = apiBaseUrl.includes('sandbox');
-      
-      // Check for authentication failed - could be token mismatch (production token with sandbox API)
-      if (response.status === 401 && isSandboxMode && account.refreshToken) {
-        // Try refreshing token - this will get a sandbox token
-        // But if refresh fails with token mismatch, we'll handle it below
-        try {
-          console.log('401 in sandbox mode - refreshing token to get sandbox-compatible token...');
-          await refreshPinterestToken(account);
-          // Retry the request with new sandbox token
-          const retryResponse = await fetch(`${apiBaseUrl}/v5/pins`, {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${account.accessToken}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(pinData),
-          });
-          if (retryResponse.ok) {
-            const retryData = await retryResponse.json();
-            const retryPinId = retryData?.id || '';
-            const retryPublishedUrl = retryPinId ? constructPlatformUrl('pinterest', retryPinId, account) : undefined;
-            console.log(`✓ Successfully published to Pinterest board: ${account.accountName} (after token refresh), pin ID: ${retryPinId}`);
-            return retryPinId ? { postId: retryPinId, publishedUrl: retryPublishedUrl } : undefined;
-          }
-          // If retry still fails, fall through to error handling below
-        } catch (refreshError) {
-          const refreshErrorMessage = refreshError instanceof Error ? refreshError.message : String(refreshError);
-          // If refresh failed due to token mismatch, mark account and throw appropriate error
-          if (refreshErrorMessage.includes('sandbox-compatible') || refreshErrorMessage.includes('authorization grant is invalid')) {
-            // Account already marked as inactive in refreshPinterestToken, just throw the error
-            throw refreshError;
-          }
-          console.error('Pinterest token refresh failed:', refreshError);
-        }
-      }
       
       // Check for expired token error - try refresh first
       if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid') || errorTextLower.includes('authentication failed'))) {
@@ -426,10 +369,7 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
           expiresAt: admin.firestore.FieldValue.delete(),
         });
         
-        const errorMsg = isSandboxMode 
-          ? 'Pinterest access token is not compatible with sandbox API. Please reconnect your Pinterest account in Settings > Social Connections to get a sandbox token.'
-          : 'Pinterest access token has expired. Please reconnect your Pinterest account in Settings > Social Connections.';
-        throw new Error(errorMsg);
+        throw new Error('Pinterest access token has expired. Please reconnect your Pinterest account in Settings > Social Connections.');
       }
       throw new Error(`Pinterest API auth error (${response.status}): token may be expired or missing permissions. ${errorText}`);
     }

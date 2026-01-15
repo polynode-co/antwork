@@ -74,11 +74,13 @@ export function calculateContentGuidelinesCompletion(brandDna: BrandDNA): number
   const contentGuidelines = brandDna.contentGuidelines || {}
   
   const contentGuidelinesFields = {
+    mainGoals: Array.isArray(contentGuidelines.mainGoals) && contentGuidelines.mainGoals.length > 0,
     toneOfVoice: Array.isArray(contentGuidelines.toneOfVoice) 
       ? contentGuidelines.toneOfVoice.length > 0 
       : typeof (contentGuidelines.toneOfVoice as unknown) === 'string'
       ? !!((contentGuidelines.toneOfVoice as unknown as string).trim())
       : false,
+    targetAudience: Array.isArray(contentGuidelines.targetAudience) && contentGuidelines.targetAudience.length > 0,
     postStructure: Array.isArray(contentGuidelines.postStructure) && contentGuidelines.postStructure.length > 0,
     contentLength: !!(contentGuidelines.length?.trim()), // Field is stored as 'length' not 'contentLength'
     contentThemes: Array.isArray(contentGuidelines.contentThemes) 

@@ -5,17 +5,11 @@ const adminDb = getAdminDb();
 
 /**
  * Get Pinterest API base URL
- * Uses sandbox API for dev and stg environments
- * Uses production API for prd environment
+ * Uses the production API
  */
 export function getPinterestApiBaseUrl(): string {
-  // Use sandbox for dev and stg, production for prd
-  const env = process.env.NEXT_PUBLIC_ENV;
-  const useSandbox = env === 'dev' || env === 'stg';
-  
-  return useSandbox 
-    ? 'https://api-sandbox.pinterest.com'
-    : 'https://api.pinterest.com';
+  // Always the production API
+  return 'https://api.pinterest.com';
 }
 
 /**
@@ -53,13 +47,10 @@ export async function refreshPinterestToken(account: SocialAccount): Promise<str
     const errorText = await tokenResp.text();
     console.error('Pinterest token refresh failed:', errorText);
     
-    // Check if this is a token mismatch error (production token with sandbox API or vice versa)
+    // Check if this is an invalid token error
     const errorData = JSON.parse(errorText || '{}');
     if (errorData.code === 283 || errorText.includes('authorization grant is invalid')) {
-      const isSandbox = apiBaseUrl.includes('sandbox');
-      const errorMsg = isSandbox
-        ? 'Pinterest refresh token was obtained from production OAuth but is being used with sandbox API. Please reconnect your Pinterest account to get sandbox-compatible tokens.'
-        : 'Pinterest refresh token is invalid or expired. Please reconnect your Pinterest account.';
+      const errorMsg = 'Pinterest refresh token is invalid or expired. Please reconnect your Pinterest account.';
       
       // Mark account as needing reconnection
       try {
@@ -70,7 +61,7 @@ export async function refreshPinterestToken(account: SocialAccount): Promise<str
           refreshToken: admin.firestore.FieldValue.delete(),
           expiresAt: admin.firestore.FieldValue.delete(),
         });
-        console.log(`Marked Pinterest account ${account.id} as inactive due to token mismatch`);
+        console.log(`Marked Pinterest account ${account.id} as inactive due to invalid token`);
       } catch (updateError) {
         console.error('Failed to update account status:', updateError);
       }

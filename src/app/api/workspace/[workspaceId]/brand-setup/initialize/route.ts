@@ -242,7 +242,7 @@ ${websiteContent}
 - Their real target audience and customer base (who actually uses their products/services)
 - Their industry positioning and market segment
 - Their content strategy, messaging, and values
-- Any topics they avoid or are sensitive about
+- Any brand guidelines, communication rules, or topics they emphasize/avoid
 
 CRITICAL: Generate suggestions that are SPECIFIC to this brand, not generic. Base your suggestions on:
 1. The actual content and messaging from their website
@@ -255,7 +255,7 @@ Return ONLY a valid JSON object with no markdown formatting:
   "mainGoals": ["array of 2-5 specific main goals for creating social media content based on their business objectives and industry (e.g., '${language === 'es' ? 'Aumentar el reconocimiento de marca' : 'Increase brand awareness'}', '${language === 'es' ? 'Generar tráfico al sitio web' : 'Drive website traffic'}', '${language === 'es' ? 'Generar leads' : 'Generate leads'}', '${language === 'es' ? 'Construir comunidad' : 'Build community'}', '${language === 'es' ? 'Educar a la audiencia' : 'Educate audience'}') - IN ${language === 'es' ? 'SPANISH' : 'ENGLISH'}"],
   "toneOfVoice": ["array of 2-5 specific tone descriptors that accurately reflect this brand's actual communication style - be specific and brand-appropriate - IN ${language === 'es' ? 'SPANISH' : 'ENGLISH'}"],
   "targetAudience": ["array of 2-5 specific audience segments that actually match this brand's real customers/users - be precise and relevant - IN ${language === 'es' ? 'SPANISH' : 'ENGLISH'}"],
-  "doNotMention": "string of specific topics this brand should avoid based on their industry, values, or market position (leave empty string if none identified) - IN ${language === 'es' ? 'SPANISH' : 'ENGLISH'}"
+  "additionalGuidance": "CATCH-ALL field for any important brand guidance not already captured in mainGoals, toneOfVoice, or targetAudience. This is the place to capture brand-specific nuances, rules, or context that will help generate relevant content. Examples: topics to avoid, specific communication preferences, brand values to emphasize, content do's and don'ts, industry-specific sensitivities, or any other important guidelines. Write 2-4 sentences with concrete, actionable guidance. Leave empty string if nothing specific beyond the other fields is identified. - IN ${language === 'es' ? 'SPANISH' : 'ENGLISH'}"
 }
 
 IMPORTANT:
@@ -263,7 +263,7 @@ IMPORTANT:
 - mainGoals: Analyze their business model, industry, and website content to determine their PRIMARY social media objectives (e.g., B2B SaaS might focus on '${language === 'es' ? 'Generar leads' : 'Generate leads'}' and '${language === 'es' ? 'Establecer liderazgo de pensamiento' : 'Establish thought leadership'}', while e-commerce might focus on '${language === 'es' ? 'Aumentar ventas' : 'Increase sales'}' and '${language === 'es' ? 'Mostrar productos' : 'Showcase products'}')
 - toneOfVoice: Use descriptors that match their ACTUAL voice from the website and research (e.g., if they're technical, use "${language === 'es' ? 'técnico' : 'technical'}" not "${language === 'es' ? 'casual' : 'casual'}")
 - targetAudience: Use SPECIFIC segments that match their REAL customers (e.g., "${language === 'es' ? 'Fundadores de startups SaaS' : 'SaaS startup founders'}" not "${language === 'es' ? 'Emprendedores' : 'Entrepreneurs'}")
-- doNotMention: Only include topics if you find evidence they should avoid them
+- additionalGuidance: This is a CATCH-ALL field for important brand-specific guidance NOT already captured in the other fields (mainGoals, toneOfVoice, targetAudience). Look for: brand nuances, content rules, topics to avoid, communication preferences, industry sensitivities, or any context that helps generate relevant content. Write 2-4 actionable sentences. Examples: "${language === 'es' ? 'Enfócate en soluciones prácticas. Evita lenguaje técnico excesivo. Siempre menciona beneficios para el usuario antes que características.' : 'Focus on practical solutions. Avoid overly technical language. Always mention user benefits before features.'}" or "${language === 'es' ? 'Mantén un tono profesional pero accesible. No menciones competidores directamente. Enfatiza la innovación y la experiencia del usuario.' : 'Keep a professional yet approachable tone. Avoid mentioning competitors directly. Emphasize innovation and user experience.'}" Only populate if you find guidance beyond what's already in the other fields.
 - Be specific and brand-appropriate, not generic
 - Return ONLY valid JSON, no explanations or markdown`;
 
@@ -357,7 +357,7 @@ IMPORTANT:
         hasMainGoals: !!suggestions.mainGoals && Array.isArray(suggestions.mainGoals) && suggestions.mainGoals.length > 0,
         hasToneOfVoice: !!suggestions.toneOfVoice && Array.isArray(suggestions.toneOfVoice) && suggestions.toneOfVoice.length > 0,
         hasTargetAudience: !!suggestions.targetAudience && Array.isArray(suggestions.targetAudience) && suggestions.targetAudience.length > 0,
-        hasDoNotMention: !!suggestions.doNotMention,
+        hasAdditionalGuidance: !!suggestions.additionalGuidance,
         mainGoalsCount: Array.isArray(suggestions.mainGoals) ? suggestions.mainGoals.length : 0,
         toneOfVoiceCount: Array.isArray(suggestions.toneOfVoice) ? suggestions.toneOfVoice.length : 0,
         targetAudienceCount: Array.isArray(suggestions.targetAudience) ? suggestions.targetAudience.length : 0,
@@ -708,11 +708,11 @@ export async function POST(
           hasMainGoals: !!contentGuidelinesSuggestions.mainGoals && Array.isArray(contentGuidelinesSuggestions.mainGoals) && contentGuidelinesSuggestions.mainGoals.length > 0,
           hasToneOfVoice: !!contentGuidelinesSuggestions.toneOfVoice && Array.isArray(contentGuidelinesSuggestions.toneOfVoice) && contentGuidelinesSuggestions.toneOfVoice.length > 0,
           hasTargetAudience: !!contentGuidelinesSuggestions.targetAudience && Array.isArray(contentGuidelinesSuggestions.targetAudience) && contentGuidelinesSuggestions.targetAudience.length > 0,
-          hasDoNotMention: !!contentGuidelinesSuggestions.doNotMention,
+          hasAdditionalGuidance: !!contentGuidelinesSuggestions.additionalGuidance,
           mainGoals: contentGuidelinesSuggestions.mainGoals,
           toneOfVoice: contentGuidelinesSuggestions.toneOfVoice,
           targetAudience: contentGuidelinesSuggestions.targetAudience,
-          doNotMention: contentGuidelinesSuggestions.doNotMention,
+          additionalGuidance: contentGuidelinesSuggestions.additionalGuidance,
         });
       } catch (error) {
         console.error('[Brand Setup] Error generating content guidelines suggestions:', error);
@@ -761,8 +761,8 @@ export async function POST(
           cleanedGuidelines.targetAudience = contentGuidelinesSuggestions.targetAudience.filter(audience => audience && typeof audience === 'string' && audience.trim().length > 0);
         }
         
-        if (contentGuidelinesSuggestions.doNotMention && typeof contentGuidelinesSuggestions.doNotMention === 'string' && contentGuidelinesSuggestions.doNotMention.trim().length > 0) {
-          cleanedGuidelines.doNotMention = contentGuidelinesSuggestions.doNotMention.trim();
+        if (contentGuidelinesSuggestions.additionalGuidance && typeof contentGuidelinesSuggestions.additionalGuidance === 'string' && contentGuidelinesSuggestions.additionalGuidance.trim().length > 0) {
+          cleanedGuidelines.additionalGuidance = contentGuidelinesSuggestions.additionalGuidance.trim();
         }
         
         if (Object.keys(cleanedGuidelines).length > 0) {

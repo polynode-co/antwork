@@ -76,7 +76,7 @@ export default function BrandSetupPage() {
   const [contentGuidelinesData, setContentGuidelinesData] = useState<ContentGuidelinesStepData>({
     mainGoals: [],
     toneOfVoice: [],
-    doNotMention: '',
+    additionalGuidance: '',
     targetAudience: [],
   });
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
@@ -242,7 +242,7 @@ export default function BrandSetupPage() {
                   mainGoals: Array.isArray(suggestions.mainGoals) ? suggestions.mainGoals : [],
                   toneOfVoice: Array.isArray(suggestions.toneOfVoice) ? suggestions.toneOfVoice : [],
                   targetAudience: Array.isArray(suggestions.targetAudience) ? suggestions.targetAudience : [],
-                  doNotMention: suggestions.doNotMention || '',
+                  additionalGuidance: suggestions.additionalGuidance || suggestions.doNotMention || '', // Fallback to doNotMention for backward compatibility
                 });
               }
               
@@ -414,7 +414,7 @@ export default function BrandSetupPage() {
       setContentGuidelinesData({
         mainGoals: parseValues(brandDna.contentGuidelines.mainGoals),
         toneOfVoice: parseValues(brandDna.contentGuidelines.toneOfVoice),
-        doNotMention: brandDna.contentGuidelines.doNotMention || '',
+        additionalGuidance: brandDna.contentGuidelines.additionalGuidance || brandDna.contentGuidelines.doNotMention || '', // Fallback to doNotMention for backward compatibility
         targetAudience: parseValues(brandDna.contentGuidelines.targetAudience),
       });
     } else if (contentGuidelinesSuggestions) {
@@ -422,7 +422,7 @@ export default function BrandSetupPage() {
       setContentGuidelinesData({
         mainGoals: contentGuidelinesSuggestions.mainGoals || [],
         toneOfVoice: contentGuidelinesSuggestions.toneOfVoice || [],
-        doNotMention: contentGuidelinesSuggestions.doNotMention || '',
+        additionalGuidance: contentGuidelinesSuggestions.additionalGuidance || '', // Already converted from doNotMention when suggestions were loaded
         targetAudience: contentGuidelinesSuggestions.targetAudience || [],
       });
     }
@@ -479,8 +479,8 @@ export default function BrandSetupPage() {
         contentGuidelines.targetAudience = contentGuidelinesData.targetAudience;
       }
       
-      if (contentGuidelinesData.doNotMention && contentGuidelinesData.doNotMention.trim()) {
-        contentGuidelines.doNotMention = contentGuidelinesData.doNotMention.trim();
+      if (contentGuidelinesData.additionalGuidance && contentGuidelinesData.additionalGuidance.trim()) {
+        contentGuidelines.additionalGuidance = contentGuidelinesData.additionalGuidance.trim();
       }
 
       // Save brand DNA with content guidelines

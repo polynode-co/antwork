@@ -88,24 +88,18 @@ export async function GET(request: NextRequest) {
       const errorText = await boardsResponse.text();
       console.error(`Failed to fetch Pinterest boards (${boardsResponse.status}):`, errorText);
       
-      // Check if this is a token mismatch error (production token with sandbox API or vice versa)
       let errorMessage = `Failed to fetch boards: ${errorText}`;
       try {
         const errorData = JSON.parse(errorText || '{}');
-        const isSandbox = apiBaseUrl.includes('sandbox');
         if (errorData.code === 2 || errorData.code === 3 || boardsResponse.status === 401 || boardsResponse.status === 403) {
-          if (isSandbox) {
-            errorMessage = 'Pinterest account was connected to production but you are using sandbox API. Please reconnect your Pinterest account in this environment.';
-          } else {
-            errorMessage = 'Pinterest account was connected to sandbox but you are using production API. Please reconnect your Pinterest account.';
-          }
+          errorMessage = 'Pinterest authentication failed. Please reconnect your Pinterest account.';
         }
       } catch {
         // If we can't parse the error, use the original message
       }
       
       return NextResponse.json(
-        { error: errorMessage, code: 'TOKEN_MISMATCH' },
+        { error: errorMessage },
         { status: boardsResponse.status }
       );
     }

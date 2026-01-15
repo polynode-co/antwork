@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { User, Building, Trash2, AlertTriangle, Download, Bell, Mail, Smartphone, Globe } from 'lucide-react';
+import { User, Building, Trash2, AlertTriangle, Download, Bell, Mail, Smartphone, Globe, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { CorporateButton } from '@/components/ui/corporate-button';
@@ -16,6 +16,7 @@ import { useLocale } from 'next-intl';
 import { localeConfig, locales } from '@/i18n/config';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useTranslations } from 'next-intl';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 export default function SettingsPage() {
   const { user, userProfile, updateUserProfile, logout } = useAuth();
@@ -186,7 +187,21 @@ export default function SettingsPage() {
                   </div>
 
                   <div className="space-y-2.5">
-                    <Label htmlFor="displayName" className="text-sm font-medium text-palette-navy dark:text-palette-cream">{tBasicInfo('displayName')}</Label>
+                    <Label htmlFor="displayName" className="text-sm font-medium text-palette-navy dark:text-palette-cream flex items-center gap-2">
+                      {tBasicInfo('displayName')}
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                            <p className="text-sm text-gray-700 dark:text-palette-cream">
+                              {tBasicInfo('tooltips.displayName')}
+                            </p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </Label>
                     <Input
                       id="displayName"
                       type="text"
@@ -278,8 +293,20 @@ export default function SettingsPage() {
             <CardContent className="pt-8 pb-8">
               <div className="space-y-5">
                 <div className="space-y-2.5">
-                  <Label htmlFor="language" className="text-sm font-medium text-palette-navy dark:text-palette-cream">
+                  <Label htmlFor="language" className="text-sm font-medium text-palette-navy dark:text-palette-cream flex items-center gap-2">
                     {t('language.label')}
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                          <p className="text-sm text-gray-700 dark:text-palette-cream">
+                            {t('language.tooltip')}
+                          </p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
                   </Label>
                   <Select
                     value={selectedLocale}
@@ -335,8 +362,22 @@ export default function SettingsPage() {
                 <div className="p-2 rounded-lg bg-palette-navy/5 dark:bg-palette-cream/10">
                   <Download className="w-6 h-6 text-palette-navy dark:text-palette-cream" />
                 </div>
-                <div>
-                  <CardTitle className="text-2xl text-palette-navy dark:text-palette-cream">{tPrivacy('title')}</CardTitle>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <CardTitle className="text-2xl text-palette-navy dark:text-palette-cream">{tPrivacy('title')}</CardTitle>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="h-4 w-4 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                          <p className="text-sm text-gray-700 dark:text-palette-cream">
+                            {tPrivacy('tooltip')}
+                          </p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>
                   <CardDescription className="text-base mt-1 dark:text-palette-cream/70">
                     {tPrivacy('description')}
                   </CardDescription>
