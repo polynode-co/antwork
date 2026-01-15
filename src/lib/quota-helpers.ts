@@ -37,19 +37,38 @@ const LEGACY_PLAN_LIMITS = {
 };
 
 /**
+ * Get effective plan for a user
+ * During trial, returns 'starter' regardless of chosen plan
+ * After trial, returns the user's actual plan
+ */
+async function getEffectivePlan(userId: string): Promise<PlanType> {
+  const adminDb = getAdminDb();
+  const userDoc = await adminDb.collection('users').doc(userId).get();
+  const userData = userDoc.data();
+  
+  // Check if user is in trial by looking at subscription status
+  const subscriptionStatus = userData?.subscriptionStatus as string | undefined;
+  const isTrialing = subscriptionStatus === 'trialing';
+  
+  // If in trial, always use starter plan limits
+  if (isTrialing) {
+    return 'starter';
+  }
+  
+  // Otherwise, use their actual plan
+  return (userData?.plan as PlanType) || 'starter';
+}
+
+/**
  * Check if user can create a new social account
  * @throws Error if limit is reached
  */
 export async function checkSocialAccountLimit(userId: string): Promise<void> {
   const adminDb = getAdminDb();
   
-  // Get user's plan and onboarding status
+  // Get user's onboarding status
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
-  const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
-  
-  // Note: When in trial, use the actual plan they're trialing (e.g., 'growth' for Growth trial)
-  // The plan field in the user document should already be set correctly by the webhook
   
   const onboardingCompleted =
     Boolean(userData?.onboardingCompleted) || Boolean(userData?.paymentMethodCollected);
@@ -74,7 +93,10 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
     return;
   }
   
-  // After onboarding, enforce plan limits based on the user's actual plan
+  // Get effective plan (starter for trial users, actual plan otherwise)
+  const plan = await getEffectivePlan(userId);
+  
+  // After onboarding, enforce plan limits based on the user's effective plan
   const accountsSnapshot = await adminDb
     .collection('social_accounts')
     .where('ownerId', '==', userId)
@@ -106,13 +128,8 @@ export async function checkWorkspaceLimit(userId: string): Promise<void> {
 
   const currentCount = workspacesSnapshot.size;
 
-  // Get user's plan
-  const userDoc = await adminDb.collection('users').doc(userId).get();
-  const userData = userDoc.data();
-  const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
-
-  // Note: When in trial, use the actual plan they're trialing (e.g., 'growth' for Growth trial)
-  // The plan field in the user document should already be set correctly by the webhook
+  // Get effective plan (starter for trial users, actual plan otherwise)
+  const plan = await getEffectivePlan(userId);
 
   const limit = LEGACY_PLAN_LIMITS.workspaces[plan];
 
@@ -130,17 +147,12 @@ export async function checkWorkspaceLimit(userId: string): Promise<void> {
 export async function checkScheduledPostLimit(userId: string): Promise<void> {
   const adminDb = getAdminDb();
   
-  // Get user's plan
-  const userDoc = await adminDb.collection('users').doc(userId).get();
-  const userData = userDoc.data();
-  const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
-
-  // Note: When in trial, use the actual plan they're trialing (e.g., 'growth' for Growth trial)
-  // The plan field in the user document should already be set correctly by the webhook
+  // Get effective plan (starter for trial users, actual plan otherwise)
+  const plan = await getEffectivePlan(userId);
 
   const limit = LEGACY_PLAN_LIMITS.scheduledPosts[plan];
 
-  // Unlimited for business and agency plans
+  // Unlimited for business and agency plans (only applies to non-trial users)
   if (limit === null) {
     return;
   }
@@ -168,14 +180,12 @@ export async function checkScheduledPostLimit(userId: string): Promise<void> {
 export async function checkAICredits(userId: string, requiredCredits: number): Promise<void> {
   const adminDb = getAdminDb();
   
-  // Get user's plan and credits used
+  // Get effective plan (starter for trial users, actual plan otherwise)
+  const plan = await getEffectivePlan(userId);
+  
+  // Get user's credits used
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
-  const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
-  
-  // Note: When in trial, use the actual plan they're trialing (e.g., 'growth' for Growth trial)
-  // The plan field in the user document should already be set correctly by the webhook
-  
   const creditsUsed = (userData?.aiCreditsUsed as number) || 0;
 
   const totalCredits = LEGACY_PLAN_LIMITS.aiCredits[plan];

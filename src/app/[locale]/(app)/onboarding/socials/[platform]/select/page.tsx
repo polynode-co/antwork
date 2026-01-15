@@ -159,7 +159,7 @@ function OnboardingSocialAccountSelectContent() {
   const config = isValidPlatform ? platformConfigs[platform as Platform] : null;
 
   const fetchAccountData = useCallback(async (sessionId: string) => {
-    if (!config) return;
+    if (!isValidPlatform || !config) return;
     
     try {
       setLoading(true);
@@ -233,10 +233,8 @@ function OnboardingSocialAccountSelectContent() {
       
       if (isAborted) {
         toast.error('Request timed out. Please check your connection and try again.');
-      } else if (config) {
-        toast.error(t('errors.failedLoadAccounts', { accountLabelPlural: config.accountLabelPlural }) || `Failed to load ${config.accountLabelPlural.toLowerCase()}. Please try again.`);
       } else {
-        toast.error(t('errors.failedConnect') || 'Failed to connect. Please try again.');
+        toast.error('Failed to load accounts. Please try again.');
       }
       
       // Redirect after a short delay to allow user to see the error message
@@ -246,28 +244,28 @@ function OnboardingSocialAccountSelectContent() {
     } finally {
       setLoading(false);
     }
-  }, [router, platform, config, t]);
+  }, [router, platform, isValidPlatform, config]);
 
   useEffect(() => {
     if (!isValidPlatform) {
-      toast.error(t('errors.invalidPlatform'));
+      toast.error('Invalid platform');
       router.push('/onboarding');
     }
-  }, [isValidPlatform, router, t]);
+  }, [isValidPlatform, router]);
 
   useEffect(() => {
-    if (!config) return;
+    if (!config) return; // Don't fetch if platform is invalid
     
     const sessionIdParam = searchParams.get('sessionId');
     if (!sessionIdParam) {
-      toast.error(t('errors.invalidSession'));
+      toast.error('Invalid session. Please try connecting again.');
       router.push('/onboarding');
       return;
     }
-    setSessionId(sessionIdParam);
     
+    setSessionId(sessionIdParam);
     fetchAccountData(sessionIdParam);
-  }, [searchParams, router, fetchAccountData, config, t]);
+  }, [searchParams, router, fetchAccountData, config]);
 
   if (!isValidPlatform || !config) {
     return <BrandedLoading message="Redirecting..." />;

@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PlatformSelector, useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { Sparkles, CalendarDays, Target, FileText, Megaphone, Repeat, Calendar, ChevronRight, ChevronLeft } from 'lucide-react'
+import { Sparkles, CalendarDays, Target, FileText, Megaphone, Repeat, Calendar, ChevronRight, ChevronLeft, Info } from 'lucide-react'
 import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
 import Image from 'next/image'
 import { 
@@ -36,6 +36,7 @@ import { ContentGuidelinesForm, ContentGuidelinesFormData } from '@/components/f
 import { ChipInput } from '@/components/ui/chip-input'
 import { useTranslations, useLocale } from 'next-intl'
 import { SUPPORTED_LANGUAGES, getLanguageByCode, getDefaultLanguage } from '@/lib/languages'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 // Content Guidelines options (matching brand DNA page) - kept for reference but not used in this component
 
@@ -99,8 +100,9 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
 
   // Step 2: Content Guidelines (prepopulated from brand DNA, editable)
   const [contentGuidelinesData, setContentGuidelinesData] = React.useState<ContentGuidelinesFormData>({
+    mainGoals: [],
     toneOfVoice: [],
-    doNotMention: '',
+    additionalGuidance: '',
     targetAudience: [],
   })
   
@@ -159,6 +161,10 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     if (brandDna.contentGuidelines) {
       const contentGuidelines = brandDna.contentGuidelines
       
+      const mainGoals: string[] = Array.isArray(contentGuidelines.mainGoals)
+        ? contentGuidelines.mainGoals
+        : []
+      
       const toneOfVoice: string[] = Array.isArray(contentGuidelines.toneOfVoice) 
         ? contentGuidelines.toneOfVoice 
         : typeof contentGuidelines.toneOfVoice === 'string'
@@ -172,8 +178,9 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         : []
       
       setContentGuidelinesData({
+        mainGoals,
         toneOfVoice,
-        doNotMention: contentGuidelines.doNotMention || '',
+        additionalGuidance: contentGuidelines.additionalGuidance || contentGuidelines.doNotMention || '', // Fallback to doNotMention for backward compatibility
         targetAudience,
       })
     }
@@ -414,8 +421,8 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       // Save Content Guidelines fields
       // Note: postStructure, contentFormats, contentTheme, contentLength, and includeHashtags are not saved in campaign creation
       
-      if (contentGuidelinesData.doNotMention && contentGuidelinesData.doNotMention.trim()) {
-        settings.doNotMention = contentGuidelinesData.doNotMention.trim()
+      if (contentGuidelinesData.additionalGuidance && contentGuidelinesData.additionalGuidance.trim()) {
+        settings.additionalGuidance = contentGuidelinesData.additionalGuidance.trim()
       }
       
       if (contentGuidelinesData.toneOfVoice && contentGuidelinesData.toneOfVoice.length > 0) {
@@ -648,6 +655,18 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                           <Label htmlFor="startDate" className="text-palette-navy dark:text-palette-cream flex items-center gap-2 text-sm font-semibold">
                             <CalendarDays className="h-3.5 w-3.5 text-gray-600 dark:text-palette-cream/70" />
                             {t('step1.startDate')} <span className="text-red-500">*</span>
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                                  <p className="text-sm text-gray-700 dark:text-palette-cream">
+                                    {t('step1.tooltips.dateRange')}
+                                  </p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
                           </Label>
                           <Popover>
                             <PopoverTrigger asChild>
@@ -702,6 +721,18 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                           <Label htmlFor="endDate" className="text-palette-navy dark:text-palette-cream flex items-center gap-2 text-sm font-semibold">
                             <CalendarDays className="h-3.5 w-3.5 text-gray-600 dark:text-palette-cream/70" />
                             {t('step1.endDate')} <span className="text-red-500">*</span>
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                                  <p className="text-sm text-gray-700 dark:text-palette-cream">
+                                    {t('step1.tooltips.dateRange')}
+                                  </p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
                           </Label>
                           <Popover>
                             <PopoverTrigger asChild>
@@ -762,6 +793,18 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                           <Label className="text-palette-navy dark:text-palette-cream flex items-center gap-2 text-sm font-semibold">
                             <Repeat className="h-3.5 w-3.5 text-gray-600 dark:text-palette-cream/70" />
                             {t('step1.postingFrequency')} <span className="text-red-500">*</span>
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                                  <p className="text-sm text-gray-700 dark:text-palette-cream">
+                                    {t('step1.tooltips.postingFrequency')}
+                                  </p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
                           </Label>
                           <Select
                             value={campaignDetails.postingFrequency}
@@ -784,6 +827,18 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                           <Label htmlFor="language" className="text-palette-navy dark:text-palette-cream flex items-center gap-2 text-sm font-semibold">
                             <FileText className="h-3.5 w-3.5 text-gray-600 dark:text-palette-cream/70" />
                             {t('step1.language')}
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                                  <p className="text-sm text-gray-700 dark:text-palette-cream">
+                                    {t('step1.tooltips.language')}
+                                  </p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
                           </Label>
                           <Select
                             value={campaignDetails.language}
@@ -818,6 +873,18 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                         <Label htmlFor="campaignGoals" className="text-palette-navy dark:text-palette-cream flex items-center gap-2 text-sm font-semibold">
                           <Target className="h-3.5 w-3.5 text-gray-600 dark:text-palette-cream/70" />
                           {t('step1.goals')} <span className="text-red-500">*</span>
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                                <p className="text-sm text-gray-700 dark:text-palette-cream">
+                                  {t('step1.tooltips.campaignGoals')}
+                                </p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
                         </Label>
                         
                         {/* Predefined purposes as selectable chips */}

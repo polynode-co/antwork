@@ -74,3 +74,20 @@ export function getSubscriptionLimits(plan: SubscriptionPlan): SubscriptionLimit
   }
 }
 
+/**
+ * Get effective subscription limits based on plan and trial status
+ * Trial users always get starter plan limits regardless of their chosen plan
+ * This is a pure function that can be safely used in client components
+ */
+export function getEffectiveSubscriptionLimits(
+  plan: SubscriptionPlan,
+  isTrialing: boolean
+): SubscriptionLimits {
+  // Trial users always get starter plan limits
+  if (isTrialing) {
+    return getSubscriptionLimits('starter');
+  }
+  
+  // Non-trial users get their chosen plan limits
+  return getSubscriptionLimits(plan);
+}

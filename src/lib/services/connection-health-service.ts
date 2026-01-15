@@ -122,11 +122,8 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
       }
       
       case 'pinterest': {
-        // Get user info
-        const apiBaseUrl = process.env.PINTEREST_USE_SANDBOX === 'true' 
-          ? 'https://api-sandbox.pinterest.com'
-          : 'https://api.pinterest.com';
-        const response = await fetch(`${apiBaseUrl}/v5/user_account`, {
+        // Get user info (production API - standard access)
+        const response = await fetch('https://api.pinterest.com/v5/user_account', {
           headers: {
             'Authorization': `Bearer ${account.accessToken}`,
           },

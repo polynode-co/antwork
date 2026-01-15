@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { CheckCircle2, XCircle, ChevronDown, ChevronUp } from 'lucide-react'
+import { CheckCircle2, XCircle, ChevronDown, ChevronUp, Info } from 'lucide-react'
 import { SocialAccount } from '@/types/database'
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations'
 import { 
@@ -12,6 +12,7 @@ import {
 } from '@/lib/platforms/client'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 interface ValidationBarProps {
   text?: string // Legacy prop name
@@ -283,9 +284,39 @@ export function ValidationBar({
           {allValid ? (
             <p className={cn("text-sm font-semibold", textColor)}>{t('validated')}</p>
           ) : hasSingleError ? (
-            <p className={cn("text-sm font-medium truncate", textColor)} title={errors[0]}>
-              {errors[0]}
-            </p>
+            <div className="flex items-center gap-2">
+              <p className={cn("text-sm font-medium truncate flex-1", textColor)} title={errors[0]}>
+                {errors[0]}
+              </p>
+              {(() => {
+                const validation = validations.find(v => !v.overallValid)
+                if (!validation) return null
+                const errorType = !validation.textValid ? 'characterLimit' : 
+                                 !validation.mediaValid && validation.mediaError?.includes('video') ? 'requiresVideo' :
+                                 !validation.mediaValid && validation.mediaError?.includes('image') ? 'requiresImageOrVideo' :
+                                 'requiresMedia'
+                return (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help flex-shrink-0" />
+                      </TooltipTrigger>
+                      <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                        <p className="text-sm text-gray-700 dark:text-palette-cream">
+                          {errorType === 'characterLimit' ? 
+                            t('tooltips.characterLimit', { platform: validation.displayName, maxLength: validation.textMax, characterCount: validation.textCount }) :
+                           errorType === 'requiresVideo' ?
+                            t('tooltips.requiresVideo', { platform: validation.displayName }) :
+                           errorType === 'requiresImageOrVideo' ?
+                            t('tooltips.requiresImageOrVideo', { platform: validation.displayName }) :
+                            t('tooltips.requiresMedia', { platform: validation.displayName })}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                )
+              })()}
+            </div>
           ) : (
             <p className={cn("text-sm font-medium", textColor)}>
               {errors.length === 1 
@@ -321,14 +352,46 @@ export function ValidationBar({
       {isExpanded && hasExpandableContent && (
         <div className="px-4 pb-3 pt-0 border-t border-current/10 dark:border-current/20 bg-white/20 dark:bg-[#222222]/30">
           <div className="space-y-2 pt-3">
-            {errors.map((error, index) => (
-              <div key={index} className="flex items-start gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-current mt-1.5 flex-shrink-0" />
-                <p className={cn("text-sm font-medium", textColor)}>
-                  {error}
-                </p>
-              </div>
-            ))}
+            {errors.map((error, index) => {
+              const errorParts = error.split(': ')
+              const platformName = errorParts[0]
+              const validation = validations.find(v => v.displayName === platformName && !v.overallValid)
+              const errorType = validation && !validation.textValid ? 'characterLimit' : 
+                               validation && !validation.mediaValid && validation.mediaError?.includes('video') ? 'requiresVideo' :
+                               validation && !validation.mediaValid && validation.mediaError?.includes('image') ? 'requiresImageOrVideo' :
+                               validation && !validation.mediaValid ? 'requiresMedia' : null
+              
+              return (
+                <div key={index} className="flex items-start gap-2">
+                  <div className="w-1.5 h-1.5 rounded-full bg-current mt-1.5 flex-shrink-0" />
+                  <div className="flex-1 flex items-center gap-2">
+                    <p className={cn("text-sm font-medium", textColor)}>
+                      {error}
+                    </p>
+                    {validation && errorType && (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help flex-shrink-0 mt-0.5" />
+                          </TooltipTrigger>
+                          <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                            <p className="text-sm text-gray-700 dark:text-palette-cream">
+                              {errorType === 'characterLimit' ? 
+                                t('tooltips.characterLimit', { platform: validation.displayName, maxLength: validation.textMax, characterCount: validation.textCount }) :
+                               errorType === 'requiresVideo' ?
+                                t('tooltips.requiresVideo', { platform: validation.displayName }) :
+                               errorType === 'requiresImageOrVideo' ?
+                                t('tooltips.requiresImageOrVideo', { platform: validation.displayName }) :
+                                t('tooltips.requiresMedia', { platform: validation.displayName })}
+                            </p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
           </div>
         </div>
       )}

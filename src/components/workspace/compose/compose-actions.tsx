@@ -2,7 +2,7 @@
 
 import React from 'react'
 import Image from 'next/image'
-import { Calendar, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw } from 'lucide-react'
+import { Calendar, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { DateTimePicker } from './date-time-picker'
@@ -16,6 +16,7 @@ import { Switch } from '@/components/ui/switch'
 import { useAuth } from '@/components/auth/auth-context'
 import { useParams } from 'next/navigation'
 import { getPlatformLogo } from '@/lib/platform-utils'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 interface ComposeActionsProps {
   mode: 'compose' | 'review'
@@ -456,7 +457,7 @@ export function ComposeActions({
       setPinterestBoards(prev => {
         // If we already have boards for this account (e.g., from manual creation),
         // merge them with fetched boards to avoid overwriting manually created boards
-        // that might not appear in Pinterest sandbox API responses
+        // that might not appear in Pinterest API responses
         const existingBoards = prev[account.id] || []
         const fetchedBoards = data.boards || []
         
@@ -690,7 +691,21 @@ export function ComposeActions({
       {/* PUBLISH POST Section - Show in both compose and review modes */}
       {(mode === 'compose' || mode === 'review') && (
         <div className="flex flex-col gap-4 w-full min-w-0">
-          <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('publishPost')}</span>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('publishPost')}</span>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                  <p className="text-sm text-gray-700 dark:text-palette-cream">
+                    {t('tooltips.publishPost')}
+                  </p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
           <div className="flex items-center gap-5 flex-wrap">
             {postAccounts.map((account) => {
               // Check if account is selected in POST section
@@ -741,7 +756,21 @@ export function ComposeActions({
       {/* PUBLISH REEL/SHORT Section - Show in both compose and review modes */}
       {(mode === 'compose' || mode === 'review') && (
         <div className="flex flex-col gap-4 w-full min-w-0">
-          <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('publishReelShort')}</span>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('publishReelShort')}</span>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                  <p className="text-sm text-gray-700 dark:text-palette-cream">
+                    {t('tooltips.publishReelShort')}
+                  </p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
           <div className="flex items-center gap-5 flex-wrap">
             {reelsShortsAccounts.map((account) => {
               // Check if account is selected in REELS section
@@ -885,7 +914,21 @@ export function ComposeActions({
                       
                       {/* Publish Type Dropdown */}
                       <div className="flex flex-col gap-2">
-                        <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('publishType')}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('publishType')}</span>
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Info className="h-3 w-3 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                                <p className="text-sm text-gray-700 dark:text-palette-cream">
+                                  {t('tooltips.instagramFacebookPublishType')}
+                                </p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        </div>
                         <Select
                           value={publishType}
                           onValueChange={(value: 'timeline' | 'story') => {
@@ -944,18 +987,42 @@ export function ComposeActions({
                     {/* Board Selection */}
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('board')}</span>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleRefreshBoards(account)}
-                          disabled={isLoading}
-                          className="h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-[#2a2a2a]"
-                          title={t('refreshBoards') || 'Refresh boards'}
-                        >
-                          <RefreshCw className={cn("h-3.5 w-3.5", isLoading && "animate-spin")} />
-                        </Button>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('board')}</span>
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Info className="h-3 w-3 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                                <p className="text-sm text-gray-700 dark:text-palette-cream">
+                                  {t('tooltips.pinterestBoard')}
+                                </p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        </div>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleRefreshBoards(account)}
+                                disabled={isLoading}
+                                className="h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-[#2a2a2a]"
+                              >
+                                <RefreshCw className={cn("h-3.5 w-3.5", isLoading && "animate-spin")} />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                              <p className="text-sm text-gray-700 dark:text-palette-cream">
+                                {t('tooltips.refreshBoards')}
+                              </p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
                       </div>
                       <Select
                           value={selectedBoardId && selectedBoardId !== '__create_board__' ? selectedBoardId : ''}
@@ -1011,7 +1078,21 @@ export function ComposeActions({
 
                     {/* Pin Title */}
                     <div className="flex flex-col gap-2">
-                      <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('titleOptional')}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('titleOptional')}</span>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Info className="h-3 w-3 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                              <p className="text-sm text-gray-700 dark:text-palette-cream">
+                                {t('tooltips.pinterestPinTitle')}
+                              </p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </div>
                       <Input
                         value={pinTitle}
                         onChange={(e) => {
@@ -1065,7 +1146,23 @@ export function ComposeActions({
                     
                     {/* Privacy Settings */}
                     <div className="flex flex-col gap-2">
-                      <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('privacy')}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('privacy')}</span>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Info className="h-3 w-3 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                              <p className="text-sm text-gray-700 dark:text-palette-cream">
+                                {privacyLevel === 'PUBLIC_TO_EVERYONE' ? t('tooltips.tiktokPrivacyPublic') :
+                                 privacyLevel === 'MUTUAL_FOLLOW_FRIENDS' ? t('tooltips.tiktokPrivacyFriends') :
+                                 t('tooltips.tiktokPrivacyPrivate')}
+                              </p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </div>
                       <Select
                         value={privacyLevel}
                         onValueChange={(value) => {
@@ -1088,6 +1185,18 @@ export function ComposeActions({
                     {/* Allow Comments Toggle */}
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('allowComments')}</span>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Info className="h-3 w-3 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                            <p className="text-sm text-gray-700 dark:text-palette-cream">
+                              {t('tooltips.tiktokAllowComments')}
+                            </p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
                       <Switch
                         checked={allowComments}
                         onCheckedChange={(checked) => {
@@ -1135,6 +1244,18 @@ export function ComposeActions({
                     {/* Post to Grid Toggle */}
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('postToGrid')}</span>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Info className="h-3 w-3 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                            <p className="text-sm text-gray-700 dark:text-palette-cream">
+                              {t('tooltips.instagramPostToGrid')}
+                            </p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
                       <Switch
                         checked={postToGrid}
                         onCheckedChange={(checked) => {
@@ -1181,7 +1302,23 @@ export function ComposeActions({
                     
                     {/* Privacy Settings */}
                     <div className="flex flex-col gap-2">
-                      <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('privacy')}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-medium text-gray-600 dark:text-palette-cream/70 uppercase tracking-wide">{t('privacy')}</span>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Info className="h-3 w-3 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                              <p className="text-sm text-gray-700 dark:text-palette-cream">
+                                {privacyStatus === 'public' ? t('tooltips.youtubePrivacyPublic') :
+                                 privacyStatus === 'private' ? t('tooltips.youtubePrivacyPrivate') :
+                                 t('tooltips.youtubePrivacyUnlisted')}
+                              </p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </div>
                       <Select
                         value={privacyStatus}
                         onValueChange={(value) => {

@@ -76,7 +76,7 @@ export default function EditCampaignPage() {
     businessType: '',
     contentTheme: [] as string[],
     keyMessages: '',
-    doNotMention: '',
+    additionalGuidance: '',
     toneOfVoice: [] as string[],
     contentPurpose: [] as string[],
     postStructure: [] as string[],
@@ -128,7 +128,7 @@ export default function EditCampaignPage() {
             ? settings.contentTheme.split(',').map(t => t.trim()).filter(t => t)
             : [],
           keyMessages: settings.keyMessages || '',
-          doNotMention: settings.doNotMention || '',
+          additionalGuidance: settings.additionalGuidance || settings.doNotMention || '', // Fallback to doNotMention for backward compatibility
           toneOfVoice: Array.isArray(settings.toneOfVoice) ? settings.toneOfVoice : [],
           contentPurpose: Array.isArray(settings.contentPurpose) ? settings.contentPurpose : [],
           postStructure: Array.isArray(settings.postStructure) ? settings.postStructure : [],
@@ -241,8 +241,8 @@ export default function EditCampaignPage() {
         settings.keyMessages = formData.keyMessages.trim()
       }
       
-      if (formData.doNotMention && formData.doNotMention.trim()) {
-        settings.doNotMention = formData.doNotMention.trim()
+      if (formData.additionalGuidance && formData.additionalGuidance.trim()) {
+        settings.additionalGuidance = formData.additionalGuidance.trim()
       }
       
       if (formData.toneOfVoice && formData.toneOfVoice.length > 0) {

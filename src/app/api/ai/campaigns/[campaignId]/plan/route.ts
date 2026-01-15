@@ -355,7 +355,7 @@ export async function POST(
       businessType: campaign.settings?.businessType || '',
       // Content Guidelines
       keyMessages: campaign.settings?.keyMessages || '',
-      doNotMention: campaign.settings?.doNotMention || '',
+      additionalGuidance: campaign.settings?.additionalGuidance || campaign.settings?.doNotMention || '', // Fallback to doNotMention for backward compatibility
       contentPurpose: Array.isArray(campaign.settings?.contentPurpose) 
         ? campaign.settings.contentPurpose.join(', ') 
         : campaign.settings?.contentPurpose || '',
@@ -501,9 +501,9 @@ CRITICAL: Use ONLY the target audience description and characteristics provided 
 ${campaignContext.contentPurpose ? `- Content Purpose: ${campaignContext.contentPurpose}` : '- Content Purpose: Not provided'}
 ${campaignContext.toneOfVoice ? `- Tone of Voice: ${campaignContext.toneOfVoice}` : '- Tone of Voice: Not provided'}
 ${campaignContext.keyMessages ? `- Key Messages: ${campaignContext.keyMessages}` : '- Key Messages: Not provided'}
-${campaignContext.doNotMention ? `- Topics to Avoid: ${campaignContext.doNotMention}` : '- Topics to Avoid: Not provided'}
+${campaignContext.additionalGuidance ? `- Additional Brand Guidance: ${campaignContext.additionalGuidance}` : '- Additional Brand Guidance: Not provided'}
 
-CRITICAL: Follow ONLY these content guidelines. DO NOT add messages or topics not explicitly provided.
+CRITICAL: Follow ONLY these content guidelines. The "Additional Brand Guidance" may include topics to avoid, tone instructions, or other brand-specific rules. DO NOT add messages or topics not explicitly provided.
 
 CAMPAIGN DETAILS:
 - Campaign Name: ${campaignContext.name}

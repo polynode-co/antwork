@@ -136,11 +136,13 @@ export async function POST(request: NextRequest) {
         
         const currentCount = allAccountsSnapshot.size;
         
-        // Get user's plan to determine limit
+        // Get user's plan and trial status to determine limit
         const userDoc = await adminDbForCheck.collection('users').doc(userId).get();
         const userData = userDoc.data();
-        const plan = (userData?.plan as 'starter' | 'growth' | 'business' | 'agency') || 'starter';
+        const userPlan = (userData?.plan as 'starter' | 'growth' | 'business' | 'agency') || 'starter';
         const onboardingCompleted = Boolean(userData?.onboardingCompleted) || Boolean(userData?.paymentMethodCollected);
+        const subscriptionStatus = userData?.subscriptionStatus as string | undefined;
+        const isTrialing = subscriptionStatus === 'trialing';
         
         const PLAN_LIMITS = {
           starter: 5,
@@ -149,7 +151,10 @@ export async function POST(request: NextRequest) {
           agency: 500,
         };
         
-        const limit = onboardingCompleted ? PLAN_LIMITS[plan] : 5; // 5 during onboarding
+        // Determine effective plan: starter for trial users, actual plan otherwise
+        const effectivePlan = isTrialing ? 'starter' : userPlan;
+        
+        const limit = onboardingCompleted ? PLAN_LIMITS[effectivePlan] : 5; // 5 during onboarding
         
         if (currentCount + newAccounts.length > limit) {
           const availableSlots = limit - currentCount;

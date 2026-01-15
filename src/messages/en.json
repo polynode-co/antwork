@@ -144,7 +144,7 @@
       "mainGoals": "🎯 Main Goals",
       "toneOfVoice": "💬 Tone of Voice",
       "targetAudience": "👥 Target Audience",
-      "contentGuidelines": "📝 Content Guidelines"
+      "contentGuidelines": "📝 Additional Guidance"
     },
     "review": {
       "title": "Review Your Brand",
@@ -191,13 +191,13 @@
         "required": "Please select at least one target audience"
       },
       "guidelines": {
-        "title": "📝 Content Guidelines",
-        "description": "Are there any topics or themes you want to avoid in your content?",
+        "title": "📝 Additional Brand Guidance",
+        "description": "Add any brand-specific nuances, topics to avoid, communication preferences, or other important guidance not already captured in the previous steps.",
         "aiExtractedNote": "Suggestions extracted by AI from your website",
-        "fieldDescription": "Topics or themes to avoid in your content",
+        "fieldDescription": "Catch-all field for any additional brand guidance",
         "suggestedBanner": "Suggested based on your brand research:",
         "suggestedEdit": "You can edit or remove this suggestion",
-        "optional": "This step is optional. You can skip it if you don't have any topics to avoid."
+        "optional": "This step is optional. You can skip it if you don't have any additional guidance."
       }
     },
     "navigation": {
@@ -1349,6 +1349,25 @@
       "complete": "% complete",
       "forms": {
         "brandIdentity": {
+          "goals": {
+            "title": "Goals",
+            "description": "What do you want to achieve with your social media presence?",
+            "placeholder": "Type a goal and press Enter to add...",
+            "noGoalsYet": "No goals yet. Add your social media goals using the input field below.",
+            "tooltip": "What do you want your audience to do? Examples: Learn about your product, join your community, make a purchase. Be specific about your objectives.",
+            "suggestions": {
+              "increaseBrandAwareness": "Increase Brand Awareness",
+              "driveWebsiteTraffic": "Drive Website Traffic",
+              "generateLeads": "Generate Leads",
+              "boostEngagement": "Boost Engagement",
+              "buildCommunity": "Build Community",
+              "educateAudience": "Educate Audience",
+              "showcaseProducts": "Showcase Products",
+              "establishThoughtLeadership": "Establish Thought Leadership",
+              "increaseConversions": "Increase Conversions",
+              "growFollowing": "Grow Following"
+            }
+          },
           "basicInformation": {
             "title": "Basic Information",
             "brandLogo": {
@@ -1552,6 +1571,7 @@
             "title": "Tone & Voice",
             "description": "Define how your brand communicates",
             "placeholder": "Type and press Enter to add a custom tone...",
+            "tooltip": "How your brand 'sounds' in writing. Examples: Professional, friendly, humorous, inspiring. This helps AI generate content that matches your brand personality.",
             "options": {
               "professional": "Professional",
               "casual": "Casual",
@@ -1616,12 +1636,16 @@
             "video": "Video",
             "textImageDescription": "The image will relate to the post content, or the text will reference the image."
           },
+          "targetAudience": {
+            "tooltip": "Who are you creating content for? Be specific: 'Small business owners' or 'Fitness enthusiasts aged 25-35'. The more specific you are, the better AI can tailor content to your audience."
+          },
           "guidelines": {
             "title": "Content Guidelines",
-            "topicsToAvoid": {
-              "label": "Topics to Avoid",
+            "additionalGuidance": {
+              "label": "Additional Brand Guidance",
               "optional": "Optional",
-              "placeholder": "Sensitive topics, competitors, or subjects you prefer not to discuss"
+              "placeholder": "Add any specific guidelines, topics to avoid, brand voice details, or other instructions to help the AI generate content that aligns with your brand...",
+              "tooltip": "Catch-all field for any important brand guidance not already captured in Goals, Tone & Voice, or Target Audience. Include brand-specific nuances, topics to avoid, communication preferences, or any other rules that will help AI generate content that aligns perfectly with your brand."
             },
             "includeHashtags": {
               "label": "Include Hashtags",
@@ -1651,7 +1675,10 @@
         "displayName": "Display Name",
         "displayNamePlaceholder": "How you'd like to be displayed",
         "email": "Email Address",
-        "emailCannotChange": "Email cannot be changed. Contact support if you need assistance."
+        "emailCannotChange": "Email cannot be changed. Contact support if you need assistance.",
+        "tooltips": {
+          "displayName": "How your name appears to team members in shared workspaces. This is different from your first and last name."
+        }
       },
       "professionalInfo": {
         "title": "Professional Information",
@@ -1671,7 +1698,8 @@
       "label": "Language",
       "help": "Your language preference will be saved and applied across all pages",
       "saveSuccess": "Language updated successfully",
-      "saveError": "Failed to update language. Please try again."
+      "saveError": "Failed to update language. Please try again.",
+      "tooltip": "Changes the language for all menus, buttons, and interface text. AI-generated content language is set per campaign."
     },
     "privacy": {
       "title": "Privacy & Data",
@@ -1685,7 +1713,8 @@
         "socialMedia": "Social media connection history",
         "billing": "Billing and subscription data"
       },
-      "requestExport": "Request Data Export"
+      "requestExport": "Request Data Export",
+      "tooltip": "Receive a complete copy of your data in JSON format within 48 hours. Includes profile, workspaces, posts, campaigns, and billing information."
     },
     "notifications": {
       "title": "Notifications",
@@ -1785,6 +1814,13 @@
       "record": "record",
       "records": "records",
       "rowsPerPage": "Rows per page:"
+    },
+    "tooltips": {
+      "aiCredits": "AI credits are consumed when generating content, refining text, or creating campaigns. Credits reset monthly on your billing cycle date.",
+      "aiCreditsOverage": "You've used more credits than your plan includes. Additional credits cost €0.02 per credit (€20 per 1,000 credits).",
+      "socialAccountsLimit": "Your plan allows {limit} connected social media accounts. Upgrade to connect more platforms.",
+      "scheduledPostsUnlimited": "Schedule as many posts as you need without restrictions on your current plan.",
+      "scheduledPostsLimit": "Your plan allows {limit} scheduled posts. Upgrade for more capacity."
     },
     "upgrade": {
       "title": "Need More?",
@@ -1901,7 +1937,13 @@
         "posts": "post",
         "postsPlural": "posts",
         "language": "Content Language",
-        "languageHelp": "Select the language in which AI-generated posts will be created. This determines the language of all campaign posts."
+        "languageHelp": "Select the language in which AI-generated posts will be created. This determines the language of all campaign posts.",
+        "tooltips": {
+          "postingFrequency": "How often you plan to post. More frequent posting increases visibility but requires more content. Select the option that matches your content creation capacity.",
+          "campaignGoals": "Select multiple goals - the AI will distribute them across your campaign posts for variety. Each goal represents what you want your audience to do (e.g., learn, purchase, engage).",
+          "language": "Language for AI-generated content. All posts in this campaign will be created in the selected language. This only affects AI generation, not the interface language.",
+          "dateRange": "Campaigns must be within 30 days to maintain content quality and relevance. Select dates within the next 30 days."
+        }
       },
       "step2": {},
       "step3": {
@@ -2441,7 +2483,23 @@
       "boardDescriptionPlaceholder": "Enter board description (optional)",
       "creating": "Creating...",
       "create": "Create",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "tooltips": {
+        "publishPost": "Posts are static images or text content. Use this for regular social media posts.",
+        "publishReelShort": "Reels/Shorts are vertical videos optimized for mobile viewing. Use this for video content.",
+        "pinterestBoard": "Boards organize your pins by theme or topic, like folders for your content. Select an existing board or create a new one.",
+        "pinterestPinTitle": "Add a descriptive title to help users find your pin (max 100 characters, SEO-friendly). This is optional but recommended.",
+        "tiktokPrivacyPublic": "Anyone can view your video. Best for maximum reach and engagement.",
+        "tiktokPrivacyFriends": "Only people you follow who follow you back can view your video.",
+        "tiktokPrivacyPrivate": "Only you can view your video. Useful for drafts or personal content.",
+        "tiktokAllowComments": "When enabled, viewers can comment on your video. Disable to prevent comments.",
+        "instagramPostToGrid": "When ON, your reel appears on your profile grid. When OFF, it's only visible in the Reels tab.",
+        "instagramFacebookPublishType": "Timeline: Post appears on your main feed. Story: Post appears as a story that disappears after 24 hours.",
+        "youtubePrivacyPublic": "Anyone can search for and view your video. Best for maximum visibility.",
+        "youtubePrivacyPrivate": "Only you can view your video. Useful for drafts or personal content.",
+        "youtubePrivacyUnlisted": "Anyone with the link can view your video, but it won't appear in search results or your channel.",
+        "refreshBoards": "Refresh boards list from Pinterest"
+      }
     },
     "sidebar": {
       "preview": "Preview",
@@ -2483,7 +2541,13 @@
       "expandErrors": "Expand errors",
       "collapseErrors": "Collapse errors",
       "unknownPlatform": "Unknown Platform",
-      "characterLimitExceeded": "{platform} posts must be at most {maxLength} characters long. Your post is {characterCount} characters."
+      "characterLimitExceeded": "{platform} posts must be at most {maxLength} characters long. Your post is {characterCount} characters.",
+      "tooltips": {
+        "characterLimit": "Each platform has different character limits. {platform} allows {maxLength} characters. Your current post is {characterCount} characters.",
+        "requiresVideo": "{platform} requires video content. Reels, Shorts, and video posts need video files attached.",
+        "requiresImageOrVideo": "{platform} requires either an image or video. Add media to make your post more engaging.",
+        "requiresMedia": "{platform} requires media to be attached. Add an image or video to complete your post."
+      }
     },
     "editor": {
       "postContent": {
@@ -2513,7 +2577,9 @@
       },
       "tooltips": {
         "textMode": "Text mode",
-        "imageMode": "Image mode"
+        "imageMode": "Image mode",
+        "dragDropMedia": "Drag media from the carousel below to insert its URL into your text at the cursor position.",
+        "characterCounter": "Character count including spaces and special characters. Each platform has different limits."
       }
     }
   },

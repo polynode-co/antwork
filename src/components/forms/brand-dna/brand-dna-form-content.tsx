@@ -34,14 +34,19 @@ export function BrandDnaFormContent({
   }
 
   const contentGuidelinesFormData: ContentGuidelinesFormData = {
+    mainGoals: Array.isArray(brandDna.contentGuidelines?.mainGoals) ? brandDna.contentGuidelines.mainGoals : [],
     toneOfVoice: parseValues(brandDna.contentGuidelines?.toneOfVoice),
-    doNotMention: brandDna.contentGuidelines?.doNotMention || '',
+    additionalGuidance: brandDna.contentGuidelines?.additionalGuidance || brandDna.contentGuidelines?.doNotMention || '', // Fallback to doNotMention for backward compatibility
     targetAudience: Array.isArray(brandDna.contentGuidelines?.targetAudience) ? brandDna.contentGuidelines.targetAudience : [],
   }
 
   const handleContentGuidelinesChange = (data: ContentGuidelinesFormData) => {
     // Only include fields that have values to avoid undefined in Firestore
     const contentGuidelines: Partial<BrandDNA['contentGuidelines']> = {}
+    
+    if (data.mainGoals && data.mainGoals.length > 0) {
+      contentGuidelines.mainGoals = data.mainGoals
+    }
     
     if (data.toneOfVoice && data.toneOfVoice.length > 0) {
       contentGuidelines.toneOfVoice = data.toneOfVoice
@@ -51,8 +56,8 @@ export function BrandDnaFormContent({
       contentGuidelines.targetAudience = data.targetAudience
     }
     
-    if (data.doNotMention && data.doNotMention.trim()) {
-      contentGuidelines.doNotMention = data.doNotMention.trim()
+    if (data.additionalGuidance && data.additionalGuidance.trim()) {
+      contentGuidelines.additionalGuidance = data.additionalGuidance.trim()
     }
     
     const updatedBrandDna: BrandDNA = {

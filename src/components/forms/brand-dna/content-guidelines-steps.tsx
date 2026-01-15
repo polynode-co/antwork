@@ -4,15 +4,16 @@ import React from 'react'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
 import { MultiSelectChips } from './multi-select-chips'
-import { Sparkles } from 'lucide-react'
+import { Sparkles, Info } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 // Removed selection limit - users can add as many as needed
 
 export interface ContentGuidelinesStepData {
   mainGoals: string[]
   toneOfVoice: string[]
-  doNotMention: string
+  additionalGuidance: string
   targetAudience: string[]
 }
 
@@ -328,7 +329,7 @@ export function TargetAudienceStep({
 }
 
 /**
- * Step 3: Content Guidelines (Do Not Mention)
+ * Step 3: Additional Brand Guidance
  */
 export function ContentGuidelinesStep({ 
   data, 
@@ -348,14 +349,33 @@ export function ContentGuidelinesStep({
   
   // Initialize with suggestions if available and data is empty
   React.useEffect(() => {
-    if (suggestions?.doNotMention && !data.doNotMention) {
-      onChange({ doNotMention: suggestions.doNotMention })
+    if (suggestions?.additionalGuidance && !data.additionalGuidance) {
+      onChange({ additionalGuidance: suggestions.additionalGuidance })
     }
-  }, [suggestions, data.doNotMention, onChange])
+  }, [suggestions, data.additionalGuidance, onChange])
   
   return (
     <div className="space-y-8 w-full">
-      {suggestions?.doNotMention && suggestions.doNotMention.trim() !== '' && (
+      {/* Header with tooltip */}
+      <div className="flex items-center gap-2 mb-4">
+        <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+          {tSetup('fieldDescription')}
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Info className="h-4 w-4 text-gray-400 cursor-help" />
+              </TooltipTrigger>
+              <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                <p className="text-sm text-gray-700 dark:text-palette-cream">
+                  {t('guidelines.additionalGuidance.tooltip')}
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </h3>
+      </div>
+
+      {suggestions?.additionalGuidance && suggestions.additionalGuidance.trim() !== '' && (
         <div className="flex items-center gap-2 text-sm text-gray-400 mb-2">
           <Sparkles className="w-4 h-4 text-blue-400" />
           <span>{tSetup('aiExtractedNote')}</span>
@@ -365,11 +385,11 @@ export function ContentGuidelinesStep({
         
         <div className="space-y-4">
           <Textarea
-            id="doNotMention"
-            value={data.doNotMention}
-            onChange={(e) => onChange({ doNotMention: e.target.value })}
-            placeholder={t('guidelines.topicsToAvoid.placeholder')}
-            className="!border-gray-600 dark:!border-gray-600 bg-gray-800/50 dark:bg-gray-800/50 focus:!border-red-500 dark:focus:!border-red-500 focus-visible:!border-red-500 dark:focus-visible:!border-red-500 focus:ring-2 focus-visible:ring-2 focus:ring-red-500/20 dark:focus:ring-red-500/20 dark:focus-visible:ring-red-500/20 transition-all duration-200 placeholder:text-gray-500 dark:placeholder:text-gray-500 text-white dark:text-white min-h-[150px] resize-y text-base"
+            id="additionalGuidance"
+            value={data.additionalGuidance}
+            onChange={(e) => onChange({ additionalGuidance: e.target.value })}
+            placeholder={t('guidelines.additionalGuidance.placeholder')}
+            className="!border-gray-600 dark:!border-gray-600 bg-gray-800/50 dark:bg-gray-800/50 focus:!border-purple-500 dark:focus:!border-purple-500 focus-visible:!border-purple-500 dark:focus-visible:!border-purple-500 focus:ring-2 focus-visible:ring-2 focus:ring-purple-500/20 dark:focus:ring-purple-500/20 dark:focus-visible:ring-purple-500/20 transition-all duration-200 placeholder:text-gray-500 dark:placeholder:text-gray-500 text-white dark:text-white min-h-[150px] resize-y text-base"
           />
         </div>
         

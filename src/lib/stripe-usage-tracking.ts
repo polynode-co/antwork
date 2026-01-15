@@ -76,6 +76,7 @@ async function ensureMeteredPriceItem(
 
 /**
  * Check if user has exceeded their monthly AI credit allocation
+ * Trial users get starter plan limits
  */
 export async function hasExceededMonthlyAllocation(
   userId: string,
@@ -89,8 +90,9 @@ export async function hasExceededMonthlyAllocation(
       return false;
     }
     
-    const plan = subscription.plan as PlanType;
-    const limits = getPlanLimits(plan);
+    // Get effective plan (starter for trial users, actual plan otherwise)
+    const effectivePlan = await SubscriptionService.getEffectivePlan(userId);
+    const limits = getPlanLimits(effectivePlan as PlanType);
     const monthlyAllocation = limits.aiCredits;
     
     // Get current credits used from Firestore
@@ -109,6 +111,7 @@ export async function hasExceededMonthlyAllocation(
 
 /**
  * Get the number of credits that exceed the monthly allocation (overage)
+ * Trial users get starter plan limits
  */
 export async function getOverageCredits(
   userId: string,
@@ -121,8 +124,9 @@ export async function getOverageCredits(
       return 0;
     }
     
-    const plan = subscription.plan as PlanType;
-    const limits = getPlanLimits(plan);
+    // Get effective plan (starter for trial users, actual plan otherwise)
+    const effectivePlan = await SubscriptionService.getEffectivePlan(userId);
+    const limits = getPlanLimits(effectivePlan as PlanType);
     const monthlyAllocation = limits.aiCredits;
     
     // Get current credits used from Firestore

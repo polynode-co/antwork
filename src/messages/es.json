@@ -144,7 +144,7 @@
       "mainGoals": "🎯 Objetivos Principales",
       "toneOfVoice": "💬 Tono y Voz",
       "targetAudience": "👥 Audiencia Objetivo",
-      "contentGuidelines": "📝 Pautas de Contenido"
+      "contentGuidelines": "📝 Orientación Adicional"
     },
     "review": {
       "title": "Revisar Tu Marca",
@@ -191,13 +191,13 @@
         "required": "Por favor selecciona al menos una audiencia objetivo"
       },
       "guidelines": {
-        "title": "📝 Pautas de Contenido",
-        "description": "¿Hay algún tema o tópico que quieras evitar en tu contenido?",
+        "title": "📝 Orientación Adicional de Marca",
+        "description": "Añade matices específicos de la marca, temas a evitar, preferencias de comunicación u otra orientación importante no capturada en los pasos anteriores.",
         "aiExtractedNote": "Sugerencias extraídas por IA de tu sitio web",
-        "fieldDescription": "Temas o tópicos para evitar en tu contenido",
+        "fieldDescription": "Campo general para cualquier orientación de marca adicional",
         "suggestedBanner": "Sugerido basado en tu investigación de marca:",
         "suggestedEdit": "Puedes editar o eliminar esta sugerencia",
-        "optional": "Este paso es opcional. Puedes omitirlo si no tienes temas para evitar."
+        "optional": "Este paso es opcional. Puedes omitirlo si no tienes orientación adicional."
       }
     },
     "navigation": {
@@ -1349,6 +1349,25 @@
       "complete": "% completo",
       "forms": {
         "brandIdentity": {
+          "goals": {
+            "title": "Objetivos",
+            "description": "¿Qué quieres lograr con tu presencia en redes sociales?",
+            "placeholder": "Escribe un objetivo y presiona Enter para agregar...",
+            "noGoalsYet": "Aún no hay objetivos. Agrega tus objetivos de redes sociales usando el campo de entrada a continuación.",
+            "tooltip": "¿Qué quieres que haga tu audiencia? Ejemplos: Aprender sobre tu producto, unirse a tu comunidad, hacer una compra. Sé específico sobre tus objetivos.",
+            "suggestions": {
+              "increaseBrandAwareness": "Aumentar Conocimiento de Marca",
+              "driveWebsiteTraffic": "Aumentar Tráfico al Sitio Web",
+              "generateLeads": "Generar Leads",
+              "boostEngagement": "Aumentar Interacción",
+              "buildCommunity": "Construir Comunidad",
+              "educateAudience": "Educar a la Audiencia",
+              "showcaseProducts": "Mostrar Productos",
+              "establishThoughtLeadership": "Establecer Liderazgo de Pensamiento",
+              "increaseConversions": "Aumentar Conversiones",
+              "growFollowing": "Aumentar Seguidores"
+            }
+          },
           "basicInformation": {
             "title": "Información Básica",
             "brandLogo": {
@@ -1552,6 +1571,7 @@
             "title": "Tono y Voz",
             "description": "Define cómo se comunica tu marca",
             "placeholder": "Escribe y presiona Enter para agregar un tono personalizado...",
+            "tooltip": "Cómo 'suena' tu marca en la escritura. Ejemplos: Profesional, amigable, humorístico, inspirador. Esto ayuda a la IA a generar contenido que coincida con la personalidad de tu marca.",
             "options": {
               "professional": "Profesional",
               "casual": "Casual",
@@ -1616,12 +1636,16 @@
             "video": "Video",
             "textImageDescription": "La imagen se relacionará con el contenido del post, o el texto hará referencia a la imagen."
           },
+          "targetAudience": {
+            "tooltip": "¿Para quién estás creando contenido? Sé específico: 'Pequeños empresarios' o 'Entusiastas del fitness de 25-35 años'. Cuanto más específico seas, mejor la IA puede adaptar el contenido a tu audiencia."
+          },
           "guidelines": {
             "title": "Pautas de Contenido",
-            "topicsToAvoid": {
-              "label": "Temas a Evitar",
+            "additionalGuidance": {
+              "label": "Orientación Adicional de Marca",
               "optional": "Opcional",
-              "placeholder": "Temas sensibles, competidores o temas que prefieres no discutir"
+              "placeholder": "Añade pautas específicas, temas a evitar, detalles de la voz de marca u otras instrucciones para ayudar a la IA a generar contenido que se alinee con tu marca...",
+              "tooltip": "Campo general para cualquier orientación de marca importante no capturada en Objetivos, Tono de Voz o Audiencia Objetivo. Incluye matices específicos de la marca, temas a evitar, preferencias de comunicación, o cualquier otra regla que ayude a la IA a generar contenido que se alinee perfectamente con tu marca."
             },
             "includeHashtags": {
               "label": "Incluir Hashtags",
@@ -1651,7 +1675,10 @@
         "displayName": "Nombre para Mostrar",
         "displayNamePlaceholder": "Cómo te gustaría que te muestren",
         "email": "Dirección de Correo Electrónico",
-        "emailCannotChange": "El correo electrónico no se puede cambiar. Contacta al soporte si necesitas ayuda."
+        "emailCannotChange": "El correo electrónico no se puede cambiar. Contacta al soporte si necesitas ayuda.",
+        "tooltips": {
+          "displayName": "Cómo aparece tu nombre a los miembros del equipo en espacios de trabajo compartidos. Esto es diferente de tu nombre y apellido."
+        }
       },
       "professionalInfo": {
         "title": "Información Profesional",
@@ -1671,7 +1698,8 @@
       "label": "Idioma",
       "help": "Tu preferencia de idioma se guardará y se aplicará en todas las páginas",
       "saveSuccess": "Idioma actualizado exitosamente",
-      "saveError": "Error al actualizar el idioma. Por favor intenta de nuevo."
+      "saveError": "Error al actualizar el idioma. Por favor intenta de nuevo.",
+      "tooltip": "Cambia el idioma de todos los menús, botones y texto de la interfaz. El idioma del contenido generado por IA se establece por campaña."
     },
     "privacy": {
       "title": "Privacidad y Datos",
@@ -1685,7 +1713,8 @@
         "socialMedia": "Historial de conexiones de redes sociales",
         "billing": "Datos de facturación y suscripción"
       },
-      "requestExport": "Solicitar Exportación de Datos"
+      "requestExport": "Solicitar Exportación de Datos",
+      "tooltip": "Recibe una copia completa de tus datos en formato JSON dentro de 48 horas. Incluye perfil, espacios de trabajo, posts, campañas e información de facturación."
     },
     "notifications": {
       "title": "Notificaciones",
@@ -1785,6 +1814,13 @@
       "record": "registro",
       "records": "registros",
       "rowsPerPage": "Filas por página:"
+    },
+    "tooltips": {
+      "aiCredits": "Los créditos de IA se consumen al generar contenido, refinar texto o crear campañas. Los créditos se restablecen mensualmente en la fecha de tu ciclo de facturación.",
+      "aiCreditsOverage": "Has usado más créditos de los que incluye tu plan. Los créditos adicionales cuestan €0.02 por crédito (€20 por 1,000 créditos).",
+      "socialAccountsLimit": "Tu plan permite {limit} cuentas de redes sociales conectadas. Actualiza para conectar más plataformas.",
+      "scheduledPostsUnlimited": "Programa tantos posts como necesites sin restricciones en tu plan actual.",
+      "scheduledPostsLimit": "Tu plan permite {limit} posts programados. Actualiza para más capacidad."
     },
     "upgrade": {
       "title": "¿Necesitas Más?",
@@ -1901,7 +1937,13 @@
         "posts": "post",
         "postsPlural": "posts",
         "language": "Idioma del Contenido",
-        "languageHelp": "Selecciona el idioma en el que se crearán los posts generados por IA. Esto determina el idioma de todos los posts de la campaña."
+        "languageHelp": "Selecciona el idioma en el que se crearán los posts generados por IA. Esto determina el idioma de todos los posts de la campaña.",
+        "tooltips": {
+          "postingFrequency": "Con qué frecuencia planeas publicar. Publicar con más frecuencia aumenta la visibilidad pero requiere más contenido. Selecciona la opción que coincida con tu capacidad de creación de contenido.",
+          "campaignGoals": "Selecciona múltiples objetivos - la IA los distribuirá entre los posts de tu campaña para variedad. Cada objetivo representa lo que quieres que haga tu audiencia (ej., aprender, comprar, participar).",
+          "language": "Idioma para contenido generado por IA. Todos los posts de esta campaña se crearán en el idioma seleccionado. Esto solo afecta la generación de IA, no el idioma de la interfaz.",
+          "dateRange": "Las campañas deben estar dentro de 30 días para mantener la calidad y relevancia del contenido. Selecciona fechas dentro de los próximos 30 días."
+        }
       },
       "step2": {},
       "step3": {
@@ -2442,6 +2484,22 @@
       "creating": "Creando...",
       "create": "Crear",
       "cancel": "Cancelar",
+      "tooltips": {
+        "publishPost": "Los posts son imágenes estáticas o contenido de texto. Usa esto para publicaciones regulares en redes sociales.",
+        "publishReelShort": "Los Reels/Shorts son videos verticales optimizados para visualización móvil. Usa esto para contenido de video.",
+        "pinterestBoard": "Los tableros organizan tus pins por tema o categoría, como carpetas para tu contenido. Selecciona un tablero existente o crea uno nuevo.",
+        "pinterestPinTitle": "Agrega un título descriptivo para ayudar a los usuarios a encontrar tu pin (máx. 100 caracteres, SEO-friendly). Esto es opcional pero recomendado.",
+        "tiktokPrivacyPublic": "Cualquiera puede ver tu video. Mejor para máximo alcance y engagement.",
+        "tiktokPrivacyFriends": "Solo las personas que sigues y que te siguen pueden ver tu video.",
+        "tiktokPrivacyPrivate": "Solo tú puedes ver tu video. Útil para borradores o contenido personal.",
+        "tiktokAllowComments": "Cuando está habilitado, los espectadores pueden comentar en tu video. Deshabilita para prevenir comentarios.",
+        "instagramPostToGrid": "Cuando está ACTIVADO, tu reel aparece en la cuadrícula de tu perfil. Cuando está DESACTIVADO, solo es visible en la pestaña Reels.",
+        "instagramFacebookPublishType": "Muro: El post aparece en tu feed principal. Historia: El post aparece como una historia que desaparece después de 24 horas.",
+        "youtubePrivacyPublic": "Cualquiera puede buscar y ver tu video. Mejor para máxima visibilidad.",
+        "youtubePrivacyPrivate": "Solo tú puedes ver tu video. Útil para borradores o contenido personal.",
+        "youtubePrivacyUnlisted": "Cualquiera con el enlace puede ver tu video, pero no aparecerá en los resultados de búsqueda ni en tu canal.",
+        "refreshBoards": "Actualizar lista de tableros de Pinterest"
+      },
       "markedForApproval": "Marcado para Aprobación",
       "saveAsDraft": "Borrador",
       "markedForDiscard": "Marcado para Descartar",
@@ -2483,7 +2541,13 @@
       "expandErrors": "Expandir errores",
       "collapseErrors": "Contraer errores",
       "unknownPlatform": "Plataforma Desconocida",
-      "characterLimitExceeded": "Los posts de {platform} deben tener como máximo {maxLength} caracteres. Tu post tiene {characterCount} caracteres."
+      "characterLimitExceeded": "Los posts de {platform} deben tener como máximo {maxLength} caracteres. Tu post tiene {characterCount} caracteres.",
+      "tooltips": {
+        "characterLimit": "Cada plataforma tiene diferentes límites de caracteres. {platform} permite {maxLength} caracteres. Tu post actual tiene {characterCount} caracteres.",
+        "requiresVideo": "{platform} requiere contenido de video. Los Reels, Shorts y posts de video necesitan archivos de video adjuntos.",
+        "requiresImageOrVideo": "{platform} requiere una imagen o video. Agrega medios para hacer tu post más atractivo.",
+        "requiresMedia": "{platform} requiere que se adjunte un archivo multimedia. Agrega una imagen o video para completar tu post."
+      }
     },
     "editor": {
       "postContent": {
@@ -2513,7 +2577,9 @@
       },
       "tooltips": {
         "textMode": "Modo texto",
-        "imageMode": "Modo imagen"
+        "imageMode": "Modo imagen",
+        "dragDropMedia": "Arrastra medios desde el carrusel de abajo para insertar su URL en tu texto en la posición del cursor.",
+        "characterCounter": "Conteo de caracteres incluyendo espacios y caracteres especiales. Cada plataforma tiene diferentes límites."
       }
     }
   },

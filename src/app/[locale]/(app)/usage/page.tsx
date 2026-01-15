@@ -15,13 +15,15 @@ import {
   TrendingUp,
   AlertCircle,
   Crown,
-  Clock
+  Clock,
+  Info
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AICreditUsageTable } from '@/components/usage/ai-credit-usage-table';
 import { AICreditUsageRecord } from '@/app/api/user/ai-credit-usage/route';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   Pagination,
   PaginationContent,
@@ -311,7 +313,21 @@ export default function UsagePage() {
                   <div className="p-2.5 rounded-xl bg-gradient-to-br from-palette-navy/10 to-palette-navy/5 dark:from-palette-orange/20 dark:to-palette-orange/10 shadow-sm group-hover:scale-110 transition-transform duration-300">
                     <Users className="w-5 h-5 text-palette-navy dark:text-palette-orange" />
                   </div>
-                  <CardTitle className="text-xl font-bold text-palette-navy dark:text-palette-cream leading-tight">{t('socialAccounts.title')}</CardTitle>
+                  <div className="flex items-center gap-2">
+                    <CardTitle className="text-xl font-bold text-palette-navy dark:text-palette-cream leading-tight">{t('socialAccounts.title')}</CardTitle>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="h-4 w-4 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                          <p className="text-sm text-gray-700 dark:text-palette-cream">
+                            {t('tooltips.socialAccountsLimit', { limit: usage.socialAccounts.limit })}
+                          </p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>
                 </div>
                 <CardDescription className="text-sm leading-relaxed dark:text-palette-cream/70 line-clamp-2">
                   {t('socialAccounts.description')}
@@ -353,7 +369,21 @@ export default function UsagePage() {
                   <div className="p-2.5 rounded-xl bg-gradient-to-br from-palette-navy/10 to-palette-navy/5 dark:from-palette-orange/20 dark:to-palette-orange/10 shadow-sm group-hover:scale-110 transition-transform duration-300">
                     <Calendar className="w-5 h-5 text-palette-navy dark:text-palette-orange" />
                   </div>
-                  <CardTitle className="text-xl font-bold text-palette-navy dark:text-palette-cream leading-tight">{t('scheduledPosts.title')}</CardTitle>
+                  <div className="flex items-center gap-2">
+                    <CardTitle className="text-xl font-bold text-palette-navy dark:text-palette-cream leading-tight">{t('scheduledPosts.title')}</CardTitle>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="h-4 w-4 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                          <p className="text-sm text-gray-700 dark:text-palette-cream">
+                            {usage.scheduledPosts.limit === null ? t('tooltips.scheduledPostsUnlimited') : t('tooltips.scheduledPostsLimit', { limit: usage.scheduledPosts.limit })}
+                          </p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>
                 </div>
                 <CardDescription className="text-sm leading-relaxed dark:text-palette-cream/70 line-clamp-2">
                   {t('scheduledPosts.description')}
@@ -405,7 +435,25 @@ export default function UsagePage() {
                   <div className="p-2.5 rounded-xl bg-gradient-to-br from-palette-navy/10 to-palette-navy/5 dark:from-palette-orange/20 dark:to-palette-orange/10 shadow-sm group-hover:scale-110 transition-transform duration-300">
                     <Sparkles className="w-5 h-5 text-palette-navy dark:text-palette-orange" />
                   </div>
-                  <CardTitle className="text-xl font-bold text-palette-navy dark:text-palette-cream leading-tight">{t('aiCredits.title')}</CardTitle>
+                  <div className="flex items-center gap-2">
+                    <CardTitle className="text-xl font-bold text-palette-navy dark:text-palette-cream leading-tight">{t('aiCredits.title')}</CardTitle>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="h-4 w-4 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                          <p className="text-sm text-gray-700 dark:text-palette-cream">
+                            {usage.aiCredits.overage && usage.aiCredits.overage > 0 ? 
+                              t('tooltips.aiCreditsOverage') :
+                              usageData.billingCycleResetDate ? 
+                                t('tooltips.aiCredits', { date: new Date(usageData.billingCycleResetDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) }) :
+                                t('tooltips.aiCredits', { date: 'your billing cycle date' })}
+                          </p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>
                 </div>
                 <CardDescription className="text-sm leading-relaxed dark:text-palette-cream/70 line-clamp-2">
                   {t('aiCredits.description')}
