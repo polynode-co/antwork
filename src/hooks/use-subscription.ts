@@ -88,8 +88,23 @@ export function useSubscription() {
     return subscription?.plan || 'starter'; // Default to starter plan
   };
 
+  /**
+   * Get the effective plan considering trial status
+   * During trial, users get starter plan limits regardless of chosen plan
+   * After trial ends and payment is confirmed, they get their chosen plan limits
+   */
+  const getEffectivePlan = (): UserSubscription['plan'] => {
+    // If user is in trial, return starter plan (they get starter limits during trial)
+    if (subscription?.subscriptionStatus === 'trialing') {
+      return 'starter';
+    }
+    // Otherwise return their actual plan
+    return subscription?.plan || 'starter';
+  };
+
   const getSubscriptionLimitsForPlan = (): SubscriptionLimits => {
-    return getSubscriptionLimits(getCurrentPlan());
+    // Use effective plan to get limits (starter during trial, actual plan after)
+    return getSubscriptionLimits(getEffectivePlan());
   };
 
   const isActive = (): boolean => {
@@ -115,6 +130,7 @@ export function useSubscription() {
     canCreateWorkspace,
     canAccessStage,
     getCurrentPlan,
+    getEffectivePlan,
     getSubscriptionLimits: getSubscriptionLimitsForPlan,
     isActive,
     isTrialing,

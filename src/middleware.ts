@@ -46,8 +46,19 @@ export async function middleware(request: NextRequest) {
         return NextResponse.rewrite(url);
       }
       // Static file without locale prefix - serve directly with cache headers
+      // Only apply aggressive caching in production (prd) to allow hot reloading in dev/stg
       const response = NextResponse.next();
-      response.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+      const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || 
+                    process.env.NEXT_PUBLIC_ENV === 'stg' || 
+                    process.env.NODE_ENV === 'development';
+      const isProduction = process.env.NEXT_PUBLIC_ENV === 'prd';
+      
+      if (isProduction) {
+        response.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+      } else {
+        // In dev/stg/local development, disable caching to allow hot reloading
+        response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      }
       return response;
     }
   }

@@ -376,7 +376,6 @@ export default function BrandSetupPage() {
       setCurrentStep('content-goals');
     } catch (error) {
       console.error('[Brand Setup] Error saving brand data:', error);
-      toast.warning(tToasts('brandInfoMayNotHaveSaved'));
       // Continue to content guidelines anyway
       setCurrentStep('content-goals');
     }

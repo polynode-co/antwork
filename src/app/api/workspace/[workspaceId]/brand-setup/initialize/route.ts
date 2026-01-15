@@ -534,51 +534,37 @@ export async function POST(
   try {
     const { workspaceId } = params;
     const authHeader = request.headers.get('authorization');
-    const internalSecret = request.headers.get('x-internal-secret');
     
-    // Allow internal server-to-server calls (from webhook) or authenticated user calls
-    const isInternalCall = internalSecret === process.env.INTERNAL_API_SECRET;
-    let userId: string | undefined;
+    // Verify user authentication
+    const token = authHeader?.replace('Bearer ', '');
+    if (!token) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const decodedToken = await adminAuth.verifyIdToken(token);
+    const userId = decodedToken.uid;
+
+    // Get the workspace to verify ownership
+    const workspaceRef = adminDb.collection('workspaces').doc(workspaceId);
+    const workspaceDoc = await workspaceRef.get();
+
+    if (!workspaceDoc.exists) {
+      return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
+    }
+
+    const workspaceData = workspaceDoc.data();
     
-    if (!isInternalCall) {
-      // Verify user authentication
-      const token = authHeader?.replace('Bearer ', '');
-      if (!token) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-      }
+    // Check if user is owner or admin
+    const isOwner = workspaceData?.ownerId === userId;
+    const memberDetails = workspaceData?.memberDetails || [];
+    const userMember = memberDetails.find((m: { userId: string; role: string }) => m.userId === userId);
+    const isAdmin = userMember?.role === 'admin';
 
-      const decodedToken = await adminAuth.verifyIdToken(token);
-      userId = decodedToken.uid;
-
-      // Get the workspace to verify ownership
-      const workspaceRef = adminDb.collection('workspaces').doc(workspaceId);
-      const workspaceDoc = await workspaceRef.get();
-
-      if (!workspaceDoc.exists) {
-        return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
-      }
-
-      const workspaceData = workspaceDoc.data();
-      
-      // Check if user is owner or admin
-      const isOwner = workspaceData?.ownerId === userId;
-      const memberDetails = workspaceData?.memberDetails || [];
-      const userMember = memberDetails.find((m: { userId: string; role: string }) => m.userId === userId);
-      const isAdmin = userMember?.role === 'admin';
-
-      if (!isOwner && !isAdmin) {
-        return NextResponse.json(
-          { error: 'Only workspace owners and admins can initialize brand setup' },
-          { status: 403 }
-        );
-      }
-    } else {
-      // For internal calls, get the workspace owner as userId
-      const workspaceRef = adminDb.collection('workspaces').doc(workspaceId);
-      const workspaceDoc = await workspaceRef.get();
-      if (workspaceDoc.exists) {
-        userId = workspaceDoc.data()?.ownerId;
-      }
+    if (!isOwner && !isAdmin) {
+      return NextResponse.json(
+        { error: 'Only workspace owners and admins can initialize brand setup' },
+        { status: 403 }
+      );
     }
 
     // Get website from brand DNA

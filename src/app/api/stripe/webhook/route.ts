@@ -123,38 +123,10 @@ async function handleSetupIntentSucceeded(setupIntent: Stripe.SetupIntent) {
     
     console.log(`✅ Setup intent succeeded for user ${userId}, workspace ${workspaceId}`);
     
-    if (userId && workspaceId) {
-      // Trigger brand setup initialization (brand extraction + URL mapping)
-      // This runs in the background and saves data to Brand DNA
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-      const internalSecret = process.env.INTERNAL_API_SECRET;
-      
-      if (internalSecret) {
-        const initUrl = `${baseUrl}/api/workspace/${workspaceId}/brand-setup/initialize`;
-        
-        fetch(initUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-internal-secret': internalSecret,
-          },
-        }).then(response => {
-          if (response.ok) {
-            console.log(`✅ [Webhook] Brand setup initialization triggered for workspace ${workspaceId}`);
-          } else {
-            console.warn(`⚠️ [Webhook] Brand setup initialization failed for workspace ${workspaceId}`);
-          }
-        }).catch(error => {
-          console.error('❌ [Webhook] Error triggering brand setup:', error);
-        });
-      } else {
-        console.warn('⚠️ [Webhook] INTERNAL_API_SECRET not configured, brand setup will be triggered client-side');
-      }
-      
-      // NOTE: Datastore creation happens later, after user selects pages in brand-setup flow
-      // The automatic datastore creation has been moved to the brand-setup completion step
-      console.log(`[Webhook] Datastore will be created after user completes brand setup and selects pages`);
-    }
+    // NOTE: Brand setup and datastore creation are triggered client-side immediately 
+    // after payment confirmation in the onboarding flow (handlePaymentSuccess)
+    // This keeps the flow consistent with regular workspace creation
+    console.log(`[Webhook] Brand setup and datastore creation will be triggered client-side after payment confirmation`);
   } catch (error) {
     console.error('❌ Error handling setup intent succeeded:', error);
   }
@@ -284,12 +256,19 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
         }
       );
       
-      // Check if plan changed - if so, update page limits for all workspaces
+      // Check if plan changed or trial status changed - if so, update page limits for all workspaces
       const previousPlan = previousSubscription?.plan;
+      const previousTrialing = previousSubscription?.subscriptionStatus === 'trialing';
       const isTrialing = subscription.status === 'trialing';
+      const trialEnded = previousTrialing && !isTrialing && subscription.status === 'active';
       
-      if (previousPlan !== plan || (previousSubscription?.subscriptionStatus !== 'trialing' && isTrialing)) {
-        console.log(`[Webhook] Plan changed from ${previousPlan} to ${plan} (trialing: ${isTrialing}). Updating page limits...`);
+      // Update limits if: plan changed, trial started, or trial ended
+      if (previousPlan !== plan || previousTrialing !== isTrialing || trialEnded) {
+        console.log(`[Webhook] Subscription status changed for user ${userId}:`);
+        console.log(`  - Plan: ${previousPlan} → ${plan}`);
+        console.log(`  - Trialing: ${previousTrialing} → ${isTrialing}`);
+        console.log(`  - Trial ended: ${trialEnded}`);
+        console.log(`  - Updating page limits...`);
         
         try {
           await DatastoreLimitService.updatePageLimitsForUser(userId, plan, isTrialing);

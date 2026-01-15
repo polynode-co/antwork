@@ -3,6 +3,11 @@ import { getAdminDb } from '@/lib/firebase-admin';
 
 const adminDb = getAdminDb();
 
+// Server-side response cache to prevent repeated fetches
+// This survives across requests but is cleared on server restart
+const responseCache = new Map<string, { data: unknown; timestamp: number }>();
+const CACHE_TTL_MS = 60 * 1000; // Cache for 60 seconds
+
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const sessionId = searchParams.get('sessionId');
@@ -12,6 +17,12 @@ export async function GET(request: NextRequest) {
       { error: 'Missing sessionId' },
       { status: 400 }
     );
+  }
+
+  // Check cache first
+  const cached = responseCache.get(sessionId);
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
+    return NextResponse.json(cached.data);
   }
 
   try {
@@ -79,11 +90,16 @@ export async function GET(request: NextRequest) {
       // The user can still select accounts even if we can't check existing ones
     }
 
-    return NextResponse.json({
+    const responseData = {
       accounts: sessionData?.accounts || [],
       connectedAccountIds,
       onboarding: sessionData?.onboarding || false,
-    });
+    };
+    
+    // Cache the successful response
+    responseCache.set(sessionId, { data: responseData, timestamp: Date.now() });
+    
+    return NextResponse.json(responseData);
   } catch (error) {
     console.error('Error fetching YouTube account data:', error);
     return NextResponse.json(
