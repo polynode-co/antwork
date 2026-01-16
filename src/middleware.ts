@@ -48,9 +48,6 @@ export async function middleware(request: NextRequest) {
       // Static file without locale prefix - serve directly with cache headers
       // Only apply aggressive caching in production (prd) to allow hot reloading in dev/stg
       const response = NextResponse.next();
-      const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || 
-                    process.env.NEXT_PUBLIC_ENV === 'stg' || 
-                    process.env.NODE_ENV === 'development';
       const isProduction = process.env.NEXT_PUBLIC_ENV === 'prd';
       
       if (isProduction) {

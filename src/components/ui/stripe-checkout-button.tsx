@@ -82,9 +82,19 @@ export function StripeCheckoutButton({
         return;
       }
 
+      // Check if this was an upgrade/downgrade (subscription update) instead of a new checkout
+      if (response.success && response.redirectUrl) {
+        // Subscription was updated successfully (upgrade/downgrade)
+        console.log('Subscription updated:', response.message);
+        
+        // Redirect to success page
+        window.location.href = response.redirectUrl;
+        return;
+      }
+
       const { sessionId, url } = response;
 
-      // Redirect to Stripe checkout
+      // Redirect to Stripe checkout (for new subscriptions)
       if (url) {
         // Use the checkout URL directly
         window.location.href = url;

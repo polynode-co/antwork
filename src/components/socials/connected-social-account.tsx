@@ -122,9 +122,6 @@ export function ConnectedSocialAccount({
     }
   };
 
-  // Determine if platform is selected (for grayscale styling)
-  const isSelected = borderColor || (selectable && selected);
-
   const content = (
     <>
       {/* Profile Picture with Platform Badge */}
