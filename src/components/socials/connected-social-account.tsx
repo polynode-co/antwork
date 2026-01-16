@@ -53,7 +53,7 @@ const getPlatformIcon = (platform: string) => {
     case 'tiktok':
       return { icon: '/tiktok-logo.svg', color: 'bg-black', isImage: true };
     case 'pinterest':
-      return { icon: '/pinterest-logo.svg', color: 'bg-white', isImage: true };
+      return { icon: '/pinterest-logo.svg', color: 'bg-[#BD081C]', isImage: true };
     default:
       return { icon: '?', color: 'bg-gray-500', isImage: false };
   }
@@ -122,9 +122,6 @@ export function ConnectedSocialAccount({
     }
   };
 
-  // Determine if platform is selected (for grayscale styling)
-  const isSelected = borderColor || (selectable && selected);
-
   const content = (
     <>
       {/* Profile Picture with Platform Badge */}
@@ -188,18 +185,22 @@ export function ConnectedSocialAccount({
           className={cn(
             `absolute -bottom-1 -right-1 rounded-full flex items-center justify-center border-2 border-white dark:border-[#222222] shadow-md transition-all`,
             sizes.badge,
-            platformIcon.isImage 
-              ? (account.platform === 'youtube' || account.platform === 'pinterest')
-                ? isSelected 
-                  ? 'bg-white dark:bg-white p-0.5' 
-                  : 'bg-gray-300 dark:bg-palette-cream/20 p-0.5'
-                : isSelected
-                  ? `${platformIcon.color} p-0.5`
-                  : 'bg-gray-400 dark:bg-palette-cream/20 p-0.5'
-              : isSelected
-                ? `${platformIcon.color}`
-                : 'bg-gray-400 dark:bg-palette-cream/20'
+            platformIcon.isImage ? 'p-0.5' : ''
           )}
+          style={{ 
+            backgroundColor: account.platform === 'linkedin' ? '#0A66C2' :
+                           account.platform === 'youtube' ? '#FF0000' :
+                           account.platform === 'facebook' ? '#1877F2' :
+                           account.platform === 'x' ? '#000000' :
+                           account.platform === 'threads' ? '#000000' :
+                           account.platform === 'tiktok' ? '#000000' :
+                           account.platform === 'pinterest' ? '#BD081C' :
+                           account.platform === 'instagram' ? undefined : // Use gradient for Instagram
+                           '#6B7280', // gray-500 fallback
+            ...(account.platform === 'instagram' ? {
+              backgroundImage: 'linear-gradient(to right, #E4405F, #FCAF45)'
+            } : {})
+          }}
         >
           {platformIcon.isImage ? (
             <Image
@@ -209,16 +210,16 @@ export function ConnectedSocialAccount({
               height={sizes.badgeImageSize}
               className={cn(
                 'object-contain w-full h-full',
+                account.platform === 'youtube' ? 'brightness-0 invert' : '',
                 account.platform === 'tiktok' ? 'brightness-0 invert' : '',
-                !isSelected && 'grayscale opacity-60',
-                !isSelected && account.platform === 'pinterest' && 'dark:brightness-0 dark:invert'
+                account.platform === 'pinterest' ? 'brightness-0 invert' : ''
               )}
             />
           ) : (
             <span className={cn(
               'font-bold',
               sizes.badgeText,
-              isSelected ? 'text-white' : 'text-gray-600 dark:text-palette-cream/70'
+              'text-white'
             )}>
               {platformIcon.icon}
             </span>

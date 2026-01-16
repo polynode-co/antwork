@@ -137,14 +137,19 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
         headers: { 'Authorization': `Bearer ${token}` }
       })
       const subscription = subscriptionResponse.ok ? await subscriptionResponse.json() : null
-      const plan = subscription?.plan || 'starter' // Default to starter plan
+      
+      // Determine effective plan (starter for trial users, actual plan otherwise)
+      const isTrialing = subscription?.subscriptionStatus === 'trialing'
+      const actualPlan = subscription?.plan || 'starter'
+      const effectivePlan = isTrialing ? 'starter' : actualPlan // Trial users get starter limits
       
       // Use client-safe utility for subscription limits
       const { getSubscriptionLimits } = await import('@/lib/subscription-limits')
-      const limits = getSubscriptionLimits(plan)
+      const limits = getSubscriptionLimits(effectivePlan)
       
       if (ownedWorkspaces.length >= limits.maxWorkspaces) {
-        toast.error(`Workspace limit reached. Your ${plan} plan allows ${limits.maxWorkspaces} workspace${limits.maxWorkspaces === 1 ? '' : 's'}. Please upgrade to create more workspaces.`)
+        const displayPlan = isTrialing ? `${actualPlan} (trial)` : effectivePlan
+        toast.error(`Workspace limit reached. Your ${displayPlan} plan allows ${limits.maxWorkspaces} workspace${limits.maxWorkspaces === 1 ? '' : 's'}. ${isTrialing ? 'Trial users have starter plan limits. ' : ''}Please upgrade to create more workspaces.`)
         return
       }
       

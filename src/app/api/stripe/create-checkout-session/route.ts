@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check for existing active subscriptions - allow upgrades/downgrades, only block same plan duplicates
+    // Check for existing active subscriptions - handle upgrades/downgrades properly
     if (customerId && !customerId.startsWith('cus_')) {
       console.log('🔍 Checking for existing subscriptions for user:', customerId);
       try {
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
           
           console.log('🔍 Current plan:', currentPlan, 'Target plan:', targetPlan);
           
-          // Only block if they're trying to subscribe to the same plan
+          // If they're trying to subscribe to the same plan, block it
           if (targetPlan && targetPlan === currentPlan) {
             console.log('⚠️ User already has an active subscription for the same plan:', existingSubscription);
             return NextResponse.json(
@@ -63,8 +63,58 @@ export async function POST(request: NextRequest) {
             );
           }
           
-          // If it's a different plan, allow the upgrade/downgrade to proceed
-          console.log('✅ Allowing upgrade/downgrade from', currentPlan, 'to', targetPlan);
+          // If it's a different plan, this is an upgrade/downgrade
+          // Instead of creating a new subscription, UPDATE the existing one
+          if (targetPlan && targetPlan !== currentPlan && existingSubscription.subscriptionId) {
+            console.log(`🔄 Upgrade/downgrade detected: ${currentPlan} → ${targetPlan}`);
+            console.log(`   Updating existing subscription: ${existingSubscription.subscriptionId}`);
+            
+            try {
+              // Update the existing subscription with the new price
+              const updatedSubscription = await stripe.subscriptions.update(
+                existingSubscription.subscriptionId,
+                {
+                  items: [{
+                    id: (await stripe.subscriptions.retrieve(existingSubscription.subscriptionId)).items.data[0].id,
+                    price: priceId,
+                  }],
+                  proration_behavior: 'always_invoice', // Always prorate and create an invoice
+                  metadata: {
+                    firebase_uid: customerId,
+                    is_business: isBusiness ? 'true' : 'false',
+                    ...metadata
+                  },
+                }
+              );
+              
+              console.log('✅ Subscription updated successfully:', updatedSubscription.id);
+              
+              // Update Firestore with the new plan
+              await SubscriptionService.updateSubscriptionStatus(
+                customerId,
+                updatedSubscription.status as 'active' | 'trialing',
+                {
+                  plan: targetPlan,
+                  subscriptionId: updatedSubscription.id,
+                  stripeCustomerId: updatedSubscription.customer as string,
+                }
+              );
+              
+              // Return success with redirect to success page (no checkout needed)
+              return NextResponse.json({
+                success: true,
+                message: `Successfully upgraded to ${targetPlan} plan`,
+                subscriptionId: updatedSubscription.id,
+                redirectUrl: successUrl || `${process.env.APP_URL}/home?success=subscription_upgraded`
+              });
+            } catch (updateError) {
+              console.error('❌ Error updating subscription:', updateError);
+              return NextResponse.json(
+                { error: 'Failed to update subscription. Please try again or contact support.' },
+                { status: 500 }
+              );
+            }
+          }
         }
       } catch (error) {
         console.error('❌ Error checking existing subscription:', error);

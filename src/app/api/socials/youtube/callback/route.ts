@@ -143,9 +143,79 @@ export async function GET(request: NextRequest) {
 
     // Redirect to account selection page (onboarding or workspace)
     const isOnboarding = onboarding || false;
-    const redirectPath = isOnboarding
-      ? `/onboarding/socials/youtube/select?sessionId=${sessionId}`
-      : `/workspace/${workspaceId}/socials/youtube/select?sessionId=${sessionId}`;
+    
+    // During onboarding, automatically connect the first account
+    if (isOnboarding && accounts.length > 0) {
+      try {
+        const firstAccount = accounts[0];
+        const accountId = firstAccount.id;
+        
+        // Check if account already exists
+        const existingAccounts = await adminDb.collection('social_accounts')
+          .where('workspaceId', '==', workspaceId)
+          .where('ownerId', '==', userId)
+          .where('platform', '==', 'youtube')
+          .where('accountId', '==', accountId)
+          .limit(1)
+          .get();
+
+        // YouTube access tokens expire in 1 hour, but refresh tokens don't expire
+        const accountExpiresAt = refresh_token
+          ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)) // 1 year
+          : (expiresAt || admin.firestore.Timestamp.fromDate(new Date(Date.now() + 3600 * 1000))) // 1 hour default
+
+        const accountData: Record<string, unknown> = {
+          workspaceId,
+          accountName: firstAccount.name,
+          accountHandle: firstAccount.handle || firstAccount.id,
+          accountType: 'personal',
+          profileImageUrl: firstAccount.profileImageUrl || null,
+          isActive: true,
+          lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+          accessToken: access_token,
+          refreshToken: refresh_token || null,
+          expiresAt: accountExpiresAt,
+          tokenHealthStatus: 'healthy',
+        };
+
+        if (!existingAccounts.empty) {
+          // Update existing account
+          await adminDb.collection('social_accounts').doc(existingAccounts.docs[0].id).update({
+            ...accountData,
+            connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+        } else {
+          // Create new account
+          await adminDb.collection('social_accounts').add({
+            workspaceId,
+            ownerId: userId,
+            platform: 'youtube',
+            accountId,
+            ...accountData,
+            connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+        }
+
+        // Update workspace settings to mark YouTube as connected
+        await adminDb.collection('workspaces').doc(workspaceId).update({
+          'settings.socialMediaConnections.youtube': true,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+
+        // Clean up session data
+        await adminDb.collection('oauth_sessions').doc(sessionId).delete();
+
+        // Redirect back to onboarding with success
+        return NextResponse.redirect(`${process.env.APP_URL}/onboarding?success=youtube_connected`);
+      } catch (autoConnectError) {
+        console.error('Error auto-connecting YouTube account during onboarding:', autoConnectError);
+        // Redirect back to onboarding with error if auto-connect fails
+        return NextResponse.redirect(`${process.env.APP_URL}/onboarding?error=youtube_connection_failed`);
+      }
+    }
+    
+    // For workspace flow, redirect to select page
+    const redirectPath = `/workspace/${workspaceId}/socials/youtube/select?sessionId=${sessionId}`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in YouTube OAuth callback:', error);

@@ -13,7 +13,7 @@ interface SubscriptionManagerProps {
 }
 
 export function SubscriptionManager({ className }: SubscriptionManagerProps) {
-  const { subscription, loading, error, refreshSubscription } = useSubscription();
+  const { subscription, loading, error, refreshSubscription, isTrialing, getCurrentPlan } = useSubscription();
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -117,6 +117,24 @@ export function SubscriptionManager({ className }: SubscriptionManagerProps) {
             {subscription.subscriptionStatus.charAt(0).toUpperCase() + subscription.subscriptionStatus.slice(1)}
           </Badge>
         </div>
+
+        {/* Trial Notice */}
+        {isTrialing() && subscription.trialEnd && (
+          <div className="rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 p-4">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+              <div className="flex-1">
+                <h4 className="font-semibold text-blue-900 dark:text-blue-100 mb-1">
+                  Trial Period - Starter Limits Apply
+                </h4>
+                <p className="text-sm text-blue-800 dark:text-blue-300">
+                  During your trial, you have access to <strong>Starter plan limits</strong> regardless of your chosen plan ({getCurrentPlan()}).
+                  After your trial ends and payment is confirmed, you&apos;ll get full access to your {getCurrentPlan()} plan features. You still have {Math.ceil((subscription.trialEnd.getTime() - Date.now()) / (1000 * 60 * 60 * 24))} days left in your trial.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Subscription ID */}
         <div className="flex items-center gap-2 text-sm text-gray-600">

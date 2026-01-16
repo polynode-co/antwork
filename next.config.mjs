@@ -144,14 +144,23 @@ const nextConfig = {
   },
   
   // Add HTTP headers for performance
+  // Only apply aggressive caching in production (prd) to allow hot reloading in dev/stg
   async headers() {
+    // Disable aggressive caching in dev/stg/local development
+    const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || 
+                  process.env.NEXT_PUBLIC_ENV === 'stg' || 
+                  process.env.NODE_ENV === 'development';
+    const isProduction = process.env.NEXT_PUBLIC_ENV === 'prd';
+    
     return [
       {
         source: '/:all*(svg|jpg|jpeg|png|webp|gif|ico)',
         headers: [
           {
             key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
+            value: isProduction 
+              ? 'public, max-age=31536000, immutable'
+              : 'public, max-age=0, must-revalidate',
           },
         ],
       },
@@ -160,7 +169,9 @@ const nextConfig = {
         headers: [
           {
             key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
+            value: isProduction 
+              ? 'public, max-age=31536000, immutable'
+              : 'no-cache, no-store, must-revalidate',
           },
         ],
       },

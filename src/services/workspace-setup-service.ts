@@ -112,7 +112,7 @@ async function saveWebsiteToBrandDna(workspaceId: string, website: string): Prom
 /**
  * Trigger brand extraction (non-blocking)
  */
-async function extractBrandInfo(workspaceId: string, website: string, userToken: string): Promise<void> {
+export async function extractBrandInfo(workspaceId: string, website: string, userToken: string): Promise<void> {
   try {
     const websiteUrl = prepareWebsiteForApi(website);
     console.log('[Workspace Setup] Starting brand extraction...');
@@ -146,7 +146,7 @@ async function extractBrandInfo(workspaceId: string, website: string, userToken:
 /**
  * Trigger datastore creation (non-blocking)
  */
-async function createDatastore(workspaceId: string, userToken: string): Promise<void> {
+export async function createDatastore(workspaceId: string, userToken: string): Promise<void> {
   try {
     console.log('[Workspace Setup] Starting datastore creation...');
     

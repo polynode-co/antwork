@@ -45,6 +45,10 @@ try {
 // Initialize Firebase Authentication and get a reference to the service
 export const auth = authInstance;
 export const googleProvider = new GoogleAuthProvider();
+// Force account selection prompt every time
+googleProvider.setCustomParameters({
+  prompt: 'select_account'
+});
 
 // Initialize Cloud Firestore and get a reference to the service
 export const db = dbInstance;

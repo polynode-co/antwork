@@ -32,12 +32,16 @@ export async function GET(request: NextRequest) {
     const subscriptionStatus = userData?.subscriptionStatus || 'inactive';
     const aiCreditsUsed = (userData?.aiCreditsUsed as number) || 0;
 
-    // Get billing cycle reset date from subscription
+    // Get billing cycle reset date and trial end date from subscription
     let billingCycleResetDate: Date | null = null;
+    let trialEnd: Date | null = null;
     try {
       const subscription = await SubscriptionService.getUserSubscription(userId);
       if (subscription?.currentPeriodEnd) {
         billingCycleResetDate = subscription.currentPeriodEnd;
+      }
+      if (subscription?.trialEnd) {
+        trialEnd = subscription.trialEnd;
       }
     } catch (error) {
       console.error('Error fetching subscription for billing cycle date:', error);
@@ -89,6 +93,7 @@ export async function GET(request: NextRequest) {
       effectivePlan, // Effective plan used for limits (starter during trial)
       subscriptionStatus,
       billingCycleResetDate: billingCycleResetDate ? billingCycleResetDate.toISOString() : null,
+      trialEnd: trialEnd ? trialEnd.toISOString() : null,
       usage: {
         socialAccounts: {
           current: socialAccountsCount,
