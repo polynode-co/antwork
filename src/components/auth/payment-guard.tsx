@@ -12,9 +12,12 @@ interface PaymentGuardProps {
 
 // Routes that don't require payment method
 // Note: Routes starting with these paths are also exempt
+// /workspace routes are PROTECTED - require paymentMethodCollected to access
 const exemptRoutes = [
   '/login',
   '/onboarding',
+  '/brand-setup', // Part of onboarding flow - payment just completed, flag is set immediately
+  '/home', // Redirect-only page with its own logic - don't interfere
   '/pricing',
   '/blog',
   '/privacy',
@@ -54,7 +57,8 @@ export function PaymentGuard({ children }: PaymentGuardProps) {
 
     // If payment method not collected, redirect to onboarding
     // Onboarding is considered complete once payment is set up
-    if (!userProfile?.paymentMethodCollected) {
+    // Only redirect if userProfile has loaded (not null/undefined)
+    if (userProfile && !userProfile.paymentMethodCollected) {
       router.push('/onboarding');
       return;
     }
@@ -91,7 +95,8 @@ export function PaymentGuard({ children }: PaymentGuardProps) {
   }
 
   // If payment method not collected, don't render children (will redirect)
-  if (!userProfile?.paymentMethodCollected) {
+  // Only show loading if userProfile has loaded and paymentMethodCollected is false
+  if (userProfile && !userProfile.paymentMethodCollected) {
     return <BrandedLoading message="Redirecting to onboarding..." size="sm" />;
   }
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useAuth } from '@/components/auth/auth-context';
-import { useRouter, useParams, useSearchParams } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import React, { useEffect, useState, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { db } from '@/lib/firebase';
@@ -58,10 +58,8 @@ export default function BrandSetupPage() {
   const { user } = useAuth();
   const router = useRouter();
   const params = useParams();
-  const searchParams = useSearchParams();
   const { refreshData } = useWorkspace();
   const workspaceId = params.workspaceId as string;
-  const fromOnboarding = searchParams.get('from') === 'onboarding';
   const t = useTranslations('brandSetup');
   const tToasts = useTranslations('toasts.common');
 
@@ -165,6 +163,34 @@ export default function BrandSetupPage() {
           // Prevent duplicate extraction calls (React Strict Mode runs effects twice)
           if (extractionInProgress.current || extractionAttempted) {
             console.log('[Brand Setup] Extraction already in progress or attempted, skipping duplicate call');
+            // If extraction was already attempted but we're still in loading state,
+            // check if brand data now exists (extraction may have completed)
+            if (extractionAttempted && currentStep === 'loading') {
+              const brandDnaRef = doc(db, 'brand_dna', workspaceId);
+              const brandDnaSnap = await getDoc(brandDnaRef);
+              const brandData = brandDnaSnap.data();
+              const existingBranding = brandData?.brandIdentity?.branding;
+              const existingBrandName = brandData?.brandIdentity?.brandName;
+              
+              if (existingBranding || existingBrandName) {
+                // Data now exists, load it
+                const loadedBrandDna: BrandDNA = {
+                  workspaceId: workspaceId,
+                  brandIdentity: {
+                    brandName: existingBrandName,
+                    website: websiteFromDb,
+                    branding: existingBranding,
+                  },
+                  contentGuidelines: {}
+                };
+                setBrandDna(loadedBrandDna);
+                if (existingBranding?.logo) {
+                  setLogoPreview(existingBranding.logo);
+                }
+                setProgress(100);
+                setCurrentStep('brand-review');
+              }
+            }
             return;
           }
           
@@ -298,7 +324,7 @@ export default function BrandSetupPage() {
       // Reset extraction flag on cleanup
       extractionInProgress.current = false;
     };
-  }, [user, workspaceId, router, website, extractionAttempted, locale, t, tToasts]);
+  }, [user, workspaceId, router, website, extractionAttempted, locale, t, tToasts, currentStep]);
 
   // Removed: mapWebsite function (no longer needed - AI handles page selection in background)
 
@@ -456,7 +482,7 @@ export default function BrandSetupPage() {
   const handleContentGuidelinesSave = async () => {
     if (!workspaceId || !user || !brandDna) {
       console.error('[Brand Setup] Missing workspace ID, user, or brand data');
-      handleComplete();
+      await handleComplete();
       return;
     }
 
@@ -502,7 +528,7 @@ export default function BrandSetupPage() {
       toast.success(tToasts('brandSetupComplete'));
       
       // Complete setup - redirect to dashboard
-      handleComplete();
+      await handleComplete();
     } catch (error) {
       console.error('[Brand Setup] Error saving content guidelines:', error);
       toast.error(tToasts('failedSaveContentGuidelines'));
@@ -513,16 +539,23 @@ export default function BrandSetupPage() {
 
   // Removed: Check datastore useEffect (page-selection step no longer exists)
 
-  const handleComplete = () => {
+  const handleComplete = async () => {
     setCurrentStep('complete');
     
-    // Redirect based on where we came from
-    if (fromOnboarding) {
-      // If from onboarding, redirect to dashboard
-      router.push(`/workspace/${workspaceId}/dashboard`);
-    } else {
-      // If from create workspace, redirect to dashboard
-      router.push(`/workspace/${workspaceId}/dashboard`);
+    try {
+      console.log('[Brand Setup] Completing setup, refreshing workspace data...');
+      
+      // Refresh workspace data to ensure context is up to date before redirect
+      await refreshData();
+      
+      console.log('[Brand Setup] Workspace data refreshed, redirecting to dashboard...');
+      
+      // Use router.replace to avoid back button issues and prevent redirect loops
+      router.replace(`/workspace/${workspaceId}/dashboard`);
+    } catch (error) {
+      console.error('[Brand Setup] Error during completion:', error);
+      // Still redirect even if refresh fails
+      router.replace(`/workspace/${workspaceId}/dashboard`);
     }
   };
 

@@ -129,8 +129,21 @@ export class StripeCustomerService {
 
           return stripeCustomerId;
         }
-      } catch {
+      } catch (retrieveError) {
         console.log('⚠️ Customer not found in Stripe, will search/create new one:', stripeCustomerId);
+        console.error('Customer retrieve error:', retrieveError);
+        
+        // Clear the stale customer ID from Firestore
+        try {
+          await userRef.set(
+            { stripeCustomerId: admin.firestore.FieldValue.delete(), updatedAt: admin.firestore.Timestamp.now() },
+            { merge: true }
+          );
+          console.log('✅ Cleared stale customer ID from Firestore');
+        } catch (deleteError) {
+          console.error('❌ Error clearing stale customer ID from Firestore:', deleteError);
+        }
+        
         stripeCustomerId = undefined; // Force search/create new customer
       }
     }
@@ -220,7 +233,8 @@ export class StripeCustomerService {
         // Generate idempotency key based on Firebase UID to prevent race conditions
         const idempotencyKey = `customer-create-${userId}`;
 
-        const customer = await stripe.customers.create(
+        // Create customer with idempotency key
+        let customer = await stripe.customers.create(
           {
             email: userEmail,
             name: userName,
@@ -234,7 +248,30 @@ export class StripeCustomerService {
             idempotencyKey
           }
         );
-
+        
+        // Verify the customer is not deleted (idempotency can return deleted customers in test mode)
+        // The create API response doesn't include the 'deleted' field, so we must retrieve to check
+        const verifiedCustomer = await stripe.customers.retrieve(customer.id);
+        
+        // Check if idempotency returned a deleted customer (common in test mode)
+        // This happens when the same user was created+deleted before within 24h idempotency window
+        if (verifiedCustomer.deleted) {
+          console.log('⚠️ Idempotency returned deleted customer, creating new one without idempotency key:', customer.id);
+          
+          // Create without idempotency key to force new customer
+          customer = await stripe.customers.create({
+            email: userEmail,
+            name: userName,
+            metadata: {
+              firebase_uid: userId,
+              user_id: userId,
+              ...metadata
+            }
+          });
+          
+          console.log('✅ Created new customer without idempotency:', customer.id);
+        }
+        
         stripeCustomerId = customer.id;
         console.log('✅ Created new Stripe customer:', stripeCustomerId);
         console.log('🔍 Customer metadata:', customer.metadata);
@@ -274,16 +311,178 @@ export class StripeCustomerService {
       } catch (customerError) {
         console.error('❌ Error creating Stripe customer:', customerError);
         
-        // If idempotency key conflict, try to retrieve the existing customer
-        if (customerError instanceof Stripe.errors.StripeError && 
-            customerError.code === 'idempotency_key_in_use') {
-          // Wait a bit and retry getting from Firestore (another request may have created it)
+        // Handle idempotency errors - means customer was already created with different parameters
+        if (customerError instanceof Stripe.errors.StripeIdempotencyError || 
+            (customerError instanceof Stripe.errors.StripeError && 
+             customerError.code === 'idempotency_key_in_use')) {
+          console.log('⚠️ Idempotency conflict - searching for existing customer by email');
+          
+          // Search for customer by email since idempotency key was already used
+          try {
+            const existingCustomers = await stripe.customers.list({
+              email: userEmail,
+              limit: 1
+            });
+
+            if (existingCustomers.data.length > 0) {
+              const existingCustomer = existingCustomers.data[0];
+              
+              if (!existingCustomer.deleted) {
+                stripeCustomerId = existingCustomer.id;
+                console.log('✅ Found existing customer by email after idempotency conflict:', stripeCustomerId);
+
+                // Verify customer still exists by attempting to update metadata
+                try {
+                  await stripe.customers.update(stripeCustomerId, {
+                    metadata: {
+                      firebase_uid: userId,
+                      user_id: userId,
+                      ...existingCustomer.metadata, // Preserve existing
+                      ...metadata, // Add new metadata
+                    }
+                  });
+                  console.log('✅ Updated customer metadata after idempotency conflict');
+                  
+                  // Update Firestore only if metadata update succeeded
+                  await userRef.set(
+                    { stripeCustomerId, updatedAt: admin.firestore.Timestamp.now() },
+                    { merge: true }
+                  );
+
+                  return stripeCustomerId;
+                } catch (updateError) {
+                  console.error('❌ Error updating customer metadata:', updateError);
+                  // If customer doesn't exist, don't return it - continue to next search method
+                  if (updateError instanceof Stripe.errors.StripeInvalidRequestError && 
+                      updateError.code === 'resource_missing') {
+                    console.log('⚠️ Customer from email search was deleted, trying metadata search');
+                    stripeCustomerId = undefined;
+                  } else {
+                    // For other errors, still try to use the customer
+                    await userRef.set(
+                      { stripeCustomerId, updatedAt: admin.firestore.Timestamp.now() },
+                      { merge: true }
+                    );
+                    return stripeCustomerId;
+                  }
+                }
+              }
+            }
+            
+            // Try searching by firebase_uid in metadata as fallback
+            console.log('⚠️ Email search failed, trying metadata search for firebase_uid:', userId);
+            try {
+              const metadataCustomers = await stripe.customers.search({
+                query: `metadata['firebase_uid']:'${userId}' OR metadata['user_id']:'${userId}'`,
+                limit: 1
+              });
+              
+              if (metadataCustomers.data.length > 0) {
+                const foundCustomer = metadataCustomers.data[0];
+                if (!foundCustomer.deleted) {
+                  stripeCustomerId = foundCustomer.id;
+                  console.log('✅ Found customer by metadata after idempotency conflict:', stripeCustomerId);
+                  
+                  // Verify customer still exists by attempting to update metadata
+                  try {
+                    await stripe.customers.update(stripeCustomerId, {
+                      metadata: {
+                        firebase_uid: userId,
+                        user_id: userId,
+                        ...foundCustomer.metadata,
+                        ...metadata,
+                      }
+                    });
+                    
+                    // Update Firestore only if metadata update succeeded
+                    await userRef.set(
+                      { stripeCustomerId, updatedAt: admin.firestore.Timestamp.now() },
+                      { merge: true }
+                    );
+                    
+                    return stripeCustomerId;
+                  } catch (updateError) {
+                    console.error('❌ Error updating metadata:', updateError);
+                    // If customer doesn't exist, don't return it - continue to create new one
+                    if (updateError instanceof Stripe.errors.StripeInvalidRequestError && 
+                        updateError.code === 'resource_missing') {
+                      console.log('⚠️ Customer from metadata search was deleted, will create new one');
+                      stripeCustomerId = undefined;
+                    } else {
+                      // For other errors, still try to use the customer
+                      await userRef.set(
+                        { stripeCustomerId, updatedAt: admin.firestore.Timestamp.now() },
+                        { merge: true }
+                      );
+                      return stripeCustomerId;
+                    }
+                  }
+                }
+              }
+            } catch (metadataSearchError) {
+              console.error('❌ Metadata search also failed:', metadataSearchError);
+            }
+          } catch (searchError) {
+            console.error('❌ Error searching for customer after idempotency conflict:', searchError);
+          }
+          
+          // If we still can't find the customer, wait and check Firestore
+          // (another concurrent request may have created it)
           await new Promise(resolve => setTimeout(resolve, 100));
           const retryDoc = await userRef.get();
           const retryData = retryDoc.data();
+          
           if (retryData?.stripeCustomerId) {
-            console.log('✅ Found customer created by concurrent request:', retryData.stripeCustomerId);
-            return retryData.stripeCustomerId as string;
+            // Verify the customer exists in Stripe before returning it
+            try {
+              const verifyCustomer = await stripe.customers.retrieve(retryData.stripeCustomerId);
+              if (!verifyCustomer.deleted) {
+                console.log('✅ Found and verified customer in Firestore after waiting:', retryData.stripeCustomerId);
+                return retryData.stripeCustomerId as string;
+              } else {
+                console.log('⚠️ Customer from Firestore was deleted in Stripe:', retryData.stripeCustomerId);
+                // Clear the stale ID
+                await userRef.set(
+                  { stripeCustomerId: admin.firestore.FieldValue.delete(), updatedAt: admin.firestore.Timestamp.now() },
+                  { merge: true }
+                );
+              }
+            } catch {
+              console.log('⚠️ Customer from Firestore does not exist in Stripe:', retryData.stripeCustomerId);
+              // Clear the stale ID
+              await userRef.set(
+                { stripeCustomerId: admin.firestore.FieldValue.delete(), updatedAt: admin.firestore.Timestamp.now() },
+                { merge: true }
+              );
+            }
+          }
+          
+          // Last resort: Create new customer WITHOUT idempotency key
+          // This happens when original customer was deleted but idempotency key is still cached
+          console.log('⚠️ Creating new customer without idempotency key (previous was likely deleted)');
+          try {
+            const newCustomer = await stripe.customers.create({
+              email: userEmail,
+              name: userName,
+              metadata: {
+                firebase_uid: userId,
+                user_id: userId,
+                ...metadata
+              }
+            });
+            
+            stripeCustomerId = newCustomer.id;
+            console.log('✅ Created new customer without idempotency:', stripeCustomerId);
+            
+            // Update Firestore
+            await userRef.set(
+              { stripeCustomerId, updatedAt: admin.firestore.Timestamp.now() },
+              { merge: true }
+            );
+            
+            return stripeCustomerId;
+          } catch (finalError) {
+            console.error('❌ Final customer creation attempt failed:', finalError);
           }
         }
         

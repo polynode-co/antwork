@@ -48,9 +48,9 @@ export function PlanComparisonTable() {
             <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
               <td className="py-3 px-4 text-palette-cream/70">{t('features.allowedSocialAccounts')}</td>
               <td className="text-center py-3 px-4 text-palette-cream">5</td>
-              <td className="text-center py-3 px-4 text-palette-cream">15</td>
-              <td className="text-center py-3 px-4 bg-[#ff6d1f]/10 text-palette-cream">100</td>
-              <td className="text-center py-3 px-4 text-palette-cream">500</td>
+              <td className="text-center py-3 px-4 text-palette-cream">20</td>
+              <td className="text-center py-3 px-4 bg-[#ff6d1f]/10 text-palette-cream">75</td>
+              <td className="text-center py-3 px-4 text-palette-cream">250</td>
             </tr>
             <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
               <td className="py-3 px-4 text-palette-cream/70">{t('features.socialPlatforms')}</td>
@@ -65,12 +65,19 @@ export function PlanComparisonTable() {
             <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
               <td className="py-3 px-4 text-palette-cream/70">{t('features.scheduledPosts')}</td>
               <td className="text-center py-3 px-4 text-palette-cream">50</td>
-              <td className="text-center py-3 px-4 text-palette-cream">300</td>
-              <td className="text-center py-3 px-4 bg-[#ff6d1f]/10 text-palette-cream">{t('values.unlimited')}</td>
+              <td className="text-center py-3 px-4 text-palette-cream">500</td>
+              <td className="text-center py-3 px-4 bg-[#ff6d1f]/10 text-palette-cream">5,000</td>
               <td className="text-center py-3 px-4 text-palette-cream">{t('values.unlimited')}</td>
             </tr>
             <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
               <td className="py-3 px-4 text-palette-cream/70">{t('features.campaignGeneration')}</td>
+              <td className="text-center py-3 px-4 text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
+              <td className="text-center py-3 px-4 bg-[#ff6d1f]/10"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
+              <td className="py-3 px-4 text-palette-cream/70">{t('features.calendarView')}</td>
               <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
               <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
               <td className="text-center py-3 px-4 bg-[#ff6d1f]/10"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
@@ -109,13 +116,57 @@ export function PlanComparisonTable() {
             </tr>
             <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
               <td className="py-3 px-4 text-palette-cream/70">{t('features.autoGenerateCampaignPosts')}</td>
+              <td className="text-center py-3 px-4 text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
+              <td className="text-center py-3 px-4 bg-[#ff6d1f]/10"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
+              <td className="py-3 px-4 text-palette-cream/70 flex items-center gap-2">
+                {t('features.brandDnaIntegration')}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="w-4 h-4 text-palette-cream/50 cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs bg-[#2a2a2a] border-palette-cream/10 text-palette-cream">
+                    <p>Automatically extract and learn your brand identity, voice, and guidelines from your website</p>
+                  </TooltipContent>
+                </Tooltip>
+              </td>
+              <td className="text-center py-3 px-4 text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
+              <td className="text-center py-3 px-4 bg-[#ff6d1f]/10"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
+              <td className="py-3 px-4 text-palette-cream/70 flex items-center gap-2">
+                {t('features.aiChatAssistant')}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="w-4 h-4 text-palette-cream/50 cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs bg-[#2a2a2a] border-palette-cream/10 text-palette-cream">
+                    <p>{t('tooltip.aiChatAssistant')}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </td>
               <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
               <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
               <td className="text-center py-3 px-4 bg-[#ff6d1f]/10"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
               <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
             </tr>
             <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
-              <td className="py-3 px-4 text-palette-cream/70">{t('features.brandDnaIntegration')}</td>
+              <td className="py-3 px-4 text-palette-cream/70 flex items-center gap-2">
+                {t('features.aiImageGeneration')}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="w-4 h-4 text-palette-cream/50 cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs bg-[#2a2a2a] border-palette-cream/10 text-palette-cream">
+                    <p>{t('tooltip.aiImageGeneration')}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </td>
               <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
               <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
               <td className="text-center py-3 px-4 bg-[#ff6d1f]/10"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
@@ -134,9 +185,26 @@ export function PlanComparisonTable() {
                 </Tooltip>
               </td>
               <td className="text-center py-3 px-4 text-palette-cream">200</td>
-              <td className="text-center py-3 px-4 text-palette-cream">600</td>
+              <td className="text-center py-3 px-4 text-palette-cream">800</td>
               <td className="text-center py-3 px-4 bg-[#ff6d1f]/10 text-palette-cream">3,000</td>
               <td className="text-center py-3 px-4 text-palette-cream">8,000</td>
+            </tr>
+            <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
+              <td className="py-3 px-4 text-palette-cream/70 flex items-center gap-2">
+                {t('features.aiCreditTopUps')}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="w-4 h-4 text-palette-cream/50 cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs bg-[#2a2a2a] border-palette-cream/10 text-palette-cream">
+                    <p>{t('tooltip.aiCreditTopUps')}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
+              <td className="text-center py-3 px-4 bg-[#ff6d1f]/10"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
             </tr>
             <tr className="border-b border-palette-cream/10">
               <td colSpan={5} className="py-3 px-4 font-bold text-palette-cream bg-[#2a2a2a]/50">{t('sections.collaboration')}</td>
@@ -145,8 +213,8 @@ export function PlanComparisonTable() {
               <td className="py-3 px-4 text-palette-cream/70">{t('features.workspaces')}</td>
               <td className="text-center py-3 px-4 text-palette-cream">1</td>
               <td className="text-center py-3 px-4 text-palette-cream">5</td>
-              <td className="text-center py-3 px-4 bg-[#ff6d1f]/10 text-palette-cream">50</td>
-              <td className="text-center py-3 px-4 text-palette-cream">100</td>
+              <td className="text-center py-3 px-4 bg-[#ff6d1f]/10 text-palette-cream">15</td>
+              <td className="text-center py-3 px-4 text-palette-cream">50</td>
             </tr>
             <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
               <td className="py-3 px-4 text-palette-cream/70">{t('features.teamMembers')}</td>
@@ -154,6 +222,34 @@ export function PlanComparisonTable() {
               <td className="text-center py-3 px-4 text-palette-cream">5 {t('values.perWorkspace')}</td>
               <td className="text-center py-3 px-4 bg-[#ff6d1f]/10 text-palette-cream">15 {t('values.perWorkspace')}</td>
               <td className="text-center py-3 px-4 text-palette-cream">30 {t('values.perWorkspace')}</td>
+            </tr>
+            <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
+              <td className="py-3 px-4 text-palette-cream/70">{t('features.rolesAndPermissions')}</td>
+              <td className="text-center py-3 px-4 text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-3 px-4 text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-3 px-4 bg-[#ff6d1f]/10 text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
+              <td className="py-3 px-4 text-palette-cream/70">{t('features.clientApprovals')}</td>
+              <td className="text-center py-3 px-4 text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-3 px-4 text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-3 px-4 bg-[#ff6d1f]/10 text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
+              <td className="py-3 px-4 text-palette-cream/70">{t('features.whiteLabel')}</td>
+              <td className="text-center py-3 px-4 text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-3 px-4 text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-3 px-4 bg-[#ff6d1f]/10 text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
+              <td className="py-3 px-4 text-palette-cream/70">{t('features.brandedReports')}</td>
+              <td className="text-center py-3 px-4 text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-3 px-4 text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-3 px-4 bg-[#ff6d1f]/10 text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
             </tr>
             <tr className="border-b border-palette-cream/10">
               <td colSpan={5} className="py-3 px-4 font-bold text-palette-cream bg-[#2a2a2a]/50">{t('sections.support')}</td>
@@ -188,9 +284,9 @@ export function PlanComparisonTable() {
             <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
               <td className="py-2 px-3 text-palette-cream/70 text-xs sticky left-0 bg-[#2a2a2a]">{t('features.allowedSocialAccounts')}</td>
               <td className="text-center py-2 px-3 text-xs text-palette-cream">5</td>
-              <td className="text-center py-2 px-3 text-xs text-palette-cream">15</td>
-              <td className="text-center py-2 px-3 bg-[#ff6d1f]/10 text-xs text-palette-cream">100</td>
-              <td className="text-center py-2 px-3 text-xs text-palette-cream">500</td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream">20</td>
+              <td className="text-center py-2 px-3 bg-[#ff6d1f]/10 text-xs text-palette-cream">75</td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream">250</td>
             </tr>
             <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
               <td className="py-2 px-3 text-palette-cream/70 text-xs sticky left-0 bg-[#2a2a2a]">{t('features.socialPlatforms')}</td>
@@ -205,13 +301,13 @@ export function PlanComparisonTable() {
             <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
               <td className="py-2 px-3 text-palette-cream/70 text-xs sticky left-0 bg-[#2a2a2a]">{t('features.scheduledPosts')}</td>
               <td className="text-center py-2 px-3 text-xs text-palette-cream">50</td>
-              <td className="text-center py-2 px-3 text-xs text-palette-cream">300</td>
-              <td className="text-center py-2 px-3 bg-[#ff6d1f]/10 text-xs text-palette-cream">{t('values.unlimitedSymbol')}</td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream">500</td>
+              <td className="text-center py-2 px-3 bg-[#ff6d1f]/10 text-xs text-palette-cream">5K</td>
               <td className="text-center py-2 px-3 text-xs text-palette-cream">{t('values.unlimitedSymbol')}</td>
             </tr>
             <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
               <td className="py-2 px-3 text-palette-cream/70 text-xs sticky left-0 bg-[#2a2a2a]">{t('features.campaignGeneration')}</td>
-              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream/50">{t('values.dash')}</td>
               <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
               <td className="text-center py-2 px-3 bg-[#ff6d1f]/10"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
               <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
@@ -249,20 +345,57 @@ export function PlanComparisonTable() {
             </tr>
             <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
               <td className="py-2 px-3 text-palette-cream/70 text-xs sticky left-0 bg-[#2a2a2a]">{t('features.autoCampaignPosts')}</td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
+              <td className="text-center py-2 px-3 bg-[#ff6d1f]/10"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
+              <td className="py-2 px-3 text-palette-cream/70 text-xs sticky left-0 bg-[#2a2a2a] flex items-center gap-1">
+                {t('features.brandDna')}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="w-3 h-3 text-palette-cream/50 cursor-help flex-shrink-0" />
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs text-xs bg-[#2a2a2a] border-palette-cream/10 text-palette-cream">
+                    <p>Auto-extract brand identity from website</p>
+                  </TooltipContent>
+                </Tooltip>
+              </td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
+              <td className="text-center py-2 px-3 bg-[#ff6d1f]/10"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
+              <td className="py-2 px-3 text-palette-cream/70 text-xs sticky left-0 bg-[#2a2a2a] flex items-center gap-1">
+                {t('features.aiChatAssistantShort')}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="w-3 h-3 text-palette-cream/50 cursor-help flex-shrink-0" />
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs text-xs bg-[#2a2a2a] border-palette-cream/10 text-palette-cream">
+                    <p>{t('tooltip.aiChatAssistant')}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </td>
               <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
               <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
               <td className="text-center py-2 px-3 bg-[#ff6d1f]/10"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
               <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
             </tr>
             <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
-              <td className="py-2 px-3 text-palette-cream/70 text-xs sticky left-0 bg-[#2a2a2a]">{t('features.brandDna')}</td>
-              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
-              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
-              <td className="text-center py-2 px-3 bg-[#ff6d1f]/10"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
-              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
-            </tr>
-            <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
-              <td className="py-2 px-3 text-palette-cream/70 text-xs sticky left-0 bg-[#2a2a2a]">{t('features.contentVariety')}</td>
+              <td className="py-2 px-3 text-palette-cream/70 text-xs sticky left-0 bg-[#2a2a2a] flex items-center gap-1">
+                {t('features.aiImageGenerationShort')}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="w-3 h-3 text-palette-cream/50 cursor-help flex-shrink-0" />
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs text-xs bg-[#2a2a2a] border-palette-cream/10 text-palette-cream">
+                    <p>{t('tooltip.aiImageGeneration')}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </td>
               <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
               <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
               <td className="text-center py-2 px-3 bg-[#ff6d1f]/10"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
@@ -281,19 +414,36 @@ export function PlanComparisonTable() {
                 </Tooltip>
               </td>
               <td className="text-center py-2 px-3 text-xs text-palette-cream">200</td>
-              <td className="text-center py-2 px-3 text-xs text-palette-cream">600</td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream">800</td>
               <td className="text-center py-2 px-3 bg-[#ff6d1f]/10 text-xs text-palette-cream">3K</td>
               <td className="text-center py-2 px-3 text-xs text-palette-cream">8K</td>
+            </tr>
+            <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
+              <td className="py-2 px-3 text-palette-cream/70 text-xs sticky left-0 bg-[#2a2a2a] flex items-center gap-1">
+                {t('features.aiCreditTopUps')}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="w-3 h-3 text-palette-cream/50 cursor-help flex-shrink-0" />
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs text-xs bg-[#2a2a2a] border-palette-cream/10 text-palette-cream">
+                    <p>{t('tooltip.aiCreditTopUpsShort')}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
+              <td className="text-center py-2 px-3 bg-[#ff6d1f]/10"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
             </tr>
             <tr className="border-b border-palette-cream/10">
               <td colSpan={5} className="py-2 px-3 font-bold text-palette-cream bg-[#2a2a2a]/50 text-xs">{t('sections.collaboration')}</td>
             </tr>
             <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
               <td className="py-2 px-3 text-palette-cream/70 text-xs sticky left-0 bg-[#2a2a2a]">{t('features.workspaces')}</td>
-              <td className="text-center py-2 px-3 text-xs text-palette-cream">{t('values.dash')}</td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream">1</td>
               <td className="text-center py-2 px-3 text-xs text-palette-cream">5</td>
-              <td className="text-center py-2 px-3 bg-[#ff6d1f]/10 text-xs text-palette-cream">50</td>
-              <td className="text-center py-2 px-3 text-xs text-palette-cream">100</td>
+              <td className="text-center py-2 px-3 bg-[#ff6d1f]/10 text-xs text-palette-cream">15</td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream">50</td>
             </tr>
             <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
               <td className="py-2 px-3 text-palette-cream/70 text-xs sticky left-0 bg-[#2a2a2a]">{t('features.teamMembers')}</td>
@@ -301,6 +451,34 @@ export function PlanComparisonTable() {
               <td className="text-center py-2 px-3 text-xs text-palette-cream">5{t('values.perWorkspaceShort')}</td>
               <td className="text-center py-2 px-3 bg-[#ff6d1f]/10 text-xs text-palette-cream">15{t('values.perWorkspaceShort')}</td>
               <td className="text-center py-2 px-3 text-xs text-palette-cream">30{t('values.perWorkspaceShort')}</td>
+            </tr>
+            <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
+              <td className="py-2 px-3 text-palette-cream/70 text-xs sticky left-0 bg-[#2a2a2a]">{t('features.rolesAndPermissions')}</td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-2 px-3 bg-[#ff6d1f]/10 text-xs text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
+              <td className="py-2 px-3 text-palette-cream/70 text-xs sticky left-0 bg-[#2a2a2a]">{t('features.clientApprovals')}</td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-2 px-3 bg-[#ff6d1f]/10 text-xs text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
+              <td className="py-2 px-3 text-palette-cream/70 text-xs sticky left-0 bg-[#2a2a2a]">{t('features.whiteLabel')}</td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-2 px-3 bg-[#ff6d1f]/10 text-xs text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-palette-cream/10 hover:bg-[#2a2a2a]/50 transition-colors">
+              <td className="py-2 px-3 text-palette-cream/70 text-xs sticky left-0 bg-[#2a2a2a]">{t('features.brandedReports')}</td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-2 px-3 text-xs text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-2 px-3 bg-[#ff6d1f]/10 text-xs text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
             </tr>
             <tr className="border-b border-palette-cream/10">
               <td colSpan={5} className="py-2 px-3 font-bold text-palette-cream bg-[#2a2a2a]/50 text-xs">{t('sections.support')}</td>

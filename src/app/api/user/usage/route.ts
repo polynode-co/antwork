@@ -48,15 +48,18 @@ export async function GET(request: NextRequest) {
       // Continue without billing cycle date if subscription fetch fails
     }
 
-    // Get effective plan (starter for trial users, actual plan otherwise)
+    // Get effective plan (user's chosen plan, even during trial)
     const effectivePlan = await SubscriptionService.getEffectivePlan(userId);
     
     // Get plan limits based on effective plan
     const limits = PLAN_LIMITS[effectivePlan];
     
+    // Trial users get 300 AI credits, non-trial users get their plan's credits
+    const isTrialing = subscriptionStatus === 'trialing';
+    const monthlyAllocation = isTrialing ? 300 : limits.aiCredits;
+    
     // Calculate overage credits (credits beyond monthly allocation)
     // Only count overage if user has an active subscription
-    const monthlyAllocation = limits.aiCredits;
     const overageCredits = subscriptionStatus === 'active' 
       ? Math.max(0, aiCreditsUsed - monthlyAllocation)
       : 0;
@@ -89,8 +92,8 @@ export async function GET(request: NextRequest) {
 
     // Build response
     const usageData = {
-      plan: userPlan, // User's chosen plan (what they'll transition to after trial)
-      effectivePlan, // Effective plan used for limits (starter during trial)
+      plan: userPlan, // User's chosen plan
+      effectivePlan, // Effective plan used for limits (same as plan now, trial users get their plan's limits except AI credits)
       subscriptionStatus,
       billingCycleResetDate: billingCycleResetDate ? billingCycleResetDate.toISOString() : null,
       trialEnd: trialEnd ? trialEnd.toISOString() : null,
@@ -105,7 +108,7 @@ export async function GET(request: NextRequest) {
         },
         aiCredits: {
           current: aiCreditsUsed, // Amount of credits used
-          limit: limits.aiCredits, // Total credits available (monthly allocation)
+          limit: monthlyAllocation, // Total credits available (300 for trial, plan's credits for non-trial)
           overage: overageCredits, // Credits beyond monthly allocation
           estimatedCharge: estimatedOverageCharge, // Estimated charge for overage (in EUR)
         },

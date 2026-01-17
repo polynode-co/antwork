@@ -17,8 +17,16 @@ export async function GET(request: NextRequest) {
 
     // Get subscription data using SubscriptionService (uses Admin SDK)
     const subscription = await SubscriptionService.getUserSubscription(userId);
+    
+    // Check if data is stale
+    const isStale = await SubscriptionService.isSubscriptionDataStale(userId);
+    const lastSyncedAt = await SubscriptionService.getLastSyncedAt(userId);
 
-    return NextResponse.json(subscription, { status: 200 });
+    return NextResponse.json({
+      ...subscription,
+      isStale,
+      lastSyncedAt: lastSyncedAt?.toISOString() || null,
+    }, { status: 200 });
 
   } catch (error) {
     console.error('Error fetching subscription data:', error);

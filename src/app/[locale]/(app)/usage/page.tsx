@@ -312,9 +312,9 @@ export default function UsagePage() {
           <Alert className="mb-6 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20">
             <AlertCircle className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             <AlertDescription className="text-sm text-blue-800 dark:text-blue-300">
-              <strong>Trial Period - Starter Limits Apply:</strong> During your trial, you have access to <strong>Starter plan limits</strong> shown below, 
-              regardless of your chosen {getPlanDisplayName(plan)} plan. After your trial ends and payment is confirmed, 
-              you&apos;ll get full access to your {getPlanDisplayName(plan)} plan features and limits. You still have {Math.ceil((new Date(trialEnd).getTime() - Date.now()) / (1000 * 60 * 60 * 24))} days left in your trial.
+              <strong>Trial Period - {getPlanDisplayName(plan)} Plan with 300 AI Credits:</strong> During your trial, you have access to your <strong>{getPlanDisplayName(plan)} plan limits</strong> shown below, 
+              with <strong>300 AI credits</strong>. After your trial ends and payment is confirmed, 
+              you&apos;ll get the full AI credit allocation for your {getPlanDisplayName(plan)} plan. You still have {Math.ceil((new Date(trialEnd).getTime() - Date.now()) / (1000 * 60 * 60 * 24))} days left in your trial.
             </AlertDescription>
           </Alert>
         )}

@@ -3,6 +3,8 @@ import Stripe from 'stripe';
 import { SubscriptionService } from '@/services/subscription-service';
 import { getPlanFromPriceId } from '@/lib/stripe-price-ids';
 import { StripeCustomerService } from '@/services/stripe-customer-service';
+import { retryStripeCall } from '@/lib/stripe-retry';
+import { TRIAL_PERIOD_DAYS, PRORATION_BEHAVIOR, SUBSCRIPTION_LIMITS } from '@/lib/stripe-config';
 
 export async function POST(request: NextRequest) {
   try {
@@ -71,20 +73,28 @@ export async function POST(request: NextRequest) {
             
             try {
               // Update the existing subscription with the new price
-              const updatedSubscription = await stripe.subscriptions.update(
-                existingSubscription.subscriptionId,
-                {
-                  items: [{
-                    id: (await stripe.subscriptions.retrieve(existingSubscription.subscriptionId)).items.data[0].id,
-                    price: priceId,
-                  }],
-                  proration_behavior: 'always_invoice', // Always prorate and create an invoice
-                  metadata: {
-                    firebase_uid: customerId,
-                    is_business: isBusiness ? 'true' : 'false',
-                    ...metadata
-                  },
-                }
+              // Wrap Stripe API calls with retry logic for rate limits
+              const subscriptionItemId = await retryStripeCall(async () => {
+                const sub = await stripe.subscriptions.retrieve(existingSubscription.subscriptionId);
+                return sub.items.data[0].id;
+              });
+              
+              const updatedSubscription = await retryStripeCall(async () => 
+                stripe.subscriptions.update(
+                  existingSubscription.subscriptionId,
+                  {
+                    items: [{
+                      id: subscriptionItemId,
+                      price: priceId,
+                    }],
+                    proration_behavior: PRORATION_BEHAVIOR.DEFAULT, // Always prorate and create an invoice
+                    metadata: {
+                      firebase_uid: customerId,
+                      is_business: isBusiness ? 'true' : 'false',
+                      ...metadata
+                    },
+                  }
+                )
               );
               
               console.log('✅ Subscription updated successfully:', updatedSubscription.id);
@@ -190,6 +200,109 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // CRITICAL FIX: Also check Stripe directly for active subscriptions if we have a customer ID
+    // This handles the case where user was wiped from Firestore but Stripe still has subscriptions
+    if (stripeCustomerId) {
+      try {
+        // Wrap Stripe API call with retry logic for rate limits
+        const stripeSubscriptions = await retryStripeCall(async () =>
+          stripe.subscriptions.list({
+            customer: stripeCustomerId,
+            status: 'all',
+            limit: SUBSCRIPTION_LIMITS.MAX_SUBSCRIPTIONS_PER_CUSTOMER
+          })
+        );
+        
+        const activeSubscriptions = stripeSubscriptions.data.filter(
+          sub => ['active', 'trialing'].includes(sub.status)
+        );
+        
+        if (activeSubscriptions.length > 0) {
+          const targetPlan = getPlanFromPriceId(priceId);
+          const activeSub = activeSubscriptions[0];
+          const activePriceId = activeSub.items?.data?.[0]?.price?.id;
+          const activePlan = activePriceId ? getPlanFromPriceId(activePriceId) : null;
+          
+          // If they're trying to subscribe to the same plan, block it
+          if (targetPlan && targetPlan === activePlan) {
+            console.log('⚠️ User already has an active subscription in Stripe for the same plan:', activeSub.id);
+            return NextResponse.json(
+              { 
+                error: `You already have an active ${activePlan} subscription. Please manage your existing subscription instead of creating a new one.`,
+                existingSubscription: {
+                  plan: activePlan,
+                  status: activeSub.status,
+                  subscriptionId: activeSub.id
+                }
+              },
+              { status: 409 }
+            );
+          }
+          
+          // If different plan, this should be an upgrade/downgrade - update existing subscription instead
+          if (targetPlan && targetPlan !== activePlan && activeSub.id) {
+            console.log(`🔄 Found active subscription in Stripe with different plan: ${activePlan} → ${targetPlan}`);
+            console.log(`   Updating existing subscription: ${activeSub.id}`);
+            
+            try {
+              // Update the existing subscription with the new price
+              // Wrap Stripe API calls with retry logic for rate limits
+              const updatedSubscription = await retryStripeCall(async () =>
+                stripe.subscriptions.update(
+                  activeSub.id,
+                  {
+                    items: [{
+                      id: activeSub.items.data[0].id,
+                      price: priceId,
+                    }],
+                    proration_behavior: 'always_invoice',
+                    metadata: {
+                      firebase_uid: customerId || stripeCustomerId,
+                      user_id: customerId || stripeCustomerId,
+                      is_business: isBusiness ? 'true' : 'false',
+                      ...metadata
+                    },
+                  }
+                )
+              );
+              
+              console.log('✅ Subscription updated successfully:', updatedSubscription.id);
+              
+              // Update Firestore with the new plan if we have a userId
+              if (customerId && !customerId.startsWith('cus_')) {
+                await SubscriptionService.updateSubscriptionStatus(
+                  customerId,
+                  updatedSubscription.status as 'active' | 'trialing',
+                  {
+                    plan: targetPlan,
+                    subscriptionId: updatedSubscription.id,
+                    stripeCustomerId: updatedSubscription.customer as string,
+                  }
+                );
+              }
+              
+              // Return success with redirect to success page (no checkout needed)
+              return NextResponse.json({
+                success: true,
+                message: `Successfully upgraded to ${targetPlan} plan`,
+                subscriptionId: updatedSubscription.id,
+                redirectUrl: successUrl || `${process.env.APP_URL}/home?success=subscription_upgraded`
+              });
+            } catch (updateError) {
+              console.error('❌ Error updating subscription:', updateError);
+              return NextResponse.json(
+                { error: 'Failed to update subscription. Please try again or contact support.' },
+                { status: 500 }
+              );
+            }
+          }
+        }
+      } catch (error) {
+        console.error('❌ Error checking Stripe subscriptions:', error);
+        // Continue - don't block checkout creation if we can't check
+      }
+    }
+
     // Check if this is a new customer (no previous subscriptions) to determine if trial should apply
     // Trial should only apply on first subscription, not on upgrades
     let hasPreviousSubscription = false;
@@ -197,11 +310,14 @@ export async function POST(request: NextRequest) {
       try {
         // Check for any subscriptions (past or present) for this customer
         // This includes canceled, incomplete, and past_due subscriptions
-        const allSubscriptions = await stripe.subscriptions.list({
-          customer: stripeCustomerId,
-          limit: 10,
-          status: 'all' // Include all statuses: active, past_due, canceled, incomplete, trialing, etc.
-        });
+        // Wrap Stripe API call with retry logic for rate limits
+        const allSubscriptions = await retryStripeCall(async () =>
+          stripe.subscriptions.list({
+            customer: stripeCustomerId,
+            limit: 100,  // Increased from 10 to handle users with many canceled subscriptions
+            status: 'all' // Include all statuses: active, past_due, canceled, incomplete, trialing, etc.
+          })
+        );
         
         hasPreviousSubscription = allSubscriptions.data.length > 0;
         
@@ -253,10 +369,10 @@ export async function POST(request: NextRequest) {
       tax_id_collection: {
         enabled: true, // Allow customers to enter their tax ID (VAT number for businesses)
       },
-      payment_method_collection: 'if_required',
+      payment_method_collection: 'always',
       subscription_data: {
         // Only apply trial for new customers (no previous subscription history)
-        ...(hasPreviousSubscription ? {} : { trial_period_days: 7 }),
+        ...(hasPreviousSubscription ? {} : { trial_period_days: TRIAL_PERIOD_DAYS }),
         metadata: {
           firebase_uid: customerId,
           ...metadata
@@ -285,7 +401,10 @@ export async function POST(request: NextRequest) {
       subscription_metadata: sessionParams.subscription_data?.metadata,
     });
 
-    const session = await stripe.checkout.sessions.create(sessionParams);
+    // Wrap Stripe API call with retry logic for rate limits
+    const session = await retryStripeCall(async () =>
+      stripe.checkout.sessions.create(sessionParams)
+    );
     console.log('✅ Checkout session created:', session.id);
     console.log('🔍 Session metadata:', session.metadata);
     console.log('🔍 Customer ID:', session.customer);

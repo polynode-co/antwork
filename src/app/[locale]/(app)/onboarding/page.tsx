@@ -16,26 +16,13 @@ import Image from 'next/image';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, doc, setDoc, getDoc, Timestamp } from 'firebase/firestore';
 import type { SocialAccount, BrandDNA } from '@/types/database';
-import { loadStripe } from '@stripe/stripe-js';
-import { Elements } from '@stripe/react-stripe-js';
-import { StripePaymentForm } from '@/components/forms/payment/stripe-payment-form';
 import {
-  Briefcase, 
-  UserCircle, 
   ChevronLeft,
-  Store,
-  Users,
   AlertCircle,
   CheckCircle2,
   Globe,
   Info,
 } from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import {
   Tooltip,
   TooltipContent,
@@ -47,24 +34,15 @@ import { ConnectedSocialAccount } from '@/components/socials/connected-social-ac
 import { PlanCard } from '@/components/pricing/plan-card';
 import { PLANS } from '@/components/pricing/plan-data';
 import { PlanComparisonTable } from '@/components/pricing/plan-comparison-table';
-import { getConfig } from '@/lib/config';
-import { useTheme } from '@/contexts/theme-context';
-
-// Initialize Stripe
-const config = getConfig();
-const stripePromise = loadStripe(config.stripe.publishableKey);
-
-
 
 function OnboardingPageContent() {
-  const { user, userProfile, updateUserProfile, refreshUserProfile } = useAuth();
+  const { user, userProfile, updateUserProfile } = useAuth();
   const { refreshData } = useWorkspace();
   const router = useRouter();
   const searchParams = useSearchParams();
   const isRecoveryMode = searchParams.get('recovery') === 'true';
   const t = useTranslations('onboarding');
   const tToasts = useTranslations('onboarding.toasts');
-  const { theme } = useTheme();
   // Always initialize at step 1 to avoid hydration mismatch (server doesn't have window)
   // We'll check OAuth params after mount and update step accordingly
   const [currentStep, setCurrentStep] = useState(1);
@@ -74,11 +52,12 @@ function OnboardingPageContent() {
   const [connectedAccounts, setConnectedAccounts] = useState<SocialAccount[]>([]);
   const [loadingAccounts, setLoadingAccounts] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<string>('');
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [isLoadingPayment, setIsLoadingPayment] = useState(false);
   const isCompletingOnboarding = useRef(false);
   const hasCompletedRef = useRef(false);
+  const pendingPaymentSuccess = useRef(false); // Track payment success even if URL changes
+  const hasCheckedWorkspace = useRef(false); // Prevent workspace check from running multiple times
+  const hasRedirectedCompleted = useRef(false); // Prevent multiple redirects for completed users
   const [formData, setFormData] = useState({
     website: userProfile?.website || '',
   });
@@ -116,14 +95,151 @@ function OnboardingPageContent() {
   };
 
   // Normalize website URL for storage (remove https:// prefix since it's shown in UI)
-  const normalizeWebsiteUrl = (url: string): string => {
+  const normalizeWebsiteUrl = useCallback((url: string): string => {
     if (!url || url.trim() === '') {
       return '';
     }
     const trimmed = url.trim();
     // Remove https:// or http:// prefix if user entered it
     return trimmed.replace(/^https?:\/\//, '');
-  };
+  }, []);
+
+  const handlePaymentSuccess = useCallback(async () => {
+    if (!user?.uid || !workspaceId) {
+      console.error('[Onboarding] Missing user or workspace after payment');
+      toast.error('Something went wrong. Please refresh and try again.');
+      return;
+    }
+    
+    // Mark onboarding as completed - payment setup is the final step
+    console.log('[Onboarding] Marking onboarding as completed after payment success...');
+    isCompletingOnboarding.current = true;
+    hasCompletedRef.current = true;
+    
+    try {
+      // Update user profile in the background (don't await) to avoid re-render before redirect
+      // The redirect needs to happen immediately to prevent showing "Redirecting..." screen
+      // Set both flags together - paymentMethodCollected is used by guards, onboardingCompleted for legacy
+      updateUserProfile({
+        onboardingCompleted: true,
+        paymentMethodCollected: true
+      } as UserProfileUpdate).catch((error) => {
+        console.error('[Onboarding] Error updating user profile:', error);
+      });
+      
+      console.log('[Onboarding] Onboarding completed successfully');
+      
+      // Try to get website from formData, or load from brand profile if workspace exists
+      let websiteToExtract = formData.website?.trim();
+      
+      // Normalize the URL if present
+      if (websiteToExtract) {
+        websiteToExtract = normalizeWebsiteUrl(websiteToExtract);
+      }
+      
+      // ALWAYS load from database to ensure we have the latest data
+      if (workspaceId) {
+        try {
+          const brandDnaRef = doc(db, 'brand_dna', workspaceId);
+          const brandDnaSnap = await getDoc(brandDnaRef);
+          if (brandDnaSnap.exists()) {
+            const brandData = brandDnaSnap.data();
+            const dbWebsite = brandData?.brandIdentity?.website?.trim();
+            if (dbWebsite) {
+              websiteToExtract = dbWebsite;
+              setFormData(prev => ({ ...prev, website: dbWebsite }));
+              console.log('[Onboarding] Using website from database:', websiteToExtract);
+            }
+          }
+        } catch (error) {
+          console.error('[Onboarding] Error loading brand profile:', error);
+        }
+      }
+      
+      console.log('[Onboarding] Payment success - checking for website', {
+        websiteFromFormData: formData.website,
+        websiteToExtract: websiteToExtract,
+        workspaceId: workspaceId,
+      });
+      
+      // If website is provided, redirect to centralized brand setup flow
+      if (websiteToExtract && websiteToExtract.length > 0 && workspaceId) {
+        console.log('[Onboarding] Redirecting to brand setup with website:', websiteToExtract);
+        
+        // Save website to Brand DNA before redirecting
+        try {
+          const brandDnaRef = doc(db, 'brand_dna', workspaceId);
+          await setDoc(
+            brandDnaRef,
+            {
+              workspaceId,
+              brandIdentity: {
+                website: websiteToExtract,
+              },
+              updatedAt: Timestamp.now(),
+            },
+            { merge: true }
+          );
+          console.log('[Onboarding] Website saved to Brand DNA');
+        } catch (error) {
+          console.error('[Onboarding] Error saving website to Brand DNA:', error);
+        }
+        
+        // Trigger brand extraction and datastore creation (same as workspace dropdown)
+        // Using the exported helper functions from workspace-setup-service
+        try {
+          const token = await user.getIdToken();
+          
+          console.log('[Onboarding] Starting brand extraction and datastore creation...');
+          
+          // Import the helper functions from workspace-setup-service
+          // These are the EXACT SAME functions used by the workspace dropdown
+          const { extractBrandInfo, createDatastore } = await import('@/services/workspace-setup-service');
+          
+          // Initiate background tasks but don't wait for them - redirect immediately
+          // The brand setup page will handle showing loading state while tasks complete
+          Promise.allSettled([
+            extractBrandInfo(workspaceId, websiteToExtract, token),
+            createDatastore(workspaceId, token)
+          ]).then((tasks) => {
+            // Log results for debugging (but don't block on completion)
+            tasks.forEach((result, index) => {
+              const taskName = index === 0 ? 'Brand extraction' : 'Datastore creation';
+              if (result.status === 'rejected') {
+                console.warn(`[Onboarding] ${taskName} failed:`, result.reason);
+              } else {
+                console.log(`[Onboarding] ${taskName} initiated successfully`);
+              }
+            });
+            
+            console.log('[Onboarding] Background tasks completed (brand extraction + datastore creation)');
+          }).catch((error) => {
+            console.error('[Onboarding] Error in background setup:', error);
+          });
+        } catch (error) {
+          console.error('[Onboarding] Error triggering background setup:', error);
+          // Don't block onboarding flow - these are non-critical background tasks
+        }
+        
+        toast.success('Payment setup complete! Setting up your workspace...');
+        
+        // Redirect to brand setup page immediately (using window.location for forceful navigation)
+        // This bypasses React Router to ensure immediate redirect before profile updates trigger re-render
+        window.location.href = `/workspace/${workspaceId}/brand-setup?from=onboarding`;
+      } else {
+        console.log('[Onboarding] No website provided, redirecting to dashboard');
+        toast.success('Welcome to Antwork! 🎉');
+        
+        // Redirect directly to dashboard (using window.location for forceful navigation)
+        const redirectUrl = await getWorkspaceRedirectUrl(workspaceId, '/dashboard');
+        window.location.href = redirectUrl;
+      }
+    } catch (error) {
+      console.error('[Onboarding] Error during payment success handling:', error);
+      toast.error('Setup complete, but something went wrong. Please refresh.');
+      isCompletingOnboarding.current = false;
+    }
+  }, [user, workspaceId, formData.website, updateUserProfile, normalizeWebsiteUrl]);
 
   // Cleanup validation timeout on unmount
   useEffect(() => {
@@ -141,6 +257,22 @@ function OnboardingPageContent() {
     // Skip redirect if in recovery mode (user is being sent back to fix missing workspace)
     if (isRecoveryMode) {
       console.log('[Onboarding] Recovery mode detected, allowing workspace recreation');
+      
+      // Reset onboardingCompleted to false to allow user to complete onboarding again
+      // This handles the edge case where the user's database was wiped but their auth account still exists
+      if (user?.uid && userProfile?.onboardingCompleted) {
+        console.log('[Onboarding] Resetting onboardingCompleted flag in recovery mode');
+        updateUserProfile({
+          onboardingCompleted: false
+        } as UserProfileUpdate).catch((error) => {
+          console.error('[Onboarding] Error resetting onboardingCompleted flag:', error);
+        });
+        
+        // Clear any redirect flags
+        sessionStorage.removeItem(`onboarding_completed_redirect_${user.uid}`);
+        sessionStorage.removeItem(`onboarding_loop_detected_${user.uid}`);
+      }
+      
       return;
     }
     
@@ -149,6 +281,16 @@ function OnboardingPageContent() {
     const error = searchParams.get('error');
     const isReturningFromOAuth = success || error;
     
+    // CRITICAL: Only check/redirect if we're actually on the onboarding page
+    // Don't redirect if user is actively completing onboarding (payment in progress)
+    const isOnOnboardingPage = typeof window !== 'undefined' && window.location.pathname.includes('/onboarding');
+    
+    // Check if we've already redirected a completed user to /home (persisted in sessionStorage)
+    const hasRedirectedToHome = user?.uid && sessionStorage.getItem(`onboarding_completed_redirect_${user.uid}`) === 'true';
+    
+    // Check if we're in a redirect loop (home sent us back but we were just there)
+    const redirectLoopCheck = user?.uid && sessionStorage.getItem(`onboarding_loop_detected_${user.uid}`) === 'true';
+    
     if (!user) {
       // If returning from OAuth, don't redirect to login - just wait for auth to hydrate
       // The user was already authenticated before connecting the social account
@@ -156,15 +298,30 @@ function OnboardingPageContent() {
         console.log('[Onboarding] Returning from OAuth, waiting for auth to hydrate...');
         return;
       }
-      router.push('/login');
-    } else if (userProfile?.onboardingCompleted && workspaceId) {
-      // Only redirect to home if user lands on onboarding page with already completed onboarding
-      // AND they have a workspaceId (meaning they're not in recovery mode)
-      // This shouldn't happen during the normal flow
+      if (isOnOnboardingPage) {
+        router.push('/login');
+      }
+    } else if (userProfile?.onboardingCompleted && !hasRedirectedCompleted.current && !hasRedirectedToHome && !redirectLoopCheck && isOnOnboardingPage) {
+      // Only redirect to home if user EXPLICITLY lands on onboarding page with already completed onboarding
+      // Don't redirect if they're just passing through during payment flow
+      // Don't redirect if we've detected a redirect loop
+      // Use forceful redirect and ref guard to prevent loop
       console.log('[Onboarding] User has completed onboarding, redirecting to home');
-      router.push('/home');
+      hasRedirectedCompleted.current = true;
+      // Persist that we've redirected to /home to prevent re-triggering
+      if (user?.uid) {
+        sessionStorage.setItem(`onboarding_completed_redirect_${user.uid}`, 'true');
+        // Set a flag to detect if we get redirected back (indicates a loop)
+        sessionStorage.setItem(`onboarding_loop_detected_${user.uid}`, 'true');
+      }
+      window.location.href = '/home';
+    } else if (redirectLoopCheck && userProfile?.onboardingCompleted && isOnOnboardingPage) {
+      // We've detected a redirect loop - don't redirect, show the onboarding form
+      // DO NOT clear the flags here - they must persist so the render check can see them
+      // The flags will be cleared when the user successfully reaches a workspace dashboard
+      console.log('[Onboarding] Redirect loop detected - showing onboarding form instead of redirecting');
     }
-  }, [user, userProfile, router, workspaceId, isRecoveryMode, searchParams]);
+  }, [user, userProfile, router, isRecoveryMode, searchParams, updateUserProfile]);
 
   // Check for existing workspace on mount (database is single source of truth)
   useEffect(() => {
@@ -172,6 +329,20 @@ function OnboardingPageContent() {
       if (!user?.uid) {
         return;
       }
+      
+      // Don't check workspaces if user has completed onboarding - they should be redirected
+      if (userProfile?.onboardingCompleted) {
+        console.log('[Onboarding] User has completed onboarding, skipping workspace check');
+        return;
+      }
+      
+      // Prevent multiple simultaneous checks (React Strict Mode + re-renders)
+      if (hasCheckedWorkspace.current) {
+        console.log('[Onboarding] Workspace check already performed, skipping...');
+        return;
+      }
+      
+      hasCheckedWorkspace.current = true;
       
       console.log('[Onboarding] Checking for existing workspaces in database...');
       
@@ -184,10 +355,22 @@ function OnboardingPageContent() {
           // Use the first existing workspace
           const firstWorkspace = existingWorkspaces[0];
           console.log('[Onboarding] Using existing workspace:', firstWorkspace.id);
-          setWorkspaceId(firstWorkspace.id);
+          setWorkspaceId(prev => {
+            // Only update if different to prevent unnecessary re-renders
+            if (prev !== firstWorkspace.id) {
+              return firstWorkspace.id;
+            }
+            return prev;
+          });
         } else {
           console.log('[Onboarding] No existing workspace found. Will create when user proceeds from Step 1.');
-          setWorkspaceId(null);
+          setWorkspaceId(prev => {
+            // Only update if different to prevent unnecessary re-renders
+            if (prev !== null) {
+              return null;
+            }
+            return prev;
+          });
         }
       } catch (error) {
         console.error('[Onboarding] Error checking workspaces:', error);
@@ -195,7 +378,7 @@ function OnboardingPageContent() {
     };
 
     checkExistingWorkspace();
-  }, [user]);
+  }, [user, userProfile]);
 
   // Load saved answers from database when workspace or userProfile is available
   useEffect(() => {
@@ -247,6 +430,63 @@ function OnboardingPageContent() {
 
     loadSavedAnswers();
   }, [user?.uid, workspaceId, userProfile]);
+
+  // Handle return from Stripe Checkout
+  useEffect(() => {
+    const success = searchParams.get('success');
+    const canceled = searchParams.get('canceled');
+
+    // Latch the payment success state when we first see it
+    if (success === 'true' && !pendingPaymentSuccess.current) {
+      console.log('[Onboarding] Payment success detected, setting pending flag');
+      pendingPaymentSuccess.current = true;
+    }
+
+    // Process payment success when conditions are met (even if URL param is gone)
+    if (pendingPaymentSuccess.current) {
+      // Wait for user and workspace to be loaded before processing payment success
+      if (!user?.uid || !workspaceId) {
+        console.log('[Onboarding] Waiting for user and workspace to load...');
+        return;
+      }
+      
+      // Clear the flag immediately to prevent duplicate processing
+      pendingPaymentSuccess.current = false;
+      
+      // Payment successful - complete onboarding
+      console.log('[Onboarding] Payment successful, completing onboarding...');
+      
+      toast.success(tToasts('paymentSuccess'));
+      
+      // Complete onboarding - await it to prevent router.replace conflicts
+      const completeOnboarding = async () => {
+        try {
+          // Set flags to prevent any further onboarding logic from running
+          isCompletingOnboarding.current = true;
+          hasCompletedRef.current = true;
+          
+          await handlePaymentSuccess();
+          
+          // Clean up URL only if we're still on onboarding page (handlePaymentSuccess might have redirected)
+          if (window.location.pathname.includes('/onboarding')) {
+            router.replace('/onboarding');
+          }
+        } catch (error) {
+          console.error('[Onboarding] Error completing onboarding:', error);
+          toast.error('Something went wrong. Please refresh and try again.');
+        }
+      };
+      
+      completeOnboarding();
+    } else if (canceled === 'true') {
+      // Payment canceled
+      console.log('[Onboarding] Payment canceled');
+      toast.error(tToasts('paymentCanceled'));
+      
+      // Clean up URL
+      router.replace('/onboarding');
+    }
+  }, [searchParams, user, workspaceId, formData.website, handlePaymentSuccess, router, tToasts]);
 
   // Load connected social accounts
   const loadConnectedAccounts = useCallback(async () => {
@@ -446,7 +686,7 @@ function OnboardingPageContent() {
           // Use existing workspace
           targetWorkspaceId = existingWorkspaces[0].id;
           console.log('[Onboarding] Using existing workspace:', targetWorkspaceId);
-          setWorkspaceId(targetWorkspaceId);
+          setWorkspaceId(prev => prev !== targetWorkspaceId ? targetWorkspaceId : prev);
         } else {
           // Create new workspace only if none exists
           console.log('[Onboarding] No existing workspace found, creating new workspace...');
@@ -456,7 +696,7 @@ function OnboardingPageContent() {
             description: ''
           });
           console.log('[Onboarding] Successfully created workspace:', targetWorkspaceId);
-          setWorkspaceId(targetWorkspaceId);
+          setWorkspaceId(prev => prev !== targetWorkspaceId ? targetWorkspaceId : prev);
         }
         
         // Save website to brand DNA if provided
@@ -505,199 +745,58 @@ function OnboardingPageContent() {
       return;
     }
 
+    if (!workspaceId) {
+      toast.error('Please complete previous steps first');
+      return;
+    }
+
     setSelectedPlan(plan);
     setIsLoadingPayment(true);
 
     try {
-      // Get user token
-      const token = await user.getIdToken();
+      // Dynamically import the price IDs helper
+      const { getMonthlyPriceId } = await import('@/lib/stripe-price-ids');
+      const priceId = getMonthlyPriceId(plan as 'starter' | 'growth' | 'business' | 'agency');
 
-      // Create SetupIntent for payment method collection
-      const response = await fetch('/api/stripe/setup-intent', {
+      // Create Stripe Checkout session
+      const response = await fetch('/api/stripe/create-checkout-session', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          workspaceId: workspaceId,
+          priceId,
+          customerId: user.uid,
+          userEmail: user.email,
+          userName: user.displayName || (userProfile ? `${userProfile.firstName || ''} ${userProfile.lastName || ''}`.trim() : '') || '',
+          successUrl: `${window.location.origin}/onboarding?success=true`,
+          cancelUrl: `${window.location.origin}/onboarding?canceled=true`,
+          metadata: {
+            workspaceId,
+            onboarding: 'true',
+          },
         }),
       });
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        console.error('SetupIntent API error:', errorData);
-        throw new Error(errorData.error || 'Failed to initialize payment');
+        console.error('Checkout session error:', errorData);
+        throw new Error(errorData.error || 'Failed to create checkout session');
       }
 
       const data = await response.json();
-      console.log('[Onboarding] SetupIntent response:', { 
-        hasClientSecret: !!data.clientSecret, 
-        customerId: data.customerId,
-        setupIntentId: data.setupIntentId,
-        clientSecretPrefix: data.clientSecret?.substring(0, 20),
-        error: data.error,
-        details: data.details,
-      });
-      
-      if (!response.ok) {
-        const errorMsg = data.error || 'Failed to create setup intent';
-        console.error('[Onboarding] SetupIntent API error:', data);
-        throw new Error(errorMsg);
+      console.log('[Onboarding] Checkout session created:', { sessionId: data.sessionId });
+
+      // Redirect to Stripe Checkout
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        throw new Error('No checkout URL returned');
       }
-      
-      if (!data.clientSecret) {
-        console.error('[Onboarding] No client secret in response:', data);
-        throw new Error('No client secret returned from server');
-      }
-      
-      setClientSecret(data.clientSecret);
-      setIsLoadingPayment(false);
-      
-      // Open modal with payment form
-      setShowPaymentModal(true);
     } catch (error) {
-      console.error('Error initializing payment:', error);
+      console.error('Error creating checkout session:', error);
       toast.error(tToasts('failedInitializePayment'));
       setIsLoadingPayment(false);
-    }
-  };
-
-  const handlePaymentSuccess = async () => {
-    setShowPaymentModal(false);
-    
-    if (!user?.uid || !workspaceId) {
-      console.error('[Onboarding] Missing user or workspace after payment');
-      toast.error('Something went wrong. Please refresh and try again.');
-      return;
-    }
-    
-    // Mark onboarding as completed - payment setup is the final step
-    console.log('[Onboarding] Marking onboarding as completed after payment success...');
-    isCompletingOnboarding.current = true;
-    hasCompletedRef.current = true;
-    
-    try {
-      // Update user profile but don't refresh yet - redirect immediately to avoid showing "Redirecting..." screen
-      await updateUserProfile({
-        onboardingCompleted: true
-      } as UserProfileUpdate);
-      
-      // Refresh user profile in background (don't await) - this ensures paymentMethodCollected is updated
-      refreshUserProfile().catch((error) => {
-        console.error('[Onboarding] Error refreshing user profile:', error);
-      });
-      
-      console.log('[Onboarding] Onboarding completed successfully');
-      
-      // Try to get website from formData, or load from brand profile if workspace exists
-      let websiteToExtract = formData.website?.trim();
-      
-      // Normalize the URL if present
-      if (websiteToExtract) {
-        websiteToExtract = normalizeWebsiteUrl(websiteToExtract);
-      }
-      
-      // ALWAYS load from database to ensure we have the latest data
-      if (workspaceId) {
-        try {
-          const brandDnaRef = doc(db, 'brand_dna', workspaceId);
-          const brandDnaSnap = await getDoc(brandDnaRef);
-          if (brandDnaSnap.exists()) {
-            const brandData = brandDnaSnap.data();
-            const dbWebsite = brandData?.brandIdentity?.website?.trim();
-            if (dbWebsite) {
-              websiteToExtract = dbWebsite;
-              setFormData(prev => ({ ...prev, website: dbWebsite }));
-              console.log('[Onboarding] Using website from database:', websiteToExtract);
-            }
-          }
-        } catch (error) {
-          console.error('[Onboarding] Error loading brand profile:', error);
-        }
-      }
-      
-      console.log('[Onboarding] Payment success - checking for website', {
-        websiteFromFormData: formData.website,
-        websiteToExtract: websiteToExtract,
-        workspaceId: workspaceId,
-      });
-      
-      // If website is provided, redirect to centralized brand setup flow
-      if (websiteToExtract && websiteToExtract.length > 0 && workspaceId) {
-        console.log('[Onboarding] Redirecting to brand setup with website:', websiteToExtract);
-        
-        // Save website to Brand DNA before redirecting
-        try {
-          const brandDnaRef = doc(db, 'brand_dna', workspaceId);
-          await setDoc(
-            brandDnaRef,
-            {
-              workspaceId,
-              brandIdentity: {
-                website: websiteToExtract,
-              },
-              updatedAt: Timestamp.now(),
-            },
-            { merge: true }
-          );
-          console.log('[Onboarding] Website saved to Brand DNA');
-        } catch (error) {
-          console.error('[Onboarding] Error saving website to Brand DNA:', error);
-        }
-        
-        // Trigger brand extraction and datastore creation (same as workspace dropdown)
-        // Using the exported helper functions from workspace-setup-service
-        try {
-          const token = await user.getIdToken();
-          
-          console.log('[Onboarding] Starting brand extraction and datastore creation...');
-          
-          // Import the helper functions from workspace-setup-service
-          // These are the EXACT SAME functions used by the workspace dropdown
-          const { extractBrandInfo, createDatastore } = await import('@/services/workspace-setup-service');
-          
-          // Initiate background tasks but don't wait for them - redirect immediately
-          // The brand setup page will handle showing loading state while tasks complete
-          Promise.allSettled([
-            extractBrandInfo(workspaceId, websiteToExtract, token),
-            createDatastore(workspaceId, token)
-          ]).then((tasks) => {
-            // Log results for debugging (but don't block on completion)
-            tasks.forEach((result, index) => {
-              const taskName = index === 0 ? 'Brand extraction' : 'Datastore creation';
-              if (result.status === 'rejected') {
-                console.warn(`[Onboarding] ${taskName} failed:`, result.reason);
-              } else {
-                console.log(`[Onboarding] ${taskName} initiated successfully`);
-              }
-            });
-            
-            console.log('[Onboarding] Background tasks completed (brand extraction + datastore creation)');
-          }).catch((error) => {
-            console.error('[Onboarding] Error in background setup:', error);
-          });
-        } catch (error) {
-          console.error('[Onboarding] Error triggering background setup:', error);
-          // Don't block onboarding flow - these are non-critical background tasks
-        }
-        
-        toast.success('Payment setup complete! Setting up your workspace...');
-        
-        // Redirect to brand setup page immediately (loader shows while background tasks complete)
-        router.push(`/brand-setup/${workspaceId}?from=onboarding`);
-      } else {
-        console.log('[Onboarding] No website provided, redirecting to dashboard');
-        toast.success('Welcome to Antwork! 🎉');
-        
-        // Redirect directly to dashboard
-        const redirectUrl = await getWorkspaceRedirectUrl(workspaceId, '/dashboard');
-        router.replace(redirectUrl);
-      }
-    } catch (error) {
-      console.error('[Onboarding] Error during payment success handling:', error);
-      toast.error('Setup complete, but something went wrong. Please refresh.');
-      isCompletingOnboarding.current = false;
     }
   };
 
@@ -728,9 +827,11 @@ function OnboardingPageContent() {
       console.log('[Onboarding] Using workspace:', finalWorkspaceId);
       
       // Step 1: Mark onboarding as completed in users collection
+      // Set both flags together - paymentMethodCollected is used by guards, onboardingCompleted for legacy
       console.log('[Onboarding] Marking onboarding as completed...');
       await updateUserProfile({
-        onboardingCompleted: true
+        onboardingCompleted: true,
+        paymentMethodCollected: true
       } as UserProfileUpdate);
       
       // Step 2: Create/update brand profile with all collected data
@@ -876,12 +977,16 @@ function OnboardingPageContent() {
   const error = searchParams.get('error');
   const isReturningFromOAuth = success || error;
   
+  // Check if loop was detected - if so, don't show redirecting screen, show onboarding form
+  const loopWasDetected = user?.uid ? sessionStorage.getItem(`onboarding_loop_detected_${user.uid}`) === 'true' : false;
+  
   if (!user) {
     // If returning from OAuth, show the onboarding page even without user (auth will hydrate)
     if (!isReturningFromOAuth) {
       return <BrandedLoading message={t('loading.redirecting')} size="sm" />;
     }
-  } else if (userProfile?.onboardingCompleted) {
+  } else if (userProfile?.onboardingCompleted && !loopWasDetected && !isRecoveryMode) {
+    // Only show redirecting if loop was NOT detected and NOT in recovery mode
     return <BrandedLoading message={t('loading.redirecting')} size="sm" />;
   }
 
@@ -1312,148 +1417,6 @@ function OnboardingPageContent() {
                 </div>
               </div>
             )}
-
-            {/* Payment Modal */}
-            <Dialog open={showPaymentModal} onOpenChange={setShowPaymentModal}>
-              <DialogContent className="sm:max-w-7xl bg-white dark:bg-[#222222] max-h-[90vh] overflow-y-auto" onInteractOutside={(e) => e.preventDefault()}>
-                <DialogHeader>
-                  <DialogTitle className="text-xl md:text-2xl font-bold text-palette-navy dark:text-palette-cream">{t('payment.title')}</DialogTitle>
-                </DialogHeader>
-                <div className="py-4 md:py-6">
-                  <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-6 lg:gap-12">
-                    {/* Left Column - Payment Form */}
-                    <div>
-                      {isLoadingPayment ? (
-                        <div className="flex items-center justify-center py-8">
-                          <div className="text-center">
-                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 dark:border-palette-cream mx-auto mb-4"></div>
-                            <p className="text-gray-600 dark:text-gray-400">{t('payment.loading')}</p>
-                          </div>
-                        </div>
-                      ) : clientSecret ? (
-                        (() => {
-                          // Debug logging
-                          console.log('[Payment] Rendering Elements with:', {
-                            hasStripePromise: !!stripePromise,
-                            hasClientSecret: !!clientSecret,
-                            clientSecretPrefix: clientSecret?.substring(0, 20),
-                            selectedPlan,
-                            theme,
-                          });
-                          
-                          const isDark = theme === 'dark';
-                          
-                          return (
-                            <Elements
-                              stripe={stripePromise}
-                              options={{
-                                clientSecret,
-                                appearance: {
-                                  theme: isDark ? 'night' : 'stripe',
-                                  variables: {
-                                    colorPrimary: '#FF6D1F',
-                                    colorBackground: isDark ? '#222222' : '#ffffff',
-                                    colorText: isDark ? '#FAF3E1' : '#183b4e',
-                                    colorDanger: '#ef4444',
-                                    colorSuccess: '#22c55e',
-                                    colorWarning: '#f59e0b',
-                                    colorTextSecondary: isDark ? '#F5E7C6' : '#6b7280',
-                                    colorTextPlaceholder: isDark ? '#9ca3af' : '#9ca3af',
-                                    borderRadius: '12px',
-                                    fontFamily: 'system-ui, sans-serif',
-                                    spacingUnit: '4px',
-                                  },
-                                },
-                                loader: 'auto',
-                              }}
-                            >
-                              <StripePaymentForm
-                                selectedPlan={selectedPlan}
-                                onSuccess={handlePaymentSuccess}
-                                onCancel={() => setShowPaymentModal(false)}
-                              />
-                            </Elements>
-                          );
-                        })()
-                      ) : (
-                        <div className="text-center py-8">
-                          <p className="text-red-600 dark:text-red-400 mb-4">{t('payment.failed')}</p>
-                          <Button
-                            onClick={() => handleStartTrial(selectedPlan)}
-                            className="bg-green-500 dark:bg-green-600 text-white hover:bg-green-600 dark:hover:bg-green-700"
-                          >
-                            {t('payment.tryAgain')}
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Right Column - Plan Summary */}
-                    <div className="lg:border-l lg:border-gray-200 dark:lg:border-palette-cream/20 lg:pl-8 pt-6 lg:pt-0 border-t lg:border-t-0 border-gray-200 dark:border-palette-cream/20">
-                      <div className="space-y-4 md:space-y-6">
-                        <div className="flex items-center gap-3">
-                          {selectedPlan === 'starter' && (
-                            <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-pink-100 dark:bg-pink-900/30 flex items-center justify-center">
-                              <UserCircle className="w-5 h-5 md:w-6 md:h-6 text-pink-600 dark:text-pink-400" />
-                            </div>
-                          )}
-                          {selectedPlan === 'growth' && (
-                            <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
-                              <Store className="w-5 h-5 md:w-6 md:h-6 text-red-600 dark:text-red-400" />
-                            </div>
-                          )}
-                          {selectedPlan === 'business' && (
-                            <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
-                              <Briefcase className="w-5 h-5 md:w-6 md:h-6 text-palette-blue dark:text-blue-400" />
-                            </div>
-                          )}
-                          {selectedPlan === 'agency' && (
-                            <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                              <Users className="w-5 h-5 md:w-6 md:h-6 text-green-600 dark:text-green-400" />
-                            </div>
-                          )}
-                          <span className="font-semibold text-lg md:text-xl text-palette-navy dark:text-palette-cream capitalize">{selectedPlan}</span>
-                        </div>
-
-                        <div className="bg-gradient-to-br from-palette-navy/5 dark:from-palette-cream/5 to-palette-blue/5 dark:to-palette-orange/10 rounded-2xl p-4 md:p-6">
-                          <h3 className="text-xs md:text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">
-                            {t('payment.summary.title', { plan: selectedPlan })}
-                          </h3>
-                          <p className="text-3xl md:text-4xl font-bold text-palette-navy dark:text-palette-cream mb-2">
-                            {t('payment.summary.freeTrial', { days: 7 })}
-                          </p>
-                          <p className="text-base md:text-lg text-gray-600 dark:text-gray-400">
-                            {t('payment.summary.thenPrice', { amount: selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00' })}
-                          </p>
-                        </div>
-
-                        <div className="space-y-3 md:space-y-4 bg-gray-50 dark:bg-[#2a2a2a] rounded-xl p-4 md:p-5 border border-gray-200 dark:border-palette-cream/10">
-                          <div className="flex justify-between items-center">
-                            <span className="text-sm md:text-base text-gray-700 dark:text-gray-300 font-medium">{t('payment.summary.subtotal')}</span>
-                            <span className="font-bold text-base md:text-lg text-palette-navy dark:text-palette-cream">€{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'}</span>
-                          </div>
-                          
-                          <div className="h-px bg-gray-200 dark:bg-palette-cream/20"></div>
-                          
-                          <div className="flex justify-between items-center">
-                            <span className="text-sm md:text-base text-gray-700 dark:text-gray-300 font-medium">{t('payment.summary.totalAfterTrial')}</span>
-                            <span className="font-bold text-base md:text-lg text-palette-navy dark:text-palette-cream">€{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'}</span>
-                          </div>
-                          
-                          <div className="h-px bg-gray-200 dark:bg-palette-cream/20"></div>
-                          
-                          <div className="flex justify-between items-center">
-                            <span className="text-palette-navy dark:text-palette-cream font-bold text-base md:text-lg">{t('payment.summary.totalDueToday')}</span>
-                            <span className="text-palette-navy dark:text-palette-cream font-bold text-xl md:text-2xl">€0.00</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </DialogContent>
-            </Dialog>
-
 
           </div>
         </div>

@@ -1,0 +1,544 @@
+/**
+ * Webhook Processing Utilities
+ * 
+ * Shared webhook processing logic for Stripe webhook events.
+ */
+
+import Stripe from 'stripe';
+import { SubscriptionService, UserSubscription } from '@/services/subscription-service';
+import { DatastoreLimitService } from '@/services/datastore-limit-service';
+import { SUBSCRIPTION_LIMITS } from './stripe-config';
+
+/**
+ * Process a webhook event
+ */
+export async function processWebhookEvent(event: Stripe.Event, stripe: Stripe): Promise<void> {
+  const eventTimestamp = new Date(event.created * 1000).toISOString();
+  console.log(`[Webhook] ⏰ Processing event: ${event.type} (ID: ${event.id}, Created: ${eventTimestamp})`);
+  
+  switch (event.type) {
+    case 'customer.subscription.created':
+      const subscriptionCreated = event.data.object as Stripe.Subscription;
+      await handleSubscriptionCreated(stripe, subscriptionCreated);
+      break;
+
+    case 'customer.subscription.updated':
+      const subscriptionUpdated = event.data.object as Stripe.Subscription;
+      await handleSubscriptionUpdated(stripe, subscriptionUpdated);
+      break;
+
+    case 'customer.subscription.deleted':
+      const subscriptionDeleted = event.data.object as Stripe.Subscription;
+      await handleSubscriptionDeleted(stripe, subscriptionDeleted);
+      break;
+
+    case 'customer.deleted':
+      const customerDeleted = event.data.object as Stripe.Customer;
+      await handleCustomerDeleted(customerDeleted);
+      break;
+
+    case 'invoice.payment_succeeded':
+      const paymentSucceeded = event.data.object as Stripe.Invoice;
+      await handlePaymentSucceeded(stripe, paymentSucceeded);
+      break;
+
+    case 'invoice.payment_failed':
+      const paymentFailed = event.data.object as Stripe.Invoice;
+      await handlePaymentFailed(stripe, paymentFailed);
+      break;
+
+    case 'invoice.upcoming':
+      const invoiceUpcoming = event.data.object as Stripe.Invoice;
+      await handleInvoiceUpcoming(stripe, invoiceUpcoming);
+      break;
+
+    case 'invoice.created':
+      const invoiceCreated = event.data.object as Stripe.Invoice;
+      await handleInvoiceCreated(stripe, invoiceCreated);
+      break;
+
+    case 'checkout.session.completed':
+      const checkoutCompleted = event.data.object as Stripe.Checkout.Session;
+      await handleCheckoutCompleted(stripe, checkoutCompleted);
+      break;
+
+    default:
+      console.log(`[Webhook] ℹ️ Unhandled event type: ${event.type} (ID: ${event.id})`);
+  }
+  
+  console.log(`[Webhook] ✅ Finished processing event: ${event.type} (ID: ${event.id})`);
+}
+
+// Helper functions to handle subscription events
+async function handleSubscriptionCreated(stripe: Stripe, subscription: Stripe.Subscription) {
+  try {
+    console.log(`[Webhook] 🎯 Processing customer.subscription.created for ${subscription.id}`);
+    
+    let customer: Stripe.Customer;
+    let userId = null;
+    
+    try {
+      const customerResponse = await stripe.customers.retrieve(subscription.customer as string);
+      if (customerResponse.deleted) {
+        return;
+      }
+      customer = customerResponse as Stripe.Customer;
+      userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
+    } catch {
+      return;
+    }
+    
+    // CRITICAL FIX: Check Stripe directly for active subscriptions on this customer
+    // This handles the case where user was wiped from Firestore but Stripe still has subscriptions
+    try {
+      console.log(`[Webhook] 🔍 Checking Stripe for other active subscriptions (current: ${subscription.id})`);
+      const existingStripeSubscriptions = await stripe.subscriptions.list({
+        customer: customer.id,
+        status: 'all', // Check all statuses
+        limit: SUBSCRIPTION_LIMITS.MAX_SUBSCRIPTIONS_PER_CUSTOMER
+      });
+      
+      console.log(`[Webhook] 📋 Found ${existingStripeSubscriptions.data.length} total subscription(s) in Stripe for customer ${customer.id}`);
+      existingStripeSubscriptions.data.forEach(sub => {
+        console.log(`[Webhook]    - ${sub.id} (${sub.status}) ${sub.id === subscription.id ? '← CURRENT' : ''}`);
+      });
+      
+      // Find active/trialing subscriptions that are NOT the current one
+      const otherActiveSubscriptions = existingStripeSubscriptions.data.filter(
+        sub => sub.id !== subscription.id && 
+               ['active', 'trialing'].includes(sub.status)
+      );
+      
+      if (otherActiveSubscriptions.length > 0) {
+        console.log(`⚠️ Found ${otherActiveSubscriptions.length} OTHER active subscription(s) for customer ${customer.id}:`);
+        
+        // Check if these are genuine duplicates or race condition artifacts
+        const currentSubCreatedAt = subscription.created * 1000;
+        const recentDuplicates = otherActiveSubscriptions.filter(sub => {
+          const timeDiffSeconds = Math.abs(currentSubCreatedAt - (sub.created * 1000)) / 1000;
+          console.log(`   - ${sub.id} (${sub.status}, created ${timeDiffSeconds.toFixed(1)}s ${timeDiffSeconds > 0 ? 'before' : 'after'} current)`);
+          return timeDiffSeconds < 10; // Consider it a race condition if within 10 seconds
+        });
+        
+        if (recentDuplicates.length === otherActiveSubscriptions.length) {
+          // All "duplicates" were created within 10 seconds - likely race condition from parallel webhooks
+          console.log(`[Webhook] ⚠️ All other subscriptions created within 10 seconds - likely race condition from parallel webhook processing`);
+          console.log(`[Webhook] NOT cancelling any subscriptions - this appears to be from multiple webhook endpoints processing the same events`);
+          console.log(`[Webhook] ℹ️ Recommendation: Disable unused webhook endpoints in Stripe dashboard (keep only one active)`);
+        } else {
+          // Some subscriptions are genuinely old - cancel them
+          const genuineDuplicates = otherActiveSubscriptions.filter(sub => {
+            const timeDiffSeconds = Math.abs(currentSubCreatedAt - (sub.created * 1000)) / 1000;
+            return timeDiffSeconds >= 10;
+          });
+          
+          console.log(`⚠️ ⚠️ ⚠️ Found ${genuineDuplicates.length} GENUINE duplicate subscription(s) - WILL CANCEL THEM:`);
+          
+          for (const oldSub of genuineDuplicates) {
+            try {
+              console.log(`🔄 Canceling old subscription: ${oldSub.id}`);
+              await stripe.subscriptions.cancel(oldSub.id);
+              console.log(`✅ Canceled old subscription: ${oldSub.id}`);
+            } catch (cancelError) {
+              console.error(`❌ Error canceling subscription ${oldSub.id}:`, cancelError);
+            }
+          }
+        }
+      } else {
+        console.log(`[Webhook] ✅ No other active subscriptions found for customer ${customer.id}`);
+      }
+    } catch (stripeCheckError) {
+      console.error('❌ Error checking Stripe for existing subscriptions:', stripeCheckError);
+      // Continue - don't block subscription creation if we can't check
+    }
+    
+    if (userId) {
+      // Check if user already has an active subscription in Firestore
+      try {
+        console.log(`[Webhook] 🔍 Checking Firestore for existing subscription for user ${userId}`);
+        const existingSubscription = await SubscriptionService.getUserSubscription(userId);
+        
+        if (existingSubscription) {
+          console.log(`[Webhook] 📋 Found existing subscription in Firestore: ${existingSubscription.subscriptionId} (${existingSubscription.subscriptionStatus})`);
+        } else {
+          console.log(`[Webhook] ✅ No existing subscription found in Firestore for user ${userId}`);
+        }
+        
+        if (existingSubscription && ['active', 'trialing'].includes(existingSubscription.subscriptionStatus)) {
+          // If the subscription IDs are different, this is a duplicate
+          if (existingSubscription.subscriptionId !== subscription.id) {
+            // CRITICAL: Check if this is a race condition from parallel webhook processing
+            // If the subscriptions were created within 10 seconds of each other, this is likely
+            // a race condition from multiple webhook endpoints, NOT a genuine duplicate
+            // Use currentPeriodStart as a proxy for creation time, or default to 0
+            const existingSubCreatedAt = existingSubscription.currentPeriodStart?.getTime() || 0;
+            const newSubCreatedAt = subscription.created * 1000; // Stripe timestamps are in seconds
+            const timeDiffSeconds = Math.abs(newSubCreatedAt - existingSubCreatedAt) / 1000;
+            
+            console.log(`⚠️ POTENTIAL DUPLICATE DETECTED!`);
+            console.log(`[Webhook] Existing sub: ${existingSubscription.subscriptionId} (${existingSubscription.subscriptionStatus})`);
+            console.log(`[Webhook] New sub: ${subscription.id} (${subscription.status})`);
+            console.log(`[Webhook] Time difference: ${timeDiffSeconds.toFixed(1)} seconds`);
+            
+            if (timeDiffSeconds < 10) {
+              // Race condition - both webhooks processed same subscription creation
+              // This happens when multiple webhook endpoints are active (e.g., local + deployed dev)
+              // DO NOT CANCEL - just log and skip
+              console.log(`[Webhook] ⚠️ Race condition detected (${timeDiffSeconds.toFixed(1)}s difference) - likely from parallel webhook processing`);
+              console.log(`[Webhook] NOT cancelling subscription ${subscription.id} - will update existing record instead`);
+              console.log(`[Webhook] ℹ️ If you have multiple webhook endpoints (local + deployed), disable unused ones in Stripe dashboard`);
+              
+              // Update to use the newer subscription ID if this one is more recent
+              if (newSubCreatedAt > existingSubCreatedAt) {
+                console.log(`[Webhook] New subscription is more recent - updating Firestore to use ${subscription.id}`);
+                // Continue to save this subscription (don't return early)
+              } else {
+                console.log(`[Webhook] Existing subscription is more recent - keeping ${existingSubscription.subscriptionId}`);
+                return; // Don't overwrite with older subscription
+              }
+            } else {
+              // Genuine duplicate - user somehow created two subscriptions with significant time gap
+              // This is the real duplicate case we want to prevent
+              console.log(`⚠️ ⚠️ ⚠️ GENUINE DUPLICATE DETECTED! Canceling new subscription: ${subscription.id} (existing: ${existingSubscription.subscriptionId})`);
+              
+              try {
+                await stripe.subscriptions.cancel(subscription.id);
+                console.log(`✅ Successfully canceled duplicate subscription: ${subscription.id}`);
+              } catch (cancelError) {
+                console.error('❌ Error canceling duplicate subscription:', cancelError);
+              }
+              
+              return; // Don't save the duplicate subscription
+            }
+          } else {
+            // Same subscription - already saved, just update it
+            console.log(`[Webhook] ✓ Subscription ${subscription.id} already exists in Firestore (same ID), updating...`);
+          }
+        }
+      } catch (checkError) {
+        console.error('❌ Error checking existing subscription:', checkError);
+        // Continue with creating the subscription if we can't check existing ones
+      }
+      
+      const subscriptionData = SubscriptionService.convertStripeSubscription(
+        userId,
+        customer,
+        subscription
+      );
+      
+      await SubscriptionService.saveSubscription(userId, subscriptionData);
+    } else {
+      // For testing purposes, you might want to create a test user
+      // In production, this should never happen if metadata is set correctly
+      if (process.env.NODE_ENV === 'development') {
+        const testUserId = 'test_user_' + Date.now();
+        const subscriptionData = SubscriptionService.convertStripeSubscription(
+          testUserId,
+          customer,
+          subscription
+        );
+        
+        await SubscriptionService.saveSubscription(testUserId, subscriptionData);
+      }
+    }
+  } catch (error) {
+    console.error('❌ Error handling subscription created:', error);
+  }
+}
+
+async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Subscription) {
+  try {
+    let customer: Stripe.Customer;
+    
+    try {
+      const customerResponse = await stripe.customers.retrieve(subscription.customer as string);
+      if (customerResponse.deleted) {
+        return;
+      }
+      customer = customerResponse as Stripe.Customer;
+    } catch {
+      return;
+    }
+    
+    const userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
+    
+    if (userId) {
+      // Get the price ID to determine the plan
+      const priceId = subscription.items?.data?.[0]?.price?.id;
+      if (!priceId) {
+        console.error('❌ No price ID found in subscription update:', subscription.id);
+        return;
+      }
+      
+      const plan = SubscriptionService.mapStripePriceToPlan(priceId);
+      
+      // Get previous subscription data to check if billing period changed
+      const previousSubscription = await SubscriptionService.getUserSubscription(userId);
+      
+      // Cast subscription to access period properties (Stripe uses snake_case in API responses)
+      const subscriptionData = subscription as unknown as {
+        id: string;
+        status: string;
+        current_period_start?: number;
+        current_period_end?: number;
+      };
+      
+      await SubscriptionService.updateSubscriptionStatus(
+        userId,
+        subscription.status as UserSubscription['subscriptionStatus'],
+        {
+          plan,
+          subscriptionId: subscription.id,
+          stripeCustomerId: customer.id,
+          currentPeriodStart: typeof subscriptionData.current_period_start === 'number' 
+            ? new Date(subscriptionData.current_period_start * 1000) 
+            : undefined,
+          currentPeriodEnd: typeof subscriptionData.current_period_end === 'number' 
+            ? new Date(subscriptionData.current_period_end * 1000) 
+            : undefined,
+        }
+      );
+      
+      // Check if plan changed or trial status changed - if so, update page limits for all workspaces
+      const previousPlan = previousSubscription?.plan;
+      const previousTrialing = previousSubscription?.subscriptionStatus === 'trialing';
+      const isTrialing = subscription.status === 'trialing';
+      const trialEnded = previousTrialing && !isTrialing && subscription.status === 'active';
+      
+      // Update limits if: plan changed, trial started, or trial ended
+      if (previousPlan !== plan || previousTrialing !== isTrialing || trialEnded) {
+        console.log(`[Webhook] Subscription status changed for user ${userId}:`);
+        console.log(`  - Plan: ${previousPlan} → ${plan}`);
+        console.log(`  - Trialing: ${previousTrialing} → ${isTrialing}`);
+        console.log(`  - Trial ended: ${trialEnded}`);
+        console.log(`  - Updating page limits...`);
+        
+        try {
+          await DatastoreLimitService.updatePageLimitsForUser(userId, plan, isTrialing);
+          console.log(`✅ [Webhook] Updated page limits for user ${userId}`);
+        } catch (error) {
+          console.error('❌ [Webhook] Error updating page limits:', error);
+          // Don't fail the webhook - just log the error
+        }
+      }
+      
+      // Check if this is a new billing period (period start changed)
+      if (previousSubscription?.currentPeriodStart && subscriptionData.current_period_start) {
+        const previousPeriodStart = previousSubscription.currentPeriodStart.getTime() / 1000;
+        const newPeriodStart = subscriptionData.current_period_start;
+        
+        // If period start changed, reset AI credits for new billing cycle
+        if (previousPeriodStart !== newPeriodStart) {
+          console.log(`🔄 Billing period changed for user ${userId}, resetting AI credits`);
+          await SubscriptionService.resetAICredits(userId);
+          console.log(`✅ AI credits reset for user ${userId}`);
+        }
+      }
+    }
+  } catch (error) {
+    console.error('❌ Error handling subscription updated:', error);
+  }
+}
+
+async function handleSubscriptionDeleted(stripe: Stripe, subscription: Stripe.Subscription) {
+  try {
+    console.log(`[Webhook] 🚨 Processing customer.subscription.deleted for ${subscription.id}`);
+    console.log(`[Webhook] 🚨 Subscription status: ${subscription.status}`);
+    console.log(`[Webhook] 🚨 Subscription cancel_at_period_end: ${subscription.cancel_at_period_end}`);
+    console.log(`[Webhook] 🚨 Subscription canceled_at: ${subscription.canceled_at ? new Date(subscription.canceled_at * 1000).toISOString() : 'null'}`);
+    
+    // Try to retrieve the customer, but handle the case where it might be deleted
+    let customer: Stripe.Customer | null = null;
+    let userId = null;
+    
+    try {
+      const customerResponse = await stripe.customers.retrieve(subscription.customer as string);
+      if (customerResponse.deleted) {
+        console.log(`[Webhook] ⚠️ Customer ${subscription.customer} was deleted, skipping subscription deletion handling`);
+        return;
+      }
+      customer = customerResponse as Stripe.Customer;
+      userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
+      console.log(`[Webhook] 🚨 User ID from customer metadata: ${userId}`);
+    } catch (retrieveError) {
+      console.log(`[Webhook] ⚠️ Could not retrieve customer ${subscription.customer}:`, retrieveError);
+      return;
+    }
+    
+    if (userId) {
+      console.log(`[Webhook] 💾 Updating subscription status to 'canceled' in Firestore for user ${userId}`);
+      await SubscriptionService.updateSubscriptionStatus(userId, 'canceled');
+      console.log(`[Webhook] ✅ Updated subscription status to 'canceled' in Firestore`);
+    } else {
+      console.log(`[Webhook] ⚠️ No userId found in customer metadata, skipping Firestore update`);
+    }
+  } catch (error) {
+    console.error('❌ Error handling subscription deleted:', error);
+  }
+}
+
+async function handleCustomerDeleted(customer: Stripe.Customer) {
+  try {
+    // Get Firebase UID from customer metadata
+    const userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
+    
+    if (userId) {
+      // Clear all subscription data and set user to free tier
+      await SubscriptionService.clearSubscriptionData(userId);
+    }
+  } catch (error) {
+    console.error('❌ Error handling customer deleted:', error);
+  }
+}
+
+async function handleCheckoutCompleted(stripe: Stripe, checkoutSession: Stripe.Checkout.Session) {
+  try {
+    console.log('[Webhook] 🎯 Processing checkout.session.completed');
+    
+    // Get Firebase UID from checkout session metadata
+    const userId = checkoutSession.metadata?.firebase_uid || checkoutSession.metadata?.user_id;
+    
+    if (!userId) {
+      console.log('[Webhook] ⚠️ No userId in checkout session metadata, skipping');
+      return;
+    }
+
+    console.log(`[Webhook] 👤 Processing checkout for user: ${userId}`);
+
+    // Get the subscription from the checkout session
+    if (checkoutSession.subscription) {
+      const subscriptionId = checkoutSession.subscription as string;
+      console.log(`[Webhook] 📋 Subscription ID from checkout: ${subscriptionId}`);
+      
+      const subscription = await stripe.subscriptions.retrieve(subscriptionId, {
+        expand: ['items.data.price']
+      });
+      const customer = await stripe.customers.retrieve(subscription.customer as string);
+      
+      console.log(`[Webhook] ✅ Retrieved subscription details: ${subscription.id} (${subscription.status})`);
+      
+      // Convert and save the subscription data
+      const subscriptionData = SubscriptionService.convertStripeSubscription(
+        userId,
+        customer,
+        subscription
+      );
+      
+      console.log(`[Webhook] 💾 Saving subscription to Firestore for user ${userId}`);
+      await SubscriptionService.saveSubscription(userId, subscriptionData);
+      console.log(`[Webhook] ✅ Successfully saved subscription ${subscription.id} to Firestore`);
+    } else {
+      console.log('[Webhook] ⚠️ No subscription in checkout session');
+    }
+  } catch (error) {
+    console.error('❌ Error handling checkout completed:', error);
+    if (error instanceof Error) {
+      console.error('❌ Error details:', error.message);
+      console.error('❌ Error stack:', error.stack);
+    }
+  }
+}
+
+async function handlePaymentSucceeded(stripe: Stripe, invoice: Stripe.Invoice) {
+  try {
+    // If this is a subscription invoice, update the subscription status
+    if ((invoice as Stripe.Invoice & { subscription?: string }).subscription) {
+      const subscription = await stripe.subscriptions.retrieve((invoice as Stripe.Invoice & { subscription?: string }).subscription as string);
+      const customerResponse = await stripe.customers.retrieve(subscription.customer as string);
+      
+      if (customerResponse.deleted) {
+        return;
+      }
+      
+      const customer = customerResponse as Stripe.Customer;
+      const userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
+      
+      if (userId) {
+        await SubscriptionService.updateSubscriptionStatus(userId, subscription.status as UserSubscription['subscriptionStatus']);
+      }
+    }
+  } catch (error) {
+    console.error('❌ Error handling payment succeeded:', error);
+  }
+}
+
+async function handlePaymentFailed(stripe: Stripe, invoice: Stripe.Invoice) {
+  try {
+    // If this is a subscription invoice, update the subscription status
+    if ((invoice as Stripe.Invoice & { subscription?: string }).subscription) {
+      const subscription = await stripe.subscriptions.retrieve((invoice as Stripe.Invoice & { subscription?: string }).subscription as string);
+      const customerResponse = await stripe.customers.retrieve(subscription.customer as string);
+      
+      if (customerResponse.deleted) {
+        return;
+      }
+      
+      const customer = customerResponse as Stripe.Customer;
+      const userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
+      
+      if (userId) {
+        await SubscriptionService.updateSubscriptionStatus(userId, subscription.status as UserSubscription['subscriptionStatus']);
+      }
+    }
+  } catch (error) {
+    console.error('❌ Error handling payment failed:', error);
+  }
+}
+
+async function handleInvoiceUpcoming(stripe: Stripe, invoice: Stripe.Invoice) {
+  try {
+    if (!(invoice as Stripe.Invoice & { subscription?: string }).subscription) {
+      return; // Not a subscription invoice
+    }
+
+    const subscription = await stripe.subscriptions.retrieve((invoice as Stripe.Invoice & { subscription?: string }).subscription as string);
+    const customerResponse = await stripe.customers.retrieve(subscription.customer as string);
+    
+    if (customerResponse.deleted) {
+      return;
+    }
+    
+    const customer = customerResponse as Stripe.Customer;
+    const userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
+    
+    if (!userId) {
+      return;
+    }
+
+    // Log upcoming invoice for monitoring
+    console.log(`📧 Invoice upcoming for user ${userId}, subscription ${subscription.id}`);
+    
+    // The invoice.upcoming event is mainly for notification purposes
+    // Actual credit reset happens on invoice.created or subscription.updated
+  } catch (error) {
+    console.error('❌ Error handling invoice upcoming:', error);
+  }
+}
+
+async function handleInvoiceCreated(stripe: Stripe, invoice: Stripe.Invoice) {
+  try {
+    if (!(invoice as Stripe.Invoice & { subscription?: string }).subscription) {
+      return; // Not a subscription invoice
+    }
+
+    const subscription = await stripe.subscriptions.retrieve((invoice as Stripe.Invoice & { subscription?: string }).subscription as string);
+    const customerResponse = await stripe.customers.retrieve(subscription.customer as string);
+    
+    if (customerResponse.deleted) {
+      return;
+    }
+    
+    const customer = customerResponse as Stripe.Customer;
+    const userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
+    
+    if (!userId) {
+      return;
+    }
+
+    // Log invoice creation for monitoring
+    // AI credit reset is handled in subscription.updated event to avoid duplicate resets
+    console.log(`📧 Invoice created for user ${userId}, subscription ${subscription.id}`);
+  } catch (error) {
+    console.error('❌ Error handling invoice created:', error);
+  }
+}

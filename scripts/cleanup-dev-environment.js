@@ -1,35 +1,52 @@
 #!/usr/bin/env node
 
 /**
- * Firestore Database Cleanup Utility - DEV ONLY
+ * Dev Environment Cleanup Utility - DEV ONLY
  * 
- * This script completely wipes the Firestore database and Vertex AI Search datastores
- * for the dev environment.
+ * This script completely wipes the dev environment including:
+ * - Firestore database (all collections)
+ * - Vertex AI Search datastores
+ * - Stripe test mode customers and subscriptions
  * 
  * SAFETY FEATURES:
  * - Hardcoded to only work with dev project (antwork-app-dev-01)
+ * - Only works with Stripe test keys (sk_test_...)
  * - Requires explicit confirmation
- * - Shows collection counts before deletion
+ * - Shows data counts before deletion
  * - Provides detailed logging
  * 
  * AUTHENTICATION:
  * Uses Application Default Credentials (user credentials via gcloud)
  * Run: gcloud auth application-default login --project=antwork-app-dev-01
  * 
+ * STRIPE:
+ * Requires STRIPE_SECRET_KEY in .env.local or .env (must be a test key)
+ * 
  * Usage:
  *   npm run cleanup:dev
  * 
  * Or:
- *   node scripts/cleanup-firestore-dev.js
+ *   node scripts/cleanup-dev-environment.js
  * 
  * Or make executable and run:
- *   chmod +x scripts/cleanup-firestore-dev.js
- *   ./scripts/cleanup-firestore-dev.js
+ *   chmod +x scripts/cleanup-dev-environment.js
+ *   ./scripts/cleanup-dev-environment.js
  */
 
 const admin = require('firebase-admin');
 const { v1 } = require('@google-cloud/discoveryengine');
 const readline = require('readline');
+const Stripe = require('stripe');
+const fs = require('fs');
+
+// Load environment variables from .env.local first, then fallback to .env
+if (fs.existsSync('.env.local')) {
+  require('dotenv').config({ path: '.env.local' });
+} else if (fs.existsSync('.env')) {
+  require('dotenv').config({ path: '.env' });
+} else {
+  require('dotenv').config(); // Try default .env
+}
 
 // HARDCODED DEV PROJECT ID FOR SAFETY
 const DEV_PROJECT_ID = 'antwork-app-dev-01';
@@ -185,9 +202,86 @@ async function deleteDatastore(dataStoreClient, dataStoreId) {
 }
 
 /**
+ * Get Stripe test data counts
+ */
+async function getStripeDataCounts(stripe) {
+  try {
+    // Get customers count
+    const customers = await stripe.customers.list({ limit: 100 });
+    
+    // Get active subscriptions count
+    const subscriptions = await stripe.subscriptions.list({ 
+      limit: 100,
+      status: 'all'
+    });
+    
+    return {
+      customers: customers.data.length,
+      subscriptions: subscriptions.data.length,
+      hasMore: customers.has_more || subscriptions.has_more,
+    };
+  } catch (error) {
+    console.error('Error getting Stripe data:', error.message);
+    return { customers: 0, subscriptions: 0, hasMore: false };
+  }
+}
+
+/**
+ * Delete all Stripe test customers (cascades to subscriptions)
+ */
+async function cleanupStripeData(stripe) {
+  try {
+    // Get all customers
+    let allCustomers = [];
+    let hasMore = true;
+    let startingAfter = undefined;
+    
+    while (hasMore) {
+      const customers = await stripe.customers.list({ 
+        limit: 100,
+        starting_after: startingAfter,
+      });
+      
+      allCustomers = allCustomers.concat(customers.data);
+      hasMore = customers.has_more;
+      
+      if (hasMore && customers.data.length > 0) {
+        startingAfter = customers.data[customers.data.length - 1].id;
+      }
+    }
+    
+    console.log(`\n  Found ${allCustomers.length} Stripe customers to delete...\n`);
+    
+    // Delete each customer (this also deletes their subscriptions)
+    let deleted = 0;
+    for (const customer of allCustomers) {
+      try {
+        await stripe.customers.del(customer.id);
+        deleted++;
+        
+        if (deleted % 10 === 0) {
+          process.stdout.write(`  Deleted ${deleted}/${allCustomers.length} customers...\r`);
+        }
+      } catch (error) {
+        console.log(`\n  ❌ Failed to delete customer ${customer.id}: ${error.message}`);
+      }
+    }
+    
+    if (deleted > 0) {
+      console.log(`  ✅ Deleted ${deleted} Stripe customers (and their subscriptions)     `);
+    }
+    
+    return deleted;
+  } catch (error) {
+    console.error('Error cleaning up Stripe data:', error.message);
+    return 0;
+  }
+}
+
+/**
  * Display current database state
  */
-async function displayDatabaseState(db, dataStoreClient) {
+async function displayDatabaseState(db, dataStoreClient, stripe = null) {
   console.log('\n📊 Current Database State:');
   console.log('━'.repeat(50));
   
@@ -232,19 +326,34 @@ async function displayDatabaseState(db, dataStoreClient) {
     }
   }
   
+  // Display Stripe test data if available
+  let stripeData = { customers: 0, subscriptions: 0 };
+  if (stripe) {
+    stripeData = await getStripeDataCounts(stripe);
+    if (stripeData.customers > 0 || stripeData.subscriptions > 0) {
+      console.log('\n  💳 Stripe Test Data:');
+      console.log(`  ${'Customers'.padEnd(30)} : ${stripeData.customers}${stripeData.hasMore ? '+' : ''}`);
+      console.log(`  ${'Subscriptions'.padEnd(30)} : ${stripeData.subscriptions}${stripeData.hasMore ? '+' : ''}`);
+    }
+  }
+  
   console.log('━'.repeat(50));
   console.log(`  Total Firestore documents: ${totalDocs}`);
   console.log(`  Total Datastores: ${datastores.length}`);
+  if (stripe) {
+    console.log(`  Total Stripe Customers: ${stripeData.customers}${stripeData.hasMore ? '+' : ''}`);
+    console.log(`  Total Stripe Subscriptions: ${stripeData.subscriptions}${stripeData.hasMore ? '+' : ''}`);
+  }
   console.log('');
   
-  return { totalDocs, allCollections, datastores };
+  return { totalDocs, allCollections, datastores, stripeData };
 }
 
 /**
  * Main cleanup function
  */
-async function cleanupFirestore() {
-  console.log('\n🔥 Firestore Cleanup Utility - DEV ONLY\n');
+async function cleanupDevEnvironment() {
+  console.log('\n🔥 Dev Environment Cleanup Utility - DEV ONLY\n');
   
   // Safety check: Verify we're using the dev project
   console.log(`Project ID: ${DEV_PROJECT_ID}`);
@@ -279,11 +388,36 @@ async function cleanupFirestore() {
       // Use Application Default Credentials (same as Firebase Admin)
     });
     
-    // Display current database state
-    const { totalDocs, allCollections, datastores } = await displayDatabaseState(db, dataStoreClient);
+    // Initialize Stripe (only if API key is available)
+    let stripe = null;
+    let stripeEnabled = false;
     
-    if (totalDocs === 0 && datastores.length === 0) {
-      console.log('✨ Database and datastores are already empty. Nothing to clean up.\n');
+    if (process.env.STRIPE_SECRET_KEY) {
+      // Verify this is a test key
+      if (!process.env.STRIPE_SECRET_KEY.startsWith('sk_test_')) {
+        console.error('❌ ERROR: STRIPE_SECRET_KEY must be a test key (sk_test_...)');
+        console.error('This script only works with Stripe test mode data.\n');
+        process.exit(1);
+      }
+      
+      stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+        apiVersion: '2025-07-30.basil',
+      });
+      stripeEnabled = true;
+      console.log('✅ Connected to Stripe (TEST MODE)\n');
+    } else {
+      console.log('⚠️  Stripe API key not found in .env.local or .env');
+      console.log('   Stripe data cleanup will be skipped.');
+      console.log('   To enable Stripe cleanup, add STRIPE_SECRET_KEY=sk_test_... to .env.local or .env\n');
+    }
+    
+    // Display current database state
+    const { totalDocs, allCollections, datastores, stripeData } = await displayDatabaseState(db, dataStoreClient, stripe);
+    
+    const hasStripeData = stripeEnabled && (stripeData.customers > 0 || stripeData.subscriptions > 0);
+    
+    if (totalDocs === 0 && datastores.length === 0 && !hasStripeData) {
+      console.log('✨ Database, datastores, and Stripe are already empty. Nothing to clean up.\n');
       rl.close();
       return;
     }
@@ -304,8 +438,20 @@ async function cleanupFirestore() {
       console.log('');
     }
     
+    if (hasStripeData) {
+      console.log('💳 Stripe test data that will be deleted:');
+      console.log(`   - ${stripeData.customers}${stripeData.hasMore ? '+' : ''} customers (and their subscriptions)`);
+      console.log('');
+    }
+    
     // Ask for confirmation
-    console.log('⚠️  WARNING: This will DELETE ALL DATA from the dev database AND all Vertex AI Search datastores!');
+    let warningMessage = '⚠️  WARNING: This will DELETE ALL DATA from:\n';
+    warningMessage += '   - Dev Firestore database\n';
+    warningMessage += '   - All Vertex AI Search datastores\n';
+    if (hasStripeData) {
+      warningMessage += '   - All Stripe TEST MODE customers and subscriptions\n';
+    }
+    console.log(warningMessage);
     console.log('This action CANNOT be undone.\n');
     
     const confirmed = await askConfirmation('Are you sure you want to continue? (yes/no): ');
@@ -365,10 +511,16 @@ async function cleanupFirestore() {
       }
     }
     
+    // Delete all Stripe test data
+    if (hasStripeData && stripe) {
+      console.log('\n  Deleting Stripe test data...\n');
+      await cleanupStripeData(stripe);
+    }
+    
     console.log('\n✅ Cleanup completed!\n');
     
     // Display final state
-    await displayDatabaseState(db, dataStoreClient);
+    await displayDatabaseState(db, dataStoreClient, stripe);
     
   } catch (error) {
     console.error('\n❌ Error during cleanup:', error.message);
@@ -395,7 +547,7 @@ async function cleanupFirestore() {
 }
 
 // Run the cleanup
-cleanupFirestore()
+cleanupDevEnvironment()
   .then(() => {
     console.log('Done.');
     process.exit(0);

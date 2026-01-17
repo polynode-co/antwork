@@ -208,15 +208,15 @@ npm install
 ### Step 5: Verify Setup
 
 ```bash
-# Test your configuration
-node scripts/verify-setup.js
+# Run automated tests to verify configuration
+npm test
 ```
 
-This will check:
+This will run all automated tests which verify:
 - Environment variables
 - Firebase connection
-- Stripe API connection
-- Required files
+- Stripe API integration
+- Required files and configuration
 
 ### Step 6: Start Development
 
@@ -362,10 +362,11 @@ This includes:
 - `npm run lint` - Run linting
 - `npm run type-check` - Run TypeScript checks
 
-### Setup Scripts
-- `node test/verify-setup.js` - Verify environment configuration
-- `node scripts/stripe/test-checkout-with-tax.js` - Test Stripe checkout with tax calculation
+### Testing
+- `npm test` - Run all automated tests (unit, integration, E2E)
+- `npm run test:coverage` - Run tests with coverage report
 - **Stripe resources are now managed via Terraform** - see `docs/STRIPE_TERRAFORM_SETUP.md`
+- **Test documentation** - see `test/README.md` for detailed testing guide
 
 ### Deployment
 - `make deploy` - Deploy to production
