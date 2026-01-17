@@ -22,22 +22,22 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     workspaces: 1,
   },
   growth: {
-    socialAccounts: 15,
-    scheduledPosts: 300,
-    aiCredits: 600, // ~600 AI-generated posts per month
+    socialAccounts: 20,
+    scheduledPosts: 500,
+    aiCredits: 800, // ~800 AI-generated posts per month
     workspaces: 5,
   },
   business: {
-    socialAccounts: 100,
-    scheduledPosts: null, // unlimited
+    socialAccounts: 75,
+    scheduledPosts: 5000,
     aiCredits: 3000, // ~3,000 AI-generated posts per month
-    workspaces: 50,
+    workspaces: 15,
   },
   agency: {
-    socialAccounts: 500,
+    socialAccounts: 250,
     scheduledPosts: null, // unlimited
     aiCredits: 8000, // ~8,000 AI-generated posts per month
-    workspaces: 100,
+    workspaces: 50,
   },
 };
 

@@ -138,10 +138,10 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       })
       const subscription = subscriptionResponse.ok ? await subscriptionResponse.json() : null
       
-      // Determine effective plan (starter for trial users, actual plan otherwise)
+      // Determine effective plan (trial users now get their actual plan's limits, except AI credits)
       const isTrialing = subscription?.subscriptionStatus === 'trialing'
       const actualPlan = subscription?.plan || 'starter'
-      const effectivePlan = isTrialing ? 'starter' : actualPlan // Trial users get starter limits
+      const effectivePlan = actualPlan // Trial users get their plan's limits (except AI credits)
       
       // Use client-safe utility for subscription limits
       const { getSubscriptionLimits } = await import('@/lib/subscription-limits')
@@ -199,18 +199,27 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       setWorkspaceName('')
       setWebsiteError(null)
       
-      // Refresh workspace context
-      refreshData().catch(console.error)
+      // Refresh workspace context and wait for it to complete before redirecting
+      console.log('[Create Workspace] Refreshing workspace data...')
+      try {
+        await refreshData()
+        console.log('[Create Workspace] Workspace data refreshed')
+      } catch (refreshError) {
+        console.error('[Create Workspace] Error refreshing workspace data:', refreshError)
+        // Continue with redirect even if refresh fails
+      }
+      
       onSuccess?.()
       
       // Redirect to brand setup page (where user can review extracted data)
+      // Use router.replace to avoid back button issues and prevent redirect loops
       if (websiteToSave) {
         console.log('[Create Workspace] Redirecting to brand setup with website:', websiteToSave)
-        router.push(`/brand-setup/${result.workspaceId}?from=workspace`)
+        router.replace(`/brand-setup/${result.workspaceId}?from=workspace`)
       } else {
         console.log('[Create Workspace] No website provided, redirecting to dashboard')
         toast.success('Workspace created successfully!')
-        router.push(`/workspace/${result.workspaceId}/dashboard`)
+        router.replace(`/workspace/${result.workspaceId}/dashboard`)
       }
     } catch (error) {
       console.error('Error creating workspace:', error)

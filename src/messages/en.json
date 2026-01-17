@@ -595,46 +595,49 @@
       "plans": {
         "starter": {
           "name": "Starter",
-          "description": "Best for solo creators building their online presence",
+          "description": "Creators & solo founders",
           "features": {
             "socialAccounts": "5 social accounts",
             "workspace": "1 workspace",
             "scheduledPosts": "50 scheduled posts",
             "aiCredits": "200 AI credits/month",
-            "antworkAI": "AntworkAI"
+            "aiAssistant": "AI assistant"
           }
         },
         "growth": {
           "name": "Growth",
-          "description": "Perfect for startups and small brands scaling their reach",
+          "description": "Growing teams",
           "features": {
-            "socialAccounts": "15 social accounts",
+            "socialAccounts": "20 social accounts",
             "workspaces": "5 workspaces",
-            "scheduledPosts": "300 scheduled posts",
-            "aiCredits": "600 AI credits/month",
-            "antworkAI": "AntworkAI"
+            "scheduledPosts": "500 scheduled posts",
+            "aiCredits": "800 AI credits/month",
+            "campaignGeneration": "Campaign generation",
+            "brandDna": "Brand DNA"
           }
         },
         "business": {
           "name": "Business",
-          "description": "Best for businesses and organizations",
+          "description": "Multi-brand organizations",
           "features": {
-            "socialAccounts": "100 social accounts",
-            "workspaces": "50 workspaces",
-            "scheduledPosts": "Unlimited scheduled posts",
+            "socialAccounts": "75 social accounts",
+            "workspaces": "15 workspaces",
+            "scheduledPosts": "5,000 scheduled posts",
             "aiCredits": "3,000 AI credits/month",
+            "teamCollaboration": "Team collaboration",
             "prioritySupport": "Priority support"
           }
         },
         "agency": {
           "name": "Agency",
-          "description": "Best for agencies with multiple clients",
+          "description": "Client management + approvals",
           "features": {
-            "socialAccounts": "500 social accounts",
-            "workspaces": "100 workspaces",
+            "socialAccounts": "250 social accounts",
+            "workspaces": "50 workspaces",
             "scheduledPosts": "Unlimited scheduled posts",
             "aiCredits": "8,000 AI credits/month",
-            "prioritySupport": "Priority support"
+            "whiteLabel": "White label",
+            "clientApprovals": "Client approvals"
           }
         }
       },
@@ -662,12 +665,21 @@
           "autoCampaignPosts": "Auto campaign posts",
           "brandDnaIntegration": "Brand DNA integration",
           "brandDna": "Brand DNA",
-          "contentVariety": "Content variety",
+          "aiChatAssistant": "AI assistant (brand & web search)",
+          "aiChatAssistantShort": "AI assistant",
+          "aiImageGeneration": "AI image generation",
+          "aiImageGenerationShort": "AI image gen",
+          "contentVariety": "Content variety mechanisms",
           "aiCreditsPerMonth": "AI credits per month",
           "aiCreditsMo": "AI credits/mo",
+          "aiCreditTopUps": "AI credit top-ups",
           "indexedPages": "Indexed pages",
           "workspaces": "Workspaces",
           "teamMembers": "Team members",
+          "rolesAndPermissions": "Roles & permissions",
+          "clientApprovals": "Client approvals",
+          "whiteLabel": "White label / custom branding",
+          "brandedReports": "Branded reports export",
           "priority": "Priority"
         },
         "values": {
@@ -682,8 +694,13 @@
           "dash": "—"
         },
         "tooltip": {
-          "aiCredits": "1 AI credit ≈ 1 AI-generated post. Credits are based on actual token usage from our AI model.",
-          "aiCreditsShort": "1 credit ≈ 1 AI post"
+          "aiCredits": "1 AI credit ≈ 1 AI-generated post. Credits are based on actual token usage from our AI model (Gemini 2.0 Flash).",
+          "aiCreditsShort": "1 credit ≈ 1 AI post",
+          "aiCreditTopUps": "Purchase additional AI credits anytime: +1,000 credits for €15 or +5,000 credits for €59. Never run out of AI-powered content.",
+          "aiCreditTopUpsShort": "Buy extra credits: +1K (€15), +5K (€59)",
+          "aiChatAssistant": "AI-powered chat with brand search (using your website data) and web search capabilities for content refinement and creation.",
+          "aiImageGeneration": "Generate images using AI to complement your social media posts.",
+          "contentVariety": "Advanced content variety mechanisms including 8 content angles and 8 hook styles to ensure unique and engaging posts."
         }
       }
     }

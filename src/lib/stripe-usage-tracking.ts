@@ -76,7 +76,7 @@ async function ensureMeteredPriceItem(
 
 /**
  * Check if user has exceeded their monthly AI credit allocation
- * Trial users get starter plan limits
+ * Trial users get 300 AI credits regardless of their chosen plan
  */
 export async function hasExceededMonthlyAllocation(
   userId: string,
@@ -85,15 +85,18 @@ export async function hasExceededMonthlyAllocation(
   try {
     const subscription = await SubscriptionService.getUserSubscription(userId);
     
-    if (!subscription || subscription.subscriptionStatus !== 'active') {
-      // If no active subscription, they can't exceed allocation
+    if (!subscription || !['active', 'trialing'].includes(subscription.subscriptionStatus)) {
+      // If no active or trialing subscription, they can't exceed allocation
       return false;
     }
     
-    // Get effective plan (starter for trial users, actual plan otherwise)
+    // Get user's plan and determine monthly allocation
     const effectivePlan = await SubscriptionService.getEffectivePlan(userId);
     const limits = getPlanLimits(effectivePlan as PlanType);
-    const monthlyAllocation = limits.aiCredits;
+    
+    // Trial users get fixed 300 credits, non-trial users get their plan's credits
+    const isTrialing = subscription.subscriptionStatus === 'trialing';
+    const monthlyAllocation = isTrialing ? 300 : limits.aiCredits;
     
     // Get current credits used from Firestore
     const adminDb = getAdminDb();
@@ -111,7 +114,7 @@ export async function hasExceededMonthlyAllocation(
 
 /**
  * Get the number of credits that exceed the monthly allocation (overage)
- * Trial users get starter plan limits
+ * Trial users get 300 AI credits regardless of their chosen plan
  */
 export async function getOverageCredits(
   userId: string,
@@ -120,14 +123,17 @@ export async function getOverageCredits(
   try {
     const subscription = await SubscriptionService.getUserSubscription(userId);
     
-    if (!subscription || subscription.subscriptionStatus !== 'active') {
+    if (!subscription || !['active', 'trialing'].includes(subscription.subscriptionStatus)) {
       return 0;
     }
     
-    // Get effective plan (starter for trial users, actual plan otherwise)
+    // Get user's plan and determine monthly allocation
     const effectivePlan = await SubscriptionService.getEffectivePlan(userId);
     const limits = getPlanLimits(effectivePlan as PlanType);
-    const monthlyAllocation = limits.aiCredits;
+    
+    // Trial users get fixed 300 credits, non-trial users get their plan's credits
+    const isTrialing = subscription.subscriptionStatus === 'trialing';
+    const monthlyAllocation = isTrialing ? 300 : limits.aiCredits;
     
     // Get current credits used from Firestore
     const adminDb = getAdminDb();

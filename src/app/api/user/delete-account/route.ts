@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { vertexSearchService } from '@/services/vertex-search-service';
+import Stripe from 'stripe';
+import { SubscriptionService } from '@/services/subscription-service';
+import { retryStripeCall } from '@/lib/stripe-retry';
 
 /**
  * User-initiated account deletion endpoint
@@ -29,6 +32,9 @@ export async function POST(request: NextRequest) {
       status: 'pending',
       source: 'user-initiated',
     });
+
+    // Delete Stripe customer and subscriptions first (before Firestore cleanup)
+    await deleteStripeCustomerData(userId);
 
     // Delete user data from all collections
     await deleteAllUserData(userId);
@@ -61,6 +67,75 @@ function generateConfirmationCode(userId: string): string {
   const timestamp = Date.now().toString(36);
   const random = Math.random().toString(36).substring(2, 8);
   return `user_${userId}_${timestamp}_${random}`;
+}
+
+/**
+ * Delete Stripe customer and all associated subscriptions
+ * This should be called before deleting Firestore data to ensure proper cleanup
+ */
+async function deleteStripeCustomerData(userId: string): Promise<void> {
+  if (!process.env.STRIPE_SECRET_KEY) {
+    console.warn('STRIPE_SECRET_KEY not set, skipping Stripe customer deletion');
+    return;
+  }
+
+  try {
+    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+      apiVersion: '2025-07-30.basil',
+    });
+
+    // Get user's subscription data to find Stripe customer ID
+    const subscription = await SubscriptionService.getUserSubscription(userId);
+    
+    if (subscription?.stripeCustomerId) {
+      const customerId = subscription.stripeCustomerId;
+      
+      // Cancel all active subscriptions for this customer
+      try {
+        // Wrap Stripe API call with retry logic
+        const subscriptions = await retryStripeCall(async () =>
+          stripe.subscriptions.list({
+            customer: customerId,
+            status: 'all',
+            limit: 100,
+          })
+        );
+
+        // Cancel all active/trialing subscriptions
+        for (const sub of subscriptions.data) {
+          if (['active', 'trialing', 'past_due'].includes(sub.status)) {
+            try {
+              console.log(`[User Account Delete] Canceling subscription: ${sub.id}`);
+              await retryStripeCall(async () => stripe.subscriptions.cancel(sub.id));
+              console.log(`[User Account Delete] Successfully canceled subscription: ${sub.id}`);
+            } catch (cancelError) {
+              console.warn(`[User Account Delete] Error canceling subscription ${sub.id}:`, cancelError);
+              // Continue with other subscriptions even if one fails
+            }
+          }
+        }
+      } catch (listError) {
+        console.warn(`[User Account Delete] Error listing subscriptions for customer ${customerId}:`, listError);
+        // Continue with customer deletion even if we can't list subscriptions
+      }
+
+      // Delete the Stripe customer
+      try {
+        console.log(`[User Account Delete] Deleting Stripe customer: ${customerId}`);
+        await retryStripeCall(async () => stripe.customers.del(customerId));
+        console.log(`[User Account Delete] Successfully deleted Stripe customer: ${customerId}`);
+      } catch (deleteError) {
+        console.warn(`[User Account Delete] Error deleting Stripe customer ${customerId}:`, deleteError);
+        // Continue with Firestore cleanup even if Stripe deletion fails
+      }
+    } else {
+      console.log(`[User Account Delete] No Stripe customer ID found for user ${userId}, skipping Stripe cleanup`);
+    }
+  } catch (error) {
+    console.error(`[User Account Delete] Error deleting Stripe customer data for user ${userId}:`, error);
+    // Don't throw - continue with Firestore cleanup even if Stripe cleanup fails
+    // The customer.deleted webhook will handle cleanup if customer is deleted later
+  }
 }
 
 /**

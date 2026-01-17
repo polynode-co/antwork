@@ -38,25 +38,26 @@ const LEGACY_PLAN_LIMITS = {
 
 /**
  * Get effective plan for a user
- * During trial, returns 'starter' regardless of chosen plan
- * After trial, returns the user's actual plan
+ * Returns the user's actual plan (trial users now get their chosen plan's limits)
  */
 async function getEffectivePlan(userId: string): Promise<PlanType> {
   const adminDb = getAdminDb();
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
   
-  // Check if user is in trial by looking at subscription status
-  const subscriptionStatus = userData?.subscriptionStatus as string | undefined;
-  const isTrialing = subscriptionStatus === 'trialing';
-  
-  // If in trial, always use starter plan limits
-  if (isTrialing) {
-    return 'starter';
-  }
-  
-  // Otherwise, use their actual plan
+  // Return the user's actual plan (trial users also get their chosen plan's limits, except AI credits)
   return (userData?.plan as PlanType) || 'starter';
+}
+
+/**
+ * Check if user is currently in trial period
+ */
+async function isUserTrialing(userId: string): Promise<boolean> {
+  const adminDb = getAdminDb();
+  const userDoc = await adminDb.collection('users').doc(userId).get();
+  const userData = userDoc.data();
+  const subscriptionStatus = userData?.subscriptionStatus as string | undefined;
+  return subscriptionStatus === 'trialing';
 }
 
 /**
@@ -175,25 +176,29 @@ export async function checkScheduledPostLimit(userId: string): Promise<void> {
 
 /**
  * Check if user has sufficient AI credits
+ * Trial users get 300 AI credits regardless of their chosen plan
  * @throws Error if insufficient credits
  */
 export async function checkAICredits(userId: string, requiredCredits: number): Promise<void> {
   const adminDb = getAdminDb();
   
-  // Get effective plan (starter for trial users, actual plan otherwise)
+  // Get user's plan and trial status
   const plan = await getEffectivePlan(userId);
+  const isTrialing = await isUserTrialing(userId);
   
   // Get user's credits used
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
   const creditsUsed = (userData?.aiCreditsUsed as number) || 0;
 
-  const totalCredits = LEGACY_PLAN_LIMITS.aiCredits[plan];
+  // Trial users get fixed 300 credits, non-trial users get their plan's credits
+  const totalCredits = isTrialing ? 300 : LEGACY_PLAN_LIMITS.aiCredits[plan];
   const creditsRemaining = totalCredits - creditsUsed;
 
   if (creditsRemaining < requiredCredits) {
+    const planDisplay = isTrialing ? `${plan} trial` : `${plan} plan`;
     throw new Error(
-      `Insufficient AI credits. You need ${requiredCredits} credits but only have ${creditsRemaining} remaining on your ${plan} plan. Please upgrade or wait for your next billing cycle.`
+      `Insufficient AI credits. You need ${requiredCredits} credits but only have ${creditsRemaining} remaining on your ${planDisplay}. Please upgrade or wait for your next billing cycle.`
     );
   }
 }

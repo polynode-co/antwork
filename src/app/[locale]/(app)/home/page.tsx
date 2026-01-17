@@ -32,9 +32,20 @@ function HomeRedirectContent() {
   }, []);
 
   useEffect(() => {
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'home/page.tsx:useEffect',message:'Home useEffect triggered',data:{mounted,authLoading,workspaceLoading,hasRedirected,userId:user?.uid,onboardingCompleted:userProfile?.onboardingCompleted,workspacesCount:workspaces?.length,currentWorkspaceId:currentWorkspace?.id},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2,H3,H4,H5'})}).catch(()=>{});
+    // #endregion
+    
     if (!mounted || authLoading || workspaceLoading || hasRedirected) return;
 
     const handleRedirect = async () => {
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'home/page.tsx:handleRedirect',message:'handleRedirect called',data:{workspacesLength:workspaces?.length,currentWorkspaceId:currentWorkspace?.id,lastWorkspaceId:userProfile?.lastWorkspaceId,onboardingCompleted:userProfile?.onboardingCompleted},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
+      // #endregion
+      
+      // Don't clear the redirect flags yet - we'll clear them only after successfully finding a workspace
+      // This helps detect redirect loops
+      
       // Handle OAuth callback messages first
       const success = searchParams.get('success');
       const error = searchParams.get('error');
@@ -127,13 +138,31 @@ function HomeRedirectContent() {
       // Mark as redirected to prevent re-running
       setHasRedirected(true);
 
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'home/page.tsx:redirectDecision',message:'About to redirect',data:{hasTargetWorkspace:!!targetWorkspace,targetWorkspaceId:targetWorkspace?.id,workspacesLength:workspaces?.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
+      // #endregion
+      
       // Redirect to workspace dashboard
       if (targetWorkspace) {
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'home/page.tsx:redirectToWorkspace',message:'Redirecting to workspace dashboard',data:{workspaceId:targetWorkspace.id},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
+        // #endregion
+        
+        // Clear onboarding redirect flags since we successfully found a workspace
+        if (user?.uid) {
+          sessionStorage.removeItem(`onboarding_completed_redirect_${user.uid}`);
+          sessionStorage.removeItem(`onboarding_loop_detected_${user.uid}`);
+        }
+        
         // Preserve showTour parameter if present
         const redirectUrl = `/workspace/${targetWorkspace.id}/dashboard`;
         const finalUrl = showTour === 'true' ? `${redirectUrl}?showTour=true` : redirectUrl;
         router.replace(finalUrl);
       } else {
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'home/page.tsx:noWorkspace',message:'No workspace found - redirecting to onboarding',data:{onboardingCompleted:userProfile?.onboardingCompleted,workspacesLength:workspaces?.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
+        // #endregion
+        
         // No workspaces at all
         console.error('[Home] No workspaces found!', { 
           authLoading, 

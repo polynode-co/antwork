@@ -2,6 +2,7 @@ import { getAdminDb, admin } from '@/lib/firebase-admin';
 import Stripe from 'stripe';
 import { getPlanFromPriceId } from '@/lib/stripe-price-ids';
 import { getSubscriptionLimits as getSubscriptionLimitsUtil, SubscriptionPlan } from '@/lib/subscription-limits';
+import { validateStripeCustomerId, validateStripeSubscriptionId } from '@/lib/stripe-helpers';
 
 const adminDb = getAdminDb();
 
@@ -39,16 +40,36 @@ export class SubscriptionService {
    */
   static async saveSubscription(userId: string, subscriptionData: Partial<UserSubscription>): Promise<void> {
     try {
+      // Validate customer ID format before saving
+      if (subscriptionData.stripeCustomerId) {
+        const validatedCustomerId = validateStripeCustomerId(subscriptionData.stripeCustomerId);
+        if (!validatedCustomerId) {
+          throw new Error(`Invalid Stripe customer ID format: ${subscriptionData.stripeCustomerId}`);
+        }
+        subscriptionData.stripeCustomerId = validatedCustomerId;
+      }
+
+      // Validate subscription ID format before saving
+      if (subscriptionData.subscriptionId) {
+        const validatedSubscriptionId = validateStripeSubscriptionId(subscriptionData.subscriptionId);
+        if (!validatedSubscriptionId) {
+          throw new Error(`Invalid Stripe subscription ID format: ${subscriptionData.subscriptionId}`);
+        }
+        subscriptionData.subscriptionId = validatedSubscriptionId;
+      }
+
       const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
       
       // Prepare subscription data (use set with merge to handle missing documents)
+      const now = admin.firestore.Timestamp.now();
       const subscriptionUpdateData: Record<string, unknown> = {
         uid: userId, // Ensure uid is set when creating new document
         stripeCustomerId: subscriptionData.stripeCustomerId,
         subscriptionId: subscriptionData.subscriptionId,
         subscriptionStatus: subscriptionData.subscriptionStatus,
         plan: subscriptionData.plan,
-        updatedAt: admin.firestore.Timestamp.now(),
+        updatedAt: now,
+        lastSyncedAt: now, // Track when subscription was last synced from Stripe
       };
 
       // Add optional fields if they exist (convert Date to Firestore Timestamp)
@@ -99,32 +120,30 @@ export class SubscriptionService {
           return undefined;
         };
         
-        // If user has a plan set, return subscription data (even if other fields are missing)
-        // This allows showing current plan even if subscription status isn't fully set up
-        if (data.plan as string) {
-          const subscription = {
-            userId,
-            stripeCustomerId: (data.stripeCustomerId as string) || '',
-            subscriptionId: (data.subscriptionId as string) || '',
-            subscriptionStatus: (data.subscriptionStatus as UserSubscription['subscriptionStatus']) || 'active',
-            plan: (data.plan as UserSubscription['plan']) || 'starter', // Use the plan from Firestore
-            currentPeriodStart: toDate(data.currentPeriodStart),
-            currentPeriodEnd: toDate(data.currentPeriodEnd),
-            trialEnd: toDate(data.trialEnd),
-            cancelAtPeriodEnd: data.cancelAtPeriodEnd as boolean || false,
-          } as UserSubscription;
-          
-          return subscription;
-        }
+        // Only return subscription if critical fields are present
+        // This prevents returning invalid subscription data when only plan is set
+        const stripeCustomerId = data.stripeCustomerId as string | undefined;
+        const subscriptionId = data.subscriptionId as string | undefined;
+        const subscriptionStatus = data.subscriptionStatus as UserSubscription['subscriptionStatus'] | undefined;
+        const plan = data.plan as UserSubscription['plan'] | undefined;
         
-        // Also check if user has Stripe customer ID or subscription ID (for backward compatibility)
-        if ((data.stripeCustomerId as string) || (data.subscriptionId as string)) {
+        // Require at least subscriptionId OR stripeCustomerId to return subscription
+        // Also require subscriptionStatus to be set (not defaulted)
+        // Validate that stripeCustomerId is not empty if provided
+        if ((subscriptionId || stripeCustomerId) && subscriptionStatus && plan) {
+          // Validate stripeCustomerId format using centralized helper
+          const validatedCustomerId = validateStripeCustomerId(stripeCustomerId);
+          if (stripeCustomerId && !validatedCustomerId) {
+            console.warn(`⚠️ Invalid stripeCustomerId for user ${userId}: ${stripeCustomerId}`);
+            return null;
+          }
+
           const subscription = {
             userId,
-            stripeCustomerId: (data.stripeCustomerId as string) || '',
-            subscriptionId: (data.subscriptionId as string) || '',
-            subscriptionStatus: (data.subscriptionStatus as UserSubscription['subscriptionStatus']) || 'active',
-            plan: (data.plan as UserSubscription['plan']) || 'starter',
+            stripeCustomerId: stripeCustomerId || '',
+            subscriptionId: subscriptionId || '',
+            subscriptionStatus: subscriptionStatus,
+            plan: plan,
             currentPeriodStart: toDate(data.currentPeriodStart),
             currentPeriodEnd: toDate(data.currentPeriodEnd),
             trialEnd: toDate(data.trialEnd),
@@ -155,10 +174,12 @@ export class SubscriptionService {
     try {
       const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
       
+      const now = admin.firestore.Timestamp.now();
       const updateData: Record<string, unknown> = {
         uid: userId, // Ensure uid is set when creating new document
         subscriptionStatus: status,
-        updatedAt: admin.firestore.Timestamp.now(),
+        updatedAt: now,
+        lastSyncedAt: now, // Track when subscription was last synced from Stripe
       };
 
       // Add additional subscription data if provided
@@ -166,10 +187,20 @@ export class SubscriptionService {
         updateData.plan = additionalData.plan;
       }
       if (additionalData?.stripeCustomerId) {
-        updateData.stripeCustomerId = additionalData.stripeCustomerId;
+        // Validate customer ID format before saving
+        const validatedCustomerId = validateStripeCustomerId(additionalData.stripeCustomerId);
+        if (!validatedCustomerId) {
+          throw new Error(`Invalid Stripe customer ID format: ${additionalData.stripeCustomerId}`);
+        }
+        updateData.stripeCustomerId = validatedCustomerId;
       }
       if (additionalData?.subscriptionId) {
-        updateData.subscriptionId = additionalData.subscriptionId;
+        // Validate subscription ID format before saving
+        const validatedSubscriptionId = validateStripeSubscriptionId(additionalData.subscriptionId);
+        if (!validatedSubscriptionId) {
+          throw new Error(`Invalid Stripe subscription ID format: ${additionalData.subscriptionId}`);
+        }
+        updateData.subscriptionId = validatedSubscriptionId;
       }
 
       // Use set with merge to create document if it doesn't exist, or update if it does
@@ -240,9 +271,9 @@ export class SubscriptionService {
   }
 
   /**
-   * Get user's effective plan (considers trial status)
-   * Trial users get starter plan limits regardless of their chosen plan
-   * Non-trial users get their actual plan limits
+   * Get user's effective plan
+   * Returns the user's actual chosen plan regardless of trial status
+   * (Trial users now get their chosen plan's limits, except AI credits which are fixed at 300)
    */
   static async getEffectivePlan(userId: string): Promise<UserSubscription['plan']> {
     try {
@@ -252,16 +283,85 @@ export class SubscriptionService {
         return 'starter'; // Default to starter plan
       }
       
-      // Trial users always get starter plan limits
-      if (subscription.subscriptionStatus === 'trialing') {
-        return 'starter';
-      }
-      
-      // Non-trial users get their chosen plan
+      // Return the user's actual chosen plan (trial users also get their plan's limits, except AI credits)
       return subscription.plan;
     } catch (error) {
       console.error('❌ Error getting effective plan:', error);
       return 'starter'; // Default to starter plan
+    }
+  }
+
+  /**
+   * Check if subscription data is stale (not synced in last 24 hours)
+   * Returns true if data is stale, false if fresh or no subscription exists
+   */
+  static async isSubscriptionDataStale(userId: string): Promise<boolean> {
+    try {
+      const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
+      const userDoc = await userRef.get();
+
+      if (!userDoc.exists) {
+        return false; // No subscription, not stale
+      }
+
+      const data = userDoc.data();
+      const lastSyncedAt = data?.lastSyncedAt;
+
+      if (!lastSyncedAt) {
+        // No sync timestamp means data might be stale (pre-migration data)
+        return true;
+      }
+
+      let lastSynced: Date;
+      if (lastSyncedAt instanceof admin.firestore.Timestamp) {
+        lastSynced = lastSyncedAt.toDate();
+      } else if (typeof lastSyncedAt === 'object' && lastSyncedAt !== null && 'toDate' in lastSyncedAt) {
+        lastSynced = (lastSyncedAt as { toDate: () => Date }).toDate();
+      } else {
+        return true; // Invalid timestamp format, consider stale
+      }
+
+      const now = new Date();
+      const hoursSinceSync = (now.getTime() - lastSynced.getTime()) / (1000 * 60 * 60);
+      
+      // Consider stale if not synced in last 24 hours
+      return hoursSinceSync > 24;
+    } catch (error) {
+      console.error('❌ Error checking subscription data freshness:', error);
+      return true; // On error, consider stale to be safe
+    }
+  }
+
+  /**
+   * Get last synced timestamp for subscription
+   * Returns null if not available
+   */
+  static async getLastSyncedAt(userId: string): Promise<Date | null> {
+    try {
+      const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
+      const userDoc = await userRef.get();
+
+      if (!userDoc.exists) {
+        return null;
+      }
+
+      const data = userDoc.data();
+      const lastSyncedAt = data?.lastSyncedAt;
+
+      if (!lastSyncedAt) {
+        return null;
+      }
+
+      if (lastSyncedAt instanceof admin.firestore.Timestamp) {
+        return lastSyncedAt.toDate();
+      } else if (typeof lastSyncedAt === 'object' && lastSyncedAt !== null && 'toDate' in lastSyncedAt) {
+        return (lastSyncedAt as { toDate: () => Date }).toDate();
+      }
+
+      return null;
+    } catch (error) {
+      console.error('❌ Error getting last synced timestamp:', error);
+      return null;
     }
   }
 
@@ -367,6 +467,7 @@ export class SubscriptionService {
   /**
    * Check if user is currently in trial period
    * Uses Admin SDK for server-side operations
+   * Supports both trialEnd (from subscription) and trialEndDate (legacy from payment setup)
    */
   static async isInTrial(userId: string): Promise<boolean> {
     try {
@@ -375,17 +476,18 @@ export class SubscriptionService {
 
       if (userDoc.exists) {
         const data = userDoc.data();
-        const trialEndDate = data?.trialEndDate;
+        // Check trialEnd first (preferred), fallback to trialEndDate for backward compatibility
+        const trialEndTimestamp = data?.trialEnd || data?.trialEndDate;
         
-        if (!trialEndDate) return false;
+        if (!trialEndTimestamp) return false;
 
         let trialEnd: Date;
-        if (trialEndDate instanceof admin.firestore.Timestamp) {
-          trialEnd = trialEndDate.toDate();
-        } else if (typeof trialEndDate === 'object' && trialEndDate !== null && 'toDate' in trialEndDate) {
-          trialEnd = (trialEndDate as { toDate: () => Date }).toDate();
+        if (trialEndTimestamp instanceof admin.firestore.Timestamp) {
+          trialEnd = trialEndTimestamp.toDate();
+        } else if (typeof trialEndTimestamp === 'object' && trialEndTimestamp !== null && 'toDate' in trialEndTimestamp) {
+          trialEnd = (trialEndTimestamp as { toDate: () => Date }).toDate();
         } else {
-          trialEnd = new Date(trialEndDate as string | number);
+          trialEnd = new Date(trialEndTimestamp as string | number);
         }
         
         return new Date() < trialEnd;
@@ -418,6 +520,7 @@ export class SubscriptionService {
   /**
    * Get days remaining in trial
    * Uses Admin SDK for server-side operations
+   * Supports both trialEnd (from subscription) and trialEndDate (legacy from payment setup)
    */
   static async getTrialDaysRemaining(userId: string): Promise<number> {
     try {
@@ -426,17 +529,18 @@ export class SubscriptionService {
 
       if (userDoc.exists) {
         const data = userDoc.data();
-        const trialEndDate = data?.trialEndDate;
+        // Check trialEnd first (preferred), fallback to trialEndDate for backward compatibility
+        const trialEndTimestamp = data?.trialEnd || data?.trialEndDate;
         
-        if (!trialEndDate) return 0;
+        if (!trialEndTimestamp) return 0;
 
         let trialEnd: Date;
-        if (trialEndDate instanceof admin.firestore.Timestamp) {
-          trialEnd = trialEndDate.toDate();
-        } else if (typeof trialEndDate === 'object' && trialEndDate !== null && 'toDate' in trialEndDate) {
-          trialEnd = (trialEndDate as { toDate: () => Date }).toDate();
+        if (trialEndTimestamp instanceof admin.firestore.Timestamp) {
+          trialEnd = trialEndTimestamp.toDate();
+        } else if (typeof trialEndTimestamp === 'object' && trialEndTimestamp !== null && 'toDate' in trialEndTimestamp) {
+          trialEnd = (trialEndTimestamp as { toDate: () => Date }).toDate();
         } else {
-          trialEnd = new Date(trialEndDate as string | number);
+          trialEnd = new Date(trialEndTimestamp as string | number);
         }
         
         const now = new Date();
@@ -497,37 +601,31 @@ export class SubscriptionService {
   /**
    * Get AI credits remaining for a user
    * Uses Admin SDK for server-side operations
-   * Trial users get starter plan limits regardless of chosen plan
+   * Trial users get their chosen plan's limits except AI credits (fixed at 300)
    */
   static async getAICreditsRemaining(userId: string): Promise<number> {
     try {
       const subscription = await this.getUserSubscription(userId);
       
-      // Determine effective plan: starter for trial users, actual plan otherwise
-      let effectivePlan: UserSubscription['plan'] = 'starter';
-      if (subscription) {
-        if (subscription.subscriptionStatus === 'trialing') {
-          // Trial users always get starter plan limits
-          effectivePlan = 'starter';
-        } else {
-          // Non-trial users get their chosen plan limits
-          effectivePlan = subscription.plan;
-        }
-      }
+      // Get the plan (use actual plan even for trial users)
+      const plan: UserSubscription['plan'] = subscription?.plan || 'starter';
+      const isTrialing = subscription?.subscriptionStatus === 'trialing';
       
-      const limits = this.getSubscriptionLimits(effectivePlan);
+      // Get limits - trial users get their plan's limits but with 300 AI credits
+      const limits = this.getSubscriptionLimits(plan);
+      const maxAICredits = isTrialing ? 300 : limits.maxAICredits;
 
       const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
       const userDoc = await userRef.get();
 
       if (!userDoc.exists) {
-        return limits.maxAICredits;
+        return maxAICredits;
       }
 
       const userData = userDoc.data();
       const creditsUsed = (userData?.aiCreditsUsed as number) || 0;
 
-      return Math.max(0, limits.maxAICredits - creditsUsed);
+      return Math.max(0, maxAICredits - creditsUsed);
     } catch (error) {
       console.error('❌ Error getting AI credits remaining:', error);
       return 0;

@@ -595,46 +595,49 @@
       "plans": {
         "starter": {
           "name": "Starter",
-          "description": "Ideal para creadores individuales que construyen su presencia en línea",
+          "description": "Creadores y fundadores individuales",
           "features": {
             "socialAccounts": "5 cuentas sociales",
             "workspace": "1 espacio de trabajo",
             "scheduledPosts": "50 posts programados",
             "aiCredits": "200 créditos de IA/mes",
-            "antworkAI": "AntworkAI"
+            "aiAssistant": "Asistente de IA"
           }
         },
         "growth": {
           "name": "Growth",
-          "description": "Perfecto para startups y pequeñas marcas que escalan su alcance",
+          "description": "Equipos en crecimiento",
           "features": {
-            "socialAccounts": "15 cuentas sociales",
+            "socialAccounts": "20 cuentas sociales",
             "workspaces": "5 espacios de trabajo",
-            "scheduledPosts": "300 posts programados",
-            "aiCredits": "600 créditos de IA/mes",
-            "antworkAI": "AntworkAI"
+            "scheduledPosts": "500 posts programados",
+            "aiCredits": "800 créditos de IA/mes",
+            "campaignGeneration": "Generación de campañas",
+            "brandDna": "ADN de Marca"
           }
         },
         "business": {
           "name": "Business",
-          "description": "Ideal para empresas y organizaciones",
+          "description": "Organizaciones multi-marca",
           "features": {
-            "socialAccounts": "100 cuentas sociales",
-            "workspaces": "50 espacios de trabajo",
-            "scheduledPosts": "Posts programados ilimitados",
+            "socialAccounts": "75 cuentas sociales",
+            "workspaces": "15 espacios de trabajo",
+            "scheduledPosts": "5,000 posts programados",
             "aiCredits": "3,000 créditos de IA/mes",
+            "teamCollaboration": "Colaboración de equipo",
             "prioritySupport": "Soporte prioritario"
           }
         },
         "agency": {
           "name": "Agency",
-          "description": "Ideal para agencias con múltiples clientes",
+          "description": "Gestión de clientes + aprobaciones",
           "features": {
-            "socialAccounts": "500 cuentas sociales",
-            "workspaces": "100 espacios de trabajo",
+            "socialAccounts": "250 cuentas sociales",
+            "workspaces": "50 espacios de trabajo",
             "scheduledPosts": "Posts programados ilimitados",
             "aiCredits": "8,000 créditos de IA/mes",
-            "prioritySupport": "Soporte prioritario"
+            "whiteLabel": "Marca blanca",
+            "clientApprovals": "Aprobaciones de clientes"
           }
         }
       },
@@ -662,12 +665,21 @@
           "autoCampaignPosts": "Posts automáticos de campaña",
           "brandDnaIntegration": "Integración de ADN de Marca",
           "brandDna": "ADN de Marca",
-          "contentVariety": "Variedad de contenido",
+          "aiChatAssistant": "Asistente de IA (búsqueda de marca y web)",
+          "aiChatAssistantShort": "Asistente de IA",
+          "aiImageGeneration": "Generación de imágenes con IA",
+          "aiImageGenerationShort": "Gen. de imágenes IA",
+          "contentVariety": "Mecanismos de variedad de contenido",
           "aiCreditsPerMonth": "Créditos de IA por mes",
           "aiCreditsMo": "Créditos de IA/mes",
+          "aiCreditTopUps": "Recargas de créditos de IA",
           "indexedPages": "Páginas indexadas",
           "workspaces": "Espacios de trabajo",
           "teamMembers": "Miembros del equipo",
+          "rolesAndPermissions": "Roles y permisos",
+          "clientApprovals": "Aprobaciones de clientes",
+          "whiteLabel": "Marca blanca / branding personalizado",
+          "brandedReports": "Exportar informes personalizados",
           "priority": "Prioridad"
         },
         "values": {
@@ -682,8 +694,13 @@
           "dash": "—"
         },
         "tooltip": {
-          "aiCredits": "1 crédito de IA ≈ 1 post generado por IA. Los créditos se basan en el uso real de tokens de nuestro modelo de IA.",
-          "aiCreditsShort": "1 crédito ≈ 1 post de IA"
+          "aiCredits": "1 crédito de IA ≈ 1 post generado por IA. Los créditos se basan en el uso real de tokens de nuestro modelo de IA (Gemini 2.0 Flash).",
+          "aiCreditsShort": "1 crédito ≈ 1 post de IA",
+          "aiCreditTopUps": "Compra créditos de IA adicionales en cualquier momento: +1,000 créditos por €15 o +5,000 créditos por €59. Nunca te quedes sin contenido generado por IA.",
+          "aiCreditTopUpsShort": "Compra créditos extra: +1K (€15), +5K (€59)",
+          "aiChatAssistant": "Chat impulsado por IA con búsqueda de marca (usando los datos de tu sitio web) y capacidades de búsqueda web para refinamiento y creación de contenido.",
+          "aiImageGeneration": "Genera imágenes usando IA para complementar tus publicaciones en redes sociales.",
+          "contentVariety": "Mecanismos avanzados de variedad de contenido que incluyen 8 ángulos de contenido y 8 estilos de gancho para garantizar publicaciones únicas y atractivas."
         }
       }
     }

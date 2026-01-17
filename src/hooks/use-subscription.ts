@@ -61,10 +61,6 @@ export function useSubscription() {
     }
   }, [user, loadSubscription]);
 
-  const refreshSubscription = () => {
-    loadSubscription();
-  };
-
   const hasAccess = (feature: keyof SubscriptionLimits): boolean => {
     if (!subscription || subscription.subscriptionStatus !== 'active') {
       return false;
@@ -89,22 +85,28 @@ export function useSubscription() {
   };
 
   /**
-   * Get the effective plan considering trial status
-   * During trial, users get starter plan limits regardless of chosen plan
-   * After trial ends and payment is confirmed, they get their chosen plan limits
+   * Get the effective plan
+   * Returns the user's actual chosen plan regardless of trial status
+   * (Trial users now get their chosen plan's limits, except AI credits which are fixed at 300)
    */
   const getEffectivePlan = (): UserSubscription['plan'] => {
-    // If user is in trial, return starter plan (they get starter limits during trial)
-    if (subscription?.subscriptionStatus === 'trialing') {
-      return 'starter';
-    }
-    // Otherwise return their actual plan
+    // Return the user's actual chosen plan (trial users also get their plan's limits, except AI credits)
     return subscription?.plan || 'starter';
   };
 
   const getSubscriptionLimitsForPlan = (): SubscriptionLimits => {
-    // Use effective plan to get limits (starter during trial, actual plan after)
-    return getSubscriptionLimits(getEffectivePlan());
+    // Get limits for the user's actual plan
+    const planLimits = getSubscriptionLimits(getEffectivePlan());
+    
+    // If user is trialing, override AI credits to 300
+    if (subscription?.subscriptionStatus === 'trialing') {
+      return {
+        ...planLimits,
+        maxAICredits: 300,
+      };
+    }
+    
+    return planLimits;
   };
 
   const isActive = (): boolean => {
@@ -125,7 +127,6 @@ export function useSubscription() {
     subscription,
     loading,
     error,
-    refreshSubscription,
     hasAccess,
     canCreateWorkspace,
     canAccessStage,

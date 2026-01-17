@@ -75,7 +75,7 @@ export const PRICING_TIERS: PricingTier[] = [
       '5 social accounts',
       '1 workspace',
       '50 scheduled posts',
-      'AntworkAI',
+      'AI assistant',
     ],
     stripePriceId: {
       monthly: STRIPE_PRICE_IDS.starter.monthly,
@@ -86,14 +86,15 @@ export const PRICING_TIERS: PricingTier[] = [
     id: 'growth',
     name: 'Growth',
     price: {
-      monthly: 29,
-      yearly: 278.40, // €29/month × 12 months × 0.8 (20% discount) = €278.40
+      monthly: 39,
+      yearly: 374.40, // €39/month × 12 months × 0.8 (20% discount) = €374.40
     },
     features: [
-      '15 social accounts',
-      '3 workspaces',
-      '300 scheduled posts',
-      'AntworkAI',
+      '20 social accounts',
+      '5 workspaces',
+      '500 scheduled posts',
+      'Campaign generation',
+      'Brand DNA',
     ],
     stripePriceId: {
       monthly: STRIPE_PRICE_IDS.growth.monthly,
@@ -104,13 +105,14 @@ export const PRICING_TIERS: PricingTier[] = [
     id: 'business',
     name: 'Business',
     price: {
-      monthly: 89,
-      yearly: 854.40, // €89/month × 12 months × 0.8 (20% discount) = €854.40
+      monthly: 79,
+      yearly: 758.40, // €79/month × 12 months × 0.8 (20% discount) = €758.40
     },
     features: [
-      '100 social accounts',
-      '50 workspaces',
-      'Unlimited scheduled posts',
+      '75 social accounts',
+      '15 workspaces',
+      '5,000 scheduled posts',
+      'Team collaboration',
       'Priority support',
     ],
     stripePriceId: {
@@ -122,14 +124,15 @@ export const PRICING_TIERS: PricingTier[] = [
     id: 'agency',
     name: 'Agency',
     price: {
-      monthly: 249,
-      yearly: 2390.40, // €249/month × 12 months × 0.8 (20% discount) = €2390.40
+      monthly: 199,
+      yearly: 1910.40, // €199/month × 12 months × 0.8 (20% discount) = €1910.40
     },
     features: [
-      '500 social accounts',
-      '100 workspaces',
+      '250 social accounts',
+      '50 workspaces',
       'Unlimited scheduled posts',
-      'Priority support',
+      'White label',
+      'Client approvals',
     ],
     stripePriceId: {
       monthly: STRIPE_PRICE_IDS.agency.monthly,
