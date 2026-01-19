@@ -60,7 +60,7 @@ export function StripeCheckoutButton({
         throw new Error(t('failedLoadStripe'));
       }
 
-      // Create checkout session - use Firebase UID or passed customerId
+      // Create checkout session - use Firebase UID for customer identification
       const response = await StripeService.createCheckoutSession({
         priceId,
         customerId: user.uid, // Always use Firebase UID for customer identification
@@ -71,7 +71,7 @@ export function StripeCheckoutButton({
           ...metadata,
         },
         isBusiness: isBusiness, // Pass business status to checkout
-        successUrl: `${window.location.origin}/home?success=subscription_upgraded`,
+        successUrl: `${window.location.origin}/home?success=subscription_created`,
         cancelUrl: `${window.location.origin}/#pricing?canceled=true`,
       });
 
@@ -82,33 +82,24 @@ export function StripeCheckoutButton({
         return;
       }
 
-      // Check if this was an upgrade/downgrade (subscription update) instead of a new checkout
-      if (response.success && response.redirectUrl) {
-        // Subscription was updated successfully (upgrade/downgrade)
-        console.log('Subscription updated:', response.message);
-        
-        // Redirect to success page
-        window.location.href = response.redirectUrl;
+      // Check if the response indicates redirect to portal
+      if (response.error && response.redirectToPortal) {
+        onError?.(response.error);
         return;
       }
 
       const { sessionId, url } = response;
 
-      // Redirect to Stripe checkout (for new subscriptions)
+      // Redirect to Stripe checkout
       if (url) {
-        // Use the checkout URL directly
         window.location.href = url;
         return;
       } else if (sessionId) {
-        // Fallback: if we only have sessionId, construct URL manually
         window.location.href = `https://checkout.stripe.com/c/pay/${sessionId}`;
         return;
       } else {
         throw new Error('No checkout session URL or ID received');
       }
-
-      // Note: onSuccess is not called here because we redirect immediately
-      // The success will be handled by the success_url parameter
     } catch (error) {
       console.error('Checkout error:', error);
       const errorMessage = error instanceof Error ? error.message : t('checkoutFailed');

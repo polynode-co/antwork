@@ -28,7 +28,7 @@ export const PLANS = {
       'Campaign generation',
       'Brand DNA',
     ],
-    isPopular: true,
+    isPopular: false,
   },
   business: {
     id: 'business' as const,
@@ -44,7 +44,7 @@ export const PLANS = {
       'Team collaboration',
       'Priority support',
     ],
-    isPopular: false,
+    isPopular: true,
   },
   agency: {
     id: 'agency' as const,

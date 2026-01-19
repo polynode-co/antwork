@@ -3324,7 +3324,9 @@
       "failedCompleteSetup": "Error al completar la configuración. Por favor intenta de nuevo.",
       "failedLoadPages": "Error al cargar páginas del sitio web. Por favor intenta de nuevo.",
       "welcome": "¡Bienvenido a Antwork! 🎉",
-      "socialLimitReached": "Has alcanzado el límite de 5 cuentas sociales durante la configuración. Puedes conectar más cuentas después de completar la configuración desde la configuración de tu espacio de trabajo."
+      "socialLimitReached": "Has alcanzado el límite de 5 cuentas sociales durante la configuración. Puedes conectar más cuentas después de completar la configuración desde la configuración de tu espacio de trabajo.",
+      "paymentSuccess": "¡Pago exitoso! Configurando tu espacio de trabajo...",
+      "paymentCanceled": "El pago fue cancelado. Puedes intentarlo de nuevo cuando estés listo."
     }
   },
   "onboardingSocials": {

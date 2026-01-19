@@ -43,6 +43,20 @@ export function useSubscription() {
       }
 
       const userSubscription = await response.json();
+      
+      // Convert date strings back to Date objects (they're serialized as ISO strings in JSON)
+      if (userSubscription) {
+        if (userSubscription.currentPeriodStart) {
+          userSubscription.currentPeriodStart = new Date(userSubscription.currentPeriodStart);
+        }
+        if (userSubscription.currentPeriodEnd) {
+          userSubscription.currentPeriodEnd = new Date(userSubscription.currentPeriodEnd);
+        }
+        if (userSubscription.trialEnd) {
+          userSubscription.trialEnd = new Date(userSubscription.trialEnd);
+        }
+      }
+      
       setSubscription(userSubscription);
     } catch (err) {
       console.error('Error loading subscription:', err);

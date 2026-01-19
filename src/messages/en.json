@@ -3324,7 +3324,9 @@
       "failedCompleteSetup": "Failed to complete setup. Please try again.",
       "failedLoadPages": "Failed to load pages from website. Please try again.",
       "welcome": "Welcome to Antwork! 🎉",
-      "socialLimitReached": "You have reached the limit of 5 social accounts during onboarding. You can connect more accounts after completing setup from your workspace settings."
+      "socialLimitReached": "You have reached the limit of 5 social accounts during onboarding. You can connect more accounts after completing setup from your workspace settings.",
+      "paymentSuccess": "Payment successful! Setting up your workspace...",
+      "paymentCanceled": "Payment was canceled. You can try again when you're ready."
     }
   },
   "onboardingSocials": {
