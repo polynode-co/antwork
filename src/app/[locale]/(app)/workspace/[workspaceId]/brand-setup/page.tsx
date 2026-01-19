@@ -82,14 +82,45 @@ export default function BrandSetupPage() {
   
   // Ref to prevent duplicate extraction calls (React Strict Mode runs effects twice)
   const extractionInProgress = useRef(false);
+  // Ref to track if content guidelines have been initialized (prevent overwriting user input)
+  const contentGuidelinesInitialized = useRef(false);
   
   // Get locale from params
   const locale = params.locale as string;
+  
+  // Key for sessionStorage to track navigation state (survives component remounts)
+  const navigationKey = `brand-setup-navigating-${workspaceId}`;
+  const navigationTimestampKey = `brand-setup-nav-time-${workspaceId}`;
 
 
   // Load existing brand data from Brand DNA
   useEffect(() => {
+    // Check if we're navigating (persisted across component remounts)
+    let isNavigating = false;
+    if (typeof window !== 'undefined') {
+      isNavigating = sessionStorage.getItem(navigationKey) === 'true';
+      
+      // Check if navigation flag is stale (older than 2 seconds)
+      if (isNavigating) {
+        const navTimestamp = sessionStorage.getItem(navigationTimestampKey);
+        if (navTimestamp) {
+          const elapsedMs = Date.now() - parseInt(navTimestamp, 10);
+          if (elapsedMs > 2000) {
+            // Clear stale flag
+            sessionStorage.removeItem(navigationKey);
+            sessionStorage.removeItem(navigationTimestampKey);
+            isNavigating = false;
+          }
+        }
+      }
+    }
+    
     if (!user || !workspaceId) return;
+    
+    // Skip entire useEffect logic if we're navigating (don't clear flag here!)
+    if (isNavigating) {
+      return;
+    }
 
     const loadBrandData = async () => {
       let websiteFromDb = '';
@@ -136,7 +167,8 @@ export default function BrandSetupPage() {
               website: websiteFromDb,
               branding: existingBranding,
             },
-            contentGuidelines: {}
+            // Load existing content guidelines from Firestore
+            contentGuidelines: brandData?.contentGuidelines || {}
           };
           
           console.log('[Brand Setup] Loaded brand DNA:', {
@@ -147,6 +179,8 @@ export default function BrandSetupPage() {
             colors: existingBranding?.colors,
             hasTypography: !!existingBranding?.typography,
             typography: existingBranding?.typography,
+            hasContentGuidelines: !!brandData?.contentGuidelines,
+            contentGuidelines: brandData?.contentGuidelines,
           });
           
           setBrandDna(loadedBrandDna);
@@ -157,7 +191,11 @@ export default function BrandSetupPage() {
           }
           
           setProgress(100);
-          setCurrentStep('brand-review');
+          // Only set to brand-review if we're still in loading state
+          // Don't override user navigation to other steps
+          if (currentStep === 'loading') {
+            setCurrentStep('brand-review');
+          }
         } else {
           // No brand data yet - trigger extraction client-side as fallback
           // Prevent duplicate extraction calls (React Strict Mode runs effects twice)
@@ -181,14 +219,18 @@ export default function BrandSetupPage() {
                     website: websiteFromDb,
                     branding: existingBranding,
                   },
-                  contentGuidelines: {}
+                  // Load existing content guidelines from Firestore
+                  contentGuidelines: brandData?.contentGuidelines || {}
                 };
                 setBrandDna(loadedBrandDna);
                 if (existingBranding?.logo) {
                   setLogoPreview(existingBranding.logo);
                 }
                 setProgress(100);
-                setCurrentStep('brand-review');
+                // Only set to brand-review if we're still in loading state
+                if (currentStep === 'loading') {
+                  setCurrentStep('brand-review');
+                }
               }
             }
             return;
@@ -277,7 +319,10 @@ export default function BrandSetupPage() {
               
               // AI selection happens in background during setup-from-onboarding
               
-              setCurrentStep('brand-review');
+              // Only set to brand-review if we're still in loading state
+              if (currentStep === 'loading') {
+                setCurrentStep('brand-review');
+              }
             }
           } catch (error) {
             console.error('[Brand Setup] Extraction error:', error);
@@ -293,7 +338,10 @@ export default function BrandSetupPage() {
               contentGuidelines: {}
             };
             setBrandDna(fallbackBrandDna);
-            setCurrentStep('brand-review');
+            // Only set to brand-review if we're still in loading state
+            if (currentStep === 'loading') {
+              setCurrentStep('brand-review');
+            }
           } finally {
             extractionInProgress.current = false;
           }
@@ -314,7 +362,10 @@ export default function BrandSetupPage() {
           };
           setBrandDna(fallbackBrandDna);
         }
-        setCurrentStep('brand-review');
+        // Only set to brand-review if we're still in loading state
+        if (currentStep === 'loading') {
+          setCurrentStep('brand-review');
+        }
       }
     };
 
@@ -323,8 +374,15 @@ export default function BrandSetupPage() {
     return () => {
       // Reset extraction flag on cleanup
       extractionInProgress.current = false;
+      // Clear navigation flags when component unmounts (successful navigation)
+      if (typeof window !== 'undefined') {
+        const navKey = `brand-setup-navigating-${workspaceId}`;
+        const navTimeKey = `brand-setup-nav-time-${workspaceId}`;
+        sessionStorage.removeItem(navKey);
+        sessionStorage.removeItem(navTimeKey);
+      }
     };
-  }, [user, workspaceId, router, website, extractionAttempted, locale, t, tToasts, currentStep]);
+  }, [user, workspaceId, router, website, extractionAttempted, locale, t, tToasts, currentStep, navigationKey, navigationTimestampKey]);
 
   // Removed: mapWebsite function (no longer needed - AI handles page selection in background)
 
@@ -345,10 +403,12 @@ export default function BrandSetupPage() {
     }
   };
 
-  const handleBrandReviewSave = async () => {
-    if (!workspaceId || !user || !brandDna) {
-      console.error('[Brand Setup] Missing workspace ID, user, or brand data');
-      setCurrentStep('content-goals');
+  const handleBrandReviewSave = () => {
+    // Just validate - don't save anything yet
+    // All data will be saved at the end after the last step
+    
+    if (!brandDna) {
+      console.error('[Brand Setup] Missing brand data');
       return;
     }
 
@@ -358,53 +418,10 @@ export default function BrandSetupPage() {
       return;
     }
 
-    try {
-      console.log('[Brand Setup] Saving reviewed brand data...');
-
-      // Handle logo upload
-      let finalLogoUrl = brandDna.brandIdentity?.branding?.logo;
-      if (selectedFile) {
-        if (finalLogoUrl) {
-          const { StorageService } = await import('@/services/storage-service');
-          await StorageService.deleteWorkspaceLogo(finalLogoUrl);
-        }
-        const { StorageService } = await import('@/services/storage-service');
-        finalLogoUrl = await StorageService.uploadWorkspaceLogo(workspaceId, selectedFile);
-      }
-
-      // Update brand DNA with final logo URL
-      const updatedBrandDna = {
-        ...brandDna,
-        brandIdentity: {
-          ...brandDna.brandIdentity,
-          branding: {
-            ...brandDna.brandIdentity?.branding,
-            logo: finalLogoUrl,
-          }
-        }
-      };
-
-      // Update workspace name and logo
-      const workspaceName = brandDna.brandIdentity.brandName || 'My Workspace';
-      await DatabaseService.updateWorkspace(workspaceId, {
-        name: workspaceName,
-        ...(finalLogoUrl ? { logoUrl: finalLogoUrl } : {}),
-      });
-
-      // Save brand DNA
-      const brandDnaRef = doc(db, 'brand_dna', workspaceId);
-      await setDoc(brandDnaRef, updatedBrandDna as unknown as Record<string, unknown>, { merge: true });
-
-      console.log('[Brand Setup] Brand DNA saved successfully');
-      await refreshData();
-
-      // Move to first content guidelines step
-      setCurrentStep('content-goals');
-    } catch (error) {
-      console.error('[Brand Setup] Error saving brand data:', error);
-      // Continue to content guidelines anyway
-      setCurrentStep('content-goals');
-    }
+    console.log('[Brand Setup] Validation passed, moving to content guidelines');
+    
+    // Move to first content guidelines step (no database operations)
+    setCurrentStep('content-goals');
   };
 
   const handleBrandReviewDataChange = (updates: Partial<BrandReviewStepData>) => {
@@ -428,7 +445,13 @@ export default function BrandSetupPage() {
 
 
   // Initialize content guidelines data from brand DNA or suggestions
+  // Only run once to avoid overwriting user input
   React.useEffect(() => {
+    // Skip if already initialized to preserve user input
+    if (contentGuidelinesInitialized.current) {
+      return;
+    }
+
     if (brandDna?.contentGuidelines) {
       const parseValues = (value: string | string[] | undefined): string[] => {
         if (!value) return []
@@ -442,6 +465,7 @@ export default function BrandSetupPage() {
         additionalGuidance: brandDna.contentGuidelines.additionalGuidance || brandDna.contentGuidelines.doNotMention || '', // Fallback to doNotMention for backward compatibility
         targetAudience: parseValues(brandDna.contentGuidelines.targetAudience),
       });
+      contentGuidelinesInitialized.current = true;
     } else if (contentGuidelinesSuggestions) {
       // Use suggestions if brand DNA doesn't have content guidelines yet
       setContentGuidelinesData({
@@ -450,6 +474,7 @@ export default function BrandSetupPage() {
         additionalGuidance: contentGuidelinesSuggestions.additionalGuidance || '', // Already converted from doNotMention when suggestions were loaded
         targetAudience: contentGuidelinesSuggestions.targetAudience || [],
       });
+      contentGuidelinesInitialized.current = true;
     }
   }, [brandDna, contentGuidelinesSuggestions]);
 
@@ -487,9 +512,32 @@ export default function BrandSetupPage() {
     }
 
     try {
-      console.log('[Brand Setup] Saving content guidelines...');
+      console.log('[Brand Setup] Saving ALL brand setup data (brand identity + content guidelines)...');
 
-      // Build content guidelines from step data
+      // Step 1: Handle logo upload if there's a selected file
+      let finalLogoUrl = brandDna.brandIdentity?.branding?.logo;
+      let logoUploadFailed = false;
+      
+      if (selectedFile) {
+        try {
+          console.log('[Brand Setup] Uploading new logo...');
+          // Delete old logo if exists
+          if (finalLogoUrl) {
+            const { StorageService } = await import('@/services/storage-service');
+            await StorageService.deleteWorkspaceLogo(finalLogoUrl);
+          }
+          // Upload new logo
+          const { StorageService } = await import('@/services/storage-service');
+          finalLogoUrl = await StorageService.uploadWorkspaceLogo(workspaceId, selectedFile);
+          console.log('[Brand Setup] Logo uploaded successfully:', finalLogoUrl);
+        } catch (uploadError) {
+          console.error('[Brand Setup] Logo upload failed:', uploadError);
+          logoUploadFailed = true;
+          // Keep existing logo URL if upload fails
+        }
+      }
+
+      // Step 2: Build content guidelines from step data
       const contentGuidelines: Partial<BrandDNA['contentGuidelines']> = {};
       
       if (contentGuidelinesData.mainGoals && contentGuidelinesData.mainGoals.length > 0) {
@@ -508,29 +556,56 @@ export default function BrandSetupPage() {
         contentGuidelines.additionalGuidance = contentGuidelinesData.additionalGuidance.trim();
       }
 
-      // Save brand DNA with content guidelines
-      const cleanedBrandDna = {
+      // Step 3: Build complete brand DNA with logo (excluding undefined values for Firestore)
+      const branding = {
+        ...brandDna.brandIdentity?.branding,
+      };
+      
+      // Only update logo if we have a valid URL (not undefined)
+      if (finalLogoUrl !== undefined) {
+        branding.logo = finalLogoUrl;
+      }
+
+      const completeBrandDna = {
         ...brandDna,
+        brandIdentity: {
+          ...brandDna.brandIdentity,
+          branding,
+        },
         contentGuidelines: Object.fromEntries(
           Object.entries(contentGuidelines).filter(([, value]) => value !== undefined)
         )
-      }
-      
+      };
+
+      // Step 4: Update workspace name and logo
+      const workspaceName = brandDna.brandIdentity?.brandName || 'My Workspace';
+      console.log('[Brand Setup] Updating workspace name and logo...');
+      await DatabaseService.updateWorkspace(workspaceId, {
+        name: workspaceName,
+        ...(finalLogoUrl ? { logoUrl: finalLogoUrl } : {}),
+      });
+
+      // Step 5: Save complete brand DNA to Firestore
+      console.log('[Brand Setup] Saving complete brand DNA to Firestore...');
       const brandDnaRef = doc(db, 'brand_dna', workspaceId);
-      await setDoc(brandDnaRef, cleanedBrandDna as unknown as Record<string, unknown>, { merge: true });
+      await setDoc(brandDnaRef, completeBrandDna as unknown as Record<string, unknown>, { merge: true });
 
-      console.log('[Brand Setup] Content guidelines saved successfully');
+      console.log('[Brand Setup] Brand setup completed successfully!');
 
-      // Note: Datastore creation now starts automatically after workspace creation
-      // No need to trigger it here anymore
-      
-      // Show success message and complete immediately
-      toast.success(tToasts('brandSetupComplete'));
+      // Step 6: Refresh workspace data
+      await refreshData();
+
+      // Show success or warning message
+      if (logoUploadFailed) {
+        toast.warning('Brand setup complete, but logo upload failed. Please upload logo from settings.');
+      } else {
+        toast.success(tToasts('brandSetupComplete'));
+      }
       
       // Complete setup - redirect to dashboard
       await handleComplete();
     } catch (error) {
-      console.error('[Brand Setup] Error saving content guidelines:', error);
+      console.error('[Brand Setup] Error saving brand setup data:', error);
       toast.error(tToasts('failedSaveContentGuidelines'));
     }
   };
@@ -540,6 +615,13 @@ export default function BrandSetupPage() {
   // Removed: Check datastore useEffect (page-selection step no longer exists)
 
   const handleComplete = async () => {
+    // Set navigation flag in sessionStorage to prevent useEffect from running during navigation
+    // This persists across component remounts unlike refs. Also store timestamp to detect stale flags.
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem(navigationKey, 'true');
+      sessionStorage.setItem(navigationTimestampKey, Date.now().toString());
+    }
+    
     setCurrentStep('complete');
     
     try {
@@ -559,26 +641,58 @@ export default function BrandSetupPage() {
     }
   };
 
-  // Define steps for sidebar
+  // Define steps for sidebar - brand review sub-steps are now independent items
   const setupSteps = [
-    { number: 1, title: t('steps.reviewBrand'), step: 'brand-review' as SetupStep },
-    { number: 2, title: t('steps.mainGoals'), step: 'content-goals' as SetupStep },
-    { number: 3, title: t('steps.toneOfVoice'), step: 'content-tone' as SetupStep },
-    { number: 4, title: t('steps.targetAudience'), step: 'content-audience' as SetupStep },
-    { number: 5, title: t('steps.contentGuidelines'), step: 'content-guidelines' as SetupStep },
+    { number: 1, title: t('review.subSteps.basicInfo'), step: 'brand-review' as SetupStep, subStep: 'basic-info' as BrandReviewSubStep },
+    { number: 2, title: t('review.subSteps.colors'), step: 'brand-review' as SetupStep, subStep: 'colors' as BrandReviewSubStep },
+    { number: 3, title: t('review.subSteps.typography'), step: 'brand-review' as SetupStep, subStep: 'typography' as BrandReviewSubStep },
+    { number: 4, title: t('steps.mainGoals'), step: 'content-goals' as SetupStep },
+    { number: 5, title: t('steps.toneOfVoice'), step: 'content-tone' as SetupStep },
+    { number: 6, title: t('steps.targetAudience'), step: 'content-audience' as SetupStep },
+    { number: 7, title: t('steps.contentGuidelines'), step: 'content-guidelines' as SetupStep },
   ];
 
   const getCurrentStepNumber = () => {
+    if (currentStep === 'brand-review') {
+      switch (brandReviewSubStep) {
+        case 'basic-info': return 1;
+        case 'colors': return 2;
+        case 'typography': return 3;
+        default: return 1;
+      }
+    }
     switch (currentStep) {
-      case 'brand-review': return 1;
-      case 'content-goals': return 2;
-      case 'content-tone': return 3;
-      case 'content-audience': return 4;
-      case 'content-guidelines': return 5;
-      case 'complete': return 5;
+      case 'content-goals': return 4;
+      case 'content-tone': return 5;
+      case 'content-audience': return 6;
+      case 'content-guidelines': return 7;
+      case 'complete': return 7;
       default: return 0;
     }
   };
+
+  // Don't render anything if we're navigating away (prevents any flash during navigation)
+  // Check for stale flags before deciding to skip render
+  let isNavigatingNow = false;
+  if (typeof window !== 'undefined') {
+    isNavigatingNow = sessionStorage.getItem(navigationKey) === 'true';
+    if (isNavigatingNow) {
+      const navTimestamp = sessionStorage.getItem(navigationTimestampKey);
+      if (navTimestamp) {
+        const elapsedMs = Date.now() - parseInt(navTimestamp, 10);
+        if (elapsedMs > 2000) {
+          // Clear stale flag
+          sessionStorage.removeItem(navigationKey);
+          sessionStorage.removeItem(navigationTimestampKey);
+          isNavigatingNow = false;
+        }
+      }
+    }
+  }
+  
+  if (isNavigatingNow) {
+    return null;
+  }
 
   if (!user) {
     return null;
@@ -701,27 +815,30 @@ export default function BrandSetupPage() {
                 <h3 className="text-sm font-semibold mb-4 text-white/90">{t('sidebar.setupProgress')}</h3>
                 <div className="space-y-3">
                   {setupSteps.map((step) => {
-                    const isCurrent = currentStep === step.step;
+                    // Check if this step matches both currentStep AND subStep (for brand review items)
+                    const isCurrent = step.subStep 
+                      ? (currentStep === step.step && brandReviewSubStep === step.subStep)
+                      : (currentStep === step.step);
                     const isCompleted = getCurrentStepNumber() > step.number;
                     const canNavigate = isCompleted || isCurrent;
-                    
-                    // Allow navigation to content steps if brand review is completed
-                    const isContentStep = step.step === 'content-tone' || step.step === 'content-audience' || step.step === 'content-guidelines';
-                    const canNavigateToContent = isContentStep && (getCurrentStepNumber() >= 2 || currentStep === 'brand-review');
                     
                     return (
                       <button
                         key={step.number}
                         onClick={() => {
-                          if (canNavigate || canNavigateToContent) {
+                          if (canNavigate) {
                             setCurrentStep(step.step);
+                            // If this step has a subStep, also set the brandReviewSubStep
+                            if (step.subStep) {
+                              setBrandReviewSubStep(step.subStep);
+                            }
                           }
                         }}
-                        disabled={!canNavigate && !canNavigateToContent}
+                        disabled={!canNavigate}
                         className={`w-full flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 ${
                           isCurrent 
                             ? 'bg-white/10' 
-                            : (canNavigate || canNavigateToContent)
+                            : canNavigate
                             ? 'hover:bg-white/5 cursor-pointer' 
                             : 'cursor-not-allowed'
                         }`}
@@ -745,28 +862,6 @@ export default function BrandSetupPage() {
                           }`}>
                             {step.title}
                           </div>
-                          {isCurrent && step.step === 'brand-review' && (
-                            <div className="mt-2 space-y-2">
-                              <div className="flex items-center gap-2">
-                                <div className={`w-2 h-2 rounded-full ${brandReviewSubStep === 'basic-info' ? 'bg-blue-400' : 'bg-white/30'}`}></div>
-                                <span className={`text-xs ${brandReviewSubStep === 'basic-info' ? 'text-blue-300' : 'text-white/50'}`}>
-                                  {t('review.subSteps.basicInfo')}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <div className={`w-2 h-2 rounded-full ${brandReviewSubStep === 'colors' ? 'bg-purple-400' : 'bg-white/30'}`}></div>
-                                <span className={`text-xs ${brandReviewSubStep === 'colors' ? 'text-purple-300' : 'text-white/50'}`}>
-                                  {t('review.subSteps.colors')}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <div className={`w-2 h-2 rounded-full ${brandReviewSubStep === 'typography' ? 'bg-indigo-400' : 'bg-white/30'}`}></div>
-                                <span className={`text-xs ${brandReviewSubStep === 'typography' ? 'text-indigo-300' : 'text-white/50'}`}>
-                                  {t('review.subSteps.typography')}
-                                </span>
-                              </div>
-                            </div>
-                          )}
                         </div>
                       </button>
                     );
@@ -939,23 +1034,30 @@ export default function BrandSetupPage() {
                 <h3 className="text-sm font-semibold mb-4 text-white/90">{t('sidebar.setupProgress')}</h3>
                 <div className="space-y-3">
                   {setupSteps.map((step) => {
-                    const isCurrent = currentStep === step.step;
+                    // Check if this step matches both currentStep AND subStep (for brand review items)
+                    const isCurrent = step.subStep 
+                      ? (currentStep === step.step && brandReviewSubStep === step.subStep)
+                      : (currentStep === step.step);
                     const isCompleted = getCurrentStepNumber() > step.number;
+                    const canNavigate = isCompleted || isCurrent;
                     
                     return (
                       <button
                         key={step.number}
                         onClick={() => {
-                          // Allow navigation to any step if it's completed or current
-                          if (isCompleted || isCurrent) {
+                          if (canNavigate) {
                             setCurrentStep(step.step);
+                            // If this step has a subStep, also set the brandReviewSubStep
+                            if (step.subStep) {
+                              setBrandReviewSubStep(step.subStep);
+                            }
                           }
                         }}
-                        disabled={!isCompleted && !isCurrent}
+                        disabled={!canNavigate}
                         className={`w-full flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 ${
                           isCurrent 
                             ? 'bg-white/10' 
-                            : (isCompleted)
+                            : canNavigate
                             ? 'hover:bg-white/5 cursor-pointer' 
                             : 'cursor-not-allowed'
                         }`}

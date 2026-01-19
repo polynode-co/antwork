@@ -4,7 +4,7 @@ import { SubscriptionService } from '@/services/subscription-service';
 import { getPlanFromPriceId } from '@/lib/stripe-price-ids';
 import { StripeCustomerService } from '@/services/stripe-customer-service';
 import { retryStripeCall } from '@/lib/stripe-retry';
-import { TRIAL_PERIOD_DAYS, PRORATION_BEHAVIOR, SUBSCRIPTION_LIMITS } from '@/lib/stripe-config';
+import { TRIAL_PERIOD_DAYS, SUBSCRIPTION_LIMITS } from '@/lib/stripe-config';
 
 export async function POST(request: NextRequest) {
   try {
@@ -67,63 +67,20 @@ export async function POST(request: NextRequest) {
           
           // If it's a different plan, this is an upgrade/downgrade
           // Instead of creating a new subscription, UPDATE the existing one
-          if (targetPlan && targetPlan !== currentPlan && existingSubscription.subscriptionId) {
-            console.log(`🔄 Upgrade/downgrade detected: ${currentPlan} → ${targetPlan}`);
-            console.log(`   Updating existing subscription: ${existingSubscription.subscriptionId}`);
+          // If it's a different plan, redirect to Customer Portal for subscription changes
+          if (targetPlan && targetPlan !== currentPlan) {
+            console.log(`🔄 Plan change detected: ${currentPlan} → ${targetPlan}`);
+            console.log(`   Redirecting to Customer Portal for subscription management`);
             
-            try {
-              // Update the existing subscription with the new price
-              // Wrap Stripe API calls with retry logic for rate limits
-              const subscriptionItemId = await retryStripeCall(async () => {
-                const sub = await stripe.subscriptions.retrieve(existingSubscription.subscriptionId);
-                return sub.items.data[0].id;
-              });
-              
-              const updatedSubscription = await retryStripeCall(async () => 
-                stripe.subscriptions.update(
-                  existingSubscription.subscriptionId,
-                  {
-                    items: [{
-                      id: subscriptionItemId,
-                      price: priceId,
-                    }],
-                    proration_behavior: PRORATION_BEHAVIOR.DEFAULT, // Always prorate and create an invoice
-                    metadata: {
-                      firebase_uid: customerId,
-                      is_business: isBusiness ? 'true' : 'false',
-                      ...metadata
-                    },
-                  }
-                )
-              );
-              
-              console.log('✅ Subscription updated successfully:', updatedSubscription.id);
-              
-              // Update Firestore with the new plan
-              await SubscriptionService.updateSubscriptionStatus(
-                customerId,
-                updatedSubscription.status as 'active' | 'trialing',
-                {
-                  plan: targetPlan,
-                  subscriptionId: updatedSubscription.id,
-                  stripeCustomerId: updatedSubscription.customer as string,
-                }
-              );
-              
-              // Return success with redirect to success page (no checkout needed)
-              return NextResponse.json({
-                success: true,
-                message: `Successfully upgraded to ${targetPlan} plan`,
-                subscriptionId: updatedSubscription.id,
-                redirectUrl: successUrl || `${process.env.APP_URL}/home?success=subscription_upgraded`
-              });
-            } catch (updateError) {
-              console.error('❌ Error updating subscription:', updateError);
-              return NextResponse.json(
-                { error: 'Failed to update subscription. Please try again or contact support.' },
-                { status: 500 }
-              );
-            }
+            return NextResponse.json(
+              { 
+                error: 'Please use the billing portal to upgrade or downgrade your subscription.',
+                redirectToPortal: true,
+                currentPlan: currentPlan,
+                targetPlan: targetPlan
+              },
+              { status: 400 }
+            );
           }
         }
       } catch (error) {
@@ -239,62 +196,20 @@ export async function POST(request: NextRequest) {
             );
           }
           
-          // If different plan, this should be an upgrade/downgrade - update existing subscription instead
-          if (targetPlan && targetPlan !== activePlan && activeSub.id) {
-            console.log(`🔄 Found active subscription in Stripe with different plan: ${activePlan} → ${targetPlan}`);
-            console.log(`   Updating existing subscription: ${activeSub.id}`);
+          // If different plan, redirect to Customer Portal for subscription changes
+          if (targetPlan && targetPlan !== activePlan) {
+            console.log(`🔄 Found subscription with different plan: ${activePlan} → ${targetPlan}`);
+            console.log(`   Redirecting to Customer Portal for subscription management`);
             
-            try {
-              // Update the existing subscription with the new price
-              // Wrap Stripe API calls with retry logic for rate limits
-              const updatedSubscription = await retryStripeCall(async () =>
-                stripe.subscriptions.update(
-                  activeSub.id,
-                  {
-                    items: [{
-                      id: activeSub.items.data[0].id,
-                      price: priceId,
-                    }],
-                    proration_behavior: 'always_invoice',
-                    metadata: {
-                      firebase_uid: customerId || stripeCustomerId,
-                      user_id: customerId || stripeCustomerId,
-                      is_business: isBusiness ? 'true' : 'false',
-                      ...metadata
-                    },
-                  }
-                )
-              );
-              
-              console.log('✅ Subscription updated successfully:', updatedSubscription.id);
-              
-              // Update Firestore with the new plan if we have a userId
-              if (customerId && !customerId.startsWith('cus_')) {
-                await SubscriptionService.updateSubscriptionStatus(
-                  customerId,
-                  updatedSubscription.status as 'active' | 'trialing',
-                  {
-                    plan: targetPlan,
-                    subscriptionId: updatedSubscription.id,
-                    stripeCustomerId: updatedSubscription.customer as string,
-                  }
-                );
-              }
-              
-              // Return success with redirect to success page (no checkout needed)
-              return NextResponse.json({
-                success: true,
-                message: `Successfully upgraded to ${targetPlan} plan`,
-                subscriptionId: updatedSubscription.id,
-                redirectUrl: successUrl || `${process.env.APP_URL}/home?success=subscription_upgraded`
-              });
-            } catch (updateError) {
-              console.error('❌ Error updating subscription:', updateError);
-              return NextResponse.json(
-                { error: 'Failed to update subscription. Please try again or contact support.' },
-                { status: 500 }
-              );
-            }
+            return NextResponse.json(
+              { 
+                error: 'Please use the billing portal to upgrade or downgrade your subscription.',
+                redirectToPortal: true,
+                currentPlan: activePlan,
+                targetPlan: targetPlan
+              },
+              { status: 400 }
+            );
           }
         }
       } catch (error) {

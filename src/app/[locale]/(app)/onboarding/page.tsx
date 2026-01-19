@@ -56,6 +56,7 @@ function OnboardingPageContent() {
   const isCompletingOnboarding = useRef(false);
   const hasCompletedRef = useRef(false);
   const pendingPaymentSuccess = useRef(false); // Track payment success even if URL changes
+  const pendingPaymentCanceled = useRef(false); // Track payment canceled to prevent duplicate toasts
   const hasCheckedWorkspace = useRef(false); // Prevent workspace check from running multiple times
   const hasRedirectedCompleted = useRef(false); // Prevent multiple redirects for completed users
   const [formData, setFormData] = useState({
@@ -433,6 +434,9 @@ function OnboardingPageContent() {
 
   // Handle return from Stripe Checkout
   useEffect(() => {
+    // Persistent latch key for preventing duplicate toasts across rapid re-renders
+    const sessionKey = 'payment_canceled_toast_shown';
+
     const success = searchParams.get('success');
     const canceled = searchParams.get('canceled');
 
@@ -440,6 +444,15 @@ function OnboardingPageContent() {
     if (success === 'true' && !pendingPaymentSuccess.current) {
       console.log('[Onboarding] Payment success detected, setting pending flag');
       pendingPaymentSuccess.current = true;
+    }
+
+    // Check persistent latch in sessionStorage to prevent duplicate toasts across rapid re-renders
+    const hasShownToast = typeof window !== 'undefined' && sessionStorage.getItem(sessionKey) === 'true';
+    
+    // Latch the payment canceled state when we first see it (if not already shown)
+    if (canceled === 'true' && !pendingPaymentCanceled.current && !hasShownToast) {
+      console.log('[Onboarding] Payment canceled detected, setting pending flag');
+      pendingPaymentCanceled.current = true;
     }
 
     // Process payment success when conditions are met (even if URL param is gone)
@@ -478,13 +491,27 @@ function OnboardingPageContent() {
       };
       
       completeOnboarding();
-    } else if (canceled === 'true') {
+    } else if (pendingPaymentCanceled.current) {
+      // Set persistent flag in sessionStorage BEFORE showing toast to prevent duplicates
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem(sessionKey, 'true');
+      }
+      
+      // Clear the flag immediately to prevent duplicate toasts
+      pendingPaymentCanceled.current = false;
+      
       // Payment canceled
-      console.log('[Onboarding] Payment canceled');
+      console.log('[Onboarding] Payment canceled, showing toast');
       toast.error(tToasts('paymentCanceled'));
       
-      // Clean up URL
+      // Clean up URL using router.replace() to update Next.js router state
+      // This ensures searchParams gets updated, preventing duplicate effect runs
       router.replace('/onboarding');
+    }
+    
+    // Clean up sessionStorage flag when URL is cleaned (canceled param is gone)
+    if (!canceled && typeof window !== 'undefined' && sessionStorage.getItem(sessionKey) === 'true') {
+      sessionStorage.removeItem(sessionKey);
     }
   }, [searchParams, user, workspaceId, formData.website, handlePaymentSuccess, router, tToasts]);
 

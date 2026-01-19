@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
+import { getPortalConfigId } from '@/lib/stripe-portal-config-ids';
+import { retryStripeCall } from '@/lib/stripe-retry';
 
 export async function POST(request: NextRequest) {
   try {
@@ -23,14 +25,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Get the portal configuration (single config for all users)
+    const portalConfigId = getPortalConfigId();
+
     // Create customer portal session
-    // Stripe will use the default portal configuration set in the Stripe Dashboard
-    // To use the Terraform-created configuration, set it as default in Stripe Dashboard:
-    // Settings > Billing > Customer portal > Configuration > Set as default
-    const session = await stripe.billingPortal.sessions.create({
+    const sessionParams: Stripe.BillingPortal.SessionCreateParams = {
       customer: customerId,
       return_url: returnUrl || `${process.env.APP_URL}/billing`,
-    });
+    };
+
+    // Only add configuration if we have one (otherwise use Stripe's default)
+    if (portalConfigId) {
+      sessionParams.configuration = portalConfigId;
+      console.log(`✅ Using portal configuration: ${portalConfigId}`);
+    } else {
+      console.log('⚠️ No portal configuration found, using Stripe default');
+    }
+
+    const session = await retryStripeCall(async () =>
+      stripe.billingPortal.sessions.create(sessionParams)
+    );
 
     return NextResponse.json({ url: session.url });
   } catch (error) {

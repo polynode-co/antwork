@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Image from 'next/image';
 import { PlanComparisonTable } from "@/components/pricing/plan-comparison-table";
 import { PlanCard } from "@/components/pricing/plan-card";
@@ -12,6 +12,9 @@ import { StripeCheckoutButton } from '@/components/ui/stripe-checkout-button';
 import { getMonthlyPriceId } from '@/lib/stripe-price-ids';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
+import { StripeService } from '@/services/stripe-service';
+import { Loader2, CreditCard, ArrowRight } from 'lucide-react';
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
@@ -31,6 +34,32 @@ export default function PricingPage() {
   const tAgency = useTranslations('landing.pricing.plans.agency');
   // Show current plan if user has a plan set, even if subscription isn't active
   const hasPlan = user && subscription && subscription.plan;
+  const [loadingPortal, setLoadingPortal] = useState<string | null>(null);
+
+  const handleOpenCustomerPortal = async (planId: string) => {
+    if (!user?.uid || !subscription?.stripeCustomerId) {
+      toast.error('Unable to open billing portal. Please ensure you have an active subscription.');
+      return;
+    }
+
+    setLoadingPortal(planId);
+    try {
+      const response = await StripeService.createCustomerPortalSession({
+        customerId: subscription.stripeCustomerId, // Use Stripe customer ID, not Firebase UID
+        returnUrl: window.location.href,
+      });
+
+      if (response.url) {
+        window.location.href = response.url;
+      } else {
+        throw new Error('No portal URL received');
+      }
+    } catch (error) {
+      console.error('Error opening customer portal:', error);
+      toast.error('Failed to open billing portal. Please try again.');
+      setLoadingPortal(null);
+    }
+  };
 
   const getTranslatedPlanData = (planId: 'starter' | 'growth' | 'business' | 'agency') => {
     const tPlan = planId === 'starter' ? tStarter : planId === 'growth' ? tGrowth : planId === 'business' ? tBusiness : tAgency;
@@ -78,8 +107,9 @@ export default function PricingPage() {
       );
     }
 
-    // Upgrade - show Stripe checkout button
+    // Upgrade - redirect to customer portal
     if (status === 'upgrade' && user) {
+      const isLoading = loadingPortal === planId;
       return (
         <PlanCard
           planId={planId}
@@ -89,16 +119,28 @@ export default function PricingPage() {
           features={planData.features}
           isPopular={planData.isPopular}
           customButton={
-            <StripeCheckoutButton
-              priceId={getMonthlyPriceId(planId)}
-              className={planData.isPopular 
-                ? "w-full bg-[#222222] text-[#f3e7d0] hover:bg-[#222222]/90 font-semibold"
-                : "w-full bg-[#ff6d1f] text-white hover:bg-[#ff6d1f]/90"}
-              isBusiness={planId === 'business'}
-              onError={(error) => toast.error(error)}
+            <Button
+              onClick={() => handleOpenCustomerPortal(planId)}
+              disabled={isLoading}
+              className={`w-full ${planData.isPopular 
+                ? "bg-[#222222] text-[#f3e7d0] hover:bg-[#222222]/90 font-semibold"
+                : planId === 'business'
+                  ? "bg-white text-[#ff6d1f] hover:bg-white/90 font-semibold"
+                  : "bg-[#ff6d1f] text-white hover:bg-[#ff6d1f]/90"}`}
             >
-              {t('buttons.upgradeNow')}
-            </StripeCheckoutButton>
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  {t('buttons.loading')}
+                </>
+              ) : (
+                <>
+                  <CreditCard className="w-4 h-4 mr-2" />
+                  {t('buttons.upgradeNow')}
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </>
+              )}
+            </Button>
           }
         />
       );
@@ -130,8 +172,9 @@ export default function PricingPage() {
       );
     }
 
-    // Downgrade - redirect to dashboard
+    // Downgrade - redirect to customer portal
     if (status === 'downgrade' && user) {
+      const isLoading = loadingPortal === planId;
       return (
         <PlanCard
           planId={planId}
@@ -140,8 +183,30 @@ export default function PricingPage() {
           price={planData.price}
           features={planData.features}
           isPopular={planData.isPopular}
-          buttonText={t('buttons.downgrade')}
-          buttonOnClick={() => router.push('/home')}
+          customButton={
+            <Button
+              onClick={() => handleOpenCustomerPortal(planId)}
+              disabled={isLoading}
+              className={`w-full ${planData.isPopular 
+                ? "bg-[#222222] text-[#f3e7d0] hover:bg-[#222222]/90 font-semibold"
+                : planId === 'business'
+                  ? "bg-white text-[#ff6d1f] hover:bg-white/90 font-semibold"
+                  : "bg-[#ff6d1f] text-white hover:bg-[#ff6d1f]/90"}`}
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  {t('buttons.loading')}
+                </>
+              ) : (
+                <>
+                  <CreditCard className="w-4 h-4 mr-2" />
+                  {t('buttons.downgrade')}
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </>
+              )}
+            </Button>
+          }
         />
       );
     }

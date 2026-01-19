@@ -202,6 +202,22 @@ export class SubscriptionService {
         }
         updateData.subscriptionId = validatedSubscriptionId;
       }
+      if (additionalData?.currentPeriodStart) {
+        // Handle both Date objects and Timestamps
+        if (additionalData.currentPeriodStart instanceof admin.firestore.Timestamp) {
+          updateData.currentPeriodStart = additionalData.currentPeriodStart;
+        } else if (additionalData.currentPeriodStart instanceof Date) {
+          updateData.currentPeriodStart = admin.firestore.Timestamp.fromDate(additionalData.currentPeriodStart);
+        }
+      }
+      if (additionalData?.currentPeriodEnd) {
+        // Handle both Date objects and Timestamps
+        if (additionalData.currentPeriodEnd instanceof admin.firestore.Timestamp) {
+          updateData.currentPeriodEnd = additionalData.currentPeriodEnd;
+        } else if (additionalData.currentPeriodEnd instanceof Date) {
+          updateData.currentPeriodEnd = admin.firestore.Timestamp.fromDate(additionalData.currentPeriodEnd);
+        }
+      }
 
       // Use set with merge to create document if it doesn't exist, or update if it does
       // This handles the race condition where webhook fires before user document is created

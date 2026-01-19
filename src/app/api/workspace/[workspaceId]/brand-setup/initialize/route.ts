@@ -287,7 +287,7 @@ IMPORTANT:
       generationConfig: {
         temperature: 0.7,
         topP: 0.95,
-        maxOutputTokens: 2048,
+        maxOutputTokens: 4096, // Increased from 2048 to allow longer responses
         responseMimeType: 'application/json', // Force JSON response
       },
       tools,
@@ -301,20 +301,27 @@ IMPORTANT:
         hasContent: !!result.response.candidates[0].content,
         hasParts: !!result.response.candidates[0].content?.parts,
         partsLength: result.response.candidates[0].content?.parts?.length || 0,
+        finishReason: result.response.candidates[0].finishReason,
       } : null,
     });
+    
+    // Check for finish reason to detect truncation
+    const finishReason = result.response.candidates?.[0]?.finishReason;
+    if (finishReason && finishReason !== 'STOP') {
+      console.warn('[Brand Setup] Response may be incomplete. Finish reason:', finishReason);
+      
+      // If truncated due to max tokens, log warning but continue
+      if (finishReason === 'MAX_TOKENS' || finishReason === 'SAFETY') {
+        console.warn('[Brand Setup] Response was truncated or filtered. Returning empty suggestions.');
+        return {};
+      }
+    }
     
     const responseText = result.response.candidates?.[0]?.content?.parts?.[0]?.text || '';
     
     if (!responseText) {
       console.warn('[Brand Setup] No response from AI for content guidelines');
-      console.warn('[Brand Setup] Full result:', JSON.stringify(result, null, 2));
-      
-      // Check for finish reason
-      const finishReason = result.response.candidates?.[0]?.finishReason;
-      if (finishReason) {
-        console.warn('[Brand Setup] Finish reason:', finishReason);
-      }
+      console.warn('[Brand Setup] Finish reason:', finishReason);
       
       // Check for safety ratings
       const safetyRatings = result.response.candidates?.[0]?.safetyRatings;
@@ -325,6 +332,7 @@ IMPORTANT:
       return {};
     }
     
+    console.log('[Brand Setup] Raw AI response text length:', responseText.length);
     console.log('[Brand Setup] Raw AI response text (first 500 chars):', responseText.substring(0, 500));
     
     // Parse JSON from response (may have markdown code blocks)
@@ -342,11 +350,19 @@ IMPORTANT:
       }
     }
     
-    // Try to extract JSON object if wrapped in text
-    const jsonMatch = jsonText.match(/\{[\s\S]*\}/);
+    // Try to extract JSON object if wrapped in text (use non-greedy match)
+    const jsonMatch = jsonText.match(/\{[\s\S]*?\}(?=\s*$)/);
     if (jsonMatch) {
       jsonText = jsonMatch[0];
       console.log('[Brand Setup] Extracted JSON from text wrapper');
+    }
+    
+    // Validate JSON is complete before parsing
+    if (!jsonText.trim().endsWith('}')) {
+      console.error('[Brand Setup] JSON appears incomplete (does not end with })');
+      console.error('[Brand Setup] Incomplete JSON text:', jsonText);
+      console.warn('[Brand Setup] Response was likely truncated. Skipping content guidelines suggestions.');
+      return {};
     }
     
     let suggestions: Partial<ContentGuidelines> = {};
@@ -364,7 +380,8 @@ IMPORTANT:
       });
     } catch (parseError) {
       console.error('[Brand Setup] Failed to parse JSON:', parseError);
-      console.error('[Brand Setup] JSON text that failed to parse:', jsonText.substring(0, 1000));
+      console.error('[Brand Setup] JSON text that failed to parse (first 1000 chars):', jsonText.substring(0, 1000));
+      console.error('[Brand Setup] JSON text length:', jsonText.length);
       return {};
     }
     

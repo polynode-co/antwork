@@ -55,8 +55,14 @@ function HomeRedirectContent() {
 
       if (success) {
         let successMessage = 'Connection successful!';
-        if (success === 'subscription_upgraded' || success === 'subscription_created') {
+        if (success === 'subscription_created') {
+          successMessage = 'Subscription created successfully! Welcome aboard. 🎉';
+        } else if (success === 'subscription_upgraded') {
           successMessage = 'Subscription upgraded successfully! Your plan has been updated. 🎉';
+        } else if (success === 'subscription_downgraded') {
+          successMessage = 'Your plan change has been scheduled. It will take effect at the end of your current billing period.';
+        } else if (success === 'subscription_changed') {
+          successMessage = 'Plan changed successfully! Trial continues with no charges. 🎉';
         } else if (success === 'linkedin_connected') {
           successMessage = 'LinkedIn account connected successfully!';
         } else if (success === 'x_connected') {
