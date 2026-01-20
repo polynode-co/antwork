@@ -30,7 +30,7 @@ export function PageHeader({
           variant="ghost"
           size="sm"
           onClick={backButton.onClick}
-          className="mb-4 text-palette-navy dark:text-palette-cream hover:bg-palette-gold/10 dark:hover:bg-palette-orange/10"
+          className="mb-4 text-foreground hover:bg-accent"
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
           {backButton.label}
@@ -47,9 +47,9 @@ export function PageHeader({
           </div>
         </div>
 
-        {/* Action Button */}
+        {/* Action Button - Hidden on mobile */}
         {action && (
-          <div className="flex-shrink-0">
+          <div className="hidden md:flex flex-shrink-0">
             {action}
           </div>
         )}

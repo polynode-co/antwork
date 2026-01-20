@@ -54,6 +54,7 @@ import { getImageUrl } from '@/lib/image-utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
+import { useIsMobile } from '@/hooks/use-mobile'
 
 interface PostsTableViewProps {
   rows: (PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> })[]
@@ -218,6 +219,7 @@ export function PostsTableView({
   const [isPostingNow, setIsPostingNow] = useState<string | null>(null)
   const [postToSchedule, setPostToSchedule] = useState<ScheduledPost | null>(null)
   const { user } = useAuth()
+  const isMobile = useIsMobile()
 
   const handleUnschedule = async (e: React.MouseEvent, post: ScheduledPost) => {
     e.stopPropagation()
@@ -954,8 +956,8 @@ export function PostsTableView({
                             </Tooltip>
                           )}
 
-                          {/* Edit Post - only for draft, scheduled, and failed posts */}
-                          {canEditOrDeletePost(post) && (
+                          {/* Edit Post - only for draft, scheduled, and failed posts (hidden on mobile) */}
+                          {!isMobile && canEditOrDeletePost(post) && (
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button
@@ -1000,8 +1002,8 @@ export function PostsTableView({
                             </Tooltip>
                           )}
 
-                          {/* Delete Post - only for draft, scheduled, and failed posts */}
-                          {canEditOrDeletePost(post) && (
+                          {/* Delete Post - only for draft, scheduled, and failed posts (hidden on mobile) */}
+                          {!isMobile && canEditOrDeletePost(post) && (
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button

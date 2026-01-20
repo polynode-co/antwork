@@ -8,7 +8,6 @@ import { useSafePathname } from '@/hooks/use-safe-pathname'
 import {
   LayoutDashboard,
   Calendar,
-  PenTool,
   Megaphone,
   FileText,
   User,
@@ -89,13 +88,6 @@ export function MobileBottomNav() {
       matchPath: '/dashboard',
     },
     {
-      id: 'compose',
-      label: 'Compose',
-      icon: PenTool,
-      path: `/workspace/${workspaceId}/compose`,
-      matchPath: '/compose',
-    },
-    {
       id: 'calendar',
       label: 'Calendar',
       icon: Calendar,
@@ -111,7 +103,7 @@ export function MobileBottomNav() {
     },
     {
       id: 'posts',
-      label: 'Publications',
+      label: 'Posts',
       icon: FileText,
       path: `/workspace/${workspaceId}/posts`,
       matchPath: '/posts',
@@ -150,8 +142,8 @@ export function MobileBottomNav() {
                 className={cn(
                   'flex items-center justify-center w-10 h-10 rounded-lg transition-all',
                   active
-                    ? 'bg-gray-100 dark:bg-accent'
-                    : 'hover:bg-gray-100 dark:hover:bg-accent'
+                    ? 'bg-gray-100 dark:bg-gray-800'
+                    : 'hover:bg-gray-100 dark:hover:bg-gray-800'
                 )}
               >
                 <Icon
@@ -184,14 +176,14 @@ export function MobileBottomNav() {
               )}
               aria-label="User menu"
             >
-              <div className="flex items-center justify-center w-10 h-10 rounded-lg transition-all hover:bg-gray-100 dark:hover:bg-accent">
+              <div className="flex items-center justify-center w-10 h-10 rounded-lg transition-all hover:bg-gray-100 dark:hover:bg-gray-800">
                 {userAvatar ? (
                   <Avatar className="h-8 w-8 rounded-lg">
                     <AvatarImage src={userAvatar} alt={displayName} />
                     <AvatarFallback className="rounded-lg text-xs">{getInitials(displayName)}</AvatarFallback>
                   </Avatar>
                 ) : (
-                  <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 dark:bg-accent">
+                  <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 dark:bg-gray-800">
                     <User className="w-4 h-4 text-gray-900 dark:text-foreground" />
                   </div>
                 )}

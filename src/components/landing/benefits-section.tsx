@@ -43,11 +43,6 @@ export default function BenefitsSection() {
     <section className="py-24 md:py-32 bg-[#222222] relative overflow-hidden">
       <Container className="relative z-10">
         <div className="text-center mb-20 md:mb-24 max-w-3xl mx-auto">
-          <div className="inline-block mb-4">
-            <span className="bg-[#ff6d1f]/10 text-[#ff6d1f] px-5 py-2.5 rounded-full text-sm font-bold border border-[#ff6d1f]/20">
-              {t('badge')}
-            </span>
-          </div>
           <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-palette-cream mb-6 leading-tight">
             {t('title')}
           </h2>

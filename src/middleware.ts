@@ -4,6 +4,7 @@ import { routing } from './i18n/routing'
 
 // Public routes that don't require authentication or payment (without locale prefix)
 const publicRoutes = [
+  '/',
   '/login',
   '/pricing',
   '/blog',
@@ -11,6 +12,14 @@ const publicRoutes = [
   '/terms',
   '/data-deletion-request', // Required for GDPR/CCPA compliance and platform requirements (Facebook, Instagram, etc.)
   '/data-deletion-status',
+  '/about',
+  '/contact',
+  '/alternatives',
+  '/features',
+  '/help',
+  '/platforms',
+  '/solutions',
+  '/docs',
 ]
 
 // Routes that require authentication but not payment method

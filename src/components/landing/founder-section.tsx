@@ -2,7 +2,6 @@
 
 import React from 'react';
 import Image from 'next/image';
-import { Cpu, Target, Search, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
@@ -11,23 +10,13 @@ const Container = ({ children, className }: { children: React.ReactNode, classNa
 
 export default function FounderSection() {
   const t = useTranslations('landing.founder');
-  const backgroundRaw = t.raw('background') as string[];
 
   return (
     <section className="py-20 bg-[#222222] text-palette-cream">
       <Container>
-        <div className="text-center mb-14 max-w-3xl mx-auto">
-          <h2 className="text-3xl md:text-4xl font-extrabold mb-4 text-palette-cream">
-            <span className="text-[#ff6d1f]">{t('title')}</span>
-          </h2>
-          <p className="text-lg text-palette-cream/70">
-            {t('subtitle')}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           {/* Founder Image */}
-          <div className="lg:col-span-4 flex flex-col items-center">
+          <div className="lg:col-span-4 flex flex-col items-center lg:mt-16">
             <div className="relative w-64 h-64 md:w-80 md:h-80 mb-6 overflow-hidden rounded-2xl shadow-xl bg-gradient-to-br from-palette-blue to-blue-900 flex items-center justify-center">
               <Image 
                 src="/profile.jpg" 
@@ -58,58 +47,29 @@ export default function FounderSection() {
 
           {/* Founder Info */}
           <div className="lg:col-span-8">
-            <div className="bg-palette-navy/50 border border-[#ff6d1f]/20 rounded-2xl p-8 shadow-lg">
-              <p className="text-lg mb-6 leading-relaxed text-palette-cream/90">
-                With over 6 years in Cloud Architecture and entrepreneurship, I&apos;ve witnessed firsthand the challenges founders face. Antwork was born from seeing businesses struggle with the fundamental challenge of maintaining consistent, engaging social media presence while focusing on their core business.
-              </p>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                <div className="flex items-start gap-3">
-                  <Search className="w-6 h-6 text-[#ff6d1f] flex-shrink-0 mt-1" />
-                  <div>
-                    <h4 className="font-bold mb-1 text-palette-cream">{t('certifications.googleCloud.title')}</h4>
-                    <p className="text-palette-cream/70 text-sm">{t('certifications.googleCloud.description')}</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <Users className="w-6 h-6 text-[#ff6d1f] flex-shrink-0 mt-1" />
-                  <div>
-                    <h4 className="font-bold mb-1 text-palette-cream">{t('certifications.cloudArchitecture.title')}</h4>
-                    <p className="text-palette-cream/70 text-sm">{t('certifications.cloudArchitecture.description')}</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <Target className="w-6 h-6 text-[#ff6d1f] flex-shrink-0 mt-1" />
-                  <div>
-                    <h4 className="font-bold mb-1 text-palette-cream">{t('certifications.devops.title')}</h4>
-                    <p className="text-palette-cream/70 text-sm">{t('certifications.devops.description')}</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <Cpu className="w-6 h-6 text-[#ff6d1f] flex-shrink-0 mt-1" />
-                  <div>
-                    <h4 className="font-bold mb-1 text-palette-cream">{t('certifications.aiData.title')}</h4>
-                    <p className="text-palette-cream/70 text-sm">{t('certifications.aiData.description')}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="border-t border-palette-cream/10 pt-6">
-                <h4 className="font-bold mb-3 text-[#ff6d1f]">{t('professionalBackground')}</h4>
-                <div className="space-y-3">
-                  {backgroundRaw.map((item, index) => (
-                    <div key={index} className="flex items-start gap-2">
-                      <span className="text-[#ff6d1f] font-medium">•</span>
-                      <p className="text-palette-cream/80">{item}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-8">
-                <p className="text-palette-cream/80 italic">
-                  &quot;{t('quote')}&quot;
+            <h2 className="text-3xl md:text-4xl font-extrabold mb-8 text-palette-cream text-left pl-4 md:pl-0">
+              <span className="text-[#ff6d1f]">{t('title')}</span>
+            </h2>
+            
+            <div className="bg-palette-navy/50 rounded-2xl p-8 shadow-lg">
+              <div className="space-y-6 text-left">
+                <p className="text-lg leading-relaxed text-palette-cream/90">
+                  {t('story.paragraph1')}
                 </p>
+                
+                <p className="text-lg leading-relaxed text-palette-cream/90">
+                  {t('story.paragraph2')}
+                </p>
+                
+                <p className="text-lg leading-relaxed text-palette-cream/90">
+                  {t('story.paragraph3')}
+                </p>
+
+                <div className="border-t border-palette-cream/10 pt-6 mt-8">
+                  <p className="text-palette-cream/80 italic text-lg">
+                    &quot;{t('quote')}&quot;
+                  </p>
+                </div>
               </div>
             </div>
           </div>

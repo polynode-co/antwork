@@ -17,6 +17,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { getPostPlatformAccounts, getPostOverallStatus, getPlatformStatus } from '@/components/posts/shared/table-utils'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { detectMediaTypeFromPath } from '@/lib/platforms/common/media-specs'
+import { useIsMobile } from '@/hooks/use-mobile'
 
 export default function WorkspaceCalendar() {
   const { 
@@ -30,6 +31,7 @@ export default function WorkspaceCalendar() {
   const locale = useLocale()
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
+  const isMobile = useIsMobile()
   
   const [currentDate, setCurrentDate] = useState(new Date())
   const [viewMode, setViewMode] = useState<'month' | 'week'>('month')
@@ -483,6 +485,12 @@ export default function WorkspaceCalendar() {
   }
 
   const handleDragStart = (e: React.DragEvent<HTMLElement>, postId: string, currentOffset: number, dayIndex?: number) => {
+    // Disable drag on mobile
+    if (isMobile) {
+      e.preventDefault()
+      return
+    }
+    
     e.dataTransfer.setData('application/x-post-id', postId)
     e.dataTransfer.effectAllowed = 'move'
     
@@ -579,6 +587,11 @@ export default function WorkspaceCalendar() {
   const handleDropOnDay = async (e: React.DragEvent<HTMLDivElement>, targetDate: Date) => {
     e.preventDefault()
     e.stopPropagation()
+
+    // Disable drop on mobile
+    if (isMobile) {
+      return
+    }
 
     // Clear drag over state
     setDragOverDayIndex(null)
@@ -712,43 +725,9 @@ export default function WorkspaceCalendar() {
   return (
     <div className="h-full flex flex-col bg-gradient-to-br from-gray-50 to-white dark:from-[#222222] dark:to-[#222222] overflow-hidden" style={{ overflow: 'hidden', height: '100%' }}>
       {/* Header */}
-      <header className="flex h-20 shrink-0 items-center justify-between px-8 bg-white/80 dark:bg-[#222222]/80 backdrop-blur-sm border-b border-gray-200 dark:border-palette-cream/10 shadow-sm overflow-x-auto">
-        <div className="flex items-center gap-6 min-w-0">
-          {/* Navigation Controls */}
-          <div className="flex items-center gap-0 bg-white dark:bg-[#222222] border border-gray-200 dark:border-palette-cream/10 rounded-lg overflow-hidden shadow-sm">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={goToPrevious}
-              className="h-10 w-10 hover:bg-gray-50 dark:hover:bg-muted transition-all rounded-none border-r border-gray-200 dark:border-palette-cream/10"
-            >
-              <ChevronLeft className="h-5 w-5 text-gray-700 dark:text-palette-cream" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={goToNext}
-              className="h-10 w-10 hover:bg-gray-50 dark:hover:bg-muted transition-all rounded-none"
-            >
-              <ChevronRight className="h-5 w-5 text-gray-700 dark:text-palette-cream" />
-            </Button>
-          </div>
-
-          {/* Month and Year */}
-          <div className="flex flex-col">
-            <h2 className="text-3xl font-bold text-gray-900 dark:text-palette-cream tracking-tight">
-              {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}
-            </h2>
-            {/* Week subtitle if in week view */}
-            {viewMode === 'week' && (
-              <p className="text-sm text-gray-500 dark:text-palette-cream/70 font-medium mt-0.5">
-                {t('weekOf')} {getStartOfWeek(currentDate).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', { month: 'short', day: 'numeric' })}
-              </p>
-            )}
-          </div>
-        </div>
-        
-        <div className="flex items-center gap-3 flex-shrink-0">
+      <header className="flex flex-col md:flex-row md:h-20 shrink-0 px-4 md:px-8 bg-white/80 dark:bg-[#222222]/80 backdrop-blur-sm border-b border-gray-200 dark:border-palette-cream/10 shadow-sm">
+        {/* Mobile: First Row - Toggles */}
+        <div className="flex md:hidden items-center justify-center gap-1 py-2 border-b border-gray-200 dark:border-palette-cream/10">
           {/* Aggregation Mode Toggle */}
           <div className="flex gap-1 bg-gray-50 dark:bg-[#2a2a2a] p-1 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
             <Button
@@ -756,8 +735,8 @@ export default function WorkspaceCalendar() {
               size="sm"
               onClick={() => setAggregationMode('aggregated')}
               className={aggregationMode === 'aggregated' 
-                ? 'bg-white dark:bg-[#222222] text-gray-900 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a] shadow-sm font-semibold border border-gray-200 dark:border-gray-700' 
-                : 'text-gray-600 dark:text-palette-cream/70 hover:bg-white/50 dark:hover:bg-[#2a2a2a]/50 hover:text-gray-900 dark:hover:text-palette-cream font-medium'}
+                ? 'bg-white dark:bg-[#222222] text-gray-900 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a] shadow-sm font-semibold border border-gray-200 dark:border-gray-700 text-xs px-2' 
+                : 'text-gray-600 dark:text-palette-cream/70 hover:bg-white/50 dark:hover:bg-[#2a2a2a]/50 hover:text-gray-900 dark:hover:text-palette-cream font-medium text-xs px-2'}
               title={t('aggregationMode.aggregated') || 'Aggregated'}
             >
               {t('aggregationMode.aggregated') || 'Aggregated'}
@@ -767,8 +746,8 @@ export default function WorkspaceCalendar() {
               size="sm"
               onClick={() => setAggregationMode('publications')}
               className={aggregationMode === 'publications' 
-                ? 'bg-white dark:bg-[#222222] text-gray-900 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a] shadow-sm font-semibold border border-gray-200 dark:border-gray-700' 
-                : 'text-gray-600 dark:text-palette-cream/70 hover:bg-white/50 dark:hover:bg-[#2a2a2a]/50 hover:text-gray-900 dark:hover:text-palette-cream font-medium'}
+                ? 'bg-white dark:bg-[#222222] text-gray-900 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a] shadow-sm font-semibold border border-gray-200 dark:border-gray-700 text-xs px-2' 
+                : 'text-gray-600 dark:text-palette-cream/70 hover:bg-white/50 dark:hover:bg-[#2a2a2a]/50 hover:text-gray-900 dark:hover:text-palette-cream font-medium text-xs px-2'}
               title={t('aggregationMode.publications') || 'Publications'}
             >
               {t('aggregationMode.publications') || 'Publications'}
@@ -782,8 +761,8 @@ export default function WorkspaceCalendar() {
               size="sm"
               onClick={() => setViewMode('month')}
               className={viewMode === 'month' 
-                ? 'bg-white dark:bg-[#222222] text-gray-900 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a] shadow-sm font-semibold border border-gray-200 dark:border-gray-700' 
-                : 'text-gray-600 dark:text-palette-cream/70 hover:bg-white/50 dark:hover:bg-[#2a2a2a]/50 hover:text-gray-900 dark:hover:text-palette-cream font-medium'}
+                ? 'bg-white dark:bg-[#222222] text-gray-900 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a] shadow-sm font-semibold border border-gray-200 dark:border-gray-700 text-xs px-2' 
+                : 'text-gray-600 dark:text-palette-cream/70 hover:bg-white/50 dark:hover:bg-[#2a2a2a]/50 hover:text-gray-900 dark:hover:text-palette-cream font-medium text-xs px-2'}
             >
               {t('viewModes.month')}
             </Button>
@@ -792,11 +771,102 @@ export default function WorkspaceCalendar() {
               size="sm"
               onClick={() => setViewMode('week')}
               className={viewMode === 'week' 
-                ? 'bg-white dark:bg-[#222222] text-gray-900 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a] shadow-sm font-semibold border border-gray-200 dark:border-gray-700' 
-                : 'text-gray-600 dark:text-palette-cream/70 hover:bg-white/50 dark:hover:bg-[#2a2a2a]/50 hover:text-gray-900 dark:hover:text-palette-cream font-medium'}
+                ? 'bg-white dark:bg-[#222222] text-gray-900 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a] shadow-sm font-semibold border border-gray-200 dark:border-gray-700 text-xs px-2' 
+                : 'text-gray-600 dark:text-palette-cream/70 hover:bg-white/50 dark:hover:bg-[#2a2a2a]/50 hover:text-gray-900 dark:hover:text-palette-cream font-medium text-xs px-2'}
             >
               {t('viewModes.week')}
             </Button>
+          </div>
+        </div>
+
+        {/* Mobile: Second Row - Navigation and Date / Desktop: Single Row */}
+        <div className="flex items-center justify-between py-2 md:py-0 md:w-full md:h-full">
+          <div className="flex items-center gap-2 md:gap-6 min-w-0">
+            {/* Navigation Controls */}
+            <div className="flex items-center gap-0 bg-white dark:bg-[#222222] border border-gray-200 dark:border-palette-cream/10 rounded-lg overflow-hidden shadow-sm">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={goToPrevious}
+                className="h-8 w-8 md:h-10 md:w-10 hover:bg-gray-50 dark:hover:bg-muted transition-all rounded-none border-r border-gray-200 dark:border-palette-cream/10"
+              >
+                <ChevronLeft className="h-4 w-4 md:h-5 md:w-5 text-gray-700 dark:text-palette-cream" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={goToNext}
+                className="h-8 w-8 md:h-10 md:w-10 hover:bg-gray-50 dark:hover:bg-muted transition-all rounded-none"
+              >
+                <ChevronRight className="h-4 w-4 md:h-5 md:w-5 text-gray-700 dark:text-palette-cream" />
+              </Button>
+            </div>
+
+            {/* Month and Year */}
+            <div className="flex flex-col">
+              <h2 className="text-base md:text-3xl font-bold text-gray-900 dark:text-palette-cream tracking-tight">
+                {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}
+              </h2>
+              {/* Week subtitle if in week view */}
+              {viewMode === 'week' && (
+                <p className="text-xs md:text-sm text-gray-500 dark:text-palette-cream/70 font-medium mt-0.5">
+                  {t('weekOf')} {getStartOfWeek(currentDate).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', { month: 'short', day: 'numeric' })}
+                </p>
+              )}
+            </div>
+          </div>
+          
+          {/* Desktop: Toggles */}
+          <div className="hidden md:flex items-center gap-3 flex-shrink-0">
+            {/* Aggregation Mode Toggle */}
+            <div className="flex gap-1 bg-gray-50 dark:bg-[#2a2a2a] p-1 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setAggregationMode('aggregated')}
+                className={aggregationMode === 'aggregated' 
+                  ? 'bg-white dark:bg-[#222222] text-gray-900 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a] shadow-sm font-semibold border border-gray-200 dark:border-gray-700' 
+                  : 'text-gray-600 dark:text-palette-cream/70 hover:bg-white/50 dark:hover:bg-[#2a2a2a]/50 hover:text-gray-900 dark:hover:text-palette-cream font-medium'}
+                title={t('aggregationMode.aggregated') || 'Aggregated'}
+              >
+                {t('aggregationMode.aggregated') || 'Aggregated'}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setAggregationMode('publications')}
+                className={aggregationMode === 'publications' 
+                  ? 'bg-white dark:bg-[#222222] text-gray-900 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a] shadow-sm font-semibold border border-gray-200 dark:border-gray-700' 
+                  : 'text-gray-600 dark:text-palette-cream/70 hover:bg-white/50 dark:hover:bg-[#2a2a2a]/50 hover:text-gray-900 dark:hover:text-palette-cream font-medium'}
+                title={t('aggregationMode.publications') || 'Publications'}
+              >
+                {t('aggregationMode.publications') || 'Publications'}
+              </Button>
+            </div>
+
+            {/* View Mode Toggle */}
+            <div className="flex gap-1 bg-gray-50 dark:bg-[#2a2a2a] p-1 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setViewMode('month')}
+                className={viewMode === 'month' 
+                  ? 'bg-white dark:bg-[#222222] text-gray-900 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a] shadow-sm font-semibold border border-gray-200 dark:border-gray-700' 
+                  : 'text-gray-600 dark:text-palette-cream/70 hover:bg-white/50 dark:hover:bg-[#2a2a2a]/50 hover:text-gray-900 dark:hover:text-palette-cream font-medium'}
+              >
+                {t('viewModes.month')}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setViewMode('week')}
+                className={viewMode === 'week' 
+                  ? 'bg-white dark:bg-[#222222] text-gray-900 dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a] shadow-sm font-semibold border border-gray-200 dark:border-gray-700' 
+                  : 'text-gray-600 dark:text-palette-cream/70 hover:bg-white/50 dark:hover:bg-[#2a2a2a]/50 hover:text-gray-900 dark:hover:text-palette-cream font-medium'}
+              >
+                {t('viewModes.week')}
+              </Button>
+            </div>
           </div>
         </div>
       </header>
@@ -925,12 +995,12 @@ export default function WorkspaceCalendar() {
                                 // Platform icon representation
                                 <button
                                   onClick={() => handlePostPreview(post)}
-                                  draggable
+                                  draggable={!isMobile}
                                   onDragStart={(e) => handleDragStart(e, post.id, 0)}
                                   onDragEnd={handleDragEnd}
                                   title={`${t(`status.${status}`)}${postHasMedia ? ` - ${mediaType === 'video' ? 'Video' : 'Image'}` : ''} - ${post.content?.text?.slice(0, 60) || 'Post'}`}
                                   className={`relative h-6 w-6 rounded shadow-md bg-white dark:bg-[#222222] ${statusIndicator.borderClass} transition-all duration-200 flex-shrink-0 flex items-center justify-center overflow-hidden ${
-                                    isDragging ? 'opacity-50 cursor-grabbing' : ''
+                                    isDragging && !isMobile ? 'opacity-50 cursor-grabbing' : ''
                                   }`}
                                 >
                                   <Image
@@ -948,12 +1018,12 @@ export default function WorkspaceCalendar() {
                                 // Dot representation (aggregated mode)
                                 <button
                                   onClick={() => handlePostPreview(post)}
-                                  draggable
+                                  draggable={!isMobile}
                                   onDragStart={(e) => handleDragStart(e, post.id, 0)}
                                   onDragEnd={handleDragEnd}
                                   title={`${t(`status.${status}`)}${postHasMedia ? ` - ${mediaType === 'video' ? 'Video' : 'Image'}` : ''} - ${post.content?.text?.slice(0, 60) || 'Post'}`}
                                   className={`relative h-4 w-4 rounded-full shadow-md ${statusIndicator.className} transition-all duration-200 flex-shrink-0 ${
-                                    isDragging ? 'opacity-50 cursor-grabbing' : ''
+                                    isDragging && !isMobile ? 'opacity-50 cursor-grabbing' : ''
                                   }`}
                                 >
                                 </button>
@@ -1248,7 +1318,7 @@ export default function WorkspaceCalendar() {
                             >
                               <button
                                 className="bg-white dark:bg-[#222222] border border-gray-300 dark:border-palette-cream/10 rounded-md shadow-sm p-2 w-full text-left hover:bg-gray-50 dark:hover:bg-muted transition-colors overflow-hidden select-none"
-                                draggable
+                                draggable={!isMobile}
                                 onDragStart={(e) => {
                                   e.stopPropagation()
                                   handleDragStart(e, post.id, topOffset, i)

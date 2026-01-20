@@ -603,7 +603,7 @@ export default function WorkspaceDashboard() {
                 </div>
                 
                 {/* Other Scorecards */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
                   {/* Posts Scorecard */}
                   <Link href={`/workspace/${workspaceId}/posts`} className="block">
                     <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
@@ -772,7 +772,7 @@ export default function WorkspaceDashboard() {
               </div>
 
               {/* Activity Overview */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-4 lg:gap-6">
                 <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300">
                   <CardHeader>
                     <div className="flex items-center gap-2">

@@ -209,75 +209,159 @@
   },
   "landing": {
     "hero": {
-      "title": "Create authentic social content using AI",
-      "subtitle": "Our AI learns your brand and guides you through creating and publishing authentic posts across every major platform.",
-      "platforms": "One brand voice. All major platforms",
-      "watchDemo": "Watch 60-Second Demo"
+      "title": "Create Social Media Content at Scale using AI",
+      "subtitle": "Your brand deserves better than ChatGPT copy-paste. Antwork actually learns your voice from your website and creates content that sounds like you, not a robot.",
+      "platforms": "Works with all the platforms you actually use",
+      "watchDemo": "Watch 60-Second Demo",
+      "poweredBy": "Built with Google Gemini"
+    },
+    "brandDnaDemo": {
+      "badge": "The Magic Part",
+      "title": "Drop Your URL, Get Your Brand Voice",
+      "subtitle": "I crawl your website and figure out your colors, writing style, and who you're talking to. Literally takes 30 seconds.",
+      "tryYourWebsite": "Try with your website",
+      "analyzing": "Reading your website...",
+      "extracting": "Learning your brand",
+      "understanding": "Getting who your audience is",
+      "building": "Setting up your voice",
+      "complete": "Got it!",
+      "extracted": {
+        "identity": "What I Found",
+        "voice": "How You Sound",
+        "audience": "Who You Talk To",
+        "viewFullProfile": "See Everything"
+      }
     },
     "howItWorks": {
-      "badge": "Simple & Powerful",
-      "title": "How It Works",
-      "subtitle": "From setup to automation in three simple steps",
-      "step1": {
-        "title": "Publish Everywhere Automatically",
-        "description": "Link your social media accounts in seconds. Support for LinkedIn, X, Facebook, Threads, YouTube, Instagram, TikTok, and Pinterest—all in one place.",
-        "feature1": "One-click OAuth integration",
-        "feature2": "Secure & encrypted connections",
-        "feature3": "8+ platforms supported"
+      "badge": "Simple Process",
+      "title": "From Website to Published Posts in 6 Steps",
+      "subtitle": "Stop overthinking it. Here's exactly how you get from zero to scheduled posts in minutes.",
+      "steps": {
+        "step1": {
+          "title": "Drop Your Website URL",
+          "description": "Paste your website. That's it. No forms, no onboarding calls, no complicated setup."
+        },
+        "step2": {
+          "title": "AI Extracts Your Brand",
+          "description": "I crawl your site and learn your brand colors, voice, tone, and target audience in 30 seconds."
+        },
+        "step3": {
+          "title": "Connect Your Socials",
+          "description": "Link your social accounts in one click. LinkedIn, X, Instagram, TikTok—whatever platforms you use."
+        },
+        "step4": {
+          "title": "Create Campaigns or Posts",
+          "description": "Tell me what you want to talk about. Campaign themes, product updates, whatever. AI generates 30+ posts in your voice."
+        },
+        "step5": {
+          "title": "Review & Schedule",
+          "description": "Review the posts, edit what you want, set your schedule. Or just let it auto-post. Your call."
+        },
+        "step6": {
+          "title": "Publish Everywhere",
+          "description": "Content goes live across LinkedIn, X, Instagram, TikTok, and all the platforms you actually use. Done."
+        }
       },
-      "step2": {
-        "title": "Sound Like Your Brand Instantly",
-        "description": "Our AI learns your brand from multiple sources—including your website—to understand your brand identity, target audience, and knowledge base. Perfect for brands, agencies managing multiple clients, and startups running multiple SaaS products.",
-        "feature1": "Brand learning from multiple sources",
-        "feature2": "Target audience detection",
-        "feature3": "Knowledge base from various content sources"
+      "cta": "Try It Free for 7 Days"
+    },
+    "aiCapabilities": {
+      "badge": "Real Talk",
+      "title": "This Isn't Generic AI Content",
+      "subtitle": "I actually trained it on YOUR stuff. It writes like you, references your website, and doesn't sound like every other AI post on LinkedIn.",
+      "contentGeneration": {
+        "title": "The Difference",
+        "subtitle": "See for yourself",
+        "generic": "Regular AI (boring)",
+        "antwork": "What I Built",
+        "genericExample": "Check out our latest product update! It's amazing and you'll love it. Click the link to learn more!",
+        "antworkExample": "We've shipped multi-platform publishing. It lets you post to 8 platforms from one place.",
+        "feature1": "Actually sounds like you",
+        "feature2": "Shows where info comes from",
+        "feature3": "Adapts to each platform",
+        "citations": "With references from your site"
       },
-      "step3": {
-        "title": "Create Content with AI Guidance",
-        "description": "Our AI guides you through creating personalized posts based on your Brand DNA. Review, edit, and approve each post before scheduling and publishing across your platforms.",
-        "feature1": "AI-guided content creation",
-        "feature2": "Review & approve workflow",
-        "feature3": "Smart scheduling & publishing"
+      "campaignIntelligence": {
+        "title": "Whole Campaigns, Not Just Posts",
+        "subtitle": "Because who wants to write 30 posts manually?",
+        "description": "Give me a campaign idea, I'll create 30 posts with different angles. All in your voice. All ready to go.",
+        "feature1": "30 posts in minutes",
+        "feature2": "All sound like you",
+        "feature3": "Already formatted right"
+      },
+      "aiChat": {
+        "title": "Just Talk to It",
+        "subtitle": "Make it better without starting over",
+        "description": "Don't like something? Just tell the AI to fix it. You're in control, accept what works, ignore what doesn't.",
+        "feature1": "Helps you improve it",
+        "feature2": "Your call on every change",
+        "feature3": "Knows your brand already"
+      }
+    },
+    "platformPreviews": {
+      "badge": "Smart Formatting",
+      "title": "Write Once, Post Everywhere",
+      "subtitle": "I adapt your content for each platform automatically. LinkedIn gets professional, TikTok gets casual. Same message, right vibe.",
+      "samplePost": "Excited to share our latest AI-powered feature: instant brand DNA extraction from any website. Just drop your URL and watch your brand profile build itself in real-time.",
+      "tryItYourself": "Try it yourself",
+      "platforms": {
+        "linkedin": "LinkedIn",
+        "x": "X (Twitter)",
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "youtube": "YouTube",
+        "threads": "Threads",
+        "tiktok": "TikTok",
+        "pinterest": "Pinterest"
+      }
+    },
+    "socialProof": {
+      "badge": "Usage",
+      "title": "What People Use It For",
+      "subtitle": "Teams use Antwork to generate social media content faster.",
+      "stats": {
+        "posts": "Posts Generated",
+        "hours": "Time Saved",
+        "platforms": "Platforms"
       }
     },
     "features": {
-      "badge": "Built for You",
-      "title": "Scale Your Social Media",
-      "subtitle": "Our AI learns your brand from multiple sources. Manage multiple brands and SaaS products. Create authentic content at scale with guided AI assistance.",
+      "badge": "Who This Is For",
+      "title": "I Built This For People Like Us",
+      "subtitle": "Founders grinding on content. Agencies juggling clients. Anyone tired of sounding like a bot.",
       "tabs": {
         "brands": "For Brands",
         "agencies": "For Agencies",
         "saas": "For SaaS Founders"
       },
         "brands": {
-        "title": "Stay consistent without hiring a social team",
-        "description": "Create daily posts with AI guidance that sound exactly like your brand",
-        "timeSaved": "saved per week",
+        "title": "For Content Creators",
+        "description": "Generate posts that match your brand without spending hours writing",
+        "timeSaved": "time saved",
         "consistency": "Brand Consistency",
-        "setupTime": "Setup Time",
-        "autoPosts": "Auto-Posts"
+        "setupTime": "Setup",
+        "autoPosts": "AI Generation"
       },
         "agencies": {
-        "title": "Manage 10–50 clients without hiring more writers",
-        "description": "AI learns each client's brand from multiple sources and scales your operations",
-        "timeSaved": "saved per client per week",
-        "brandsClients": "Brands/Clients",
-        "dnaExtraction": "Brand DNA Extraction",
+        "title": "For Agencies",
+        "description": "Manage content for multiple clients. AI learns each client's brand separately.",
+        "timeSaved": "per client",
+        "brandsClients": "Clients",
+        "dnaExtraction": "Brand Extraction",
         "allClients": "All Clients"
       },
       "saas": {
-        "title": "Turn product docs & blog posts into daily content",
-        "description": "Manage social media for all your SaaS products from one dashboard",
-        "management": "management",
-        "oneDashboard": "One Dashboard",
-        "contentFromDocs": "Content from Docs",
-        "brandVoice": "Brand Voice"
+        "title": "For SaaS Founders",
+        "description": "Generate social content for multiple products from one place",
+        "management": "multi-product",
+        "oneDashboard": "Dashboard",
+        "contentFromDocs": "Auto-extract from docs",
+        "brandVoice": "Brand voice"
       },
       "outcomes": {
         "consistency": {
           "title": "Consistency",
           "item1": "Brand voice learning",
-          "item2": "AI learns brand from multiple sources",
+          "item2": "AI learns brand from your website",
           "item3": "Platform-specific formatting"
         },
         "speed": {
@@ -293,106 +377,66 @@
           "item3": "Multi-brand workspaces"
         }
       },
-      "cta": "Start Using All Features Free"
+      "cta": "Try Free for 7 Days"
     },
     "faq": {
-      "title": "Frequently Asked Questions",
-      "subtitle": "Everything you need to know about Antwork",
+      "title": "Questions People Actually Ask",
+      "subtitle": "Straight answers, no BS",
       "questions": [
         {
           "question": "Will this actually sound like my brand?",
-          "answer": "Yes! Our AI learns your brand voice from multiple sources—including your website—to understand your brand identity, tone of voice, and writing style. It then guides you through creating posts that match your authentic voice, not generic AI content. You can review and edit every post before it goes live to ensure it sounds exactly like you.",
+          "answer": "Yeah, that's literally why I built it. I feed your website into the AI so it learns how you write, what you care about, and who you talk to. Then it creates content that sounds like you, not like ChatGPT. You can still edit everything before posting if you want to tweak it.",
           "popular": true
         },
         {
           "question": "Can I edit posts before they're published?",
-          "answer": "Absolutely! You have full control over your content. You can choose to auto-post or review every piece of content before it's published. Our review and approval workflow ensures you maintain complete control over your social media presence. Edit, approve, or reject any post with one click.",
+          "answer": "Of course. You're in full control. Review everything before it goes live, tweak what you want, reject what you don't like. Or set it to auto-post if you trust it (spoiler: it's pretty good). Your call.",
           "popular": true
         },
         {
           "question": "What if my website isn't content-heavy?",
-          "answer": "No problem! Our AI learns your brand from multiple sources—your website is just one of them. Even if your website is a simple landing page, our AI can learn from other sources you provide. You can also manually add brand information, and our AI will learn from your existing social posts if you connect accounts.",
+          "answer": "Still works. I can learn from a simple landing page, or you can add brand information manually to supplement what I extract from your website. The more you give me, the better it gets, but it doesn't need a ton to start.",
           "popular": true
         },
         {
           "question": "Do I need to connect accounts immediately?",
-          "answer": "No! You can start by just entering your website URL. We'll extract your Brand DNA and show you sample posts. Connect your social accounts when you're ready to publish. You can even test the platform fully before connecting any accounts."
+          "answer": "Nope. Just drop your website URL first. I'll show you what it can do with sample posts. Connect your accounts when you're ready to actually post stuff."
         },
         {
           "question": "Is there a free trial?",
-          "answer": "Yes! All users get 7 days of free trial when signing up. During your trial, you can access all features including connecting multiple social accounts, scheduling, content calendar, and AI-guided content creation. Sign up and complete payment setup to get started.",
+          "answer": "Yeah, 7 days free. Try everything, connect accounts, generate posts, schedule stuff. If you don't like it, cancel. No gotchas.",
           "popular": true
         },
         {
           "question": "Can I cancel my subscription anytime?",
-          "answer": "Yes! No long-term contracts or commitments. Cancel anytime from your account settings, and you'll retain access until the end of your billing period. We believe in flexibility and transparency.",
+          "answer": "Yes. No annual contracts, no tricks. Cancel from settings whenever. You keep access until your billing period ends, then you're done. Simple.",
           "popular": true
         },
         {
           "question": "How does AI brand learning work?",
-          "answer": "Our AI learns your brand from multiple sources—including your website—to understand your brand identity (name, tagline, tone of voice), and builds a knowledge base from various content sources. Perfect for brands, agencies managing multiple clients, and startups running multiple SaaS products."
+          "answer": "I crawl your website and pull out your brand colors, how you write, who you're targeting, what you talk about. Then I use that to generate content that actually sounds like you. Works great if you're managing multiple brands or clients, each one gets its own voice."
         },
         {
           "question": "Which social media platforms are supported?",
-          "answer": "Antwork supports 8+ major platforms including LinkedIn, X (Twitter), YouTube, Facebook, Threads, Instagram, TikTok, and Pinterest. All platforms can be managed from a single dashboard, making it easy to maintain a consistent presence across all your channels."
+          "answer": "LinkedIn, X (Twitter), YouTube, Facebook, Threads, Instagram, TikTok, Pinterest. Pretty much everywhere you actually post. All from one dashboard."
         },
         {
-          "question": "Is Antwork suitable for agencies managing multiple clients or startups running multiple SaaS products?",
-          "answer": "Absolutely! Antwork is built specifically for agencies and SaaS founders managing multiple products. You can manage unlimited brands in separate workspaces, and our AI learns each brand from multiple sources including their website, then organizes campaigns by brand. Perfect for scaling your agency's social media operations or managing social media for all your SaaS products from one platform."
+          "question": "Is this good for agencies or if I have multiple brands?",
+          "answer": "That's exactly what I built it for. Each brand gets its own workspace with its own voice. Perfect if you're juggling clients or running multiple SaaS products. I get it, I've been there."
         }
       ]
     },
     "websiteInputCta": {
-      "button": "Generate My First Posts",
-      "noSignup": "7-day free trial",
-      "takesSeconds": "Takes ~30 seconds",
-      "noCreditCard": "Cancel anytime"
-    },
-    "productDemo": {
-      "badge": "See It In Action",
-      "title": "Built for Brands, Agencies & SaaS Founders",
-      "titleHighlight": "See It In Action",
-      "subtitle": "Watch how Antwork learns your brand from multiple sources and guides you through creating authentic content",
-      "tabs": {
-        "dashboard": {
-          "label": "Dashboard",
-          "description": "Unified view of all your social media accounts and campaigns",
-          "feature1": "Unified view of all platforms",
-          "feature2": "Real-time campaign status",
-          "feature3": "Quick access to all features"
-        },
-        "content": {
-          "label": "Brand Learning",
-          "description": "Our AI learns your brand identity, target audience, and knowledge base from multiple sources including your website",
-          "feature1": "Brand learning from multiple sources",
-          "feature2": "Target audience detection",
-          "feature3": "Knowledge base from various content sources",
-          "annotation1": "Brand voice learned from multiple sources",
-          "annotation2": "Platform-specific formatting"
-        },
-        "scheduling": {
-          "label": "Scheduling",
-          "description": "Visual calendar for scheduling posts across all platforms",
-          "feature1": "Visual calendar interface",
-          "feature2": "Smart scheduling suggestions",
-          "feature3": "Bulk scheduling support"
-        },
-        "analytics": {
-          "label": "Analytics",
-          "description": "Track performance and engagement across all your platforms",
-          "feature1": "Performance tracking",
-          "feature2": "Engagement metrics",
-          "feature3": "Cross-platform insights"
-        }
-      },
-      "annotationMultiBrand": "Multi-brand switching",
-      "tryItFree": "Try It Free"
+      "button": "See It Work",
+      "noSignup": "No signup needed",
+      "takesSeconds": "Takes 30 seconds",
+      "noCreditCard": "No credit card"
     },
     "comparison": {
-      "badge": "Why Choose Antwork",
-      "title": "Antwork vs.",
-      "titleHighlight": "The Competition",
-      "subtitle": "See how Antwork compares to manual posting and other social media tools",
+      "badge": "Honest Comparison",
+      "title": "Why I Built This",
+      "titleHighlight": "Instead of Using What Exists",
+      "subtitle": "Here's what makes this different from doing it manually or using the big tools",
       "table": {
         "header": {
           "feature": "Feature",
@@ -414,7 +458,7 @@
       },
       "features": {
         "aiContentGeneration": "AI-Powered Content Generation",
-        "autoExtractBrandDna": "AI Learns Brand from Multiple Sources",
+        "autoExtractBrandDna": "AI Learns Brand from Your Website",
         "platformSupport": "8+ Platform Support",
         "smartScheduling": "Smart Scheduling",
         "reviewApproval": "Review & Approval Workflow",
@@ -431,86 +475,65 @@
       },
       "differentiators": {
         "autoExtract": {
-          "title": "AI Learns Your Brand",
-          "description": "Only Antwork learns your brand identity, audience, and knowledge base from multiple sources including your website"
+          "title": "Actually Learns Your Brand",
+          "description": "Drop your URL. I read it. That's your brand voice. No other tool does this."
         },
         "multiBrand": {
-          "title": "Multi-Brand for Agencies & SaaS Founders",
-          "description": "Manage unlimited brands and SaaS products with AI learning for each"
+          "title": "Built for Multiple Brands",
+          "description": "Agencies and SaaS founders, manage as many brands as you want. Each one gets its own AI brain."
         },
         "reviewApproval": {
-          "title": "Review & Approval",
-          "description": "Full control with flexible workflow options"
+          "title": "You Stay In Control",
+          "description": "Auto-post or review everything. Your choice. Your brand."
         }
       },
       "cta": "See Why Antwork Wins"
     },
     "benefits": {
-      "badge": "The Antwork Advantage",
-      "title": "From Manual Work to Magic",
-      "subtitle": "See how Antwork transforms your social media workflow",
+      "badge": "What Changes",
+      "title": "Stop Doing This Manually",
+      "subtitle": "Seriously, it's 2026. Let the AI handle it.",
       "items": [
         {
-          "problem": "Stop manually setting up brand profiles",
-          "solution": "AI learns your brand from multiple sources",
-          "before": "Hours of manual data entry",
-          "after": "AI learning in minutes",
-          "outcome": "Setup new brands instantly"
+          "problem": "Stop spending hours on brand setup",
+          "solution": "I learn it from your website",
+          "before": "Hours filling out forms",
+          "after": "30 seconds to learn your brand",
+          "outcome": "Done before your coffee gets cold"
         },
         {
-          "problem": "Stop guessing target audience",
-          "solution": "AI learns from multiple sources including your website",
-          "before": "Manual research & guesswork",
-          "after": "Learned from multiple sources",
-          "outcome": "Accurate audience targeting"
+          "problem": "Stop guessing who you're talking to",
+          "solution": "I figure out your audience automatically",
+          "before": "Research and guesswork",
+          "after": "Already know from your site",
+          "outcome": "Content that actually resonates"
         },
         {
-          "problem": "Stop inconsistent brand voice",
-          "solution": "Brand DNA ensures authenticity",
-          "before": "Generic AI content",
-          "after": "Authentic brand voice",
-          "outcome": "100% brand consistency"
+          "problem": "Stop posting generic AI content",
+          "solution": "Brand DNA means it sounds like YOU",
+          "before": "ChatGPT garbage",
+          "after": "Your actual voice",
+          "outcome": "People can't tell it's AI"
         },
         {
-          "problem": "Stop managing multiple brands manually",
-          "solution": "Multi-brand workspaces for agencies & SaaS founders",
-          "before": "Separate tools per client/product",
-          "after": "One platform, unlimited brands",
-          "outcome": "Scale your agency or SaaS portfolio"
+          "problem": "Stop juggling multiple tools",
+          "solution": "One dashboard, unlimited brands",
+          "before": "Different tool per client",
+          "after": "Everything in one place",
+          "outcome": "Actually scales"
         }
       ]
     },
     "founder": {
-      "title": "Meet the Founder",
-      "subtitle": "Antwork is built by a cloud architect who bridges business and technology, bringing unique perspective to social media automation.",
+      "title": "Hey, I'm Iker",
       "name": "Iker",
-      "role": "Founder & CEO",
-      "certifications": {
-        "googleCloud": {
-          "title": "Google Cloud Certified",
-          "description": "Professional Cloud Architect & Data Engineer"
-        },
-        "cloudArchitecture": {
-          "title": "Cloud Architecture",
-          "description": "Designing scalable, cost-efficient systems"
-        },
-        "devops": {
-          "title": "DevOps & Automation",
-          "description": "Streamlining development workflows"
-        },
-        "aiData": {
-          "title": "AI & Data Engineering",
-          "description": "Building intelligent data platforms"
-        }
+      "role": "Founder",
+      "story": {
+        "paragraph1": "I've spent years building systems for big companies and startups. The kind that need to scale, be reliable, and actually work. Along the way, I worked with a lot of founders and marketing teams.",
+        "paragraph2": "And I kept seeing the same thing everywhere: generic AI content that all sounds the same. Everyone's using ChatGPT, copy-pasting prompts, getting the same robotic output. It doesn't sound like them. It doesn't feel human. It's just... noise.",
+        "paragraph3": "So I built something different. Something that actually learns your voice from your website and creates content that sounds like you wrote it. Not because I thought it would be a business. But because I was tired of seeing people struggle with something that should be simple."
       },
-      "professionalBackground": "Professional Background",
-      "background": [
-        "Cloud Architect at T-Systems Iberia connecting business needs with technical solutions",
-        "Freelance Cloud Architect for startups building future-proof digital products",
-        "Software Engineer at Reprise Digital developing data pipelines and AI solutions",
-        "Co-Founder & CTO of Example Advisors building digital systems for advisory services"
-      ],
-      "quote": "I built Antwork to solve the biggest social media challenge: creating consistent, engaging content that resonates with your audience. Most businesses struggle not from lack of ideas, but from the time and effort required to maintain a strong social media presence. Antwork automates content creation, scheduling, and posting so you can focus on what matters most—your business."
+      "quote": "I built this because I was tired of watching founders put out content that doesn't sound like them. That's it. That's the whole point."
     },
     "socialProof": {
       "trustedBy": "Trusted by",
@@ -545,34 +568,126 @@
         }
       ]
     },
+    "allFeatures": {
+      "badge": "Features",
+      "title": "Advanced features",
+      "titleHighlight": "professional",
+      "titleSuffix": "marketers love.",
+      "subtitle": "Everything you need to create, schedule, and publish authentic content at scale.",
+      "cta": {
+        "note": "New features are being added regularly based on user feedback.",
+        "button": "Start Free Trial"
+      },
+      "features": {
+        "brandDnaExtraction": {
+          "title": "Brand DNA Extraction",
+          "description": "Automatically extract your brand voice, colors, and identity from your website in seconds."
+        },
+        "aiContentGeneration": {
+          "title": "AI Content Generation",
+          "description": "Create authentic, on-brand content that sounds like you, not generic AI."
+        },
+        "smartCampaigns": {
+          "title": "Smart Campaigns",
+          "description": "Generate complete 30+ post campaigns with strategic themes and timing in minutes."
+        },
+        "intelligentScheduling": {
+          "title": "Intelligent Scheduling",
+          "description": "Schedule posts to optimal times across 8+ platforms with Smart Scheduling."
+        },
+        "aiChatAssistant": {
+          "title": "AI Chat Assistant",
+          "description": "Refine content with conversational AI that understands your brand and goals."
+        },
+        "smartHashtagGeneration": {
+          "title": "Smart Hashtag Generation",
+          "description": "Generate relevant, trending hashtags for each platform and post automatically."
+        },
+        "multiMediaPosts": {
+          "title": "Multi-Media Posts",
+          "description": "Create and schedule posts with multiple images or videos (carousels supported on Instagram)."
+        },
+        "mediaLibrary": {
+          "title": "Media Library",
+          "description": "Centralized media storage for organizing and managing your images and videos."
+        },
+        "postApprovalWorkflow": {
+          "title": "Post Approval Workflow",
+          "description": "Built-in review and approval system for team collaboration and client sign-off."
+        },
+        "teamCollaboration": {
+          "title": "Team Collaboration",
+          "description": "Invite team members with role-based permissions and workspace access controls."
+        },
+        "multiWorkspaceManagement": {
+          "title": "Multi-Workspace Management",
+          "description": "Manage unlimited brands or clients with separate workspaces and brand identities."
+        },
+        "platformSupport": {
+          "title": "8+ Platform Support",
+          "description": "LinkedIn, X (Twitter), Facebook, Instagram, YouTube, TikTok, Pinterest, and Threads."
+        },
+        "crossPlatformPublishing": {
+          "title": "Cross-Platform Publishing",
+          "description": "Publish the same content to multiple platforms simultaneously with platform-specific optimizations."
+        },
+        "ragPoweredAi": {
+          "title": "RAG-Powered AI",
+          "description": "AI content generation with citations from your website and brand knowledge base."
+        },
+        "platformSpecificOptimization": {
+          "title": "Platform-Specific Optimization",
+          "description": "AI adapts content for each platform's character limits, best practices, and audience."
+        },
+        "contentCalendarView": {
+          "title": "Content Calendar View",
+          "description": "Visualize your entire content strategy across all platforms in one calendar."
+        },
+        "postManagement": {
+          "title": "Post Management",
+          "description": "Access all published, scheduled, and draft posts with powerful search and filters."
+        },
+        "enterpriseSecurity": {
+          "title": "Enterprise Security",
+          "description": "Built on Google Cloud with Firebase Auth, encryption, and compliance-ready infrastructure."
+        }
+      }
+    },
     "footer": {
-      "description": "AI-powered social media automation for creators and businesses. Post smarter, grow faster.",
+      "description": "Social media content that actually sounds like you. Built by Iker, a cloud architect tired of generic AI.",
       "sections": {
         "product": "Product",
+        "solutions": "Solutions",
         "company": "Company",
         "legal": "Legal"
       },
       "links": {
         "features": "Features",
+        "platforms": "Platforms",
         "pricing": "Pricing",
-        "howItWorks": "How It Works",
-        "testimonials": "Testimonials",
+        "alternatives": "Alternatives",
+        "blog": "Blog",
+        "forAgencies": "For Agencies",
+        "forSaaS": "For SaaS",
+        "forBrands": "For Brands",
         "aboutUs": "About Us",
+        "contact": "Contact",
+        "helpCenter": "Help Center",
         "signIn": "Sign In",
         "privacyPolicy": "Privacy Policy",
         "termsOfService": "Terms of Service"
       },
       "bottom": {
         "allRightsReserved": "All rights reserved.",
-        "madeWithLove": "Made with",
-        "forCreators": "for creators",
+        "madeWithLove": "Built by",
+        "forCreators": "Iker in Spain",
         "partOf": "Part of"
       }
     },
     "pricing": {
-      "badge": "Simple & Transparent",
-      "title": "Choose Your Plan",
-      "subtitle": "Start your 7-day free trial - you can cancel anytime!",
+      "badge": "No Tricks",
+      "title": "Pricing That Makes Sense",
+      "subtitle": "7-day free trial. Cancel whenever. No contracts.",
       "buttons": {
         "currentPlan": "Current Plan",
         "choosePlan": "Choose Plan",
@@ -3056,7 +3171,7 @@
     },
     "aggregationMode": {
       "aggregated": "Aggregated",
-      "publications": "Publications"
+      "publications": "Posts"
     },
     "groupBy": {
       "campaign": "Campaign",
@@ -3610,6 +3725,946 @@
     "notifications": "Notifications",
     "textMode": "Text mode",
     "imageMode": "Image mode"
+  },
+  "platforms": {
+    "meta": {
+      "title": "All Platforms - Manage 8 Social Media Networks | Antwork",
+      "description": "Manage LinkedIn, Instagram, X, Facebook, YouTube, TikTok, Pinterest, and Threads from one dashboard. AI-powered content scheduling for all major social platforms."
+    },
+    "hero": {
+      "title": "Manage All Your Social Media Platforms in One Place",
+      "description": "Schedule and publish content to 8 major social networks with AI-powered automation. One dashboard, unlimited possibilities."
+    },
+    "learnMore": "Learn more",
+    "features": {
+      "title": "Why Choose Multi-Platform Management",
+      "description": "Save time and maintain consistency across all your social media channels",
+      "feature1": {
+        "title": "Cross-Platform Scheduling",
+        "description": "Schedule posts to multiple platforms simultaneously with optimized formatting for each"
+      },
+      "feature2": {
+        "title": "Unified Analytics",
+        "description": "Track performance across all platforms from a single dashboard"
+      },
+      "feature3": {
+        "title": "Brand Consistency",
+        "description": "Maintain your brand voice and visual identity across every platform"
+      }
+    },
+    "list": {
+      "linkedin": "Professional networking and B2B content. Perfect for thought leadership and industry insights.",
+      "instagram": "Visual storytelling and brand engagement. Ideal for lifestyle, products, and behind-the-scenes content.",
+      "x": "Real-time updates and conversations. Great for news, quick updates, and community engagement.",
+      "facebook": "Community building and broad reach. Best for diverse content types and local businesses.",
+      "youtube": "Video content and tutorials. Perfect for in-depth content and educational material.",
+      "tiktok": "Short-form video content. Ideal for trends, entertainment, and younger audiences.",
+      "pinterest": "Visual discovery and inspiration. Best for lifestyle, DIY, and product showcase.",
+      "threads": "Text-based conversations. Great for community discussions and authentic engagement."
+    },
+    "linkedin": {
+      "meta": {
+        "title": "LinkedIn Scheduler & Content Manager | Antwork",
+        "description": "Schedule LinkedIn posts with AI-powered content generation. Manage personal profiles and company pages. Professional networking made simple."
+      },
+      "tagline": "LinkedIn Scheduler Built for Professionals",
+      "description": "Schedule posts to personal profiles and company pages with AI-powered content that matches your professional brand.",
+      "cta": "Start Scheduling LinkedIn Posts",
+      "characterLimit": "Up to 3,000 characters for posts, 1,300 characters for articles",
+      "features": {
+        "feature1": {
+          "title": "Personal & Company Pages",
+          "description": "Schedule to both personal profiles and company pages with separate brand voices"
+        },
+        "feature2": {
+          "title": "Professional Content AI",
+          "description": "Generate thought leadership content that resonates with your professional audience"
+        },
+        "feature3": {
+          "title": "Optimal Timing",
+          "description": "Schedule posts for maximum engagement based on your network's activity"
+        },
+        "feature4": {
+          "title": "Rich Media Support",
+          "description": "Share images, documents, videos, and carousel posts with proper formatting"
+        },
+        "feature5": {
+          "title": "Hashtag Optimization",
+          "description": "AI suggests relevant professional hashtags for better discoverability"
+        },
+        "feature6": {
+          "title": "Multi-Account Management",
+          "description": "Manage multiple LinkedIn accounts and company pages from one dashboard"
+        }
+      },
+      "useCases": {
+        "case1": "Thought leaders sharing industry insights and professional expertise",
+        "case2": "B2B companies promoting services and building brand authority",
+        "case3": "Recruiters and HR teams showcasing company culture and job opportunities",
+        "case4": "Consultants establishing credibility and attracting clients",
+        "case5": "Sales professionals nurturing relationships and generating leads",
+        "case6": "Corporate communications teams managing executive presence"
+      },
+      "postTypes": {
+        "type1": "Text posts with up to 3,000 characters",
+        "type2": "Image posts with captions",
+        "type3": "Video posts (up to 10 minutes)",
+        "type4": "Document sharing (PDFs, presentations)",
+        "type5": "Carousel posts with multiple images"
+      }
+    },
+    "instagram": {
+      "meta": {
+        "title": "Instagram Post Scheduler with AI | Antwork",
+        "description": "Schedule Instagram posts and reels with AI-generated captions. Manage multiple Instagram accounts with visual content planning."
+      },
+      "tagline": "Instagram Scheduler for Visual Brands",
+      "description": "Schedule posts and reels with AI-generated captions that match your brand aesthetic and engage your audience.",
+      "cta": "Start Scheduling Instagram Content",
+      "characterLimit": "Up to 2,200 characters for captions, 30 hashtags allowed",
+      "features": {
+        "feature1": {
+          "title": "Feed & Reels Scheduling",
+          "description": "Schedule both static posts and reels with optimized timing for engagement"
+        },
+        "feature2": {
+          "title": "Caption AI",
+          "description": "Generate engaging captions with relevant hashtags and emojis for your visual content"
+        },
+        "feature3": {
+          "title": "Visual Preview",
+          "description": "Preview how your posts will look in feeds before scheduling"
+        },
+        "feature4": {
+          "title": "Hashtag Strategy",
+          "description": "AI suggests trending and niche hashtags to maximize reach"
+        },
+        "feature5": {
+          "title": "Best Time to Post",
+          "description": "Schedule when your followers are most active for maximum engagement"
+        },
+        "feature6": {
+          "title": "Multi-Account Support",
+          "description": "Manage multiple Instagram accounts for different brands or clients"
+        }
+      },
+      "useCases": {
+        "case1": "E-commerce brands showcasing products and driving sales",
+        "case2": "Content creators building personal brands and engaging followers",
+        "case3": "Restaurants and cafes sharing menu items and atmosphere",
+        "case4": "Fashion and beauty brands displaying style and products",
+        "case5": "Fitness and wellness coaches sharing transformations and tips",
+        "case6": "Travel and lifestyle influencers documenting experiences"
+      },
+      "postTypes": {
+        "type1": "Photo posts (single or carousel)",
+        "type2": "Reels (short-form video)",
+        "type3": "IGTV (long-form video)",
+        "type4": "Stories (24-hour content)"
+      }
+    },
+    "x": {
+      "meta": {
+        "title": "X (Twitter) Scheduler & Thread Manager | Antwork",
+        "description": "Schedule tweets and threads with AI. Manage multiple X accounts with real-time content optimization and engagement tracking."
+      },
+      "tagline": "X Scheduler for Real-Time Engagement",
+      "description": "Schedule tweets and threads with AI-powered content that drives conversations and builds your community.",
+      "cta": "Start Scheduling X Posts",
+      "characterLimit": "Up to 280 characters per tweet (Premium: 25,000 characters)",
+      "features": {
+        "feature1": {
+          "title": "Tweet & Thread Scheduler",
+          "description": "Schedule individual tweets and multi-tweet threads with optimal timing"
+        },
+        "feature2": {
+          "title": "Concise Content AI",
+          "description": "Generate punchy, engaging tweets that fit character limits and drive engagement"
+        },
+        "feature3": {
+          "title": "Trending Topics",
+          "description": "AI suggests trending topics and hashtags relevant to your niche"
+        },
+        "feature4": {
+          "title": "Media Optimization",
+          "description": "Add images, videos, and GIFs optimized for X's format"
+        },
+        "feature5": {
+          "title": "Engagement Timing",
+          "description": "Schedule when your audience is most active for maximum visibility"
+        },
+        "feature6": {
+          "title": "Multi-Account Management",
+          "description": "Manage multiple X accounts for different brands or purposes"
+        }
+      },
+      "useCases": {
+        "case1": "Tech companies sharing product updates and industry news",
+        "case2": "Journalists and reporters breaking news and sharing insights",
+        "case3": "Customer support teams responding to inquiries in real-time",
+        "case4": "Personal brands building thought leadership and community",
+        "case5": "Marketing teams running campaigns and promotions",
+        "case6": "Event organizers sharing live updates and engagement"
+      },
+      "postTypes": {
+        "type1": "Standard tweets (280 characters)",
+        "type2": "Threads (multiple connected tweets)",
+        "type3": "Media tweets (images, videos, GIFs)",
+        "type4": "Quote tweets and retweets"
+      }
+    },
+    "facebook": {
+      "meta": {
+        "title": "Facebook Post Scheduler & Page Manager | Antwork",
+        "description": "Schedule Facebook posts to pages and groups. AI-powered content for community engagement and business growth."
+      },
+      "tagline": "Facebook Scheduler for Community Growth",
+      "description": "Schedule posts to Facebook pages and groups with AI-generated content that builds community and drives engagement.",
+      "cta": "Start Scheduling Facebook Posts",
+      "characterLimit": "Up to 63,206 characters (recommended: under 500)",
+      "features": {
+        "feature1": {
+          "title": "Pages & Groups",
+          "description": "Schedule posts to business pages and community groups simultaneously"
+        },
+        "feature2": {
+          "title": "Community-Focused AI",
+          "description": "Generate content that encourages comments, shares, and meaningful interactions"
+        },
+        "feature3": {
+          "title": "Diverse Content Types",
+          "description": "Support for text, images, videos, links, and live video scheduling"
+        },
+        "feature4": {
+          "title": "Audience Targeting",
+          "description": "Schedule content optimized for specific audience segments"
+        },
+        "feature5": {
+          "title": "Peak Time Scheduling",
+          "description": "Post when your audience is most likely to see and engage"
+        },
+        "feature6": {
+          "title": "Multi-Page Management",
+          "description": "Manage multiple Facebook pages for different businesses or clients"
+        }
+      },
+      "useCases": {
+        "case1": "Local businesses building community and promoting services",
+        "case2": "E-commerce stores driving sales through Facebook Shop",
+        "case3": "Community managers nurturing engaged groups",
+        "case4": "Event organizers promoting and managing events",
+        "case5": "Non-profits raising awareness and donations",
+        "case6": "B2C brands building customer relationships"
+      },
+      "postTypes": {
+        "type1": "Text and link posts",
+        "type2": "Photo and video posts",
+        "type3": "Live video scheduling",
+        "type4": "Event promotions"
+      }
+    },
+    "youtube": {
+      "meta": {
+        "title": "YouTube Video Scheduler & Description Generator | Antwork",
+        "description": "Schedule YouTube videos with AI-generated descriptions and tags. Manage multiple channels with optimized video metadata."
+      },
+      "tagline": "YouTube Scheduler for Content Creators",
+      "description": "Schedule video uploads with AI-generated descriptions, titles, and tags that improve discoverability and engagement.",
+      "cta": "Start Scheduling YouTube Videos",
+      "characterLimit": "Up to 5,000 characters for descriptions, 500 characters for titles",
+      "features": {
+        "feature1": {
+          "title": "Video Upload Scheduling",
+          "description": "Schedule video uploads for optimal release times across time zones"
+        },
+        "feature2": {
+          "title": "SEO-Optimized Descriptions",
+          "description": "AI generates video descriptions with keywords for better search visibility"
+        },
+        "feature3": {
+          "title": "Thumbnail Management",
+          "description": "Upload and schedule custom thumbnails for maximum click-through rates"
+        },
+        "feature4": {
+          "title": "Tag Suggestions",
+          "description": "AI recommends relevant tags to improve video discoverability"
+        },
+        "feature5": {
+          "title": "Playlist Organization",
+          "description": "Automatically add videos to playlists based on content themes"
+        },
+        "feature6": {
+          "title": "Multi-Channel Support",
+          "description": "Manage multiple YouTube channels from one dashboard"
+        }
+      },
+      "useCases": {
+        "case1": "Educational creators sharing tutorials and courses",
+        "case2": "Entertainment channels maintaining consistent upload schedules",
+        "case3": "Business channels building brand authority through video",
+        "case4": "Vloggers documenting experiences and building communities",
+        "case5": "Product review channels monetizing through affiliates",
+        "case6": "Gaming channels engaging with gaming communities"
+      },
+      "postTypes": {
+        "type1": "Standard video uploads",
+        "type2": "YouTube Shorts",
+        "type3": "Premiere scheduling"
+      }
+    },
+    "tiktok": {
+      "meta": {
+        "title": "TikTok Scheduler & Caption Generator | Antwork",
+        "description": "Schedule TikTok videos with AI-generated captions and hashtags. Manage multiple TikTok accounts for viral content."
+      },
+      "tagline": "TikTok Scheduler for Viral Content",
+      "description": "Schedule TikTok videos with AI-generated captions and trending hashtags that maximize reach and engagement.",
+      "cta": "Start Scheduling TikTok Videos",
+      "characterLimit": "Up to 2,200 characters for captions, 30 hashtags recommended",
+      "features": {
+        "feature1": {
+          "title": "Video Scheduling",
+          "description": "Schedule TikTok videos for optimal posting times and viral potential"
+        },
+        "feature2": {
+          "title": "Trend-Aware Captions",
+          "description": "AI generates captions that align with current TikTok trends and challenges"
+        },
+        "feature3": {
+          "title": "Hashtag Strategy",
+          "description": "Blend trending and niche hashtags for maximum discoverability"
+        },
+        "feature4": {
+          "title": "Content Calendar",
+          "description": "Plan and visualize your TikTok content strategy weeks in advance"
+        },
+        "feature5": {
+          "title": "Multi-Video Batching",
+          "description": "Upload and schedule multiple TikTok videos at once"
+        },
+        "feature6": {
+          "title": "Account Management",
+          "description": "Manage multiple TikTok accounts for different content niches"
+        }
+      },
+      "useCases": {
+        "case1": "Content creators building followings with trending content",
+        "case2": "Brands reaching younger demographics with authentic content",
+        "case3": "Entertainment accounts sharing viral-worthy videos",
+        "case4": "Educational creators making learning fun and engaging",
+        "case5": "Small businesses showcasing products in creative ways",
+        "case6": "Influencers partnering with brands for sponsored content"
+      },
+      "postTypes": {
+        "type1": "Short-form videos (up to 10 minutes)",
+        "type2": "Duets and stitches"
+      }
+    },
+    "pinterest": {
+      "meta": {
+        "title": "Pinterest Pin Scheduler & Board Manager | Antwork",
+        "description": "Schedule Pinterest pins with AI-generated descriptions. Manage multiple Pinterest accounts and boards for visual discovery."
+      },
+      "tagline": "Pinterest Scheduler for Visual Discovery",
+      "description": "Schedule pins with AI-generated descriptions and keywords that drive traffic and inspire your audience.",
+      "cta": "Start Scheduling Pinterest Pins",
+      "characterLimit": "Up to 500 characters for descriptions, 100 characters for titles",
+      "features": {
+        "feature1": {
+          "title": "Pin Scheduling",
+          "description": "Schedule pins to multiple boards with optimal timing for discovery"
+        },
+        "feature2": {
+          "title": "SEO-Rich Descriptions",
+          "description": "AI generates keyword-rich descriptions that improve search visibility"
+        },
+        "feature3": {
+          "title": "Board Organization",
+          "description": "Organize pins across multiple boards with strategic categorization"
+        },
+        "feature4": {
+          "title": "Traffic Optimization",
+          "description": "Optimize pins to drive traffic back to your website or blog"
+        },
+        "feature5": {
+          "title": "Idea Pin Support",
+          "description": "Schedule Idea Pins with multiple pages and interactive elements"
+        },
+        "feature6": {
+          "title": "Multi-Account Management",
+          "description": "Manage multiple Pinterest accounts for different brands or niches"
+        }
+      },
+      "useCases": {
+        "case1": "Bloggers driving traffic to content through visual pins",
+        "case2": "E-commerce stores showcasing products for purchase consideration",
+        "case3": "DIY and craft creators sharing tutorials and inspiration",
+        "case4": "Recipe developers promoting culinary content",
+        "case5": "Interior designers showcasing design portfolios",
+        "case6": "Fashion retailers inspiring style and driving sales"
+      },
+      "postTypes": {
+        "type1": "Standard pins (images)",
+        "type2": "Video pins",
+        "type3": "Idea pins (multi-page stories)"
+      }
+    },
+    "threads": {
+      "meta": {
+        "title": "Threads Post Scheduler | Antwork",
+        "description": "Schedule Threads posts with AI-generated content. Manage authentic conversations and community engagement."
+      },
+      "tagline": "Threads Scheduler for Authentic Conversations",
+      "description": "Schedule Threads posts with AI-generated content that fosters authentic conversations and community connections.",
+      "cta": "Start Scheduling Threads Posts",
+      "characterLimit": "Up to 500 characters per post",
+      "features": {
+        "feature1": {
+          "title": "Conversation Scheduling",
+          "description": "Schedule text-based posts and threads for authentic community engagement"
+        },
+        "feature2": {
+          "title": "Authentic Voice AI",
+          "description": "Generate content that feels genuine and conversational, not corporate"
+        },
+        "feature3": {
+          "title": "Thread Creation",
+          "description": "Create and schedule multi-post threads for longer narratives"
+        },
+        "feature4": {
+          "title": "Community Focus",
+          "description": "Content optimized for fostering discussions and building connections"
+        },
+        "feature5": {
+          "title": "Cross-Platform Sync",
+          "description": "Optionally sync with Instagram for unified audience reach"
+        },
+        "feature6": {
+          "title": "Multi-Account Support",
+          "description": "Manage multiple Threads accounts for different personas or brands"
+        }
+      },
+      "useCases": {
+        "case1": "Personal brands sharing thoughts and building authentic communities",
+        "case2": "Companies humanizing their brand through casual conversations",
+        "case3": "Community managers fostering discussions and engagement",
+        "case4": "Creators sharing behind-the-scenes and personal updates",
+        "case5": "Thought leaders starting meaningful conversations",
+        "case6": "Brands connecting with audiences in a less formal environment"
+      },
+      "postTypes": {
+        "type1": "Text posts (up to 500 characters)",
+        "type2": "Text with images",
+        "type3": "Multi-post threads"
+      }
+    }
+  },
+  "about": {
+    "meta": {
+      "title": "About Iker & Antwork | Built by a Founder for Founders",
+      "description": "Hi, I'm Iker. I built Antwork because I was tired of AI content that sounds like everyone else. Learn why I made this and how it works."
+    },
+    "hero": {
+      "title": "Hi, I'm Iker",
+      "description": "I built this because generic AI content was driving me nuts. Here's the real story."
+    },
+    "mission": {
+      "title": "Why I Built This",
+      "paragraph1": "Look, social media is a pain. You need to post consistently, sound like yourself, and be on every platform. Most people either spend hours writing or use ChatGPT and end up sounding like everyone else.",
+      "paragraph2": "I'm a cloud architect. I saw founders struggling with this exact problem. So I built something that actually learns YOUR voice from YOUR website and creates content that sounds like YOU. Not generic. Not corporate. Just you."
+    },
+    "founder": {
+      "title": "About Me",
+      "name": "Iker",
+      "role": "Founder",
+      "bio1": "I'm a cloud architect. I have Google Cloud certifications and I've built systems that need to scale. That's my day job, making tech work for businesses.",
+      "bio2": "But I kept seeing founders and teams put out terrible AI content. Everyone's using the same tools, getting the same generic output. It all sounds the same. So I built something different.",
+      "bio3": "I used Google Cloud and Gemini AI because they're actually good. This isn't some weekend project, it's built properly, scales well, and your data is secure. That's non-negotiable."
+    },
+    "values": {
+      "title": "What I Believe",
+      "value1": {
+        "title": "No BS",
+        "description": "AI isn't magic. It's a tool. I show you where content comes from, what it's doing, and give you full control. No black boxes."
+      },
+      "value2": {
+        "title": "You're In Charge",
+        "description": "The AI works for you, not the other way around. Edit anything. Reject anything. Your brand, your rules."
+      },
+      "value3": {
+        "title": "Build It Right",
+        "description": "I'm a cloud architect. This is built on Google Cloud with proper security, using Terraform for infrastructure and Firebase for auth. It's not amateur hour."
+      },
+      "value4": {
+        "title": "Keep It Simple",
+        "description": "No feature bloat. One dashboard. Clear workflows. Just what you need, nothing you don't."
+      }
+    },
+    "tech": {
+      "title": "Tech Stack",
+      "description": "Built on stuff that actually works and scales",
+      "stack": {
+        "googleCloud": "Infrastructure",
+        "gemini": "AI Generation",
+        "firebase": "Auth & Data",
+        "nextjs": "Frontend",
+        "firestore": "Database",
+        "cloudrun": "Deployment",
+        "terraform": "IaC",
+        "typescript": "Development"
+      }
+    },
+    "cta": {
+      "title": "Want to Try It?",
+      "description": "7-day free trial. See if it actually sounds like you. No credit card needed to start.",
+      "button": "Try It Free",
+      "contact": "Questions? Hit Me Up"
+    }
+  },
+  "contact": {
+    "meta": {
+      "title": "Contact Iker | Questions About Antwork",
+      "description": "Got questions? Want to chat? Shoot me a message. I actually read these."
+    },
+    "hero": {
+      "title": "Let's Talk",
+      "description": "Questions? Feedback? Just want to chat about the product? I'm here."
+    },
+    "form": {
+      "title": "Send Me a Message",
+      "type": "What's up?",
+      "types": {
+        "general": "General Inquiry",
+        "sales": "Sales & Pricing",
+        "support": "Technical Support",
+        "partnership": "Partnership Opportunity"
+      },
+      "name": "Your Name",
+      "namePlaceholder": "John Doe",
+      "email": "Email Address",
+      "emailPlaceholder": "john@company.com",
+      "subject": "Subject",
+      "subjectPlaceholder": "What's this about?",
+      "message": "Message",
+      "messagePlaceholder": "Tell us more about your inquiry...",
+      "send": "Send Message",
+      "sending": "Sending...",
+      "success": "Message sent successfully!",
+      "error": "Failed to send message. Please try again.",
+      "successTitle": "Message Sent!",
+      "successMessage": "Got it. I'll get back to you soon."
+    },
+    "info": {
+      "title": "Reach Me Directly",
+      "email": "Email",
+      "linkedin": "LinkedIn"
+    },
+    "response": {
+      "title": "When You'll Hear Back",
+      "description": "I typically respond:",
+      "general": "General stuff: 24-48 hours",
+      "sales": "Thinking about buying: 12-24 hours",
+      "support": "Something's broken: 4-8 hours (weekdays)"
+    },
+    "faq": {
+      "title": "Already Answered",
+      "description": "Check the FAQ first, might already be there.",
+      "link": "See FAQ"
+    }
+  },
+  "solutions": {
+    "meta": {
+      "title": "Solutions for Agencies, SaaS & Brands | Antwork",
+      "description": "Social media management solutions tailored for agencies, SaaS companies, and brands. Multi-workspace management with AI-powered content generation."
+    },
+    "hero": {
+      "title": "Solutions Built for Your Team",
+      "description": "Whether you're an agency managing multiple clients, a SaaS company with multiple products, or a brand scaling your presence - we have you covered."
+    },
+    "learnMore": "Learn more",
+    "list": {
+      "agencies": {
+        "title": "For Agencies",
+        "description": "Manage unlimited clients with separate workspaces, brand voices, and content strategies.",
+        "highlight1": "Unlimited client workspaces",
+        "highlight2": "Individual brand DNA per client",
+        "highlight3": "Team collaboration features"
+      },
+      "saas": {
+        "title": "For SaaS Companies",
+        "description": "Manage multiple products with distinct brand identities from a single dashboard.",
+        "highlight1": "Multi-product management",
+        "highlight2": "Separate brand voices per product",
+        "highlight3": "Coordinated launch campaigns"
+      },
+      "brands": {
+        "title": "For Brands",
+        "description": "Scale your social media presence across 8 platforms with consistent brand messaging.",
+        "highlight1": "Brand consistency at scale",
+        "highlight2": "8-platform management",
+        "highlight3": "Enterprise-grade security"
+      }
+    },
+    "benefits": {
+      "title": "Why Teams Choose Antwork",
+      "description": "Built for teams that need to manage multiple brands or products efficiently",
+      "benefit1": {
+        "title": "Save 15-20 Hours Per Week",
+        "description": "Automate content generation, scheduling, and posting across all platforms"
+      },
+      "benefit2": {
+        "title": "Maintain Brand Consistency",
+        "description": "AI learns each brand's unique voice and maintains it across all content"
+      },
+      "benefit3": {
+        "title": "Scale Without Hiring",
+        "description": "Manage more clients or products without increasing headcount"
+      },
+      "benefit4": {
+        "title": "One Dashboard for Everything",
+        "description": "No more switching between tools - manage all brands from one place"
+      }
+    },
+    "agencies": {
+      "meta": {
+        "title": "Social Media Management for Agencies | Antwork",
+        "description": "Manage unlimited clients with individual brand voices, team collaboration, and automated content generation. Built for agencies that scale."
+      },
+      "tagline": "Built for Agencies Managing Multiple Clients",
+      "description": "Stop juggling tools and logins. Manage all your clients from one dashboard with AI that learns each brand's unique voice.",
+      "cta": "Start Managing Clients",
+      "challenges": {
+        "challenge1": {
+          "problem": "Switching between multiple tools and accounts wastes hours every day",
+          "solution": "One dashboard for all clients. Switch workspaces with a click, no re-login required"
+        },
+        "challenge2": {
+          "problem": "Each client's brand voice is different, making content creation time-consuming",
+          "solution": "AI learns each client's brand from their website. Generate on-brand content for each client instantly"
+        },
+        "challenge3": {
+          "problem": "Team members need access to specific clients without seeing everything",
+          "solution": "Granular permissions. Assign team members to specific clients with role-based access"
+        },
+        "challenge4": {
+          "problem": "Clients want approval workflows but most tools make it complicated",
+          "solution": "Built-in review and approval system. Clients can review posts before they go live"
+        }
+      },
+      "features": {
+        "feature1": {
+          "title": "Unlimited Client Workspaces",
+          "description": "Create separate workspaces for each client with isolated content, brand DNA, and social accounts"
+        },
+        "feature2": {
+          "title": "Individual Brand Learning",
+          "description": "AI extracts brand voice, colors, and audience from each client's website automatically"
+        },
+        "feature3": {
+          "title": "Team Collaboration",
+          "description": "Assign team members to specific clients with role-based permissions and approval workflows"
+        },
+        "feature4": {
+          "title": "White-Label Ready",
+          "description": "Present content to clients without Antwork branding (coming soon)"
+        },
+        "feature5": {
+          "title": "Bulk Content Generation",
+          "description": "Generate 30+ posts per campaign for multiple clients simultaneously"
+        },
+        "feature6": {
+          "title": "Client Reporting",
+          "description": "Performance reports per client showing engagement, reach, and post analytics"
+        }
+      },
+      "benefits": {
+        "benefit1": {
+          "title": "Take On More Clients",
+          "description": "Manage 2-3x more clients with the same team size using AI automation"
+        },
+        "benefit2": {
+          "title": "Faster Onboarding",
+          "description": "Extract brand DNA from client website in 30 seconds instead of hours of brand workshops"
+        },
+        "benefit3": {
+          "title": "Consistent Quality",
+          "description": "AI ensures every post matches the client's brand voice, reducing revisions"
+        },
+        "benefit4": {
+          "title": "Higher Margins",
+          "description": "Reduce time spent on content creation, increase profitability per client"
+        }
+      }
+    },
+    "saas": {
+      "meta": {
+        "title": "Multi-Product Social Media for SaaS Companies | Antwork",
+        "description": "Manage social media for multiple SaaS products with distinct brand voices. Coordinate launches and maintain product-specific messaging."
+      },
+      "tagline": "Social Media Management for Multi-Product SaaS",
+      "description": "Managing social media for multiple products? Each product needs its own voice, audience, and content strategy. We make it simple.",
+      "cta": "Start Managing Products",
+      "challenges": {
+        "challenge1": {
+          "problem": "Each product has a different target audience and messaging strategy",
+          "solution": "Separate brand DNA per product. AI adapts content for each product's unique audience"
+        },
+        "challenge2": {
+          "problem": "Product launches require coordinated campaigns across all platforms",
+          "solution": "Campaign management across products. Schedule coordinated launches with product-specific content"
+        },
+        "challenge3": {
+          "problem": "Feature updates need different messaging for each product",
+          "solution": "Product-aware content generation. AI tailors feature announcements for each product's audience"
+        },
+        "challenge4": {
+          "problem": "Maintaining distinct brand voices while keeping company-level consistency",
+          "solution": "Hierarchical brand management. Set company guidelines while allowing product-level customization"
+        }
+      },
+      "features": {
+        "feature1": {
+          "title": "Multi-Product Workspaces",
+          "description": "Separate workspace for each product with its own brand voice, social accounts, and content calendar"
+        },
+        "feature2": {
+          "title": "Product-Specific Brand DNA",
+          "description": "AI learns each product's unique positioning, audience, and messaging from product pages"
+        },
+        "feature3": {
+          "title": "Coordinated Launch Campaigns",
+          "description": "Schedule product launches across all platforms with audience-specific messaging"
+        },
+        "feature4": {
+          "title": "Cross-Product Insights",
+          "description": "Dashboard view of all products' social media performance in one place"
+        },
+        "feature5": {
+          "title": "Feature Announcement Automation",
+          "description": "Generate product update posts that explain features for each product's audience"
+        },
+        "feature6": {
+          "title": "Integration with Product Roadmap",
+          "description": "Connect content calendar with product launches and feature releases"
+        }
+      },
+      "benefits": {
+        "benefit1": {
+          "title": "Launch Products Faster",
+          "description": "Pre-generate launch campaigns for all platforms in minutes, not weeks"
+        },
+        "benefit2": {
+          "title": "Consistent Product Messaging",
+          "description": "Ensure each product's unique value prop is clear across all social content"
+        },
+        "benefit3": {
+          "title": "Scale Product Portfolio",
+          "description": "Add new products without increasing social media team headcount"
+        },
+        "benefit4": {
+          "title": "Better Product-Market Fit",
+          "description": "AI analyzes what content resonates per product, informing positioning"
+        }
+      }
+    },
+    "brands": {
+      "meta": {
+        "title": "Enterprise Brand Social Media Management | Antwork",
+        "description": "Scale your brand's social media presence across 8 platforms with AI-powered content that maintains brand consistency."
+      },
+      "tagline": "Scale Your Brand Across All Social Platforms",
+      "description": "Building a strong brand presence requires consistency, frequency, and platform-specific content. We automate the hard parts.",
+      "cta": "Start Building Your Brand",
+      "challenges": {
+        "challenge1": {
+          "problem": "Maintaining brand voice consistency across 8 platforms is nearly impossible manually",
+          "solution": "AI learns your brand voice once, applies it consistently to all platform-specific content"
+        },
+        "challenge2": {
+          "problem": "Each platform has different formats, character limits, and best practices",
+          "solution": "Automatic platform optimization. One post becomes 8 platform-specific versions"
+        },
+        "challenge3": {
+          "problem": "Posting frequently enough to build presence while maintaining quality",
+          "solution": "Bulk content generation. Create weeks of on-brand content in minutes"
+        },
+        "challenge4": {
+          "problem": "Brand guidelines exist but aren't consistently applied to social content",
+          "solution": "Brand DNA extraction from website. AI automatically follows your brand guidelines"
+        }
+      },
+      "features": {
+        "feature1": {
+          "title": "8-Platform Management",
+          "description": "Post to LinkedIn, X, Instagram, Facebook, YouTube, TikTok, Pinterest, and Threads from one dashboard"
+        },
+        "feature2": {
+          "title": "Brand Voice Consistency",
+          "description": "AI maintains your brand's tone, style, and messaging across all platforms and content types"
+        },
+        "feature3": {
+          "title": "Visual Brand Guidelines",
+          "description": "Upload brand colors, fonts, and style guides. AI incorporates them into content suggestions"
+        },
+        "feature4": {
+          "title": "Content Calendar",
+          "description": "Visualize your entire social media strategy across platforms in one unified calendar"
+        },
+        "feature5": {
+          "title": "Campaign Management",
+          "description": "Plan and execute multi-platform campaigns with coordinated messaging and timing"
+        },
+        "feature6": {
+          "title": "Brand Safety Controls",
+          "description": "Set prohibited topics, required disclaimers, and approval workflows to protect brand reputation"
+        }
+      },
+      "benefits": {
+        "benefit1": {
+          "title": "Build Brand Recognition Faster",
+          "description": "Consistent, frequent posting across all platforms accelerates brand awareness"
+        },
+        "benefit2": {
+          "title": "Reduce Brand Inconsistency",
+          "description": "AI-enforced brand guidelines eliminate off-brand content before it posts"
+        },
+        "benefit3": {
+          "title": "Professional Quality at Scale",
+          "description": "Every post maintains professional standards even when generating 100+ posts per month"
+        },
+        "benefit4": {
+          "title": "Enterprise Security",
+          "description": "SOC2 compliance, SSO, and audit logs for regulated industries"
+        }
+      }
+    }
+  },
+  "alternatives": {
+    "meta": {
+      "title": "Antwork Alternatives - Compare to Buffer, Hootsuite & More",
+      "description": "Compare Antwork to Buffer, Hootsuite, Later, and Sprout Social. See why teams are switching to AI-powered social media management."
+    },
+    "hero": {
+      "title": "Better Alternative to Traditional Social Media Tools",
+      "description": "See how Antwork compares to other social media management platforms and why teams are making the switch."
+    },
+    "competitors": {
+      "title": "How We Compare",
+      "limitations": "What they're missing:",
+      "buffer": {
+        "description": "Popular scheduling tool focused on simplicity and analytics.",
+        "limitation1": "No AI content generation",
+        "limitation2": "Manual brand voice management",
+        "limitation3": "Limited to 6 platforms"
+      },
+      "hootsuite": {
+        "description": "Enterprise social media management with comprehensive features.",
+        "limitation1": "Complex interface, steep learning curve",
+        "limitation2": "Expensive enterprise pricing",
+        "limitation3": "No automatic brand extraction"
+      },
+      "later": {
+        "description": "Visual content planner, primarily for Instagram and Pinterest.",
+        "limitation1": "Limited platform support",
+        "limitation2": "No AI assistance",
+        "limitation3": "Instagram-centric features"
+      },
+      "sprout": {
+        "description": "All-in-one social media and customer care platform.",
+        "limitation1": "Very expensive for small teams",
+        "limitation2": "Overwhelming feature set",
+        "limitation3": "Manual content creation"
+      }
+    },
+    "advantages": {
+      "title": "Why Choose Antwork",
+      "advantage1": {
+        "title": "AI Brand Learning",
+        "description": "Automatically extracts brand voice from your website - no manual setup required"
+      },
+      "advantage2": {
+        "title": "8 Platform Support",
+        "description": "Post to LinkedIn, X, Instagram, Facebook, YouTube, TikTok, Pinterest, and Threads"
+      },
+      "advantage3": {
+        "title": "Multi-Brand Management",
+        "description": "Unlimited workspaces for agencies or multi-product SaaS companies"
+      },
+      "advantage4": {
+        "title": "AI Content Generation",
+        "description": "Generate on-brand content with citations in seconds, not hours"
+      },
+      "advantage5": {
+        "title": "Transparent Pricing",
+        "description": "Simple, predictable pricing without hidden enterprise costs"
+      },
+      "advantage6": {
+        "title": "Fast Setup",
+        "description": "Start posting in minutes, not days of configuration"
+      }
+    },
+    "cta": {
+      "title": "Ready to Switch?",
+      "description": "Start your free trial and see why teams are choosing Antwork",
+      "button": "Try Antwork Free"
+    }
+  },
+  "features": {
+    "meta": {
+      "title": "Features - AI-Powered Social Media Management | Antwork",
+      "description": "Explore Antwork's features: Brand DNA extraction, AI content generation, multi-platform scheduling, and team collaboration."
+    },
+    "hero": {
+      "title": "Powerful Features for Modern Teams",
+      "description": "Everything you need to manage social media efficiently with AI automation and human control."
+    },
+    "learnMore": "Learn more",
+    "list": {
+      "brandDna": {
+        "title": "Brand DNA Extraction",
+        "description": "AI automatically learns your brand voice, colors, and audience from your website in seconds."
+      },
+      "aiContent": {
+        "title": "AI Content Generation",
+        "description": "Generate on-brand content with citations across 8 platforms in minutes, not hours."
+      },
+      "scheduling": {
+        "title": "Smart Scheduling",
+        "description": "Schedule posts across all platforms with optimal timing and automatic formatting."
+      },
+      "collaboration": {
+        "title": "Team Collaboration",
+        "description": "Manage multiple workspaces with role-based permissions and approval workflows."
+      }
+    }
+  },
+  "help": {
+    "meta": {
+      "title": "Help Center - Guides & Resources | Antwork",
+      "description": "Find guides, tutorials, and documentation to get the most out of Antwork. Get help with setup, features, and best practices."
+    },
+    "hero": {
+      "title": "How Can We Help?",
+      "description": "Find answers, guides, and resources to make the most of Antwork."
+    },
+    "resources": {
+      "guides": {
+        "title": "Getting Started Guides",
+        "description": "Step-by-step guides to help you set up and start using Antwork effectively."
+      },
+      "docs": {
+        "title": "Documentation",
+        "description": "Detailed documentation covering all features and best practices."
+      },
+      "tutorials": {
+        "title": "Video Tutorials",
+        "description": "Watch video walkthroughs of key features and workflows."
+      },
+      "support": {
+        "title": "Contact Support",
+        "description": "Can't find what you're looking for? Our support team is here to help."
+      }
+    }
   }
 }
 

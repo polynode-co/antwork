@@ -199,8 +199,8 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
     <>
       <header className={`sticky top-0 z-40 w-full bg-white dark:bg-background border-b border-gray-200 dark:border-palette-cream/10 ${showCampaignSidebar ? 'md:ml-[20rem]' : ''}`}>
         <div className={`flex h-20 items-center justify-between ${showCampaignSidebar ? 'pl-2 xl:pl-3 2xl:pl-4 pr-16 xl:pr-20 2xl:pr-24' : 'px-16 xl:px-20 2xl:px-24'}`}>
-          {/* Left: Search Bar */}
-          <div className="flex items-center flex-1 max-w-md relative">
+          {/* Left: Search Bar - Hidden on mobile */}
+          <div className="hidden md:flex items-center flex-1 max-w-md relative">
             <CommandPalette 
               open={commandPaletteOpen} 
               onOpenChange={setCommandPaletteOpen}
@@ -243,11 +243,11 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
           </div>
 
         {/* Right: Action Icons */}
-        <div className="flex items-center gap-1 md:gap-2">
+        <div className="flex items-center justify-evenly md:justify-end flex-1 md:flex-initial gap-0 md:gap-2">
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9 text-foreground/60 hover:text-foreground hover:bg-accent"
+            className="h-9 w-9 md:h-9 md:w-9 text-foreground/60 hover:text-foreground hover:bg-accent"
             title="Dashboard"
             onClick={() => {
               if (currentWorkspace) {
@@ -261,7 +261,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9 text-foreground/60 hover:text-foreground hover:bg-accent"
+            className="h-9 w-9 md:h-9 md:w-9 text-foreground/60 hover:text-foreground hover:bg-accent"
             title="Support"
             onClick={() => {
               if (currentWorkspace) {
@@ -279,12 +279,12 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-9 w-9 text-foreground/60 hover:text-foreground hover:bg-accent relative"
+                className="h-9 w-9 md:h-9 md:w-9 text-foreground/60 hover:text-foreground hover:bg-accent relative"
                 title={tTooltips('notifications')}
               >
                 <Bell className="h-5 w-5" />
                 {pendingActionsCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 h-5 w-5 rounded-full bg-red-500 text-white text-xs font-semibold flex items-center justify-center border-2 border-white">
+                  <span className="absolute -top-0.5 -right-0.5 h-5 w-5 rounded-full bg-red-500 text-white text-xs font-semibold flex items-center justify-center border-2 border-white dark:border-background">
                     {pendingActionsCount > 99 ? '99+' : pendingActionsCount}
                   </span>
                 )}
@@ -372,7 +372,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
 
           <Button
             size="icon"
-            className="h-9 w-9 bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/90 dark:hover:bg-palette-orange/90 text-white rounded-full ml-1"
+            className="hidden md:flex h-9 w-9 bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/90 dark:hover:bg-palette-orange/90 text-white rounded-full ml-1"
             title="Compose"
             onClick={() => {
               if (currentWorkspace) {

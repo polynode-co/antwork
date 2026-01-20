@@ -91,7 +91,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
               {isFullWidthPage ? (
                 children
               ) : (
-                <div className="px-16 xl:px-20 2xl:px-24 w-full h-full">
+                <div className="px-4 sm:px-6 md:px-8 lg:px-16 xl:px-20 2xl:px-24 w-full h-full">
                   {children}
                 </div>
               )}
