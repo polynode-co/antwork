@@ -808,6 +808,30 @@ function OnboardingPageContent() {
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         console.error('Checkout session error:', errorData);
+        
+        // Handle 409 Conflict - user already has an active subscription
+        if (response.status === 409) {
+          console.log('[Onboarding] User already has an active subscription, skipping payment step');
+          toast.success('You already have an active subscription! Continuing with setup...');
+          setIsLoadingPayment(false);
+          
+          // Mark payment as collected and skip to completion
+          await updateUserProfile({
+            paymentMethodCollected: true
+          } as UserProfileUpdate);
+          
+          // Complete onboarding
+          handleComplete();
+          return;
+        }
+        
+        // Handle 400 - redirect to portal for plan changes
+        if (response.status === 400 && errorData.redirectToPortal) {
+          toast.error('You already have a subscription. Please manage it from your billing portal.');
+          setIsLoadingPayment(false);
+          return;
+        }
+        
         throw new Error(errorData.error || 'Failed to create checkout session');
       }
 

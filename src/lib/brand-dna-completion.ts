@@ -66,6 +66,7 @@ export function calculateBrandIdentityCompletion(brandDna: BrandDNA): number {
 
 /**
  * Calculate Content Guidelines completion percentage
+ * Only checks fields that are actually displayed in the content guidelines form
  * 
  * @param brandDna - The brand DNA data
  * @returns Completion percentage (0-100)
@@ -73,6 +74,9 @@ export function calculateBrandIdentityCompletion(brandDna: BrandDNA): number {
 export function calculateContentGuidelinesCompletion(brandDna: BrandDNA): number {
   const contentGuidelines = brandDna.contentGuidelines || {}
   
+  // Only check the 3 required fields that are actually in the form
+  // (mainGoals, toneOfVoice, targetAudience)
+  // additionalGuidance is optional and not counted
   const contentGuidelinesFields = {
     mainGoals: Array.isArray(contentGuidelines.mainGoals) && contentGuidelines.mainGoals.length > 0,
     toneOfVoice: Array.isArray(contentGuidelines.toneOfVoice) 
@@ -81,14 +85,6 @@ export function calculateContentGuidelinesCompletion(brandDna: BrandDNA): number
       ? !!((contentGuidelines.toneOfVoice as unknown as string).trim())
       : false,
     targetAudience: Array.isArray(contentGuidelines.targetAudience) && contentGuidelines.targetAudience.length > 0,
-    postStructure: Array.isArray(contentGuidelines.postStructure) && contentGuidelines.postStructure.length > 0,
-    contentLength: !!(contentGuidelines.length?.trim()), // Field is stored as 'length' not 'contentLength'
-    contentThemes: Array.isArray(contentGuidelines.contentThemes) 
-      ? contentGuidelines.contentThemes.length > 0 
-      : typeof (contentGuidelines.contentThemes as unknown) === 'string'
-      ? !!((contentGuidelines.contentThemes as unknown as string).trim())
-      : false,
-    contentFormats: Array.isArray(contentGuidelines.formats) && contentGuidelines.formats.length > 0, // Field is stored as 'formats' not 'contentFormats'
   }
   const contentGuidelinesProgress = Object.values(contentGuidelinesFields).reduce((a, b) => a + (b ? 1 : 0), 0) / Object.keys(contentGuidelinesFields).length
 

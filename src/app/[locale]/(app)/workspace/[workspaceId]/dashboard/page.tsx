@@ -858,7 +858,7 @@ export default function WorkspaceDashboard() {
                 </Card>
 
                 {/* Workspace Invitations Card */}
-                <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300 flex flex-col">
+                <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300 flex flex-col opacity-100">
                   <CardHeader>
                     <CardTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">{tPendingActions('title')}</CardTitle>
                     <CardDescription>{tPendingActions('description')}</CardDescription>
