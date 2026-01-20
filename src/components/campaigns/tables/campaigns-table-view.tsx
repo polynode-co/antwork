@@ -38,6 +38,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Campaign, ScheduledPost, SocialAccount } from '@/types/database'
 import { getCampaignStatus } from '@/lib/campaign-status'
 import { cn } from '@/lib/utils'
+import { useIsMobile } from '@/hooks/use-mobile'
 
 interface CampaignsTableViewProps {
   campaigns: Campaign[]
@@ -172,6 +173,7 @@ export function CampaignsTableView({
 }: CampaignsTableViewProps) {
   const tTable = useTranslations('campaigns.table')
   const tStatus = useTranslations('campaigns.status')
+  const isMobile = useIsMobile()
   
   const handleHeaderClick = (column: 'name' | 'date' | 'status' | 'created') => {
     onSortChange(column)
@@ -613,8 +615,8 @@ export function CampaignsTableView({
                       </TooltipContent>
                     </Tooltip>
 
-                    {/* Edit Campaign */}
-                    {onEditCampaign && (
+                    {/* Edit Campaign (hidden on mobile) */}
+                    {!isMobile && onEditCampaign && (
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button
@@ -636,8 +638,8 @@ export function CampaignsTableView({
                       </Tooltip>
                     )}
 
-                    {/* Delete Campaign */}
-                    {onDeleteCampaign && (
+                    {/* Delete Campaign (hidden on mobile) */}
+                    {!isMobile && onDeleteCampaign && (
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button

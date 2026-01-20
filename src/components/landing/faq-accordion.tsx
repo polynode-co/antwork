@@ -28,7 +28,7 @@ export function FAQAccordion({ faqs }: FAQAccordionProps) {
           className={`bg-[#2a2a2a] border ${faq.popular ? 'border-[#ff6d1f]/40 shadow-md' : 'border-palette-cream/10 shadow-sm'} hover:shadow-lg transition-all duration-200`}
         >
           <CardHeader 
-            className="cursor-pointer hover:bg-[#ff6d1f]/10 transition-colors duration-200"
+            className={`cursor-pointer transition-colors duration-200 ${openFAQ === index ? '' : 'hover:bg-[#ff6d1f]/10'}`}
             onClick={() => setOpenFAQ(openFAQ === index ? null : index)}
           >
             <CardTitle className="text-xl font-bold text-palette-cream flex items-center justify-between">

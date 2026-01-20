@@ -56,11 +56,6 @@ export function PricingSection() {
 
       <Container className="relative z-10">
         <div className="text-center mb-16 md:mb-20 max-w-3xl mx-auto relative z-10">
-          <div className="inline-block mb-4 animate-fade-in-up">
-            <span className="bg-[#ff6d1f]/10 text-palette-cream px-5 py-2.5 rounded-full text-sm font-semibold border border-[#ff6d1f]/20 shadow-sm">
-              {t('badge')}
-            </span>
-          </div>
           <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-palette-cream mb-6 leading-tight animate-fade-in-up">
             {t('title')}
           </h2>
@@ -70,7 +65,7 @@ export function PricingSection() {
         </div>
 
         {/* Pricing Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto mb-12 relative z-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto mb-6 relative z-10">
           {(['starter', 'growth', 'business', 'agency'] as const).map((planId) => {
             const planData = getTranslatedPlanData(planId);
             return (
@@ -87,6 +82,13 @@ export function PricingSection() {
               />
             );
           })}
+        </div>
+
+        {/* Simple pricing note */}
+        <div className="text-center mb-8 relative z-10">
+          <p className="text-sm text-palette-cream/60">
+            * 1 credit = roughly 1 AI-generated post. You only pay for what you use.
+          </p>
         </div>
 
         {/* CTA to view full pricing */}

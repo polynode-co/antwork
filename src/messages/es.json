@@ -212,38 +212,112 @@
       "title": "Crea contenido social de marca a escala usando IA",
       "subtitle": "Nuestra IA aprende tu marca y te guía en la creación y publicación de posts auténticos en todas las plataformas principales.",
       "platforms": "Una voz de marca. Todas las plataformas principales",
-      "watchDemo": "Ver Demo de 60 Segundos"
+      "watchDemo": "Ver Demo de 60 Segundos",
+      "poweredBy": "Construido con Google Gemini"
+    },
+    "brandDnaDemo": {
+      "badge": "La Parte Mágica",
+      "title": "Ingresa Tu URL, Obtén Tu Voz de Marca",
+      "subtitle": "Analizo tu sitio web y descubro tus colores, estilo de escritura y a quién te diriges. Literalmente toma 30 segundos.",
+      "tryYourWebsite": "Prueba con tu sitio web",
+      "analyzing": "Leyendo tu sitio web...",
+      "extracting": "Aprendiendo tu marca",
+      "understanding": "Entendiendo quién es tu audiencia",
+      "building": "Configurando tu voz",
+      "complete": "¡Listo!",
+      "extracted": {
+        "identity": "Lo Que Encontré",
+        "voice": "Cómo Suenas",
+        "audience": "A Quién Te Diriges",
+        "viewFullProfile": "Ver Todo"
+      }
     },
     "howItWorks": {
-      "badge": "Simple y Poderoso",
-      "title": "Cómo Funciona",
-      "subtitle": "Desde la configuración hasta la automatización en tres pasos simples",
-      "step1": {
-        "title": "Publica en Todas Partes Automáticamente",
-        "description": "Vincula tus cuentas de redes sociales en segundos. Soporte para LinkedIn, X, Facebook, Threads, YouTube, Instagram, TikTok y Pinterest—todo en un solo lugar.",
-        "feature1": "Integración OAuth con un clic",
-        "feature2": "Conexiones seguras y encriptadas",
-        "feature3": "Más de 8 plataformas soportadas"
+      "badge": "Proceso Simple",
+      "title": "De Tu Sitio Web a Posts Publicados en 6 Pasos",
+      "subtitle": "Deja de complicarte. Aquí está exactamente cómo pasar de cero a posts programados en minutos.",
+      "steps": {
+        "step1": {
+          "title": "Ingresa la URL de Tu Sitio Web",
+          "description": "Pega tu sitio web. Eso es todo. Sin formularios, sin llamadas de incorporación, sin configuración complicada."
+        },
+        "step2": {
+          "title": "La IA Extrae Tu Marca",
+          "description": "Analiza tu web y aprende los colores de tu marca, voz, tono y audiencia objetivo en 30 segundos."
+        },
+        "step3": {
+          "title": "Conecta Tus Redes Sociales",
+          "description": "Vincula tus redes sociales con un solo click."
+        },
+        "step4": {
+          "title": "Crea Campañas o Posts",
+          "description": "Dime de qué quieres hablar. Temas de campaña, actualizaciones de productos, lo que sea. La IA genera 30+ posts con tu voz."
+        },
+        "step5": {
+          "title": "Revisa y Programa",
+          "description": "Revisa los posts, edita lo que quieras, establece tu programación. O simplemente déjalo publicar automáticamente. Tú decides."
+        },
+        "step6": {
+          "title": "Publica en Todas Partes",
+          "description": "El contenido se publica en LinkedIn, X, Instagram, TikTok y todas las plataformas que realmente usas. Listo."
+        }
       },
-      "step2": {
-        "title": "Suena Como Tu Marca Instantáneamente",
-        "description": "Nuestra IA aprende tu marca desde múltiples fuentes—incluyendo tu sitio web—para entender tu identidad de marca, audiencia objetivo y base de conocimiento. Perfecto para marcas, agencias que gestionan múltiples clientes y startups que ejecutan múltiples productos SaaS.",
-        "feature1": "Aprendizaje de marca desde múltiples fuentes",
-        "feature2": "Detección de audiencia objetivo",
-        "feature3": "Base de conocimiento de varias fuentes de contenido"
+      "cta": "Pruébalo Gratis por 7 Días"
+    },
+    "aiCapabilities": {
+      "badge": "Hablando Claro",
+      "title": "Esto No Es Contenido Genérico de IA",
+      "subtitle": "Realmente lo entrené con TUS cosas. Escribe como tú, cita tu sitio web y no suena como cualquier otro post de IA en LinkedIn.",
+      "contentGeneration": {
+        "title": "La Diferencia",
+        "subtitle": "Compruébalo tú mismo",
+        "generic": "IA Regular (aburrida)",
+        "antwork": "Lo Que Construí",
+        "genericExample": "¡Mira nuestra última actualización de producto! Es increíble y te encantará. ¡Haz clic en el enlace para saber más!",
+        "antworkExample": "Hemos lanzado la publicación multi-plataforma. Te permite publicar en 8 plataformas desde un solo lugar.",
+        "feature1": "Realmente suena como tú",
+        "feature2": "Muestra de dónde viene la información",
+        "feature3": "Se adapta a cada plataforma",
+        "citations": "Con referencias de tu web"
       },
-      "step3": {
-        "title": "Crea Contenido con Guía de IA",
-        "description": "Nuestra IA te guía en la creación de posts personalizados basados en tu ADN de Marca. Revisa, edita y aprueba cada post antes de programarlo y publicarlo en tus plataformas.",
-        "feature1": "Creación de contenido guiada por IA",
-        "feature2": "Flujo de trabajo de revisión y aprobación",
-        "feature3": "Programación y publicación inteligente"
+      "campaignIntelligence": {
+        "title": "Campañas Completas, No Solo Posts",
+        "subtitle": "Porque ¿quién quiere escribir 30 posts manualmente?",
+        "description": "Dame una idea de campaña, crearé 30 posts con diferentes ángulos. Todo con tu voz. Todo listo para usar.",
+        "feature1": "30 posts en minutos",
+        "feature2": "Todos suenan como tú",
+        "feature3": "Ya formateados correctamente"
+      },
+      "aiChat": {
+        "title": "Solo Háblale",
+        "subtitle": "Mejóralo sin empezar de nuevo",
+        "description": "¿No te gusta algo? Solo dile a la IA que lo arregle. Tú tienes el control, acepta lo que funciona, ignora lo que no.",
+        "feature1": "Te ayuda a mejorarlo",
+        "feature2": "Tú decides cada cambio",
+        "feature3": "Ya conoce tu marca"
+      }
+    },
+    "platformPreviews": {
+      "badge": "Formato Inteligente",
+      "title": "Escribe Una Vez, Publica en Todas Partes",
+      "subtitle": "Adapto tu contenido para cada plataforma automáticamente. LinkedIn se vuelve profesional, TikTok se vuelve casual. Mismo mensaje, el ambiente correcto.",
+      "samplePost": "Emocionado de compartir nuestra última función impulsada por IA: extracción instantánea de ADN de marca desde cualquier sitio web. Solo ingresa tu URL y observa cómo tu perfil de marca se construye en tiempo real.",
+      "tryItYourself": "Pruébalo tú mismo",
+      "platforms": {
+        "linkedin": "LinkedIn",
+        "x": "X (Twitter)",
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "youtube": "YouTube",
+        "threads": "Threads",
+        "tiktok": "TikTok",
+        "pinterest": "Pinterest"
       }
     },
     "features": {
       "badge": "Hecho para Ti",
       "title": "Escala Tus Redes Sociales",
-      "subtitle": "Nuestra IA aprende tu marca desde múltiples fuentes. Gestiona múltiples marcas y productos SaaS. Crea contenido auténtico a escala con asistencia guiada de IA.",
+      "subtitle": "Nuestra IA aprende tu marca desde tu sitio web. Gestiona múltiples marcas y productos SaaS. Crea contenido auténtico a escala con asistencia guiada de IA.",
       "tabs": {
         "brands": "Para Marcas",
         "agencies": "Para Agencias",
@@ -259,7 +333,7 @@
       },
         "agencies": {
         "title": "Gestiona 10–50 clientes sin contratar más escritores",
-        "description": "La IA aprende la marca de cada cliente desde múltiples fuentes y escala tus operaciones",
+        "description": "La IA aprende la marca de cada cliente desde su sitio web y escala tus operaciones",
         "timeSaved": "ahorradas por cliente por semana",
         "brandsClients": "Marcas/Clientes",
         "dnaExtraction": "Extracción de ADN de Marca",
@@ -277,7 +351,7 @@
         "consistency": {
           "title": "Consistencia",
           "item1": "Aprendizaje de voz de marca",
-          "item2": "IA aprende marca desde múltiples fuentes",
+          "item2": "IA aprende marca desde tu sitio web",
           "item3": "Formato específico de plataforma"
         },
         "speed": {
@@ -301,7 +375,7 @@
       "questions": [
         {
           "question": "¿Realmente sonará como mi marca?",
-          "answer": "¡Sí! Nuestra IA aprende la voz de tu marca desde múltiples fuentes—incluyendo tu sitio web—para entender tu identidad de marca, tono de voz y estilo de escritura. Luego te guía en la creación de posts que coinciden con tu voz auténtica, no contenido genérico de IA. Puedes revisar y editar cada post antes de que se publique para asegurarte de que suene exactamente como tú.",
+          "answer": "¡Sí! Nuestra IA aprende la voz de tu marca desde tu sitio web para entender tu identidad de marca, tono de voz y estilo de escritura. Luego te guía en la creación de posts que coinciden con tu voz auténtica, no contenido genérico de IA. Puedes revisar y editar cada post antes de que se publique para asegurarte de que suene exactamente como tú.",
           "popular": true
         },
         {
@@ -311,7 +385,7 @@
         },
         {
           "question": "¿Qué pasa si mi sitio web no tiene mucho contenido?",
-          "answer": "¡No hay problema! Nuestra IA aprende tu marca desde múltiples fuentes—tu sitio web es solo una de ellas. Incluso si tu sitio web es una página de destino simple, nuestra IA puede aprender de otras fuentes que proporciones. También puedes agregar manualmente información de marca, y nuestra IA aprenderá de tus posts sociales existentes si conectas cuentas.",
+          "answer": "¡No hay problema! Nuestra IA aprende tu marca desde tu sitio web. Incluso si tu sitio web es una página de destino simple, también puedes agregar manualmente información de marca para complementar lo que extraemos.",
           "popular": true
         },
         {
@@ -330,7 +404,7 @@
         },
         {
           "question": "¿Cómo funciona el aprendizaje de marca con IA?",
-          "answer": "Nuestra IA aprende tu marca desde múltiples fuentes—incluyendo tu sitio web—para entender tu identidad de marca (nombre, eslogan, tono de voz) y construye una base de conocimiento de varias fuentes de contenido. Perfecto para marcas, agencias que gestionan múltiples clientes y startups que ejecutan múltiples productos SaaS."
+          "answer": "Nuestra IA aprende tu marca desde tu sitio web para entender tu identidad de marca (nombre, eslogan, tono de voz) y construye una base de conocimiento de tu contenido. Perfecto para marcas, agencias que gestionan múltiples clientes y startups que ejecutan múltiples productos SaaS."
         },
         {
           "question": "¿Qué plataformas de redes sociales son compatibles?",
@@ -338,7 +412,7 @@
         },
         {
           "question": "¿Es Antwork adecuado para agencias que gestionan múltiples clientes o startups que ejecutan múltiples productos SaaS?",
-          "answer": "¡Absolutamente! Antwork está construido específicamente para agencias y fundadores SaaS que gestionan múltiples productos. Puedes gestionar marcas ilimitadas en espacios de trabajo separados, y nuestra IA aprende cada marca desde múltiples fuentes incluyendo su sitio web, luego organiza campañas por marca. Perfecto para escalar las operaciones de redes sociales de tu agencia o gestionar las redes sociales para todos tus productos SaaS desde una plataforma."
+          "answer": "¡Absolutamente! Antwork está construido específicamente para agencias y fundadores SaaS que gestionan múltiples productos. Puedes gestionar marcas ilimitadas en espacios de trabajo separados, y nuestra IA aprende cada marca desde su sitio web, luego organiza campañas por marca. Perfecto para escalar las operaciones de redes sociales de tu agencia o gestionar las redes sociales para todos tus productos SaaS desde una plataforma."
         }
       ]
     },
@@ -347,46 +421,6 @@
       "noSignup": "Prueba gratis de 7 días",
       "takesSeconds": "Toma ~30 segundos",
       "noCreditCard": "Cancela cuando quieras"
-    },
-    "productDemo": {
-      "badge": "Véalo En Acción",
-      "title": "Hecho para Marcas, Agencias y Fundadores SaaS",
-      "titleHighlight": "Véalo En Acción",
-      "subtitle": "Mira cómo Antwork aprende tu marca desde múltiples fuentes y te guía en la creación de contenido auténtico",
-      "tabs": {
-        "dashboard": {
-          "label": "Dashboard",
-          "description": "Vista unificada de todas tus cuentas de redes sociales y campañas",
-          "feature1": "Vista unificada de todas las plataformas",
-          "feature2": "Estado de campañas en tiempo real",
-          "feature3": "Acceso rápido a todas las funciones"
-        },
-        "content": {
-          "label": "Aprendizaje de Marca",
-          "description": "Nuestra IA aprende la identidad de marca, audiencia objetivo y base de conocimiento desde múltiples fuentes incluyendo tu sitio web",
-          "feature1": "Aprendizaje de marca desde múltiples fuentes",
-          "feature2": "Detección de audiencia objetivo",
-          "feature3": "Base de conocimiento de varias fuentes de contenido",
-          "annotation1": "Voz de marca aprendida desde múltiples fuentes",
-          "annotation2": "Formato específico de plataforma"
-        },
-        "scheduling": {
-          "label": "Programación",
-          "description": "Calendario visual para programar posts en todas las plataformas",
-          "feature1": "Interfaz de calendario visual",
-          "feature2": "Sugerencias de programación inteligente",
-          "feature3": "Soporte para programación masiva"
-        },
-        "analytics": {
-          "label": "Analíticas",
-          "description": "Rastrea el rendimiento y la participación en todas tus plataformas",
-          "feature1": "Seguimiento de rendimiento",
-          "feature2": "Métricas de participación",
-          "feature3": "Insights multiplataforma"
-        }
-      },
-      "annotationMultiBrand": "Cambio multi-marca",
-      "tryItFree": "Pruébalo Gratis"
     },
     "comparison": {
       "badge": "Por Qué Elegir Antwork",
@@ -414,7 +448,7 @@
       },
       "features": {
         "aiContentGeneration": "Generación de Contenido con IA",
-        "autoExtractBrandDna": "IA Aprende Marca desde Múltiples Fuentes",
+        "autoExtractBrandDna": "IA Aprende Marca desde Tu Sitio Web",
         "platformSupport": "Soporte para 8+ Plataformas",
         "smartScheduling": "Programación Inteligente",
         "reviewApproval": "Flujo de Trabajo de Revisión y Aprobación",
@@ -432,7 +466,7 @@
       "differentiators": {
         "autoExtract": {
           "title": "IA Aprende Tu Marca",
-          "description": "Solo Antwork aprende la identidad de marca, audiencia y base de conocimiento desde múltiples fuentes incluyendo tu sitio web"
+          "description": "Solo Antwork aprende la identidad de marca, audiencia y base de conocimiento desde tu sitio web"
         },
         "multiBrand": {
           "title": "Multi-Marca para Agencias y Fundadores SaaS",
@@ -452,16 +486,16 @@
       "items": [
         {
           "problem": "Deja de configurar perfiles de marca manualmente",
-          "solution": "IA aprende tu marca desde múltiples fuentes",
+          "solution": "IA aprende tu marca desde tu sitio web",
           "before": "Horas de entrada manual de datos",
           "after": "Aprendizaje de IA en minutos",
           "outcome": "Configura nuevas marcas instantáneamente"
         },
         {
           "problem": "Deja de adivinar la audiencia objetivo",
-          "solution": "IA aprende desde múltiples fuentes incluyendo tu sitio web",
+          "solution": "IA aprende desde tu sitio web",
           "before": "Investigación manual y conjeturas",
-          "after": "Aprendido desde múltiples fuentes",
+          "after": "Aprendido desde tu sitio web",
           "outcome": "Segmentación precisa de audiencia"
         },
         {
@@ -481,36 +515,15 @@
       ]
     },
     "founder": {
-      "title": "Conoce al Fundador",
-      "subtitle": "Antwork está construido por un arquitecto de la nube que conecta negocios y tecnología, aportando una perspectiva única a la automatización de redes sociales.",
+      "title": "Hola, soy Iker",
       "name": "Iker",
-      "role": "Fundador y CEO",
-      "certifications": {
-        "googleCloud": {
-          "title": "Certificado por Google Cloud",
-          "description": "Arquitecto Profesional de la Nube e Ingeniero de Datos"
-        },
-        "cloudArchitecture": {
-          "title": "Arquitectura de la Nube",
-          "description": "Diseñando sistemas escalables y eficientes en costos"
-        },
-        "devops": {
-          "title": "DevOps y Automatización",
-          "description": "Optimizando flujos de trabajo de desarrollo"
-        },
-        "aiData": {
-          "title": "IA e Ingeniería de Datos",
-          "description": "Construyendo plataformas de datos inteligentes"
-        }
+      "role": "Fundador",
+      "story": {
+        "paragraph1": "He pasado años construyendo sistemas para grandes empresas y startups. Del tipo que necesitan escalar, ser confiables y funcionar de verdad. En el camino, trabajé con muchos fundadores y equipos de marketing.",
+        "paragraph2": "Y seguía viendo lo mismo en todas partes: contenido genérico de IA que suena igual. Todo el mundo usa ChatGPT, copia y pega prompts, obtiene el mismo resultado robótico. No suena como ellos. No se siente humano. Es solo... ruido.",
+        "paragraph3": "Así que construí algo diferente. Algo que realmente aprende tu voz desde tu sitio web y crea contenido que suena como si lo hubieras escrito tú. No porque pensara que sería un negocio. Sino porque estaba cansado de ver a la gente luchar con algo que debería ser simple."
       },
-      "professionalBackground": "Antecedentes Profesionales",
-      "background": [
-        "Arquitecto de la Nube en T-Systems Iberia conectando necesidades empresariales con soluciones técnicas",
-        "Arquitecto de la Nube freelance para startups construyendo productos digitales preparados para el futuro",
-        "Ingeniero de Software en Reprise Digital desarrollando pipelines de datos y soluciones de IA",
-        "Co-Fundador y CTO de Example Advisors construyendo sistemas digitales para servicios de asesoría"
-      ],
-      "quote": "Construí Antwork para resolver el mayor desafío de las redes sociales: crear contenido consistente y atractivo que resuene con tu audiencia. La mayoría de las empresas luchan no por falta de ideas, sino por el tiempo y esfuerzo requeridos para mantener una presencia sólida en redes sociales. Antwork automatiza la creación de contenido, programación y publicación para que puedas enfocarte en lo que más importa—tu negocio."
+      "quote": "Construí esto porque estaba cansado de ver a fundadores publicar contenido que no suena como ellos. Eso es todo."
     },
     "socialProof": {
       "trustedBy": "Confiado por",
@@ -545,19 +558,111 @@
         }
       ]
     },
+    "allFeatures": {
+      "badge": "Características",
+      "title": "Funciones avanzadas que los",
+      "titleHighlight": "profesionales",
+      "titleSuffix": "del marketing adoran.",
+      "subtitle": "Todo lo que necesitas para crear, programar y publicar contenido auténtico a escala.",
+      "cta": {
+        "note": "Nuevas funciones se agregan regularmente según los comentarios de los usuarios.",
+        "button": "Comenzar Prueba Gratuita"
+      },
+      "features": {
+        "brandDnaExtraction": {
+          "title": "Extracción de ADN de Marca",
+          "description": "Extrae automáticamente la voz de tu marca, colores e identidad de tu sitio web en segundos."
+        },
+        "aiContentGeneration": {
+          "title": "Generación de Contenido con IA",
+          "description": "Crea contenido auténtico y acorde a tu marca que suena como tú, no como una IA genérica."
+        },
+        "smartCampaigns": {
+          "title": "Campañas Inteligentes",
+          "description": "Genera campañas completas de 30+ publicaciones con temas estratégicos y tiempos en minutos."
+        },
+        "intelligentScheduling": {
+          "title": "Programación Inteligente",
+          "description": "Programa publicaciones en los momentos óptimos en 8+ plataformas con Programación Inteligente."
+        },
+        "aiChatAssistant": {
+          "title": "Asistente de Chat con IA",
+          "description": "Refina contenido con IA conversacional que entiende tu marca y objetivos."
+        },
+        "smartHashtagGeneration": {
+          "title": "Generación Inteligente de Hashtags",
+          "description": "Genera hashtags relevantes y tendencias para cada plataforma y publicación automáticamente."
+        },
+        "multiMediaPosts": {
+          "title": "Publicaciones Multi-Media",
+          "description": "Crea y programa publicaciones con múltiples imágenes o videos (carruseles compatibles en Instagram)."
+        },
+        "mediaLibrary": {
+          "title": "Biblioteca de Medios",
+          "description": "Almacenamiento centralizado de medios para organizar y gestionar tus imágenes y videos."
+        },
+        "postApprovalWorkflow": {
+          "title": "Flujo de Aprobación de Publicaciones",
+          "description": "Sistema integrado de revisión y aprobación para colaboración en equipo y autorización del cliente."
+        },
+        "teamCollaboration": {
+          "title": "Colaboración en Equipo",
+          "description": "Invita miembros del equipo con permisos basados en roles y controles de acceso al espacio de trabajo."
+        },
+        "multiWorkspaceManagement": {
+          "title": "Gestión Multi-Espacio de Trabajo",
+          "description": "Gestiona marcas o clientes ilimitados con espacios de trabajo separados e identidades de marca."
+        },
+        "platformSupport": {
+          "title": "Soporte para 8+ Plataformas",
+          "description": "LinkedIn, X (Twitter), Facebook, Instagram, YouTube, TikTok, Pinterest y Threads."
+        },
+        "crossPlatformPublishing": {
+          "title": "Publicación Multi-Plataforma",
+          "description": "Publica el mismo contenido en múltiples plataformas simultáneamente con optimizaciones específicas por plataforma."
+        },
+        "ragPoweredAi": {
+          "title": "IA con RAG",
+          "description": "Generación de contenido con IA con citas de tu sitio web y base de conocimientos de marca."
+        },
+        "platformSpecificOptimization": {
+          "title": "Optimización Específica por Plataforma",
+          "description": "La IA adapta el contenido para los límites de caracteres, mejores prácticas y audiencia de cada plataforma."
+        },
+        "contentCalendarView": {
+          "title": "Vista de Calendario de Contenido",
+          "description": "Visualiza toda tu estrategia de contenido en todas las plataformas en un solo calendario."
+        },
+        "postManagement": {
+          "title": "Gestión de Publicaciones",
+          "description": "Accede a todas las publicaciones publicadas, programadas y borradores con búsqueda y filtros potentes."
+        },
+        "enterpriseSecurity": {
+          "title": "Seguridad Empresarial",
+          "description": "Construido en Google Cloud con Firebase Auth, cifrado e infraestructura lista para cumplimiento."
+        }
+      }
+    },
     "footer": {
       "description": "Automatización de redes sociales con IA para creadores y empresas. Publica de forma más inteligente, crece más rápido.",
       "sections": {
         "product": "Producto",
+        "solutions": "Soluciones",
         "company": "Empresa",
         "legal": "Legal"
       },
       "links": {
         "features": "Características",
+        "platforms": "Plataformas",
         "pricing": "Precios",
-        "howItWorks": "Cómo Funciona",
-        "testimonials": "Testimonios",
+        "alternatives": "Alternativas",
+        "blog": "Blog",
+        "forAgencies": "Para Agencias",
+        "forSaaS": "Para SaaS",
+        "forBrands": "Para Marcas",
         "aboutUs": "Acerca de Nosotros",
+        "contact": "Contacto",
+        "helpCenter": "Centro de Ayuda",
         "signIn": "Iniciar Sesión",
         "privacyPolicy": "Política de Privacidad",
         "termsOfService": "Términos de Servicio"
@@ -3056,7 +3161,7 @@
     },
     "aggregationMode": {
       "aggregated": "Agregado",
-      "publications": "Publicaciones"
+      "publications": "Posts"
     },
     "groupBy": {
       "campaign": "Campaña",
@@ -3616,5 +3721,945 @@
     "notifications": "Notificaciones",
     "textMode": "Modo texto",
     "imageMode": "Modo imagen"
+  },
+  "platforms": {
+    "meta": {
+      "title": "Todas las Plataformas - Gestiona 8 Redes Sociales | Antwork",
+      "description": "Gestiona LinkedIn, Instagram, X, Facebook, YouTube, TikTok, Pinterest y Threads desde un solo panel. Programación de contenido con IA para todas las plataformas principales."
+    },
+    "hero": {
+      "title": "Gestiona Todas tus Plataformas de Redes Sociales en un Solo Lugar",
+      "description": "Programa y publica contenido en 8 redes sociales principales con automatización impulsada por IA. Un panel, posibilidades ilimitadas."
+    },
+    "learnMore": "Más información",
+    "features": {
+      "title": "Por Qué Elegir Gestión Multiplataforma",
+      "description": "Ahorra tiempo y mantén la consistencia en todos tus canales de redes sociales",
+      "feature1": {
+        "title": "Programación Multiplataforma",
+        "description": "Programa publicaciones en múltiples plataformas simultáneamente con formato optimizado para cada una"
+      },
+      "feature2": {
+        "title": "Análisis Unificado",
+        "description": "Rastrea el rendimiento en todas las plataformas desde un solo panel"
+      },
+      "feature3": {
+        "title": "Consistencia de Marca",
+        "description": "Mantén la voz de tu marca e identidad visual en cada plataforma"
+      }
+    },
+    "list": {
+      "linkedin": "Redes profesionales y contenido B2B. Perfecto para liderazgo de pensamiento y perspectivas de la industria.",
+      "instagram": "Narrativa visual y compromiso de marca. Ideal para estilo de vida, productos y contenido entre bastidores.",
+      "x": "Actualizaciones en tiempo real y conversaciones. Genial para noticias, actualizaciones rápidas y compromiso comunitario.",
+      "facebook": "Construcción de comunidad y alcance amplio. Mejor para tipos de contenido diversos y negocios locales.",
+      "youtube": "Contenido de vídeo y tutoriales. Perfecto para contenido profundo y material educativo.",
+      "tiktok": "Contenido de vídeo de formato corto. Ideal para tendencias, entretenimiento y audiencias más jóvenes.",
+      "pinterest": "Descubrimiento visual e inspiración. Mejor para estilo de vida, bricolaje y exhibición de productos.",
+      "threads": "Conversaciones basadas en texto. Genial para discusiones comunitarias y compromiso auténtico."
+    },
+    "linkedin": {
+      "meta": {
+        "title": "Programador de LinkedIn y Gestor de Contenido | Antwork",
+        "description": "Programa publicaciones de LinkedIn con generación de contenido impulsada por IA. Gestiona perfiles personales y páginas de empresa. Redes profesionales simplificadas."
+      },
+      "tagline": "Programador de LinkedIn Diseñado para Profesionales",
+      "description": "Programa publicaciones en perfiles personales y páginas de empresa con contenido impulsado por IA que coincide con tu marca profesional.",
+      "cta": "Comenzar a Programar Publicaciones de LinkedIn",
+      "characterLimit": "Hasta 3,000 caracteres para publicaciones, 1,300 caracteres para artículos",
+      "features": {
+        "feature1": {
+          "title": "Páginas Personales y de Empresa",
+          "description": "Programa tanto en perfiles personales como en páginas de empresa con voces de marca separadas"
+        },
+        "feature2": {
+          "title": "IA de Contenido Profesional",
+          "description": "Genera contenido de liderazgo de pensamiento que resuena con tu audiencia profesional"
+        },
+        "feature3": {
+          "title": "Momento Óptimo",
+          "description": "Programa publicaciones para máximo compromiso basado en la actividad de tu red"
+        },
+        "feature4": {
+          "title": "Soporte de Medios Enriquecidos",
+          "description": "Comparte imágenes, documentos, vídeos y publicaciones carrusel con formato adecuado"
+        },
+        "feature5": {
+          "title": "Optimización de Hashtags",
+          "description": "La IA sugiere hashtags profesionales relevantes para mejor descubribilidad"
+        },
+        "feature6": {
+          "title": "Gestión de Múltiples Cuentas",
+          "description": "Gestiona múltiples cuentas de LinkedIn y páginas de empresa desde un panel"
+        }
+      },
+      "useCases": {
+        "case1": "Líderes de pensamiento compartiendo perspectivas de la industria y experiencia profesional",
+        "case2": "Empresas B2B promocionando servicios y construyendo autoridad de marca",
+        "case3": "Reclutadores y equipos de RRHH mostrando cultura empresarial y oportunidades laborales",
+        "case4": "Consultores estableciendo credibilidad y atrayendo clientes",
+        "case5": "Profesionales de ventas nutriendo relaciones y generando clientes potenciales",
+        "case6": "Equipos de comunicaciones corporativas gestionando presencia ejecutiva"
+      },
+      "postTypes": {
+        "type1": "Publicaciones de texto con hasta 3,000 caracteres",
+        "type2": "Publicaciones con imagen y subtítulos",
+        "type3": "Publicaciones de vídeo (hasta 10 minutos)",
+        "type4": "Compartir documentos (PDFs, presentaciones)",
+        "type5": "Publicaciones carrusel con múltiples imágenes"
+      }
+    },
+    "instagram": {
+      "meta": {
+        "title": "Programador de Publicaciones de Instagram con IA | Antwork",
+        "description": "Programa publicaciones y reels de Instagram con subtítulos generados por IA. Gestiona múltiples cuentas de Instagram con planificación de contenido visual."
+      },
+      "tagline": "Programador de Instagram para Marcas Visuales",
+      "description": "Programa publicaciones y reels con subtítulos generados por IA que coinciden con tu estética de marca y involucran a tu audiencia.",
+      "cta": "Comenzar a Programar Contenido de Instagram",
+      "characterLimit": "Hasta 2,200 caracteres para subtítulos, 30 hashtags permitidos",
+      "features": {
+        "feature1": {
+          "title": "Programación de Feed y Reels",
+          "description": "Programa tanto publicaciones estáticas como reels con momento optimizado para el compromiso"
+        },
+        "feature2": {
+          "title": "IA de Subtítulos",
+          "description": "Genera subtítulos atractivos con hashtags y emojis relevantes para tu contenido visual"
+        },
+        "feature3": {
+          "title": "Vista Previa Visual",
+          "description": "Previsualiza cómo se verán tus publicaciones en los feeds antes de programarlas"
+        },
+        "feature4": {
+          "title": "Estrategia de Hashtags",
+          "description": "La IA sugiere hashtags de tendencia y de nicho para maximizar el alcance"
+        },
+        "feature5": {
+          "title": "Mejor Momento para Publicar",
+          "description": "Programa cuando tus seguidores están más activos para máximo compromiso"
+        },
+        "feature6": {
+          "title": "Soporte de Múltiples Cuentas",
+          "description": "Gestiona múltiples cuentas de Instagram para diferentes marcas o clientes"
+        }
+      },
+      "useCases": {
+        "case1": "Marcas de comercio electrónico mostrando productos e impulsando ventas",
+        "case2": "Creadores de contenido construyendo marcas personales e involucrando seguidores",
+        "case3": "Restaurantes y cafés compartiendo elementos del menú y ambiente",
+        "case4": "Marcas de moda y belleza mostrando estilo y productos",
+        "case5": "Coaches de fitness y bienestar compartiendo transformaciones y consejos",
+        "case6": "Influencers de viajes y estilo de vida documentando experiencias"
+      },
+      "postTypes": {
+        "type1": "Publicaciones de fotos (individuales o carrusel)",
+        "type2": "Reels (vídeo de formato corto)",
+        "type3": "IGTV (vídeo de formato largo)",
+        "type4": "Stories (contenido de 24 horas)"
+      }
+    },
+    "x": {
+      "meta": {
+        "title": "Programador de X (Twitter) y Gestor de Hilos | Antwork",
+        "description": "Programa tweets e hilos con IA. Gestiona múltiples cuentas de X con optimización de contenido en tiempo real y seguimiento de compromiso."
+      },
+      "tagline": "Programador de X para Compromiso en Tiempo Real",
+      "description": "Programa tweets e hilos con contenido impulsado por IA que impulsa conversaciones y construye tu comunidad.",
+      "cta": "Comenzar a Programar Publicaciones de X",
+      "characterLimit": "Hasta 280 caracteres por tweet (Premium: 25,000 caracteres)",
+      "features": {
+        "feature1": {
+          "title": "Programador de Tweets e Hilos",
+          "description": "Programa tweets individuales e hilos de múltiples tweets con momento óptimo"
+        },
+        "feature2": {
+          "title": "IA de Contenido Conciso",
+          "description": "Genera tweets contundentes y atractivos que se ajustan a los límites de caracteres e impulsan el compromiso"
+        },
+        "feature3": {
+          "title": "Temas en Tendencia",
+          "description": "La IA sugiere temas y hashtags en tendencia relevantes para tu nicho"
+        },
+        "feature4": {
+          "title": "Optimización de Medios",
+          "description": "Añade imágenes, vídeos y GIFs optimizados para el formato de X"
+        },
+        "feature5": {
+          "title": "Momento de Compromiso",
+          "description": "Programa cuando tu audiencia está más activa para máxima visibilidad"
+        },
+        "feature6": {
+          "title": "Gestión de Múltiples Cuentas",
+          "description": "Gestiona múltiples cuentas de X para diferentes marcas o propósitos"
+        }
+      },
+      "useCases": {
+        "case1": "Empresas tecnológicas compartiendo actualizaciones de productos y noticias de la industria",
+        "case2": "Periodistas y reporteros rompiendo noticias y compartiendo perspectivas",
+        "case3": "Equipos de soporte al cliente respondiendo a consultas en tiempo real",
+        "case4": "Marcas personales construyendo liderazgo de pensamiento y comunidad",
+        "case5": "Equipos de marketing ejecutando campañas y promociones",
+        "case6": "Organizadores de eventos compartiendo actualizaciones en vivo y compromiso"
+      },
+      "postTypes": {
+        "type1": "Tweets estándar (280 caracteres)",
+        "type2": "Hilos (múltiples tweets conectados)",
+        "type3": "Tweets con medios (imágenes, vídeos, GIFs)",
+        "type4": "Citas de tweets y retweets"
+      }
+    },
+    "facebook": {
+      "meta": {
+        "title": "Programador de Publicaciones de Facebook y Gestor de Páginas | Antwork",
+        "description": "Programa publicaciones de Facebook en páginas y grupos. Contenido impulsado por IA para compromiso comunitario y crecimiento empresarial."
+      },
+      "tagline": "Programador de Facebook para Crecimiento Comunitario",
+      "description": "Programa publicaciones en páginas y grupos de Facebook con contenido generado por IA que construye comunidad e impulsa el compromiso.",
+      "cta": "Comenzar a Programar Publicaciones de Facebook",
+      "characterLimit": "Hasta 63,206 caracteres (recomendado: menos de 500)",
+      "features": {
+        "feature1": {
+          "title": "Páginas y Grupos",
+          "description": "Programa publicaciones en páginas empresariales y grupos comunitarios simultáneamente"
+        },
+        "feature2": {
+          "title": "IA Enfocada en la Comunidad",
+          "description": "Genera contenido que fomenta comentarios, compartidos e interacciones significativas"
+        },
+        "feature3": {
+          "title": "Tipos de Contenido Diversos",
+          "description": "Soporte para texto, imágenes, vídeos, enlaces y programación de vídeo en vivo"
+        },
+        "feature4": {
+          "title": "Segmentación de Audiencia",
+          "description": "Programa contenido optimizado para segmentos de audiencia específicos"
+        },
+        "feature5": {
+          "title": "Programación en Horario Pico",
+          "description": "Publica cuando tu audiencia tiene más probabilidades de ver e interactuar"
+        },
+        "feature6": {
+          "title": "Gestión de Múltiples Páginas",
+          "description": "Gestiona múltiples páginas de Facebook para diferentes negocios o clientes"
+        }
+      },
+      "useCases": {
+        "case1": "Negocios locales construyendo comunidad y promocionando servicios",
+        "case2": "Tiendas de comercio electrónico impulsando ventas a través de Facebook Shop",
+        "case3": "Gestores de comunidad nutriendo grupos comprometidos",
+        "case4": "Organizadores de eventos promocionando y gestionando eventos",
+        "case5": "Organizaciones sin fines de lucro aumentando conciencia y donaciones",
+        "case6": "Marcas B2C construyendo relaciones con clientes"
+      },
+      "postTypes": {
+        "type1": "Publicaciones de texto y enlaces",
+        "type2": "Publicaciones de fotos y vídeos",
+        "type3": "Programación de vídeo en vivo",
+        "type4": "Promociones de eventos"
+      }
+    },
+    "youtube": {
+      "meta": {
+        "title": "Programador de Vídeos de YouTube y Generador de Descripciones | Antwork",
+        "description": "Programa vídeos de YouTube con descripciones y etiquetas generadas por IA. Gestiona múltiples canales con metadatos de vídeo optimizados."
+      },
+      "tagline": "Programador de YouTube para Creadores de Contenido",
+      "description": "Programa subidas de vídeos con descripciones, títulos y etiquetas generados por IA que mejoran la descubribilidad y el compromiso.",
+      "cta": "Comenzar a Programar Vídeos de YouTube",
+      "characterLimit": "Hasta 5,000 caracteres para descripciones, 500 caracteres para títulos",
+      "features": {
+        "feature1": {
+          "title": "Programación de Subida de Vídeos",
+          "description": "Programa subidas de vídeos para momentos de lanzamiento óptimos a través de zonas horarias"
+        },
+        "feature2": {
+          "title": "Descripciones Optimizadas para SEO",
+          "description": "La IA genera descripciones de vídeo con palabras clave para mejor visibilidad en búsquedas"
+        },
+        "feature3": {
+          "title": "Gestión de Miniaturas",
+          "description": "Sube y programa miniaturas personalizadas para máximas tasas de clics"
+        },
+        "feature4": {
+          "title": "Sugerencias de Etiquetas",
+          "description": "La IA recomienda etiquetas relevantes para mejorar la descubribilidad de vídeos"
+        },
+        "feature5": {
+          "title": "Organización de Listas de Reproducción",
+          "description": "Añade automáticamente vídeos a listas de reproducción basadas en temas de contenido"
+        },
+        "feature6": {
+          "title": "Soporte Multicanal",
+          "description": "Gestiona múltiples canales de YouTube desde un solo panel"
+        }
+      },
+      "useCases": {
+        "case1": "Creadores educativos compartiendo tutoriales y cursos",
+        "case2": "Canales de entretenimiento manteniendo horarios de subida consistentes",
+        "case3": "Canales empresariales construyendo autoridad de marca a través de vídeo",
+        "case4": "Vloggers documentando experiencias y construyendo comunidades",
+        "case5": "Canales de reseñas de productos monetizando a través de afiliados",
+        "case6": "Canales de juegos interactuando con comunidades de jugadores"
+      },
+      "postTypes": {
+        "type1": "Subidas de vídeo estándar",
+        "type2": "YouTube Shorts",
+        "type3": "Programación de estrenos"
+      }
+    },
+    "tiktok": {
+      "meta": {
+        "title": "Programador de TikTok y Generador de Subtítulos | Antwork",
+        "description": "Programa vídeos de TikTok con subtítulos y hashtags generados por IA. Gestiona múltiples cuentas de TikTok para contenido viral."
+      },
+      "tagline": "Programador de TikTok para Contenido Viral",
+      "description": "Programa vídeos de TikTok con subtítulos generados por IA y hashtags en tendencia que maximizan el alcance y el compromiso.",
+      "cta": "Comenzar a Programar Vídeos de TikTok",
+      "characterLimit": "Hasta 2,200 caracteres para subtítulos, 30 hashtags recomendados",
+      "features": {
+        "feature1": {
+          "title": "Programación de Vídeos",
+          "description": "Programa vídeos de TikTok para momentos de publicación óptimos y potencial viral"
+        },
+        "feature2": {
+          "title": "Subtítulos Conscientes de Tendencias",
+          "description": "La IA genera subtítulos que se alinean con las tendencias y desafíos actuales de TikTok"
+        },
+        "feature3": {
+          "title": "Estrategia de Hashtags",
+          "description": "Mezcla hashtags en tendencia y de nicho para máxima descubribilidad"
+        },
+        "feature4": {
+          "title": "Calendario de Contenido",
+          "description": "Planifica y visualiza tu estrategia de contenido de TikTok con semanas de anticipación"
+        },
+        "feature5": {
+          "title": "Procesamiento de Múltiples Vídeos",
+          "description": "Sube y programa múltiples vídeos de TikTok a la vez"
+        },
+        "feature6": {
+          "title": "Gestión de Cuentas",
+          "description": "Gestiona múltiples cuentas de TikTok para diferentes nichos de contenido"
+        }
+      },
+      "useCases": {
+        "case1": "Creadores de contenido construyendo seguidores con contenido en tendencia",
+        "case2": "Marcas llegando a demografías más jóvenes con contenido auténtico",
+        "case3": "Cuentas de entretenimiento compartiendo vídeos dignos de volverse virales",
+        "case4": "Creadores educativos haciendo el aprendizaje divertido y atractivo",
+        "case5": "Pequeñas empresas mostrando productos de formas creativas",
+        "case6": "Influencers asociándose con marcas para contenido patrocinado"
+      },
+      "postTypes": {
+        "type1": "Vídeos de formato corto (hasta 10 minutos)",
+        "type2": "Duetos y stitches"
+      }
+    },
+    "pinterest": {
+      "meta": {
+        "title": "Programador de Pines de Pinterest y Gestor de Tableros | Antwork",
+        "description": "Programa pines de Pinterest con descripciones generadas por IA. Gestiona múltiples cuentas y tableros de Pinterest para descubrimiento visual."
+      },
+      "tagline": "Programador de Pinterest para Descubrimiento Visual",
+      "description": "Programa pines con descripciones y palabras clave generadas por IA que impulsan el tráfico e inspiran a tu audiencia.",
+      "cta": "Comenzar a Programar Pines de Pinterest",
+      "characterLimit": "Hasta 500 caracteres para descripciones, 100 caracteres para títulos",
+      "features": {
+        "feature1": {
+          "title": "Programación de Pines",
+          "description": "Programa pines en múltiples tableros con momento óptimo para el descubrimiento"
+        },
+        "feature2": {
+          "title": "Descripciones Ricas en SEO",
+          "description": "La IA genera descripciones ricas en palabras clave que mejoran la visibilidad en búsquedas"
+        },
+        "feature3": {
+          "title": "Organización de Tableros",
+          "description": "Organiza pines en múltiples tableros con categorización estratégica"
+        },
+        "feature4": {
+          "title": "Optimización de Tráfico",
+          "description": "Optimiza pines para impulsar el tráfico de regreso a tu sitio web o blog"
+        },
+        "feature5": {
+          "title": "Soporte de Pines de Ideas",
+          "description": "Programa Pines de Ideas con múltiples páginas y elementos interactivos"
+        },
+        "feature6": {
+          "title": "Gestión de Múltiples Cuentas",
+          "description": "Gestiona múltiples cuentas de Pinterest para diferentes marcas o nichos"
+        }
+      },
+      "useCases": {
+        "case1": "Bloggers impulsando tráfico a contenido a través de pines visuales",
+        "case2": "Tiendas de comercio electrónico mostrando productos para consideración de compra",
+        "case3": "Creadores de bricolaje y manualidades compartiendo tutoriales e inspiración",
+        "case4": "Desarrolladores de recetas promocionando contenido culinario",
+        "case5": "Diseñadores de interiores mostrando portafolios de diseño",
+        "case6": "Minoristas de moda inspirando estilo e impulsando ventas"
+      },
+      "postTypes": {
+        "type1": "Pines estándar (imágenes)",
+        "type2": "Pines de vídeo",
+        "type3": "Pines de ideas (historias de múltiples páginas)"
+      }
+    },
+    "threads": {
+      "meta": {
+        "title": "Programador de Publicaciones de Threads | Antwork",
+        "description": "Programa publicaciones de Threads con contenido generado por IA. Gestiona conversaciones auténticas y compromiso comunitario."
+      },
+      "tagline": "Programador de Threads para Conversaciones Auténticas",
+      "description": "Programa publicaciones de Threads con contenido generado por IA que fomenta conversaciones auténticas y conexiones comunitarias.",
+      "cta": "Comenzar a Programar Publicaciones de Threads",
+      "characterLimit": "Hasta 500 caracteres por publicación",
+      "features": {
+        "feature1": {
+          "title": "Programación de Conversaciones",
+          "description": "Programa publicaciones basadas en texto e hilos para compromiso comunitario auténtico"
+        },
+        "feature2": {
+          "title": "IA de Voz Auténtica",
+          "description": "Genera contenido que se siente genuino y conversacional, no corporativo"
+        },
+        "feature3": {
+          "title": "Creación de Hilos",
+          "description": "Crea y programa hilos de múltiples publicaciones para narrativas más largas"
+        },
+        "feature4": {
+          "title": "Enfoque en la Comunidad",
+          "description": "Contenido optimizado para fomentar discusiones y construir conexiones"
+        },
+        "feature5": {
+          "title": "Sincronización Multiplataforma",
+          "description": "Opcionalmente sincroniza con Instagram para alcance de audiencia unificado"
+        },
+        "feature6": {
+          "title": "Soporte de Múltiples Cuentas",
+          "description": "Gestiona múltiples cuentas de Threads para diferentes personas o marcas"
+        }
+      },
+      "useCases": {
+        "case1": "Marcas personales compartiendo pensamientos y construyendo comunidades auténticas",
+        "case2": "Empresas humanizando su marca a través de conversaciones casuales",
+        "case3": "Gestores de comunidad fomentando discusiones y compromiso",
+        "case4": "Creadores compartiendo entre bastidores y actualizaciones personales",
+        "case5": "Líderes de pensamiento iniciando conversaciones significativas",
+        "case6": "Marcas conectando con audiencias en un ambiente menos formal"
+      },
+      "postTypes": {
+        "type1": "Publicaciones de texto (hasta 500 caracteres)",
+        "type2": "Texto con imágenes",
+        "type3": "Hilos de múltiples publicaciones"
+      }
+    }
+  },
+  "about": {
+    "meta": {
+      "title": "Sobre Nosotros - Nuestra Misión e Historia | Antwork",
+      "description": "Conoce la misión de Antwork de simplificar la gestión de redes sociales con IA. Conoce a nuestro fundador y descubre la tecnología detrás de nuestra plataforma."
+    },
+    "hero": {
+      "title": "Sobre Antwork",
+      "description": "Estamos construyendo el futuro de la gestión de redes sociales con automatización impulsada por IA y creatividad humana."
+    },
+    "mission": {
+      "title": "Nuestra Misión",
+      "paragraph1": "La gestión de redes sociales es demasiado complicada. Entre hacer malabares con múltiples plataformas, mantener la consistencia de marca y crear contenido atractivo, los equipos pierden horas en trabajo manual que podría automatizarse.",
+      "paragraph2": "Antwork simplifica esto. Usamos IA para aprender la voz de tu marca desde tu sitio web, generar contenido optimizado para cada plataforma y permitirte programar todo desde un solo panel. Nuestra misión es devolverte tu tiempo para que puedas enfocarte en estrategia y creatividad, no en publicaciones manuales."
+    },
+    "founder": {
+      "title": "Conoce al Fundador",
+      "name": "Iker",
+      "role": "Fundador y CEO",
+      "bio1": "Iker es un arquitecto de nube que conecta negocios y tecnología. Con certificaciones de Google Cloud y experiencia construyendo sistemas escalables, aporta una perspectiva única a la automatización de redes sociales.",
+      "bio2": "Después de ver a equipos luchar con herramientas de redes sociales fragmentadas y contenido inconsistente, construyó Antwork para resolver los problemas reales: consistencia de marca, gestión multiplataforma y trabajo manual que consume tiempo.",
+      "bio3": "Antwork está construido sobre la infraestructura de Google Cloud con Gemini AI, combinando confiabilidad de nivel empresarial con capacidades de IA de vanguardia."
+    },
+    "values": {
+      "title": "En Qué Creemos",
+      "value1": {
+        "title": "Transparencia",
+        "description": "Somos honestos sobre lo que la IA puede y no puede hacer. Nuestro sistema muestra citas, explica decisiones y te da control total sobre tu contenido."
+      },
+      "value2": {
+        "title": "Control del Usuario",
+        "description": "La IA asiste, pero tú decides. Cada publicación puede editarse, cada sugerencia puede rechazarse. Tú eres dueño de tu contenido y de la voz de tu marca."
+      },
+      "value3": {
+        "title": "Excelencia Técnica",
+        "description": "Construido en Google Cloud con infraestructura adecuada. Usamos Terraform para confiabilidad, Firebase para seguridad y Gemini para IA que realmente funciona."
+      },
+      "value4": {
+        "title": "Simplicidad",
+        "description": "La gestión de redes sociales debería ser directa. Un panel, flujos de trabajo claros, sin complejidad innecesaria."
+      }
+    },
+    "tech": {
+      "title": "Nuestro Stack Tecnológico",
+      "description": "Construimos sobre infraestructura probada de nivel empresarial",
+      "stack": {
+        "googleCloud": "Infraestructura",
+        "gemini": "Generación de IA",
+        "firebase": "Auth y Datos",
+        "nextjs": "Frontend",
+        "firestore": "Base de Datos",
+        "cloudrun": "Despliegue",
+        "terraform": "IaC",
+        "typescript": "Desarrollo"
+      }
+    },
+    "cta": {
+      "title": "¿Listo para Comenzar?",
+      "description": "Únete a los equipos que ya están usando Antwork para gestionar su presencia en redes sociales",
+      "button": "Comenzar Prueba Gratuita",
+      "contact": "Contáctanos"
+    }
+  },
+  "contact": {
+    "meta": {
+      "title": "Contáctanos - Ponte en Contacto | Antwork",
+      "description": "¿Tienes preguntas sobre Antwork? Contacta a nuestro equipo para soporte, consultas de ventas o asociaciones. Estamos aquí para ayudar."
+    },
+    "hero": {
+      "title": "Ponte en Contacto",
+      "description": "¿Tienes preguntas? ¿Quieres saber más? Estamos aquí para ayudar."
+    },
+    "form": {
+      "title": "Envíanos un Mensaje",
+      "type": "¿En qué podemos ayudarte?",
+      "types": {
+        "general": "Consulta General",
+        "sales": "Ventas y Precios",
+        "support": "Soporte Técnico",
+        "partnership": "Oportunidad de Asociación"
+      },
+      "name": "Tu Nombre",
+      "namePlaceholder": "Juan Pérez",
+      "email": "Dirección de Email",
+      "emailPlaceholder": "juan@empresa.com",
+      "subject": "Asunto",
+      "subjectPlaceholder": "¿De qué se trata?",
+      "message": "Mensaje",
+      "messagePlaceholder": "Cuéntanos más sobre tu consulta...",
+      "send": "Enviar Mensaje",
+      "sending": "Enviando...",
+      "success": "¡Mensaje enviado exitosamente!",
+      "error": "Error al enviar mensaje. Por favor intenta de nuevo.",
+      "successTitle": "¡Mensaje Enviado!",
+      "successMessage": "Te responderemos dentro de 24 horas."
+    },
+    "info": {
+      "title": "Información de Contacto",
+      "email": "Email",
+      "linkedin": "LinkedIn"
+    },
+    "response": {
+      "title": "Tiempo de Respuesta",
+      "description": "Típicamente respondemos dentro de:",
+      "general": "Consultas generales: 24-48 horas",
+      "sales": "Consultas de ventas: 12-24 horas",
+      "support": "Solicitudes de soporte: 4-8 horas (días hábiles)"
+    },
+    "faq": {
+      "title": "Respuestas Rápidas",
+      "description": "¿Buscas respuestas inmediatas? Consulta nuestra sección de FAQ para preguntas comunes.",
+      "link": "Ver FAQ"
+    }
+  },
+  "solutions": {
+    "meta": {
+      "title": "Soluciones para Agencias, SaaS y Marcas | Antwork",
+      "description": "Soluciones de gestión de redes sociales adaptadas para agencias, empresas SaaS y marcas. Gestión de múltiples espacios de trabajo con generación de contenido impulsada por IA."
+    },
+    "hero": {
+      "title": "Soluciones Construidas para Tu Equipo",
+      "description": "Ya seas una agencia gestionando múltiples clientes, una empresa SaaS con múltiples productos, o una marca escalando tu presencia - te tenemos cubierto."
+    },
+    "learnMore": "Más información",
+    "list": {
+      "agencies": {
+        "title": "Para Agencias",
+        "description": "Gestiona clientes ilimitados con espacios de trabajo separados, voces de marca y estrategias de contenido.",
+        "highlight1": "Espacios de trabajo de clientes ilimitados",
+        "highlight2": "ADN de marca individual por cliente",
+        "highlight3": "Funciones de colaboración en equipo"
+      },
+      "saas": {
+        "title": "Para Empresas SaaS",
+        "description": "Gestiona múltiples productos con identidades de marca distintas desde un solo panel.",
+        "highlight1": "Gestión de múltiples productos",
+        "highlight2": "Voces de marca separadas por producto",
+        "highlight3": "Campañas de lanzamiento coordinadas"
+      },
+      "brands": {
+        "title": "Para Marcas",
+        "description": "Escala tu presencia en redes sociales en 8 plataformas con mensajes de marca consistentes.",
+        "highlight1": "Consistencia de marca a escala",
+        "highlight2": "Gestión de 8 plataformas",
+        "highlight3": "Seguridad de nivel empresarial"
+      }
+    },
+    "benefits": {
+      "title": "Por Qué los Equipos Eligen Antwork",
+      "description": "Construido para equipos que necesitan gestionar múltiples marcas o productos de manera eficiente",
+      "benefit1": {
+        "title": "Ahorra 15-20 Horas Por Semana",
+        "description": "Automatiza la generación de contenido, programación y publicación en todas las plataformas"
+      },
+      "benefit2": {
+        "title": "Mantén la Consistencia de Marca",
+        "description": "La IA aprende la voz única de cada marca y la mantiene en todo el contenido"
+      },
+      "benefit3": {
+        "title": "Escala Sin Contratar",
+        "description": "Gestiona más clientes o productos sin aumentar el personal"
+      },
+      "benefit4": {
+        "title": "Un Panel para Todo",
+        "description": "No más cambios entre herramientas - gestiona todas las marcas desde un solo lugar"
+      }
+    },
+    "agencies": {
+      "meta": {
+        "title": "Gestión de Redes Sociales para Agencias | Antwork",
+        "description": "Gestiona clientes ilimitados con voces de marca individuales, colaboración en equipo y generación de contenido automatizada. Construido para agencias que escalan."
+      },
+      "tagline": "Construido para Agencias que Gestionan Múltiples Clientes",
+      "description": "Deja de hacer malabares con herramientas e inicios de sesión. Gestiona todos tus clientes desde un panel con IA que aprende la voz única de cada marca.",
+      "cta": "Comenzar a Gestionar Clientes",
+      "challenges": {
+        "challenge1": {
+          "problem": "Cambiar entre múltiples herramientas y cuentas desperdicia horas cada día",
+          "solution": "Un panel para todos los clientes. Cambia espacios de trabajo con un clic, sin necesidad de volver a iniciar sesión"
+        },
+        "challenge2": {
+          "problem": "La voz de marca de cada cliente es diferente, haciendo que la creación de contenido consuma tiempo",
+          "solution": "La IA aprende la marca de cada cliente desde su sitio web. Genera contenido acorde a la marca de cada cliente al instante"
+        },
+        "challenge3": {
+          "problem": "Los miembros del equipo necesitan acceso a clientes específicos sin ver todo",
+          "solution": "Permisos granulares. Asigna miembros del equipo a clientes específicos con acceso basado en roles"
+        },
+        "challenge4": {
+          "problem": "Los clientes quieren flujos de aprobación pero la mayoría de las herramientas lo hacen complicado",
+          "solution": "Sistema de revisión y aprobación integrado. Los clientes pueden revisar publicaciones antes de que se publiquen"
+        }
+      },
+      "features": {
+        "feature1": {
+          "title": "Espacios de Trabajo de Clientes Ilimitados",
+          "description": "Crea espacios de trabajo separados para cada cliente con contenido aislado, ADN de marca y cuentas sociales"
+        },
+        "feature2": {
+          "title": "Aprendizaje de Marca Individual",
+          "description": "La IA extrae voz de marca, colores y audiencia del sitio web de cada cliente automáticamente"
+        },
+        "feature3": {
+          "title": "Colaboración en Equipo",
+          "description": "Asigna miembros del equipo a clientes específicos con permisos basados en roles y flujos de aprobación"
+        },
+        "feature4": {
+          "title": "Listo para Marca Blanca",
+          "description": "Presenta contenido a clientes sin marca Antwork (próximamente)"
+        },
+        "feature5": {
+          "title": "Generación de Contenido en Masa",
+          "description": "Genera más de 30 publicaciones por campaña para múltiples clientes simultáneamente"
+        },
+        "feature6": {
+          "title": "Informes de Cliente",
+          "description": "Informes de rendimiento por cliente mostrando compromiso, alcance y análisis de publicaciones"
+        }
+      },
+      "benefits": {
+        "benefit1": {
+          "title": "Acepta Más Clientes",
+          "description": "Gestiona 2-3 veces más clientes con el mismo tamaño de equipo usando automatización de IA"
+        },
+        "benefit2": {
+          "title": "Incorporación Más Rápida",
+          "description": "Extrae ADN de marca del sitio web del cliente en 30 segundos en lugar de horas de talleres de marca"
+        },
+        "benefit3": {
+          "title": "Calidad Consistente",
+          "description": "La IA asegura que cada publicación coincida con la voz de marca del cliente, reduciendo revisiones"
+        },
+        "benefit4": {
+          "title": "Márgenes Más Altos",
+          "description": "Reduce el tiempo dedicado a la creación de contenido, aumenta la rentabilidad por cliente"
+        }
+      }
+    },
+    "saas": {
+      "meta": {
+        "title": "Redes Sociales Multi-Producto para Empresas SaaS | Antwork",
+        "description": "Gestiona redes sociales para múltiples productos SaaS con voces de marca distintas. Coordina lanzamientos y mantén mensajes específicos por producto."
+      },
+      "tagline": "Gestión de Redes Sociales para SaaS Multi-Producto",
+      "description": "¿Gestionas redes sociales para múltiples productos? Cada producto necesita su propia voz, audiencia y estrategia de contenido. Lo hacemos simple.",
+      "cta": "Comenzar a Gestionar Productos",
+      "challenges": {
+        "challenge1": {
+          "problem": "Cada producto tiene una audiencia objetivo y estrategia de mensajes diferente",
+          "solution": "ADN de marca separado por producto. La IA adapta el contenido para la audiencia única de cada producto"
+        },
+        "challenge2": {
+          "problem": "Los lanzamientos de productos requieren campañas coordinadas en todas las plataformas",
+          "solution": "Gestión de campañas entre productos. Programa lanzamientos coordinados con contenido específico por producto"
+        },
+        "challenge3": {
+          "problem": "Las actualizaciones de funciones necesitan mensajes diferentes para cada producto",
+          "solution": "Generación de contenido consciente del producto. La IA adapta anuncios de funciones para la audiencia de cada producto"
+        },
+        "challenge4": {
+          "problem": "Mantener voces de marca distintas mientras se mantiene la consistencia a nivel de empresa",
+          "solution": "Gestión de marca jerárquica. Establece pautas de empresa mientras permites personalización a nivel de producto"
+        }
+      },
+      "features": {
+        "feature1": {
+          "title": "Espacios de Trabajo Multi-Producto",
+          "description": "Espacio de trabajo separado para cada producto con su propia voz de marca, cuentas sociales y calendario de contenido"
+        },
+        "feature2": {
+          "title": "ADN de Marca Específico por Producto",
+          "description": "La IA aprende el posicionamiento, audiencia y mensajes únicos de cada producto desde las páginas de producto"
+        },
+        "feature3": {
+          "title": "Campañas de Lanzamiento Coordinadas",
+          "description": "Programa lanzamientos de productos en todas las plataformas con mensajes específicos por audiencia"
+        },
+        "feature4": {
+          "title": "Perspectivas Entre Productos",
+          "description": "Vista de panel del rendimiento de redes sociales de todos los productos en un solo lugar"
+        },
+        "feature5": {
+          "title": "Automatización de Anuncios de Funciones",
+          "description": "Genera publicaciones de actualización de productos que explican funciones para la audiencia de cada producto"
+        },
+        "feature6": {
+          "title": "Integración con Hoja de Ruta de Producto",
+          "description": "Conecta calendario de contenido con lanzamientos de productos y lanzamientos de funciones"
+        }
+      },
+      "benefits": {
+        "benefit1": {
+          "title": "Lanza Productos Más Rápido",
+          "description": "Pre-genera campañas de lanzamiento para todas las plataformas en minutos, no semanas"
+        },
+        "benefit2": {
+          "title": "Mensajes de Producto Consistentes",
+          "description": "Asegura que la propuesta de valor única de cada producto sea clara en todo el contenido social"
+        },
+        "benefit3": {
+          "title": "Escala Portafolio de Productos",
+          "description": "Agrega nuevos productos sin aumentar el personal del equipo de redes sociales"
+        },
+        "benefit4": {
+          "title": "Mejor Ajuste Producto-Mercado",
+          "description": "La IA analiza qué contenido resuena por producto, informando el posicionamiento"
+        }
+      }
+    },
+    "brands": {
+      "meta": {
+        "title": "Gestión de Redes Sociales de Marca Empresarial | Antwork",
+        "description": "Escala la presencia de tu marca en redes sociales en 8 plataformas con contenido impulsado por IA que mantiene la consistencia de marca."
+      },
+      "tagline": "Escala Tu Marca en Todas las Plataformas Sociales",
+      "description": "Construir una fuerte presencia de marca requiere consistencia, frecuencia y contenido específico por plataforma. Automatizamos las partes difíciles.",
+      "cta": "Comenzar a Construir Tu Marca",
+      "challenges": {
+        "challenge1": {
+          "problem": "Mantener la consistencia de voz de marca en 8 plataformas es casi imposible manualmente",
+          "solution": "La IA aprende tu voz de marca una vez, la aplica consistentemente a todo el contenido específico por plataforma"
+        },
+        "challenge2": {
+          "problem": "Cada plataforma tiene diferentes formatos, límites de caracteres y mejores prácticas",
+          "solution": "Optimización automática por plataforma. Una publicación se convierte en 8 versiones específicas por plataforma"
+        },
+        "challenge3": {
+          "problem": "Publicar con suficiente frecuencia para construir presencia mientras se mantiene la calidad",
+          "solution": "Generación de contenido en masa. Crea semanas de contenido acorde a la marca en minutos"
+        },
+        "challenge4": {
+          "problem": "Existen pautas de marca pero no se aplican consistentemente al contenido social",
+          "solution": "Extracción de ADN de marca del sitio web. La IA sigue automáticamente tus pautas de marca"
+        }
+      },
+      "features": {
+        "feature1": {
+          "title": "Gestión de 8 Plataformas",
+          "description": "Publica en LinkedIn, X, Instagram, Facebook, YouTube, TikTok, Pinterest y Threads desde un panel"
+        },
+        "feature2": {
+          "title": "Consistencia de Voz de Marca",
+          "description": "La IA mantiene el tono, estilo y mensajes de tu marca en todas las plataformas y tipos de contenido"
+        },
+        "feature3": {
+          "title": "Pautas de Marca Visual",
+          "description": "Sube colores de marca, fuentes y guías de estilo. La IA las incorpora en sugerencias de contenido"
+        },
+        "feature4": {
+          "title": "Calendario de Contenido",
+          "description": "Visualiza toda tu estrategia de redes sociales en plataformas en un calendario unificado"
+        },
+        "feature5": {
+          "title": "Gestión de Campañas",
+          "description": "Planifica y ejecuta campañas multiplataforma con mensajes y momento coordinados"
+        },
+        "feature6": {
+          "title": "Controles de Seguridad de Marca",
+          "description": "Establece temas prohibidos, descargos de responsabilidad requeridos y flujos de aprobación para proteger la reputación de la marca"
+        }
+      },
+      "benefits": {
+        "benefit1": {
+          "title": "Construye Reconocimiento de Marca Más Rápido",
+          "description": "Publicación consistente y frecuente en todas las plataformas acelera el conocimiento de marca"
+        },
+        "benefit2": {
+          "title": "Reduce la Inconsistencia de Marca",
+          "description": "Las pautas de marca aplicadas por IA eliminan el contenido fuera de marca antes de que se publique"
+        },
+        "benefit3": {
+          "title": "Calidad Profesional a Escala",
+          "description": "Cada publicación mantiene estándares profesionales incluso al generar más de 100 publicaciones por mes"
+        },
+        "benefit4": {
+          "title": "Seguridad Empresarial",
+          "description": "Cumplimiento SOC2, SSO y registros de auditoría para industrias reguladas"
+        }
+      }
+    }
+  },
+  "alternatives": {
+    "meta": {
+      "title": "Alternativas a Antwork - Compara con Buffer, Hootsuite y Más",
+      "description": "Compara Antwork con Buffer, Hootsuite, Later y Sprout Social. Ve por qué los equipos están cambiando a gestión de redes sociales impulsada por IA."
+    },
+    "hero": {
+      "title": "Mejor Alternativa a Herramientas Tradicionales de Redes Sociales",
+      "description": "Ve cómo Antwork se compara con otras plataformas de gestión de redes sociales y por qué los equipos están haciendo el cambio."
+    },
+    "competitors": {
+      "title": "Cómo Nos Comparamos",
+      "limitations": "Lo que les falta:",
+      "buffer": {
+        "description": "Herramienta de programación popular enfocada en simplicidad y análisis.",
+        "limitation1": "Sin generación de contenido con IA",
+        "limitation2": "Gestión manual de voz de marca",
+        "limitation3": "Limitado a 6 plataformas"
+      },
+      "hootsuite": {
+        "description": "Gestión empresarial de redes sociales con funciones completas.",
+        "limitation1": "Interfaz compleja, curva de aprendizaje pronunciada",
+        "limitation2": "Precios empresariales caros",
+        "limitation3": "Sin extracción automática de marca"
+      },
+      "later": {
+        "description": "Planificador de contenido visual, principalmente para Instagram y Pinterest.",
+        "limitation1": "Soporte de plataforma limitado",
+        "limitation2": "Sin asistencia de IA",
+        "limitation3": "Funciones centradas en Instagram"
+      },
+      "sprout": {
+        "description": "Plataforma todo-en-uno de redes sociales y atención al cliente.",
+        "limitation1": "Muy caro para equipos pequeños",
+        "limitation2": "Conjunto de funciones abrumador",
+        "limitation3": "Creación de contenido manual"
+      }
+    },
+    "advantages": {
+      "title": "Por Qué Elegir Antwork",
+      "advantage1": {
+        "title": "Aprendizaje de Marca con IA",
+        "description": "Extrae automáticamente la voz de marca de tu sitio web - sin configuración manual requerida"
+      },
+      "advantage2": {
+        "title": "Soporte de 8 Plataformas",
+        "description": "Publica en LinkedIn, X, Instagram, Facebook, YouTube, TikTok, Pinterest y Threads"
+      },
+      "advantage3": {
+        "title": "Gestión Multi-Marca",
+        "description": "Espacios de trabajo ilimitados para agencias o empresas SaaS con múltiples productos"
+      },
+      "advantage4": {
+        "title": "Generación de Contenido con IA",
+        "description": "Genera contenido acorde a la marca con citas en segundos, no horas"
+      },
+      "advantage5": {
+        "title": "Precios Transparentes",
+        "description": "Precios simples y predecibles sin costos empresariales ocultos"
+      },
+      "advantage6": {
+        "title": "Configuración Rápida",
+        "description": "Comienza a publicar en minutos, no días de configuración"
+      }
+    },
+    "cta": {
+      "title": "¿Listo para Cambiar?",
+      "description": "Comienza tu prueba gratuita y ve por qué los equipos están eligiendo Antwork",
+      "button": "Prueba Antwork Gratis"
+    }
+  },
+  "features": {
+    "meta": {
+      "title": "Funciones - Gestión de Redes Sociales Impulsada por IA | Antwork",
+      "description": "Explora las funciones de Antwork: Extracción de ADN de marca, generación de contenido con IA, programación multiplataforma y colaboración en equipo."
+    },
+    "hero": {
+      "title": "Funciones Poderosas para Equipos Modernos",
+      "description": "Todo lo que necesitas para gestionar redes sociales eficientemente con automatización de IA y control humano."
+    },
+    "learnMore": "Más información",
+    "list": {
+      "brandDna": {
+        "title": "Extracción de ADN de Marca",
+        "description": "La IA aprende automáticamente la voz de tu marca, colores y audiencia de tu sitio web en segundos."
+      },
+      "aiContent": {
+        "title": "Generación de Contenido con IA",
+        "description": "Genera contenido acorde a la marca con citas en 8 plataformas en minutos, no horas."
+      },
+      "scheduling": {
+        "title": "Programación Inteligente",
+        "description": "Programa publicaciones en todas las plataformas con momento óptimo y formato automático."
+      },
+      "collaboration": {
+        "title": "Colaboración en Equipo",
+        "description": "Gestiona múltiples espacios de trabajo con permisos basados en roles y flujos de aprobación."
+      }
+    }
+  },
+  "help": {
+    "meta": {
+      "title": "Centro de Ayuda - Guías y Recursos | Antwork",
+      "description": "Encuentra guías, tutoriales y documentación para aprovechar al máximo Antwork. Obtén ayuda con configuración, funciones y mejores prácticas."
+    },
+    "hero": {
+      "title": "¿Cómo Podemos Ayudar?",
+      "description": "Encuentra respuestas, guías y recursos para aprovechar al máximo Antwork."
+    },
+    "resources": {
+      "guides": {
+        "title": "Guías de Inicio",
+        "description": "Guías paso a paso para ayudarte a configurar y comenzar a usar Antwork efectivamente."
+      },
+      "docs": {
+        "title": "Documentación",
+        "description": "Documentación detallada que cubre todas las funciones y mejores prácticas."
+      },
+      "tutorials": {
+        "title": "Tutoriales en Video",
+        "description": "Mira videos explicativos de funciones clave y flujos de trabajo."
+      },
+      "support": {
+        "title": "Contactar Soporte",
+        "description": "¿No encuentras lo que buscas? Nuestro equipo de soporte está aquí para ayudar."
+      }
+    }
   }
 }

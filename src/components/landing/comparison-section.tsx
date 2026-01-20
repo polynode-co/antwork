@@ -107,11 +107,6 @@ export default function ComparisonSection() {
 
       <Container className="relative z-10">
         <div className="text-center mb-16 max-w-3xl mx-auto">
-          <div className="inline-block mb-4 animate-fade-in-up">
-            <span className="bg-[#ff6d1f]/10 text-palette-cream px-5 py-2.5 rounded-full text-sm font-semibold border border-[#ff6d1f]/20 shadow-sm">
-              {t('badge')}
-            </span>
-          </div>
           <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-palette-cream mb-6 leading-tight animate-fade-in-up">
             {t('title')}
             <br />

@@ -28,8 +28,8 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
   const pathnameWithoutLocale = pathname?.replace(/^\/[a-z]{2}(\/|$)/, '/') || null;
 
   // Allow access to public routes
-  const publicRoutes = ['/', '/login', '/onboarding', '/pricing', '/blog', '/privacy', '/terms', '/data-deletion-request', '/data-deletion-status', '/home'];
-  // Allow any route starting with /onboarding, /blog, or /brand-setup
+  const publicRoutes = ['/', '/login', '/onboarding', '/pricing', '/blog', '/privacy', '/terms', '/data-deletion-request', '/data-deletion-status', '/home', '/about', '/contact', '/alternatives', '/features', '/help'];
+  // Allow any route starting with /onboarding, /blog, /brand-setup, /platforms, /solutions, /docs
   // Brand-setup is part of the onboarding flow and should not trigger payment guard redirect
   // /home is a redirect-only page with its own logic - don't interfere with it
   // /workspace routes are PROTECTED - require paymentMethodCollected to access
@@ -37,6 +37,9 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
                        pathnameWithoutLocale?.startsWith('/onboarding') || 
                        pathnameWithoutLocale?.startsWith('/brand-setup') ||
                        pathnameWithoutLocale?.startsWith('/blog') ||
+                       pathnameWithoutLocale?.startsWith('/platforms') ||
+                       pathnameWithoutLocale?.startsWith('/solutions') ||
+                       pathnameWithoutLocale?.startsWith('/docs') ||
                        pathnameWithoutLocale?.startsWith('/api/');
 
   useEffect(() => {

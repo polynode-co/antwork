@@ -24,6 +24,14 @@ const exemptRoutes = [
   '/terms',
   '/data-deletion-request', // Required for GDPR/CCPA compliance and platform requirements
   '/data-deletion-status',
+  '/about',
+  '/contact',
+  '/alternatives',
+  '/features',
+  '/help',
+  '/platforms',
+  '/solutions',
+  '/docs',
 ];
 
 export function PaymentGuard({ children }: PaymentGuardProps) {

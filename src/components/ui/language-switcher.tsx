@@ -2,16 +2,9 @@
 
 import { useLocale } from 'next-intl'
 import { useRouter, usePathname } from '@/i18n/routing'
-import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { localeConfig } from '@/i18n/config'
-import { Globe } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
+import { cn } from '@/lib/utils'
 
 export function LanguageSwitcher() {
   const locale = useLocale()
@@ -44,36 +37,28 @@ export function LanguageSwitcher() {
     router.replace(pathname, { locale: newLocale })
   }
 
-  const currentLocaleConfig = localeConfig[locale as keyof typeof localeConfig]
-
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
-        >
-          <Globe className="h-4 w-4 mr-2" />
-          <span className="hidden sm:inline">{currentLocaleConfig?.label || locale.toUpperCase()}</span>
-          <span className="sm:hidden">{currentLocaleConfig?.flag || locale.toUpperCase()}</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="bg-[#2a2a2a] border-palette-cream/10">
-        {Object.entries(localeConfig).map(([loc, config]) => (
-          <DropdownMenuItem
+    <div className="flex items-center gap-1">
+      {Object.entries(localeConfig).map(([loc, config]) => {
+        const isActive = locale === loc
+        return (
+          <button
             key={loc}
             onClick={() => switchLocale(loc)}
-            className={`cursor-pointer text-palette-cream hover:text-palette-cream focus:text-palette-cream ${
-              locale === loc ? 'bg-[#ff6d1f]/10 font-semibold' : ''
-            }`}
+            className={cn(
+              "h-9 w-9 text-base font-medium transition-all duration-200 flex items-center justify-center rounded-full",
+              isActive
+                ? "bg-palette-orange dark:bg-palette-orange text-white font-semibold shadow-md"
+                : "bg-transparent text-gray-500 dark:text-palette-cream/70 hover:text-gray-700 dark:hover:text-palette-cream hover:bg-white/50 dark:hover:bg-[#2a2a2a]/50"
+            )}
+            aria-label={config.label}
+            aria-pressed={isActive}
           >
-            <span className="mr-2">{config.flag}</span>
-            {config.label}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+            <span className="text-xl">{config.flag}</span>
+          </button>
+        )
+      })}
+    </div>
   )
 }
 

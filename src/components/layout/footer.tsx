@@ -27,7 +27,7 @@ export function Footer({ className }: FooterProps) {
     <footer className={`bg-palette-navy border-t border-palette-gold/20 text-palette-cream ${className || ''}`}>
       <div className="container mx-auto px-6">
         {/* Main Footer Content */}
-        <div className="py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
+        <div className="py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-8">
           {/* Brand Section */}
           <div className="space-y-4">
             <Logo 
@@ -75,10 +75,18 @@ export function Footer({ className }: FooterProps) {
             <ul className="space-y-3">
               <li>
                 <Link 
-                  href="/#features"
+                  href="/features"
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
                   {t('links.features')}
+                </Link>
+              </li>
+              <li>
+                <Link 
+                  href="/platforms"
+                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
+                >
+                  {t('links.platforms')}
                 </Link>
               </li>
               <li>
@@ -91,18 +99,10 @@ export function Footer({ className }: FooterProps) {
               </li>
               <li>
                 <Link 
-                  href="/#how-it-works"
+                  href="/alternatives"
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
-                  {t('links.howItWorks')}
-                </Link>
-              </li>
-              <li>
-                <Link 
-                  href="/#testimonials"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  {t('links.testimonials')}
+                  {t('links.alternatives')}
                 </Link>
               </li>
               <li>
@@ -110,12 +110,45 @@ export function Footer({ className }: FooterProps) {
                   href="/blog"
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
-                  Blog
+                  {t('links.blog')}
                 </Link>
               </li>
             </ul>
           </div>
 
+          {/* Solutions Links */}
+          <div>
+            <h3 className="font-semibold text-palette-gold text-sm uppercase tracking-wider mb-4">
+              {t('sections.solutions')}
+            </h3>
+            <ul className="space-y-3">
+              <li>
+                <Link 
+                  href="/solutions/agencies"
+                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
+                >
+                  {t('links.forAgencies')}
+                </Link>
+              </li>
+              <li>
+                <Link 
+                  href="/solutions/saas"
+                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
+                >
+                  {t('links.forSaaS')}
+                </Link>
+              </li>
+              <li>
+                <Link 
+                  href="/solutions/brands"
+                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
+                >
+                  {t('links.forBrands')}
+                </Link>
+              </li>
+            </ul>
+          </div>
+          
           {/* Company Links */}
           <div>
             <h3 className="font-semibold text-palette-gold text-sm uppercase tracking-wider mb-4">
@@ -124,10 +157,26 @@ export function Footer({ className }: FooterProps) {
             <ul className="space-y-3">
               <li>
                 <Link 
-                  href="/#about"
+                  href="/about"
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
                   {t('links.aboutUs')}
+                </Link>
+              </li>
+              <li>
+                <Link 
+                  href="/contact"
+                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
+                >
+                  {t('links.contact')}
+                </Link>
+              </li>
+              <li>
+                <Link 
+                  href="/help"
+                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
+                >
+                  {t('links.helpCenter')}
                 </Link>
               </li>
               <li>
@@ -173,33 +222,9 @@ export function Footer({ className }: FooterProps) {
             <p className="text-palette-cream/60 text-sm">
               © {currentYear} {process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}. {t('bottom.allRightsReserved')}
             </p>
-            <div className="flex items-center space-x-6 text-sm">
-              <span className="text-palette-cream/60">
-                {t('bottom.madeWithLove')} <span className="text-palette-gold">♥</span> {t('bottom.forCreators')}
-              </span>
-              <div className="flex items-center space-x-2">
-                <span className="text-palette-cream/60 text-sm">
-                  {t('bottom.partOf')}
-                </span>
-                <a 
-                  href="https://polynode.co" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="flex items-center space-x-2 hover:opacity-80 transition-opacity"
-                >
-                  <Image 
-                    src="/polynode-logo.png" 
-                    alt="Polynode Logo" 
-                    width={20} 
-                    height={20} 
-                    className="object-contain" 
-                  />
-                  <span className="text-palette-gold hover:text-palette-gold/80 transition-colors font-medium">
-                    Polynode
-                  </span>
-                </a>
-              </div>
-            </div>
+            <span className="text-palette-cream/60 text-sm">
+              {t('bottom.madeWithLove')} <span className="text-palette-gold">♥</span> {t('bottom.forCreators')}
+            </span>
           </div>
         </div>
       </div>

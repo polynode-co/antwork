@@ -585,20 +585,30 @@ function AuthPageContent() {
       
       // Check if there's a return URL from the search params
       const returnUrl = searchParams.get('returnUrl');
+      const websiteParam = searchParams.get('website');
       
       if (returnUrl) {
         console.log('[Login] Redirecting to return URL:', returnUrl);
-        // Decode and redirect to the return URL
+        // Decode and redirect to the return URL, preserving website param if present
         const decodedUrl = decodeURIComponent(returnUrl);
-        router.push(decodedUrl);
+        if (websiteParam) {
+          const separator = decodedUrl.includes('?') ? '&' : '?';
+          router.push(`${decodedUrl}${separator}website=${encodeURIComponent(websiteParam)}`);
+        } else {
+          router.push(decodedUrl);
+        }
       } else {
         // Check if onboarding is completed
         // Onboarding is considered complete when paymentMethodCollected is true
         // (This is consistent with OnboardingGuard and PaymentGuard)
         if (!userProfile?.paymentMethodCollected) {
           console.log('[Login] Redirecting to onboarding');
-          // User hasn't completed onboarding, redirect there
-          router.push('/onboarding');
+          // User hasn't completed onboarding, redirect there with website param if present
+          if (websiteParam) {
+            router.push(`/onboarding?website=${encodeURIComponent(websiteParam)}`);
+          } else {
+            router.push('/onboarding');
+          }
         } else {
           console.log('[Login] Redirecting to home');
           // User has completed onboarding, go to home (no subscription check in dev)

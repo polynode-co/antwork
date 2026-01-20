@@ -16,57 +16,65 @@ export default function WebsiteInputCta() {
   const handleWebsiteSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (websiteUrl.trim()) {
-      // Store website URL in sessionStorage or pass as query param
-      const url = websiteUrl.trim().startsWith('http') ? websiteUrl.trim() : `https://${websiteUrl.trim()}`;
+      // Normalize the URL
+      const normalizedUrl = websiteUrl.trim().startsWith('http') 
+        ? websiteUrl.trim().replace(/^https?:\/\//, '')
+        : websiteUrl.trim();
+      
+      // Store website URL in localStorage so it persists across login/signup
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('antwork_pending_website', normalizedUrl);
+      }
+      
       if (user) {
-        router.push(`/onboarding?website=${encodeURIComponent(url)}`);
+        router.push(`/onboarding?website=${encodeURIComponent(normalizedUrl)}`);
       } else {
-        router.push(`/login?redirect=/onboarding&website=${encodeURIComponent(url)}`);
+        router.push(`/login?redirect=/onboarding&website=${encodeURIComponent(normalizedUrl)}`);
       }
     }
   };
 
   return (
-    <div className="mt-10 md:mt-12 w-full max-w-2xl mx-auto">
+    <div className="mt-8 md:mt-10 lg:mt-12 w-full max-w-2xl mx-auto px-2 sm:px-4">
       <form onSubmit={handleWebsiteSubmit} className="w-full">
         {/* Action zone with padding */}
-        <div className="p-4 md:p-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center w-full">
+        <div className="p-3 sm:p-4 md:p-6">
+          <div className="flex flex-col sm:grid sm:grid-cols-2 gap-3 items-stretch w-full">
             <Input
               type="text"
-              placeholder="website.com"
+              placeholder="your-website.com"
               value={websiteUrl}
               onChange={(e) => setWebsiteUrl(e.target.value)}
-              className="w-full h-14 md:h-16 text-base md:text-lg border-2 border-[#ff6d1f]/30 focus:border-[#ff6d1f]/60 rounded-xl px-4 md:px-6 bg-white shadow-lg placeholder:text-gray-500 text-[#222222]"
+              className="w-full h-12 sm:h-14 md:h-16 text-sm sm:text-base md:text-lg border-2 border-[#ff6d1f]/30 focus:border-[#ff6d1f]/60 focus:ring-2 focus:ring-[#ff6d1f]/20 rounded-xl px-3 sm:px-4 md:px-6 bg-white shadow-lg placeholder:text-gray-400 text-[#222222] transition-all"
             />
             <Button
               type="submit"
               size="lg"
-              className="w-full bg-[#ff6d1f] hover:bg-[#ff6d1f]/90 text-white font-bold px-8 md:px-14 h-14 md:h-16 text-base md:text-lg shadow-[0_8px_20px_-5px_rgba(255,109,31,0.25),0_3px_10px_rgba(255,109,31,0.15)] hover:shadow-[0_12px_30px_-8px_rgba(255,109,31,0.3),0_5px_15px_rgba(255,109,31,0.2)] hover:scale-[1.02] transition-all duration-300 rounded-xl py-3 md:py-4"
+              className="w-full bg-gradient-to-r from-[#ff6d1f] to-[#ff8c3f] hover:from-[#ff6d1f]/90 hover:to-[#ff8c3f]/90 text-white font-bold px-6 sm:px-8 md:px-14 h-12 sm:h-14 md:h-16 text-sm sm:text-base md:text-lg shadow-[0_8px_20px_-5px_rgba(255,109,31,0.25),0_3px_10px_rgba(255,109,31,0.15)] hover:shadow-[0_12px_30px_-8px_rgba(255,109,31,0.3),0_5px_15px_rgba(255,109,31,0.2)] hover:scale-[1.02] transition-all duration-300 rounded-xl py-2 sm:py-3 md:py-4"
             >
               {t('button')}
-              <svg className="w-5 h-5 ml-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 sm:w-5 sm:h-5 ml-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
               </svg>
             </Button>
           </div>
         </div>
         {/* Reassurance text - spans below both input and button */}
-        <div className="mt-4 md:mt-5 flex flex-wrap items-center justify-center gap-3 text-xs md:text-sm text-palette-cream/70">
+        <div className="mt-3 sm:mt-4 md:mt-5 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs md:text-sm text-palette-cream/70 px-2">
           <span className="flex items-center gap-1">
-            <svg className="w-3 h-3 text-[#ff6d1f]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-3 h-3 text-[#ff6d1f] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
             {t('noSignup')}
           </span>
           <span className="flex items-center gap-1">
-            <svg className="w-3 h-3 text-[#ff6d1f]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-3 h-3 text-[#ff6d1f] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
             {t('takesSeconds')}
           </span>
           <span className="flex items-center gap-1">
-            <svg className="w-3 h-3 text-[#ff6d1f]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-3 h-3 text-[#ff6d1f] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
             {t('noCreditCard')}

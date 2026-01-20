@@ -59,6 +59,7 @@ function OnboardingPageContent() {
   const pendingPaymentCanceled = useRef(false); // Track payment canceled to prevent duplicate toasts
   const hasCheckedWorkspace = useRef(false); // Prevent workspace check from running multiple times
   const hasRedirectedCompleted = useRef(false); // Prevent multiple redirects for completed users
+  const hasLoadedInitialWebsite = useRef(false); // Prevent loading website multiple times
   const [formData, setFormData] = useState({
     website: userProfile?.website || '',
   });
@@ -381,6 +382,47 @@ function OnboardingPageContent() {
     checkExistingWorkspace();
   }, [user, userProfile]);
 
+  // Load initial website from URL params or localStorage on first mount
+  useEffect(() => {
+    if (hasLoadedInitialWebsite.current) return;
+    
+    const loadInitialWebsite = () => {
+      // Check URL params first (highest priority)
+      const websiteParam = searchParams.get('website');
+      if (websiteParam) {
+        const decodedWebsite = decodeURIComponent(websiteParam);
+        console.log('[Onboarding] Loading website from URL param:', decodedWebsite);
+        setFormData(prev => ({ ...prev, website: decodedWebsite }));
+        hasLoadedInitialWebsite.current = true;
+        
+        // Clear localStorage since we've loaded it
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('antwork_pending_website');
+        }
+        return;
+      }
+      
+      // Check localStorage (second priority)
+      if (typeof window !== 'undefined') {
+        const pendingWebsite = localStorage.getItem('antwork_pending_website');
+        if (pendingWebsite) {
+          console.log('[Onboarding] Loading website from localStorage:', pendingWebsite);
+          setFormData(prev => ({ ...prev, website: pendingWebsite }));
+          hasLoadedInitialWebsite.current = true;
+          
+          // Clear localStorage after loading
+          localStorage.removeItem('antwork_pending_website');
+          return;
+        }
+      }
+      
+      // Mark as loaded even if no website found
+      hasLoadedInitialWebsite.current = true;
+    };
+    
+    loadInitialWebsite();
+  }, [searchParams]);
+
   // Load saved answers from database when workspace or userProfile is available
   useEffect(() => {
     const loadSavedAnswers = async () => {
@@ -391,8 +433,8 @@ function OnboardingPageContent() {
       const loadedData: { website?: string } = {};
       const completedSteps = new Set<number>([1]); // Always include step 1 as visited
 
-      // Load website from brand_dna
-      if (workspaceId) {
+      // Load website from brand_dna (only if not already set from URL/localStorage)
+      if (workspaceId && !hasLoadedInitialWebsite.current) {
         try {
           const brandDnaRef = doc(db, 'brand_dna', workspaceId);
           const brandDnaSnap = await getDoc(brandDnaRef);
@@ -412,8 +454,8 @@ function OnboardingPageContent() {
         }
       }
 
-      // Update formData if we found any saved answers
-      if (Object.keys(loadedData).length > 0) {
+      // Update formData if we found any saved answers (only if no website from URL/localStorage)
+      if (Object.keys(loadedData).length > 0 && !formData.website) {
         console.log('[Onboarding] Restoring formData:', loadedData);
         setFormData(prev => ({
           ...prev,
@@ -430,7 +472,7 @@ function OnboardingPageContent() {
     };
 
     loadSavedAnswers();
-  }, [user?.uid, workspaceId, userProfile]);
+  }, [user?.uid, workspaceId, userProfile, formData.website]);
 
   // Handle return from Stripe Checkout
   useEffect(() => {
