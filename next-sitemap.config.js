@@ -137,34 +137,76 @@ module.exports = {
     additionalPaths: async (config) => {
       const baseUrl = config.siteUrl || 'https://antwork.io';
       const locales = ['en', 'es'];
-      const publicRoutes = [
-        '', // root
-        '/login',
-        '/pricing',
-        '/privacy',
-        '/terms',
-        '/data-deletion-request',
-        '/blog', // Add blog listing page
-      ];
-      
       const paths = [];
-      for (const locale of locales) {
-        for (const route of publicRoutes) {
-          const path = locale === 'en' ? route : `/${locale}${route}`;
-          paths.push({
-            loc: path === '' ? '/' : path,
-            changefreq: 'weekly',
-            priority: route === '' ? 1.0 : 0.7,
-            lastmod: new Date().toISOString(),
-          });
-        }
-      }
       
-      // Add blog posts dynamically
       try {
         const fs = require('fs');
         const path = require('path');
         
+        // Automatically discover all public pages by scanning the (public) directory
+        const publicDir = path.join(process.cwd(), 'src', 'app', '[locale]', '(public)');
+        
+        // Function to recursively find all page.tsx files
+        function findPages(dir, basePath = '') {
+          const routes = [];
+          
+          if (!fs.existsSync(dir)) {
+            return routes;
+          }
+          
+          const entries = fs.readdirSync(dir, { withFileTypes: true });
+          
+          for (const entry of entries) {
+            const fullPath = path.join(dir, entry.name);
+            
+            if (entry.isDirectory()) {
+              // Skip dynamic route segments (starting with [)
+              if (entry.name.startsWith('[')) {
+                continue;
+              }
+              
+              // Recursively search subdirectories
+              const subRoutes = findPages(fullPath, `${basePath}/${entry.name}`);
+              routes.push(...subRoutes);
+            } else if (entry.isFile() && entry.name === 'page.tsx') {
+              // Found a page, add its route
+              routes.push(basePath || '/');
+            }
+          }
+          
+          return routes;
+        }
+        
+        // Get all public routes
+        const publicRoutes = findPages(publicDir);
+        
+        // Routes to exclude from sitemap (authenticated/private pages)
+        const excludedRoutes = [
+          '/data-deletion-status',
+          '/reset-password',
+        ];
+        
+        // Add all public routes for each locale
+        for (const locale of locales) {
+          for (const route of publicRoutes) {
+            // Skip excluded routes
+            if (excludedRoutes.includes(route)) {
+              continue;
+            }
+            
+            const path = locale === 'en' ? route : `/${locale}${route}`;
+            const isRoot = route === '/';
+            
+            paths.push({
+              loc: path,
+              changefreq: isRoot ? 'daily' : 'weekly',
+              priority: isRoot ? 1.0 : 0.7,
+              lastmod: new Date().toISOString(),
+            });
+          }
+        }
+        
+        // Add blog posts dynamically
         for (const locale of locales) {
           const blogDir = path.join(process.cwd(), 'content', 'blog', locale);
           if (fs.existsSync(blogDir)) {
@@ -182,8 +224,23 @@ module.exports = {
           }
         }
       } catch (error) {
-        // If blog posts can't be loaded (e.g., first build), skip them
-        console.warn('Could not load blog posts for sitemap:', error.message);
+        // If pages can't be loaded, fallback to a minimal list
+        console.error('Error discovering public pages for sitemap:', error.message);
+        console.error('Falling back to minimal sitemap.');
+        
+        // Minimal fallback routes
+        const fallbackRoutes = ['/', '/login', '/pricing', '/privacy', '/terms'];
+        for (const locale of locales) {
+          for (const route of fallbackRoutes) {
+            const path = locale === 'en' ? route : `/${locale}${route}`;
+            paths.push({
+              loc: path,
+              changefreq: 'weekly',
+              priority: route === '/' ? 1.0 : 0.7,
+              lastmod: new Date().toISOString(),
+            });
+          }
+        }
       }
       
       return paths;
