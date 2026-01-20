@@ -290,7 +290,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                 )}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-80 p-0 bg-popover border border-border" align="end">
+            <PopoverContent className="w-80 p-0 bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-border z-[100] opacity-100" align="end">
               <div className="p-4">
                 <h3 className="font-semibold text-sm mb-3">{tPendingActions('title')}</h3>
                 <div className="space-y-2 max-h-[400px] overflow-y-auto">

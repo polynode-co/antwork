@@ -147,7 +147,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
               options={goalsOptions}
               selected={safeData.mainGoals}
               onChange={handleMainGoalsChange}
-              colorClass="bg-orange-600"
+              colorClass="bg-palette-navy"
             />
           ) : (
             <div className="text-center py-4 text-gray-400 dark:text-palette-cream/50 text-sm">

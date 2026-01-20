@@ -215,14 +215,29 @@ async function getStripeDataCounts(stripe) {
       status: 'all'
     });
     
+    // Count subscriptions with test clocks
+    const testClockSubscriptions = subscriptions.data.filter(sub => sub.test_clock).length;
+    
+    // Get test clocks count
+    let testClocksCount = 0;
+    try {
+      const testClocks = await stripe.testHelpers.testClocks.list({ limit: 100 });
+      testClocksCount = testClocks.data.length;
+    } catch (error) {
+      // Test clocks might not be available
+      testClocksCount = 0;
+    }
+    
     return {
       customers: customers.data.length,
       subscriptions: subscriptions.data.length,
+      testClockSubscriptions,
+      testClocks: testClocksCount,
       hasMore: customers.has_more || subscriptions.has_more,
     };
   } catch (error) {
     console.error('Error getting Stripe data:', error.message);
-    return { customers: 0, subscriptions: 0, hasMore: false };
+    return { customers: 0, subscriptions: 0, testClockSubscriptions: 0, testClocks: 0, hasMore: false };
   }
 }
 
@@ -231,7 +246,111 @@ async function getStripeDataCounts(stripe) {
  */
 async function cleanupStripeData(stripe) {
   try {
-    // Get all customers
+    // Step 1: Cancel all subscriptions with test clocks
+    console.log('  🕐 Checking for subscriptions with test clocks...\n');
+    
+    let allSubscriptions = [];
+    let hasMoreSubs = true;
+    let startingAfterSub = undefined;
+    
+    while (hasMoreSubs) {
+      const subscriptions = await stripe.subscriptions.list({ 
+        limit: 100,
+        status: 'all',
+        starting_after: startingAfterSub,
+      });
+      
+      allSubscriptions = allSubscriptions.concat(subscriptions.data);
+      hasMoreSubs = subscriptions.has_more;
+      
+      if (hasMoreSubs && subscriptions.data.length > 0) {
+        startingAfterSub = subscriptions.data[subscriptions.data.length - 1].id;
+      }
+    }
+    
+    // Find subscriptions with test clocks
+    const testClockSubscriptions = allSubscriptions.filter(sub => sub.test_clock);
+    
+    if (testClockSubscriptions.length > 0) {
+      console.log(`  Found ${testClockSubscriptions.length} subscriptions with test clocks\n`);
+      
+      let canceledSubs = 0;
+      for (const sub of testClockSubscriptions) {
+        try {
+          // Cancel the subscription if it's not already canceled
+          if (sub.status !== 'canceled') {
+            await stripe.subscriptions.cancel(sub.id);
+            canceledSubs++;
+            
+            if (canceledSubs % 5 === 0) {
+              process.stdout.write(`  Canceled ${canceledSubs}/${testClockSubscriptions.length} test clock subscriptions...\r`);
+            }
+          }
+        } catch (error) {
+          console.log(`\n  ❌ Failed to cancel subscription ${sub.id}: ${error.message}`);
+        }
+      }
+      
+      if (canceledSubs > 0) {
+        console.log(`  ✅ Canceled ${canceledSubs} subscriptions with test clocks          `);
+      }
+    } else {
+      console.log('  No subscriptions with test clocks found');
+    }
+    
+    // Step 2: Delete all test clocks
+    console.log('\n  🕐 Checking for test clocks...\n');
+    
+    let allTestClocks = [];
+    let hasMoreClocks = true;
+    let startingAfterClock = undefined;
+    
+    try {
+      while (hasMoreClocks) {
+        const testClocks = await stripe.testHelpers.testClocks.list({ 
+          limit: 100,
+          starting_after: startingAfterClock,
+        });
+        
+        allTestClocks = allTestClocks.concat(testClocks.data);
+        hasMoreClocks = testClocks.has_more;
+        
+        if (hasMoreClocks && testClocks.data.length > 0) {
+          startingAfterClock = testClocks.data[testClocks.data.length - 1].id;
+        }
+      }
+      
+      if (allTestClocks.length > 0) {
+        console.log(`  Found ${allTestClocks.length} test clocks to delete\n`);
+        
+        let deletedClocks = 0;
+        for (const clock of allTestClocks) {
+          try {
+            await stripe.testHelpers.testClocks.del(clock.id);
+            deletedClocks++;
+            
+            if (deletedClocks % 5 === 0) {
+              process.stdout.write(`  Deleted ${deletedClocks}/${allTestClocks.length} test clocks...\r`);
+            }
+          } catch (error) {
+            console.log(`\n  ❌ Failed to delete test clock ${clock.id}: ${error.message}`);
+          }
+        }
+        
+        if (deletedClocks > 0) {
+          console.log(`  ✅ Deleted ${deletedClocks} test clocks                    `);
+        }
+      } else {
+        console.log('  No test clocks found');
+      }
+    } catch (error) {
+      // Test clocks might not be available in all Stripe accounts
+      console.log('  ℹ️  Test clocks not available or already cleaned up');
+    }
+    
+    // Step 3: Get all customers and delete them
+    console.log('\n  👥 Deleting Stripe customers...\n');
+    
     let allCustomers = [];
     let hasMore = true;
     let startingAfter = undefined;
@@ -250,7 +369,7 @@ async function cleanupStripeData(stripe) {
       }
     }
     
-    console.log(`\n  Found ${allCustomers.length} Stripe customers to delete...\n`);
+    console.log(`  Found ${allCustomers.length} Stripe customers to delete\n`);
     
     // Delete each customer (this also deletes their subscriptions)
     let deleted = 0;
@@ -327,13 +446,19 @@ async function displayDatabaseState(db, dataStoreClient, stripe = null) {
   }
   
   // Display Stripe test data if available
-  let stripeData = { customers: 0, subscriptions: 0 };
+  let stripeData = { customers: 0, subscriptions: 0, testClockSubscriptions: 0, testClocks: 0 };
   if (stripe) {
     stripeData = await getStripeDataCounts(stripe);
-    if (stripeData.customers > 0 || stripeData.subscriptions > 0) {
+    if (stripeData.customers > 0 || stripeData.subscriptions > 0 || stripeData.testClocks > 0) {
       console.log('\n  💳 Stripe Test Data:');
       console.log(`  ${'Customers'.padEnd(30)} : ${stripeData.customers}${stripeData.hasMore ? '+' : ''}`);
       console.log(`  ${'Subscriptions'.padEnd(30)} : ${stripeData.subscriptions}${stripeData.hasMore ? '+' : ''}`);
+      if (stripeData.testClockSubscriptions > 0) {
+        console.log(`  ${'  └─ With test clocks'.padEnd(30)} : ${stripeData.testClockSubscriptions}`);
+      }
+      if (stripeData.testClocks > 0) {
+        console.log(`  ${'Test clocks'.padEnd(30)} : ${stripeData.testClocks}`);
+      }
     }
   }
   
@@ -343,6 +468,9 @@ async function displayDatabaseState(db, dataStoreClient, stripe = null) {
   if (stripe) {
     console.log(`  Total Stripe Customers: ${stripeData.customers}${stripeData.hasMore ? '+' : ''}`);
     console.log(`  Total Stripe Subscriptions: ${stripeData.subscriptions}${stripeData.hasMore ? '+' : ''}`);
+    if (stripeData.testClocks > 0) {
+      console.log(`  Total Stripe Test Clocks: ${stripeData.testClocks}`);
+    }
   }
   console.log('');
   
@@ -414,7 +542,7 @@ async function cleanupDevEnvironment() {
     // Display current database state
     const { totalDocs, allCollections, datastores, stripeData } = await displayDatabaseState(db, dataStoreClient, stripe);
     
-    const hasStripeData = stripeEnabled && (stripeData.customers > 0 || stripeData.subscriptions > 0);
+    const hasStripeData = stripeEnabled && (stripeData.customers > 0 || stripeData.subscriptions > 0 || stripeData.testClocks > 0);
     
     if (totalDocs === 0 && datastores.length === 0 && !hasStripeData) {
       console.log('✨ Database, datastores, and Stripe are already empty. Nothing to clean up.\n');
@@ -441,6 +569,12 @@ async function cleanupDevEnvironment() {
     if (hasStripeData) {
       console.log('💳 Stripe test data that will be deleted:');
       console.log(`   - ${stripeData.customers}${stripeData.hasMore ? '+' : ''} customers (and their subscriptions)`);
+      if (stripeData.testClockSubscriptions > 0) {
+        console.log(`   - ${stripeData.testClockSubscriptions} subscriptions with test clocks (will be canceled first)`);
+      }
+      if (stripeData.testClocks > 0) {
+        console.log(`   - ${stripeData.testClocks} test clocks`);
+      }
       console.log('');
     }
     
@@ -449,7 +583,7 @@ async function cleanupDevEnvironment() {
     warningMessage += '   - Dev Firestore database\n';
     warningMessage += '   - All Vertex AI Search datastores\n';
     if (hasStripeData) {
-      warningMessage += '   - All Stripe TEST MODE customers and subscriptions\n';
+      warningMessage += '   - All Stripe TEST MODE customers, subscriptions, and test clocks\n';
     }
     console.log(warningMessage);
     console.log('This action CANNOT be undone.\n');

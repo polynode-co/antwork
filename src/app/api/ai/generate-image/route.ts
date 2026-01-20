@@ -7,6 +7,7 @@ import { VertexAI } from '@google-cloud/vertexai';
 import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { retryWithBackoff } from '@/lib/utils/retry';
 import { imageGenerationLimiter } from '@/lib/utils/rate-limiter';
+import { verifyAuthOrRespond } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
 
@@ -33,6 +34,31 @@ interface ChatMessage {
 
 export async function POST(request: NextRequest) {
   try {
+    // Check if this is an internal server-to-server call
+    // Internal calls can pass userId in X-Internal-User-Id header
+    const internalUserId = request.headers.get('X-Internal-User-Id');
+    let userId: string;
+
+    if (internalUserId && internalUserId.trim() !== '') {
+      // Internal server call - use provided userId
+      userId = internalUserId;
+    } else {
+      // External client call - verify authentication
+      const authResult = await verifyAuthOrRespond(request);
+      if (authResult instanceof NextResponse) {
+        return authResult; // Return error response
+      }
+      userId = authResult.userId;
+    }
+
+    // Validate userId is present
+    if (!userId || userId.trim() === '') {
+      return NextResponse.json(
+        { error: 'User ID is required' },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json();
     const {
       workspaceId,
@@ -74,21 +100,16 @@ export async function POST(request: NextRequest) {
 
     const brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
 
-    // Get user ID from brand DNA (if available)
-    const userId = brandDnaQuery.docs[0].data()?.userId as string | undefined;
-    
-    // Check AI credits (if userId available)
-    if (userId) {
-      try {
-        await checkAICredits(userId, 1); // Estimate 1 credit for image generation
-      } catch (error) {
-        return NextResponse.json(
-          { 
-            error: error instanceof Error ? error.message : 'Insufficient AI credits',
-          },
-          { status: 403 }
-        );
-      }
+    // Check AI credits before generation
+    try {
+      await checkAICredits(userId, 1); // Estimate 1 credit for image generation
+    } catch (error) {
+      return NextResponse.json(
+        { 
+          error: error instanceof Error ? error.message : 'Insufficient AI credits',
+        },
+        { status: 403 }
+      );
     }
 
     // Build comprehensive brand context for image generation
@@ -401,10 +422,18 @@ The brand colors, typography, and visual identity are non-negotiable - they defi
     const outputTokens = usageMetadata?.candidatesTokenCount || 0;
     const creditsUsed = calculateCreditsFromTokens(promptTokens, outputTokens);
 
-    // Deduct credits and record overage to Stripe (if userId available)
-    if (userId && creditsUsed > 0) {
+    // Deduct credits and record overage to Stripe
+    if (creditsUsed > 0) {
       try {
-        await recordAICreditUsage(userId, creditsUsed);
+        await recordAICreditUsage(userId, creditsUsed, {
+          workspaceId,
+          operation: 'image-generation',
+          tokenUsage: {
+            promptTokens,
+            outputTokens,
+            totalTokens: promptTokens + outputTokens,
+          },
+        });
       } catch (error) {
         console.error('Error recording AI credit usage:', error);
         // Don't fail the request if credit recording fails
