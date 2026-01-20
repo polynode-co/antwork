@@ -653,6 +653,7 @@
       },
       "links": {
         "features": "Características",
+        "freeTools": "Herramientas Gratis",
         "platforms": "Plataformas",
         "pricing": "Precios",
         "alternatives": "Alternativas",
@@ -4659,6 +4660,117 @@
       "support": {
         "title": "Contactar Soporte",
         "description": "¿No encuentras lo que buscas? Nuestro equipo de soporte está aquí para ayudar."
+      }
+    }
+  },
+  "tools": {
+    "meta": {
+      "title": "Herramientas Gratis para Redes Sociales | Antwork",
+      "description": "Herramientas gratis para gestores de redes sociales: calculadora de engagement, generador de captions, contador de caracteres, generador de fuentes y guía de tamaños de imágenes."
+    },
+    "index": {
+      "hero": {
+        "title": "Herramientas Gratis para Redes Sociales",
+        "description": "Herramientas profesionales para gestores de redes sociales, marketers y creadores. La mayoría son gratis sin registro. Las herramientas de IA requieren cuenta gratis."
+      },
+      "browseTools": "Ver Todas las Herramientas"
+    },
+    "cta": {
+      "tryAntwork": "Probar Antwork Gratis",
+      "learnMore": "Más Información",
+      "noCreditCard": "Sin tarjeta de crédito • Prueba gratis de 7 días"
+    },
+    "engagementCalculator": {
+      "title": "Calculadora de Tasa de Engagement",
+      "description": "Calcula tasas de engagement para Instagram, TikTok, LinkedIn y X. Compara con benchmarks de la industria.",
+      "badge": "Más Popular",
+      "searches": "18.1K/mes",
+      "meta": {
+        "title": "Calculadora Gratis de Tasa de Engagement | Instagram, TikTok, LinkedIn, X | Antwork",
+        "description": "Calcula tu tasa de engagement en redes sociales en segundos. Compara con benchmarks de la industria. Herramienta gratis para Instagram, TikTok, LinkedIn y X (Twitter)."
+      },
+      "hero": {
+        "title": "Calculadora de Tasa de Engagement",
+        "description": "Calcula tu tasa de engagement y compárala con benchmarks de la industria. Herramienta gratis para Instagram, TikTok, LinkedIn y X."
+      },
+      "cta": {
+        "compact": "¿Quieres mejor engagement? Obtén contenido de IA que genera resultados reales.",
+        "title": "¿Listo para aumentar tu engagement?",
+        "description": "La IA de Antwork crea contenido diseñado específicamente para generar engagement y hacer crecer tu audiencia en piloto automático."
+      }
+    },
+    "characterCounter": {
+      "title": "Contador de Caracteres para Twitter/X",
+      "description": "Cuenta caracteres y divide hilos para X, LinkedIn e Instagram. Conteo de caracteres en tiempo real.",
+      "searches": "3.6K/mes",
+      "meta": {
+        "title": "Contador Gratis de Caracteres Twitter/X y Divisor de Hilos | Antwork",
+        "description": "Cuenta caracteres en tiempo real para X (Twitter), LinkedIn e Instagram. Divide posts largos en hilos automáticamente. Herramienta gratis, sin registro."
+      },
+      "hero": {
+        "title": "Contador de Caracteres Twitter/X y Divisor de Hilos",
+        "description": "Cuenta caracteres en tiempo real y divide posts largos en hilos. Funciona para X (Twitter), LinkedIn e Instagram."
+      },
+      "cta": {
+        "compact": "¿Cansado de contar caracteres manualmente? Programa posts automáticamente con Antwork.",
+        "title": "¿Listo para optimizar tu flujo de trabajo en redes sociales?",
+        "description": "Deja de contar caracteres manualmente. Antwork maneja los límites de caracteres automáticamente y programa tus posts en todas las plataformas."
+      }
+    },
+    "captionGenerator": {
+      "title": "Generador de Captions para Instagram",
+      "description": "Genera captions con IA con hashtags y emojis. Cuenta gratis incluye 3 generaciones/día.",
+      "badge": "Con IA",
+      "searches": "22.2K/mes",
+      "meta": {
+        "title": "Generador Gratis de Captions para Instagram | Captions con IA y Hashtags",
+        "description": "Genera captions atractivos para Instagram con IA. Incluye hashtags y emojis. Perfecto para empresas, creadores e influencers. Regístrate para 3 captions gratis por día."
+      },
+      "hero": {
+        "title": "Generador de Captions para Instagram",
+        "description": "Genera captions atractivos para Instagram con IA. Incluye hashtags y emojis relevantes. Regístrate para 3 captions gratis por día.",
+        "badge": "Con IA"
+      },
+      "cta": {
+        "compact": "¿Necesitas captions ilimitados? Actualiza a Antwork Pro para generaciones de IA ilimitadas.",
+        "title": "¿Listo para captions de IA ilimitados?",
+        "description": "Obtén captions generados con IA ilimitados, programa posts automáticamente y gestiona todas tus redes sociales desde un solo lugar."
+      }
+    },
+    "fontGenerator": {
+      "title": "Generador de Fuentes para Instagram",
+      "description": "Convierte texto a fuentes Unicode elegantes para bios y posts de Instagram. Más de 20 estilos de fuente disponibles.",
+      "searches": "60.5K/mes",
+      "meta": {
+        "title": "Generador Gratis de Fuentes para Instagram | Texto Elegante para Bios y Posts",
+        "description": "Genera fuentes Unicode elegantes para bios, posts e historias de Instagram. Más de 20 estilos de fuente. Copia y pega en cualquier lugar. Herramienta gratis, sin registro."
+      },
+      "hero": {
+        "title": "Generador de Fuentes para Instagram",
+        "description": "Transforma tu texto en fuentes Unicode elegantes. Perfecto para bios, posts e historias de Instagram. Más de 20 estilos de fuente disponibles."
+      },
+      "cta": {
+        "compact": "¿Quieres más que fuentes elegantes? Obtén contenido con IA con Antwork.",
+        "title": "¿Listo para llevar tu presencia en redes sociales al siguiente nivel?",
+        "description": "Más allá de fuentes elegantes, obtén contenido con IA que realmente genera engagement y hace crecer tu audiencia."
+      }
+    },
+    "imageSizeGuide": {
+      "title": "Guía de Tamaños de Imágenes para Redes Sociales",
+      "description": "Referencia completa y redimensionador para todas las dimensiones de imágenes de plataformas. Incluye Instagram, LinkedIn, X, Facebook, TikTok.",
+      "searches": "1.9K/mes",
+      "meta": {
+        "title": "Tamaños de Imágenes para Redes Sociales 2026 | Guía Completa y Redimensionador | Antwork",
+        "description": "Guía completa de tamaños de imágenes para redes sociales para 2026. Incluye Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Pinterest y Threads."
+      },
+      "hero": {
+        "title": "Guía de Tamaños de Imágenes para Redes Sociales 2026",
+        "description": "Referencia completa para todas las dimensiones de imágenes en redes sociales. Actualizada para 2026 con todas las plataformas."
+      },
+      "cta": {
+        "compact": "¿Cansado de redimensionar imágenes? Antwork optimiza imágenes automáticamente para cada plataforma.",
+        "title": "Deja de preocuparte por los tamaños de imagen",
+        "description": "Antwork optimiza automáticamente tus imágenes para cada plataforma, ahorrándote tiempo y asegurando dimensiones perfectas siempre."
       }
     }
   }

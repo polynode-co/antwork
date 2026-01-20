@@ -663,6 +663,7 @@
       },
       "links": {
         "features": "Features",
+        "freeTools": "Free Tools",
         "platforms": "Platforms",
         "pricing": "Pricing",
         "alternatives": "Alternatives",
@@ -4665,9 +4666,116 @@
         "description": "Can't find what you're looking for? Our support team is here to help."
       }
     }
+  },
+  "tools": {
+    "meta": {
+      "title": "Free Social Media Tools | Antwork",
+      "description": "Free tools for social media managers: engagement calculator, caption generator, character counter, font generator, and image size guide. Sign up for AI-powered tools."
+    },
+    "index": {
+      "hero": {
+        "title": "Free Social Media Tools",
+        "description": "Professional-grade tools for social media managers, marketers, and creators. Most tools are free with no signup. AI tools require a free account."
+      },
+      "browseTools": "Browse All Tools"
+    },
+    "cta": {
+      "tryAntwork": "Try Antwork Free",
+      "learnMore": "Learn More",
+      "noCreditCard": "No credit card required • 7-day free trial"
+    },
+    "engagementCalculator": {
+      "title": "Engagement Rate Calculator",
+      "description": "Calculate engagement rates for Instagram, TikTok, LinkedIn, and X. Compare against industry benchmarks.",
+      "badge": "Most Popular",
+      "searches": "18.1K/mo",
+      "meta": {
+        "title": "Free Engagement Rate Calculator | Instagram, TikTok, LinkedIn, X | Antwork",
+        "description": "Calculate your social media engagement rate in seconds. Compare against industry benchmarks. Free tool for Instagram, TikTok, LinkedIn, and X (Twitter)."
+      },
+      "hero": {
+        "title": "Engagement Rate Calculator",
+        "description": "Calculate your engagement rate and compare it with industry benchmarks. Free tool for Instagram, TikTok, LinkedIn, and X."
+      },
+      "cta": {
+        "compact": "Want better engagement? Get AI content that drives real results.",
+        "title": "Ready to boost your engagement?",
+        "description": "Antwork's AI creates content specifically designed to drive engagement and grow your audience on auto-pilot."
+      }
+    },
+    "characterCounter": {
+      "title": "Twitter/X Character Counter",
+      "description": "Count characters and split threads for X, LinkedIn, and Instagram. Real-time character counting.",
+      "searches": "3.6K/mo",
+      "meta": {
+        "title": "Free Twitter/X Character Counter & Thread Splitter | Antwork",
+        "description": "Count characters in real-time for X (Twitter), LinkedIn, and Instagram. Split long posts into threads automatically. Free tool, no signup required."
+      },
+      "hero": {
+        "title": "Twitter/X Character Counter & Thread Splitter",
+        "description": "Count characters in real-time and split long posts into threads. Works for X (Twitter), LinkedIn, and Instagram."
+      },
+      "cta": {
+        "compact": "Tired of manual character counting? Schedule posts automatically with Antwork.",
+        "title": "Ready to streamline your social media workflow?",
+        "description": "Stop manually counting characters. Antwork handles character limits automatically and schedules your posts across all platforms."
+      }
+    },
+    "captionGenerator": {
+      "title": "Instagram Caption Generator",
+      "description": "Generate AI-powered captions with hashtags and emojis. Free account includes 3 generations/day.",
+      "badge": "AI-Powered",
+      "searches": "22.2K/mo",
+      "meta": {
+        "title": "Free Instagram Caption Generator | AI-Powered Captions with Hashtags",
+        "description": "Generate engaging Instagram captions with AI. Includes hashtags and emojis. Perfect for businesses, creators, and influencers. Sign up for 3 free captions per day."
+      },
+      "hero": {
+        "title": "Instagram Caption Generator",
+        "description": "Generate engaging Instagram captions with AI. Includes relevant hashtags and emojis. Sign up for 3 free captions per day.",
+        "badge": "AI-Powered"
+      },
+      "cta": {
+        "compact": "Need unlimited captions? Upgrade to Antwork Pro for unlimited AI generations.",
+        "title": "Ready for unlimited AI captions?",
+        "description": "Get unlimited AI-generated captions, schedule posts automatically, and manage all your social media from one place."
+      }
+    },
+    "fontGenerator": {
+      "title": "Instagram Font Generator",
+      "description": "Convert text to fancy Unicode fonts for Instagram bios and posts. 20+ font styles available.",
+      "searches": "60.5K/mo",
+      "meta": {
+        "title": "Free Instagram Font Generator | Fancy Text Fonts for Bios & Posts",
+        "description": "Generate fancy Unicode fonts for Instagram bios, posts, and stories. 20+ font styles. Copy and paste anywhere. Free tool, no signup required."
+      },
+      "hero": {
+        "title": "Instagram Font Generator",
+        "description": "Transform your text into fancy Unicode fonts. Perfect for Instagram bios, posts, and stories. 20+ font styles available."
+      },
+      "cta": {
+        "compact": "Want more than fancy fonts? Get AI-powered content with Antwork.",
+        "title": "Ready to level up your social media presence?",
+        "description": "Beyond fancy fonts, get AI-powered content that actually drives engagement and grows your audience."
+      }
+    },
+    "imageSizeGuide": {
+      "title": "Social Media Image Size Guide",
+      "description": "Complete reference and resizer for all platform image dimensions. Includes Instagram, LinkedIn, X, Facebook, TikTok.",
+      "searches": "1.9K/mo",
+      "meta": {
+        "title": "Social Media Image Sizes 2026 | Complete Guide & Resizer | Antwork",
+        "description": "Complete guide to social media image sizes for 2026. Includes Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Pinterest, and Threads."
+      },
+      "hero": {
+        "title": "Social Media Image Size Guide 2026",
+        "description": "Complete reference for all social media image dimensions. Updated for 2026 with all platforms."
+      },
+      "cta": {
+        "compact": "Tired of image resizing? Antwork optimizes images automatically for each platform.",
+        "title": "Stop worrying about image sizes",
+        "description": "Antwork automatically optimizes your images for each platform, saving you time and ensuring perfect dimensions every time."
+      }
+    }
   }
 }
-
-
-
-
