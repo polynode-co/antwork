@@ -1,0 +1,273 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Copy, Scissors } from 'lucide-react';
+import { trackToolView, trackToolUsage, trackResultCopy } from '@/lib/tool-analytics';
+
+type Platform = 'x' | 'instagram' | 'linkedin' | 'facebook';
+
+interface PlatformLimit {
+  name: string;
+  limit: number;
+  color: string;
+}
+
+const platformLimits: Record<Platform, PlatformLimit> = {
+  x: { name: 'X (Twitter)', limit: 280, color: 'text-blue-500' },
+  instagram: { name: 'Instagram', limit: 2200, color: 'text-pink-500' },
+  linkedin: { name: 'LinkedIn', limit: 3000, color: 'text-blue-600' },
+  facebook: { name: 'Facebook', limit: 63206, color: 'text-blue-700' },
+};
+
+export default function CharacterCounter() {
+  const [text, setText] = useState<string>('');
+  const [platform, setPlatform] = useState<Platform>('x');
+  const [thread, setThread] = useState<string[]>([]);
+  const [showThread, setShowThread] = useState(false);
+  const [copySuccess, setCopySuccess] = useState(false);
+
+  // Track tool view on mount
+  useEffect(() => {
+    trackToolView('character-counter');
+  }, []);
+
+  const charCount = text.length;
+  const limit = platformLimits[platform].limit;
+  const remaining = limit - charCount;
+  const percentage = (charCount / limit) * 100;
+
+  useEffect(() => {
+    if (copySuccess) {
+      const timer = setTimeout(() => setCopySuccess(false), 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [copySuccess]);
+
+  const getColor = (): string => {
+    if (percentage >= 100) return 'text-red-500';
+    if (percentage >= 90) return 'text-orange-500';
+    if (percentage >= 75) return 'text-yellow-500';
+    return platformLimits[platform].color;
+  };
+
+  const splitIntoThread = () => {
+    if (!text.trim() || platform !== 'x') return;
+
+    const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
+    const tweets: string[] = [];
+    let currentTweet = '';
+
+    for (const sentence of sentences) {
+      const trimmedSentence = sentence.trim();
+      
+      if ((currentTweet + ' ' + trimmedSentence).length <= 270) {
+        currentTweet = currentTweet ? currentTweet + ' ' + trimmedSentence : trimmedSentence;
+      } else {
+        if (currentTweet) tweets.push(currentTweet);
+        currentTweet = trimmedSentence;
+      }
+    }
+
+    if (currentTweet) tweets.push(currentTweet);
+
+    const numberedTweets = tweets.map((tweet, index) => 
+      `${index + 1}/${tweets.length}\n\n${tweet}`
+    );
+
+    setThread(numberedTweets);
+    setShowThread(true);
+
+    // Track thread splitting usage
+    trackToolUsage('character-counter', {
+      action: 'split_thread',
+      platform,
+      thread_count: numberedTweets.length,
+      original_length: text.length,
+    });
+  };
+
+  const copyToClipboard = async (textToCopy: string) => {
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      setCopySuccess(true);
+      trackResultCopy('character-counter');
+    } catch (err) {
+      console.error('Failed to copy:', err);
+    }
+  };
+
+  const copyThread = async () => {
+    const threadText = thread.join('\n\n---\n\n');
+    await copyToClipboard(threadText);
+  };
+
+  return (
+    <section className="py-16 bg-[#2a2a2a]">
+      <div className="container mx-auto px-4">
+        <div className="max-w-4xl mx-auto">
+          <div className="bg-[#222222] border border-palette-cream/10 rounded-2xl p-8 md:p-12">
+            {/* Platform Selection */}
+            <div className="mb-6">
+              <label className="block text-sm font-semibold text-palette-cream mb-3">
+                Select Platform
+              </label>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {(Object.keys(platformLimits) as Platform[]).map((p) => (
+                  <button
+                    key={p}
+                    onClick={() => {
+                      setPlatform(p);
+                      setShowThread(false);
+                    }}
+                    className={`px-4 py-3 rounded-lg font-medium transition-all ${
+                      platform === p
+                        ? 'bg-[#ff6d1f] text-white'
+                        : 'bg-[#2a2a2a] text-palette-cream/70 border border-palette-cream/10 hover:border-[#ff6d1f]/30'
+                    }`}
+                  >
+                    {platformLimits[p].name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Text Input */}
+            <div className="mb-6">
+              <label className="block text-sm font-semibold text-palette-cream mb-2">
+                Enter your text
+              </label>
+              <textarea
+                value={text}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  setShowThread(false);
+                }}
+                placeholder={`Type or paste your ${platformLimits[platform].name} post here...`}
+                className="w-full h-48 px-4 py-3 bg-[#2a2a2a] border border-palette-cream/20 rounded-lg text-palette-cream placeholder:text-palette-cream/40 focus:outline-none focus:border-[#ff6d1f] transition-colors resize-none"
+              />
+            </div>
+
+            {/* Character Count Display */}
+            <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-xl p-6 mb-6">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <p className="text-sm text-palette-cream/60 mb-1">Character Count</p>
+                  <p className={`text-3xl font-bold ${getColor()}`}>
+                    {charCount.toLocaleString()}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm text-palette-cream/60 mb-1">Remaining</p>
+                  <p className={`text-3xl font-bold ${getColor()}`}>
+                    {remaining >= 0 ? remaining.toLocaleString() : `+${Math.abs(remaining).toLocaleString()}`}
+                  </p>
+                </div>
+              </div>
+
+              {/* Progress Bar */}
+              <div className="w-full bg-[#1a1a1a] rounded-full h-3 overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-300 ${
+                    percentage >= 100
+                      ? 'bg-red-500'
+                      : percentage >= 90
+                      ? 'bg-orange-500'
+                      : percentage >= 75
+                      ? 'bg-yellow-500'
+                      : 'bg-[#ff6d1f]'
+                  }`}
+                  style={{ width: `${Math.min(percentage, 100)}%` }}
+                />
+              </div>
+
+              <div className="flex items-center justify-between mt-2 text-xs text-palette-cream/60">
+                <span>0</span>
+                <span>{percentage.toFixed(1)}%</span>
+                <span>{limit.toLocaleString()}</span>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Button
+                onClick={() => copyToClipboard(text)}
+                disabled={!text}
+                variant="outline"
+                className="flex-1 border-palette-cream/20 text-palette-cream hover:bg-palette-cream/10"
+              >
+                <Copy className="w-4 h-4 mr-2" />
+                {copySuccess ? 'Copied!' : 'Copy Text'}
+              </Button>
+
+              {platform === 'x' && text.length > limit && (
+                <Button
+                  onClick={splitIntoThread}
+                  className="flex-1 bg-[#ff6d1f] hover:bg-[#ff6d1f]/90 text-white"
+                >
+                  <Scissors className="w-4 h-4 mr-2" />
+                  Split into Thread
+                </Button>
+              )}
+            </div>
+
+            {/* Thread Display */}
+            {showThread && thread.length > 0 && (
+              <div className="mt-8 bg-[#2a2a2a] border border-[#ff6d1f]/30 rounded-xl p-6 animate-in fade-in duration-500">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-bold text-palette-cream">
+                    Thread Preview ({thread.length} tweets)
+                  </h3>
+                  <Button
+                    onClick={copyThread}
+                    size="sm"
+                    variant="outline"
+                    className="border-palette-cream/20 text-palette-cream hover:bg-palette-cream/10"
+                  >
+                    <Copy className="w-4 h-4 mr-2" />
+                    Copy All
+                  </Button>
+                </div>
+
+                <div className="space-y-4 max-h-96 overflow-y-auto">
+                  {thread.map((tweet, index) => (
+                    <div
+                      key={index}
+                      className="bg-[#1a1a1a] border border-palette-cream/10 rounded-lg p-4"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs font-semibold text-[#ff6d1f]">
+                          Tweet {index + 1}
+                        </span>
+                        <button
+                          onClick={() => copyToClipboard(tweet)}
+                          className="text-xs text-palette-cream/60 hover:text-[#ff6d1f] transition-colors"
+                        >
+                          Copy
+                        </button>
+                      </div>
+                      <p className="text-sm text-palette-cream/80 whitespace-pre-wrap">
+                        {tweet}
+                      </p>
+                      <p className="text-xs text-palette-cream/50 mt-2">
+                        {tweet.length} characters
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Tips */}
+            <div className="mt-6 p-4 bg-[#2a2a2a]/50 border border-[#ff6d1f]/10 rounded-lg">
+              <p className="text-xs text-palette-cream/60">
+                <strong className="text-palette-cream">💡 Tip:</strong> On X, links count as 23 characters 
+                regardless of length. Mentions and hashtags count toward your limit.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
