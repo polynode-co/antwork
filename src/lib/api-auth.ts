@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminAuth } from './firebase-admin';
+import { getAdminAuth, getAdminDb } from './firebase-admin';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 
 export interface AuthResult {
   userId: string;
   decodedToken: DecodedIdToken;
+}
+
+export interface SubscriptionAccessResult {
+  hasAccess: boolean;
+  reason?: string;
+  subscriptionStatus?: string;
 }
 
 /**
@@ -74,6 +80,155 @@ export async function verifyAuthOrRespond(
   }
 }
 
+/**
+ * Verify user has active subscription access
+ * Checks subscription status and grace period for past_due subscriptions
+ * 
+ * @param userId - Firebase user ID
+ * @param options - Configuration options
+ * @returns SubscriptionAccessResult with access decision and reason
+ */
+export async function verifySubscriptionAccess(
+  userId: string,
+  options?: { 
+    allowPastDueGracePeriod?: boolean;
+    gracePeriodDays?: number;
+  }
+): Promise<SubscriptionAccessResult> {
+  const gracePeriodDays = options?.gracePeriodDays || 7;
+  const allowGracePeriod = options?.allowPastDueGracePeriod !== false;
+
+  try {
+    const adminDb = getAdminDb();
+    const userDoc = await adminDb.collection('users').doc(userId).get();
+
+    if (!userDoc.exists) {
+      return {
+        hasAccess: false,
+        reason: 'User not found',
+      };
+    }
+
+    const userData = userDoc.data();
+    const subscriptionStatus = userData?.subscriptionStatus as string | undefined;
+
+    // Allow active and trialing subscriptions
+    if (subscriptionStatus === 'active' || subscriptionStatus === 'trialing') {
+      return {
+        hasAccess: true,
+        subscriptionStatus,
+      };
+    }
+
+    // Handle past_due with grace period
+    if (subscriptionStatus === 'past_due' && allowGracePeriod) {
+      const pastDueSince = userData?.subscriptionPastDueSince;
+      
+      if (pastDueSince) {
+        // Convert Firestore timestamp to Date
+        let pastDueDate: Date;
+        if (typeof pastDueSince === 'object' && 'toDate' in pastDueSince) {
+          pastDueDate = (pastDueSince as { toDate: () => Date }).toDate();
+        } else {
+          pastDueDate = new Date(pastDueSince as string | number);
+        }
+
+        const daysSincePastDue = Math.floor(
+          (Date.now() - pastDueDate.getTime()) / (1000 * 60 * 60 * 24)
+        );
+
+        if (daysSincePastDue <= gracePeriodDays) {
+          return {
+            hasAccess: true,
+            subscriptionStatus,
+            reason: `Grace period: ${gracePeriodDays - daysSincePastDue} days remaining`,
+          };
+        }
+
+        return {
+          hasAccess: false,
+          subscriptionStatus,
+          reason: `Grace period expired (${daysSincePastDue} days past due)`,
+        };
+      }
+
+      // If no timestamp, deny access
+      return {
+        hasAccess: false,
+        subscriptionStatus,
+        reason: 'Payment past due',
+      };
+    }
+
+    // Deny access for all other statuses
+    return {
+      hasAccess: false,
+      subscriptionStatus: subscriptionStatus || 'none',
+      reason: `Subscription status: ${subscriptionStatus || 'none'}`,
+    };
+  } catch (error) {
+    console.error('Error verifying subscription access:', error);
+    return {
+      hasAccess: false,
+      reason: 'Error checking subscription status',
+    };
+  }
+}
+
+/**
+ * Verify both authentication and subscription access
+ * Combines verifyAuth and verifySubscriptionAccess into a single call
+ * 
+ * @param request - Next.js request object
+ * @param options - Subscription verification options
+ * @returns AuthResult if successful, or NextResponse with error if failed
+ */
+export async function verifyAuthAndSubscription(
+  request: NextRequest,
+  options?: {
+    allowPastDueGracePeriod?: boolean;
+    gracePeriodDays?: number;
+  }
+): Promise<AuthResult | NextResponse> {
+  // First verify authentication
+  const authResult = await verifyAuthOrRespond(request);
+  
+  // If authentication failed, return the error response
+  if (authResult instanceof NextResponse) {
+    return authResult;
+  }
+
+  // Then verify subscription access
+  const subscriptionAccess = await verifySubscriptionAccess(
+    authResult.userId,
+    options
+  );
+
+  if (!subscriptionAccess.hasAccess) {
+    console.log(
+      `[API] Subscription access denied for user ${authResult.userId}: ${subscriptionAccess.reason}`
+    );
+    
+    return NextResponse.json(
+      {
+        error: 'Subscription required',
+        message: 'Your subscription is not active. Please update your payment method or contact support.',
+        subscriptionStatus: subscriptionAccess.subscriptionStatus,
+        reason: subscriptionAccess.reason,
+      },
+      { status: 403 }
+    );
+  }
+
+  // Log grace period access
+  if (subscriptionAccess.reason?.includes('Grace period')) {
+    console.log(
+      `[API] User ${authResult.userId} accessing with grace period: ${subscriptionAccess.reason}`
+    );
+  }
+
+  return authResult;
+}
 
 
 

@@ -76,7 +76,8 @@ export function useSubscription() {
   }, [user, loadSubscription]);
 
   const hasAccess = (feature: keyof SubscriptionLimits): boolean => {
-    if (!subscription || subscription.subscriptionStatus !== 'active') {
+    // Allow access for active and trialing subscriptions
+    if (!subscription || (subscription.subscriptionStatus !== 'active' && subscription.subscriptionStatus !== 'trialing')) {
       return false;
     }
 
@@ -134,7 +135,8 @@ export function useSubscription() {
   const isExpired = (): boolean => {
     return subscription?.subscriptionStatus === 'canceled' || 
            subscription?.subscriptionStatus === 'incomplete_expired' || 
-           subscription?.subscriptionStatus === 'unpaid';
+           subscription?.subscriptionStatus === 'unpaid' ||
+           subscription?.subscriptionStatus === 'past_due';
   };
 
   return {

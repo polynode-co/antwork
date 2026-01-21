@@ -16,7 +16,7 @@ export async function generateMetadata({
   setRequestLocale(locale);
   
   const messages = getMessages(locale);
-  const t = createTranslator(messages, 'socials.facebook');
+  const t = createTranslator(messages, 'publicSocials.facebook');
   
   const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
   
@@ -38,7 +38,7 @@ export default async function facebookCAPSocialPage({
   setRequestLocale(locale);
   
   const messages = getMessages(locale);
-  const t = createTranslator(messages, 'socials.facebook');
+  const t = createTranslator(messages, 'publicSocials.facebook');
 
   const benefits = [
     {

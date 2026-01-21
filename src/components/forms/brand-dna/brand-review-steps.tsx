@@ -345,7 +345,7 @@ export function ColorPaletteStep({ data, onChange }: Omit<BrandReviewStepProps, 
 
               {/* Label and Hex Input */}
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-gray-800 dark:text-palette-cream truncate mb-1.5">{label}</p>
+                <p className="text-sm font-semibold text-palette-cream truncate mb-1.5">{label}</p>
                 <div className="flex items-center gap-2">
                   <input
                     type="text"

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth } from '@/lib/firebase-admin';
+import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { 
   getFirecrawl, 
   withTimeout, 
@@ -550,16 +550,13 @@ export async function POST(
 ) {
   try {
     const { workspaceId } = params;
-    const authHeader = request.headers.get('authorization');
     
-    // Verify user authentication
-    const token = authHeader?.replace('Bearer ', '');
-    if (!token) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Verify authentication and subscription
+    const authResult = await verifyAuthAndSubscription(request);
+    if (authResult instanceof NextResponse) {
+      return authResult; // Return error response
     }
-
-    const decodedToken = await adminAuth.verifyIdToken(token);
-    const userId = decodedToken.uid;
+    const userId = authResult.userId;
 
     // Get the workspace to verify ownership
     const workspaceRef = adminDb.collection('workspaces').doc(workspaceId);

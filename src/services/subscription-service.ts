@@ -218,6 +218,17 @@ export class SubscriptionService {
           updateData.currentPeriodEnd = admin.firestore.Timestamp.fromDate(additionalData.currentPeriodEnd);
         }
       }
+      
+      // Handle subscriptionPastDueSince for grace period tracking
+      if ('subscriptionPastDueSince' in (additionalData || {})) {
+        const pastDueSince = (additionalData as { subscriptionPastDueSince?: Date | null })?.subscriptionPastDueSince;
+        if (pastDueSince === null) {
+          // Explicitly delete the field when cleared
+          updateData.subscriptionPastDueSince = admin.firestore.FieldValue.delete();
+        } else if (pastDueSince instanceof Date) {
+          updateData.subscriptionPastDueSince = admin.firestore.Timestamp.fromDate(pastDueSince);
+        }
+      }
 
       // Use set with merge to create document if it doesn't exist, or update if it does
       // This handles the race condition where webhook fires before user document is created

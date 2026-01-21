@@ -3,11 +3,19 @@ import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { isMediaRequired } from '@/lib/platforms/common/media-specs';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
+import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
 
 export async function PUT(request: NextRequest) {
   try {
+    // Verify authentication and subscription
+    const authResult = await verifyAuthAndSubscription(request);
+    if (authResult instanceof NextResponse) {
+      return authResult; // Return error response
+    }
+    const authenticatedUserId = authResult.userId;
+
     const body = await request.json();
     const { postId, content, scheduledFor, platforms, userId, textSuggestions, platformTexts, status } = body;
 
@@ -15,6 +23,14 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json(
         { error: 'Post ID is required' },
         { status: 400 }
+      );
+    }
+
+    // If userId is provided in body, verify it matches authenticated user
+    if (userId && authenticatedUserId !== userId) {
+      return NextResponse.json(
+        { error: 'Unauthorized - User ID mismatch' },
+        { status: 403 }
       );
     }
 

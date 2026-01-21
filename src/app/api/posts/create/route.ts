@@ -4,11 +4,19 @@ import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { isMediaRequired } from '@/lib/platforms/common/media-specs';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
 import { validateTokensForScheduledDate, ensureTokensValidForScheduledDate } from '@/lib/services/token-validation-service';
+import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
 
 export async function POST(request: NextRequest) {
   try {
+    // Verify authentication and subscription
+    const authResult = await verifyAuthAndSubscription(request);
+    if (authResult instanceof NextResponse) {
+      return authResult; // Return error response
+    }
+    const authenticatedUserId = authResult.userId;
+
     const body = await request.json();
     const { userId, workspaceId, campaignId, content, scheduledFor, platforms, status, platformMetadata } = body;
 
@@ -20,6 +28,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: 'Missing required fields' },
         { status: 400 }
+      );
+    }
+
+    // Verify the authenticated user matches the userId in the body
+    if (authenticatedUserId !== userId) {
+      return NextResponse.json(
+        { error: 'Unauthorized - User ID mismatch' },
+        { status: 403 }
       );
     }
 

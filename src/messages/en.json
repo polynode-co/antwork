@@ -3835,6 +3835,14 @@
       "upgradeToPro": "Upgrade to Pro to unlock this feature",
       "startFreeTrialButton": "Start Free Trial",
       "upgradeToProButton": "Upgrade to Pro"
+    },
+    "errors": {
+      "expired": "Your subscription has expired",
+      "pastDue": "Payment failed. Please update your payment method.",
+      "gracePeriod": "You have {days} days remaining to update payment",
+      "updatePayment": "Update Payment Method",
+      "accessRestricted": "Access restricted due to subscription status",
+      "subscriptionRequired": "Active subscription required to access this feature"
     }
   },
   "tooltips": {
@@ -3842,7 +3850,7 @@
     "textMode": "Text mode",
     "imageMode": "Image mode"
   },
-  "socials": {
+  "publicSocials": {
     "meta": {
       "title": "All Socials - Manage 8 Social Media Networks | Antwork",
       "description": "Manage LinkedIn, Instagram, X, Facebook, YouTube, TikTok, Pinterest, and Threads from one dashboard. AI-powered content scheduling for all major social platforms."

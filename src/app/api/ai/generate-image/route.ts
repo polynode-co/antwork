@@ -7,7 +7,7 @@ import { VertexAI } from '@google-cloud/vertexai';
 import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { retryWithBackoff } from '@/lib/utils/retry';
 import { imageGenerationLimiter } from '@/lib/utils/rate-limiter';
-import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
 
@@ -43,8 +43,8 @@ export async function POST(request: NextRequest) {
       // Internal server call - use provided userId
       userId = internalUserId;
     } else {
-      // External client call - verify authentication
-      const authResult = await verifyAuthOrRespond(request);
+      // External client call - verify authentication and subscription
+      const authResult = await verifyAuthAndSubscription(request);
       if (authResult instanceof NextResponse) {
         return authResult; // Return error response
       }

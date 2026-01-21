@@ -283,6 +283,21 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
         current_period_end?: number;
       };
       
+      // Track when subscription becomes past_due for grace period enforcement
+      const isPastDue = subscription.status === 'past_due';
+      const wasPastDue = previousSubscription?.subscriptionStatus === 'past_due';
+      
+      // If status changed to past_due, record the timestamp
+      let pastDueSinceTimestamp: Date | undefined;
+      if (isPastDue && !wasPastDue) {
+        pastDueSinceTimestamp = new Date();
+        console.log(`⚠️ [Webhook] Subscription became past_due for user ${userId}, starting grace period`);
+      } else if (!isPastDue && wasPastDue) {
+        // Status changed from past_due to something else - clear the timestamp
+        pastDueSinceTimestamp = null as unknown as undefined;
+        console.log(`✅ [Webhook] Subscription recovered from past_due for user ${userId}`);
+      }
+      
       await SubscriptionService.updateSubscriptionStatus(
         userId,
         subscription.status as UserSubscription['subscriptionStatus'],
@@ -296,7 +311,8 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
           currentPeriodEnd: typeof subscriptionData.current_period_end === 'number' 
             ? new Date(subscriptionData.current_period_end * 1000) 
             : undefined,
-        }
+          subscriptionPastDueSince: pastDueSinceTimestamp,
+        } as Partial<UserSubscription> & { subscriptionPastDueSince?: Date | null }
       );
       
       // Check if plan changed or trial status changed - if so, update page limits for all workspaces
