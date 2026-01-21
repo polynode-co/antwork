@@ -67,11 +67,11 @@ export default async function DomainVerificationDocsPage({
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
           {/* Back link */}
           <Link 
-            href={`/${locale === 'es' ? 'es' : ''}/dashboard`}
+            href={`/${locale === 'es' ? 'es/' : ''}`}
             className="inline-flex items-center text-[#ff6d1f] hover:underline mb-8"
           >
             <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Dashboard
+            Back to Home
           </Link>
 
           <div className="space-y-6">

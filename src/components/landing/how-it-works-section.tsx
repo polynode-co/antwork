@@ -392,55 +392,81 @@ export default function HowItWorksSection() {
           transition={{ duration: 0.5, delay: 0.5 }}
           className="relative"
         >
-          <div className="flex justify-center items-center gap-2">
-            {[
-              { name: "Li", logo: "/linkedin-logo.svg" },
-              { name: "X", logo: "/x-logo.svg" },
-              { name: "Ig", logo: "/instagram-logo.svg" },
-              { name: "Fb", logo: "/facebook-logo.svg" }
-            ].map((platform, idx) => (
-              <motion.div
-                key={idx}
-                initial={{ scale: 0, y: 20 }}
-                whileInView={{ scale: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ 
-                  delay: 0.7 + idx * 0.1,
-                  type: "spring",
-                  stiffness: 200
-                }}
-                whileHover={{ scale: 1.2, rotate: 5 }}
-                className="w-10 h-10 rounded-full bg-[#1a1a1a] border-2 border-[#ff6d1f]/30 flex items-center justify-center relative"
-              >
-                <motion.div
-                  className="absolute inset-0 rounded-full bg-[#ff6d1f]/20"
-                  animate={{ 
-                    scale: [1, 1.3, 1],
-                    opacity: [0.5, 0, 0.5]
-                  }}
-                  transition={{ 
-                    duration: 2,
-                    repeat: Infinity,
-                    delay: idx * 0.2
-                  }}
-                />
-                <span className="text-xs font-bold text-palette-cream relative z-10">
-                  {platform.name}
-                </span>
-              </motion.div>
-            ))}
-          </div>
+          {/* Rocket icon in top-right corner */}
           <motion.div
             initial={{ scale: 0 }}
             whileInView={{ scale: 1 }}
             viewport={{ once: true }}
             transition={{ delay: 1.2, type: "spring" }}
-            className="absolute -top-2 -right-2"
+            className="absolute -top-4 -right-4 md:-top-5 md:-right-5 z-20"
           >
-            <div className="bg-[#ff6d1f] rounded-full p-1.5">
+            <div className="bg-[#ff6d1f] rounded-full p-1.5 shadow-lg">
               <Rocket className="w-4 h-4 text-white" />
             </div>
           </motion.div>
+          
+          <div className="flex justify-center items-center gap-2 flex-wrap">
+            {[
+              { name: "LinkedIn", logo: "/linkedin-logo.svg", bgColor: "#0A66C2", isWebp: false, hasGradient: false },
+              { name: "X", logo: "/x-logo.svg", bgColor: "#000000", isWebp: false, hasGradient: false },
+              { name: "Instagram", logo: "/instagram-logo.png", bgColor: "#E4405F", isWebp: false, hasGradient: true, gradientFrom: "#E4405F", gradientVia: "#F56040", gradientTo: "#FCAF45" },
+              { name: "Facebook", logo: "/facebook-logo.svg", bgColor: "#1877F2", isWebp: false, hasGradient: false },
+              { name: "YouTube", logo: "/youtube-logo.svg", bgColor: "#FF0000", isWebp: false, hasGradient: false },
+              { name: "TikTok", logo: "/tiktok-logo.svg", bgColor: "#000000", isWebp: false, hasGradient: false },
+              { name: "Threads", logo: "/threads-logo.webp", bgColor: "#000000", isWebp: true, hasGradient: false },
+              { name: "Pinterest", logo: "/pinterest-logo.svg", bgColor: "#BD081C", isWebp: false, hasGradient: false }
+            ].map((platform, idx) => {
+              const backgroundStyle = platform.hasGradient
+                ? {
+                    background: `linear-gradient(135deg, ${platform.gradientFrom} 0%, ${platform.gradientVia} 50%, ${platform.gradientTo} 100%)`
+                  }
+                : { backgroundColor: platform.bgColor };
+              
+              // Don't apply invert filter to webp files (like Threads) or gradient logos (like Instagram)
+              const shouldInvert = !platform.isWebp && !platform.hasGradient;
+              
+              return (
+                <motion.div
+                  key={idx}
+                  initial={{ scale: 0, y: 20 }}
+                  whileInView={{ scale: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ 
+                    delay: 0.7 + idx * 0.1,
+                    type: "spring",
+                    stiffness: 200
+                  }}
+                  whileHover={{ scale: 1.2, rotate: 5 }}
+                  className="w-10 h-10 rounded-full flex items-center justify-center relative overflow-hidden p-2"
+                  style={backgroundStyle}
+                >
+                  <motion.div
+                    className="absolute inset-0 rounded-full"
+                    style={backgroundStyle}
+                    animate={{ 
+                      scale: [1, 1.3, 1],
+                      opacity: [0.5, 0, 0.5]
+                    }}
+                    transition={{ 
+                      duration: 2,
+                      repeat: Infinity,
+                      delay: idx * 0.2
+                    }}
+                  />
+                  <div className="relative z-10 w-full h-full flex items-center justify-center">
+                    <Image 
+                      src={platform.logo} 
+                      alt={platform.name}
+                      width={24}
+                      height={24}
+                      className={`object-contain w-full h-full ${shouldInvert ? 'brightness-0 invert' : ''}`}
+                      unoptimized={platform.isWebp}
+                    />
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
         </motion.div>
       )
     }
