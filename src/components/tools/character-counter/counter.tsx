@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Copy, Scissors } from 'lucide-react';
 import { trackToolView, trackToolUsage, trackResultCopy } from '@/lib/tool-analytics';
@@ -8,19 +9,19 @@ import { trackToolView, trackToolUsage, trackResultCopy } from '@/lib/tool-analy
 type Platform = 'x' | 'instagram' | 'linkedin' | 'facebook';
 
 interface PlatformLimit {
-  name: string;
   limit: number;
   color: string;
 }
 
-const platformLimits: Record<Platform, PlatformLimit> = {
-  x: { name: 'X (Twitter)', limit: 280, color: 'text-blue-500' },
-  instagram: { name: 'Instagram', limit: 2200, color: 'text-pink-500' },
-  linkedin: { name: 'LinkedIn', limit: 3000, color: 'text-blue-600' },
-  facebook: { name: 'Facebook', limit: 63206, color: 'text-blue-700' },
+const platformLimitsConfig: Record<Platform, PlatformLimit> = {
+  x: { limit: 280, color: 'text-blue-500' },
+  instagram: { limit: 2200, color: 'text-pink-500' },
+  linkedin: { limit: 3000, color: 'text-blue-600' },
+  facebook: { limit: 63206, color: 'text-blue-700' },
 };
 
 export default function CharacterCounter() {
+  const t = useTranslations('tools.characterCounter.component');
   const [text, setText] = useState<string>('');
   const [platform, setPlatform] = useState<Platform>('x');
   const [thread, setThread] = useState<string[]>([]);
@@ -33,7 +34,7 @@ export default function CharacterCounter() {
   }, []);
 
   const charCount = text.length;
-  const limit = platformLimits[platform].limit;
+  const limit = platformLimitsConfig[platform].limit;
   const remaining = limit - charCount;
   const percentage = (charCount / limit) * 100;
 
@@ -48,7 +49,11 @@ export default function CharacterCounter() {
     if (percentage >= 100) return 'text-red-500';
     if (percentage >= 90) return 'text-orange-500';
     if (percentage >= 75) return 'text-yellow-500';
-    return platformLimits[platform].color;
+    return platformLimitsConfig[platform].color;
+  };
+
+  const getPlatformName = (p: Platform): string => {
+    return t(`platforms.${p}`);
   };
 
   const splitIntoThread = () => {
@@ -110,10 +115,10 @@ export default function CharacterCounter() {
             {/* Platform Selection */}
             <div className="mb-6">
               <label className="block text-sm font-semibold text-palette-cream mb-3">
-                Select Platform
+                {t('selectPlatform')}
               </label>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {(Object.keys(platformLimits) as Platform[]).map((p) => (
+                {(Object.keys(platformLimitsConfig) as Platform[]).map((p) => (
                   <button
                     key={p}
                     onClick={() => {
@@ -126,7 +131,7 @@ export default function CharacterCounter() {
                         : 'bg-[#2a2a2a] text-palette-cream/70 border border-palette-cream/10 hover:border-[#ff6d1f]/30'
                     }`}
                   >
-                    {platformLimits[p].name}
+                    {getPlatformName(p)}
                   </button>
                 ))}
               </div>
@@ -135,7 +140,7 @@ export default function CharacterCounter() {
             {/* Text Input */}
             <div className="mb-6">
               <label className="block text-sm font-semibold text-palette-cream mb-2">
-                Enter your text
+                {t('enterText')}
               </label>
               <textarea
                 value={text}
@@ -143,7 +148,7 @@ export default function CharacterCounter() {
                   setText(e.target.value);
                   setShowThread(false);
                 }}
-                placeholder={`Type or paste your ${platformLimits[platform].name} post here...`}
+                placeholder={t('placeholder', { platform: getPlatformName(platform) })}
                 className="w-full h-48 px-4 py-3 bg-[#2a2a2a] border border-palette-cream/20 rounded-lg text-palette-cream placeholder:text-palette-cream/40 focus:outline-none focus:border-[#ff6d1f] transition-colors resize-none"
               />
             </div>
@@ -152,13 +157,13 @@ export default function CharacterCounter() {
             <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-xl p-6 mb-6">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <p className="text-sm text-palette-cream/60 mb-1">Character Count</p>
+                  <p className="text-sm text-palette-cream/60 mb-1">{t('characterCount')}</p>
                   <p className={`text-3xl font-bold ${getColor()}`}>
                     {charCount.toLocaleString()}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm text-palette-cream/60 mb-1">Remaining</p>
+                  <p className="text-sm text-palette-cream/60 mb-1">{t('remaining')}</p>
                   <p className={`text-3xl font-bold ${getColor()}`}>
                     {remaining >= 0 ? remaining.toLocaleString() : `+${Math.abs(remaining).toLocaleString()}`}
                   </p>
@@ -197,7 +202,7 @@ export default function CharacterCounter() {
                 className="flex-1 border-palette-cream/20 text-palette-cream hover:bg-palette-cream/10"
               >
                 <Copy className="w-4 h-4 mr-2" />
-                {copySuccess ? 'Copied!' : 'Copy Text'}
+                {copySuccess ? t('copied') : t('copyText')}
               </Button>
 
               {platform === 'x' && text.length > limit && (
@@ -206,7 +211,7 @@ export default function CharacterCounter() {
                   className="flex-1 bg-[#ff6d1f] hover:bg-[#ff6d1f]/90 text-white"
                 >
                   <Scissors className="w-4 h-4 mr-2" />
-                  Split into Thread
+                  {t('splitIntoThread')}
                 </Button>
               )}
             </div>
@@ -216,7 +221,7 @@ export default function CharacterCounter() {
               <div className="mt-8 bg-[#2a2a2a] border border-[#ff6d1f]/30 rounded-xl p-6 animate-in fade-in duration-500">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-lg font-bold text-palette-cream">
-                    Thread Preview ({thread.length} tweets)
+                    {t('threadPreview', { count: thread.length.toString() })}
                   </h3>
                   <Button
                     onClick={copyThread}
@@ -225,7 +230,7 @@ export default function CharacterCounter() {
                     className="border-palette-cream/20 text-palette-cream hover:bg-palette-cream/10"
                   >
                     <Copy className="w-4 h-4 mr-2" />
-                    Copy All
+                    {t('copyAll')}
                   </Button>
                 </div>
 
@@ -237,20 +242,20 @@ export default function CharacterCounter() {
                     >
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-xs font-semibold text-[#ff6d1f]">
-                          Tweet {index + 1}
+                          {t('tweet', { number: (index + 1).toString() })}
                         </span>
                         <button
                           onClick={() => copyToClipboard(tweet)}
                           className="text-xs text-palette-cream/60 hover:text-[#ff6d1f] transition-colors"
                         >
-                          Copy
+                          {t('copy')}
                         </button>
                       </div>
                       <p className="text-sm text-palette-cream/80 whitespace-pre-wrap">
                         {tweet}
                       </p>
                       <p className="text-xs text-palette-cream/50 mt-2">
-                        {tweet.length} characters
+                        {tweet.length} {t('characters')}
                       </p>
                     </div>
                   ))}
@@ -261,8 +266,7 @@ export default function CharacterCounter() {
             {/* Tips */}
             <div className="mt-6 p-4 bg-[#2a2a2a]/50 border border-[#ff6d1f]/10 rounded-lg">
               <p className="text-xs text-palette-cream/60">
-                <strong className="text-palette-cream">💡 Tip:</strong> On X, links count as 23 characters 
-                regardless of length. Mentions and hashtags count toward your limit.
+                <strong className="text-palette-cream">💡</strong> {t('tipText')}
               </p>
             </div>
           </div>

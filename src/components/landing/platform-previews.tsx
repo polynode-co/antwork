@@ -29,36 +29,36 @@ export default function PlatformPreviews() {
 
   const platformContent = {
     linkedin: {
-      text: "Excited to share our latest AI-powered feature: instant brand DNA extraction from any website.\n\nJust drop your URL and watch your brand profile build itself in real-time.\n\nThis is game-changing for agencies managing multiple clients. Try it free: antwork.io",
-      format: "Professional, longer-form"
+      text: t('content.linkedin.text'),
+      format: t('content.linkedin.format')
     },
     x: {
-      text: "Just shipped: AI that extracts your brand DNA from any website in 30 seconds 🚀\n\nNo more manual brand guides. Drop your URL → Get your complete brand profile.\n\nFree to try: antwork.io",
-      format: "Concise, with emoji"
+      text: t('content.x.text'),
+      format: t('content.x.format')
     },
     facebook: {
-      text: "We just launched something exciting! 🎉\n\nOur new AI feature instantly extracts your brand DNA from your website—colors, voice, audience, and more—in just 30 seconds.\n\nPerfect for agencies juggling multiple clients. Try it free at antwork.io",
-      format: "Conversational, emoji-friendly"
+      text: t('content.facebook.text'),
+      format: t('content.facebook.format')
     },
     instagram: {
-      text: "✨ Brand DNA extraction in 30 seconds\n\n🎨 Colors, voice & audience—auto-detected\n🚀 Perfect for agencies & multi-brand teams\n💯 Try it free\n\n👉 Link in bio",
-      format: "Emoji-heavy, short lines"
+      text: t('content.instagram.text'),
+      format: t('content.instagram.format')
     },
     youtube: {
-      text: "New Video: How Our AI Extracts Your Brand DNA in 30 Seconds\n\nWatch how we've built an AI that analyzes your website and automatically creates your complete brand profile—colors, voice, target audience, and more.\n\nPerfect for content creators managing multiple brands. Link in description.",
-      format: "Video-focused, descriptive"
+      text: t('content.youtube.text'),
+      format: t('content.youtube.format')
     },
     threads: {
-      text: "just launched AI brand extraction 🔥\n\ndrop your website url → get full brand profile in 30 sec\n\ncolors, voice, audience, everything\n\ntrying it feels like magic ngl",
-      format: "Casual, lowercase style"
+      text: t('content.threads.text'),
+      format: t('content.threads.format')
     },
     tiktok: {
-      text: "POV: You're watching AI extract your entire brand DNA from your website in 30 seconds 🤯\n\n#AI #BrandStrategy #ContentCreation #SocialMediaMarketing #TechTok",
-      format: "Video-first, hashtag-heavy"
+      text: t('content.tiktok.text'),
+      format: t('content.tiktok.format')
     },
     pinterest: {
-      text: "Brand DNA Extraction Made Simple with AI\n\nDiscover how to automatically extract your brand colors, voice, and audience from any website in seconds. Perfect for agencies and multi-brand management.\n\n📌 Save this for later\n🔗 Try it free: antwork.io",
-      format: "Visual-first, save-focused"
+      text: t('content.pinterest.text'),
+      format: t('content.pinterest.format')
     }
   };
 
@@ -225,7 +225,7 @@ export default function PlatformPreviews() {
                                     </div>
                                     <div className="flex-1">
                                       <p className="text-sm font-semibold text-palette-cream">Antwork</p>
-                                      <p className="text-xs text-palette-cream/50">2 hours ago</p>
+                                      <p className="text-xs text-palette-cream/50">{t('hoursAgo', { hours: 2 })}</p>
                                     </div>
                                   </div>
 
@@ -243,7 +243,7 @@ export default function PlatformPreviews() {
                                 className="absolute -top-3 -right-3 bg-[#ff6d1f] text-white px-3 py-1 rounded-full text-xs font-semibold shadow-lg flex items-center gap-1"
                               >
                                 <Sparkles className="w-3 h-3" />
-                                AI Generated
+                                {t('aiGenerated')}
                               </motion.div>
                             </div>
 
@@ -293,16 +293,16 @@ export default function PlatformPreviews() {
 
                     {/* Adaptation Highlights */}
                     <Card className="bg-[#2a2a2a] border-palette-cream/10 p-8 h-full">
-                      <h4 className="text-xl font-bold text-palette-cream mb-6">Platform Optimizations</h4>
+                      <h4 className="text-xl font-bold text-palette-cream mb-6">{t('optimizations.title')}</h4>
                       
                       <div className="space-y-4">
                         <div className="bg-[#1a1a1a] rounded-lg p-4 border border-palette-cream/5">
                           <div className="flex items-start gap-3">
                             <div className="w-2 h-2 bg-[#ff6d1f] rounded-full mt-2"></div>
                             <div className="flex-1">
-                              <p className="text-sm font-semibold text-palette-cream mb-1">Character Count</p>
+                              <p className="text-sm font-semibold text-palette-cream mb-1">{t('optimizations.characterCount')}</p>
                               <p className="text-sm text-palette-cream/70">
-                                Optimized for {platform.id === 'x' ? '280' : platform.id === 'linkedin' ? '3,000' : '2,200'} characters
+                                {t('optimizations.optimizedFor', { count: platform.id === 'x' ? '280' : platform.id === 'linkedin' ? '3,000' : '2,200' })}
                               </p>
                             </div>
                           </div>
@@ -312,11 +312,11 @@ export default function PlatformPreviews() {
                           <div className="flex items-start gap-3">
                             <div className="w-2 h-2 bg-[#ff6d1f] rounded-full mt-2"></div>
                             <div className="flex-1">
-                              <p className="text-sm font-semibold text-palette-cream mb-1">Tone Adjustment</p>
+                              <p className="text-sm font-semibold text-palette-cream mb-1">{t('optimizations.toneAdjustment')}</p>
                               <p className="text-sm text-palette-cream/70">
-                                {platform.id === 'linkedin' ? 'Professional & detailed' : 
-                                 platform.id === 'threads' ? 'Casual & authentic' :
-                                 platform.id === 'x' ? 'Concise & punchy' : 'Engaging & conversational'}
+                                {platform.id === 'linkedin' ? t('optimizations.tones.professional') : 
+                                 platform.id === 'threads' ? t('optimizations.tones.casual') :
+                                 platform.id === 'x' ? t('optimizations.tones.concise') : t('optimizations.tones.engaging')}
                               </p>
                             </div>
                           </div>
@@ -326,7 +326,7 @@ export default function PlatformPreviews() {
                           <div className="flex items-start gap-3">
                             <div className="w-2 h-2 bg-[#ff6d1f] rounded-full mt-2"></div>
                             <div className="flex-1">
-                              <p className="text-sm font-semibold text-palette-cream mb-1">Format Style</p>
+                              <p className="text-sm font-semibold text-palette-cream mb-1">{t('optimizations.formatStyle')}</p>
                               <p className="text-sm text-palette-cream/70">
                                 {platformContent[platform.id as keyof typeof platformContent].format}
                               </p>
@@ -338,11 +338,11 @@ export default function PlatformPreviews() {
                           <div className="flex items-start gap-3">
                             <div className="w-2 h-2 bg-[#ff6d1f] rounded-full mt-2"></div>
                             <div className="flex-1">
-                              <p className="text-sm font-semibold text-palette-cream mb-1">Best Practices</p>
+                              <p className="text-sm font-semibold text-palette-cream mb-1">{t('optimizations.bestPractices')}</p>
                               <p className="text-sm text-palette-cream/70">
-                                {platform.id === 'youtube' ? 'Video-first with description' :
-                                 platform.id === 'pinterest' ? 'Visual-first with save CTA' :
-                                 platform.id === 'tiktok' ? 'Hashtag strategy included' : 'Native formatting applied'}
+                                {platform.id === 'youtube' ? t('optimizations.practices.videoFirst') :
+                                 platform.id === 'pinterest' ? t('optimizations.practices.visualFirst') :
+                                 platform.id === 'tiktok' ? t('optimizations.practices.hashtagStrategy') : t('optimizations.practices.nativeFormatting')}
                               </p>
                             </div>
                           </div>
@@ -364,7 +364,7 @@ export default function PlatformPreviews() {
             className="mt-12 text-center"
           >
             <p className="text-palette-cream/60 text-sm">
-              Same content, formatted differently for each platform
+              {t('sameContentNote')}
             </p>
           </motion.div>
         </div>

@@ -132,9 +132,9 @@ export default function AICapabilitiesShowcase() {
                         {/* Visual lack of features */}
                         <div className="mt-6 pt-6 border-t border-palette-cream/10 space-y-3">
                           {[
-                            { label: "Generic voice", delay: 0 },
-                            { label: "No sources", delay: 0.1 },
-                            { label: "One-size-fits-all", delay: 0.2 }
+                            { label: t('contentGeneration.genericFeatures.genericVoice'), delay: 0 },
+                            { label: t('contentGeneration.genericFeatures.noSources'), delay: 0.1 },
+                            { label: t('contentGeneration.genericFeatures.oneSizeFitsAll'), delay: 0.2 }
                           ].map((item, idx) => (
                             <motion.div
                               key={idx}
@@ -281,11 +281,11 @@ export default function AICapabilitiesShowcase() {
                     <div className="absolute left-8 top-0 bottom-0 w-0.5 bg-gradient-to-b from-[#ff6d1f]/20 via-[#ff6d1f]/40 to-[#ff6d1f]/20 hidden md:block" />
                     
                     {[
-                      { week: 1, theme: "Introduction & value proposition", posts: 6, platforms: ["Li", "X", "Fb"] },
-                      { week: 2, theme: "Problem awareness & pain points", posts: 6, platforms: ["Li", "X", "Fb"] },
-                      { week: 3, theme: "Solution showcase & features", posts: 6, platforms: ["Li", "X", "Fb"] },
-                      { week: 4, theme: "Social proof & testimonials", posts: 6, platforms: ["Li", "X", "Fb"] },
-                      { week: 5, theme: "Call-to-action & conversions", posts: 6, platforms: ["Li", "X", "Fb"] }
+                      { week: 1, theme: t('campaignIntelligence.themes.introduction'), posts: 6, platforms: ["Li", "X", "Fb"] },
+                      { week: 2, theme: t('campaignIntelligence.themes.problemAwareness'), posts: 6, platforms: ["Li", "X", "Fb"] },
+                      { week: 3, theme: t('campaignIntelligence.themes.solutionShowcase'), posts: 6, platforms: ["Li", "X", "Fb"] },
+                      { week: 4, theme: t('campaignIntelligence.themes.socialProof'), posts: 6, platforms: ["Li", "X", "Fb"] },
+                      { week: 5, theme: t('campaignIntelligence.themes.callToAction'), posts: 6, platforms: ["Li", "X", "Fb"] }
                     ].map((item, idx) => (
                       <motion.div
                         key={item.week}
@@ -367,7 +367,7 @@ export default function AICapabilitiesShowcase() {
                               transition={{ delay: idx * 0.1 + 0.2 }}
                             >
                               <Badge className="bg-[#ff6d1f]/10 text-[#ff6d1f] border-[#ff6d1f]/20 text-xs">
-                                {item.posts} posts
+                                {t('campaignIntelligence.postsCount', { count: item.posts })}
                               </Badge>
                             </motion.div>
                           </div>
@@ -399,7 +399,7 @@ export default function AICapabilitiesShowcase() {
 
                   <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
                     {[
-                      { value: t('campaignIntelligence.feature1'), label: "Generation time", icon: Zap, color: "#ff6d1f" },
+                      { value: t('campaignIntelligence.feature1'), label: t('campaignIntelligence.stats.generationTime'), icon: Zap, color: "#ff6d1f" },
                       { value: "100%", label: t('campaignIntelligence.feature2'), icon: CheckCircle2, color: "#ff6d1f" },
                       { value: "8+", label: t('campaignIntelligence.feature3'), icon: Target, color: "#ff6d1f" }
                     ].map((stat, idx) => (
@@ -493,7 +493,7 @@ export default function AICapabilitiesShowcase() {
                         </div>
                         <div className="flex-1">
                           <p className="text-sm text-palette-cream/90">
-                            Make this post more engaging and add a call-to-action
+                            {t('aiChat.userMessage')}
                           </p>
                         </div>
                       </div>
@@ -506,18 +506,18 @@ export default function AICapabilitiesShowcase() {
                         </div>
                         <div className="flex-1 space-y-3">
                           <p className="text-sm text-palette-cream/90">
-                            Suggestions:
+                            {t('aiChat.suggestionsLabel')}
                           </p>
                           <div className="bg-[#2a2a2a] rounded-lg p-3 text-sm text-palette-cream/80 leading-relaxed">
-                            <span className="bg-green-500/20 px-1 rounded">Add opening:</span> &quot;Consistent social media is hard.&quot;<br/>
-                            <span className="bg-blue-500/20 px-1 rounded">Add CTA:</span> &quot;Try free for 7 days&quot;
+                            <span className="bg-green-500/20 px-1 rounded">{t('aiChat.addOpening')}</span> &quot;{t('aiChat.openingExample')}&quot;<br/>
+                            <span className="bg-blue-500/20 px-1 rounded">{t('aiChat.addCta')}</span> &quot;{t('aiChat.ctaExample')}&quot;
                           </div>
                           <div className="flex gap-2">
                             <button className="px-4 py-2 bg-[#ff6d1f] text-white rounded-lg text-sm font-medium hover:bg-[#ff6d1f]/90 transition-colors">
-                              Apply
+                              {t('aiChat.applyButton')}
                             </button>
                             <button className="px-4 py-2 bg-[#1a1a1a] text-palette-cream/70 rounded-lg text-sm font-medium hover:bg-[#1a1a1a]/80 transition-colors">
-                              Ignore
+                              {t('aiChat.ignoreButton')}
                             </button>
                           </div>
                         </div>

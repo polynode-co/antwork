@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Copy, Check } from 'lucide-react';
 import { trackToolView, trackToolUsage, trackResultCopy } from '@/lib/tool-analytics';
@@ -171,8 +172,14 @@ const fonts = {
 type FontKey = keyof typeof fonts;
 
 export default function FontGenerator() {
+  const t = useTranslations('tools.fontGenerator.component');
+  const tFontNames = useTranslations('tools.fontGenerator.component.fontNames');
   const [text, setText] = useState<string>('');
   const [copiedFont, setCopiedFont] = useState<string | null>(null);
+
+  const getFontName = (fontKey: FontKey): string => {
+    return tFontNames(fontKey as string);
+  };
 
   // Track tool view on mount
   useEffect(() => {
@@ -216,17 +223,17 @@ export default function FontGenerator() {
           {/* Input */}
           <div className="bg-[#222222] border border-palette-cream/10 rounded-2xl p-8 md:p-12 mb-8">
             <label className="block text-sm font-semibold text-palette-cream mb-3">
-              Enter your text
+              {t('enterText')}
             </label>
             <input
               type="text"
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Type your text here..."
+              placeholder={t('placeholder')}
               className="w-full px-6 py-4 bg-[#2a2a2a] border border-palette-cream/20 rounded-lg text-palette-cream text-lg placeholder:text-palette-cream/40 focus:outline-none focus:border-[#ff6d1f] transition-colors"
             />
             <p className="text-xs text-palette-cream/50 mt-2">
-              Works with letters (A-Z), numbers (0-9), and spaces
+              {t('helpText')}
             </p>
           </div>
 
@@ -243,7 +250,7 @@ export default function FontGenerator() {
                 >
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-sm font-semibold text-palette-cream/70">
-                      {fonts[fontKey].name}
+                      {getFontName(fontKey)}
                     </h3>
                     <Button
                       onClick={() => copyToClipboard(fontKey)}
@@ -259,12 +266,12 @@ export default function FontGenerator() {
                       {isCopied ? (
                         <>
                           <Check className="w-4 h-4 mr-2" />
-                          Copied!
+                          {t('copied')}
                         </>
                       ) : (
                         <>
                           <Copy className="w-4 h-4 mr-2" />
-                          Copy
+                          {t('copy')}
                         </>
                       )}
                     </Button>
@@ -273,7 +280,7 @@ export default function FontGenerator() {
                     <p className="text-palette-cream text-lg break-all">
                       {convertedText || (
                         <span className="text-palette-cream/40">
-                          Your converted text will appear here...
+                          {t('emptyPlaceholder')}
                         </span>
                       )}
                     </p>

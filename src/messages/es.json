@@ -220,6 +220,31 @@
       "title": "Ingresa Tu URL, Obtén Tu Voz de Marca",
       "subtitle": "Analizo tu sitio web y descubro tus colores, estilo de escritura y a quién te diriges. Literalmente toma 30 segundos.",
       "tryYourWebsite": "Prueba con tu sitio web",
+      "demoSteps": {
+        "colors": "Extrayendo colores de marca...",
+        "voice": "Analizando la voz de marca...",
+        "audience": "Identificando audiencia objetivo...",
+        "profile": "Construyendo el perfil de ADN de marca..."
+      },
+      "identitySection": {
+        "logoDetected": "Logo detectado",
+        "typography": "Tipografía",
+        "primary": "Principal",
+        "secondary": "Secundaria",
+        "brandColors": "Colores de marca"
+      },
+      "voiceItems": {
+        "professional": "Profesional",
+        "clear": "Claro",
+        "actionOriented": "Orientado a la acción",
+        "transparent": "Transparente"
+      },
+      "audienceItems": {
+        "marketingTeams": "Equipos de marketing",
+        "agencyOwners": "Dueños de agencias",
+        "saasFounders": "Fundadores SaaS",
+        "contentCreators": "Creadores de contenido"
+      },
       "analyzing": "Leyendo tu sitio web...",
       "extracting": "Aprendiendo tu marca",
       "understanding": "Entendiendo quién es tu audiencia",
@@ -278,7 +303,12 @@
         "feature1": "Realmente suena como tú",
         "feature2": "Muestra de dónde viene la información",
         "feature3": "Se adapta a cada plataforma",
-        "citations": "Con referencias de tu web"
+        "citations": "Con referencias de tu web",
+        "genericFeatures": {
+          "genericVoice": "Voz genérica",
+          "noSources": "Sin fuentes",
+          "oneSizeFitsAll": "Talla única para todos"
+        }
       },
       "campaignIntelligence": {
         "title": "Campañas Completas, No Solo Posts",
@@ -286,7 +316,18 @@
         "description": "Dame una idea de campaña, crearé 30 posts con diferentes ángulos. Todo con tu voz. Todo listo para usar.",
         "feature1": "30 posts en minutos",
         "feature2": "Todos suenan como tú",
-        "feature3": "Ya formateados correctamente"
+        "feature3": "Ya formateados correctamente",
+        "themes": {
+          "introduction": "Introducción y propuesta de valor",
+          "problemAwareness": "Conciencia del problema y puntos de dolor",
+          "solutionShowcase": "Presentación de solución y características",
+          "socialProof": "Prueba social y testimonios",
+          "callToAction": "Llamada a la acción y conversiones"
+        },
+        "postsCount": "{count} posts",
+        "stats": {
+          "generationTime": "Tiempo de generación"
+        }
       },
       "aiChat": {
         "title": "Solo Háblale",
@@ -294,24 +335,89 @@
         "description": "¿No te gusta algo? Solo dile a la IA que lo arregle. Tú tienes el control, acepta lo que funciona, ignora lo que no.",
         "feature1": "Te ayuda a mejorarlo",
         "feature2": "Tú decides cada cambio",
-        "feature3": "Ya conoce tu marca"
+        "feature3": "Ya conoce tu marca",
+        "userMessage": "Haz este post más atractivo y añade un llamado a la acción",
+        "suggestionsLabel": "Sugerencias:",
+        "addOpening": "Añadir apertura:",
+        "openingExample": "Las redes sociales consistentes son difíciles.",
+        "addCta": "Añadir CTA:",
+        "ctaExample": "Prueba gratis por 7 días",
+        "applyButton": "Aplicar",
+        "ignoreButton": "Ignorar"
       }
     },
     "platformPreviews": {
       "badge": "Formato Inteligente",
-      "title": "Escribe Una Vez, Publica en Todas Partes",
-      "subtitle": "Adapto tu contenido para cada plataforma automáticamente. LinkedIn se vuelve profesional, TikTok se vuelve casual. Mismo mensaje, el ambiente correcto.",
+      "title": "Una Voz, Todas las Plataformas",
+      "subtitle": "La misma marca, adaptada perfectamente para cada plataforma",
       "samplePost": "Emocionado de compartir nuestra última función impulsada por IA: extracción instantánea de ADN de marca desde cualquier sitio web. Solo ingresa tu URL y observa cómo tu perfil de marca se construye en tiempo real.",
       "tryItYourself": "Pruébalo tú mismo",
       "platforms": {
         "linkedin": "LinkedIn",
-        "x": "X (Twitter)",
+        "x": "X",
         "facebook": "Facebook",
         "instagram": "Instagram",
         "youtube": "YouTube",
         "threads": "Threads",
         "tiktok": "TikTok",
         "pinterest": "Pinterest"
+      },
+      "optimizations": {
+        "title": "Optimizaciones de Plataforma",
+        "characterCount": "Conteo de Caracteres",
+        "optimizedFor": "Optimizado para {count} caracteres",
+        "toneAdjustment": "Ajuste de Tono",
+        "formatStyle": "Estilo de Formato",
+        "bestPractices": "Mejores Prácticas",
+        "tones": {
+          "professional": "Profesional y detallado",
+          "casual": "Casual y auténtico",
+          "concise": "Conciso y directo",
+          "engaging": "Atractivo y conversacional"
+        },
+        "practices": {
+          "videoFirst": "Enfoque en video con descripción",
+          "visualFirst": "Enfoque visual con CTA para guardar",
+          "hashtagStrategy": "Estrategia de hashtags incluida",
+          "nativeFormatting": "Formato nativo aplicado"
+        }
+      },
+      "aiGenerated": "Generado por IA",
+      "hoursAgo": "hace {hours} horas",
+      "sameContentNote": "El mismo contenido, formateado diferente para cada plataforma",
+      "content": {
+        "linkedin": {
+          "text": "Emocionado de compartir nuestra última función impulsada por IA: extracción instantánea de ADN de marca desde cualquier sitio web.\n\nSolo ingresa tu URL y observa cómo tu perfil de marca se construye en tiempo real.\n\nEsto es revolucionario para agencias que gestionan múltiples clientes. Pruébalo gratis: antwork.io",
+          "format": "Profesional, formato largo"
+        },
+        "x": {
+          "text": "Acabamos de lanzar: IA que extrae el ADN de tu marca desde cualquier sitio web en 30 segundos 🚀\n\nNo más guías de marca manuales. Ingresa tu URL → Obtén tu perfil de marca completo.\n\nPruébalo gratis: antwork.io",
+          "format": "Conciso, con emoji"
+        },
+        "facebook": {
+          "text": "¡Acabamos de lanzar algo emocionante! 🎉\n\nNuestra nueva función de IA extrae instantáneamente el ADN de tu marca desde tu sitio web—colores, voz, audiencia y más—en solo 30 segundos.\n\nPerfecto para agencias que manejan múltiples clientes. Pruébalo gratis en antwork.io",
+          "format": "Conversacional, con emojis"
+        },
+        "instagram": {
+          "text": "✨ Extracción de ADN de marca en 30 segundos\n\n🎨 Colores, voz y audiencia—auto-detectados\n🚀 Perfecto para agencias y equipos multi-marca\n💯 Pruébalo gratis\n\n👉 Link en bio",
+          "format": "Con muchos emojis, líneas cortas"
+        },
+        "youtube": {
+          "text": "Nuevo Video: Cómo Nuestra IA Extrae el ADN de Tu Marca en 30 Segundos\n\nMira cómo hemos construido una IA que analiza tu sitio web y crea automáticamente tu perfil de marca completo—colores, voz, audiencia objetivo y más.\n\nPerfecto para creadores de contenido que gestionan múltiples marcas. Link en la descripción.",
+          "format": "Enfocado en video, descriptivo"
+        },
+        "threads": {
+          "text": "acabamos de lanzar extracción de ADN de marca con IA 🔥\n\ningresa la url de tu sitio → obtén el perfil completo de tu marca en 30 seg\n\ncolores, voz, audiencia, todo\n\nprobarlo se siente como magia",
+          "format": "Casual, estilo minúsculas"
+        },
+        "tiktok": {
+          "text": "POV: Estás viendo a la IA extraer todo el ADN de tu marca desde tu sitio web en 30 segundos 🤯\n\n#IA #EstrategiaDeMarca #CreaciónDeContenido #MarketingEnRedesSociales #TechTok",
+          "format": "Enfocado en video, con muchos hashtags"
+        },
+        "pinterest": {
+          "text": "Extracción de ADN de Marca Simplificada con IA\n\nDescubre cómo extraer automáticamente los colores, voz y audiencia de tu marca desde cualquier sitio web en segundos. Perfecto para agencias y gestión multi-marca.\n\n📌 Guarda esto para después\n🔗 Pruébalo gratis: antwork.io",
+          "format": "Enfocado en visual, con CTA para guardar"
+        }
       }
     },
     "features": {
@@ -418,6 +524,7 @@
     },
     "websiteInputCta": {
       "button": "Generar Mis Primeros Posts",
+      "placeholder": "tu-sitio.com",
       "noSignup": "Prueba gratis de 7 días",
       "takesSeconds": "Toma ~30 segundos",
       "noCreditCard": "Cancela cuando quieras"
@@ -4673,7 +4780,31 @@
         "title": "Herramientas Gratis para Redes Sociales",
         "description": "Herramientas profesionales para gestores de redes sociales, marketers y creadores. La mayoría son gratis sin registro. Las herramientas de IA requieren cuenta gratis."
       },
-      "browseTools": "Ver Todas las Herramientas"
+      "browseTools": "Ver Todas las Herramientas",
+      "whyUse": {
+        "title": "¿Por Qué Usar las Herramientas Gratis de Antwork?",
+        "subtitle": "Creadas por expertos en redes sociales, diseñadas para profesionales",
+        "features": {
+          "alwaysFree": {
+            "title": "Siempre Gratis",
+            "description": "Sin paywalls ocultos. Usa todas las herramientas ilimitadamente sin registro."
+          },
+          "fastModern": {
+            "title": "Rápido y Moderno",
+            "description": "Construido con la última tecnología. Sin anuncios, sin desorden, solo herramientas que funcionan."
+          },
+          "multiPlatform": {
+            "title": "Multiplataforma",
+            "description": "Optimizado para todas las plataformas principales: Instagram, TikTok, LinkedIn, X, Facebook."
+          }
+        }
+      },
+      "moreFreeTools": {
+        "title": "Más Herramientas Gratis",
+        "subtitle": "Explora nuestra suite completa de herramientas de gestión de redes sociales",
+        "viewAllTools": "Ver todas las herramientas"
+      },
+      "searches": "búsquedas"
     },
     "cta": {
       "tryAntwork": "Probar Antwork Gratis",
@@ -4690,13 +4821,118 @@
         "description": "Calcula tu tasa de engagement en redes sociales en segundos. Compara con benchmarks de la industria. Herramienta gratis para Instagram, TikTok, LinkedIn y X (Twitter)."
       },
       "hero": {
+        "badge": "Herramienta Gratis",
         "title": "Calculadora de Tasa de Engagement",
         "description": "Calcula tu tasa de engagement y compárala con benchmarks de la industria. Herramienta gratis para Instagram, TikTok, LinkedIn y X."
       },
       "cta": {
         "compact": "¿Quieres mejor engagement? Obtén contenido de IA que genera resultados reales.",
         "title": "¿Listo para aumentar tu engagement?",
-        "description": "La IA de Antwork crea contenido diseñado específicamente para generar engagement y hacer crecer tu audiencia en piloto automático."
+        "description": "La IA de Antwork crea contenido diseñado específicamente para generar engagement y hacer crecer tu audiencia en piloto automático.",
+        "topCompact": {
+          "title": "Rastrea el Engagement Automáticamente",
+          "description": "Los usuarios de Antwork rastrean el engagement automáticamente en todas las plataformas",
+          "ctaText": "Comenzar Prueba Gratis"
+        },
+        "bottom": {
+          "title": "¿Listo para Aumentar tu Engagement?",
+          "description": "Antwork te ayuda a programar posts en los momentos óptimos, generar contenido atractivo con IA y rastrear el rendimiento en todas las plataformas automáticamente.",
+          "ctaText": "Comenzar tu Prueba Gratis"
+        }
+      },
+      "about": {
+        "whatIs": {
+          "title": "¿Qué es la Tasa de Engagement?",
+          "paragraph1": "La tasa de engagement es una métrica utilizada para evaluar el nivel de interacción en tu contenido de redes sociales. Mide qué tan activamente tu audiencia interactúa con tus posts a través de likes, comentarios, compartidos y guardados.",
+          "paragraph2": "Una tasa de engagement más alta indica que tu contenido resuena con tu audiencia y fomenta la interacción, lo cual es crucial para construir una comunidad leal y mejorar tu alcance en las plataformas de redes sociales."
+        },
+        "howToCalculate": {
+          "title": "Cómo Calcular la Tasa de Engagement",
+          "intro": "Hay tres métodos comunes para calcular la tasa de engagement:",
+          "byFollowers": {
+            "formula": "Por Seguidores: (Total de Interacciones / Seguidores) × 100",
+            "bestFor": "Mejor para: Comparar cuentas de diferentes tamaños"
+          },
+          "byReach": {
+            "formula": "Por Alcance: (Total de Interacciones / Alcance) × 100",
+            "bestFor": "Mejor para: Entender la efectividad del contenido"
+          },
+          "byImpressions": {
+            "formula": "Por Impresiones: (Total de Interacciones / Impresiones) × 100",
+            "bestFor": "Mejor para: Medir la calidad del contenido"
+          }
+        },
+        "benchmarks": {
+          "title": "Benchmarks de la Industria por Plataforma",
+          "instagram": {
+            "title": "Instagram",
+            "average": "Promedio: 1-3%",
+            "good": "Bueno: 3-6% • Excelente: 6%+"
+          },
+          "tiktok": {
+            "title": "TikTok",
+            "average": "Promedio: 4-9%",
+            "good": "Bueno: 9-15% • Excelente: 15%+"
+          },
+          "linkedin": {
+            "title": "LinkedIn",
+            "average": "Promedio: 2-5%",
+            "good": "Bueno: 5-8% • Excelente: 8%+"
+          },
+          "twitter": {
+            "title": "X (Twitter)",
+            "average": "Promedio: 0.5-1%",
+            "good": "Bueno: 1-2% • Excelente: 2%+"
+          }
+        },
+        "tips": {
+          "title": "Consejos para Mejorar la Tasa de Engagement",
+          "items": [
+            "Publica consistentemente en los momentos óptimos cuando tu audiencia está más activa",
+            "Crea contenido de alta calidad y visualmente atractivo que agregue valor",
+            "Usa hashtags relevantes para aumentar la descubribilidad",
+            "Interactúa con tu audiencia respondiendo comentarios y mensajes",
+            "Experimenta con diferentes formatos de contenido (videos, carruseles, historias)",
+            "Haz preguntas y fomenta discusiones en tus captions",
+            "Colabora con otros creadores o marcas en tu nicho",
+            "Analiza tu contenido con mejor rendimiento y crea posts similares"
+          ]
+        }
+      },
+      "component": {
+        "selectPlatform": "Seleccionar Plataforma",
+        "calculationMethod": "Método de Cálculo",
+        "byFollowers": "Por Seguidores",
+        "byReach": "Por Alcance",
+        "byImpressions": "Por Impresiones",
+        "totalEngagements": "Total de Interacciones",
+        "engagementsHelp": "Likes + Comentarios + Compartidos + Guardados",
+        "totalFollowers": "Total de Seguidores",
+        "followersDescription": "Número total de seguidores en tu cuenta",
+        "postReach": "Alcance del Post",
+        "reachDescription": "Número de cuentas únicas que vieron tu post",
+        "postImpressions": "Impresiones del Post",
+        "impressionsDescription": "Número total de veces que se mostró tu post",
+        "placeholderEngagements": "ej., 1250",
+        "placeholderDenominator": "ej., 50000",
+        "calculate": "Calcular Tasa de Engagement",
+        "reset": "Reiniciar",
+        "yourEngagementRate": "Tu Tasa de Engagement",
+        "forPlatform": "para {platform}",
+        "rating": "Calificación",
+        "ratingExcellent": "Excelente",
+        "ratingGood": "Bueno",
+        "ratingAverage": "Promedio",
+        "ratingNeedsImprovement": "Necesita Mejora",
+        "benchmarks": "Benchmarks",
+        "resultGood": "¡Excelente trabajo! Tu tasa de engagement es {rating} para {platform}. Continúa con las publicaciones consistentes y la interacción con la audiencia.",
+        "resultNeedsWork": "Tu tasa de engagement podría mejorar. Enfócate en publicar contenido de alta calidad, interactuar con tu audiencia y publicar en momentos óptimos.",
+        "platforms": {
+          "instagram": "Instagram",
+          "tiktok": "TikTok",
+          "linkedin": "LinkedIn",
+          "x": "X (Twitter)"
+        }
       }
     },
     "characterCounter": {
@@ -4708,13 +4944,112 @@
         "description": "Cuenta caracteres en tiempo real para X (Twitter), LinkedIn e Instagram. Divide posts largos en hilos automáticamente. Herramienta gratis, sin registro."
       },
       "hero": {
+        "badge": "Herramienta Gratis",
         "title": "Contador de Caracteres Twitter/X y Divisor de Hilos",
         "description": "Cuenta caracteres en tiempo real y divide posts largos en hilos. Funciona para X (Twitter), LinkedIn e Instagram."
       },
       "cta": {
         "compact": "¿Cansado de contar caracteres manualmente? Programa posts automáticamente con Antwork.",
         "title": "¿Listo para optimizar tu flujo de trabajo en redes sociales?",
-        "description": "Deja de contar caracteres manualmente. Antwork maneja los límites de caracteres automáticamente y programa tus posts en todas las plataformas."
+        "description": "Deja de contar caracteres manualmente. Antwork maneja los límites de caracteres automáticamente y programa tus posts en todas las plataformas.",
+        "topCompact": {
+          "title": "Programa Posts Optimizados",
+          "description": "Programa posts optimizados para X y otras 7 plataformas con Antwork",
+          "ctaText": "Comenzar Prueba Gratis"
+        },
+        "bottom": {
+          "title": "Programa tus Posts Perfectamente Dimensionados",
+          "description": "Antwork optimiza automáticamente tu contenido para cada plataforma y programa posts en los mejores momentos. Nunca más te preocupes por los límites de caracteres.",
+          "ctaText": "Comenzar tu Prueba Gratis"
+        }
+      },
+      "about": {
+        "characterLimits": {
+          "title": "Límites de Caracteres en Redes Sociales",
+          "platforms": {
+            "x": {
+              "name": "X (Twitter)",
+              "postRegular": "Post (Regular)",
+              "postPremium": "Post (Premium)",
+              "username": "Nombre de Usuario",
+              "displayName": "Nombre para Mostrar",
+              "bio": "Bio"
+            },
+            "instagram": {
+              "name": "Instagram",
+              "caption": "Caption",
+              "username": "Nombre de Usuario",
+              "bio": "Bio",
+              "hashtagsPerPost": "Hashtags por post",
+              "comment": "Comentario"
+            },
+            "linkedin": {
+              "name": "LinkedIn",
+              "post": "Post",
+              "article": "Artículo",
+              "headline": "Titular",
+              "summary": "Resumen",
+              "comment": "Comentario"
+            },
+            "facebook": {
+              "name": "Facebook",
+              "post": "Post",
+              "username": "Nombre de Usuario",
+              "bio": "Bio",
+              "comment": "Comentario"
+            }
+          }
+        },
+        "threadTips": {
+          "title": "Cómo Escribir Hilos Efectivos en Twitter/X",
+          "items": [
+            "Comienza con un gancho que capte la atención en el primer tweet",
+            "Mantén cada tweet enfocado en un punto principal",
+            "Usa tweets numerados (1/10, 2/10) para mostrar la longitud del hilo",
+            "Termina con una llamada a la acción (seguir, retuitear, visitar enlace)",
+            "Agrega hashtags relevantes al último tweet para mejor alcance",
+            "Usa saltos de línea para mejorar la legibilidad",
+            "Previsualiza tu hilo antes de publicar para verificar el flujo"
+          ]
+        },
+        "characterCountTips": {
+          "title": "Consejos sobre Conteo de Caracteres",
+          "items": [
+            "Los enlaces cuentan como 23 caracteres en X, sin importar su longitud real",
+            "Las menciones (@nombreusuario) cuentan hacia el límite de caracteres",
+            "Los hashtags (#) cuentan como caracteres, úsalos sabiamente",
+            "Los emojis típicamente cuentan como 1-2 caracteres dependiendo del tipo",
+            "Ahorra espacio usando abreviaciones cuando sea apropiado",
+            "Divide contenido largo en múltiples posts o hilos"
+          ]
+        },
+        "whyItMatters": {
+          "title": "Por Qué Importa el Conteo de Caracteres",
+          "paragraph1": "Cada plataforma de redes sociales tiene límites específicos de caracteres diseñados para fomentar contenido conciso y atractivo. Mantenerse dentro de estos límites asegura que tu mensaje se muestre correctamente y llegue a tu audiencia como se pretende.",
+          "paragraph2": "Entender los límites de caracteres te ayuda a crear posts más efectivos, evitar truncamiento y optimizar tu estrategia de contenido para cada plataforma."
+        }
+      },
+      "component": {
+        "selectPlatform": "Seleccionar Plataforma",
+        "enterText": "Ingresa tu texto",
+        "placeholder": "Escribe o pega tu post de {platform} aquí...",
+        "characterCount": "Conteo de Caracteres",
+        "remaining": "Restantes",
+        "copyText": "Copiar Texto",
+        "copied": "¡Copiado!",
+        "splitIntoThread": "Dividir en Hilo",
+        "threadPreview": "Vista Previa del Hilo ({count} tweets)",
+        "copyAll": "Copiar Todo",
+        "tweet": "Tweet {number}",
+        "copy": "Copiar",
+        "characters": "caracteres",
+        "tipText": "Consejo: En X, los enlaces cuentan como 23 caracteres sin importar su longitud. Las menciones y hashtags cuentan hacia tu límite.",
+        "platforms": {
+          "x": "X (Twitter)",
+          "instagram": "Instagram",
+          "linkedin": "LinkedIn",
+          "facebook": "Facebook"
+        }
       }
     },
     "captionGenerator": {
@@ -4734,7 +5069,130 @@
       "cta": {
         "compact": "¿Necesitas captions ilimitados? Actualiza a Antwork Pro para generaciones de IA ilimitadas.",
         "title": "¿Listo para captions de IA ilimitados?",
-        "description": "Obtén captions generados con IA ilimitados, programa posts automáticamente y gestiona todas tus redes sociales desde un solo lugar."
+        "description": "Obtén captions generados con IA ilimitados, programa posts automáticamente y gestiona todas tus redes sociales desde un solo lugar.",
+        "topCompact": {
+          "title": "Genera Captions Ilimitados",
+          "description": "Ahorra más de 10 horas por semana - Deja que la IA de Antwork genere todos tus captions de redes sociales automáticamente",
+          "ctaText": "Comenzar Prueba Gratis"
+        },
+        "bottom": {
+          "title": "Genera Captions Ilimitados con Antwork",
+          "description": "Deja de pasar horas en captions. La IA de Antwork aprende la voz de tu marca y genera captions auténticos y atractivos para todos tus posts automáticamente.",
+          "ctaText": "Comenzar tu Prueba Gratis"
+        }
+      },
+      "about": {
+        "howToWrite": {
+          "title": "Cómo Escribir Grandes Captions para Instagram",
+          "paragraph1": "Un gran caption de Instagram puede ser la diferencia entre que alguien pase de largo o se detenga e interactúe. Los mejores captions cuentan una historia, evocan emoción y fomentan la interacción con tu audiencia.",
+          "paragraph2": "Nuestro generador de captions con IA crea captions auténticos y atractivos adaptados a tu contenido. Entiende diferentes tonos, incluye hashtags relevantes y agrega emojis naturalmente para hacer que tus posts destaquen."
+        },
+        "bestPractices": {
+          "title": "Mejores Prácticas para Escribir Captions",
+          "items": [
+            "Comienza con un Gancho: Capta la atención en la primera línea - es lo que se muestra en el feed",
+            "Cuenta una Historia: La gente se involucra con narrativas, no solo descripciones de productos",
+            "Muestra Personalidad: Deja que la voz de tu marca brille auténticamente",
+            "Incluye una CTA: Termina con una pregunta o llamada a la acción para fomentar comentarios",
+            "Usa Saltos de Línea: Divide el texto para facilitar la lectura en móvil",
+            "Agrega Valor: Educa, entretiene o inspira - da a la gente una razón para interactuar",
+            "Mantén la Autenticidad: No fuerces tendencias o tonos que no coincidan con tu marca"
+          ]
+        },
+        "hashtagStrategy": {
+          "title": "Estrategia de Hashtags",
+          "intro": "Los hashtags ayudan a que tu contenido sea descubierto por nuevas audiencias. Así es cómo usarlos efectivamente:",
+          "mixSizes": {
+            "title": "Mezcla Tamaños",
+            "description": "Usa una mezcla de hashtags populares (100K-1M posts), medianos (10K-100K) y de nicho (1K-10K)"
+          },
+          "beSpecific": {
+            "title": "Sé Específico",
+            "description": "Los hashtags de nicho a menudo funcionan mejor que los ultra populares"
+          },
+          "stayRelevant": {
+            "title": "Mantén la Relevancia",
+            "description": "Solo usa hashtags directamente relacionados con tu contenido"
+          },
+          "optimalCount": {
+            "title": "Cantidad Óptima",
+            "description": "Usa 5-10 hashtags por post para mejor engagement"
+          }
+        },
+        "captionTones": {
+          "title": "Tonos de Captions Explicados",
+          "professional": {
+            "title": "Profesional",
+            "description": "Pulido, autoritativo e informativo. Perfecto para B2B, cuentas corporativas y contenido de liderazgo de pensamiento.",
+            "example": "Ejemplo: \"En el panorama digital actual, la narración auténtica impulsa el engagement significativo. Así es cómo abordamos la estrategia de contenido...\""
+          },
+          "casual": {
+            "title": "Casual",
+            "description": "Amigable, conversacional y cercano. Genial para marcas de estilo de vida, cuentas personales y contenido centrado en la comunidad.",
+            "example": "Ejemplo: \"¿Podemos hablar de lo revolucionario que es esto? En serio, esto podría ser mi descubrimiento favorito del año...\""
+          },
+          "funny": {
+            "title": "Divertido",
+            "description": "Ingenioso, juguetón y entretenido. Funciona bien para memes, marcas desenfadadas y contenido de entretenimiento.",
+            "example": "Ejemplo: \"Yo: Solo revisaré Instagram un minuto. También yo: *tres horas después* Espera, ¿por qué estoy viendo un tutorial sobre cómo doblar sábanas ajustadas?\""
+          },
+          "inspirational": {
+            "title": "Inspirador",
+            "description": "Motivador, edificante y aspiracional. Ideal para marcas de fitness, desarrollo personal y bienestar.",
+            "example": "Ejemplo: \"Cada gran logro comenzó con la decisión de intentar. Tu viaje no necesita ser perfecto—solo necesita ser tuyo...\""
+          }
+        },
+        "aiTips": {
+          "title": "Consejos para Usar Captions Generados con IA",
+          "items": [
+            "Usa el caption generado como punto de partida y agrega tu toque personal",
+            "Edita para que coincida con la voz exacta de tu marca y situación específica",
+            "Agrega detalles específicos del contexto que solo tú conocerías",
+            "Prueba diferentes tonos para ver qué resuena con tu audiencia",
+            "Combina las mejores partes de múltiples generaciones",
+            "Mantén los captions auténticos - no uses algo que no se sienta como \"tú\""
+          ]
+        }
+      },
+      "component": {
+        "selectPlatform": "Seleccionar Plataforma",
+        "whatsYourPostAbout": "¿De qué trata tu post?",
+        "placeholder": "Ejemplo: Lanzando un nuevo producto, compartiendo una historia de éxito del cliente, anunciando una venta, detrás de escenas de mi negocio...",
+        "chooseTone": "Elegir Tono",
+        "includeHashtags": "Incluir hashtags relevantes",
+        "includeEmojis": "Incluir emojis",
+        "generateCaption": "Generar Caption",
+        "generating": "Generando...",
+        "signInToGenerate": "Iniciar Sesión para Generar Captions (3 Gratis/Día)",
+        "freeAccountInfo": "La cuenta gratis incluye 3 generaciones de captions con IA por día",
+        "generationsRemaining": "{remaining} generaciones gratis restantes hoy",
+        "dailyLimitReached": "Límite diario alcanzado. Actualiza a Antwork Pro para generaciones ilimitadas",
+        "generatedCaption": "Caption Generado",
+        "copy": "Copiar",
+        "copied": "¡Copiado!",
+        "tipIntro": "Consejo:",
+        "tipText": "¡Edita el caption para agregar tu toque personal y hacerlo perfecto para tu marca!",
+        "quickTips": "Consejos Rápidos",
+        "quickTipsList": [
+          "Sé específico con la descripción de tu tema para mejores resultados",
+          "Prueba diferentes tonos para ver cuál resuena con tu audiencia",
+          "Siempre revisa y personaliza los captions generados con IA",
+          "Agrega detalles específicos del contexto que solo tú conocerías",
+          "Cuenta gratis: 3 captions/día • Actualiza para ilimitados"
+        ],
+        "errorGeneric": "Error al generar caption. Por favor intenta de nuevo.",
+        "platforms": {
+          "instagram": "Instagram",
+          "tiktok": "TikTok",
+          "facebook": "Facebook",
+          "linkedin": "LinkedIn"
+        },
+        "tones": {
+          "professional": "Profesional",
+          "casual": "Casual",
+          "funny": "Divertido",
+          "inspirational": "Inspirador"
+        }
       }
     },
     "fontGenerator": {
@@ -4746,13 +5204,106 @@
         "description": "Genera fuentes Unicode elegantes para bios, posts e historias de Instagram. Más de 20 estilos de fuente. Copia y pega en cualquier lugar. Herramienta gratis, sin registro."
       },
       "hero": {
+        "badge": "Herramienta Gratis",
         "title": "Generador de Fuentes para Instagram",
         "description": "Transforma tu texto en fuentes Unicode elegantes. Perfecto para bios, posts e historias de Instagram. Más de 20 estilos de fuente disponibles."
       },
       "cta": {
         "compact": "¿Quieres más que fuentes elegantes? Obtén contenido con IA con Antwork.",
         "title": "¿Listo para llevar tu presencia en redes sociales al siguiente nivel?",
-        "description": "Más allá de fuentes elegantes, obtén contenido con IA que realmente genera engagement y hace crecer tu audiencia."
+        "description": "Más allá de fuentes elegantes, obtén contenido con IA que realmente genera engagement y hace crecer tu audiencia.",
+        "topCompact": {
+          "title": "Crea Contenido de Marca a Escala",
+          "description": "Crea contenido de marca a escala con las herramientas de diseño con IA de Antwork",
+          "ctaText": "Comenzar Prueba Gratis"
+        },
+        "bottom": {
+          "title": "Lleva tus Redes Sociales al Siguiente Nivel",
+          "description": "Antwork te ayuda a crear contenido impresionante y de marca con herramientas con IA, programar posts en más de 8 plataformas y rastrear el rendimiento automáticamente.",
+          "ctaText": "Comenzar tu Prueba Gratis"
+        }
+      },
+      "about": {
+        "howToUse": {
+          "title": "Cómo Usar Fuentes Elegantes en Instagram",
+          "paragraph1": "Instagram no tiene soporte incorporado para diferentes fuentes, pero puedes usar caracteres Unicode para crear texto elegante. Nuestro generador de fuentes convierte tu texto plano en varios estilos de fuente Unicode que puedes copiar y pegar en cualquier lugar.",
+          "paragraph2": "Estas fuentes elegantes funcionan en Instagram, Facebook, Twitter/X, TikTok y cualquier plataforma que soporte caracteres Unicode."
+        },
+        "whereToUse": {
+          "title": "Dónde Usar Fuentes Elegantes",
+          "items": [
+            "Bio de Instagram: Destaca con una fuente de bio única que llame la atención",
+            "Captions: Haz que tus captions sean más atractivos y llamativos",
+            "Historias: Agrega texto elegante a tus historias de Instagram",
+            "Comentarios: Haz que tus comentarios destaquen de la multitud",
+            "X/Twitter: Crea tweets memorables con fuentes únicas",
+            "Facebook: Mejora tus posts e información de perfil",
+            "TikTok: Agrega personalidad a tu bio y comentarios",
+            "LinkedIn: Haz que tu perfil profesional destaque"
+          ]
+        },
+        "popularStyles": {
+          "title": "Estilos de Fuente Populares",
+          "boldItalic": {
+            "title": "Negrita y Cursiva",
+            "description": "Perfecto para enfatizar palabras clave o crear titulares impactantes"
+          },
+          "monospace": {
+            "title": "Monospace",
+            "description": "Genial para fragmentos de código o crear un look técnico y minimalista"
+          },
+          "cursiveScript": {
+            "title": "Cursiva y Script",
+            "description": "Elegante y sofisticado, ideal para marcas de belleza y moda"
+          },
+          "outlinedBubble": {
+            "title": "Contorneado y Burbuja",
+            "description": "Divertido y juguetón, perfecto para contenido casual y creativo"
+          }
+        },
+        "tips": {
+          "title": "Consejos para Usar Fuentes Elegantes",
+          "items": [
+            "No abuses de las fuentes elegantes - úsalas estratégicamente para máximo impacto",
+            "Asegura la legibilidad - algunas fuentes son más difíciles de leer que otras",
+            "Prueba en dispositivos móviles - la mayoría de los usuarios de Instagram navegan en móvil",
+            "Coincide con la estética de tu marca - elige fuentes que se alineen con la personalidad de tu marca",
+            "Usa con moderación en captions - demasiado texto elegante puede verse desordenado",
+            "Combina con emojis para mayor interés visual",
+            "Guarda tus combinaciones favoritas para branding consistente"
+          ]
+        },
+        "areTheySafe": {
+          "title": "¿Son Seguras Estas Fuentes?",
+          "paragraph1": "¡Sí! Estas fuentes son simplemente caracteres Unicode que forman parte del conjunto de caracteres estándar. No son \"hacks\" o modificaciones de Instagram - son caracteres legítimos que funcionan en todas las plataformas y dispositivos.",
+          "paragraph2": "Todas las principales plataformas de redes sociales soportan Unicode, por lo que tu texto elegante se mostrará correctamente para todos tus seguidores. Sin embargo, dispositivos o navegadores muy antiguos podrían no soportar todos los caracteres Unicode."
+        }
+      },
+      "component": {
+        "enterText": "Ingresa tu texto",
+        "placeholder": "Escribe tu texto aquí...",
+        "helpText": "Funciona con letras (A-Z), números (0-9) y espacios",
+        "copy": "Copiar",
+        "copied": "¡Copiado!",
+        "emptyPlaceholder": "Tu texto convertido aparecerá aquí...",
+        "fontNames": {
+          "bold": "Negrita",
+          "italic": "Cursiva",
+          "boldItalic": "Negrita Cursiva",
+          "monospace": "Monoespacio",
+          "script": "Script",
+          "boldScript": "Script Negrita",
+          "fraktur": "Fraktur",
+          "doubleStruck": "Doble Trazo",
+          "sansSerif": "Sans Serif",
+          "sansSerifBold": "Sans Serif Negrita",
+          "circled": "Circulado",
+          "squared": "Cuadrado",
+          "fullwidth": "Ancho Completo",
+          "smallCaps": "Versalitas",
+          "superscript": "Superíndice",
+          "subscript": "Subíndice"
+        }
       }
     },
     "imageSizeGuide": {
@@ -4764,13 +5315,141 @@
         "description": "Guía completa de tamaños de imágenes para redes sociales para 2026. Incluye Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Pinterest y Threads."
       },
       "hero": {
+        "badge": "Herramienta Gratis",
         "title": "Guía de Tamaños de Imágenes para Redes Sociales 2026",
         "description": "Referencia completa para todas las dimensiones de imágenes en redes sociales. Actualizada para 2026 con todas las plataformas."
       },
       "cta": {
         "compact": "¿Cansado de redimensionar imágenes? Antwork optimiza imágenes automáticamente para cada plataforma.",
         "title": "Deja de preocuparte por los tamaños de imagen",
-        "description": "Antwork optimiza automáticamente tus imágenes para cada plataforma, ahorrándote tiempo y asegurando dimensiones perfectas siempre."
+        "description": "Antwork optimiza automáticamente tus imágenes para cada plataforma, ahorrándote tiempo y asegurando dimensiones perfectas siempre.",
+        "topCompact": {
+          "title": "Optimiza Imágenes Automáticamente",
+          "description": "Antwork optimiza automáticamente tus imágenes para cada plataforma",
+          "ctaText": "Comenzar Prueba Gratis"
+        },
+        "bottom": {
+          "title": "Nunca Más Te Preocupes por los Tamaños de Imagen",
+          "description": "Antwork redimensiona y optimiza automáticamente tus imágenes para cada plataforma. Programa posts con imágenes perfectamente dimensionadas en más de 8 redes sociales.",
+          "ctaText": "Comenzar tu Prueba Gratis"
+        }
+      },
+      "about": {
+        "whyDimensionsMatter": {
+          "title": "Por Qué Importan las Dimensiones de Imagen",
+          "paragraph1": "Usar las dimensiones de imagen correctas para cada plataforma de redes sociales asegura que tu contenido se vea profesional y se muestre correctamente en todos los dispositivos. Las imágenes con tamaño incorrecto pueden aparecer recortadas, pixeladas o estiradas, lo que puede impactar negativamente el engagement y la percepción de la marca.",
+          "paragraph2": "Cada plataforma tiene requisitos específicos para diferentes tipos de contenido - desde fotos de perfil hasta fotos de portada, posts, historias y anuncios. Usar nuestra guía asegura que siempre subas imágenes con las dimensiones óptimas."
+        },
+        "bestPractices": {
+          "title": "Mejores Prácticas para Imágenes en Redes Sociales",
+          "items": [
+            "Usa Alta Resolución: Siempre sube las imágenes de mayor calidad posible dentro de los límites de tamaño de archivo",
+            "Mantén Proporciones: Mantén proporciones consistentes para una estética de feed cohesiva",
+            "Optimiza el Tamaño del Archivo: Comprime imágenes sin perder calidad para asegurar carga rápida",
+            "Considera Móvil: La mayoría de los usuarios ven redes sociales en dispositivos móviles - diseña en consecuencia",
+            "Prueba Antes de Publicar: Previsualiza cómo se verán las imágenes en diferentes dispositivos",
+            "Incluye Texto Cuidadosamente: Asegura que el texto en las imágenes sea legible en tamaños más pequeños",
+            "Usa Zonas Seguras: Mantén el contenido importante alejado de los bordes para evitar recortes"
+          ]
+        },
+        "imageFormats": {
+          "title": "Recomendaciones de Formatos de Imagen",
+          "jpeg": {
+            "title": "JPEG/JPG",
+            "bestFor": "Mejor para: Fotos e imágenes con gradientes",
+            "description": "Tamaños de archivo más pequeños, buena calidad, ampliamente soportado"
+          },
+          "png": {
+            "title": "PNG",
+            "bestFor": "Mejor para: Gráficos, logos y fondos transparentes",
+            "description": "Compresión sin pérdida, soporta transparencia"
+          },
+          "webp": {
+            "title": "WebP",
+            "bestFor": "Mejor para: Optimización web moderna",
+            "description": "Archivos más pequeños, mejor calidad, soporte creciente"
+          },
+          "gif": {
+            "title": "GIF",
+            "bestFor": "Mejor para: Animaciones simples",
+            "description": "Colores limitados, archivos más grandes para imágenes complejas"
+          }
+        },
+        "commonMistakes": {
+          "title": "Errores Comunes de Tamaño de Imagen a Evitar",
+          "items": [
+            "Subir imágenes que son demasiado pequeñas, resultando en pixelación",
+            "Usar proporciones inconsistentes en tu contenido",
+            "No optimizar tamaños de archivo, llevando a tiempos de carga lentos",
+            "Ignorar requisitos específicos de plataforma para anuncios y contenido promocionado",
+            "Olvidar probar cómo aparecen las imágenes en dispositivos móviles",
+            "Usar el mismo tamaño de imagen para todas las plataformas",
+            "No dejar espacio seguro alrededor del contenido importante"
+          ]
+        },
+        "howToResize": {
+          "title": "Cómo Redimensionar Imágenes",
+          "intro": "Hay varias formas de redimensionar imágenes para redes sociales:",
+          "items": [
+            "Software de Edición de Fotos: Adobe Photoshop, GIMP o Affinity Photo para edición profesional",
+            "Herramientas Online: Canva, Adobe Express o redimensionadores de imágenes dedicados",
+            "Apps Móviles: Snapseed, VSCO o apps específicas de plataforma",
+            "Herramientas de Gestión de Redes Sociales: Herramientas como Antwork optimizan automáticamente imágenes para cada plataforma"
+          ]
+        }
+      },
+      "component": {
+        "width": "Ancho",
+        "height": "Alto",
+        "aspectRatio": "Relación de Aspecto",
+        "dimensions": "Dimensiones",
+        "note": "Nota",
+        "lastUpdated": "Actualizamos estas dimensiones cuando las plataformas hacen cambios. Última actualización: Enero 2026.",
+        "imageTypes": {
+          "profilePicture": "Foto de Perfil",
+          "coverPhoto": "Foto de Portada",
+          "feedPost": "Post del Feed",
+          "feedPostSquare": "Post del Feed (Cuadrado)",
+          "feedPostLandscape": "Post del Feed (Horizontal)",
+          "feedPostPortrait": "Post del Feed (Vertical)",
+          "stories": "Historias",
+          "reels": "Reels",
+          "igtvCover": "Portada IGTV",
+          "carousel": "Carrusel",
+          "companyLogo": "Logo de Empresa",
+          "companyCover": "Portada de Empresa",
+          "linkPreview": "Vista Previa de Enlace",
+          "blogPost": "Post de Blog",
+          "headerPhoto": "Foto de Encabezado",
+          "inStreamPhoto": "Foto en Stream",
+          "inStreamPhotoMobile": "Foto en Stream (Móvil)",
+          "cardImage": "Imagen de Tarjeta",
+          "cardImageApp": "Imagen de Tarjeta (App)",
+          "eventCover": "Portada de Evento",
+          "videoUpload": "Subida de Video",
+          "video": "Video",
+          "videoAlternative": "Video (Alternativo)",
+          "thumbnail": "Miniatura",
+          "channelArt": "Arte de Canal",
+          "videoThumbnail": "Miniatura de Video",
+          "shorts": "Shorts",
+          "story": "Historia",
+          "standardPin": "Pin Estándar",
+          "squarePin": "Pin Cuadrado",
+          "longPin": "Pin Largo",
+          "boardCover": "Portada de Tablero",
+          "storyPin": "Pin de Historia"
+        },
+        "notes": {
+          "displaysAs": "Se muestra como {size}",
+          "desktopMobile": "Escritorio: {desktop}, Móvil: {mobile}",
+          "maxSize": "Máx {size}",
+          "minSize": "Mín {size}",
+          "safeArea": "Área segura: {size}",
+          "optimalRatio": "Relación óptima",
+          "maxRecommended": "Máximo recomendado",
+          "maxDuration": "Máx {duration}"
+        }
       }
     }
   }
