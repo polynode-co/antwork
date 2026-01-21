@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { useAuth } from '@/components/auth/auth-context';
 import { Link, useRouter } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
-import { Menu, X, ChevronDown, Sparkles, Zap, Calendar, Users } from 'lucide-react';
+import { Menu, X, ChevronDown, Sparkles, Zap, Calendar, Users, Megaphone } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { cn } from '@/lib/utils';
 
@@ -108,6 +108,7 @@ export function Header({
                     {[
                       { name: 'Brand DNA', slug: 'brand-dna', icon: Sparkles },
                       { name: 'AI Content', slug: 'ai-content', icon: Zap },
+                      { name: 'Campaigns', slug: 'campaigns', icon: Megaphone },
                       { name: 'Scheduling', slug: 'scheduling', icon: Calendar },
                       { name: 'Collaboration', slug: 'collaboration', icon: Users },
                     ].map((feature) => {
@@ -115,7 +116,7 @@ export function Header({
                       return (
                         <Link
                           key={feature.slug}
-                          href={`/features#${feature.slug}`}
+                          href={`/features/${feature.slug}`}
                           className="flex items-center gap-3 px-3 py-2 text-sm text-palette-cream/70 hover:text-palette-cream hover:bg-palette-cream/10 rounded-md transition-colors"
                         >
                           <Icon className="w-5 h-5 text-[#ff6d1f] flex-shrink-0" />
@@ -256,6 +257,7 @@ export function Header({
                 {[
                   { name: 'Brand DNA', slug: 'brand-dna', icon: Sparkles },
                   { name: 'AI Content', slug: 'ai-content', icon: Zap },
+                  { name: 'Campaigns', slug: 'campaigns', icon: Megaphone },
                   { name: 'Scheduling', slug: 'scheduling', icon: Calendar },
                   { name: 'Collaboration', slug: 'collaboration', icon: Users },
                 ].map((feature) => {
@@ -263,7 +265,7 @@ export function Header({
                   return (
                     <Link
                       key={feature.slug}
-                      href={`/features#${feature.slug}`}
+                      href={`/features/${feature.slug}`}
                       onClick={() => {
                         setMobileMenuOpen(false);
                         setMobileFeaturesOpen(false);

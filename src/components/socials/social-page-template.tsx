@@ -5,43 +5,50 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { useRouter } from '@/i18n/routing';
 import { useAuth } from '@/components/auth/auth-context';
-import { Check, ArrowRight } from 'lucide-react';
+import { ArrowRight, Sparkles, Target, Zap, Briefcase, Users, TrendingUp, MessageSquare, Calendar, Megaphone } from 'lucide-react';
+import AllFeaturesGrid from '@/components/landing/all-features-grid';
+import { useTranslations } from 'next-intl';
+import { SocialPlatformPreview } from '@/components/socials/social-platform-preview';
 
-interface PlatformFeature {
+interface SocialBenefit {
   title: string;
   description: string;
 }
 
-interface PlatformPageProps {
+interface SocialPageProps {
   platformName: string;
   platformIcon: string;
+  platformColor: string;
   tagline: string;
   description: string;
-  heroImage?: string;
-  features: PlatformFeature[];
+  benefits: SocialBenefit[];
   useCases: string[];
-  characterLimit?: string;
-  postTypes?: string[];
   cta: string;
+  mockContent: {
+    username: string;
+    handle: string;
+    text: string;
+    timestamp: string;
+  };
 }
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
 );
 
-export function PlatformPageTemplate({
+export function SocialPageTemplate({
   platformName,
   platformIcon,
+  platformColor,
   tagline,
-  description,
-  features,
+  benefits,
   useCases,
-  characterLimit,
-  postTypes,
-  cta
-}: PlatformPageProps) {
+  cta,
+  mockContent
+}: SocialPageProps) {
   const router = useRouter();
   const { user } = useAuth();
+  const t = useTranslations('socials.template');
 
   const handleCTA = () => {
     if (user) {
@@ -50,6 +57,12 @@ export function PlatformPageTemplate({
       router.push('/login');
     }
   };
+
+  // Icon options for benefits
+  const benefitIcons = [Sparkles, Target, Zap];
+  
+  // Icon options for use cases
+  const useCaseIcons = [Briefcase, Users, TrendingUp, MessageSquare, Calendar, Megaphone];
 
   return (
     <>
@@ -87,10 +100,6 @@ export function PlatformPageTemplate({
               <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-palette-cream leading-tight">
                 {tagline}
               </h1>
-              
-              <p className="text-lg md:text-xl text-palette-cream/70 max-w-2xl leading-relaxed">
-                {description}
-              </p>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-4 mt-4">
@@ -115,71 +124,84 @@ export function PlatformPageTemplate({
         </svg>
       </div>
 
-      {/* Features Section - Asymmetric Layout */}
-      <section className="py-24 md:py-32 bg-[#2a2a2a] relative">
-        {/* Subtle background pattern */}
-        <div className="absolute inset-0 opacity-5">
-          <div className="absolute inset-0" style={{backgroundImage: 'radial-gradient(circle at 2px 2px, rgba(243, 231, 208, 0.3) 1px, transparent 0)', backgroundSize: '40px 40px'}}></div>
+      {/* Phone Preview Section */}
+      <section className="py-24 md:py-32 bg-[#2a2a2a] relative overflow-hidden">
+        {/* Background decorations */}
+        <div className="absolute inset-0 pointer-events-none opacity-20">
+          <div className="absolute top-1/3 -left-40 w-[500px] h-[500px] rounded-full blur-3xl" style={{ background: `radial-gradient(circle, ${platformColor}40, transparent)` }}></div>
+          <div className="absolute bottom-1/3 -right-40 w-[500px] h-[500px] bg-gradient-to-tl from-palette-cream/10 to-transparent rounded-full blur-3xl"></div>
         </div>
 
         <Container className="relative z-10">
-          <div className="text-center mb-20 max-w-3xl mx-auto">
+          <div className="text-center mb-16 max-w-3xl mx-auto">
             <div className="inline-block mb-6">
-              <div className="flex items-center gap-2 bg-[#ff6d1f]/10 border border-[#ff6d1f]/20 rounded-full px-4 py-2">
-                <div className="w-2 h-2 bg-[#ff6d1f] rounded-full animate-pulse"></div>
-                <span className="text-sm font-semibold text-palette-cream">Features</span>
+              <div className="flex items-center gap-2 rounded-full px-4 py-2 border" style={{ backgroundColor: `${platformColor}10`, borderColor: `${platformColor}20` }}>
+                <div className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: platformColor }}></div>
+                <span className="text-sm font-semibold text-palette-cream">See It In Action</span>
               </div>
             </div>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
-              Powerful {platformName} Features
+              Optimized for {platformName}
             </h2>
             <p className="text-lg text-palette-cream/70">
-              Everything you need to manage your {platformName} content efficiently
+              Your content will look perfect on {platformName} with platform-specific optimizations
             </p>
           </div>
 
-          <div className="max-w-7xl mx-auto space-y-8">
-            {features.map((feature, index) => {
-              const isEven = index % 2 === 0;
-              const isFirst = index === 0;
+          <div className="max-w-md mx-auto">
+            <SocialPlatformPreview
+              platformName={platformName}
+              platformIcon={platformIcon}
+              platformColor={platformColor}
+              mockContent={mockContent}
+            />
+          </div>
+        </Container>
+      </section>
+
+      {/* Wave Divider */}
+      <div className="relative h-24 bg-[#2a2a2a]">
+        <svg className="absolute bottom-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a" opacity="0.8"/>
+          <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a"/>
+        </svg>
+      </div>
+
+      {/* Benefits Section - Clean and Minimal */}
+      <section className="py-20 md:py-24 bg-[#2a2a2a] relative">
+        <Container className="relative z-10">
+          <div className="text-center mb-16 max-w-3xl mx-auto">
+            <div className="inline-block mb-6">
+              <div className="flex items-center gap-2 bg-[#ff6d1f]/10 border border-[#ff6d1f]/20 rounded-full px-4 py-2">
+                <div className="w-2 h-2 bg-[#ff6d1f] rounded-full animate-pulse"></div>
+                <span className="text-sm font-semibold text-palette-cream">{t('whyAntworkFor', { platformName })}</span>
+              </div>
+            </div>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
+              {t('streamlinePresence', { platformName })}
+            </h2>
+          </div>
+
+          <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
+            {benefits.map((benefit, index) => {
+              const Icon = benefitIcons[index % benefitIcons.length];
               
               return (
                 <div 
                   key={index}
-                  className={`group relative ${
-                    isFirst 
-                      ? 'bg-gradient-to-br from-[#ff6d1f]/5 via-[#222222] to-[#222222] border-2 border-[#ff6d1f]/20' 
-                      : 'bg-[#222222] border border-palette-cream/10'
-                  } rounded-3xl overflow-hidden hover:border-[#ff6d1f]/30 transition-all duration-300`}
+                  className="group bg-[#222222] border border-palette-cream/10 hover:border-[#ff6d1f]/30 rounded-2xl p-8 transition-all duration-300 hover:scale-105 hover:shadow-lg"
                 >
-                  {/* Feature Content */}
-                  <div className={`flex flex-col ${isEven ? 'md:flex-row' : 'md:flex-row-reverse'} items-center gap-8 p-8 md:p-12`}>
-                    {/* Icon Side */}
-                    <div className="flex-shrink-0">
-                      <div className={`relative ${isFirst ? 'w-20 h-20' : 'w-16 h-16'}`}>
-                        <div className={`absolute inset-0 bg-[#ff6d1f]/10 rounded-2xl ${isFirst ? 'animate-pulse' : ''}`}></div>
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <Check className={`${isFirst ? 'w-10 h-10' : 'w-8 h-8'} text-[#ff6d1f]`} />
-                        </div>
-                        {isFirst && (
-                          <div className="absolute -inset-2 border-2 border-[#ff6d1f]/20 rounded-2xl"></div>
-                        )}
-                      </div>
+                  <div className="flex flex-col items-center text-center gap-4">
+                    <div className="w-14 h-14 bg-[#ff6d1f]/10 rounded-xl flex items-center justify-center group-hover:bg-[#ff6d1f]/20 transition-colors">
+                      <Icon className="w-7 h-7 text-[#ff6d1f]" />
                     </div>
-
-                    {/* Text Content */}
-                    <div className="flex-1 text-center md:text-left">
-                      <h3 className={`${isFirst ? 'text-2xl md:text-3xl' : 'text-xl md:text-2xl'} font-bold text-palette-cream mb-3 group-hover:text-[#ff6d1f] transition-colors duration-300`}>
-                        {feature.title}
-                      </h3>
-                      <p className={`${isFirst ? 'text-lg' : 'text-base'} text-palette-cream/70 leading-relaxed`}>
-                        {feature.description}
-                      </p>
-                    </div>
+                    <h3 className="text-xl font-bold text-palette-cream group-hover:text-[#ff6d1f] transition-colors">
+                      {benefit.title}
+                    </h3>
+                    <p className="text-palette-cream/70 leading-relaxed">
+                      {benefit.description}
+                    </p>
                   </div>
-
-                  {/* Decorative gradient overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#ff6d1f]/0 to-transparent group-hover:via-[#ff6d1f]/5 transition-all duration-300 pointer-events-none"></div>
                 </div>
               );
             })}
@@ -187,123 +209,103 @@ export function PlatformPageTemplate({
         </Container>
       </section>
 
-      {/* Platform Specifications - Side by Side */}
-      {(characterLimit || postTypes) && (
-        <>
-          {/* Angled Divider */}
-          <div className="relative h-20 bg-[#2a2a2a]">
-            <div className="absolute inset-0 bg-[#222222] transform -skew-y-1 origin-top-right"></div>
-          </div>
-
-          <section className="py-24 bg-[#222222] relative">
-            {/* Glow effect */}
-            <div className="absolute inset-0 bg-gradient-to-b from-[#ff6d1f]/5 via-transparent to-[#ff6d1f]/5 pointer-events-none"></div>
-
-            <Container className="relative z-10">
-              <div className="max-w-5xl mx-auto">
-                <div className="text-center mb-16">
-                  <div className="inline-block mb-6">
-                    <div className="flex items-center gap-2 bg-[#ff6d1f]/10 border border-[#ff6d1f]/20 rounded-full px-4 py-2">
-                      <div className="w-2 h-2 bg-[#ff6d1f] rounded-full animate-pulse"></div>
-                      <span className="text-sm font-semibold text-palette-cream">Specifications</span>
-                    </div>
-                  </div>
-                  <h2 className="text-3xl sm:text-4xl font-black text-palette-cream">
-                    {platformName} Specifications
-                  </h2>
-                </div>
-              
-              <div className="bg-gradient-to-br from-[#222222] via-[#2a2a2a] to-[#222222] border border-[#ff6d1f]/20 rounded-3xl p-8 md:p-12 shadow-2xl">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-16">
-                  {characterLimit && (
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-3 mb-6">
-                        <div className="w-10 h-10 bg-[#ff6d1f]/10 rounded-lg flex items-center justify-center">
-                          <span className="text-2xl">📝</span>
-                        </div>
-                        <h3 className="text-xl md:text-2xl font-bold text-palette-cream">Character Limits</h3>
-                      </div>
-                      <p className="text-base md:text-lg text-palette-cream/80 leading-relaxed pl-13">
-                        {characterLimit}
-                      </p>
-                    </div>
-                  )}
-                  
-                  {postTypes && postTypes.length > 0 && (
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-3 mb-6">
-                        <div className="w-10 h-10 bg-[#ff6d1f]/10 rounded-lg flex items-center justify-center">
-                          <span className="text-2xl">📱</span>
-                        </div>
-                        <h3 className="text-xl md:text-2xl font-bold text-palette-cream">Post Types</h3>
-                      </div>
-                      <ul className="space-y-3 pl-13">
-                        {postTypes.map((type, index) => (
-                          <li key={index} className="flex items-center gap-3 text-palette-cream/80">
-                            <div className="w-1.5 h-1.5 bg-[#ff6d1f] rounded-full"></div>
-                            <span className="text-base md:text-lg">{type}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </Container>
-        </section>
-        </>
-      )}
-
       {/* Wave Divider */}
-      <div className="relative h-24 bg-[#222222]">
-        <svg className="absolute top-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M0,56 C360,88 720,24 1080,56 C1260,72 1350,64 1440,56 L1440,0 L0,0 Z" fill="#2a2a2a" opacity="0.8"/>
-          <path d="M0,72 C360,40 720,88 1080,56 C1260,40 1350,48 1440,56 L1440,0 L0,0 Z" fill="#2a2a2a"/>
+      <div className="relative h-24 bg-[#2a2a2a]">
+        <svg className="absolute bottom-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#222222" opacity="0.8"/>
+          <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#222222"/>
         </svg>
       </div>
 
-      {/* Use Cases Section - Flowing List */}
-      <section className="py-24 md:py-32 bg-[#2a2a2a] relative overflow-hidden">
-        {/* Organic background shapes */}
-        <div className="absolute top-1/3 left-0 w-96 h-96 bg-[#ff6d1f]/5 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-1/3 right-0 w-96 h-96 bg-palette-blue/5 rounded-full blur-3xl"></div>
+      {/* Use Cases Section - Enhanced with Visual Cards */}
+      <section className="py-24 md:py-32 bg-[#222222] relative overflow-hidden">
+        {/* Background decorations */}
+        <div className="absolute inset-0 pointer-events-none opacity-30">
+          <div className="absolute top-1/4 -left-40 w-[600px] h-[600px] bg-gradient-to-br from-[#ff6d1f]/20 to-transparent rounded-full blur-3xl"></div>
+          <div className="absolute bottom-1/4 -right-40 w-[600px] h-[600px] bg-gradient-to-tl from-palette-blue/20 to-transparent rounded-full blur-3xl"></div>
+        </div>
+
+        {/* Scattered platform icons in background */}
+        <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden opacity-5">
+          <Image src={platformIcon} alt="" width={120} height={120} className="absolute top-[15%] left-[8%] transform -rotate-12" loading="lazy" />
+          <Image src={platformIcon} alt="" width={100} height={100} className="absolute top-[60%] right-[12%] transform rotate-20" loading="lazy" />
+          <Image src={platformIcon} alt="" width={90} height={90} className="absolute bottom-[20%] left-[15%] transform -rotate-6" loading="lazy" />
+        </div>
 
         <Container className="relative z-10">
           <div className="text-center mb-16 max-w-3xl mx-auto">
             <div className="inline-block mb-6">
               <div className="flex items-center gap-2 bg-[#ff6d1f]/10 border border-[#ff6d1f]/20 rounded-full px-4 py-2">
                 <div className="w-2 h-2 bg-[#ff6d1f] rounded-full animate-pulse"></div>
-                <span className="text-sm font-semibold text-palette-cream">Use Cases</span>
+                <span className="text-sm font-semibold text-palette-cream">{t('useCases')}</span>
               </div>
             </div>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
-              Perfect For
+              {t('perfectForEveryTeam')}
             </h2>
             <p className="text-lg text-palette-cream/70">
-              See how different teams use Antwork for {platformName}
+              {t('seeHowProfessionals', { platformName })}
             </p>
           </div>
 
-          <div className="max-w-4xl mx-auto">
-            <div className="flex flex-wrap gap-4 justify-center">
-              {useCases.map((useCase, index) => (
+          <div className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {useCases.map((useCase, index) => {
+              const Icon = useCaseIcons[index % useCaseIcons.length];
+              
+              return (
                 <div 
                   key={index}
-                  className="group relative bg-[#2a2a2a] hover:bg-[#ff6d1f]/5 border border-palette-cream/10 hover:border-[#ff6d1f]/30 rounded-2xl px-6 py-4 transition-all duration-300 hover:scale-105 hover:shadow-lg"
+                  className="group relative bg-gradient-to-br from-[#2a2a2a] to-[#222222] border border-palette-cream/10 hover:border-[#ff6d1f]/40 rounded-3xl p-8 transition-all duration-500 hover:scale-105 hover:shadow-2xl hover:shadow-[#ff6d1f]/10"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="w-2 h-2 bg-[#ff6d1f] rounded-full group-hover:scale-150 transition-transform duration-300"></div>
-                    <p className="text-palette-cream/80 group-hover:text-palette-cream font-medium transition-colors">
+                  {/* Gradient overlay on hover */}
+                  <div className="absolute inset-0 bg-gradient-to-br from-[#ff6d1f]/0 to-[#ff6d1f]/0 group-hover:from-[#ff6d1f]/5 group-hover:to-transparent rounded-3xl transition-all duration-500"></div>
+                  
+                  <div className="relative z-10 flex flex-col items-center text-center gap-6">
+                    {/* Icon with animated background */}
+                    <div className="relative">
+                      <div className="absolute inset-0 bg-[#ff6d1f]/20 rounded-2xl blur-xl group-hover:blur-2xl transition-all duration-500"></div>
+                      <div className="relative w-20 h-20 bg-gradient-to-br from-[#ff6d1f]/20 to-[#ff6d1f]/5 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 border border-[#ff6d1f]/20 group-hover:border-[#ff6d1f]/40">
+                        <Icon className="w-10 h-10 text-[#ff6d1f] group-hover:scale-110 transition-transform duration-500" />
+                      </div>
+                    </div>
+
+                    {/* Platform icon watermark */}
+                    <div className="absolute top-4 right-4 opacity-10 group-hover:opacity-20 transition-opacity duration-500">
+                      <Image 
+                        src={platformIcon} 
+                        alt="" 
+                        width={32} 
+                        height={32} 
+                        className="object-contain transform rotate-12"
+                        loading="lazy"
+                      />
+                    </div>
+
+                    {/* Use case text */}
+                    <p className="text-palette-cream/80 group-hover:text-palette-cream font-semibold text-lg leading-relaxed transition-colors duration-300">
                       {useCase}
                     </p>
+
+                    {/* Decorative bottom accent */}
+                    <div className="w-12 h-1 bg-gradient-to-r from-transparent via-[#ff6d1f]/30 to-transparent group-hover:via-[#ff6d1f]/60 transition-all duration-500"></div>
                   </div>
                 </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </Container>
       </section>
+
+      {/* Wave Divider */}
+      <div className="relative h-24 bg-[#222222]">
+        <svg className="absolute bottom-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a" opacity="0.8"/>
+          <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a"/>
+        </svg>
+      </div>
+
+      {/* All Features Grid - Reused from homepage */}
+      <AllFeaturesGrid />
 
       {/* Wave Divider */}
       <div className="relative h-24 bg-[#2a2a2a]">
@@ -342,11 +344,11 @@ export function PlatformPageTemplate({
                 </div>
 
                 <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6 leading-tight">
-                  Ready to Streamline Your<br className="hidden sm:block" /> {platformName} Content?
+                  {t('readyToStreamline', { platformName })}
                 </h2>
                 
                 <p className="text-lg md:text-xl text-palette-cream/70 max-w-2xl mx-auto leading-relaxed">
-                  Join teams who are already using Antwork to manage their {platformName} presence
+                  {t('joinTeams', { platformName })}
                 </p>
                 
                 <div className="pt-4">

@@ -133,7 +133,7 @@ export function PlanComparisonTable() {
                   </TooltipContent>
                 </Tooltip>
               </td>
-              <td className="text-center py-3 px-4 text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
               <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
               <td className="text-center py-3 px-4 bg-[#ff6d1f]/10"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
               <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-[#ff6d1f] mx-auto" /></td>
@@ -362,7 +362,7 @@ export function PlanComparisonTable() {
                   </TooltipContent>
                 </Tooltip>
               </td>
-              <td className="text-center py-2 px-3 text-xs text-palette-cream/50">{t('values.dash')}</td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
               <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
               <td className="text-center py-2 px-3 bg-[#ff6d1f]/10"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>
               <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-[#ff6d1f] mx-auto" /></td>

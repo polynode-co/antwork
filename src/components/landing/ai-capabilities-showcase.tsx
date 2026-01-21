@@ -7,7 +7,6 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Sparkles, Zap, MessageSquare, CheckCircle2, XCircle, Target } from "lucide-react";
 import { motion } from "framer-motion";
-import { CitationText } from "@/components/ui/citation-text";
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
@@ -16,11 +15,6 @@ const Container = ({ children, className }: { children: React.ReactNode, classNa
 export default function AICapabilitiesShowcase() {
   const t = useTranslations('landing.aiCapabilities');
   const [activeTab, setActiveTab] = useState("content");
-
-  const sampleCitations = [
-    { index: 1, uri: "https://example.com", title: "Product Documentation" },
-    { index: 2, uri: "https://example.com/blog", title: "Company Blog" }
-  ];
 
   return (
     <section id="ai-capabilities" className="py-24 md:py-32 bg-[#222222] relative overflow-hidden">
@@ -200,10 +194,7 @@ export default function AICapabilitiesShowcase() {
                             }}
                           />
                           <div className="relative text-sm md:text-base text-palette-cream/90 leading-relaxed">
-                            <CitationText
-                              text={t('contentGeneration.antworkExample')}
-                              citations={sampleCitations}
-                            />
+                            {t('contentGeneration.antworkExample')}
                           </div>
                         </div>
 

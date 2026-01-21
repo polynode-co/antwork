@@ -87,7 +87,7 @@ export function PricingSection() {
         {/* Simple pricing note */}
         <div className="text-center mb-8 relative z-10">
           <p className="text-sm text-palette-cream/60">
-            * 1 credit = roughly 1 AI-generated post. You only pay for what you use.
+            {t('creditNote')}
           </p>
         </div>
 

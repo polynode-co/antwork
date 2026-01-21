@@ -3,8 +3,9 @@ import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
-import { ArrowRight, Sparkles, Users, Calendar, Zap } from 'lucide-react';
+import { ArrowRight, Sparkles, Users, Calendar, Zap, Megaphone } from 'lucide-react';
 import PageHero from '@/components/landing/page-hero';
+import Link from 'next/link';
 
 export const revalidate = 3600;
 
@@ -61,6 +62,13 @@ export default async function FeaturesPage({
       color: 'from-purple-600 to-purple-700'
     },
     {
+      slug: 'campaigns',
+      icon: Megaphone,
+      title: String(t('list.campaigns.title')),
+      description: String(t('list.campaigns.description')),
+      color: 'from-pink-600 to-pink-700'
+    },
+    {
       slug: 'scheduling',
       icon: Calendar,
       title: String(t('list.scheduling.title')),
@@ -90,9 +98,10 @@ export default async function FeaturesPage({
             {features.map((feature) => {
               const Icon = feature.icon;
               return (
-                <div
+                <Link
                   key={feature.slug}
-                  className="group bg-[#222222] border border-palette-cream/10 rounded-2xl p-8 hover:border-[#ff6d1f]/30 transition-all duration-300 hover:shadow-xl"
+                  href={`/features/${feature.slug}`}
+                  className="group bg-[#222222] border border-palette-cream/10 rounded-2xl p-8 hover:border-[#ff6d1f]/30 transition-all duration-300 hover:shadow-xl hover:scale-[1.02] block"
                 >
                   <div className="w-16 h-16 bg-[#ff6d1f]/10 rounded-xl flex items-center justify-center mb-6 group-hover:bg-[#ff6d1f]/20 transition-colors">
                     <Icon className="w-8 h-8 text-[#ff6d1f]" />
@@ -110,7 +119,7 @@ export default async function FeaturesPage({
                     {t('learnMore')}
                     <ArrowRight className="w-4 h-4" />
                   </div>
-                </div>
+                </Link>
               );
             })}
           </div>

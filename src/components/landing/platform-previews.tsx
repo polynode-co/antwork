@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { motion } from "framer-motion";
 import Image from "next/image";
-import { Sparkles } from "lucide-react";
+import { Sparkles, Type, Volume2, FileText, CheckCircle } from "lucide-react";
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
@@ -110,8 +110,7 @@ export default function PlatformPreviews() {
                           alt={platform.name}
                           width={32}
                           height={32}
-                          className={`object-contain ${activeTab === platform.id ? 'brightness-0 invert' : ''}`}
-                          style={activeTab === platform.id ? {} : { filter: 'invert(1) opacity(0.7)' }}
+                          className={`object-contain ${activeTab === platform.id ? 'brightness-[10]' : 'opacity-70'}`}
                           unoptimized
                         />
                       ) : (
@@ -298,7 +297,9 @@ export default function PlatformPreviews() {
                       <div className="space-y-4">
                         <div className="bg-[#1a1a1a] rounded-lg p-4 border border-palette-cream/5">
                           <div className="flex items-start gap-3">
-                            <div className="w-2 h-2 bg-[#ff6d1f] rounded-full mt-2"></div>
+                            <div className="w-8 h-8 rounded-lg bg-[#ff6d1f]/10 flex items-center justify-center flex-shrink-0">
+                              <Type className="w-4 h-4 text-[#ff6d1f]" />
+                            </div>
                             <div className="flex-1">
                               <p className="text-sm font-semibold text-palette-cream mb-1">{t('optimizations.characterCount')}</p>
                               <p className="text-sm text-palette-cream/70">
@@ -310,7 +311,9 @@ export default function PlatformPreviews() {
 
                         <div className="bg-[#1a1a1a] rounded-lg p-4 border border-palette-cream/5">
                           <div className="flex items-start gap-3">
-                            <div className="w-2 h-2 bg-[#ff6d1f] rounded-full mt-2"></div>
+                            <div className="w-8 h-8 rounded-lg bg-[#ff6d1f]/10 flex items-center justify-center flex-shrink-0">
+                              <Volume2 className="w-4 h-4 text-[#ff6d1f]" />
+                            </div>
                             <div className="flex-1">
                               <p className="text-sm font-semibold text-palette-cream mb-1">{t('optimizations.toneAdjustment')}</p>
                               <p className="text-sm text-palette-cream/70">
@@ -324,7 +327,9 @@ export default function PlatformPreviews() {
 
                         <div className="bg-[#1a1a1a] rounded-lg p-4 border border-palette-cream/5">
                           <div className="flex items-start gap-3">
-                            <div className="w-2 h-2 bg-[#ff6d1f] rounded-full mt-2"></div>
+                            <div className="w-8 h-8 rounded-lg bg-[#ff6d1f]/10 flex items-center justify-center flex-shrink-0">
+                              <FileText className="w-4 h-4 text-[#ff6d1f]" />
+                            </div>
                             <div className="flex-1">
                               <p className="text-sm font-semibold text-palette-cream mb-1">{t('optimizations.formatStyle')}</p>
                               <p className="text-sm text-palette-cream/70">
@@ -336,7 +341,9 @@ export default function PlatformPreviews() {
 
                         <div className="bg-[#1a1a1a] rounded-lg p-4 border border-palette-cream/5">
                           <div className="flex items-start gap-3">
-                            <div className="w-2 h-2 bg-[#ff6d1f] rounded-full mt-2"></div>
+                            <div className="w-8 h-8 rounded-lg bg-[#ff6d1f]/10 flex items-center justify-center flex-shrink-0">
+                              <CheckCircle className="w-4 h-4 text-[#ff6d1f]" />
+                            </div>
                             <div className="flex-1">
                               <p className="text-sm font-semibold text-palette-cream mb-1">{t('optimizations.bestPractices')}</p>
                               <p className="text-sm text-palette-cream/70">

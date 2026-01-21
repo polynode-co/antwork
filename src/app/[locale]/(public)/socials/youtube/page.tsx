@@ -3,7 +3,7 @@ import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
-import { PlatformPageTemplate } from '@/components/platforms/platform-page-template';
+import { SocialPageTemplate } from '@/components/socials/social-page-template';
 
 export const revalidate = 3600;
 
@@ -16,7 +16,7 @@ export async function generateMetadata({
   setRequestLocale(locale);
   
   const messages = getMessages(locale);
-  const t = createTranslator(messages, 'platforms.tiktok');
+  const t = createTranslator(messages, 'socials.youtube');
   
   const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
   
@@ -24,12 +24,12 @@ export async function generateMetadata({
     locale,
     title: String(t('meta.title')),
     description: String(t('meta.description')),
-    path: '/platforms/tiktok',
+    path: '/socials/youtube',
     noIndex: isDev,
   });
 }
 
-export default async function TikTokPlatformPage({
+export default async function youtubeCAPSocialPage({
   params,
 }: {
   params: Promise<{ locale: string }>
@@ -38,32 +38,20 @@ export default async function TikTokPlatformPage({
   setRequestLocale(locale);
   
   const messages = getMessages(locale);
-  const t = createTranslator(messages, 'platforms.tiktok');
+  const t = createTranslator(messages, 'socials.youtube');
 
-  const features = [
+  const benefits = [
     {
-      title: String(t('features.feature1.title')),
-      description: String(t('features.feature1.description'))
+      title: String(t('benefits.benefit1.title')),
+      description: String(t('benefits.benefit1.description'))
     },
     {
-      title: String(t('features.feature2.title')),
-      description: String(t('features.feature2.description'))
+      title: String(t('benefits.benefit2.title')),
+      description: String(t('benefits.benefit2.description'))
     },
     {
-      title: String(t('features.feature3.title')),
-      description: String(t('features.feature3.description'))
-    },
-    {
-      title: String(t('features.feature4.title')),
-      description: String(t('features.feature4.description'))
-    },
-    {
-      title: String(t('features.feature5.title')),
-      description: String(t('features.feature5.description'))
-    },
-    {
-      title: String(t('features.feature6.title')),
-      description: String(t('features.feature6.description'))
+      title: String(t('benefits.benefit3.title')),
+      description: String(t('benefits.benefit3.description'))
     }
   ];
 
@@ -76,22 +64,22 @@ export default async function TikTokPlatformPage({
     String(t('useCases.case6'))
   ];
 
-  const postTypes = [
-    String(t('postTypes.type1')),
-    String(t('postTypes.type2'))
-  ];
-
   return (
-    <PlatformPageTemplate
-      platformName="TikTok"
-      platformIcon="/tiktok-logo.svg"
+    <SocialPageTemplate
+      platformName="YouTube"
+      platformIcon="/youtube-logo.svg"
+      platformColor="#FF0000"
       tagline={String(t('tagline'))}
       description={String(t('description'))}
-      features={features}
+      benefits={benefits}
       useCases={useCases}
-      characterLimit={String(t('characterLimit'))}
-      postTypes={postTypes}
       cta={String(t('cta'))}
+      mockContent={{
+        username: "Antwork",
+        handle: "@antwork",
+        text: "New video: How We Use AI to Create 50+ Social Media Posts Per Week | Behind the Scenes of our Content Strategy. Link in description! 📹",
+        timestamp: "5 hours ago"
+      }}
     />
   );
 }

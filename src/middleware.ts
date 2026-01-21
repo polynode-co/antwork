@@ -14,7 +14,6 @@ const publicRoutes = [
   '/data-deletion-status',
   '/about',
   '/contact',
-  '/alternatives',
   '/features',
   '/help',
   '/platforms',

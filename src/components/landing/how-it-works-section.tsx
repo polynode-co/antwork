@@ -66,8 +66,8 @@ export default function HowItWorksSection() {
           transition={{ duration: 0.5, delay: 0.2 }}
           className="space-y-3"
         >
-          {/* Logo + Brand Colors on same row */}
-          <div className="flex items-center gap-3">
+          {/* Logo + Brand Colors + Voice Badges on same row */}
+          <div className="flex items-center gap-3 flex-wrap">
             {/* Logo */}
             <motion.div
               initial={{ scale: 0, rotate: -180 }}
@@ -107,23 +107,27 @@ export default function HowItWorksSection() {
                 />
               ))}
             </div>
-          </div>
-          
-          {/* Voice Badges */}
-          <div className="flex gap-2 flex-wrap">
-            {["Professional", "Clear", "Direct"].map((tone, idx) => (
-              <motion.div
-                key={idx}
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.5 + idx * 0.1 }}
-              >
-                <Badge className="bg-[#ff6d1f]/10 text-[#ff6d1f] border-[#ff6d1f]/20 text-xs">
-                  {tone}
-                </Badge>
-              </motion.div>
-            ))}
+            
+            {/* Voice Badges on the right */}
+            <div className="flex gap-2 flex-wrap ml-auto">
+              {[
+                { key: "professional", label: t('voice.professional') },
+                { key: "clear", label: t('voice.clear') },
+                { key: "direct", label: t('voice.direct') }
+              ].map((tone, idx) => (
+                <motion.div
+                  key={tone.key}
+                  initial={{ opacity: 0, y: 10 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: 0.5 + idx * 0.1 }}
+                >
+                  <Badge className="bg-[#ff6d1f]/10 text-[#ff6d1f] border-[#ff6d1f]/20 text-xs">
+                    {tone.label}
+                  </Badge>
+                </motion.div>
+              ))}
+            </div>
           </div>
         </motion.div>
       )

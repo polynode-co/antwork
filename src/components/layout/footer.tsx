@@ -91,7 +91,7 @@ export function Footer({ className }: FooterProps) {
               </li>
               <li>
                 <Link 
-                  href="/platforms"
+                  href="/socials"
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
                   {t('links.platforms')}
@@ -103,14 +103,6 @@ export function Footer({ className }: FooterProps) {
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
                   {t('links.pricing')}
-                </Link>
-              </li>
-              <li>
-                <Link 
-                  href="/alternatives"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  {t('links.alternatives')}
                 </Link>
               </li>
               <li>

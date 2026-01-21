@@ -935,6 +935,15 @@ html {
     opacity: 1;
     transform: translateY(0);
   }
+
+  /* Prevent mobile zoom on input focus by ensuring 16px minimum font-size */
+  @media screen and (max-width: 768px) {
+    input,
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+  }
 }
 
 /* Toast positioning - ensure toasts appear at bottom-right and above background jobs tracker when present */

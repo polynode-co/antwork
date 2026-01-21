@@ -187,6 +187,32 @@ const nextConfig = {
     ];
   },
   
+  // Redirects for renamed routes
+  async redirects() {
+    return [
+      {
+        source: '/platforms',
+        destination: '/socials',
+        permanent: true,
+      },
+      {
+        source: '/platforms/:platform',
+        destination: '/socials/:platform',
+        permanent: true,
+      },
+      {
+        source: '/:locale/platforms',
+        destination: '/:locale/socials',
+        permanent: true,
+      },
+      {
+        source: '/:locale/platforms/:platform',
+        destination: '/:locale/socials/:platform',
+        permanent: true,
+      },
+    ];
+  },
+  
   // Image optimization
   images: {
     // Allow unoptimized images for external domains (needed for brand extraction logos)
