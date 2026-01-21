@@ -60,18 +60,25 @@ export default function BrandDnaDemo() {
       }
     },
     voice: [
-      "Professional",
-      "Clear",
-      "Action-oriented",
-      "Transparent"
+      t('voiceItems.professional'),
+      t('voiceItems.clear'),
+      t('voiceItems.actionOriented'),
+      t('voiceItems.transparent')
     ],
     audience: [
-      "Marketing teams",
-      "Agency owners",
-      "SaaS founders",
-      "Content creators"
+      t('audienceItems.marketingTeams'),
+      t('audienceItems.agencyOwners'),
+      t('audienceItems.saasFounders'),
+      t('audienceItems.contentCreators')
     ]
   };
+
+  const demoSteps = [
+    { icon: Palette, text: t('demoSteps.colors'), delay: 0.6 },
+    { icon: Target, text: t('demoSteps.voice'), delay: 0.9 },
+    { icon: Users, text: t('demoSteps.audience'), delay: 1.2 },
+    { icon: Sparkles, text: t('demoSteps.profile'), delay: 1.5 }
+  ];
 
   return (
     <section id="brand-dna-demo" className="py-24 md:py-32 bg-gradient-to-b from-[#222222] to-[#1a1a1a] relative overflow-hidden">
@@ -156,12 +163,7 @@ export default function BrandDnaDemo() {
                   >
                     {/* Animated data points flying in */}
                     <div className="space-y-3">
-                      {[
-                        { icon: Palette, text: "Extracting brand colors...", delay: 0.6 },
-                        { icon: Target, text: "Analyzing brand voice...", delay: 0.9 },
-                        { icon: Users, text: "Identifying target audience...", delay: 1.2 },
-                        { icon: Sparkles, text: "Building brand DNA profile...", delay: 1.5 }
-                      ].map((item, idx) => (
+                      {demoSteps.map((item, idx) => (
                         <motion.div
                           key={idx}
                           initial={{ opacity: 0, x: -20 }}
@@ -289,7 +291,7 @@ export default function BrandDnaDemo() {
                   <TabsContent value="identity" className="space-y-6 flex-1 flex flex-col">
                     {/* Visual logo preview */}
                     <div>
-                      <p className="text-sm text-palette-cream/60 mb-3">Logo Detected</p>
+                      <p className="text-sm text-palette-cream/60 mb-3">{t('identitySection.logoDetected')}</p>
                       <div className="flex justify-start">
                         <Image 
                           src={extractedData.identity.logo} 
@@ -303,21 +305,21 @@ export default function BrandDnaDemo() {
 
                     {/* Typography */}
                     <div>
-                      <p className="text-sm text-palette-cream/60 mb-3">Typography</p>
+                      <p className="text-sm text-palette-cream/60 mb-3">{t('identitySection.typography')}</p>
                       <div className="space-y-2">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm text-palette-cream/80 font-medium">Primary:</span>
+                          <span className="text-sm text-palette-cream/80 font-medium">{t('identitySection.primary')}:</span>
                           <span className="text-sm text-palette-cream/60 font-mono">{extractedData.identity.typography.primary}</span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-sm text-palette-cream/80 font-medium">Secondary:</span>
+                          <span className="text-sm text-palette-cream/80 font-medium">{t('identitySection.secondary')}:</span>
                           <span className="text-sm text-palette-cream/60 font-mono">{extractedData.identity.typography.secondary}</span>
                         </div>
                       </div>
                     </div>
 
                     <div>
-                      <p className="text-sm text-palette-cream/60 mb-3">Brand Colors</p>
+                      <p className="text-sm text-palette-cream/60 mb-3">{t('identitySection.brandColors')}</p>
                       <div className="flex gap-3">
                         {extractedData.identity.colors.map((color, idx) => (
                           <motion.div

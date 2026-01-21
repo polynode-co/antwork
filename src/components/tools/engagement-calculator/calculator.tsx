@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Calculator } from 'lucide-react';
 import { trackToolView, trackToolUsage } from '@/lib/tool-analytics';
@@ -22,14 +23,8 @@ const platformBenchmarks: Record<Platform, BenchmarkData> = {
   x: { poor: 0.5, average: 0.75, good: 1.5, excellent: 2 },
 };
 
-const platformNames: Record<Platform, string> = {
-  instagram: 'Instagram',
-  tiktok: 'TikTok',
-  linkedin: 'LinkedIn',
-  x: 'X (Twitter)',
-};
-
 export default function EngagementCalculator() {
+  const t = useTranslations('tools.engagementCalculator.component');
   const [platform, setPlatform] = useState<Platform>('instagram');
   const [method, setMethod] = useState<CalculationMethod>('followers');
   const [engagements, setEngagements] = useState<string>('');
@@ -62,22 +57,26 @@ export default function EngagementCalculator() {
 
   const getRating = (rate: number): { label: string; color: string } => {
     const benchmarks = platformBenchmarks[platform];
-    if (rate >= benchmarks.excellent) return { label: 'Excellent', color: 'text-green-500' };
-    if (rate >= benchmarks.good) return { label: 'Good', color: 'text-blue-500' };
-    if (rate >= benchmarks.average) return { label: 'Average', color: 'text-yellow-500' };
-    return { label: 'Needs Improvement', color: 'text-orange-500' };
+    if (rate >= benchmarks.excellent) return { label: t('ratingExcellent'), color: 'text-green-500' };
+    if (rate >= benchmarks.good) return { label: t('ratingGood'), color: 'text-blue-500' };
+    if (rate >= benchmarks.average) return { label: t('ratingAverage'), color: 'text-yellow-500' };
+    return { label: t('ratingNeedsImprovement'), color: 'text-orange-500' };
   };
 
   const getMethodLabel = (): string => {
-    if (method === 'followers') return 'Total Followers';
-    if (method === 'reach') return 'Post Reach';
-    return 'Post Impressions';
+    if (method === 'followers') return t('totalFollowers');
+    if (method === 'reach') return t('postReach');
+    return t('postImpressions');
   };
 
   const getMethodDescription = (): string => {
-    if (method === 'followers') return 'Total number of followers on your account';
-    if (method === 'reach') return 'Number of unique accounts that saw your post';
-    return 'Total number of times your post was displayed';
+    if (method === 'followers') return t('followersDescription');
+    if (method === 'reach') return t('reachDescription');
+    return t('impressionsDescription');
+  };
+
+  const getPlatformName = (p: Platform): string => {
+    return t(`platforms.${p}`);
   };
 
   const resetCalculator = () => {
@@ -94,10 +93,10 @@ export default function EngagementCalculator() {
             {/* Platform Selection */}
             <div className="mb-8">
               <label className="block text-sm font-semibold text-palette-cream mb-3">
-                Select Platform
+                {t('selectPlatform')}
               </label>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {(Object.keys(platformNames) as Platform[]).map((p) => (
+                {(['instagram', 'tiktok', 'linkedin', 'x'] as Platform[]).map((p) => (
                   <button
                     key={p}
                     onClick={() => {
@@ -110,7 +109,7 @@ export default function EngagementCalculator() {
                         : 'bg-[#2a2a2a] text-palette-cream/70 border border-palette-cream/10 hover:border-[#ff6d1f]/30'
                     }`}
                   >
-                    {platformNames[p]}
+                    {getPlatformName(p)}
                   </button>
                 ))}
               </div>
@@ -119,7 +118,7 @@ export default function EngagementCalculator() {
             {/* Calculation Method */}
             <div className="mb-8">
               <label className="block text-sm font-semibold text-palette-cream mb-3">
-                Calculation Method
+                {t('calculationMethod')}
               </label>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {(['followers', 'reach', 'impressions'] as CalculationMethod[]).map((m) => (
@@ -135,7 +134,7 @@ export default function EngagementCalculator() {
                         : 'bg-[#2a2a2a] text-palette-cream/70 border border-palette-cream/10 hover:border-[#ff6d1f]/30'
                     }`}
                   >
-                    By {m.charAt(0).toUpperCase() + m.slice(1)}
+                    {t(`by${m.charAt(0).toUpperCase() + m.slice(1)}`)}
                   </button>
                 ))}
               </div>
@@ -145,16 +144,16 @@ export default function EngagementCalculator() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
               <div>
                 <label className="block text-sm font-semibold text-palette-cream mb-2">
-                  Total Engagements
+                  {t('totalEngagements')}
                 </label>
                 <p className="text-xs text-palette-cream/60 mb-2">
-                  Likes + Comments + Shares + Saves
+                  {t('engagementsHelp')}
                 </p>
                 <input
                   type="number"
                   value={engagements}
                   onChange={(e) => setEngagements(e.target.value)}
-                  placeholder="e.g., 1250"
+                  placeholder={t('placeholderEngagements')}
                   className="w-full px-4 py-3 bg-[#2a2a2a] border border-palette-cream/20 rounded-lg text-palette-cream placeholder:text-palette-cream/40 focus:outline-none focus:border-[#ff6d1f] transition-colors"
                 />
               </div>
@@ -170,7 +169,7 @@ export default function EngagementCalculator() {
                   type="number"
                   value={denominator}
                   onChange={(e) => setDenominator(e.target.value)}
-                  placeholder="e.g., 50000"
+                  placeholder={t('placeholderDenominator')}
                   className="w-full px-4 py-3 bg-[#2a2a2a] border border-palette-cream/20 rounded-lg text-palette-cream placeholder:text-palette-cream/40 focus:outline-none focus:border-[#ff6d1f] transition-colors"
                 />
               </div>
@@ -184,7 +183,7 @@ export default function EngagementCalculator() {
                 className="flex-1 bg-[#ff6d1f] hover:bg-[#ff6d1f]/90 text-white font-semibold py-6 text-base"
               >
                 <Calculator className="w-5 h-5 mr-2" />
-                Calculate Engagement Rate
+                {t('calculate')}
               </Button>
               {result !== null && (
                 <Button
@@ -192,7 +191,7 @@ export default function EngagementCalculator() {
                   variant="outline"
                   className="px-6 border-palette-cream/20 text-palette-cream hover:bg-palette-cream/10"
                 >
-                  Reset
+                  {t('reset')}
                 </Button>
               )}
             </div>
@@ -201,7 +200,7 @@ export default function EngagementCalculator() {
             {result !== null && (
               <div className="bg-[#2a2a2a] border border-[#ff6d1f]/30 rounded-xl p-8 animate-in fade-in duration-500">
                 <div className="text-center mb-6">
-                  <p className="text-sm text-palette-cream/60 mb-2">Your Engagement Rate</p>
+                  <p className="text-sm text-palette-cream/60 mb-2">{t('yourEngagementRate')}</p>
                   <p className="text-5xl md:text-6xl font-bold text-[#ff6d1f] mb-2">
                     {result.toFixed(2)}%
                   </p>
@@ -212,29 +211,29 @@ export default function EngagementCalculator() {
 
                 <div className="border-t border-palette-cream/10 pt-6">
                   <p className="text-sm font-semibold text-palette-cream mb-4">
-                    {platformNames[platform]} Benchmarks
+                    {getPlatformName(platform)} {t('benchmarks')}
                   </p>
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-sm text-palette-cream/70">Needs Improvement</span>
+                      <span className="text-sm text-palette-cream/70">{t('ratingNeedsImprovement')}</span>
                       <span className="text-sm text-orange-500">
                         {'<'} {platformBenchmarks[platform].average}%
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-sm text-palette-cream/70">Average</span>
+                      <span className="text-sm text-palette-cream/70">{t('ratingAverage')}</span>
                       <span className="text-sm text-yellow-500">
                         {platformBenchmarks[platform].average}% - {platformBenchmarks[platform].good}%
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-sm text-palette-cream/70">Good</span>
+                      <span className="text-sm text-palette-cream/70">{t('ratingGood')}</span>
                       <span className="text-sm text-blue-500">
                         {platformBenchmarks[platform].good}% - {platformBenchmarks[platform].excellent}%
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-sm text-palette-cream/70">Excellent</span>
+                      <span className="text-sm text-palette-cream/70">{t('ratingExcellent')}</span>
                       <span className="text-sm text-green-500">
                         {'>'} {platformBenchmarks[platform].excellent}%
                       </span>
@@ -244,17 +243,10 @@ export default function EngagementCalculator() {
 
                 <div className="border-t border-palette-cream/10 mt-6 pt-6">
                   <p className="text-sm text-palette-cream/80">
-                    {result >= platformBenchmarks[platform].good ? (
-                      <>
-                        Great job! Your engagement rate is {getRating(result).label.toLowerCase()} for {platformNames[platform]}.
-                        Keep up the consistent posting and audience interaction.
-                      </>
-                    ) : (
-                      <>
-                        Your engagement rate could be improved. Focus on posting high-quality content,
-                        engaging with your audience, and posting at optimal times.
-                      </>
-                    )}
+                    {result >= platformBenchmarks[platform].good
+                      ? t('resultGood', { rating: getRating(result).label.toLowerCase(), platform: getPlatformName(platform) })
+                      : t('resultNeedsWork')
+                    }
                   </p>
                 </div>
               </div>

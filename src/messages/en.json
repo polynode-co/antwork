@@ -220,6 +220,31 @@
       "title": "Drop Your URL, Get Your Brand Voice",
       "subtitle": "I crawl your website and figure out your colors, writing style, and who you're talking to. Literally takes 30 seconds.",
       "tryYourWebsite": "Try with your website",
+      "demoSteps": {
+        "colors": "Extracting brand colors...",
+        "voice": "Analyzing brand voice...",
+        "audience": "Identifying target audience...",
+        "profile": "Building brand DNA profile..."
+      },
+      "identitySection": {
+        "logoDetected": "Logo detected",
+        "typography": "Typography",
+        "primary": "Primary",
+        "secondary": "Secondary",
+        "brandColors": "Brand colors"
+      },
+      "voiceItems": {
+        "professional": "Professional",
+        "clear": "Clear",
+        "actionOriented": "Action-oriented",
+        "transparent": "Transparent"
+      },
+      "audienceItems": {
+        "marketingTeams": "Marketing teams",
+        "agencyOwners": "Agency owners",
+        "saasFounders": "SaaS founders",
+        "contentCreators": "Content creators"
+      },
       "analyzing": "Reading your website...",
       "extracting": "Learning your brand",
       "understanding": "Getting who your audience is",
@@ -278,7 +303,12 @@
         "feature1": "Actually sounds like you",
         "feature2": "Shows where info comes from",
         "feature3": "Adapts to each platform",
-        "citations": "With references from your site"
+        "citations": "With references from your site",
+        "genericFeatures": {
+          "genericVoice": "Generic voice",
+          "noSources": "No sources",
+          "oneSizeFitsAll": "One-size-fits-all"
+        }
       },
       "campaignIntelligence": {
         "title": "Whole Campaigns, Not Just Posts",
@@ -286,7 +316,18 @@
         "description": "Give me a campaign idea, I'll create 30 posts with different angles. All in your voice. All ready to go.",
         "feature1": "30 posts in minutes",
         "feature2": "All sound like you",
-        "feature3": "Already formatted right"
+        "feature3": "Already formatted right",
+        "themes": {
+          "introduction": "Introduction & value proposition",
+          "problemAwareness": "Problem awareness & pain points",
+          "solutionShowcase": "Solution showcase & features",
+          "socialProof": "Social proof & testimonials",
+          "callToAction": "Call-to-action & conversions"
+        },
+        "postsCount": "{count} posts",
+        "stats": {
+          "generationTime": "Generation time"
+        }
       },
       "aiChat": {
         "title": "Just Talk to It",
@@ -294,24 +335,89 @@
         "description": "Don't like something? Just tell the AI to fix it. You're in control, accept what works, ignore what doesn't.",
         "feature1": "Helps you improve it",
         "feature2": "Your call on every change",
-        "feature3": "Knows your brand already"
+        "feature3": "Knows your brand already",
+        "userMessage": "Make this post more engaging and add a call-to-action",
+        "suggestionsLabel": "Suggestions:",
+        "addOpening": "Add opening:",
+        "openingExample": "Consistent social media is hard.",
+        "addCta": "Add CTA:",
+        "ctaExample": "Try free for 7 days",
+        "applyButton": "Apply",
+        "ignoreButton": "Ignore"
       }
     },
     "platformPreviews": {
       "badge": "Smart Formatting",
-      "title": "Write Once, Post Everywhere",
-      "subtitle": "I adapt your content for each platform automatically. LinkedIn gets professional, TikTok gets casual. Same message, right vibe.",
+      "title": "One Voice, Every Platform",
+      "subtitle": "Same brand, adapted perfectly for each platform",
       "samplePost": "Excited to share our latest AI-powered feature: instant brand DNA extraction from any website. Just drop your URL and watch your brand profile build itself in real-time.",
       "tryItYourself": "Try it yourself",
       "platforms": {
         "linkedin": "LinkedIn",
-        "x": "X (Twitter)",
+        "x": "X",
         "facebook": "Facebook",
         "instagram": "Instagram",
         "youtube": "YouTube",
         "threads": "Threads",
         "tiktok": "TikTok",
         "pinterest": "Pinterest"
+      },
+      "optimizations": {
+        "title": "Platform Optimizations",
+        "characterCount": "Character Count",
+        "optimizedFor": "Optimized for {count} characters",
+        "toneAdjustment": "Tone Adjustment",
+        "formatStyle": "Format Style",
+        "bestPractices": "Best Practices",
+        "tones": {
+          "professional": "Professional & detailed",
+          "casual": "Casual & authentic",
+          "concise": "Concise & punchy",
+          "engaging": "Engaging & conversational"
+        },
+        "practices": {
+          "videoFirst": "Video-first with description",
+          "visualFirst": "Visual-first with save CTA",
+          "hashtagStrategy": "Hashtag strategy included",
+          "nativeFormatting": "Native formatting applied"
+        }
+      },
+      "aiGenerated": "AI Generated",
+      "hoursAgo": "{hours} hours ago",
+      "sameContentNote": "Same content, formatted differently for each platform",
+      "content": {
+        "linkedin": {
+          "text": "Excited to share our latest AI-powered feature: instant brand DNA extraction from any website.\n\nJust drop your URL and watch your brand profile build itself in real-time.\n\nThis is game-changing for agencies managing multiple clients. Try it free: antwork.io",
+          "format": "Professional, longer-form"
+        },
+        "x": {
+          "text": "Just shipped: AI that extracts your brand DNA from any website in 30 seconds 🚀\n\nNo more manual brand guides. Drop your URL → Get your complete brand profile.\n\nFree to try: antwork.io",
+          "format": "Concise, with emoji"
+        },
+        "facebook": {
+          "text": "We just launched something exciting! 🎉\n\nOur new AI feature instantly extracts your brand DNA from your website—colors, voice, audience, and more—in just 30 seconds.\n\nPerfect for agencies juggling multiple clients. Try it free at antwork.io",
+          "format": "Conversational, emoji-friendly"
+        },
+        "instagram": {
+          "text": "✨ Brand DNA extraction in 30 seconds\n\n🎨 Colors, voice & audience—auto-detected\n🚀 Perfect for agencies & multi-brand teams\n💯 Try it free\n\n👉 Link in bio",
+          "format": "Emoji-heavy, short lines"
+        },
+        "youtube": {
+          "text": "New Video: How Our AI Extracts Your Brand DNA in 30 Seconds\n\nWatch how we've built an AI that analyzes your website and automatically creates your complete brand profile—colors, voice, target audience, and more.\n\nPerfect for content creators managing multiple brands. Link in description.",
+          "format": "Video-focused, descriptive"
+        },
+        "threads": {
+          "text": "just launched AI brand extraction 🔥\n\ndrop your website url → get full brand profile in 30 sec\n\ncolors, voice, audience, everything\n\ntrying it feels like magic ngl",
+          "format": "Casual, lowercase style"
+        },
+        "tiktok": {
+          "text": "POV: You're watching AI extract your entire brand DNA from your website in 30 seconds 🤯\n\n#AI #BrandStrategy #ContentCreation #SocialMediaMarketing #TechTok",
+          "format": "Video-first, hashtag-heavy"
+        },
+        "pinterest": {
+          "text": "Brand DNA Extraction Made Simple with AI\n\nDiscover how to automatically extract your brand colors, voice, and audience from any website in seconds. Perfect for agencies and multi-brand management.\n\n📌 Save this for later\n🔗 Try it free: antwork.io",
+          "format": "Visual-first, save-focused"
+        }
       }
     },
     "socialProof": {
@@ -428,6 +534,7 @@
     },
     "websiteInputCta": {
       "button": "See It Work",
+      "placeholder": "website.com",
       "noSignup": "No signup needed",
       "takesSeconds": "Takes 30 seconds",
       "noCreditCard": "No credit card"
@@ -4677,7 +4784,31 @@
         "title": "Free Social Media Tools",
         "description": "Professional-grade tools for social media managers, marketers, and creators. Most tools are free with no signup. AI tools require a free account."
       },
-      "browseTools": "Browse All Tools"
+      "browseTools": "Browse All Tools",
+      "whyUse": {
+        "title": "Why Use Antwork's Free Tools?",
+        "subtitle": "Built by social media experts, designed for professionals",
+        "features": {
+          "alwaysFree": {
+            "title": "Always Free",
+            "description": "No hidden paywalls. Use all tools unlimited times without signup."
+          },
+          "fastModern": {
+            "title": "Fast & Modern",
+            "description": "Built with latest tech. No ads, no clutter, just tools that work."
+          },
+          "multiPlatform": {
+            "title": "Multi-Platform",
+            "description": "Optimized for all major platforms: Instagram, TikTok, LinkedIn, X, Facebook."
+          }
+        }
+      },
+      "moreFreeTools": {
+        "title": "More Free Tools",
+        "subtitle": "Explore our complete suite of social media management tools",
+        "viewAllTools": "View all tools"
+      },
+      "searches": "searches"
     },
     "cta": {
       "tryAntwork": "Try Antwork Free",
@@ -4694,13 +4825,118 @@
         "description": "Calculate your social media engagement rate in seconds. Compare against industry benchmarks. Free tool for Instagram, TikTok, LinkedIn, and X (Twitter)."
       },
       "hero": {
+        "badge": "Free Tool",
         "title": "Engagement Rate Calculator",
         "description": "Calculate your engagement rate and compare it with industry benchmarks. Free tool for Instagram, TikTok, LinkedIn, and X."
       },
       "cta": {
         "compact": "Want better engagement? Get AI content that drives real results.",
         "title": "Ready to boost your engagement?",
-        "description": "Antwork's AI creates content specifically designed to drive engagement and grow your audience on auto-pilot."
+        "description": "Antwork's AI creates content specifically designed to drive engagement and grow your audience on auto-pilot.",
+        "topCompact": {
+          "title": "Track Engagement Automatically",
+          "description": "Antwork users track engagement automatically across all platforms",
+          "ctaText": "Start Free Trial"
+        },
+        "bottom": {
+          "title": "Ready to Boost Your Engagement?",
+          "description": "Antwork helps you schedule posts at optimal times, generate engaging content with AI, and track performance across all platforms automatically.",
+          "ctaText": "Start Your Free Trial"
+        }
+      },
+      "about": {
+        "whatIs": {
+          "title": "What is Engagement Rate?",
+          "paragraph1": "Engagement rate is a metric used to assess the level of interaction on your social media content. It measures how actively your audience engages with your posts through likes, comments, shares, and saves.",
+          "paragraph2": "A higher engagement rate indicates that your content resonates with your audience and encourages interaction, which is crucial for building a loyal community and improving your reach on social media platforms."
+        },
+        "howToCalculate": {
+          "title": "How to Calculate Engagement Rate",
+          "intro": "There are three common methods to calculate engagement rate:",
+          "byFollowers": {
+            "formula": "By Followers: (Total Engagements / Followers) × 100",
+            "bestFor": "Best for: Comparing accounts of different sizes"
+          },
+          "byReach": {
+            "formula": "By Reach: (Total Engagements / Reach) × 100",
+            "bestFor": "Best for: Understanding content effectiveness"
+          },
+          "byImpressions": {
+            "formula": "By Impressions: (Total Engagements / Impressions) × 100",
+            "bestFor": "Best for: Measuring content quality"
+          }
+        },
+        "benchmarks": {
+          "title": "Industry Benchmarks by Platform",
+          "instagram": {
+            "title": "Instagram",
+            "average": "Average: 1-3%",
+            "good": "Good: 3-6% • Excellent: 6%+"
+          },
+          "tiktok": {
+            "title": "TikTok",
+            "average": "Average: 4-9%",
+            "good": "Good: 9-15% • Excellent: 15%+"
+          },
+          "linkedin": {
+            "title": "LinkedIn",
+            "average": "Average: 2-5%",
+            "good": "Good: 5-8% • Excellent: 8%+"
+          },
+          "twitter": {
+            "title": "X (Twitter)",
+            "average": "Average: 0.5-1%",
+            "good": "Good: 1-2% • Excellent: 2%+"
+          }
+        },
+        "tips": {
+          "title": "Tips to Improve Engagement Rate",
+          "items": [
+            "Post consistently at optimal times when your audience is most active",
+            "Create high-quality, visually appealing content that adds value",
+            "Use relevant hashtags to increase discoverability",
+            "Engage with your audience by responding to comments and messages",
+            "Experiment with different content formats (videos, carousels, stories)",
+            "Ask questions and encourage discussions in your captions",
+            "Collaborate with other creators or brands in your niche",
+            "Analyze your top-performing content and create similar posts"
+          ]
+        }
+      },
+      "component": {
+        "selectPlatform": "Select Platform",
+        "calculationMethod": "Calculation Method",
+        "byFollowers": "By Followers",
+        "byReach": "By Reach",
+        "byImpressions": "By Impressions",
+        "totalEngagements": "Total Engagements",
+        "engagementsHelp": "Likes + Comments + Shares + Saves",
+        "totalFollowers": "Total Followers",
+        "followersDescription": "Total number of followers on your account",
+        "postReach": "Post Reach",
+        "reachDescription": "Number of unique accounts that saw your post",
+        "postImpressions": "Post Impressions",
+        "impressionsDescription": "Total number of times your post was displayed",
+        "placeholderEngagements": "e.g., 1250",
+        "placeholderDenominator": "e.g., 50000",
+        "calculate": "Calculate Engagement Rate",
+        "reset": "Reset",
+        "yourEngagementRate": "Your Engagement Rate",
+        "forPlatform": "for {platform}",
+        "rating": "Rating",
+        "ratingExcellent": "Excellent",
+        "ratingGood": "Good",
+        "ratingAverage": "Average",
+        "ratingNeedsImprovement": "Needs Improvement",
+        "benchmarks": "Benchmarks",
+        "resultGood": "Great job! Your engagement rate is {rating} for {platform}. Keep up the consistent posting and audience interaction.",
+        "resultNeedsWork": "Your engagement rate could be improved. Focus on posting high-quality content, engaging with your audience, and posting at optimal times.",
+        "platforms": {
+          "instagram": "Instagram",
+          "tiktok": "TikTok",
+          "linkedin": "LinkedIn",
+          "x": "X (Twitter)"
+        }
       }
     },
     "characterCounter": {
@@ -4712,13 +4948,112 @@
         "description": "Count characters in real-time for X (Twitter), LinkedIn, and Instagram. Split long posts into threads automatically. Free tool, no signup required."
       },
       "hero": {
+        "badge": "Free Tool",
         "title": "Twitter/X Character Counter & Thread Splitter",
         "description": "Count characters in real-time and split long posts into threads. Works for X (Twitter), LinkedIn, and Instagram."
       },
       "cta": {
         "compact": "Tired of manual character counting? Schedule posts automatically with Antwork.",
         "title": "Ready to streamline your social media workflow?",
-        "description": "Stop manually counting characters. Antwork handles character limits automatically and schedules your posts across all platforms."
+        "description": "Stop manually counting characters. Antwork handles character limits automatically and schedules your posts across all platforms.",
+        "topCompact": {
+          "title": "Schedule Optimized Posts",
+          "description": "Schedule optimized posts to X and 7 other platforms with Antwork",
+          "ctaText": "Start Free Trial"
+        },
+        "bottom": {
+          "title": "Schedule Your Perfectly-Sized Posts",
+          "description": "Antwork automatically optimizes your content for each platform and schedules posts at the best times. Never worry about character limits again.",
+          "ctaText": "Start Your Free Trial"
+        }
+      },
+      "about": {
+        "characterLimits": {
+          "title": "Social Media Character Limits",
+          "platforms": {
+            "x": {
+              "name": "X (Twitter)",
+              "postRegular": "Post (Regular)",
+              "postPremium": "Post (Premium)",
+              "username": "Username",
+              "displayName": "Display Name",
+              "bio": "Bio"
+            },
+            "instagram": {
+              "name": "Instagram",
+              "caption": "Caption",
+              "username": "Username",
+              "bio": "Bio",
+              "hashtagsPerPost": "Hashtags per post",
+              "comment": "Comment"
+            },
+            "linkedin": {
+              "name": "LinkedIn",
+              "post": "Post",
+              "article": "Article",
+              "headline": "Headline",
+              "summary": "Summary",
+              "comment": "Comment"
+            },
+            "facebook": {
+              "name": "Facebook",
+              "post": "Post",
+              "username": "Username",
+              "bio": "Bio",
+              "comment": "Comment"
+            }
+          }
+        },
+        "threadTips": {
+          "title": "How to Write Effective Twitter/X Threads",
+          "items": [
+            "Start with a hook that grabs attention in the first tweet",
+            "Keep each tweet focused on one main point",
+            "Use numbered tweets (1/10, 2/10) to show thread length",
+            "End with a call-to-action (follow, retweet, visit link)",
+            "Add relevant hashtags to the last tweet for better reach",
+            "Use line breaks to improve readability",
+            "Preview your thread before posting to check flow"
+          ]
+        },
+        "characterCountTips": {
+          "title": "Character Count Tips",
+          "items": [
+            "Links count as 23 characters on X, regardless of actual length",
+            "Mentions (@username) count toward character limit",
+            "Hashtags (#) count as characters, use them wisely",
+            "Emojis typically count as 1-2 characters depending on type",
+            "Save space by using abbreviations where appropriate",
+            "Break long content into multiple posts or threads"
+          ]
+        },
+        "whyItMatters": {
+          "title": "Why Character Count Matters",
+          "paragraph1": "Each social media platform has specific character limits designed to encourage concise, engaging content. Staying within these limits ensures your message is displayed properly and reaches your audience as intended.",
+          "paragraph2": "Understanding character limits helps you craft more effective posts, avoid truncation, and optimize your content strategy for each platform."
+        }
+      },
+      "component": {
+        "selectPlatform": "Select Platform",
+        "enterText": "Enter your text",
+        "placeholder": "Type or paste your {platform} post here...",
+        "characterCount": "Character Count",
+        "remaining": "Remaining",
+        "copyText": "Copy Text",
+        "copied": "Copied!",
+        "splitIntoThread": "Split into Thread",
+        "threadPreview": "Thread Preview ({count} tweets)",
+        "copyAll": "Copy All",
+        "tweet": "Tweet {number}",
+        "copy": "Copy",
+        "characters": "characters",
+        "tipText": "Tip: On X, links count as 23 characters regardless of length. Mentions and hashtags count toward your limit.",
+        "platforms": {
+          "x": "X (Twitter)",
+          "instagram": "Instagram",
+          "linkedin": "LinkedIn",
+          "facebook": "Facebook"
+        }
       }
     },
     "captionGenerator": {
@@ -4738,7 +5073,130 @@
       "cta": {
         "compact": "Need unlimited captions? Upgrade to Antwork Pro for unlimited AI generations.",
         "title": "Ready for unlimited AI captions?",
-        "description": "Get unlimited AI-generated captions, schedule posts automatically, and manage all your social media from one place."
+        "description": "Get unlimited AI-generated captions, schedule posts automatically, and manage all your social media from one place.",
+        "topCompact": {
+          "title": "Generate Unlimited Captions",
+          "description": "Save 10+ hours per week - Let Antwork AI generate all your social media captions automatically",
+          "ctaText": "Start Free Trial"
+        },
+        "bottom": {
+          "title": "Generate Unlimited Captions with Antwork",
+          "description": "Stop spending hours on captions. Antwork's AI learns your brand voice and generates authentic, engaging captions for all your posts automatically.",
+          "ctaText": "Start Your Free Trial"
+        }
+      },
+      "about": {
+        "howToWrite": {
+          "title": "How to Write Great Instagram Captions",
+          "paragraph1": "A great Instagram caption can be the difference between a scroll-by and a stop-and-engage. The best captions tell a story, evoke emotion, and encourage interaction with your audience.",
+          "paragraph2": "Our AI caption generator creates authentic, engaging captions tailored to your content. It understands different tones, includes relevant hashtags, and adds emojis naturally to make your posts stand out."
+        },
+        "bestPractices": {
+          "title": "Caption Writing Best Practices",
+          "items": [
+            "Start with a Hook: Grab attention in the first line - it's what shows in the feed",
+            "Tell a Story: People engage with narratives, not just product descriptions",
+            "Show Personality: Let your brand voice shine through authentically",
+            "Include a CTA: End with a question or call-to-action to encourage comments",
+            "Use Line Breaks: Break up text for easier reading on mobile",
+            "Add Value: Educate, entertain, or inspire - give people a reason to engage",
+            "Stay Authentic: Don't force trends or tones that don't match your brand"
+          ]
+        },
+        "hashtagStrategy": {
+          "title": "Hashtag Strategy",
+          "intro": "Hashtags help your content get discovered by new audiences. Here's how to use them effectively:",
+          "mixSizes": {
+            "title": "Mix Sizes",
+            "description": "Use a mix of popular (100K-1M posts), medium (10K-100K), and niche (1K-10K) hashtags"
+          },
+          "beSpecific": {
+            "title": "Be Specific",
+            "description": "Niche hashtags often perform better than ultra-popular ones"
+          },
+          "stayRelevant": {
+            "title": "Stay Relevant",
+            "description": "Only use hashtags directly related to your content"
+          },
+          "optimalCount": {
+            "title": "Optimal Count",
+            "description": "Use 5-10 hashtags per post for best engagement"
+          }
+        },
+        "captionTones": {
+          "title": "Caption Tones Explained",
+          "professional": {
+            "title": "Professional",
+            "description": "Polished, authoritative, and informative. Perfect for B2B, corporate accounts, and thought leadership content.",
+            "example": "Example: \"In today's digital landscape, authentic storytelling drives meaningful engagement. Here's how we approach content strategy...\""
+          },
+          "casual": {
+            "title": "Casual",
+            "description": "Friendly, conversational, and relatable. Great for lifestyle brands, personal accounts, and community-focused content.",
+            "example": "Example: \"Can we talk about how game-changing this is? Seriously, this might be my favorite discovery of the year...\""
+          },
+          "funny": {
+            "title": "Funny",
+            "description": "Witty, playful, and entertaining. Works well for memes, light-hearted brands, and entertainment content.",
+            "example": "Example: \"Me: I'll just check Instagram for a minute. Also me: *three hours later* Wait, why am I watching a tutorial on how to fold fitted sheets?\""
+          },
+          "inspirational": {
+            "title": "Inspirational",
+            "description": "Motivating, uplifting, and aspirational. Ideal for fitness, personal development, and wellness brands.",
+            "example": "Example: \"Every great achievement started with the decision to try. Your journey doesn't need to be perfect—it just needs to be yours...\""
+          }
+        },
+        "aiTips": {
+          "title": "Tips for Using AI-Generated Captions",
+          "items": [
+            "Use the generated caption as a starting point and add your personal touch",
+            "Edit to match your exact brand voice and specific situation",
+            "Add context-specific details that only you would know",
+            "Test different tones to see what resonates with your audience",
+            "Combine the best parts from multiple generations",
+            "Keep captions authentic - don't use something that doesn't feel like \"you\""
+          ]
+        }
+      },
+      "component": {
+        "selectPlatform": "Select Platform",
+        "whatsYourPostAbout": "What's your post about?",
+        "placeholder": "Example: Launching a new product, sharing a customer success story, announcing a sale, behind-the-scenes of my business...",
+        "chooseTone": "Choose Tone",
+        "includeHashtags": "Include relevant hashtags",
+        "includeEmojis": "Include emojis",
+        "generateCaption": "Generate Caption",
+        "generating": "Generating...",
+        "signInToGenerate": "Sign In to Generate Captions (3 Free/Day)",
+        "freeAccountInfo": "Free account includes 3 AI caption generations per day",
+        "generationsRemaining": "{remaining} free generations remaining today",
+        "dailyLimitReached": "Daily limit reached. Upgrade to Antwork Pro for unlimited generations",
+        "generatedCaption": "Generated Caption",
+        "copy": "Copy",
+        "copied": "Copied!",
+        "tipIntro": "Tip:",
+        "tipText": "Edit the caption to add your personal touch and make it perfect for your brand!",
+        "quickTips": "Quick Tips",
+        "quickTipsList": [
+          "Be specific with your topic description for better results",
+          "Try different tones to see which resonates with your audience",
+          "Always review and personalize AI-generated captions",
+          "Add context-specific details that only you would know",
+          "Free account: 3 captions/day • Upgrade for unlimited"
+        ],
+        "errorGeneric": "Failed to generate caption. Please try again.",
+        "platforms": {
+          "instagram": "Instagram",
+          "tiktok": "TikTok",
+          "facebook": "Facebook",
+          "linkedin": "LinkedIn"
+        },
+        "tones": {
+          "professional": "Professional",
+          "casual": "Casual",
+          "funny": "Funny",
+          "inspirational": "Inspirational"
+        }
       }
     },
     "fontGenerator": {
@@ -4750,13 +5208,106 @@
         "description": "Generate fancy Unicode fonts for Instagram bios, posts, and stories. 20+ font styles. Copy and paste anywhere. Free tool, no signup required."
       },
       "hero": {
+        "badge": "Free Tool",
         "title": "Instagram Font Generator",
         "description": "Transform your text into fancy Unicode fonts. Perfect for Instagram bios, posts, and stories. 20+ font styles available."
       },
       "cta": {
         "compact": "Want more than fancy fonts? Get AI-powered content with Antwork.",
         "title": "Ready to level up your social media presence?",
-        "description": "Beyond fancy fonts, get AI-powered content that actually drives engagement and grows your audience."
+        "description": "Beyond fancy fonts, get AI-powered content that actually drives engagement and grows your audience.",
+        "topCompact": {
+          "title": "Create Branded Content at Scale",
+          "description": "Create branded content at scale with Antwork's AI-powered design tools",
+          "ctaText": "Start Free Trial"
+        },
+        "bottom": {
+          "title": "Take Your Social Media to the Next Level",
+          "description": "Antwork helps you create stunning, on-brand content with AI-powered tools, schedule posts across 8+ platforms, and track performance automatically.",
+          "ctaText": "Start Your Free Trial"
+        }
+      },
+      "about": {
+        "howToUse": {
+          "title": "How to Use Fancy Fonts on Instagram",
+          "paragraph1": "Instagram doesn't have built-in support for different fonts, but you can use Unicode characters to create stylish text. Our font generator converts your plain text into various Unicode font styles that you can copy and paste anywhere.",
+          "paragraph2": "These fancy fonts work on Instagram, Facebook, Twitter/X, TikTok, and any platform that supports Unicode characters."
+        },
+        "whereToUse": {
+          "title": "Where to Use Fancy Fonts",
+          "items": [
+            "Instagram Bio: Stand out with a unique bio font that catches attention",
+            "Captions: Make your captions more engaging and eye-catching",
+            "Stories: Add stylish text to your Instagram stories",
+            "Comments: Make your comments stand out from the crowd",
+            "X/Twitter: Create memorable tweets with unique fonts",
+            "Facebook: Enhance your posts and profile information",
+            "TikTok: Add personality to your bio and comments",
+            "LinkedIn: Make your professional profile stand out"
+          ]
+        },
+        "popularStyles": {
+          "title": "Popular Font Styles",
+          "boldItalic": {
+            "title": "Bold & Italic",
+            "description": "Perfect for emphasizing key words or creating impactful headlines"
+          },
+          "monospace": {
+            "title": "Monospace",
+            "description": "Great for code snippets or creating a technical, minimalist look"
+          },
+          "cursiveScript": {
+            "title": "Cursive & Script",
+            "description": "Elegant and sophisticated, ideal for beauty and fashion brands"
+          },
+          "outlinedBubble": {
+            "title": "Outlined & Bubble",
+            "description": "Fun and playful, perfect for casual and creative content"
+          }
+        },
+        "tips": {
+          "title": "Tips for Using Fancy Fonts",
+          "items": [
+            "Don't overuse fancy fonts - use them strategically for maximum impact",
+            "Ensure readability - some fonts are harder to read than others",
+            "Test on mobile devices - most Instagram users browse on mobile",
+            "Match your brand aesthetic - choose fonts that align with your brand personality",
+            "Use sparingly in captions - too much fancy text can look cluttered",
+            "Combine with emojis for added visual interest",
+            "Save your favorite combinations for consistent branding"
+          ]
+        },
+        "areTheySafe": {
+          "title": "Are These Fonts Safe to Use?",
+          "paragraph1": "Yes! These fonts are simply Unicode characters that are part of the standard character set. They're not \"hacks\" or modifications to Instagram - they're legitimate characters that work across all platforms and devices.",
+          "paragraph2": "All major social media platforms support Unicode, so your fancy text will display correctly for all your followers. However, very old devices or browsers might not support all Unicode characters."
+        }
+      },
+      "component": {
+        "enterText": "Enter your text",
+        "placeholder": "Type your text here...",
+        "helpText": "Works with letters (A-Z), numbers (0-9), and spaces",
+        "copy": "Copy",
+        "copied": "Copied!",
+        "emptyPlaceholder": "Your converted text will appear here...",
+        "fontNames": {
+          "bold": "Bold",
+          "italic": "Italic",
+          "boldItalic": "Bold Italic",
+          "monospace": "Monospace",
+          "script": "Script",
+          "boldScript": "Bold Script",
+          "fraktur": "Fraktur",
+          "doubleStruck": "Double Struck",
+          "sansSerif": "Sans Serif",
+          "sansSerifBold": "Sans Serif Bold",
+          "circled": "Circled",
+          "squared": "Squared",
+          "fullwidth": "Fullwidth",
+          "smallCaps": "Small Caps",
+          "superscript": "Superscript",
+          "subscript": "Subscript"
+        }
       }
     },
     "imageSizeGuide": {
@@ -4768,13 +5319,141 @@
         "description": "Complete guide to social media image sizes for 2026. Includes Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Pinterest, and Threads."
       },
       "hero": {
+        "badge": "Free Tool",
         "title": "Social Media Image Size Guide 2026",
         "description": "Complete reference for all social media image dimensions. Updated for 2026 with all platforms."
       },
       "cta": {
         "compact": "Tired of image resizing? Antwork optimizes images automatically for each platform.",
         "title": "Stop worrying about image sizes",
-        "description": "Antwork automatically optimizes your images for each platform, saving you time and ensuring perfect dimensions every time."
+        "description": "Antwork automatically optimizes your images for each platform, saving you time and ensuring perfect dimensions every time.",
+        "topCompact": {
+          "title": "Optimize Images Automatically",
+          "description": "Antwork automatically optimizes your images for each platform",
+          "ctaText": "Start Free Trial"
+        },
+        "bottom": {
+          "title": "Never Worry About Image Sizes Again",
+          "description": "Antwork automatically resizes and optimizes your images for every platform. Schedule posts with perfectly-sized images across 8+ social networks.",
+          "ctaText": "Start Your Free Trial"
+        }
+      },
+      "about": {
+        "whyDimensionsMatter": {
+          "title": "Why Image Dimensions Matter",
+          "paragraph1": "Using the correct image dimensions for each social media platform ensures your content looks professional and displays properly across all devices. Incorrectly sized images can appear cropped, pixelated, or stretched, which can negatively impact engagement and brand perception.",
+          "paragraph2": "Each platform has specific requirements for different types of content - from profile pictures to cover photos, posts, stories, and ads. Using our guide ensures you always upload images with the optimal dimensions."
+        },
+        "bestPractices": {
+          "title": "Best Practices for Social Media Images",
+          "items": [
+            "Use High Resolution: Always upload the highest quality images possible within file size limits",
+            "Maintain Aspect Ratios: Keep consistent aspect ratios for a cohesive feed aesthetic",
+            "Optimize File Size: Compress images without losing quality to ensure fast loading",
+            "Consider Mobile: Most users view social media on mobile devices - design accordingly",
+            "Test Before Posting: Preview how images will look on different devices",
+            "Include Text Carefully: Ensure text on images is readable at smaller sizes",
+            "Use Safe Zones: Keep important content away from edges to avoid cropping"
+          ]
+        },
+        "imageFormats": {
+          "title": "Image Format Recommendations",
+          "jpeg": {
+            "title": "JPEG/JPG",
+            "bestFor": "Best for: Photos and images with gradients",
+            "description": "Smaller file sizes, good quality, widely supported"
+          },
+          "png": {
+            "title": "PNG",
+            "bestFor": "Best for: Graphics, logos, and transparent backgrounds",
+            "description": "Lossless compression, supports transparency"
+          },
+          "webp": {
+            "title": "WebP",
+            "bestFor": "Best for: Modern web optimization",
+            "description": "Smaller files, better quality, growing support"
+          },
+          "gif": {
+            "title": "GIF",
+            "bestFor": "Best for: Simple animations",
+            "description": "Limited colors, larger files for complex images"
+          }
+        },
+        "commonMistakes": {
+          "title": "Common Image Size Mistakes to Avoid",
+          "items": [
+            "Uploading images that are too small, resulting in pixelation",
+            "Using inconsistent aspect ratios across your content",
+            "Not optimizing file sizes, leading to slow loading times",
+            "Ignoring platform-specific requirements for ads and promoted content",
+            "Forgetting to test how images appear on mobile devices",
+            "Using the same image size for all platforms",
+            "Not leaving safe space around important content"
+          ]
+        },
+        "howToResize": {
+          "title": "How to Resize Images",
+          "intro": "There are several ways to resize images for social media:",
+          "items": [
+            "Photo Editing Software: Adobe Photoshop, GIMP, or Affinity Photo for professional editing",
+            "Online Tools: Canva, Adobe Express, or dedicated image resizers",
+            "Mobile Apps: Snapseed, VSCO, or platform-specific apps",
+            "Social Media Management Tools: Tools like Antwork automatically optimize images for each platform"
+          ]
+        }
+      },
+      "component": {
+        "width": "Width",
+        "height": "Height",
+        "aspectRatio": "Aspect Ratio",
+        "dimensions": "Dimensions",
+        "note": "Note",
+        "lastUpdated": "We update these dimensions whenever platforms make changes. Last updated: January 2026.",
+        "imageTypes": {
+          "profilePicture": "Profile Picture",
+          "coverPhoto": "Cover Photo",
+          "feedPost": "Feed Post",
+          "feedPostSquare": "Feed Post (Square)",
+          "feedPostLandscape": "Feed Post (Landscape)",
+          "feedPostPortrait": "Feed Post (Portrait)",
+          "stories": "Stories",
+          "reels": "Reels",
+          "igtvCover": "IGTV Cover",
+          "carousel": "Carousel",
+          "companyLogo": "Company Logo",
+          "companyCover": "Company Cover",
+          "linkPreview": "Link Preview",
+          "blogPost": "Blog Post",
+          "headerPhoto": "Header Photo",
+          "inStreamPhoto": "In-Stream Photo",
+          "inStreamPhotoMobile": "In-Stream Photo (Mobile)",
+          "cardImage": "Card Image",
+          "cardImageApp": "Card Image (App)",
+          "eventCover": "Event Cover",
+          "videoUpload": "Video Upload",
+          "video": "Video",
+          "videoAlternative": "Video (Alternative)",
+          "thumbnail": "Thumbnail",
+          "channelArt": "Channel Art",
+          "videoThumbnail": "Video Thumbnail",
+          "shorts": "Shorts",
+          "story": "Story",
+          "standardPin": "Standard Pin",
+          "squarePin": "Square Pin",
+          "longPin": "Long Pin",
+          "boardCover": "Board Cover",
+          "storyPin": "Story Pin"
+        },
+        "notes": {
+          "displaysAs": "Displays as {size}",
+          "desktopMobile": "Desktop: {desktop}, Mobile: {mobile}",
+          "maxSize": "Max {size}",
+          "minSize": "Min {size}",
+          "safeArea": "Safe area: {size}",
+          "optimalRatio": "Optimal ratio",
+          "maxRecommended": "Max recommended",
+          "maxDuration": "Max {duration}"
+        }
       }
     }
   }

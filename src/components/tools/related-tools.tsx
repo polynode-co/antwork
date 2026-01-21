@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { Calculator, Type, Hash, Image as ImageIcon, Wand2 } from 'lucide-react';
 import { trackRelatedToolClick, type ToolName } from '@/lib/tool-analytics';
 
@@ -21,40 +22,69 @@ const Container = ({ children, className }: { children: React.ReactNode, classNa
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
 );
 
-const allTools: Tool[] = [
+interface ToolConfig {
+  slug: string;
+  translationKey: string;
+  icon: React.ElementType;
+}
+
+const toolConfigs: ToolConfig[] = [
   {
     slug: 'engagement-calculator',
-    title: 'Engagement Rate Calculator',
-    description: 'Calculate engagement rates for Instagram, TikTok, LinkedIn, and X',
+    translationKey: 'engagementCalculator',
     icon: Calculator,
   },
   {
     slug: 'character-counter',
-    title: 'Twitter/X Character Counter',
-    description: 'Count characters and split threads for X, LinkedIn, and Instagram',
+    translationKey: 'characterCounter',
     icon: Hash,
   },
   {
     slug: 'caption-generator',
-    title: 'Instagram Caption Generator',
-    description: 'Generate AI-powered captions with hashtags and emojis',
+    translationKey: 'captionGenerator',
     icon: Wand2,
   },
   {
     slug: 'font-generator',
-    title: 'Instagram Font Generator',
-    description: 'Convert text to fancy Unicode fonts for Instagram bios and posts',
+    translationKey: 'fontGenerator',
     icon: Type,
   },
   {
     slug: 'image-size-guide',
-    title: 'Social Media Image Size Guide',
-    description: 'Complete reference and resizer for all platform image dimensions',
+    translationKey: 'imageSizeGuide',
     icon: ImageIcon,
   },
 ];
 
 export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedToolsProps) {
+  const t = useTranslations('tools.index.moreFreeTools');
+  const tEngagement = useTranslations('tools.engagementCalculator');
+  const tCharacter = useTranslations('tools.characterCounter');
+  const tCaption = useTranslations('tools.captionGenerator');
+  const tFont = useTranslations('tools.fontGenerator');
+  const tImage = useTranslations('tools.imageSizeGuide');
+  
+  const getToolTranslations = (translationKey: string) => {
+    const translations: Record<string, typeof tEngagement> = {
+      engagementCalculator: tEngagement,
+      characterCounter: tCharacter,
+      captionGenerator: tCaption,
+      fontGenerator: tFont,
+      imageSizeGuide: tImage,
+    };
+    return translations[translationKey];
+  };
+
+  const allTools: Tool[] = toolConfigs.map(config => {
+    const toolT = getToolTranslations(config.translationKey);
+    return {
+      slug: config.slug,
+      title: toolT('title'),
+      description: toolT('description'),
+      icon: config.icon,
+    };
+  });
+  
   const relatedTools = allTools
     .filter(tool => tool.slug !== currentTool)
     .slice(0, maxTools);
@@ -69,10 +99,10 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-palette-cream mb-4">
-              More Free Tools
+              {t('title')}
             </h2>
             <p className="text-lg text-palette-cream/70">
-              Explore our complete suite of social media management tools
+              {t('subtitle')}
             </p>
           </div>
 
@@ -107,7 +137,7 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
               href="/tools" 
               className="inline-flex items-center gap-2 text-[#ff6d1f] font-semibold hover:gap-3 transition-all"
             >
-              View all tools
+              {t('viewAllTools')}
               <span className="text-lg">→</span>
             </Link>
           </div>

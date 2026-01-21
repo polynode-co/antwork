@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/routing';
 import { Button } from '@/components/ui/button';
 import { Wand2, Copy, RefreshCw, Check, Lock } from 'lucide-react';
@@ -11,6 +12,7 @@ type Tone = 'professional' | 'casual' | 'funny' | 'inspirational';
 type Platform = 'instagram' | 'tiktok' | 'facebook' | 'linkedin';
 
 export default function CaptionGenerator() {
+  const t = useTranslations('tools.captionGenerator.component');
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const [topic, setTopic] = useState<string>('');
@@ -133,20 +135,20 @@ export default function CaptionGenerator() {
             {/* Platform Selection */}
             <div className="mb-6">
               <label className="block text-sm font-semibold text-palette-cream mb-3">
-                Select Platform
+                {t('selectPlatform')}
               </label>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 {(['instagram', 'tiktok', 'facebook', 'linkedin'] as Platform[]).map((p) => (
                   <button
                     key={p}
                     onClick={() => setPlatform(p)}
-                    className={`px-4 py-3 rounded-lg font-medium transition-all capitalize ${
+                    className={`px-4 py-3 rounded-lg font-medium transition-all ${
                       platform === p
                         ? 'bg-[#ff6d1f] text-white'
                         : 'bg-[#2a2a2a] text-palette-cream/70 border border-palette-cream/10 hover:border-[#ff6d1f]/30'
                     }`}
                   >
-                    {p}
+                    {t(`platforms.${p}`)}
                   </button>
                 ))}
               </div>
@@ -155,12 +157,12 @@ export default function CaptionGenerator() {
             {/* Topic Input */}
             <div className="mb-6">
               <label className="block text-sm font-semibold text-palette-cream mb-2">
-                What&apos;s your post about?
+                {t('whatsYourPostAbout')}
               </label>
               <textarea
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
-                placeholder="Example: Launching a new product, sharing a customer success story, announcing a sale, behind-the-scenes of my business..."
+                placeholder={t('placeholder')}
                 className="w-full h-32 px-4 py-3 bg-[#2a2a2a] border border-palette-cream/20 rounded-lg text-palette-cream placeholder:text-palette-cream/40 focus:outline-none focus:border-[#ff6d1f] transition-colors resize-none"
               />
             </div>
@@ -168,20 +170,20 @@ export default function CaptionGenerator() {
             {/* Tone Selection */}
             <div className="mb-6">
               <label className="block text-sm font-semibold text-palette-cream mb-3">
-                Choose Tone
+                {t('chooseTone')}
               </label>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {(['professional', 'casual', 'funny', 'inspirational'] as Tone[]).map((t) => (
+                {(['professional', 'casual', 'funny', 'inspirational'] as Tone[]).map((toneOption) => (
                   <button
-                    key={t}
-                    onClick={() => setTone(t)}
-                    className={`px-4 py-3 rounded-lg font-medium transition-all capitalize ${
-                      tone === t
+                    key={toneOption}
+                    onClick={() => setTone(toneOption)}
+                    className={`px-4 py-3 rounded-lg font-medium transition-all ${
+                      tone === toneOption
                         ? 'bg-[#ff6d1f] text-white'
                         : 'bg-[#2a2a2a] text-palette-cream/70 border border-palette-cream/10 hover:border-[#ff6d1f]/30'
                     }`}
                   >
-                    {t}
+                    {t(`tones.${toneOption}`)}
                   </button>
                 ))}
               </div>
@@ -196,7 +198,7 @@ export default function CaptionGenerator() {
                   onChange={(e) => setIncludeHashtags(e.target.checked)}
                   className="w-5 h-5 rounded border-palette-cream/20 bg-[#2a2a2a] checked:bg-[#ff6d1f] checked:border-[#ff6d1f]"
                 />
-                <span className="text-sm text-palette-cream">Include relevant hashtags</span>
+                <span className="text-sm text-palette-cream">{t('includeHashtags')}</span>
               </label>
 
               <label className="flex items-center gap-3 cursor-pointer">
@@ -206,7 +208,7 @@ export default function CaptionGenerator() {
                   onChange={(e) => setIncludeEmojis(e.target.checked)}
                   className="w-5 h-5 rounded border-palette-cream/20 bg-[#2a2a2a] checked:bg-[#ff6d1f] checked:border-[#ff6d1f]"
                 />
-                <span className="text-sm text-palette-cream">Include emojis</span>
+                <span className="text-sm text-palette-cream">{t('includeEmojis')}</span>
               </label>
             </div>
 
@@ -218,10 +220,10 @@ export default function CaptionGenerator() {
                   className="w-full bg-[#ff6d1f] hover:bg-[#ff6d1f]/90 text-white font-semibold py-6 text-base"
                 >
                   <Lock className="w-5 h-5 mr-2" />
-                  Sign In to Generate Captions (3 Free/Day)
+                  {t('signInToGenerate')}
                 </Button>
                 <p className="text-sm text-palette-cream/60 text-center mt-3">
-                  Free account includes 3 AI caption generations per day
+                  {t('freeAccountInfo')}
                 </p>
               </div>
             ) : (
@@ -235,12 +237,12 @@ export default function CaptionGenerator() {
                   {loading ? (
                     <>
                       <RefreshCw className="w-5 h-5 mr-2 animate-spin" />
-                      Generating...
+                      {t('generating')}
                     </>
                   ) : (
                     <>
                       <Wand2 className="w-5 h-5 mr-2" />
-                      Generate Caption
+                      {t('generateCaption')}
                     </>
                   )}
                 </Button>
@@ -250,13 +252,9 @@ export default function CaptionGenerator() {
                   <div className="mb-6 p-3 bg-[#2a2a2a] border border-[#ff6d1f]/20 rounded-lg text-center">
                     <p className="text-sm text-palette-cream/80">
                       {remaining > 0 ? (
-                        <>
-                          <strong className="text-[#ff6d1f]">{remaining}</strong> free generations remaining today
-                        </>
+                        t('generationsRemaining', { remaining: remaining.toString() })
                       ) : (
-                        <>
-                          <strong className="text-[#ff6d1f]">Daily limit reached.</strong> Upgrade to Antwork Pro for unlimited generations
-                        </>
+                        t('dailyLimitReached')
                       )}
                     </p>
                   </div>
@@ -275,7 +273,7 @@ export default function CaptionGenerator() {
             {caption && (
               <div className="bg-[#2a2a2a] border border-[#ff6d1f]/30 rounded-xl p-6 animate-in fade-in duration-500">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-bold text-palette-cream">Generated Caption</h3>
+                  <h3 className="text-lg font-bold text-palette-cream">{t('generatedCaption')}</h3>
                   <div className="flex gap-2">
                     <Button
                       onClick={copyCaption}
@@ -290,12 +288,12 @@ export default function CaptionGenerator() {
                       {copied ? (
                         <>
                           <Check className="w-4 h-4 mr-2" />
-                          Copied!
+                          {t('copied')}
                         </>
                       ) : (
                         <>
                           <Copy className="w-4 h-4 mr-2" />
-                          Copy
+                          {t('copy')}
                         </>
                       )}
                     </Button>
@@ -307,7 +305,7 @@ export default function CaptionGenerator() {
                       className="border-palette-cream/20 text-palette-cream hover:bg-palette-cream/10"
                     >
                       <RefreshCw className="w-4 h-4 mr-2" />
-                      Regenerate
+                      {t('generating')}
                     </Button>
                   </div>
                 </div>
@@ -317,7 +315,7 @@ export default function CaptionGenerator() {
                 </div>
 
                 <div className="mt-4 text-xs text-palette-cream/60">
-                  <strong>💡 Tip:</strong> Edit the caption to add your personal touch and make it perfect for your brand!
+                  <strong>💡 {t('tipIntro')}</strong> {t('tipText')}
                 </div>
               </div>
             )}
@@ -326,14 +324,12 @@ export default function CaptionGenerator() {
           {/* Tips */}
           <div className="mt-8 p-6 bg-[#222222] border border-[#ff6d1f]/20 rounded-xl">
             <h3 className="text-lg font-bold text-palette-cream mb-3">
-              🎯 Quick Tips
+              🎯 {t('quickTips')}
             </h3>
             <ul className="space-y-2 text-sm text-palette-cream/80">
-              <li>• Be specific with your topic description for better results</li>
-              <li>• Try different tones to see which resonates with your audience</li>
-              <li>• Always review and personalize AI-generated captions</li>
-              <li>• Add context-specific details only you would know</li>
-              <li>• Free account: 3 captions/day • Upgrade for unlimited</li>
+              {(t.raw('quickTipsList') as string[]).map((tip, idx) => (
+                <li key={idx}>• {tip}</li>
+              ))}
             </ul>
           </div>
         </div>

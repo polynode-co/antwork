@@ -2,6 +2,7 @@ import React from 'react';
 import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
+import { getMessages, createTranslator } from '@/lib/translations';
 import ToolLayout from '@/components/tools/tool-layout';
 import ToolHero from '@/components/tools/tool-hero';
 import ToolCTA from '@/components/tools/tool-cta';
@@ -20,10 +21,13 @@ export async function generateMetadata({
   
   const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
   
+  const messages = getMessages(locale);
+  const t = createTranslator(messages, 'tools.imageSizeGuide.meta');
+  
   return generatePageMetadata({
     locale,
-    title: 'Social Media Image Size Guide 2026 | All Platforms',
-    description: 'Complete reference for social media image dimensions: Instagram, LinkedIn, X, Facebook, TikTok, YouTube. Updated for 2026.',
+    title: t('title'),
+    description: t('description'),
     path: '/tools/image-size-guide',
     noIndex: isDev,
   });
@@ -37,20 +41,24 @@ export default async function ImageSizeGuidePage({
   const { locale } = await params;
   setRequestLocale(locale);
 
+  const messages = getMessages(locale);
+  const t = createTranslator(messages, 'tools.imageSizeGuide');
+  const tAbout = createTranslator(messages, 'tools.imageSizeGuide.about');
+
   return (
     <ToolLayout>
       <ToolHero
-        badge="Free Tool"
-        title="Social Media Image Size Guide"
-        description="Complete reference for image dimensions across all major social media platforms. Updated for 2026."
+        badge={t('hero.badge')}
+        title={t('hero.title')}
+        description={t('hero.description')}
       />
 
       {/* Top CTA Banner */}
       <ToolCTA
         variant="compact"
-        title="Optimize Images Automatically"
-        description="Antwork automatically optimizes your images for each platform"
-        ctaText="Start Free Trial"
+        title={t('cta.topCompact.title')}
+        description={t('cta.topCompact.description')}
+        ctaText={t('cta.topCompact.ctaText')}
       />
 
       {/* Image Size Guide Component */}
@@ -62,66 +70,58 @@ export default async function ImageSizeGuidePage({
           <div className="max-w-4xl mx-auto space-y-8 text-palette-cream/80">
             <div>
               <h2 className="text-2xl font-bold text-palette-cream mb-4">
-                Why Image Dimensions Matter
+                {tAbout('whyDimensionsMatter.title')}
               </h2>
               <p className="mb-4">
-                Using the correct image dimensions for each social media platform ensures your content 
-                looks professional and displays properly across all devices. Incorrectly sized images can 
-                appear cropped, pixelated, or stretched, which can negatively impact engagement and brand perception.
+                {tAbout('whyDimensionsMatter.paragraph1')}
               </p>
               <p>
-                Each platform has specific requirements for different types of content - from profile pictures 
-                to cover photos, posts, stories, and ads. Using our guide ensures you always upload images 
-                with the optimal dimensions.
+                {tAbout('whyDimensionsMatter.paragraph2')}
               </p>
             </div>
 
             <div>
               <h2 className="text-2xl font-bold text-palette-cream mb-4">
-                Best Practices for Social Media Images
+                {tAbout('bestPractices.title')}
               </h2>
               <ul className="list-disc list-inside space-y-2 ml-4">
-                <li><strong className="text-palette-cream">Use High Resolution:</strong> Always upload the highest quality images possible within file size limits</li>
-                <li><strong className="text-palette-cream">Maintain Aspect Ratios:</strong> Keep consistent aspect ratios for a cohesive feed aesthetic</li>
-                <li><strong className="text-palette-cream">Optimize File Size:</strong> Compress images without losing quality to ensure fast loading</li>
-                <li><strong className="text-palette-cream">Consider Mobile:</strong> Most users view social media on mobile devices - design accordingly</li>
-                <li><strong className="text-palette-cream">Test Before Posting:</strong> Preview how images will look on different devices</li>
-                <li><strong className="text-palette-cream">Include Text Carefully:</strong> Ensure text on images is readable at smaller sizes</li>
-                <li><strong className="text-palette-cream">Use Safe Zones:</strong> Keep important content away from edges to avoid cropping</li>
+                {(tAbout.raw('bestPractices.items') as string[]).map((item, idx) => (
+                  <li key={idx} dangerouslySetInnerHTML={{ __html: item }} />
+                ))}
               </ul>
             </div>
 
             <div>
               <h2 className="text-2xl font-bold text-palette-cream mb-4">
-                Image Format Recommendations
+                {tAbout('imageFormats.title')}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">JPEG/JPG</h3>
-                  <p className="text-sm mb-2">Best for: Photos and images with gradients</p>
+                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('imageFormats.jpeg.title')}</h3>
+                  <p className="text-sm mb-2">{tAbout('imageFormats.jpeg.bestFor')}</p>
                   <p className="text-xs text-palette-cream/60">
-                    Smaller file sizes, good quality, widely supported
+                    {tAbout('imageFormats.jpeg.description')}
                   </p>
                 </div>
                 <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">PNG</h3>
-                  <p className="text-sm mb-2">Best for: Graphics, logos, and transparent backgrounds</p>
+                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('imageFormats.png.title')}</h3>
+                  <p className="text-sm mb-2">{tAbout('imageFormats.png.bestFor')}</p>
                   <p className="text-xs text-palette-cream/60">
-                    Lossless compression, supports transparency
+                    {tAbout('imageFormats.png.description')}
                   </p>
                 </div>
                 <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">WebP</h3>
-                  <p className="text-sm mb-2">Best for: Modern web optimization</p>
+                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('imageFormats.webp.title')}</h3>
+                  <p className="text-sm mb-2">{tAbout('imageFormats.webp.bestFor')}</p>
                   <p className="text-xs text-palette-cream/60">
-                    Smaller files, better quality, growing support
+                    {tAbout('imageFormats.webp.description')}
                   </p>
                 </div>
                 <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">GIF</h3>
-                  <p className="text-sm mb-2">Best for: Simple animations</p>
+                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('imageFormats.gif.title')}</h3>
+                  <p className="text-sm mb-2">{tAbout('imageFormats.gif.bestFor')}</p>
                   <p className="text-xs text-palette-cream/60">
-                    Limited colors, larger files for complex images
+                    {tAbout('imageFormats.gif.description')}
                   </p>
                 </div>
               </div>
@@ -129,31 +129,26 @@ export default async function ImageSizeGuidePage({
 
             <div>
               <h2 className="text-2xl font-bold text-palette-cream mb-4">
-                Common Image Size Mistakes to Avoid
+                {tAbout('commonMistakes.title')}
               </h2>
               <ul className="list-disc list-inside space-y-2 ml-4">
-                <li>Uploading images that are too small, resulting in pixelation</li>
-                <li>Using inconsistent aspect ratios across your content</li>
-                <li>Not optimizing file sizes, leading to slow loading times</li>
-                <li>Ignoring platform-specific requirements for ads and promoted content</li>
-                <li>Forgetting to test how images appear on mobile devices</li>
-                <li>Using the same image size for all platforms</li>
-                <li>Not leaving safe space around important content</li>
+                {(tAbout.raw('commonMistakes.items') as string[]).map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
               </ul>
             </div>
 
             <div>
               <h2 className="text-2xl font-bold text-palette-cream mb-4">
-                How to Resize Images
+                {tAbout('howToResize.title')}
               </h2>
               <p className="mb-4">
-                There are several ways to resize images for social media:
+                {tAbout('howToResize.intro')}
               </p>
               <ul className="list-disc list-inside space-y-2 ml-4">
-                <li><strong className="text-palette-cream">Photo Editing Software:</strong> Adobe Photoshop, GIMP, or Affinity Photo for professional editing</li>
-                <li><strong className="text-palette-cream">Online Tools:</strong> Canva, Adobe Express, or dedicated image resizers</li>
-                <li><strong className="text-palette-cream">Mobile Apps:</strong> Snapseed, VSCO, or platform-specific apps</li>
-                <li><strong className="text-palette-cream">Social Media Management Tools:</strong> Tools like Antwork automatically optimize images for each platform</li>
+                {(tAbout.raw('howToResize.items') as string[]).map((item, idx) => (
+                  <li key={idx} dangerouslySetInnerHTML={{ __html: item }} />
+                ))}
               </ul>
             </div>
           </div>
@@ -162,9 +157,9 @@ export default async function ImageSizeGuidePage({
 
       {/* Bottom CTA */}
       <ToolCTA
-        title="Never Worry About Image Sizes Again"
-        description="Antwork automatically resizes and optimizes your images for every platform. Schedule posts with perfectly-sized images across 8+ social networks."
-        ctaText="Start Your Free Trial"
+        title={t('cta.bottom.title')}
+        description={t('cta.bottom.description')}
+        ctaText={t('cta.bottom.ctaText')}
       />
 
       {/* Related Tools */}

@@ -43,7 +43,7 @@ export default function WebsiteInputCta() {
             <WebsiteInputField
               value={websiteUrl}
               onChange={setWebsiteUrl}
-              placeholder="website.com"
+              placeholder={t('placeholder')}
               className="w-full h-12 sm:h-14 md:h-16 text-sm sm:text-base md:text-lg border-2 border-gray-700/50 focus:border-[#ff6d1f]/60 focus:ring-2 focus:ring-[#ff6d1f]/20 rounded-xl pl-12 sm:pl-14 pr-3 sm:pr-4 bg-[#2a2a2a] shadow-lg placeholder:text-gray-500 text-gray-300 transition-all outline-none"
             />
             <Button

@@ -2,6 +2,7 @@ import React from 'react';
 import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
+import { getMessages, createTranslator } from '@/lib/translations';
 import Link from 'next/link';
 import { Calculator, Type, Hash, Image as ImageIcon, Wand2 } from 'lucide-react';
 import ToolLayout from '@/components/tools/tool-layout';
@@ -20,52 +21,48 @@ export async function generateMetadata({
   
   const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
   
+  const messages = getMessages(locale);
+  const t = createTranslator(messages, 'tools.meta');
+  
   return generatePageMetadata({
     locale,
-    title: 'Free Social Media Tools | Antwork',
-    description: 'Free tools for social media managers: engagement calculator, caption generator, character counter, font generator, and image size guide. Sign up for AI-powered tools.',
+    title: t('title'),
+    description: t('description'),
     path: '/tools',
     noIndex: isDev,
   });
 }
 
-const tools = [
+const toolConfigs = [
   {
     slug: 'engagement-calculator',
-    title: 'Engagement Rate Calculator',
-    description: 'Calculate engagement rates for Instagram, TikTok, LinkedIn, and X. Compare against industry benchmarks.',
+    translationKey: 'engagementCalculator',
     icon: Calculator,
-    badge: 'Most Popular',
-    searches: '18.1K/mo',
+    hasBadge: true,
   },
   {
     slug: 'character-counter',
-    title: 'Twitter/X Character Counter',
-    description: 'Count characters and split threads for X, LinkedIn, and Instagram. Real-time character counting.',
+    translationKey: 'characterCounter',
     icon: Hash,
-    searches: '3.6K/mo',
+    hasBadge: false,
   },
   {
     slug: 'caption-generator',
-    title: 'Instagram Caption Generator',
-    description: 'Generate AI-powered captions with hashtags and emojis. Free account includes 3 generations/day.',
+    translationKey: 'captionGenerator',
     icon: Wand2,
-    badge: 'AI-Powered',
-    searches: '22.2K/mo',
+    hasBadge: true,
   },
   {
     slug: 'font-generator',
-    title: 'Instagram Font Generator',
-    description: 'Convert text to fancy Unicode fonts for Instagram bios and posts. 20+ font styles available.',
+    translationKey: 'fontGenerator',
     icon: Type,
-    searches: '60.5K/mo',
+    hasBadge: false,
   },
   {
     slug: 'image-size-guide',
-    title: 'Social Media Image Size Guide',
-    description: 'Complete reference and resizer for all platform image dimensions. Includes Instagram, LinkedIn, X, Facebook, TikTok.',
+    translationKey: 'imageSizeGuide',
     icon: ImageIcon,
-    searches: '1.9K/mo',
+    hasBadge: false,
   },
 ];
 
@@ -77,11 +74,28 @@ export default async function ToolsPage({
   const { locale } = await params;
   setRequestLocale(locale);
 
+  const messages = getMessages(locale);
+  const t = createTranslator(messages, 'tools.index');
+  const tWhyUse = createTranslator(messages, 'tools.index.whyUse');
+  const tFeatures = createTranslator(messages, 'tools.index.whyUse.features');
+
+  // Build tools array with translations
+  const tools = toolConfigs.map((config) => {
+    const tTool = createTranslator(messages, `tools.${config.translationKey}`);
+    return {
+      ...config,
+      title: tTool('title'),
+      description: tTool('description'),
+      badge: config.hasBadge ? tTool('badge') : undefined,
+      searches: tTool('searches'),
+    };
+  });
+
   return (
     <ToolLayout>
       <ToolHero
-        title="Free Social Media Tools"
-        description="Professional-grade tools for social media managers, marketers, and creators. Most tools are free with no signup. AI tools require a free account."
+        title={t('hero.title')}
+        description={t('hero.description')}
       />
 
       <section className="py-16 md:py-24 bg-[#2a2a2a]">
@@ -115,7 +129,7 @@ export default async function ToolsPage({
                     </p>
 
                     <div className="flex items-center justify-between text-xs text-palette-cream/50">
-                      <span>{tool.searches} searches</span>
+                      <span>{tool.searches} {t('searches')}</span>
                       <span className="text-[#ff6d1f] group-hover:translate-x-1 transition-transform">→</span>
                     </div>
                   </Link>
@@ -132,10 +146,10 @@ export default async function ToolsPage({
           <div className="max-w-6xl mx-auto">
             <div className="text-center mb-12">
               <h2 className="text-3xl md:text-4xl font-bold text-palette-cream mb-4">
-                Why Use Antwork&apos;s Free Tools?
+                {tWhyUse('title')}
               </h2>
               <p className="text-lg text-palette-cream/70 max-w-2xl mx-auto">
-                Built by social media experts, designed for professionals
+                {tWhyUse('subtitle')}
               </p>
             </div>
 
@@ -144,24 +158,24 @@ export default async function ToolsPage({
                 <div className="w-16 h-16 bg-[#ff6d1f]/10 rounded-xl flex items-center justify-center mx-auto mb-4">
                   <span className="text-2xl">🚀</span>
                 </div>
-                <h3 className="text-xl font-bold text-palette-cream mb-2">Always Free</h3>
-                <p className="text-palette-cream/70">No hidden paywalls. Use all tools unlimited times without signup.</p>
+                <h3 className="text-xl font-bold text-palette-cream mb-2">{tFeatures('alwaysFree.title')}</h3>
+                <p className="text-palette-cream/70">{tFeatures('alwaysFree.description')}</p>
               </div>
 
               <div className="text-center">
                 <div className="w-16 h-16 bg-[#ff6d1f]/10 rounded-xl flex items-center justify-center mx-auto mb-4">
                   <span className="text-2xl">⚡</span>
                 </div>
-                <h3 className="text-xl font-bold text-palette-cream mb-2">Fast & Modern</h3>
-                <p className="text-palette-cream/70">Built with latest tech. No ads, no clutter, just tools that work.</p>
+                <h3 className="text-xl font-bold text-palette-cream mb-2">{tFeatures('fastModern.title')}</h3>
+                <p className="text-palette-cream/70">{tFeatures('fastModern.description')}</p>
               </div>
 
               <div className="text-center">
                 <div className="w-16 h-16 bg-[#ff6d1f]/10 rounded-xl flex items-center justify-center mx-auto mb-4">
                   <span className="text-2xl">🎯</span>
                 </div>
-                <h3 className="text-xl font-bold text-palette-cream mb-2">Multi-Platform</h3>
-                <p className="text-palette-cream/70">Optimized for all major platforms: Instagram, TikTok, LinkedIn, X, Facebook.</p>
+                <h3 className="text-xl font-bold text-palette-cream mb-2">{tFeatures('multiPlatform.title')}</h3>
+                <p className="text-palette-cream/70">{tFeatures('multiPlatform.description')}</p>
               </div>
             </div>
           </div>

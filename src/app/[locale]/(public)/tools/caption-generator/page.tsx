@@ -2,6 +2,7 @@ import React from 'react';
 import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
+import { getMessages, createTranslator } from '@/lib/translations';
 import ToolLayout from '@/components/tools/tool-layout';
 import ToolHero from '@/components/tools/tool-hero';
 import ToolCTA from '@/components/tools/tool-cta';
@@ -20,10 +21,13 @@ export async function generateMetadata({
   
   const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
   
+  const messages = getMessages(locale);
+  const t = createTranslator(messages, 'tools.captionGenerator.meta');
+  
   return generatePageMetadata({
     locale,
-    title: 'Free Instagram Caption Generator | AI-Powered Captions with Hashtags',
-    description: 'Generate engaging Instagram captions with AI. Includes hashtags and emojis. Perfect for businesses, creators, and influencers. Sign up for 3 free captions per day.',
+    title: t('title'),
+    description: t('description'),
     path: '/tools/caption-generator',
     noIndex: isDev,
   });
@@ -37,20 +41,24 @@ export default async function CaptionGeneratorPage({
   const { locale} = await params;
   setRequestLocale(locale);
 
+  const messages = getMessages(locale);
+  const t = createTranslator(messages, 'tools.captionGenerator');
+  const tAbout = createTranslator(messages, 'tools.captionGenerator.about');
+
   return (
     <ToolLayout>
       <ToolHero
-        badge="AI-Powered"
-        title="Instagram Caption Generator"
-        description="Generate engaging Instagram captions with AI. Includes relevant hashtags and emojis. Sign up for 3 free captions per day."
+        badge={t('hero.badge')}
+        title={t('hero.title')}
+        description={t('hero.description')}
       />
 
       {/* Top CTA Banner */}
       <ToolCTA
         variant="compact"
-        title="Generate Unlimited Captions"
-        description="Save 10+ hours per week - Let Antwork AI generate all your social media captions automatically"
-        ctaText="Start Free Trial"
+        title={t('cta.topCompact.title')}
+        description={t('cta.topCompact.description')}
+        ctaText={t('cta.topCompact.ctaText')}
       />
 
       {/* Caption Generator Component */}
@@ -62,111 +70,96 @@ export default async function CaptionGeneratorPage({
           <div className="max-w-4xl mx-auto space-y-8 text-palette-cream/80">
             <div>
               <h2 className="text-2xl font-bold text-palette-cream mb-4">
-                How to Write Great Instagram Captions
+                {tAbout('howToWrite.title')}
               </h2>
               <p className="mb-4">
-                A great Instagram caption can be the difference between a scroll-by and a stop-and-engage. 
-                The best captions tell a story, evoke emotion, and encourage interaction with your audience.
+                {tAbout('howToWrite.paragraph1')}
               </p>
               <p>
-                Our AI caption generator creates authentic, engaging captions tailored to your content. 
-                It understands different tones, includes relevant hashtags, and adds emojis naturally to 
-                make your posts stand out.
+                {tAbout('howToWrite.paragraph2')}
               </p>
             </div>
 
             <div>
               <h2 className="text-2xl font-bold text-palette-cream mb-4">
-                Caption Writing Best Practices
+                {tAbout('bestPractices.title')}
               </h2>
               <ul className="list-disc list-inside space-y-2 ml-4">
-                <li><strong className="text-palette-cream">Start with a Hook:</strong> Grab attention in the first line - it&apos;s what shows in the feed</li>
-                <li><strong className="text-palette-cream">Tell a Story:</strong> People engage with narratives, not just product descriptions</li>
-                <li><strong className="text-palette-cream">Show Personality:</strong> Let your brand voice shine through authentically</li>
-                <li><strong className="text-palette-cream">Include a CTA:</strong> End with a question or call-to-action to encourage comments</li>
-                <li><strong className="text-palette-cream">Use Line Breaks:</strong> Break up text for easier reading on mobile</li>
-                <li><strong className="text-palette-cream">Add Value:</strong> Educate, entertain, or inspire - give people a reason to engage</li>
-                <li><strong className="text-palette-cream">Stay Authentic:</strong> Don&apos;t force trends or tones that don&apos;t match your brand</li>
+                {(tAbout.raw('bestPractices.items') as string[]).map((item, idx) => (
+                  <li key={idx} dangerouslySetInnerHTML={{ __html: item }} />
+                ))}
               </ul>
             </div>
 
             <div>
               <h2 className="text-2xl font-bold text-palette-cream mb-4">
-                Hashtag Strategy
+                {tAbout('hashtagStrategy.title')}
               </h2>
               <p className="mb-4">
-                Hashtags help your content get discovered by new audiences. Here&apos;s how to use them effectively:
+                {tAbout('hashtagStrategy.intro')}
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">Mix Sizes</h3>
-                  <p className="text-sm">Use a mix of popular (100K-1M posts), medium (10K-100K), and niche (1K-10K) hashtags</p>
+                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('hashtagStrategy.mixSizes.title')}</h3>
+                  <p className="text-sm">{tAbout('hashtagStrategy.mixSizes.description')}</p>
                 </div>
                 <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">Be Specific</h3>
-                  <p className="text-sm">Niche hashtags often perform better than ultra-popular ones</p>
+                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('hashtagStrategy.beSpecific.title')}</h3>
+                  <p className="text-sm">{tAbout('hashtagStrategy.beSpecific.description')}</p>
                 </div>
                 <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">Stay Relevant</h3>
-                  <p className="text-sm">Only use hashtags directly related to your content</p>
+                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('hashtagStrategy.stayRelevant.title')}</h3>
+                  <p className="text-sm">{tAbout('hashtagStrategy.stayRelevant.description')}</p>
                 </div>
                 <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">Optimal Count</h3>
-                  <p className="text-sm">Use 5-10 hashtags per post for best engagement</p>
+                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('hashtagStrategy.optimalCount.title')}</h3>
+                  <p className="text-sm">{tAbout('hashtagStrategy.optimalCount.description')}</p>
                 </div>
               </div>
             </div>
 
             <div>
               <h2 className="text-2xl font-bold text-palette-cream mb-4">
-                Caption Tones Explained
+                {tAbout('captionTones.title')}
               </h2>
               <div className="space-y-4">
                 <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">Professional</h3>
+                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('captionTones.professional.title')}</h3>
                   <p className="text-sm mb-2">
-                    Polished, authoritative, and informative. Perfect for B2B, corporate accounts, 
-                    and thought leadership content.
+                    {tAbout('captionTones.professional.description')}
                   </p>
                   <p className="text-xs text-palette-cream/60 italic">
-                    Example: &quot;In today&apos;s digital landscape, authentic storytelling drives meaningful 
-                    engagement. Here&apos;s how we approach content strategy...&quot;
+                    {tAbout('captionTones.professional.example')}
                   </p>
                 </div>
 
                 <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">Casual</h3>
+                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('captionTones.casual.title')}</h3>
                   <p className="text-sm mb-2">
-                    Friendly, conversational, and relatable. Great for lifestyle brands, personal 
-                    accounts, and community-focused content.
+                    {tAbout('captionTones.casual.description')}
                   </p>
                   <p className="text-xs text-palette-cream/60 italic">
-                    Example: &quot;Can we talk about how game-changing this is? Seriously, this might be 
-                    my favorite discovery of the year...&quot;
+                    {tAbout('captionTones.casual.example')}
                   </p>
                 </div>
 
                 <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">Funny</h3>
+                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('captionTones.funny.title')}</h3>
                   <p className="text-sm mb-2">
-                    Witty, playful, and entertaining. Works well for memes, light-hearted brands, 
-                    and entertainment content.
+                    {tAbout('captionTones.funny.description')}
                   </p>
                   <p className="text-xs text-palette-cream/60 italic">
-                    Example: &quot;Me: I&apos;ll just check Instagram for a minute. Also me: *three hours later* 
-                    Wait, why am I watching a tutorial on how to fold fitted sheets?&quot;
+                    {tAbout('captionTones.funny.example')}
                   </p>
                 </div>
 
                 <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
-                  <h3 className="font-bold text-palette-cream mb-2">Inspirational</h3>
+                  <h3 className="font-bold text-palette-cream mb-2">{tAbout('captionTones.inspirational.title')}</h3>
                   <p className="text-sm mb-2">
-                    Motivating, uplifting, and aspirational. Ideal for fitness, personal development, 
-                    and wellness brands.
+                    {tAbout('captionTones.inspirational.description')}
                   </p>
                   <p className="text-xs text-palette-cream/60 italic">
-                    Example: &quot;Every great achievement started with the decision to try. Your journey 
-                    doesn&apos;t need to be perfect—it just needs to be yours...&quot;
+                    {tAbout('captionTones.inspirational.example')}
                   </p>
                 </div>
               </div>
@@ -174,15 +167,12 @@ export default async function CaptionGeneratorPage({
 
             <div>
               <h2 className="text-2xl font-bold text-palette-cream mb-4">
-                Tips for Using AI-Generated Captions
+                {tAbout('aiTips.title')}
               </h2>
               <ul className="list-disc list-inside space-y-2 ml-4">
-                <li>Use the generated caption as a starting point and add your personal touch</li>
-                <li>Edit to match your exact brand voice and specific situation</li>
-                <li>Add context-specific details that only you would know</li>
-                <li>Test different tones to see what resonates with your audience</li>
-                <li>Combine the best parts from multiple generations</li>
-                <li>Keep captions authentic - don&apos;t use something that doesn&apos;t feel like &quot;you&quot;</li>
+                {(tAbout.raw('aiTips.items') as string[]).map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
               </ul>
             </div>
           </div>
@@ -191,9 +181,9 @@ export default async function CaptionGeneratorPage({
 
       {/* Bottom CTA */}
       <ToolCTA
-        title="Generate Unlimited Captions with Antwork"
-        description="Stop spending hours on captions. Antwork's AI learns your brand voice and generates authentic, engaging captions for all your posts automatically."
-        ctaText="Start Your Free Trial"
+        title={t('cta.bottom.title')}
+        description={t('cta.bottom.description')}
+        ctaText={t('cta.bottom.ctaText')}
       />
 
       {/* Related Tools */}
