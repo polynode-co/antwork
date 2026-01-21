@@ -3042,6 +3042,116 @@
     }
   },
   "socials": {
+    "title": "Conexiones Sociales",
+    "subtitle": "Conecta y gestiona tus cuentas de redes sociales para {workspace}",
+    "connectAccounts": {
+      "title": "Conectar Cuentas",
+      "description": "Haz clic en una plataforma para conectar tu cuenta"
+    },
+    "connectedAccounts": {
+      "title": "Cuentas Conectadas",
+      "summary": "{count} cuenta conectada",
+      "summaryPlural": "{count} cuentas conectadas",
+      "moreAvailable": "{count} más disponibles",
+      "limitReached": "Límite alcanzado",
+      "empty": {
+        "title": "Aún no hay cuentas sociales conectadas",
+        "description": "Conecta tus cuentas de redes sociales arriba para comenzar a gestionar y programar tu contenido en un solo lugar.",
+        "cta": "👆 Haz clic en cualquier icono de plataforma arriba para conectar",
+        "willAppear": "Tus cuentas conectadas aparecerán aquí",
+        "available": "{count} cuenta disponible en el plan {plan}",
+        "availablePlural": "{count} cuentas disponibles en el plan {plan}"
+      },
+      "noAccounts": "No se encontraron cuentas"
+    },
+    "table": {
+      "account": "Cuenta",
+      "username": "Nombre de usuario",
+      "accountType": "Tipo de Cuenta",
+      "connectionHealth": "Estado de Conexión",
+      "connected": "Conectado",
+      "lastSync": "Última Sincronización",
+      "connectionExpiration": "Expiración de Conexión",
+      "actions": "Acciones"
+    },
+    "accountTypes": {
+      "personal": "Personal",
+      "organization": "Organización",
+      "page": "Página"
+    },
+    "healthStatus": {
+      "healthy": "Saludable",
+      "expiringSoon": "Expirando Pronto",
+      "expired": "Expirado",
+      "needsReconnection": "Requiere Reconexión",
+      "unknown": "Desconocido"
+    },
+    "actions": {
+      "refreshConnection": "Actualizar Conexión",
+      "reauthenticate": "Reautenticar",
+      "disconnect": "Desconectar",
+      "upgradePlan": "Actualizar Plan"
+    },
+    "dialog": {
+      "disconnectTitle": "Desconectar Cuenta",
+      "disconnectDescription": "¿Estás seguro de que quieres desconectar {accountName}? Esto eliminará la conexión y necesitarás reconectar para usarla nuevamente.",
+      "cancel": "Cancelar"
+    },
+    "toasts": {
+      "loadError": "Error al cargar las cuentas sociales",
+      "disconnectSuccess": "{accountName} desconectada exitosamente",
+      "disconnectError": "Error al desconectar la cuenta",
+      "refreshLoading": "Actualizando {accountName}...",
+      "refreshSuccess": "Token de {accountName} actualizado exitosamente",
+      "refreshError": "Error al actualizar el token",
+      "reauthLoading": "Iniciando reautenticación para {accountName}...",
+      "reauthRedirecting": "Redirigiendo a {platform}...",
+      "reauthError": "Error al reautenticar",
+      "mustBeLoggedIn": "Debes iniciar sesión para conectar cuentas sociales",
+      "mustBeLoggedInRefresh": "Debes iniciar sesión para actualizar cuentas",
+      "mustBeLoggedInReauth": "Debes iniciar sesión para reautenticar cuentas",
+      "connected": {
+        "x": "¡Cuenta de X (Twitter) conectada exitosamente!",
+        "linkedin": "¡Cuenta de LinkedIn conectada exitosamente!",
+        "facebook": "¡Cuenta de Facebook conectada exitosamente!",
+        "threads": "¡Cuenta de Threads conectada exitosamente!",
+        "youtube": "¡Cuenta de YouTube conectada exitosamente!",
+        "instagram": "¡Cuenta de Instagram conectada exitosamente!",
+        "tiktok": "¡Cuenta de TikTok conectada exitosamente!",
+        "pinterest": "¡Cuenta de Pinterest conectada exitosamente!",
+        "default": "¡Cuenta social conectada exitosamente!"
+      },
+      "connectionFailed": {
+        "x": "Error al conectar la cuenta de X (Twitter). Por favor, inténtalo de nuevo.",
+        "linkedin": "Error al conectar la cuenta de LinkedIn. Por favor, inténtalo de nuevo.",
+        "facebook": "Error al conectar la cuenta de Facebook. Por favor, inténtalo de nuevo.",
+        "threads": "Error al conectar la cuenta de Threads. Por favor, inténtalo de nuevo.",
+        "youtube": "Error al conectar la cuenta de YouTube Shorts. Por favor, inténtalo de nuevo.",
+        "instagram": "Error al conectar la cuenta de Instagram. Por favor, inténtalo de nuevo.",
+        "tiktok": "Error al conectar la cuenta de TikTok. Por favor, inténtalo de nuevo.",
+        "pinterest": "Error al conectar la cuenta de Pinterest. Por favor, inténtalo de nuevo.",
+        "default": "Error al conectar la cuenta social. Por favor, inténtalo de nuevo."
+      },
+      "configMissing": {
+        "youtube": "Falta la configuración de YouTube Shorts. Por favor, contacta con soporte.",
+        "tiktok": "Falta la configuración de TikTok. Por favor, contacta con soporte.",
+        "pinterest": "Falta la configuración de Pinterest. Por favor, contacta con soporte."
+      },
+      "errors": {
+        "facebookInvalidScope": "La conexión de Facebook falló debido a permisos inválidos. Por favor, contacta con soporte o verifica la configuración de tu aplicación de Facebook.",
+        "facebookUserDenied": "La conexión de Facebook fue cancelada. Por favor, inténtalo de nuevo.",
+        "channelFetchFailed": "Error al obtener la información del canal de YouTube Shorts. Por favor, inténtalo de nuevo.",
+        "noChannelFound": "No se encontró ningún canal de YouTube. Por favor, asegúrate de tener un canal de YouTube.",
+        "instagramInsufficientRole": "La cuenta de Instagram debe agregarse como probador. Ve al Panel de la Aplicación Meta → Roles → Probadores de Instagram y agrega tu cuenta de Instagram.",
+        "noFacebookPages": "No se encontraron páginas de Facebook. Debes ser ADMINISTRADOR DE PÁGINA (no editor/moderador) para conectar páginas. Por favor, verifica los roles de tu página o otorga acceso a la página en Configuración de Facebook → Integraciones Empresariales.",
+        "connectionFailed": "Error al conectar la cuenta social. Por favor, inténtalo de nuevo.",
+        "tokenExchangeFailed": "Error de autenticación. Por favor, intenta conectar de nuevo.",
+        "profileFetchFailed": "Error al obtener la información del perfil. Por favor, inténtalo de nuevo.",
+        "default": "Ocurrió un error al conectar tu cuenta."
+      }
+    }
+  },
+  "publicSocials": {
     "meta": {
       "title": "Todas las Plataformas - Gestiona 8 Redes Sociales | Antwork",
       "description": "Gestiona LinkedIn, Instagram, X, Facebook, YouTube, TikTok, Pinterest y Threads desde un solo panel. Programación de contenido con IA para todas las plataformas principales."
@@ -4015,6 +4125,14 @@
       "upgradeToPro": "Actualiza a Pro para desbloquear esta característica",
       "startFreeTrialButton": "Comenzar Prueba Gratuita",
       "upgradeToProButton": "Actualizar a Pro"
+    },
+    "errors": {
+      "expired": "Tu suscripción ha expirado",
+      "pastDue": "El pago falló. Por favor actualiza tu método de pago.",
+      "gracePeriod": "Tienes {days} días restantes para actualizar el pago",
+      "updatePayment": "Actualizar Método de Pago",
+      "accessRestricted": "Acceso restringido debido al estado de la suscripción",
+      "subscriptionRequired": "Se requiere una suscripción activa para acceder a esta función"
     }
   },
   "tooltips": {

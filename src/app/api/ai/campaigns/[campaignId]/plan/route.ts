@@ -12,6 +12,7 @@ import {
 import { checkAICredits } from '@/lib/quota-helpers';
 import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
+import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
 
@@ -195,6 +196,13 @@ export async function POST(
   { params }: { params: { campaignId: string } }
 ) {
   try {
+    // Verify authentication and subscription
+    const authResult = await verifyAuthAndSubscription(request);
+    if (authResult instanceof NextResponse) {
+      return authResult; // Return error response
+    }
+    const authenticatedUserId = authResult.userId;
+
     let body;
     try {
       body = await request.json();
@@ -213,6 +221,14 @@ export async function POST(
       return NextResponse.json(
         { error: 'Missing required fields: userId, workspaceId, and campaignId are required' },
         { status: 400 }
+      );
+    }
+
+    // Verify the authenticated user matches the userId in the body
+    if (authenticatedUserId !== userId) {
+      return NextResponse.json(
+        { error: 'Unauthorized - User ID mismatch' },
+        { status: 403 }
       );
     }
 

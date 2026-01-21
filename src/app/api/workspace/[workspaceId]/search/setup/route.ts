@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebase-admin';
+import { adminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { vertexSearchService } from '@/services/vertex-search-service';
 import { EmailService } from '@/services/email-service';
 import type { SearchConfig } from '@/types/database';
+import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 /**
  * Setup Vertex AI Search for a workspace
@@ -15,16 +16,14 @@ export async function POST(
 ) {
   try {
     const { workspaceId } = params;
-    const authHeader = request.headers.get('authorization');
-    const token = authHeader?.replace('Bearer ', '');
-
-    if (!token) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    
+    // Verify authentication and subscription
+    const authResult = await verifyAuthAndSubscription(request);
+    if (authResult instanceof NextResponse) {
+      return authResult; // Return error response
     }
-
-    // Verify the user's token
-    const decodedToken = await adminAuth.verifyIdToken(token);
-    const userId = decodedToken.uid;
+    const userId = authResult.userId;
+    const decodedToken = authResult.decodedToken;
 
     // Get the workspace to verify ownership/admin
     const workspaceRef = adminDb.collection('workspaces').doc(workspaceId);

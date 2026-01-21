@@ -4,7 +4,7 @@ import { BrandDNA } from '@/types/database';
 import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { checkAICredits } from '@/lib/quota-helpers';
 import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
-import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { retryWithBackoff } from '@/lib/utils/retry';
 import { textGenerationLimiter } from '@/lib/utils/rate-limiter';
 import { getLocaleFromRequest, getTranslatedError } from '@/lib/api-i18n';
@@ -65,8 +65,8 @@ export async function POST(request: NextRequest) {
       // Internal server call - use provided userId
       userId = internalUserId;
     } else {
-      // External client call - verify authentication
-      const authResult = await verifyAuthOrRespond(request);
+      // External client call - verify authentication and subscription
+      const authResult = await verifyAuthAndSubscription(request);
       if (authResult instanceof NextResponse) {
         return authResult; // Return error response
       }

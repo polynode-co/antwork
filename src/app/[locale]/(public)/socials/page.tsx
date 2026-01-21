@@ -19,7 +19,7 @@ export async function generateMetadata({
   setRequestLocale(locale);
   
   const messages = getMessages(locale);
-  const t = createTranslator(messages, 'socials');
+  const t = createTranslator(messages, 'publicSocials');
   
   const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
   
@@ -45,7 +45,7 @@ export default async function SocialsPage({
   setRequestLocale(locale);
   
   const messages = getMessages(locale);
-  const t = createTranslator(messages, 'socials');
+  const t = createTranslator(messages, 'publicSocials');
 
   const platforms = [
     {
@@ -163,7 +163,7 @@ export default async function SocialsPage({
                 </p>
 
                 <div className="flex items-center gap-2 text-[#ff6d1f] font-semibold group-hover:gap-3 transition-all">
-                  {t('learnMore')}
+                  {String(t('learnMore'))}
                   <ArrowRight className="w-4 h-4" />
                 </div>
               </Link>
@@ -177,37 +177,37 @@ export default async function SocialsPage({
         <Container>
           <div className="max-w-4xl mx-auto text-center">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
-              {t('features.title')}
+              {String(t('features.title'))}
             </h2>
             <p className="text-lg text-palette-cream/70 mb-12">
-              {t('features.description')}
+              {String(t('features.description'))}
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
               <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-2xl p-6">
                 <h3 className="text-xl font-bold text-palette-cream mb-3">
-                  {t('features.feature1.title')}
+                  {String(t('features.feature1.title'))}
                 </h3>
                 <p className="text-palette-cream/70">
-                  {t('features.feature1.description')}
+                  {String(t('features.feature1.description'))}
                 </p>
               </div>
               
               <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-2xl p-6">
                 <h3 className="text-xl font-bold text-palette-cream mb-3">
-                  {t('features.feature2.title')}
+                  {String(t('features.feature2.title'))}
                 </h3>
                 <p className="text-palette-cream/70">
-                  {t('features.feature2.description')}
+                  {String(t('features.feature2.description'))}
                 </p>
               </div>
               
               <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-2xl p-6">
                 <h3 className="text-xl font-bold text-palette-cream mb-3">
-                  {t('features.feature3.title')}
+                  {String(t('features.feature3.title'))}
                 </h3>
                 <p className="text-palette-cream/70">
-                  {t('features.feature3.description')}
+                  {String(t('features.feature3.description'))}
                 </p>
               </div>
             </div>

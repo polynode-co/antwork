@@ -100,7 +100,7 @@ export function MainGoalsStep({
             options={availableOptions}
             selected={data.mainGoals}
             onChange={handleMainGoalsChange}
-            colorClass="bg-palette-navy"
+            colorClass="bg-palette-orange"
           />
         ) : (
           <div className="text-center py-8 text-gray-400">
@@ -201,7 +201,7 @@ export function ToneOfVoiceStep({
             options={availableOptions}
             selected={data.toneOfVoice}
             onChange={handleToneOfVoiceChange}
-            colorClass="bg-palette-navy"
+            colorClass="bg-palette-orange"
           />
         ) : (
           <div className="text-center py-8 text-gray-400">
@@ -300,7 +300,7 @@ export function TargetAudienceStep({
             options={availableOptions}
             selected={data.targetAudience}
             onChange={handleTargetAudienceChange}
-            colorClass="bg-palette-navy"
+            colorClass="bg-palette-orange"
           />
         ) : (
           <div className="text-center py-8 text-gray-400">
