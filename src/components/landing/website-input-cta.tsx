@@ -3,9 +3,9 @@
 import React, { useState } from "react";
 import { useRouter } from '@/i18n/routing';
 import { useAuth } from '@/components/auth/auth-context';
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from 'next-intl';
+import WebsiteInputField from "./website-input-field";
 
 export default function WebsiteInputCta() {
   const router = useRouter();
@@ -40,12 +40,11 @@ export default function WebsiteInputCta() {
         {/* Action zone with padding */}
         <div className="p-3 sm:p-4 md:p-6">
           <div className="flex flex-col sm:grid sm:grid-cols-2 gap-3 items-stretch w-full">
-            <Input
-              type="text"
-              placeholder="your-website.com"
+            <WebsiteInputField
               value={websiteUrl}
-              onChange={(e) => setWebsiteUrl(e.target.value)}
-              className="w-full h-12 sm:h-14 md:h-16 text-sm sm:text-base md:text-lg border-2 border-[#ff6d1f]/30 focus:border-[#ff6d1f]/60 focus:ring-2 focus:ring-[#ff6d1f]/20 rounded-xl px-3 sm:px-4 md:px-6 bg-white shadow-lg placeholder:text-gray-400 text-[#222222] transition-all"
+              onChange={setWebsiteUrl}
+              placeholder="website.com"
+              className="w-full h-12 sm:h-14 md:h-16 text-sm sm:text-base md:text-lg border-2 border-gray-700/50 focus:border-[#ff6d1f]/60 focus:ring-2 focus:ring-[#ff6d1f]/20 rounded-xl pl-12 sm:pl-14 pr-3 sm:pr-4 bg-[#2a2a2a] shadow-lg placeholder:text-gray-500 text-gray-300 transition-all outline-none"
             />
             <Button
               type="submit"

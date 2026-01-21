@@ -1,11 +1,11 @@
-import Link from 'next/link';
+import { Link } from '@/i18n/routing';
 import Image from 'next/image';
 import { BlogPost } from '@/lib/blog';
 
-export function BlogCard({ post, locale = 'en' }: { post: BlogPost; locale?: string }) {
+export function BlogCard({ post }: { post: BlogPost }) {
   return (
     <Link 
-      href={`/${locale}/blog/${post.slug}`}
+      href={`/blog/${post.slug}`}
       className="group block bg-[#2a2a2a] border border-palette-cream/10 rounded-2xl overflow-hidden hover:shadow-xl hover:border-palette-cream/20 transition-all duration-300"
     >
       {post.image && (

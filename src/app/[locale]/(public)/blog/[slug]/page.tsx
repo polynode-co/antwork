@@ -62,8 +62,12 @@ export async function generateMetadata({
   // Determine Open Graph locale
   const ogLocale = locale === 'es' ? 'es_ES' : 'en_US';
   
+  // Use seoTitle if available (shorter for search results), otherwise use full title
+  const metaTitle = post.seoTitle || post.title;
+  const fullMetaTitle = `${metaTitle} - Antwork Blog`;
+  
   return {
-    title: `${post.title} - Antwork Blog`,
+    title: fullMetaTitle,
     description: post.description,
     keywords: post.tags.join(', '),
     authors: [{ name: post.author }],
@@ -76,7 +80,7 @@ export async function generateMetadata({
       type: 'article',
       locale: ogLocale,
       url: canonicalUrl,
-      title: `${post.title} - Antwork Blog`,
+      title: fullMetaTitle,
       description: post.description,
       siteName: siteConfig.name,
       publishedTime: post.date,
@@ -92,7 +96,7 @@ export async function generateMetadata({
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${post.title} - Antwork Blog`,
+      title: fullMetaTitle,
       description: post.description,
       images: post.image ? [post.image] : [],
       creator: siteConfig.creator,

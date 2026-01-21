@@ -28,10 +28,24 @@ export async function generateMetadata({
   });
 }
 
-export default function DataDeletionRequestLayout({
+export default async function DataDeletionRequestLayout({
   children,
+  params,
 }: {
   children: React.ReactNode;
+  params: Promise<{ locale: string }>;
 }) {
-  return <>{children}</>;
+  const { locale } = await params;
+  
+  const headings = {
+    en: 'Data Deletion Request',
+    es: 'Solicitud de Eliminación de Datos',
+  };
+  
+  return (
+    <>
+      <h1 className="sr-only">{headings[locale as keyof typeof headings] || headings.en}</h1>
+      {children}
+    </>
+  );
 }

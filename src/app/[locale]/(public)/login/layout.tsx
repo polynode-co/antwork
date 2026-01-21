@@ -27,10 +27,24 @@ export async function generateMetadata({
   });
 }
 
-export default function LoginLayout({
+export default async function LoginLayout({
   children,
+  params,
 }: {
   children: React.ReactNode;
+  params: Promise<{ locale: string }>;
 }) {
-  return <>{children}</>;
+  const { locale } = await params;
+  
+  const headings = {
+    en: 'Login to Antwork',
+    es: 'Iniciar Sesión en Antwork',
+  };
+  
+  return (
+    <>
+      <h1 className="sr-only">{headings[locale as keyof typeof headings] || headings.en}</h1>
+      {children}
+    </>
+  );
 }

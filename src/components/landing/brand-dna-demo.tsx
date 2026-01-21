@@ -9,8 +9,9 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Sparkles, Palette, Users, Target, ArrowRight, Globe } from "lucide-react";
+import { Sparkles, Palette, Users, Target, ArrowRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import WebsiteInputField from "./website-input-field";
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
@@ -121,23 +122,11 @@ export default function BrandDnaDemo() {
                 {/* Demo extraction visualization */}
                 <form onSubmit={handleWebsiteSubmit} className="space-y-4">
                   <div className="relative">
-                    {/* Globe icon on the left */}
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-[#ff6d1f]">
-                      <Globe className="w-5 h-5" />
-                    </div>
-                    
-                    {/* https:// prefix */}
-                    <div className="absolute left-12 top-1/2 -translate-y-1/2 flex items-center pointer-events-none z-10">
-                      <span className="text-sm font-medium text-gray-500">
-                        https://
-                      </span>
-                    </div>
-                    
-                    <input
-                      type="text"
-                      placeholder="antwork.io"
+                    <WebsiteInputField
                       value={websiteUrl}
-                      onChange={(e) => setWebsiteUrl(e.target.value)}
+                      onChange={setWebsiteUrl}
+                      placeholder="antwork.io"
+                      showHttpsPrefix={true}
                       className="h-14 w-full rounded-xl border-2 border-[#ff6d1f]/30 bg-white pl-24 pr-12 text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-[#ff6d1f] focus:ring-2 focus:ring-[#ff6d1f]/20 transition-all"
                     />
                     

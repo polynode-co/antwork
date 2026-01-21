@@ -59,7 +59,7 @@ export function Header({
             <div className="flex items-center justify-center flex-shrink-0">
               <Image 
                 src="/logo.svg" 
-                alt={`${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} Logo`} 
+                alt="Antwork Logo" 
                 width={40} 
                 height={40}
                 className="object-contain w-10 h-10"

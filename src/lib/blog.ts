@@ -6,6 +6,7 @@ import readingTime from 'reading-time';
 export interface BlogPost {
   slug: string;
   title: string;
+  seoTitle?: string; // Optional shorter title for SEO (used in <title> tag if present)
   description: string;
   date: string;
   author: string;
@@ -76,6 +77,7 @@ export function getPostBySlug(slug: string, locale: string = 'en'): BlogPost {
   return {
     slug,
     title: data.title,
+    seoTitle: data.seoTitle,
     description: data.description,
     date: data.date,
     author: data.author,
