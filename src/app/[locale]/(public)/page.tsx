@@ -12,10 +12,9 @@ import { FAQAccordion } from '@/components/landing/faq-accordion';
 import { ScrollToDemoButton } from '@/components/landing/scroll-to-demo-button';
 import BrandDnaDemo from '@/components/landing/brand-dna-demo';
 import HowItWorksSection from '@/components/landing/how-it-works-section';
-import AICapabilitiesShowcase from '@/components/landing/ai-capabilities-showcase';
+import { CampaignWorkflowDemo } from '@/components/features/campaign-workflow-demo';
+import { AIContentChatDemo } from '@/components/features/ai-content-chat-demo';
 import PlatformPreviews from '@/components/landing/platform-previews';
-import FloatingProductShowcase from '@/components/landing/floating-product-showcase';
-import AnimatedStats from '@/components/landing/animated-stats';
 import AllFeaturesGrid from '@/components/landing/all-features-grid';
 import dynamicImport from 'next/dynamic';
 
@@ -189,20 +188,25 @@ export default async function LandingPage({
       {/* Brand DNA Demo Section */}
       <BrandDnaDemo />
 
-      {/* Floating Product Showcase - Visual Wow Factor */}
-      <FloatingProductShowcase />
+      {/* AI Content Demo */}
+      <section className="py-24 md:py-32 bg-[#222222]">
+        <div className="container mx-auto px-4">
+          <AIContentChatDemo />
+        </div>
+      </section>
 
-      {/* AI Capabilities Showcase */}
-      <AICapabilitiesShowcase />
+      {/* Campaign Demo */}
+      <section className="py-24 md:py-32 bg-[#2a2a2a]">
+        <div className="container mx-auto px-4">
+          <CampaignWorkflowDemo />
+        </div>
+      </section>
 
       {/* Platform Previews */}
       <PlatformPreviews />
 
       {/* All Features Grid */}
       <AllFeaturesGrid />
-
-      {/* Animated Stats - Visual Metrics */}
-      <AnimatedStats />
 
       {/* Pricing Section */}
       <PricingSection />

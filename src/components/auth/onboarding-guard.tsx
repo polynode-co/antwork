@@ -29,7 +29,7 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
 
   // Allow access to public routes
   const publicRoutes = ['/', '/login', '/onboarding', '/pricing', '/blog', '/privacy', '/terms', '/data-deletion-request', '/data-deletion-status', '/home', '/about', '/contact', '/alternatives', '/features', '/help'];
-  // Allow any route starting with /onboarding, /blog, /brand-setup, /platforms, /solutions, /docs
+  // Allow any route starting with /onboarding, /blog, /brand-setup, /platforms, /solutions, /docs, /features
   // Brand-setup is part of the onboarding flow and should not trigger payment guard redirect
   // /home is a redirect-only page with its own logic - don't interfere with it
   // /workspace routes are PROTECTED - require paymentMethodCollected to access
@@ -39,6 +39,7 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
                        pathnameWithoutLocale?.startsWith('/blog') ||
                        pathnameWithoutLocale?.startsWith('/platforms') ||
                        pathnameWithoutLocale?.startsWith('/solutions') ||
+                       pathnameWithoutLocale?.startsWith('/features') ||
                        pathnameWithoutLocale?.startsWith('/docs') ||
                        pathnameWithoutLocale?.startsWith('/api/');
 

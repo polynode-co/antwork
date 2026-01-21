@@ -287,6 +287,11 @@
           "description": "Content goes live across LinkedIn, X, Instagram, TikTok, and all the platforms you actually use. Done."
         }
       },
+      "voice": {
+        "professional": "Professional",
+        "clear": "Clear",
+        "direct": "Direct"
+      },
       "cta": "Try It Free for 7 Days"
     },
     "aiCapabilities": {
@@ -301,9 +306,9 @@
         "genericExample": "Check out our latest product update! It's amazing and you'll love it. Click the link to learn more!",
         "antworkExample": "We've shipped multi-platform publishing. It lets you post to 8 platforms from one place.",
         "feature1": "Actually sounds like you",
-        "feature2": "Shows where info comes from",
+        "feature2": "Context-aware content",
         "feature3": "Adapts to each platform",
-        "citations": "With references from your site",
+        "citations": "Using your brand knowledge",
         "genericFeatures": {
           "genericVoice": "Generic voice",
           "noSources": "No sources",
@@ -535,9 +540,9 @@
     "websiteInputCta": {
       "button": "See It Work",
       "placeholder": "website.com",
-      "noSignup": "No signup needed",
-      "takesSeconds": "Takes 30 seconds",
-      "noCreditCard": "No credit card"
+      "noSignup": "7-day free trial",
+      "takesSeconds": "Takes ~30 seconds",
+      "noCreditCard": "Cancel anytime"
     },
     "comparison": {
       "badge": "Honest Comparison",
@@ -640,7 +645,7 @@
         "paragraph2": "And I kept seeing the same thing everywhere: generic AI content that all sounds the same. Everyone's using ChatGPT, copy-pasting prompts, getting the same robotic output. It doesn't sound like them. It doesn't feel human. It's just... noise.",
         "paragraph3": "So I built something different. Something that actually learns your voice from your website and creates content that sounds like you wrote it. Not because I thought it would be a business. But because I was tired of seeing people struggle with something that should be simple."
       },
-      "quote": "I built this because I was tired of watching founders put out content that doesn't sound like them. That's it. That's the whole point."
+      "quote": "I built this because I was tired of watching founders put out content that doesn't sound like them."
     },
     "socialProof": {
       "trustedBy": "Trusted by",
@@ -740,7 +745,7 @@
         },
         "ragPoweredAi": {
           "title": "RAG-Powered AI",
-          "description": "AI content generation with citations from your website and brand knowledge base."
+          "description": "AI content generation using your website and brand knowledge base for accurate, on-brand content."
         },
         "platformSpecificOptimization": {
           "title": "Platform-Specific Optimization",
@@ -794,7 +799,7 @@
     },
     "pricing": {
       "badge": "No Tricks",
-      "title": "Pricing That Makes Sense",
+      "title": "Pricing",
       "subtitle": "7-day free trial. Cancel whenever. No contracts.",
       "buttons": {
         "currentPlan": "Current Plan",
@@ -810,6 +815,7 @@
         "cancelAnytime": "Cancel anytime"
       },
       "viewDetailedComparison": "View detailed pricing comparison",
+      "creditNote": "* 1 credit = roughly 1 AI-generated post. You only pay for what you use.",
       "planCard": {
         "currentPlan": "CURRENT PLAN",
         "popular": "POPULAR",
@@ -899,7 +905,7 @@
           "indexedPages": "Indexed pages",
           "workspaces": "Workspaces",
           "teamMembers": "Team members",
-          "rolesAndPermissions": "Roles & permissions",
+          "rolesAndPermissions": "Role-based team permissions",
           "clientApprovals": "Client approvals",
           "whiteLabel": "White label / custom branding",
           "brandedReports": "Branded reports export",
@@ -1408,6 +1414,8 @@
     "backToHome": "Back to Home",
     "createAccount": "Create your account to get started",
     "signIn": "Sign in to access your account",
+    "boostWebsitePrefix": "Sign in to boost",
+    "boostWebsiteSuffix": "social content",
     "createAccountTitle": "Create Account",
     "signInTitle": "Sign In",
     "fullName": "Full Name",
@@ -3834,16 +3842,25 @@
     "textMode": "Text mode",
     "imageMode": "Image mode"
   },
-  "platforms": {
+  "socials": {
     "meta": {
-      "title": "All Platforms - Manage 8 Social Media Networks | Antwork",
+      "title": "All Socials - Manage 8 Social Media Networks | Antwork",
       "description": "Manage LinkedIn, Instagram, X, Facebook, YouTube, TikTok, Pinterest, and Threads from one dashboard. AI-powered content scheduling for all major social platforms."
     },
     "hero": {
-      "title": "Manage All Your Social Media Platforms in One Place",
+      "title": "Manage All Your Social Media in One Place",
       "description": "Schedule and publish content to 8 major social networks with AI-powered automation. One dashboard, unlimited possibilities."
     },
     "learnMore": "Learn more",
+    "template": {
+      "whyAntworkFor": "Why Antwork for {platformName}",
+      "streamlinePresence": "Streamline Your {platformName} Presence",
+      "useCases": "Use Cases",
+      "perfectForEveryTeam": "Perfect For Every Team",
+      "seeHowProfessionals": "See how different professionals use Antwork to master {platformName}",
+      "readyToStreamline": "Ready to Streamline Your {platformName} Content?",
+      "joinTeams": "Join teams who are already using Antwork to manage their {platformName} presence"
+    },
     "features": {
       "title": "Why Choose Multi-Platform Management",
       "description": "Save time and maintain consistency across all your social media channels",
@@ -3878,31 +3895,18 @@
       "tagline": "LinkedIn Scheduler Built for Professionals",
       "description": "Schedule posts to personal profiles and company pages with AI-powered content that matches your professional brand.",
       "cta": "Start Scheduling LinkedIn Posts",
-      "characterLimit": "Up to 3,000 characters for posts, 1,300 characters for articles",
-      "features": {
-        "feature1": {
-          "title": "Personal & Company Pages",
-          "description": "Schedule to both personal profiles and company pages with separate brand voices"
+      "benefits": {
+        "benefit1": {
+          "title": "Build Professional Authority",
+          "description": "AI generates thought leadership content that positions you as an industry expert"
         },
-        "feature2": {
-          "title": "Professional Content AI",
-          "description": "Generate thought leadership content that resonates with your professional audience"
+        "benefit2": {
+          "title": "Reach Your Network Effectively",
+          "description": "Optimal posting times ensure your content reaches your professional audience when they're most active"
         },
-        "feature3": {
-          "title": "Optimal Timing",
-          "description": "Schedule posts for maximum engagement based on your network's activity"
-        },
-        "feature4": {
-          "title": "Rich Media Support",
-          "description": "Share images, documents, videos, and carousel posts with proper formatting"
-        },
-        "feature5": {
-          "title": "Hashtag Optimization",
-          "description": "AI suggests relevant professional hashtags for better discoverability"
-        },
-        "feature6": {
-          "title": "Multi-Account Management",
-          "description": "Manage multiple LinkedIn accounts and company pages from one dashboard"
+        "benefit3": {
+          "title": "Manage All Professional Presence",
+          "description": "Handle personal profiles and company pages with distinct brand voices from one dashboard"
         }
       },
       "useCases": {
@@ -3912,13 +3916,6 @@
         "case4": "Consultants establishing credibility and attracting clients",
         "case5": "Sales professionals nurturing relationships and generating leads",
         "case6": "Corporate communications teams managing executive presence"
-      },
-      "postTypes": {
-        "type1": "Text posts with up to 3,000 characters",
-        "type2": "Image posts with captions",
-        "type3": "Video posts (up to 10 minutes)",
-        "type4": "Document sharing (PDFs, presentations)",
-        "type5": "Carousel posts with multiple images"
       }
     },
     "instagram": {
@@ -3929,31 +3926,18 @@
       "tagline": "Instagram Scheduler for Visual Brands",
       "description": "Schedule posts and reels with AI-generated captions that match your brand aesthetic and engage your audience.",
       "cta": "Start Scheduling Instagram Content",
-      "characterLimit": "Up to 2,200 characters for captions, 30 hashtags allowed",
-      "features": {
-        "feature1": {
-          "title": "Feed & Reels Scheduling",
-          "description": "Schedule both static posts and reels with optimized timing for engagement"
+      "benefits": {
+        "benefit1": {
+          "title": "Captions That Drive Engagement",
+          "description": "AI-generated captions with perfect hashtags and emojis that resonate with your audience"
         },
-        "feature2": {
-          "title": "Caption AI",
-          "description": "Generate engaging captions with relevant hashtags and emojis for your visual content"
+        "benefit2": {
+          "title": "Post at Peak Times",
+          "description": "Automatic scheduling when your followers are most active for maximum reach"
         },
-        "feature3": {
-          "title": "Visual Preview",
-          "description": "Preview how your posts will look in feeds before scheduling"
-        },
-        "feature4": {
-          "title": "Hashtag Strategy",
-          "description": "AI suggests trending and niche hashtags to maximize reach"
-        },
-        "feature5": {
-          "title": "Best Time to Post",
-          "description": "Schedule when your followers are most active for maximum engagement"
-        },
-        "feature6": {
-          "title": "Multi-Account Support",
-          "description": "Manage multiple Instagram accounts for different brands or clients"
+        "benefit3": {
+          "title": "Consistent Brand Aesthetic",
+          "description": "Maintain your visual identity across all posts with AI that learns your brand style"
         }
       },
       "useCases": {
@@ -3963,12 +3947,6 @@
         "case4": "Fashion and beauty brands displaying style and products",
         "case5": "Fitness and wellness coaches sharing transformations and tips",
         "case6": "Travel and lifestyle influencers documenting experiences"
-      },
-      "postTypes": {
-        "type1": "Photo posts (single or carousel)",
-        "type2": "Reels (short-form video)",
-        "type3": "IGTV (long-form video)",
-        "type4": "Stories (24-hour content)"
       }
     },
     "x": {
@@ -3979,31 +3957,18 @@
       "tagline": "X Scheduler for Real-Time Engagement",
       "description": "Schedule tweets and threads with AI-powered content that drives conversations and builds your community.",
       "cta": "Start Scheduling X Posts",
-      "characterLimit": "Up to 280 characters per tweet (Premium: 25,000 characters)",
-      "features": {
-        "feature1": {
-          "title": "Tweet & Thread Scheduler",
-          "description": "Schedule individual tweets and multi-tweet threads with optimal timing"
+      "benefits": {
+        "benefit1": {
+          "title": "Punchy, Engaging Content",
+          "description": "AI creates concise tweets that capture attention and drive conversations within character limits"
         },
-        "feature2": {
-          "title": "Concise Content AI",
-          "description": "Generate punchy, engaging tweets that fit character limits and drive engagement"
+        "benefit2": {
+          "title": "Join Trending Conversations",
+          "description": "Stay relevant with AI-suggested trending topics and hashtags in your niche"
         },
-        "feature3": {
-          "title": "Trending Topics",
-          "description": "AI suggests trending topics and hashtags relevant to your niche"
-        },
-        "feature4": {
-          "title": "Media Optimization",
-          "description": "Add images, videos, and GIFs optimized for X's format"
-        },
-        "feature5": {
-          "title": "Engagement Timing",
-          "description": "Schedule when your audience is most active for maximum visibility"
-        },
-        "feature6": {
-          "title": "Multi-Account Management",
-          "description": "Manage multiple X accounts for different brands or purposes"
+        "benefit3": {
+          "title": "Maximum Visibility",
+          "description": "Schedule when your audience is most active for highest engagement and reach"
         }
       },
       "useCases": {
@@ -4013,12 +3978,6 @@
         "case4": "Personal brands building thought leadership and community",
         "case5": "Marketing teams running campaigns and promotions",
         "case6": "Event organizers sharing live updates and engagement"
-      },
-      "postTypes": {
-        "type1": "Standard tweets (280 characters)",
-        "type2": "Threads (multiple connected tweets)",
-        "type3": "Media tweets (images, videos, GIFs)",
-        "type4": "Quote tweets and retweets"
       }
     },
     "facebook": {
@@ -4029,31 +3988,18 @@
       "tagline": "Facebook Scheduler for Community Growth",
       "description": "Schedule posts to Facebook pages and groups with AI-generated content that builds community and drives engagement.",
       "cta": "Start Scheduling Facebook Posts",
-      "characterLimit": "Up to 63,206 characters (recommended: under 500)",
-      "features": {
-        "feature1": {
-          "title": "Pages & Groups",
-          "description": "Schedule posts to business pages and community groups simultaneously"
+      "benefits": {
+        "benefit1": {
+          "title": "Foster Community Engagement",
+          "description": "AI generates content that encourages meaningful conversations, comments, and shares"
         },
-        "feature2": {
-          "title": "Community-Focused AI",
-          "description": "Generate content that encourages comments, shares, and meaningful interactions"
+        "benefit2": {
+          "title": "Reach More People",
+          "description": "Post at optimal times when your audience is most likely to see and interact with your content"
         },
-        "feature3": {
-          "title": "Diverse Content Types",
-          "description": "Support for text, images, videos, links, and live video scheduling"
-        },
-        "feature4": {
-          "title": "Audience Targeting",
-          "description": "Schedule content optimized for specific audience segments"
-        },
-        "feature5": {
-          "title": "Peak Time Scheduling",
-          "description": "Post when your audience is most likely to see and engage"
-        },
-        "feature6": {
-          "title": "Multi-Page Management",
-          "description": "Manage multiple Facebook pages for different businesses or clients"
+        "benefit3": {
+          "title": "Manage Pages & Groups",
+          "description": "Schedule to business pages and community groups simultaneously from one dashboard"
         }
       },
       "useCases": {
@@ -4063,12 +4009,6 @@
         "case4": "Event organizers promoting and managing events",
         "case5": "Non-profits raising awareness and donations",
         "case6": "B2C brands building customer relationships"
-      },
-      "postTypes": {
-        "type1": "Text and link posts",
-        "type2": "Photo and video posts",
-        "type3": "Live video scheduling",
-        "type4": "Event promotions"
       }
     },
     "youtube": {
@@ -4079,31 +4019,18 @@
       "tagline": "YouTube Scheduler for Content Creators",
       "description": "Schedule video uploads with AI-generated descriptions, titles, and tags that improve discoverability and engagement.",
       "cta": "Start Scheduling YouTube Videos",
-      "characterLimit": "Up to 5,000 characters for descriptions, 500 characters for titles",
-      "features": {
-        "feature1": {
-          "title": "Video Upload Scheduling",
-          "description": "Schedule video uploads for optimal release times across time zones"
+      "benefits": {
+        "benefit1": {
+          "title": "Boost Video Discoverability",
+          "description": "SEO-optimized descriptions and tags help your videos rank higher in search results"
         },
-        "feature2": {
-          "title": "SEO-Optimized Descriptions",
-          "description": "AI generates video descriptions with keywords for better search visibility"
+        "benefit2": {
+          "title": "Perfect Upload Timing",
+          "description": "Schedule releases for optimal times across time zones to maximize initial engagement"
         },
-        "feature3": {
-          "title": "Thumbnail Management",
-          "description": "Upload and schedule custom thumbnails for maximum click-through rates"
-        },
-        "feature4": {
-          "title": "Tag Suggestions",
-          "description": "AI recommends relevant tags to improve video discoverability"
-        },
-        "feature5": {
-          "title": "Playlist Organization",
-          "description": "Automatically add videos to playlists based on content themes"
-        },
-        "feature6": {
-          "title": "Multi-Channel Support",
-          "description": "Manage multiple YouTube channels from one dashboard"
+        "benefit3": {
+          "title": "Streamline Channel Management",
+          "description": "Manage multiple YouTube channels with automated playlist organization"
         }
       },
       "useCases": {
@@ -4113,11 +4040,6 @@
         "case4": "Vloggers documenting experiences and building communities",
         "case5": "Product review channels monetizing through affiliates",
         "case6": "Gaming channels engaging with gaming communities"
-      },
-      "postTypes": {
-        "type1": "Standard video uploads",
-        "type2": "YouTube Shorts",
-        "type3": "Premiere scheduling"
       }
     },
     "tiktok": {
@@ -4128,31 +4050,18 @@
       "tagline": "TikTok Scheduler for Viral Content",
       "description": "Schedule TikTok videos with AI-generated captions and trending hashtags that maximize reach and engagement.",
       "cta": "Start Scheduling TikTok Videos",
-      "characterLimit": "Up to 2,200 characters for captions, 30 hashtags recommended",
-      "features": {
-        "feature1": {
-          "title": "Video Scheduling",
-          "description": "Schedule TikTok videos for optimal posting times and viral potential"
+      "benefits": {
+        "benefit1": {
+          "title": "Ride Trending Waves",
+          "description": "AI generates captions aligned with current TikTok trends and viral challenges"
         },
-        "feature2": {
-          "title": "Trend-Aware Captions",
-          "description": "AI generates captions that align with current TikTok trends and challenges"
+        "benefit2": {
+          "title": "Maximize Discoverability",
+          "description": "Smart hashtag mixing combines trending and niche tags for optimal reach"
         },
-        "feature3": {
-          "title": "Hashtag Strategy",
-          "description": "Blend trending and niche hashtags for maximum discoverability"
-        },
-        "feature4": {
-          "title": "Content Calendar",
-          "description": "Plan and visualize your TikTok content strategy weeks in advance"
-        },
-        "feature5": {
-          "title": "Multi-Video Batching",
-          "description": "Upload and schedule multiple TikTok videos at once"
-        },
-        "feature6": {
-          "title": "Account Management",
-          "description": "Manage multiple TikTok accounts for different content niches"
+        "benefit3": {
+          "title": "Post at Viral Times",
+          "description": "Schedule videos when TikTok's algorithm is most likely to push your content"
         }
       },
       "useCases": {
@@ -4162,10 +4071,6 @@
         "case4": "Educational creators making learning fun and engaging",
         "case5": "Small businesses showcasing products in creative ways",
         "case6": "Influencers partnering with brands for sponsored content"
-      },
-      "postTypes": {
-        "type1": "Short-form videos (up to 10 minutes)",
-        "type2": "Duets and stitches"
       }
     },
     "pinterest": {
@@ -4176,31 +4081,18 @@
       "tagline": "Pinterest Scheduler for Visual Discovery",
       "description": "Schedule pins with AI-generated descriptions and keywords that drive traffic and inspire your audience.",
       "cta": "Start Scheduling Pinterest Pins",
-      "characterLimit": "Up to 500 characters for descriptions, 100 characters for titles",
-      "features": {
-        "feature1": {
-          "title": "Pin Scheduling",
-          "description": "Schedule pins to multiple boards with optimal timing for discovery"
+      "benefits": {
+        "benefit1": {
+          "title": "Drive Traffic to Your Site",
+          "description": "SEO-optimized pin descriptions with keywords that funnel Pinterest users to your website"
         },
-        "feature2": {
-          "title": "SEO-Rich Descriptions",
-          "description": "AI generates keyword-rich descriptions that improve search visibility"
+        "benefit2": {
+          "title": "Get Discovered in Search",
+          "description": "Keyword-rich descriptions improve visibility in Pinterest's search algorithm"
         },
-        "feature3": {
-          "title": "Board Organization",
-          "description": "Organize pins across multiple boards with strategic categorization"
-        },
-        "feature4": {
-          "title": "Traffic Optimization",
-          "description": "Optimize pins to drive traffic back to your website or blog"
-        },
-        "feature5": {
-          "title": "Idea Pin Support",
-          "description": "Schedule Idea Pins with multiple pages and interactive elements"
-        },
-        "feature6": {
-          "title": "Multi-Account Management",
-          "description": "Manage multiple Pinterest accounts for different brands or niches"
+        "benefit3": {
+          "title": "Organize Across Boards",
+          "description": "Strategic board categorization and scheduling across multiple Pinterest accounts"
         }
       },
       "useCases": {
@@ -4210,11 +4102,6 @@
         "case4": "Recipe developers promoting culinary content",
         "case5": "Interior designers showcasing design portfolios",
         "case6": "Fashion retailers inspiring style and driving sales"
-      },
-      "postTypes": {
-        "type1": "Standard pins (images)",
-        "type2": "Video pins",
-        "type3": "Idea pins (multi-page stories)"
       }
     },
     "threads": {
@@ -4225,31 +4112,18 @@
       "tagline": "Threads Scheduler for Authentic Conversations",
       "description": "Schedule Threads posts with AI-generated content that fosters authentic conversations and community connections.",
       "cta": "Start Scheduling Threads Posts",
-      "characterLimit": "Up to 500 characters per post",
-      "features": {
-        "feature1": {
-          "title": "Conversation Scheduling",
-          "description": "Schedule text-based posts and threads for authentic community engagement"
+      "benefits": {
+        "benefit1": {
+          "title": "Sound Genuinely Human",
+          "description": "AI generates conversational content that feels authentic, not corporate or robotic"
         },
-        "feature2": {
-          "title": "Authentic Voice AI",
-          "description": "Generate content that feels genuine and conversational, not corporate"
+        "benefit2": {
+          "title": "Foster Real Connections",
+          "description": "Content optimized for starting discussions and building genuine community relationships"
         },
-        "feature3": {
-          "title": "Thread Creation",
-          "description": "Create and schedule multi-post threads for longer narratives"
-        },
-        "feature4": {
-          "title": "Community Focus",
-          "description": "Content optimized for fostering discussions and building connections"
-        },
-        "feature5": {
-          "title": "Cross-Platform Sync",
-          "description": "Optionally sync with Instagram for unified audience reach"
-        },
-        "feature6": {
-          "title": "Multi-Account Support",
-          "description": "Manage multiple Threads accounts for different personas or brands"
+        "benefit3": {
+          "title": "Tell Longer Stories",
+          "description": "Create and schedule multi-post threads to share complete narratives and ideas"
         }
       },
       "useCases": {
@@ -4259,11 +4133,6 @@
         "case4": "Creators sharing behind-the-scenes and personal updates",
         "case5": "Thought leaders starting meaningful conversations",
         "case6": "Brands connecting with audiences in a less formal environment"
-      },
-      "postTypes": {
-        "type1": "Text posts (up to 500 characters)",
-        "type2": "Text with images",
-        "type3": "Multi-post threads"
       }
     }
   },
@@ -4700,7 +4569,7 @@
       },
       "advantage4": {
         "title": "AI Content Generation",
-        "description": "Generate on-brand content with citations in seconds, not hours"
+        "description": "Generate on-brand content using your brand DNA in seconds, not hours"
       },
       "advantage5": {
         "title": "Transparent Pricing",
@@ -4734,7 +4603,7 @@
       },
       "aiContent": {
         "title": "AI Content Generation",
-        "description": "Generate on-brand content with citations across 8 platforms in minutes, not hours."
+        "description": "Generate on-brand content across 8 platforms in minutes, not hours."
       },
       "scheduling": {
         "title": "Smart Scheduling",
@@ -4743,6 +4612,533 @@
       "collaboration": {
         "title": "Team Collaboration",
         "description": "Manage multiple workspaces with role-based permissions and approval workflows."
+      },
+      "campaigns": {
+        "title": "Campaign Auto-Generation",
+        "description": "Plan and auto-generate weeks of content with AI. Review, approve, and schedule across all platforms."
+      }
+    },
+    "brandDna": {
+      "meta": {
+        "title": "Brand DNA Extraction - Learn Your Brand Identity with AI | Antwork",
+        "description": "AI-powered Brand DNA extraction automatically learns your brand voice, colors, typography, and audience from your website in seconds. Start creating on-brand content instantly."
+      },
+      "hero": {
+        "title": "Instant Brand DNA Extraction",
+        "subtitle": "Let AI learn your brand identity in seconds. Extract colors, voice, typography, and audience insights from your website automatically.",
+        "cta": "Try Brand DNA Extraction"
+      },
+      "demo": {
+        "title": "See It In Action",
+        "description": "Watch how Antwork analyzes your website and extracts your complete brand profile"
+      },
+      "howItWorks": {
+        "title": "How Brand DNA Extraction Works",
+        "steps": [
+          {
+            "title": "Enter Your Website",
+            "description": "Simply paste your website URL and let our AI crawl and analyze your brand."
+          },
+          {
+            "title": "AI Analyzes Your Brand",
+            "description": "Our AI examines your website's design, content, messaging, and visual identity to understand your brand."
+          },
+          {
+            "title": "Extract Complete Profile",
+            "description": "Get a comprehensive brand profile including colors, fonts, voice, tone, and target audience."
+          },
+          {
+            "title": "Generate On-Brand Content",
+            "description": "Use your Brand DNA to automatically generate content that matches your unique brand identity."
+          }
+        ]
+      },
+      "highlights": {
+        "title": "Powerful Brand Analysis",
+        "subtitle": "Everything you need to understand and maintain your brand identity",
+        "items": [
+          {
+            "title": "Visual Identity Extraction",
+            "description": "Automatically extract brand colors, logo, typography, and design elements from your website."
+          },
+          {
+            "title": "Voice & Tone Analysis",
+            "description": "AI learns your brand's communication style, tone, and messaging patterns."
+          },
+          {
+            "title": "Audience Insights",
+            "description": "Understand your target audience based on your content and positioning."
+          },
+          {
+            "title": "Industry Context",
+            "description": "Get relevant industry keywords and positioning insights for your market."
+          },
+          {
+            "title": "One-Click Updates",
+            "description": "Re-analyze your website anytime to keep your Brand DNA fresh and current."
+          },
+          {
+            "title": "Multi-Brand Support",
+            "description": "Manage multiple brands with separate DNA profiles in different workspaces."
+          }
+        ]
+      },
+      "useCases": {
+        "title": "Perfect For Every Team",
+        "subtitle": "See how different teams use Brand DNA to maintain consistency",
+        "cases": [
+          {
+            "title": "Agencies Managing Multiple Clients",
+            "description": "Extract and store Brand DNA for each client to ensure consistent, on-brand content across all campaigns."
+          },
+          {
+            "title": "Growing Startups",
+            "description": "Establish and maintain brand consistency as your team grows and more people create content."
+          },
+          {
+            "title": "Enterprise Marketing Teams",
+            "description": "Ensure brand guidelines are followed across departments and regional teams automatically."
+          },
+          {
+            "title": "Content Creators",
+            "description": "Build your personal brand with AI that understands your unique voice and style."
+          },
+          {
+            "title": "SaaS Companies",
+            "description": "Maintain consistent product messaging across all channels and customer touchpoints."
+          },
+          {
+            "title": "E-commerce Brands",
+            "description": "Keep product descriptions, social posts, and marketing copy perfectly aligned with your brand."
+          }
+        ]
+      },
+      "related": {
+        "title": "Explore Related Features"
+      },
+      "cta": {
+        "title": "Ready to Extract Your Brand DNA?",
+        "description": "Join thousands of teams using AI to maintain perfect brand consistency across all channels.",
+        "button": "Start Free Trial"
+      }
+    },
+    "aiContent": {
+      "meta": {
+        "title": "AI Content Generation - Create On-Brand Social Media Content | Antwork",
+        "description": "Generate high-quality, on-brand social media content with AI for LinkedIn, Instagram, X, Facebook, TikTok, and more. Get engaging content using your brand DNA in minutes."
+      },
+      "hero": {
+        "title": "AI Content Generation",
+        "subtitle": "Generate engaging, on-brand content for 8 platforms in minutes. Chat with AI to refine your posts in real-time with inline suggestions.",
+        "cta": "Try AI Content Generation"
+      },
+      "demo": {
+        "title": "See AI Content Creation",
+        "description": "Watch how our AI generates platform-optimized content based on your Brand DNA"
+      },
+      "howItWorks": {
+        "title": "How AI Content Generation Works",
+        "steps": [
+          {
+            "title": "Describe Your Topic",
+            "description": "Tell our AI what you want to post about - a product launch, industry news, thought leadership, or anything else."
+          },
+          {
+            "title": "AI Creates Multiple Versions",
+            "description": "Get platform-optimized variations for LinkedIn, Instagram, X, TikTok, and more - all matching your Brand DNA."
+          },
+          {
+            "title": "Review & Refine",
+            "description": "Review AI suggestions with inline edits. Accept or reject changes in real-time to perfect your content."
+          },
+          {
+            "title": "Refine & Publish",
+            "description": "Use our AI chat to refine content, adjust tone, or make changes. Then schedule across all platforms."
+          }
+        ]
+      },
+      "highlights": {
+        "title": "Smart Content Creation",
+        "subtitle": "AI that understands your brand and each platform's unique requirements",
+        "items": [
+          {
+            "title": "Multi-Platform Optimization",
+            "description": "Generate content optimized for LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads, and Pinterest."
+          },
+          {
+            "title": "Real-Time Refinement",
+            "description": "Chat with AI to refine content, adjust tone, or make changes. See inline suggestions you can accept or reject."
+          },
+          {
+            "title": "Brand Voice Matching",
+            "description": "AI uses your Brand DNA to ensure every post sounds authentically like your brand."
+          },
+          {
+            "title": "Smart Hashtag Generation",
+            "description": "Get platform-specific, trending hashtags that boost discoverability."
+          },
+          {
+            "title": "AI Chat Refinement",
+            "description": "Chat with AI to refine tone, length, call-to-action, or any other aspect of your content."
+          },
+          {
+            "title": "Content Variations",
+            "description": "Generate multiple versions to test different approaches and find what resonates."
+          }
+        ]
+      },
+      "useCases": {
+        "title": "Content Creation Made Easy",
+        "subtitle": "See how teams use AI to create more content, faster",
+        "cases": [
+          {
+            "title": "Thought Leadership Posts",
+            "description": "Share industry insights and expertise with well-researched, cited content that establishes authority."
+          },
+          {
+            "title": "Product Announcements",
+            "description": "Launch new features or products with perfectly crafted posts for each platform."
+          },
+          {
+            "title": "Educational Content",
+            "description": "Create how-to guides, tips, and tutorials that provide real value to your audience."
+          },
+          {
+            "title": "Company News & Updates",
+            "description": "Share company milestones, team updates, and achievements with authentic, engaging content."
+          },
+          {
+            "title": "Industry News Commentary",
+            "description": "React to trending topics with timely, insightful commentary backed by sources."
+          },
+          {
+            "title": "Campaign Content",
+            "description": "Generate complete campaign content across all platforms while maintaining perfect brand consistency."
+          }
+        ]
+      },
+      "related": {
+        "title": "Explore Related Features"
+      },
+      "cta": {
+        "title": "Ready to Create Better Content?",
+        "description": "Join teams creating authentic, engaging social media content with AI in minutes instead of hours.",
+        "button": "Start Creating Content"
+      }
+    },
+    "scheduling": {
+      "meta": {
+        "title": "Smart Scheduling - Multi-Platform Social Media Scheduler | Antwork",
+        "description": "Schedule posts across LinkedIn, Instagram, X, Facebook, TikTok, YouTube, and more. Optimal timing suggestions, queue management, and automatic formatting."
+      },
+      "hero": {
+        "title": "Smart Multi-Platform Scheduling",
+        "subtitle": "Schedule posts across all platforms with optimal timing suggestions, automatic formatting, and queue management. Publish at the perfect time, every time.",
+        "cta": "Try Smart Scheduling"
+      },
+      "demo": {
+        "title": "See Scheduling In Action",
+        "description": "Watch how easy it is to schedule content across multiple platforms"
+      },
+      "howItWorks": {
+        "title": "How Smart Scheduling Works",
+        "steps": [
+          {
+            "title": "Create Your Content",
+            "description": "Write or generate content with AI, add media, and select which platforms to publish to."
+          },
+          {
+            "title": "Choose Optimal Times",
+            "description": "Get AI-powered suggestions for the best times to post based on your audience engagement patterns."
+          },
+          {
+            "title": "Review Calendar View",
+            "description": "See your entire content calendar at a glance. Drag and drop to reschedule posts easily."
+          },
+          {
+            "title": "Publish Automatically",
+            "description": "Posts go live automatically at the scheduled time with platform-specific formatting applied."
+          }
+        ]
+      },
+      "highlights": {
+        "title": "Powerful Scheduling Features",
+        "subtitle": "Everything you need to manage your content calendar efficiently",
+        "items": [
+          {
+            "title": "Multi-Platform Publishing",
+            "description": "Schedule to LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads, and Pinterest from one place."
+          },
+          {
+            "title": "Optimal Time Suggestions",
+            "description": "AI analyzes your audience to suggest the best times to post for maximum engagement."
+          },
+          {
+            "title": "Calendar View",
+            "description": "Visualize your entire content strategy with an intuitive calendar interface."
+          },
+          {
+            "title": "Queue Management",
+            "description": "Set up posting queues that automatically distribute content at optimal intervals."
+          },
+          {
+            "title": "Automatic Formatting",
+            "description": "Posts are automatically formatted for each platform's specific requirements and character limits."
+          },
+          {
+            "title": "Timezone Support",
+            "description": "Schedule posts in any timezone to reach global audiences at the right local time."
+          }
+        ]
+      },
+      "useCases": {
+        "title": "Schedule Smarter, Not Harder",
+        "subtitle": "See how teams use smart scheduling to stay consistent",
+        "cases": [
+          {
+            "title": "Consistent Daily Posting",
+            "description": "Set up queues to maintain consistent presence without manual daily work."
+          },
+          {
+            "title": "Global Campaigns",
+            "description": "Schedule posts to reach audiences in different timezones at optimal local times."
+          },
+          {
+            "title": "Product Launches",
+            "description": "Coordinate multi-platform launch announcements to go live simultaneously."
+          },
+          {
+            "title": "Content Series",
+            "description": "Plan and schedule entire content series in advance to maintain narrative flow."
+          },
+          {
+            "title": "Event Coverage",
+            "description": "Pre-schedule event content and announcements to ensure timely posting during busy events."
+          },
+          {
+            "title": "Batch Content Creation",
+            "description": "Create a week or month of content in one session, then schedule it strategically."
+          }
+        ]
+      },
+      "related": {
+        "title": "Explore Related Features"
+      },
+      "cta": {
+        "title": "Ready to Master Your Schedule?",
+        "description": "Join teams saving hours every week with smart, automated social media scheduling.",
+        "button": "Start Scheduling"
+      }
+    },
+    "collaboration": {
+      "meta": {
+        "title": "Team Collaboration - Multi-Workspace Social Media Management | Antwork",
+        "description": "Manage multiple brands and clients with role-based permissions, approval workflows, and team collaboration. Perfect for agencies and enterprise teams."
+      },
+      "hero": {
+        "title": "Powerful Team Collaboration",
+        "subtitle": "Manage multiple workspaces with role-based permissions, approval workflows, and seamless team coordination. Perfect for agencies and growing teams.",
+        "cta": "Try Team Collaboration"
+      },
+      "demo": {
+        "title": "See Team Collaboration",
+        "description": "Watch how teams work together efficiently with workspaces and approvals"
+      },
+      "howItWorks": {
+        "title": "How Team Collaboration Works",
+        "steps": [
+          {
+            "title": "Create Workspaces",
+            "description": "Set up separate workspaces for different brands, clients, or departments with isolated content and settings."
+          },
+          {
+            "title": "Invite Team Members",
+            "description": "Add team members and assign roles: Admin, Editor, or Contributor with appropriate permissions."
+          },
+          {
+            "title": "Set Up Approvals",
+            "description": "Configure approval workflows so content is reviewed before publishing. Perfect for client approvals or compliance."
+          },
+          {
+            "title": "Collaborate Seamlessly",
+            "description": "Team members can create, review, and approve content with clear visibility of who did what and when."
+          }
+        ]
+      },
+      "highlights": {
+        "title": "Built for Teams",
+        "subtitle": "Everything you need to collaborate effectively on social media",
+        "items": [
+          {
+            "title": "Multi-Workspace Management",
+            "description": "Manage unlimited workspaces for different brands, clients, or departments in one account."
+          },
+          {
+            "title": "Role-Based Permissions",
+            "description": "Control what each team member can do with Admin, Editor, and Contributor roles."
+          },
+          {
+            "title": "Approval Workflows",
+            "description": "Set up multi-level approval processes to ensure content meets your standards before publishing."
+          },
+          {
+            "title": "Activity Feed",
+            "description": "See who created, edited, or approved content with a complete audit trail."
+          },
+          {
+            "title": "Team Comments",
+            "description": "Leave feedback and discuss content directly within posts before they go live."
+          },
+          {
+            "title": "Client Access",
+            "description": "Give clients view-only or approval access without exposing your full workspace."
+          }
+        ]
+      },
+      "useCases": {
+        "title": "Perfect for Every Team Structure",
+        "subtitle": "See how different teams collaborate effectively",
+        "cases": [
+          {
+            "title": "Agencies Managing Multiple Clients",
+            "description": "Separate workspace for each client with brand-specific settings and team members."
+          },
+          {
+            "title": "Enterprise Marketing Departments",
+            "description": "Coordinate across multiple departments, regions, or product lines with dedicated workspaces."
+          },
+          {
+            "title": "Regulated Industries",
+            "description": "Ensure compliance with mandatory approval workflows before any content goes live."
+          },
+          {
+            "title": "Growing Startups",
+            "description": "Add team members as you scale without losing control over your brand voice and quality."
+          },
+          {
+            "title": "Franchise Organizations",
+            "description": "Give each franchise location its own workspace while maintaining brand consistency."
+          },
+          {
+            "title": "In-House Teams with Contractors",
+            "description": "Collaborate with freelancers and contractors with appropriate access controls."
+          }
+        ]
+      },
+      "related": {
+        "title": "Explore Related Features"
+      },
+      "cta": {
+        "title": "Ready to Empower Your Team?",
+        "description": "Join agencies and enterprises using Antwork to coordinate social media across teams and clients.",
+        "button": "Start Collaborating"
+      }
+    },
+    "campaigns": {
+      "meta": {
+        "title": "Campaign Auto-Generation - AI-Powered Social Media Campaigns | Antwork",
+        "description": "Create multi-post campaigns automatically with AI. Schedule weeks of content in minutes using your Brand DNA. Review and approve before publishing."
+      },
+      "hero": {
+        "title": "Campaign Auto-Generation",
+        "subtitle": "Plan, generate, and schedule weeks of social media content in minutes. AI creates on-brand posts for your entire campaign.",
+        "cta": "Try Campaign Generation"
+      },
+      "workflow": {
+        "title": "How Campaign Generation Works",
+        "subtitle": "From idea to scheduled posts in 4 simple steps",
+        "step1": {
+          "title": "Create Campaign",
+          "description": "Set campaign name, dates, frequency, and target audience",
+          "details": "Choose posting schedule: daily, weekly, bi-weekly, or monthly"
+        },
+        "step2": {
+          "title": "AI Generates Posts",
+          "description": "AI creates unique, on-brand posts using your Brand DNA",
+          "details": "Powered by RAG for context-aware, personalized content"
+        },
+        "step3": {
+          "title": "Review & Edit",
+          "description": "Review all generated posts, edit content, adjust timing",
+          "details": "Full control: modify text, change dates, preview platforms"
+        },
+        "step4": {
+          "title": "Approve & Schedule",
+          "description": "Approve posts and schedule across all connected platforms",
+          "details": "Posts publish automatically at optimal times"
+        }
+      },
+      "features": {
+        "title": "Everything You Need for Campaign Success",
+        "aiGeneration": {
+          "title": "AI Content Generation",
+          "description": "Generate weeks of content in minutes using your Brand DNA"
+        },
+        "multiPlatform": {
+          "title": "Multi-Platform Publishing",
+          "description": "One campaign, all platforms - X, LinkedIn, Facebook, Instagram, and more"
+        },
+        "smartScheduling": {
+          "title": "Smart Scheduling",
+          "description": "Automatic date calculation based on your frequency settings"
+        },
+        "reviewApproval": {
+          "title": "Review & Approval",
+          "description": "Review and edit every post before it goes live"
+        },
+        "flexible": {
+          "title": "Flexible Frequency",
+          "description": "Daily, weekly, bi-weekly, monthly, or custom schedules"
+        },
+        "brandConsistency": {
+          "title": "Brand Consistency",
+          "description": "RAG-powered generation ensures every post matches your brand voice"
+        }
+      },
+      "benefits": {
+        "title": "Transform Your Content Workflow",
+        "before": {
+          "title": "Without Campaigns",
+          "point1": "Manual posting every day",
+          "point2": "Inconsistent schedule",
+          "point3": "Off-brand content",
+          "point4": "Time-consuming planning"
+        },
+        "after": {
+          "title": "With Campaigns",
+          "point1": "Automated posting workflow",
+          "point2": "Consistent presence",
+          "point3": "On-brand every time",
+          "point4": "Plan weeks in minutes"
+        }
+      },
+      "useCases": {
+        "title": "Perfect for Every Campaign Type",
+        "productLaunch": {
+          "title": "Product Launches",
+          "description": "Schedule coordinated announcements across all platforms"
+        },
+        "eventPromotion": {
+          "title": "Event Promotion",
+          "description": "Build anticipation with pre-event, during, and post-event content"
+        },
+        "contentSeries": {
+          "title": "Content Series",
+          "description": "Maintain narrative flow with scheduled series posts"
+        },
+        "seasonal": {
+          "title": "Seasonal Campaigns",
+          "description": "Plan holiday and seasonal campaigns in advance"
+        },
+        "awareness": {
+          "title": "Brand Awareness",
+          "description": "Consistent posting for long-term brand building"
+        }
+      },
+      "cta": {
+        "title": "Ready to Launch Your First Campaign?",
+        "description": "Start creating multi-post campaigns powered by AI and your Brand DNA",
+        "button": "Get Started with Campaigns"
       }
     }
   },

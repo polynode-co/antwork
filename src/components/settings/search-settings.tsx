@@ -203,7 +203,7 @@ export function SearchSettings({ workspaceId, initialDomain }: SearchSettingsPro
               <ul className="text-sm text-blue-800 space-y-1">
                 <li>• Generate on-brand content grounded in your website</li>
                 <li>• Reduce AI hallucinations with verified brand content</li>
-                <li>• Get citations showing which pages influenced generated content</li>
+                <li>• Get context-aware content using your brand knowledge</li>
                 <li>• Ensure brand voice consistency across all AI-generated content</li>
               </ul>
             </div>

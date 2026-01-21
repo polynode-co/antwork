@@ -27,11 +27,13 @@ const exemptRoutes = [
   '/about',
   '/contact',
   '/alternatives',
-  '/features',
+  '/features', // All feature pages are public
   '/help',
   '/platforms',
+  '/socials', // Social platform pages
   '/solutions',
   '/docs',
+  '/tools', // Free tools pages
 ];
 
 export function PaymentGuard({ children }: PaymentGuardProps) {
@@ -47,7 +49,7 @@ export function PaymentGuard({ children }: PaymentGuardProps) {
   // Locale prefixes are always 2 characters: /en, /es, etc.
   const pathnameWithoutLocale = pathname?.replace(/^\/[a-z]{2}(\/|$)/, '/') || null;
 
-  // Check if current route is exempt
+  // Check if current route is exempt (using startsWith to catch sub-routes like /features/brand-dna)
   const isExempt = (pathnameWithoutLocale && exemptRoutes.some(route => pathnameWithoutLocale.startsWith(route))) || pathnameWithoutLocale === '/';
 
   useEffect(() => {

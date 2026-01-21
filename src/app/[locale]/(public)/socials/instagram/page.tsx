@@ -3,7 +3,7 @@ import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
-import { PlatformPageTemplate } from '@/components/platforms/platform-page-template';
+import { SocialPageTemplate } from '@/components/socials/social-page-template';
 
 export const revalidate = 3600;
 
@@ -16,7 +16,7 @@ export async function generateMetadata({
   setRequestLocale(locale);
   
   const messages = getMessages(locale);
-  const t = createTranslator(messages, 'platforms.instagram');
+  const t = createTranslator(messages, 'socials.instagram');
   
   const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
   
@@ -24,12 +24,12 @@ export async function generateMetadata({
     locale,
     title: String(t('meta.title')),
     description: String(t('meta.description')),
-    path: '/platforms/instagram',
+    path: '/socials/instagram',
     noIndex: isDev,
   });
 }
 
-export default async function InstagramPlatformPage({
+export default async function instagramCAPSocialPage({
   params,
 }: {
   params: Promise<{ locale: string }>
@@ -38,32 +38,20 @@ export default async function InstagramPlatformPage({
   setRequestLocale(locale);
   
   const messages = getMessages(locale);
-  const t = createTranslator(messages, 'platforms.instagram');
+  const t = createTranslator(messages, 'socials.instagram');
 
-  const features = [
+  const benefits = [
     {
-      title: String(t('features.feature1.title')),
-      description: String(t('features.feature1.description'))
+      title: String(t('benefits.benefit1.title')),
+      description: String(t('benefits.benefit1.description'))
     },
     {
-      title: String(t('features.feature2.title')),
-      description: String(t('features.feature2.description'))
+      title: String(t('benefits.benefit2.title')),
+      description: String(t('benefits.benefit2.description'))
     },
     {
-      title: String(t('features.feature3.title')),
-      description: String(t('features.feature3.description'))
-    },
-    {
-      title: String(t('features.feature4.title')),
-      description: String(t('features.feature4.description'))
-    },
-    {
-      title: String(t('features.feature5.title')),
-      description: String(t('features.feature5.description'))
-    },
-    {
-      title: String(t('features.feature6.title')),
-      description: String(t('features.feature6.description'))
+      title: String(t('benefits.benefit3.title')),
+      description: String(t('benefits.benefit3.description'))
     }
   ];
 
@@ -76,24 +64,22 @@ export default async function InstagramPlatformPage({
     String(t('useCases.case6'))
   ];
 
-  const postTypes = [
-    String(t('postTypes.type1')),
-    String(t('postTypes.type2')),
-    String(t('postTypes.type3')),
-    String(t('postTypes.type4'))
-  ];
-
   return (
-    <PlatformPageTemplate
+    <SocialPageTemplate
       platformName="Instagram"
       platformIcon="/instagram-logo.svg"
+      platformColor="#E4405F"
       tagline={String(t('tagline'))}
       description={String(t('description'))}
-      features={features}
+      benefits={benefits}
       useCases={useCases}
-      characterLimit={String(t('characterLimit'))}
-      postTypes={postTypes}
       cta={String(t('cta'))}
+      mockContent={{
+        username: "antwork",
+        handle: "@antwork",
+        text: "Behind the scenes of our content creation process ✨ From idea to published post in minutes, not hours. #ContentCreation #AI #SocialMedia",
+        timestamp: "1 hour ago"
+      }}
     />
   );
 }

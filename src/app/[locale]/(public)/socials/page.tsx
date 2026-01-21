@@ -19,7 +19,7 @@ export async function generateMetadata({
   setRequestLocale(locale);
   
   const messages = getMessages(locale);
-  const t = createTranslator(messages, 'platforms');
+  const t = createTranslator(messages, 'socials');
   
   const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
   
@@ -27,7 +27,7 @@ export async function generateMetadata({
     locale,
     title: String(t('meta.title')),
     description: String(t('meta.description')),
-    path: '/platforms',
+    path: '/socials',
     noIndex: isDev,
   });
 }
@@ -36,7 +36,7 @@ const Container = ({ children, className }: { children: React.ReactNode, classNa
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
 );
 
-export default async function PlatformsPage({
+export default async function SocialsPage({
   params,
 }: {
   params: Promise<{ locale: string }>
@@ -45,7 +45,7 @@ export default async function PlatformsPage({
   setRequestLocale(locale);
   
   const messages = getMessages(locale);
-  const t = createTranslator(messages, 'platforms');
+  const t = createTranslator(messages, 'socials');
 
   const platforms = [
     {
@@ -138,7 +138,7 @@ export default async function PlatformsPage({
             {platforms.map((platform) => (
               <Link
                 key={platform.slug}
-                href={`/platforms/${platform.slug}`}
+                href={`/socials/${platform.slug}`}
                 className="group bg-[#222222] border border-palette-cream/10 rounded-2xl p-8 hover:border-[#ff6d1f]/30 transition-all duration-300 hover:shadow-xl hover:-translate-y-1"
               >
                 <div className="flex items-start gap-4 mb-4">

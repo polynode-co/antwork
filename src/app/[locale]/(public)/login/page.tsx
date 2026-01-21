@@ -70,6 +70,9 @@ function AuthForm() {
 
   const { signIn, signUp, signInWithGoogle, resetPassword } = useAuth();
   const searchParams = useSearchParams();
+  
+  // Get the website from URL params
+  const websiteParam = searchParams?.get('website');
 
   // Check for error or success in URL params
   useEffect(() => {
@@ -264,10 +267,29 @@ function AuthForm() {
             </h1>
             <h2 className="text-3xl font-bold text-[#f3e7d0]">antwork</h2>
             <p className="text-palette-cream/70 mt-2">
-              {isSignUp 
-                ? t('createAccount')
-                : t('signIn')
-              }
+              {websiteParam ? (
+                // Dynamic message with website and favicon
+                <span className="flex items-center justify-center gap-2 flex-wrap">
+                  <span>{t('boostWebsitePrefix')}</span>
+                  <span className="inline-flex items-center gap-1.5 bg-[#2a2a2a] px-3 py-1 rounded-lg border border-palette-cream/10">
+                    <Image
+                      src={`https://www.google.com/s2/favicons?domain=${websiteParam}&sz=32`}
+                      alt=""
+                      width={16}
+                      height={16}
+                      className="flex-shrink-0"
+                      unoptimized
+                    />
+                    <span className="font-medium text-palette-cream">{websiteParam}</span>
+                  </span>
+                  <span>{t('boostWebsiteSuffix')}</span>
+                </span>
+              ) : (
+                // Default message
+                isSignUp 
+                  ? t('createAccount')
+                  : t('signIn')
+              )}
             </p>
           </div>
         </div>

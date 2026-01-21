@@ -1,0 +1,471 @@
+"use client";
+
+import React from 'react';
+import Image from 'next/image';
+import { Button } from '@/components/ui/button';
+import { useRouter } from '@/i18n/routing';
+import { useAuth } from '@/components/auth/auth-context-lite';
+import { ArrowRight, Sparkles, Wand2, Calendar, Users, Globe, Target, Palette, Eye, RefreshCw, FolderOpen, Zap, MessageSquare, CheckCircle, Hash, Share2, Clock, Shield } from 'lucide-react';
+import { motion } from 'framer-motion';
+
+const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
+  <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
+);
+
+// Icon mapping for string-based icon names
+const iconMap = {
+  Sparkles,
+  Wand2,
+  Calendar,
+  Users,
+  Globe,
+  Target,
+  Palette,
+  Eye,
+  RefreshCw,
+  FolderOpen,
+  Zap,
+  MessageSquare,
+  CheckCircle,
+  Hash,
+  Share2,
+  Clock,
+  Shield,
+};
+
+type IconName = keyof typeof iconMap;
+
+export interface HowItWorksStep {
+  number: number;
+  icon: IconName;
+  title: string;
+  description: string;
+  visualElement?: React.ReactNode;
+}
+
+export interface FeatureHighlight {
+  icon: IconName;
+  title: string;
+  description: string;
+  color?: string;
+}
+
+export interface UseCase {
+  title: string;
+  description?: string;
+  icon?: IconName;
+  beforeAfter?: {
+    before: string;
+    after: string;
+  };
+}
+
+export interface RelatedFeature {
+  slug: string;
+  title: string;
+  description: string;
+  icon: IconName;
+}
+
+export interface FeaturePageProps {
+  // Hero section
+  heroIcon: IconName | string; // Can be icon name or image path
+  heroIconColor?: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  heroCta: string;
+  
+  // Demo section
+  demoTitle?: string;
+  demoDescription?: string;
+  demoComponent: React.ReactNode;
+  
+  // How it works
+  howItWorksTitle: string;
+  howItWorksSteps: HowItWorksStep[];
+  
+  // Feature highlights
+  highlightsTitle: string;
+  highlightsSubtitle?: string;
+  highlights: FeatureHighlight[];
+  
+  // Use cases (optional - can be removed)
+  useCasesTitle?: string;
+  useCasesSubtitle?: string;
+  useCases?: UseCase[];
+  
+  // Related features
+  relatedFeaturesTitle: string;
+  relatedFeatures: RelatedFeature[];
+  
+  // CTA section
+  ctaTitle: string;
+  ctaDescription: string;
+  ctaButton: string;
+}
+
+export function FeaturePageTemplate({
+  heroIcon,
+  heroIconColor = "#ff6d1f",
+  heroTitle,
+  heroSubtitle,
+  heroCta,
+  demoTitle,
+  demoDescription,
+  demoComponent,
+  howItWorksTitle,
+  howItWorksSteps,
+  highlightsTitle,
+  highlightsSubtitle,
+  highlights,
+  relatedFeaturesTitle,
+  relatedFeatures,
+  ctaTitle,
+  ctaDescription,
+  ctaButton,
+}: FeaturePageProps) {
+  const router = useRouter();
+  const { user } = useAuth();
+
+  const handleCTA = () => {
+    if (user) {
+      router.push('/home');
+    } else {
+      router.push('/login');
+    }
+  };
+
+  // Resolve hero icon
+  const HeroIcon = heroIcon in iconMap ? iconMap[heroIcon as IconName] : null;
+  const isImagePath = typeof heroIcon === 'string' && !HeroIcon;
+
+  return (
+    <>
+      {/* Hero Section */}
+      <section className="min-h-[70vh] flex flex-col items-center justify-center text-center pt-32 md:pt-40 pb-20 bg-[#222222] relative overflow-hidden">
+        {/* Scattered Ants Decoration */}
+        <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
+          <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-10 transform -rotate-12 brightness-0 invert" loading="lazy" />
+          <Image src="/logo.svg" alt="" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-8 transform rotate-45 brightness-0 invert" loading="lazy" />
+          <Image src="/logo.svg" alt="" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-12 transform rotate-12 brightness-0 invert" loading="lazy" />
+          <Image src="/logo.svg" alt="" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-10 transform -rotate-30 brightness-0 invert" loading="lazy" />
+          <Image src="/logo.svg" alt="" width={45} height={45} className="absolute bottom-[15%] right-[25%] opacity-8 transform rotate-20 brightness-0 invert" loading="lazy" />
+        </div>
+
+        <Container className="relative z-10">
+          <div className="flex flex-col items-center gap-8 max-w-4xl mx-auto">
+            {/* Feature Icon */}
+            <motion.div
+              initial={{ scale: 0, rotate: -180 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ type: "spring", stiffness: 200 }}
+              className="relative group"
+            >
+              <div className="absolute -inset-4 bg-gradient-to-r from-[#ff6d1f]/20 via-palette-cream/10 to-[#ff6d1f]/20 rounded-full blur-xl group-hover:blur-2xl transition-all duration-500"></div>
+              <div 
+                className="relative w-24 h-24 md:w-28 md:h-28 flex items-center justify-center rounded-2xl border-2 group-hover:scale-110 transition-all duration-300"
+                style={{ 
+                  backgroundColor: `${heroIconColor}10`,
+                  borderColor: `${heroIconColor}40`
+                }}
+              >
+                {HeroIcon ? (
+                  <HeroIcon className="w-12 h-12 md:w-16 md:h-16" style={{ color: heroIconColor }} />
+                ) : isImagePath ? (
+                  <Image 
+                    src={heroIcon as string}
+                    alt="Feature icon"
+                    width={64}
+                    height={64}
+                    className="object-contain"
+                  />
+                ) : null}
+              </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="space-y-4"
+            >
+              <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-palette-cream leading-tight">
+                {heroTitle}
+              </h1>
+              <p className="text-lg md:text-xl text-palette-cream/70 max-w-2xl mx-auto">
+                {heroSubtitle}
+              </p>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4 }}
+            >
+              <Button
+                onClick={handleCTA}
+                size="lg"
+                className="group bg-gradient-to-r from-[#ff6d1f] to-[#ff6d1f]/80 hover:from-[#ff6d1f]/90 hover:to-[#ff6d1f]/70 text-white font-bold px-8 py-6 text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 rounded-xl"
+              >
+                {heroCta}
+                <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
+              </Button>
+            </motion.div>
+          </div>
+        </Container>
+      </section>
+
+      {/* Wave Divider */}
+      <div className="relative h-24 bg-[#222222]">
+        <svg className="absolute bottom-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a" opacity="0.8"/>
+          <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a"/>
+        </svg>
+      </div>
+
+      {/* Demo Section */}
+      {demoComponent && (
+        <section className="py-24 md:py-32 bg-[#2a2a2a] relative overflow-hidden">
+          <Container>
+            {(demoTitle || demoDescription) && (
+              <div className="text-center mb-16 max-w-3xl mx-auto">
+                {demoTitle && (
+                  <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
+                    {demoTitle}
+                  </h2>
+                )}
+                {demoDescription && (
+                  <p className="text-lg text-palette-cream/70">
+                    {demoDescription}
+                  </p>
+                )}
+              </div>
+            )}
+            <div className="max-w-6xl mx-auto">
+              {demoComponent}
+            </div>
+          </Container>
+        </section>
+      )}
+
+      {/* Wave Divider */}
+      <div className="relative h-24 bg-[#2a2a2a]">
+        <svg className="absolute bottom-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#222222" opacity="0.8"/>
+          <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#222222"/>
+        </svg>
+      </div>
+
+      {/* How It Works Section */}
+      <section className="py-24 md:py-32 bg-[#222222]">
+        <Container>
+          <div className="text-center mb-16 md:mb-20 max-w-3xl mx-auto">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
+              {howItWorksTitle}
+            </h2>
+          </div>
+
+          <div className="max-w-6xl mx-auto space-y-16 md:space-y-24">
+            {howItWorksSteps.map((step, index) => {
+              const StepIcon = iconMap[step.icon];
+              const isEven = index % 2 === 0;
+
+              return (
+                <motion.div
+                  key={step.number}
+                  initial={{ opacity: 0, y: 40 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.6, delay: index * 0.1 }}
+                  className={`flex flex-col ${isEven ? 'md:flex-row' : 'md:flex-row-reverse'} gap-8 md:gap-12 items-center`}
+                >
+                  {/* Content Side */}
+                  <div className="flex-1 text-center md:text-left">
+                    <div className="inline-flex items-center gap-4 mb-6">
+                      <div className="w-12 h-12 rounded-full bg-[#ff6d1f]/10 border-2 border-[#ff6d1f] flex items-center justify-center">
+                        <span className="text-xl font-black text-[#ff6d1f]">{step.number}</span>
+                      </div>
+                      <div className="w-12 h-12 rounded-xl bg-[#ff6d1f]/10 flex items-center justify-center">
+                        <StepIcon className="w-6 h-6 text-[#ff6d1f]" />
+                      </div>
+                    </div>
+                    
+                    <h3 className="text-2xl md:text-3xl font-bold text-palette-cream mb-4">
+                      {step.title}
+                    </h3>
+                    
+                    <p className="text-palette-cream/70 text-lg leading-relaxed">
+                      {step.description}
+                    </p>
+                  </div>
+
+                  {/* Visual Side */}
+                  {step.visualElement && (
+                    <div className="flex-1 flex items-center justify-center">
+                      <div className="w-full max-w-md">
+                        {step.visualElement}
+                      </div>
+                    </div>
+                  )}
+                </motion.div>
+              );
+            })}
+          </div>
+        </Container>
+      </section>
+
+      {/* Wave Divider */}
+      <div className="relative h-24 bg-[#222222]">
+        <svg className="absolute bottom-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a" opacity="0.8"/>
+          <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a"/>
+        </svg>
+      </div>
+
+      {/* Feature Highlights Section */}
+      <section className="py-24 md:py-32 bg-[#2a2a2a]">
+        <Container>
+          <div className="text-center mb-16 max-w-3xl mx-auto">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
+              {highlightsTitle}
+            </h2>
+            {highlightsSubtitle && (
+              <p className="text-lg text-palette-cream/70">
+                {highlightsSubtitle}
+              </p>
+            )}
+          </div>
+
+          <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {highlights.map((highlight, index) => {
+              const HighlightIcon = iconMap[highlight.icon];
+              const color = highlight.color || "#ff6d1f";
+
+              return (
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.5, delay: index * 0.1 }}
+                  className="group bg-[#222222] border border-palette-cream/10 hover:border-[#ff6d1f]/30 rounded-2xl p-6 transition-all duration-300 hover:scale-105 hover:shadow-xl"
+                >
+                  <div 
+                    className="w-14 h-14 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform"
+                    style={{ backgroundColor: `${color}10` }}
+                  >
+                    <HighlightIcon className="w-7 h-7" style={{ color }} />
+                  </div>
+
+                  <h3 className="text-xl font-bold text-palette-cream mb-3 group-hover:text-[#ff6d1f] transition-colors">
+                    {highlight.title}
+                  </h3>
+                  
+                  <p className="text-palette-cream/70 leading-relaxed">
+                    {highlight.description}
+                  </p>
+                </motion.div>
+              );
+            })}
+          </div>
+        </Container>
+      </section>
+
+
+      {/* Related Features Section */}
+      <section className="py-24 md:py-32 bg-[#2a2a2a]">
+        <Container>
+          <div className="text-center mb-16 max-w-3xl mx-auto">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
+              {relatedFeaturesTitle}
+            </h2>
+          </div>
+
+          <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
+            {relatedFeatures.map((feature, index) => {
+              const FeatureIcon = iconMap[feature.icon];
+
+              return (
+                <motion.div
+                  key={feature.slug}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.5, delay: index * 0.1 }}
+                  onClick={() => router.push(`/features/${feature.slug}`)}
+                  className="group bg-[#222222] border border-palette-cream/10 hover:border-[#ff6d1f]/30 rounded-2xl p-6 transition-all duration-300 hover:scale-105 hover:shadow-xl cursor-pointer"
+                >
+                  <div className="w-14 h-14 bg-[#ff6d1f]/10 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                    <FeatureIcon className="w-7 h-7 text-[#ff6d1f]" />
+                  </div>
+
+                  <h3 className="text-xl font-bold text-palette-cream mb-3 group-hover:text-[#ff6d1f] transition-colors">
+                    {feature.title}
+                  </h3>
+                  
+                  <p className="text-palette-cream/70 leading-relaxed mb-4">
+                    {feature.description}
+                  </p>
+
+                  <div className="flex items-center gap-2 text-[#ff6d1f] font-semibold text-sm">
+                    Learn more
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        </Container>
+      </section>
+
+      {/* Wave Divider */}
+      <div className="relative h-24 bg-[#2a2a2a]">
+        <svg className="absolute bottom-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#222222" opacity="0.8"/>
+          <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#222222"/>
+        </svg>
+      </div>
+
+      {/* Final CTA Section */}
+      <section className="py-32 bg-[#222222] relative overflow-hidden">
+        <div className="absolute inset-0 pointer-events-none opacity-30">
+          <div className="absolute top-1/4 -left-20 w-96 h-96 bg-[#ff6d1f]/10 rounded-full blur-3xl"></div>
+          <div className="absolute bottom-1/4 -right-20 w-96 h-96 bg-palette-blue/10 rounded-full blur-3xl"></div>
+        </div>
+
+        <Container>
+          <div className="relative max-w-5xl mx-auto">
+            <div className="bg-gradient-to-br from-[#2a2a2a] via-[#222222] to-[#2a2a2a] rounded-3xl border border-[#ff6d1f]/20 p-12 md:p-16 text-center relative overflow-hidden">
+              <div className="absolute top-0 left-0 w-32 h-32 bg-gradient-to-br from-[#ff6d1f]/10 to-transparent rounded-br-full"></div>
+              <div className="absolute bottom-0 right-0 w-32 h-32 bg-gradient-to-tl from-[#ff6d1f]/10 to-transparent rounded-tl-full"></div>
+              
+              <div className="relative z-10 space-y-8">
+                <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6 leading-tight">
+                  {ctaTitle}
+                </h2>
+                
+                <p className="text-lg md:text-xl text-palette-cream/70 max-w-2xl mx-auto leading-relaxed">
+                  {ctaDescription}
+                </p>
+                
+                <div className="pt-4">
+                  <Button
+                    onClick={handleCTA}
+                    size="lg"
+                    className="group bg-gradient-to-r from-[#ff6d1f] to-[#ff6d1f]/80 hover:from-[#ff6d1f]/90 hover:to-[#ff6d1f]/70 text-white font-bold px-10 py-7 text-lg shadow-2xl hover:shadow-[#ff6d1f]/20 hover:scale-105 transition-all duration-300 rounded-xl relative overflow-hidden"
+                  >
+                    <span className="relative z-10 flex items-center">
+                      {ctaButton}
+                      <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
+                    </span>
+                    <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/10 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000"></div>
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Container>
+      </section>
+    </>
+  );
+}
