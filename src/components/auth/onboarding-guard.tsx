@@ -28,13 +28,14 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
   const pathnameWithoutLocale = pathname?.replace(/^\/[a-z]{2}(\/|$)/, '/') || null;
 
   // Allow access to public routes
-  const publicRoutes = ['/', '/login', '/onboarding', '/pricing', '/blog', '/privacy', '/terms', '/data-deletion-request', '/data-deletion-status', '/home', '/about', '/contact', '/alternatives', '/features', '/help'];
-  // Allow any route starting with /onboarding, /blog, /brand-setup, /platforms, /solutions, /docs, /features
-  // Brand-setup is part of the onboarding flow and should not trigger payment guard redirect
+  // NOTE: /onboarding is NOT public - only verified users can access it
+  const publicRoutes = ['/', '/login', '/pricing', '/blog', '/privacy', '/terms', '/data-deletion-request', '/data-deletion-status', '/home', '/about', '/contact', '/alternatives', '/features', '/help'];
+  // Allow any route starting with /blog, /platforms, /solutions, /docs, /features
+  // Brand-setup is part of the onboarding flow (after payment) and should not trigger guard redirect
   // /home is a redirect-only page with its own logic - don't interfere with it
   // /workspace routes are PROTECTED - require paymentMethodCollected to access
+  // /onboarding routes are PROTECTED - require email verification to access
   const isPublicRoute = (pathnameWithoutLocale && publicRoutes.includes(pathnameWithoutLocale)) || 
-                       pathnameWithoutLocale?.startsWith('/onboarding') || 
                        pathnameWithoutLocale?.startsWith('/brand-setup') ||
                        pathnameWithoutLocale?.startsWith('/blog') ||
                        pathnameWithoutLocale?.startsWith('/platforms') ||
@@ -56,6 +57,14 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
       return;
     }
 
+
+    // If user exists but userProfile is null, email is not verified
+    // Auth-context sets userProfile to null for unverified users
+    // Redirect to login page which will show verification notice
+    if (user && userProfile === null) {
+      router.push('/login');
+      return;
+    }
     
     // Redirect to /onboarding if authenticated but payment method not collected
     // Onboarding is considered complete once payment is set up
