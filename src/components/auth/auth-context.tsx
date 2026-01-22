@@ -92,11 +92,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [fetchUserProfile]);
 
   // Helper function to check if email domain is allowed
-  // Currently checks for @polynode.co domain
-  // For now, applies to all environments (dev, stg, prd)
-  // When launching, can be modified to exclude prd by checking process.env.NEXT_PUBLIC_ENV !== 'prd'
+  // Only restricts access to @polynode.co in dev/stg environments
+  // Production allows all email domains
   const isAllowedEmailDomain = (email: string): boolean => {
     if (!email) return false;
+    
+    // In production, allow all email domains
+    const environment = process.env.NEXT_PUBLIC_ENV || process.env.NODE_ENV;
+    if (environment === 'production' || environment === 'prd') {
+      return true;
+    }
+    
+    // In dev/stg, only allow @polynode.co emails
     const normalizedEmail = email.toLowerCase().trim();
     return normalizedEmail.endsWith('@polynode.co');
   };
