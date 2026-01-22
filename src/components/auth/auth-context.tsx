@@ -126,11 +126,28 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // Sign in with email and password
   const signIn = async (email: string, password: string): Promise<UserCredential> => {
+    
     // Check if user is allowed before signing in
     if (!isAllowedUser(email)) {
       throw new Error('Access is restricted to allowed users only');
     }
-    return signInWithEmailAndPassword(auth, email, password);
+    
+    const result = await signInWithEmailAndPassword(auth, email, password);
+    
+    
+    // For email/password users, require email verification before allowing sign-in
+    // Reload user to get latest emailVerified status
+    await result.user.reload();
+    
+    
+    if (!result.user.emailVerified) {
+      // Keep user signed in so they can resend verification email
+      // The login page will show verification banner and allow resending
+      throw new Error('Please verify your email before signing in. Check your inbox for the verification link.');
+    }
+    
+    
+    return result;
   };
 
   // Sign up with email and password
@@ -151,8 +168,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // Note: Welcome email will be sent AFTER email verification is complete
     try {
       if (result.user && !result.user.emailVerified) {
-        await sendEmailVerification(result.user);
+        const actionCodeSettings = {
+          url: typeof window !== 'undefined' ? `${window.location.origin}/login` : 'https://antwork-app-dev-01.firebaseapp.com/login',
+          handleCodeInApp: false,
+        };
+        await sendEmailVerification(result.user, actionCodeSettings);
         console.log('✅ Email verification sent to', result.user.email);
+        
+        // Sign out the user immediately after signup
+        // They must verify their email before they can sign in
+        await signOut(auth);
+      } else {
       }
     } catch (emailVerificationError) {
       // Don't block signup if email verification fails
@@ -175,6 +201,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // Send email verification using Firebase's built-in method
   const sendVerificationEmail = async (): Promise<void> => {
+    
     if (!user) {
       throw new Error('No user logged in');
     }
@@ -183,7 +210,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
 
     // Send email verification using Firebase Authentication
-    await sendEmailVerification(user);
+    try {
+      // Configure action code settings to redirect back to login page after verification
+      const actionCodeSettings = {
+        url: typeof window !== 'undefined' ? `${window.location.origin}/login` : 'https://antwork-app-dev-01.firebaseapp.com/login',
+        handleCodeInApp: false,
+      };
+      
+      await sendEmailVerification(user, actionCodeSettings);
+    } catch (error) {
+      throw error;
+    }
   };
 
   // Sign in with Google
@@ -255,11 +292,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // Monitor authentication state
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      // Reload user to get latest emailVerified status
-      // This is important when user verifies their email via the link
-      if (user) {
-        await user.reload();
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      
+      // CRITICAL: Always reload user to get latest emailVerified status from Firebase servers
+      // This is essential after email verification
+      let user = firebaseUser;
+      if (firebaseUser) {
+        await firebaseUser.reload();
+        // Get the refreshed user from auth.currentUser (has latest emailVerified status)
+        user = auth.currentUser;
+        
       }
       
       // Check if user is allowed before processing authentication
@@ -268,6 +310,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
         await signOut(auth);
         return; // Exit early, don't process this user
       }
+      
+      // Allow unverified email/password users to stay signed in
+      // They will be blocked from accessing the app in the login page
+      // This allows them to resend verification emails
       
       setUser(user);
       

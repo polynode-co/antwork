@@ -14,9 +14,10 @@ interface PaymentGuardProps {
 // Routes that don't require payment method or active subscription
 // Note: Routes starting with these paths are also exempt
 // /workspace routes are PROTECTED - require paymentMethodCollected AND active subscription to access
+// /onboarding routes are PROTECTED - require email verification to access (checked in OnboardingGuard)
 const exemptRoutes = [
   '/login',
-  '/onboarding',
+  '/onboarding', // Protected by OnboardingGuard - requires email verification
   '/brand-setup', // Part of onboarding flow - payment just completed, flag is set immediately
   '/home', // Redirect-only page with its own logic - don't interfere
   '/billing', // Allow access to billing page for subscription renewal
@@ -67,6 +68,15 @@ export function PaymentGuard({ children }: PaymentGuardProps) {
 
     // If no user, redirect to auth
     if (!user) {
+      router.push('/login');
+      return;
+    }
+
+
+    // If user exists but userProfile is null, email is not verified
+    // Auth-context sets userProfile to null for unverified users
+    // Redirect to login page which will show verification notice
+    if (user && userProfile === null) {
       router.push('/login');
       return;
     }

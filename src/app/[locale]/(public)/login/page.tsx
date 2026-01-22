@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useRouter } from '@/i18n/routing';
 import Image from 'next/image';
@@ -17,6 +17,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Link } from '@/i18n/routing';
+import { toast } from 'sonner';
+import { getAuth, applyActionCode } from 'firebase/auth';
 
 // Helper function to convert Firebase auth error codes to user-friendly messages
 function getAuthErrorMessage(errorCode: string, t: ReturnType<typeof useTranslations<'login.errors'>>): string {
@@ -24,8 +26,11 @@ function getAuthErrorMessage(errorCode: string, t: ReturnType<typeof useTranslat
     case 'auth/user-disabled':
       return t('userDisabled');
     case 'auth/user-not-found':
+      return t('userNotFound');
     case 'auth/wrong-password':
-      return t('invalidCredentials');
+      return t('wrongPassword');
+    case 'auth/invalid-credential':
+      return t('invalidCredential');
     case 'auth/email-already-in-use':
       return t('emailAlreadyInUse');
     case 'auth/weak-password':
@@ -49,10 +54,17 @@ function getAuthErrorMessage(errorCode: string, t: ReturnType<typeof useTranslat
   }
 }
 
-function AuthForm() {
+interface AuthFormProps {
+  onSignupSuccess: (email: string) => void;
+  initialShowBanner?: boolean;
+  initialEmail?: string;
+}
+
+function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '' }: AuthFormProps) {
   const t = useTranslations('login');
   const tErrors = useTranslations('login.errors');
   const tResetPassword = useTranslations('login.resetPassword');
+  const tVerifyEmail = useTranslations('login.verifyEmail');
   const [isSignUp, setIsSignUp] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
@@ -61,34 +73,97 @@ function AuthForm() {
     displayName: '',
   });
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [showPasswordReset, setShowPasswordReset] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [resetLoading, setResetLoading] = useState(false);
   const [resetSuccess, setResetSuccess] = useState(false);
-  const [resetError, setResetError] = useState<string | null>(null);
+  const [showVerificationBanner, setShowVerificationBanner] = useState(initialShowBanner);
+  const [verificationEmail, setVerificationEmail] = useState(initialEmail);
+  const [verificationSent, setVerificationSent] = useState(false);
+  const [sendingVerification, setSendingVerification] = useState(false);
 
-  const { signIn, signUp, signInWithGoogle, resetPassword } = useAuth();
+  const { signIn, signUp, signInWithGoogle, resetPassword, sendVerificationEmail } = useAuth();
   const searchParams = useSearchParams();
   
   // Get the website from URL params
   const websiteParam = searchParams?.get('website');
 
+  // Track if verification has been attempted to prevent duplicate calls
+  const verificationAttemptedRef = useRef(false);
+  
+  // Handle email verification from Firebase redirect
+  const handleEmailVerificationFromURL = async (oobCode: string) => {
+    // Prevent multiple verification attempts with the same code
+    if (verificationAttemptedRef.current) {
+      console.log('Verification already attempted, skipping');
+      return;
+    }
+    
+    verificationAttemptedRef.current = true;
+    
+    // #region agent log
+    fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:VERIFY-HANDLER',message:'Starting email verification from URL - ONCE',data:{oobCode:oobCode.substring(0,10)+'...'},timestamp:Date.now(),sessionId:'debug-session',runId:'verify-fix',hypothesisId:'N'})}).catch(()=>{});
+    // #endregion
+    
+    try {
+      const auth = getAuth();
+      await applyActionCode(auth, oobCode);
+      
+      // #region agent log
+      fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:VERIFY-SUCCESS',message:'Email verification completed successfully',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'verify-fix',hypothesisId:'N'})}).catch(()=>{});
+      // #endregion
+      
+      toast.success('✓ Email verified! You can now sign in.');
+      
+      // Clean up URL parameters
+      const newUrl = window.location.pathname;
+      window.history.replaceState({}, '', newUrl);
+      
+    } catch (error) {
+      // #region agent log
+      fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:VERIFY-ERROR',message:'Email verification failed',data:{error:error instanceof Error?error.message:String(error)},timestamp:Date.now(),sessionId:'debug-session',runId:'verify-fix',hypothesisId:'N'})}).catch(()=>{});
+      // #endregion
+      
+      console.error('Email verification failed:', error);
+      
+      // Only show error if it's not "invalid-action-code" (which means already verified)
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      if (!errorMessage.includes('invalid-action-code')) {
+        toast.error('Failed to verify email. The link may have expired.');
+      }
+    }
+  };
+  
   // Check for error or success in URL params
   useEffect(() => {
     const errorParam = searchParams?.get('error');
     const resetParam = searchParams?.get('reset');
+    const mode = searchParams?.get('mode');
+    const oobCode = searchParams?.get('oobCode');
+    
+    // #region agent log
+    fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:URL-PARAMS',message:'Checking URL params',data:{errorParam,resetParam,mode,hasOobCode:!!oobCode,attemptedAlready:verificationAttemptedRef.current},timestamp:Date.now(),sessionId:'debug-session',runId:'verify-fix',hypothesisId:'N'})}).catch(()=>{});
+    // #endregion
     
     if (errorParam === 'not-authorized') {
-      setError(tErrors('notAuthorized'));
+      toast.error(tErrors('notAuthorized'));
     }
     
     if (resetParam === 'success') {
-      // Show success message for password reset
-      setError(null);
-      // You could add a success state here if needed
+      toast.success(tResetPassword('successMessage'));
     }
-  }, [searchParams, tErrors]);
+    
+    // Handle email verification from Firebase redirect (only once)
+    if (mode === 'verifyEmail' && oobCode && !verificationAttemptedRef.current) {
+      handleEmailVerificationFromURL(oobCode);
+    }
+  }, [searchParams, tErrors, tResetPassword]);
+
+  // Handle signup success - call parent callback
+  const handleSignupSuccess = (email: string) => {
+    toast.success('Account created! Check your email to verify your account.');
+    onSignupSuccess(email);
+  };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -96,8 +171,6 @@ function AuthForm() {
       ...prev,
       [name]: value
     }));
-    // Clear errors when user starts typing
-    setError(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -106,29 +179,53 @@ function AuthForm() {
     if (isSignUp) {
       // Validation for sign up
       if (formData.password !== formData.confirmPassword) {
-        setError(tErrors('passwordsDoNotMatch'));
+        toast.error(tErrors('passwordsDoNotMatch'));
         return;
       }
       
       if (formData.password.length < 6) {
-        setError(tErrors('passwordTooShort'));
+        toast.error(tErrors('passwordTooShort'));
         return;
       }
 
       try {
         setLoading(true);
-        setError(null);
         await signUp(formData.email, formData.password, formData.displayName || undefined);
-        // Success will be handled by the useEffect in the parent component
+        // Signup successful - user has been signed out and must verify email
+        // #region agent log
+        fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:125',message:'Signup successful - showing verification notice',data:{email:formData.email},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix',hypothesisId:'C'})}).catch(()=>{});
+        // #endregion
+        handleSignupSuccess(formData.email);
+        // Switch to sign-in view automatically after successful sign-up
+        setIsSignUp(false);
+        // Clear form data except email (so user can sign in)
+        setFormData(prev => ({
+          email: prev.email,
+          password: '',
+          confirmPassword: '',
+          displayName: '',
+        }));
       } catch (error: unknown) {
-        // Check if it's a custom error message (from email whitelist check)
-        if (error instanceof Error && error.message) {
-          setError(error.message);
+        // Extract error message - prioritize Firebase error code over message
+        let errorMessage: string;
+        const firebaseError = error as { code?: string; message?: string };
+        
+        // Check if it's a Firebase error with a code property
+        if (firebaseError.code) {
+          errorMessage = getAuthErrorMessage(firebaseError.code, tErrors);
+        } else if (error instanceof Error && error.message) {
+          // Check if the error message contains a Firebase error code pattern
+          const codeMatch = error.message.match(/\(auth\/([^)]+)\)/);
+          if (codeMatch) {
+            errorMessage = getAuthErrorMessage(`auth/${codeMatch[1]}`, tErrors);
+          } else {
+            // Use the custom error message (from email whitelist check, etc.)
+            errorMessage = error.message;
+          }
         } else {
-          const firebaseError = error as { code?: string };
-          const errorMessage = getAuthErrorMessage(firebaseError.code || 'unknown-error', tErrors);
-          setError(errorMessage);
+          errorMessage = getAuthErrorMessage('unknown-error', tErrors);
         }
+        toast.error(errorMessage);
       } finally {
         setLoading(false);
       }
@@ -136,18 +233,48 @@ function AuthForm() {
       // Sign in
       try {
         setLoading(true);
-        setError(null);
+        // #region agent log
+        fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:167',message:'SIGNIN BUTTON CLICKED',data:{email:formData.email,showVerificationBanner,verificationSent},timestamp:Date.now(),sessionId:'debug-session',runId:'stale-state',hypothesisId:'I'})}).catch(()=>{});
+        // #endregion
         await signIn(formData.email, formData.password);
+        // #region agent log
+        fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:172',message:'After signIn - SUCCESS',data:{email:formData.email},timestamp:Date.now(),sessionId:'debug-session',runId:'stale-state',hypothesisId:'I'})}).catch(()=>{});
+        // #endregion
         // Success will be handled by the useEffect in the parent component
       } catch (error: unknown) {
-        // Check if it's a custom error message (from email whitelist check)
-        if (error instanceof Error && error.message) {
-          setError(error.message);
+        // #region agent log
+        fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:178',message:'signIn ERROR caught',data:{error:error instanceof Error?error.message:String(error),errorCode:error&&typeof error==='object'&&'code' in error?error.code:undefined,showVerificationBanner,verificationSent},timestamp:Date.now(),sessionId:'debug-session',runId:'stale-state',hypothesisId:'I'})}).catch(()=>{});
+        // #endregion
+        // Extract error message - prioritize Firebase error code over message
+        let errorMessage: string;
+        const firebaseError = error as { code?: string; message?: string };
+        
+        // Check if it's a Firebase error with a code property
+        if (firebaseError.code) {
+          errorMessage = getAuthErrorMessage(firebaseError.code, tErrors);
+        } else if (error instanceof Error && error.message) {
+          // Check if the error message contains a Firebase error code pattern
+          const codeMatch = error.message.match(/\(auth\/([^)]+)\)/);
+          if (codeMatch) {
+            errorMessage = getAuthErrorMessage(`auth/${codeMatch[1]}`, tErrors);
+          } else {
+            // Check if it's an email verification error
+            if (error.message.includes('verify your email')) {
+              // #region agent log
+              fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:199',message:'VERIFICATION ERROR - showing banner',data:{email:formData.email},timestamp:Date.now(),sessionId:'debug-session',runId:'stale-state',hypothesisId:'I'})}).catch(()=>{});
+              // #endregion
+              // Show banner for email verification and reset sent state
+              setVerificationEmail(formData.email);
+              setShowVerificationBanner(true);
+              setVerificationSent(false); // Reset sent state on new sign-in attempt
+            }
+            // Use the custom error message (from email whitelist check, etc.)
+            errorMessage = error.message;
+          }
         } else {
-          const firebaseError = error as { code?: string };
-          const errorMessage = getAuthErrorMessage(firebaseError.code || 'unknown-error', tErrors);
-          setError(errorMessage);
+          errorMessage = getAuthErrorMessage('unknown-error', tErrors);
         }
+        toast.error(errorMessage);
       } finally {
         setLoading(false);
       }
@@ -157,18 +284,29 @@ function AuthForm() {
   const handleGoogleAuth = async () => {
     try {
       setLoading(true);
-      setError(null);
       await signInWithGoogle();
       // Success will be handled by the useEffect in the parent component
     } catch (error: unknown) {
-      // Check if it's a custom error message (from email whitelist check)
-      if (error instanceof Error && error.message) {
-        setError(error.message);
+      // Extract error message - prioritize Firebase error code over message
+      let errorMessage: string;
+      const firebaseError = error as { code?: string; message?: string };
+      
+      // Check if it's a Firebase error with a code property
+      if (firebaseError.code) {
+        errorMessage = getAuthErrorMessage(firebaseError.code, tErrors);
+      } else if (error instanceof Error && error.message) {
+        // Check if the error message contains a Firebase error code pattern
+        const codeMatch = error.message.match(/\(auth\/([^)]+)\)/);
+        if (codeMatch) {
+          errorMessage = getAuthErrorMessage(`auth/${codeMatch[1]}`, tErrors);
+        } else {
+          // Use the custom error message (from email whitelist check, etc.)
+          errorMessage = error.message;
+        }
       } else {
-        const firebaseError = error as { code?: string };
-        const errorMessage = getAuthErrorMessage(firebaseError.code || 'unknown-error', tErrors);
-        setError(errorMessage);
+        errorMessage = getAuthErrorMessage('unknown-error', tErrors);
       }
+      toast.error(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -182,30 +320,61 @@ function AuthForm() {
       confirmPassword: '',
       displayName: '',
     });
-    setError(null);
+    // Hide verification banner and reset sent state when switching modes
+    setShowVerificationBanner(false);
+    setVerificationSent(false);
+  };
+
+  // Handle resend verification email from banner
+  const handleResendVerification = async () => {
+    if (!verificationEmail || verificationSent) return;
+    
+    try {
+      setSendingVerification(true);
+      await sendVerificationEmail();
+      setVerificationSent(true);
+      // Don't show toast - the banner will show success state
+    } catch (error) {
+      console.error('Error resending verification email:', error);
+      toast.error(tErrors('failedToSendVerification'));
+      setSendingVerification(false);
+    }
   };
 
 
   const handlePasswordReset = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!resetEmail) {
-      setResetError(tErrors('emailRequired'));
+      toast.error(tErrors('emailRequired'));
       return;
     }
 
     try {
       setResetLoading(true);
-      setResetError(null);
       await resetPassword(resetEmail);
       setResetSuccess(true);
+      toast.success(tResetPassword('successMessage'));
     } catch (error: unknown) {
-      if (error instanceof Error && error.message) {
-        setResetError(error.message);
+      // Extract error message - prioritize Firebase error code over message
+      let errorMessage: string;
+      const firebaseError = error as { code?: string; message?: string };
+      
+      // Check if it's a Firebase error with a code property
+      if (firebaseError.code) {
+        errorMessage = getAuthErrorMessage(firebaseError.code, tErrors);
+      } else if (error instanceof Error && error.message) {
+        // Check if the error message contains a Firebase error code pattern
+        const codeMatch = error.message.match(/\(auth\/([^)]+)\)/);
+        if (codeMatch) {
+          errorMessage = getAuthErrorMessage(`auth/${codeMatch[1]}`, tErrors);
+        } else {
+          // Use the custom error message
+          errorMessage = error.message;
+        }
       } else {
-        const firebaseError = error as { code?: string };
-        const errorMessage = getAuthErrorMessage(firebaseError.code || 'unknown-error', tErrors);
-        setResetError(errorMessage);
+        errorMessage = getAuthErrorMessage('unknown-error', tErrors);
       }
+      toast.error(errorMessage);
     } finally {
       setResetLoading(false);
     }
@@ -214,7 +383,6 @@ function AuthForm() {
   const handleClosePasswordReset = () => {
     setShowPasswordReset(false);
     setResetEmail('');
-    setResetError(null);
     setResetSuccess(false);
   };
 
@@ -301,9 +469,60 @@ function AuthForm() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-5">
-            {error && (
-              <Alert variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
+            {showVerificationBanner && (
+              <Alert className={verificationSent ? "border-green-500 bg-green-500/10" : "border-[#ff6d1f] bg-[#ff6d1f]/10"}>
+                {verificationSent ? (
+                  <>
+                    <div className="flex items-center gap-2 text-green-500">
+                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
+                    </div>
+                    <AlertDescription className="text-palette-cream">
+                      <p className="font-medium mb-1 text-green-500">Verification Email Sent!</p>
+                      <p className="text-sm text-palette-cream/80">
+                        We&apos;ve sent a new verification email to <strong>{verificationEmail}</strong>. Please check your inbox and click the verification link.
+                      </p>
+                      <p className="text-xs text-palette-cream/60 mt-2">
+                        To resend again, please sign in with your email and password.
+                      </p>
+                    </AlertDescription>
+                  </>
+                ) : (
+                  <>
+                    <Mail className="h-4 w-4 text-[#ff6d1f]" />
+                    <AlertDescription className="text-palette-cream flex items-start justify-between gap-3">
+                      <div className="flex-1">
+                        <p className="font-medium mb-1">{tVerifyEmail('title')}</p>
+                        <p className="text-sm text-palette-cream/80">
+                          {tVerifyEmail('content1')} <strong>{verificationEmail}</strong>. {tVerifyEmail('content2')}
+                        </p>
+                      </div>
+                      <div className="flex gap-2 flex-shrink-0">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={handleResendVerification}
+                          disabled={sendingVerification || verificationSent}
+                          className="border-[#ff6d1f] text-[#ff6d1f] hover:bg-[#ff6d1f] hover:text-white h-8 text-xs"
+                        >
+                          {sendingVerification && <Loader2 className="w-3 h-3 mr-1 animate-spin" />}
+                          {tVerifyEmail('resendEmail')}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setShowVerificationBanner(false)}
+                          className="h-8 w-8 p-0 text-palette-cream/60 hover:text-palette-cream hover:bg-palette-cream/10"
+                        >
+                          ×
+                        </Button>
+                      </div>
+                    </AlertDescription>
+                  </>
+                )}
               </Alert>
             )}
 
@@ -485,11 +704,9 @@ function AuthForm() {
             </DialogHeader>
             {resetSuccess ? (
               <div className="space-y-4">
-                <Alert>
-                  <AlertDescription className="text-green-600">
-                    {tResetPassword('successMessage')}
-                  </AlertDescription>
-                </Alert>
+                <p className="text-palette-cream/70 text-center">
+                  {tResetPassword('successDescription')}
+                </p>
                 <Button
                   onClick={handleClosePasswordReset}
                   className="w-full bg-[#ff6d1f] text-white hover:bg-[#ff6d1f]/90"
@@ -499,11 +716,6 @@ function AuthForm() {
               </div>
             ) : (
               <form onSubmit={handlePasswordReset} className="space-y-4">
-                {resetError && (
-                  <Alert variant="destructive">
-                    <AlertDescription>{resetError}</AlertDescription>
-                  </Alert>
-                )}
                 <div className="space-y-2">
                   <Label htmlFor="resetEmail" className="flex items-center gap-2 text-palette-cream font-medium">
                     <Mail className="w-4 h-4 text-palette-cream" />
@@ -516,7 +728,6 @@ function AuthForm() {
                     value={resetEmail}
                     onChange={(e) => {
                       setResetEmail(e.target.value);
-                      setResetError(null);
                     }}
                     required
                     disabled={resetLoading}
@@ -552,14 +763,50 @@ function AuthForm() {
 }
 
 function AuthPageContent() {
-  const { user, userProfile, loading, sendVerificationEmail, logout } = useAuth();
+  const { user, userProfile, loading } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [verificationSent, setVerificationSent] = useState(false);
-  const [verificationError, setVerificationError] = useState<string | null>(null);
-  const [sendingVerification, setSendingVerification] = useState(false);
-  const tErrors = useTranslations('login.errors');
+  const [justSignedUp, setJustSignedUp] = useState(false);
+  const [signupEmail, setSignupEmail] = useState('');
+  const [showVerificationBanner, setShowVerificationBanner] = useState(false);
   const tVerifyEmail = useTranslations('login.verifyEmail');
+  const toastShownRef = useRef(false);
+  
+  // #region agent log
+  useEffect(() => {
+    fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:PARENT-MOUNT',message:'AuthPageContent MOUNTED',data:{hasUser:!!user,userEmail:user?.email,userVerified:user?.emailVerified,loading,showVerificationBanner},timestamp:Date.now(),sessionId:'debug-session',runId:'stale-state',hypothesisId:'J'})}).catch(()=>{});
+  }, [user, loading, showVerificationBanner]);
+  // #endregion
+  
+  // Refresh auth state when tab becomes visible (handles stale state from other tabs)
+  useEffect(() => {
+    const handleVisibilityChange = async () => {
+      if (document.visibilityState === 'visible' && user) {
+        // #region agent log
+        fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:730',message:'Tab became visible - refreshing auth state',data:{userEmail:user.email,emailVerified:user.emailVerified},timestamp:Date.now(),sessionId:'debug-session',runId:'stale-state',hypothesisId:'K'})}).catch(()=>{});
+        // #endregion
+        
+        // Reload the user to get fresh emailVerified status
+        try {
+          await user.reload();
+          
+          // #region agent log
+          fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:738',message:'After user.reload()',data:{emailVerified:user.emailVerified},timestamp:Date.now(),sessionId:'debug-session',runId:'stale-state',hypothesisId:'K'})}).catch(()=>{});
+          // #endregion
+          
+          // If user is now verified, hide the banner
+          if (user.emailVerified && showVerificationBanner) {
+            setShowVerificationBanner(false);
+          }
+        } catch (error) {
+          console.error('Failed to reload user:', error);
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [user, showVerificationBanner]);
 
   useEffect(() => {
     // Wait for auth to finish loading before redirecting
@@ -585,25 +832,50 @@ function AuthPageContent() {
       });
     }
     
+    // #region agent log
+    fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:734',message:'useEffect triggered - checking user',data:{hasUser:!!user,userEmail:user?.email,userEmailVerified:user?.emailVerified,userProfileStatus:userProfile===undefined?'undefined':userProfile===null?'null':'exists',loading},timestamp:Date.now(),sessionId:'debug-session',runId:'verify-test2',hypothesisId:'G'})}).catch(()=>{});
+    // #endregion
+    
     if (user) {
+      // #region agent log
+      fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:588',message:'User exists - checking verification',data:{email:user.email,emailVerified:user.emailVerified,providerData:user.providerData.map(p=>p.providerId)},timestamp:Date.now(),sessionId:'debug-session',runId:'verify-test2',hypothesisId:'F'})}).catch(()=>{});
+      // #endregion
       // For email/password signups, require email verification before redirecting
       // Google OAuth emails are automatically verified by Firebase
       const isEmailPasswordUser = user.providerData.some(
         provider => provider.providerId === 'password'
       );
+      // #region agent log
+      fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:595',message:'Checked provider type',data:{isEmailPasswordUser:isEmailPasswordUser,emailVerified:user.emailVerified},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+      // #endregion
       
       if (isEmailPasswordUser && !user.emailVerified) {
+        // #region agent log
+        fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:598',message:'Email NOT verified - blocking redirect',data:{email:user.email},timestamp:Date.now(),sessionId:'debug-session',runId:'verify-test',hypothesisId:'A'})}).catch(()=>{});
+        // #endregion
         console.log('[Login] Email not verified, showing verification screen');
+        // Show verification banner
+        setShowVerificationBanner(true);
         // Don't redirect - show verification notice instead
         return;
       }
       
+      // #region agent log
+      fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:603',message:'Email IS VERIFIED - checking userProfile',data:{userProfileStatus:userProfile===undefined?'undefined':userProfile===null?'null':'exists',email:user.email,emailVerified:user.emailVerified},timestamp:Date.now(),sessionId:'debug-session',runId:'verify-test',hypothesisId:'C'})}).catch(()=>{});
+      // #endregion
       // Wait for userProfile to load before redirecting
       // This prevents redirect loops when userProfile is still undefined
       if (userProfile === undefined) {
+        // #region agent log
+        fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:735',message:'Waiting for userProfile - STUCK HERE?',data:{email:user.email,emailVerified:user.emailVerified},timestamp:Date.now(),sessionId:'debug-session',runId:'verify-test',hypothesisId:'C'})}).catch(()=>{});
+        // #endregion
         console.log('[Login] Waiting for userProfile to load...');
         return;
       }
+      
+      // #region agent log
+      fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:743',message:'UserProfile loaded - deciding redirect',data:{hasProfile:!!userProfile,paymentMethodCollected:userProfile?.paymentMethodCollected,email:user.email},timestamp:Date.now(),sessionId:'debug-session',runId:'verify-test',hypothesisId:'B'})}).catch(()=>{});
+      // #endregion
       
       // Check if there's a return URL from the search params
       const returnUrl = searchParams.get('returnUrl');
@@ -620,10 +892,16 @@ function AuthPageContent() {
           router.push(decodedUrl);
         }
       } else {
+        // #region agent log
+        fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:623',message:'No returnUrl - checking onboarding status',data:{paymentMethodCollected:userProfile?.paymentMethodCollected},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'D'})}).catch(()=>{});
+        // #endregion
         // Check if onboarding is completed
         // Onboarding is considered complete when paymentMethodCollected is true
         // (This is consistent with OnboardingGuard and PaymentGuard)
         if (!userProfile?.paymentMethodCollected) {
+          // #region agent log
+          fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:627',message:'Redirecting to onboarding',data:{email:user.email,emailVerified:user.emailVerified},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'D'})}).catch(()=>{});
+          // #endregion
           console.log('[Login] Redirecting to onboarding');
           // User hasn't completed onboarding, redirect there with website param if present
           if (websiteParam) {
@@ -632,32 +910,34 @@ function AuthPageContent() {
             router.push('/onboarding');
           }
         } else {
+          // #region agent log
+          fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:635',message:'Redirecting to home',data:{email:user.email,emailVerified:user.emailVerified,paymentMethodCollected:userProfile?.paymentMethodCollected},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'D'})}).catch(()=>{});
+          // #endregion
           console.log('[Login] Redirecting to home');
           // User has completed onboarding, go to home (no subscription check in dev)
           router.push('/home');
         }
       }
     } else {
+      // #region agent log
+      fetch('http://127.0.0.1:7245/ingest/14c0cf76-0e51-4c4b-85eb-8b13b4273ff7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'login/page.tsx:640',message:'User not verified or not logged in',data:{hasUser:false,emailVerified:null,loading:loading},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+      // #endregion
       console.log('[Login] No user, showing login form');
     }
   }, [user, userProfile, loading, router, searchParams]);
 
-  const handleResendVerification = async () => {
-    try {
-      setSendingVerification(true);
-      setVerificationError(null);
-      await sendVerificationEmail();
-      setVerificationSent(true);
-    } catch (error: unknown) {
-      if (error instanceof Error && error.message) {
-        setVerificationError(error.message);
-      } else {
-        setVerificationError(tErrors('failedToSendVerification'));
-      }
-    } finally {
-      setSendingVerification(false);
+  // Show toast notification when user just signed up
+  useEffect(() => {
+    if (justSignedUp && signupEmail && !toastShownRef.current) {
+      toast.success(`Account created! Check ${signupEmail} to verify your account.`);
+      toastShownRef.current = true;
     }
-  };
+    
+    // Reset toast flag when user is no longer in signup state
+    if (!justSignedUp) {
+      toastShownRef.current = false;
+    }
+  }, [justSignedUp, signupEmail]);
 
   // Show loading while auth is initializing
   // Only show redirecting if we have both user and userProfile loaded
@@ -672,66 +952,18 @@ function AuthPageContent() {
     return <BrandedLoading message={tVerifyEmail('redirecting')} />;
   }
 
-  // Show email verification notice if user is logged in but email is not verified
-  // (Google OAuth emails are automatically verified, so this mainly affects email/password signups)
-  if (user && !user.emailVerified) {
-    return (
-      <div className="flex-1 flex items-center justify-center p-4 bg-[#222222] min-h-screen">
-          <Card className="w-full max-w-md border-palette-cream/10 bg-[#2a2a2a] shadow-xl">
-          <CardHeader className="space-y-3 pb-6">
-            <CardTitle className="text-2xl font-bold text-center text-palette-cream">
-              {tVerifyEmail('title')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-5">
-            {verificationSent && (
-              <Alert>
-                <AlertDescription className="text-[#ff6d1f]">
-                  {tVerifyEmail('sent')}
-                </AlertDescription>
-              </Alert>
-            )}
-            {verificationError && (
-              <Alert variant="destructive">
-                <AlertDescription>{verificationError}</AlertDescription>
-              </Alert>
-            )}
-            <div className="text-center space-y-4">
-              <p className="text-palette-cream/70">
-                {tVerifyEmail('content1')} <strong>{user.email}</strong>. 
-                {' '}{tVerifyEmail('content2')}
-              </p>
-              <p className="text-sm text-palette-cream/60">
-                {tVerifyEmail('didntReceive')}
-              </p>
-              <div className="flex gap-3">
-                <Button
-                  variant="outline"
-                  onClick={async () => {
-                    await logout();
-                    router.push('/login');
-                  }}
-                  className="flex-1 border-palette-cream/10 text-palette-cream hover:bg-[#2a2a2a] hover:text-palette-cream"
-                >
-                  {tVerifyEmail('signOut')}
-                </Button>
-                <Button
-                  onClick={handleResendVerification}
-                  disabled={sendingVerification || verificationSent}
-                  className="flex-1 bg-[#ff6d1f] text-white hover:bg-[#ff6d1f]/90"
-                >
-                  {sendingVerification && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                  {tVerifyEmail('resendEmail')}
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+  // If user is logged in but email is not verified, show login form with toast
+  // (The toast will be shown by the useEffect above)
+  // For justSignedUp case, we also show the login form (user was signed out after signup)
 
-  return <AuthForm />;
+  return <AuthForm 
+    onSignupSuccess={(email: string) => {
+      setJustSignedUp(true);
+      setSignupEmail(email);
+    }} 
+    initialShowBanner={showVerificationBanner}
+    initialEmail={user?.email || ''}
+  />;
 }
 
 export default function AuthPage() {
