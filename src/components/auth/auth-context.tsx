@@ -10,6 +10,8 @@ import {
   onAuthStateChanged,
   updateProfile,
   UserCredential,
+  sendEmailVerification,
+  sendPasswordResetEmail,
 } from 'firebase/auth';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { auth, googleProvider, db } from '@/lib/firebase';
@@ -91,37 +93,51 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return fetchUserProfile(user.uid);
   }, [fetchUserProfile]);
 
-  // Helper function to check if email domain is allowed
-  // Only restricts access to @polynode.co in dev/stg environments
-  // Production allows all email domains
-  const isAllowedEmailDomain = (email: string): boolean => {
+  // Helper function to check if user email is allowed
+  // Production: allows all users (public app)
+  // Dev/Staging: only allows users in the NEXT_PUBLIC_ALLOWED_USERS environment variable
+  const isAllowedUser = (email: string): boolean => {
     if (!email) return false;
     
-    // In production, allow all email domains
     const environment = process.env.NEXT_PUBLIC_ENV || process.env.NODE_ENV;
+    
+    // In production, allow all users (public app)
     if (environment === 'production' || environment === 'prd') {
       return true;
     }
     
-    // In dev/stg, only allow @polynode.co emails
-    const normalizedEmail = email.toLowerCase().trim();
-    return normalizedEmail.endsWith('@polynode.co');
+    // In dev/stg, check against allowlist
+    if (environment === 'development' || environment === 'dev' || 
+        environment === 'staging' || environment === 'stg' || 
+        !environment || environment === 'local') {
+      const allowedUsers = process.env.NEXT_PUBLIC_ALLOWED_USERS || '';
+      const allowedEmails = allowedUsers
+        .split(',')
+        .map(e => e.trim().toLowerCase())
+        .filter(e => e.length > 0);
+      
+      const normalizedEmail = email.toLowerCase().trim();
+      return allowedEmails.includes(normalizedEmail);
+    }
+    
+    // Default: deny access
+    return false;
   };
 
   // Sign in with email and password
   const signIn = async (email: string, password: string): Promise<UserCredential> => {
-    // Check if email domain is allowed before signing in
-    if (!isAllowedEmailDomain(email)) {
-      throw new Error('access is still restricted to internal users');
+    // Check if user is allowed before signing in
+    if (!isAllowedUser(email)) {
+      throw new Error('Access is restricted to allowed users only');
     }
     return signInWithEmailAndPassword(auth, email, password);
   };
 
   // Sign up with email and password
   const signUp = async (email: string, password: string, displayName?: string): Promise<UserCredential> => {
-    // Check if email domain is allowed before creating account
-    if (!isAllowedEmailDomain(email)) {
-      throw new Error('access is still restricted to internal users');
+    // Check if user is allowed before creating account
+    if (!isAllowedUser(email)) {
+      throw new Error('Access is restricted to allowed users only');
     }
     
     const result = await createUserWithEmailAndPassword(auth, email, password);
@@ -131,29 +147,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       await updateProfile(result.user, { displayName });
     }
 
-    // Send email verification after signup using custom email template
+    // Send email verification after signup using Firebase's built-in method
     // Note: Welcome email will be sent AFTER email verification is complete
     try {
       if (result.user && !result.user.emailVerified) {
-        const idToken = await result.user.getIdToken();
-        const response = await fetch('/api/user/send-verification-email', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${idToken}`,
-          },
-          body: JSON.stringify({
-            email: result.user.email,
-            displayName: displayName || result.user.displayName || 'there',
-            userId: result.user.uid,
-          }),
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || 'Failed to send verification email');
-        }
-
+        await sendEmailVerification(result.user);
         console.log('✅ Email verification sent to', result.user.email);
       }
     } catch (emailVerificationError) {
@@ -164,32 +162,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return result;
   };
 
-  // Reset password using custom email template
+  // Reset password using Firebase's built-in method
   const resetPassword = async (email: string): Promise<void> => {
-    // Check if email domain is allowed before sending reset email
-    if (!isAllowedEmailDomain(email)) {
-      throw new Error('access is still restricted to internal users');
+    // Check if user is allowed before sending reset email
+    if (!isAllowedUser(email)) {
+      throw new Error('Access is restricted to allowed users only');
     }
 
-    // Send password reset email via custom API endpoint
-    const response = await fetch('/api/user/send-password-reset', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        email,
-        displayName: user?.displayName || null,
-      }),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error || 'Failed to send password reset email');
-    }
+    // Send password reset email using Firebase Authentication
+    await sendPasswordResetEmail(auth, email);
   };
 
-  // Send email verification using custom email template
+  // Send email verification using Firebase's built-in method
   const sendVerificationEmail = async (): Promise<void> => {
     if (!user) {
       throw new Error('No user logged in');
@@ -198,67 +182,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
       throw new Error('Email is already verified');
     }
 
-    const idToken = await user.getIdToken();
-    const response = await fetch('/api/user/send-verification-email', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${idToken}`,
-      },
-      body: JSON.stringify({
-        email: user.email,
-        displayName: user.displayName || userProfile?.displayName || 'there',
-        userId: user.uid,
-      }),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error || 'Failed to send verification email');
-    }
+    // Send email verification using Firebase Authentication
+    await sendEmailVerification(user);
   };
 
   // Sign in with Google
   const signInWithGoogle = async (): Promise<UserCredential> => {
     const result = await signInWithPopup(auth, googleProvider);
     
-    // Check if email domain is allowed (for both new and existing users)
+    // Check if user is allowed (for both new and existing users)
     if (result.user?.email) {
-      if (!isAllowedEmailDomain(result.user.email)) {
-        // If email domain is not allowed, sign them out immediately
+      if (!isAllowedUser(result.user.email)) {
+        // If user is not allowed, sign them out immediately
         await signOut(auth);
-        throw new Error('access is still restricted to internal users');
-      }
-    }
-    
-    // Check if this is a new user and send welcome email
-    const additionalUserInfo = (result as unknown as { _tokenResponse?: { isNewUser?: boolean } })._tokenResponse;
-    if (additionalUserInfo?.isNewUser && result.user) {
-      try {
-        const idToken = await result.user.getIdToken();
-        const response = await fetch('/api/user/send-welcome-email', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${idToken}`,
-          },
-          body: JSON.stringify({
-            email: result.user.email,
-            displayName: result.user.displayName || 'there',
-            userId: result.user.uid,
-            signupMethod: 'Google OAuth',
-          }),
-        });
-        
-        const data = await response.json();
-        if (response.ok) {
-          console.log('✅ Welcome email sent successfully (Google):', data);
-        } else {
-          console.error('❌ Welcome email failed (Google):', data);
-        }
-      } catch (emailError) {
-        // Don't block signup if email fails
-        console.error('❌ Failed to send welcome email (Google):', emailError);
+        throw new Error('Access is restricted to allowed users only');
       }
     }
     
@@ -325,8 +262,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
         await user.reload();
       }
       
-      const wasVerified = prevEmailVerifiedRef.current;
-      const isNowVerified = user?.emailVerified ?? false;
+      // Check if user is allowed before processing authentication
+      // This prevents race condition where onAuthStateChanged fires before signInWithGoogle completes
+      if (user?.email && !isAllowedUser(user.email)) {
+        await signOut(auth);
+        return; // Exit early, don't process this user
+      }
       
       setUser(user);
       
@@ -339,36 +280,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
         if (!profile && user.emailVerified) {
           console.log('✅ Email verified - creating user profile for', user.email);
           profile = await createUserProfile(user);
-          
-          // Send welcome email when email is first verified
-          // Check if this is a new verification (was not verified before, now is verified)
-          if (wasVerified === false && isNowVerified) {
-            try {
-              const idToken = await user.getIdToken();
-              const response = await fetch('/api/user/send-welcome-email', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  'Authorization': `Bearer ${idToken}`,
-                },
-                body: JSON.stringify({
-                  email: user.email,
-                  displayName: user.displayName || profile?.displayName || 'there',
-                  userId: user.uid,
-                  signupMethod: 'Email/Password',
-                }),
-              });
-              
-              if (response.ok) {
-                console.log('✅ Welcome email sent after verification');
-              } else {
-                console.error('❌ Failed to send welcome email after verification');
-              }
-            } catch (emailError) {
-              // Don't block verification if welcome email fails
-              console.error('❌ Failed to send welcome email after verification:', emailError);
-            }
-          }
         }
         
         // Only set profile if user is verified (unverified users will have null profile)
