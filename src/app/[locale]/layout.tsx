@@ -3,8 +3,7 @@ import { setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { isValidLocale } from '@/i18n/config'
 import { AuthProvider } from '@/components/auth/auth-context'
-import { OnboardingGuard } from '@/components/auth/onboarding-guard'
-import { PaymentGuard } from '@/components/auth/payment-guard'
+import { AuthGuard } from '@/components/auth/auth-guard'
 import { WorkspaceProvider } from '@/contexts/workspace-context'
 import { TourProvider } from '@/contexts/tour-context'
 import { BackgroundJobsProvider } from '@/contexts/background-jobs-context'
@@ -53,22 +52,20 @@ export default async function LocaleLayout({
               <PostHogPageView />
             </Suspense>
             <LocaleRedirect />
-            <OnboardingGuard>
-              <PaymentGuard>
-                <WorkspaceProvider>
-                  <TourProvider>
-                    <BackgroundJobsProvider>
-                      {children}
-                      <BackgroundJobsTracker />
-                      <Toaster 
-                        position="bottom-right" 
-                        richColors
-                      />
-                    </BackgroundJobsProvider>
-                  </TourProvider>
-                </WorkspaceProvider>
-              </PaymentGuard>
-            </OnboardingGuard>
+            <AuthGuard>
+              <WorkspaceProvider>
+                <TourProvider>
+                  <BackgroundJobsProvider>
+                    {children}
+                    <BackgroundJobsTracker />
+                    <Toaster 
+                      position="bottom-right" 
+                      richColors
+                    />
+                  </BackgroundJobsProvider>
+                </TourProvider>
+              </WorkspaceProvider>
+            </AuthGuard>
           </ThemeProvider>
         </AuthProvider>
       </ErrorBoundary>
