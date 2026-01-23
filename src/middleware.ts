@@ -1,31 +1,7 @@
 import createMiddleware from 'next-intl/middleware'
 import { NextRequest, NextResponse } from 'next/server'
 import { routing } from './i18n/routing'
-
-// Public routes that don't require authentication or payment (without locale prefix)
-const publicRoutes = [
-  '/',
-  '/login',
-  '/pricing',
-  '/blog',
-  '/privacy',
-  '/terms',
-  '/data-deletion-request', // Required for GDPR/CCPA compliance and platform requirements (Facebook, Instagram, etc.)
-  '/data-deletion-status',
-  '/about',
-  '/contact',
-  '/features',
-  '/help',
-  '/platforms',
-  '/solutions',
-  '/docs',
-]
-
-// Routes that require authentication but not payment method
-// Routes starting with these paths are also allowed
-const authOnlyRoutes = [
-  '/onboarding',
-]
+import { isPublicRoute, isAuthOnlyRoute } from './lib/auth-utils'
 
 // Create the next-intl middleware
 const intlMiddleware = createMiddleware(routing)
@@ -82,30 +58,28 @@ export async function middleware(request: NextRequest) {
   // Add Cross-Origin-Opener-Policy header to allow popups for Firebase Auth
   response.headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
 
-  // Check if this is a public route (without locale prefix - will be handled by next-intl)
-  // The locale prefix will be added by next-intl middleware for non-default locales
-  const pathWithoutLocale = pathname.replace(/^\/es/, '') || pathname
-  
   // Remove hreflang Link headers for blog post routes
   // Blog posts are unique per language and don't have translations
-  if (pathWithoutLocale.startsWith('/blog/') && pathWithoutLocale !== '/blog' && pathWithoutLocale !== '/blog/') {
+  if (pathname.startsWith('/blog/') && pathname !== '/blog' && pathname !== '/blog/' && !pathname.startsWith('/es/blog/')) {
     // Remove the Link header that contains hreflang alternates
     response.headers.delete('Link')
+  } else if (pathname.startsWith('/es/blog/')) {
+    const pathWithoutLocale = pathname.replace(/^\/es/, '');
+    if (pathWithoutLocale.startsWith('/blog/') && pathWithoutLocale !== '/blog' && pathWithoutLocale !== '/blog/') {
+      response.headers.delete('Link')
+    }
   }
   
-  // Allow public routes (next-intl will add locale prefix)
-  if (publicRoutes.some(route => pathWithoutLocale === route || pathWithoutLocale.startsWith(`${route}/`))) {
+  // Check route access using centralized utilities
+  // Public routes and auth-only routes are allowed at middleware level
+  // Client-side guards (AuthGuard) will handle authentication and payment checks
+  if (isPublicRoute(pathname) || isAuthOnlyRoute(pathname)) {
     return response
   }
 
-  // Allow auth-only routes (onboarding and sub-routes)
-  if (authOnlyRoutes.some(route => pathWithoutLocale === route || pathWithoutLocale.startsWith(`${route}/`))) {
-    return response
-  }
-
-  // For protected routes (workspace, home, billing, etc.), check payment method
-  // This check will be done client-side via the PaymentGuard component
-  // since middleware doesn't have direct access to Firebase user data
+  // For protected routes (workspace, settings, etc.), authentication and payment checks
+  // will be done client-side via the AuthGuard component since middleware doesn't have
+  // direct access to Firebase user data or subscription status
   
   return response
 }
