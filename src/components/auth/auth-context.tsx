@@ -17,6 +17,7 @@ import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { auth, googleProvider, db } from '@/lib/firebase';
 import { UserProfile } from '@/types/user';
 import { posthogAnalytics } from '@/lib/analytics';
+import { getConfig } from '@/lib/config';
 
 interface AuthContextType {
   user: User | null;
@@ -94,35 +95,22 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [fetchUserProfile]);
 
   // Helper function to check if user email is allowed
-  // Production: allows all users (public app)
-  // Dev/Staging: only allows users in the NEXT_PUBLIC_ALLOWED_USERS environment variable
+  // Production: allows all users (empty allowedUsers array)
+  // Dev/Staging: only allows users in config.allowedUsers
   const isAllowedUser = (email: string): boolean => {
     if (!email) return false;
-    
-    const environment = process.env.NEXT_PUBLIC_ENV || process.env.NODE_ENV;
-    
-    // In production, allow all users (public app)
-    if (environment === 'production' || environment === 'prd') {
+
+    const config = getConfig();
+    const allowedUsers = config.allowedUsers;
+
+    // Empty array means all users allowed (production)
+    if (allowedUsers.length === 0) {
       return true;
     }
-    
-    // In dev/stg, check against allowlist
-    // Check both NEXT_PUBLIC_ALLOWED_USERS (local) and ALLOWED_USERS (Cloud Run)
-    if (environment === 'development' || environment === 'dev' ||
-        environment === 'staging' || environment === 'stg' ||
-        !environment || environment === 'local') {
-      const allowedUsers = process.env.NEXT_PUBLIC_ALLOWED_USERS || process.env.ALLOWED_USERS || '';
-      const allowedEmails = allowedUsers
-        .split(',')
-        .map(e => e.trim().toLowerCase())
-        .filter(e => e.length > 0);
-      
-      const normalizedEmail = email.toLowerCase().trim();
-      return allowedEmails.includes(normalizedEmail);
-    }
-    
-    // Default: deny access
-    return false;
+
+    // Check against allowlist
+    const normalizedEmail = email.toLowerCase().trim();
+    return allowedUsers.map(e => e.toLowerCase()).includes(normalizedEmail);
   };
 
   // Sign in with email and password

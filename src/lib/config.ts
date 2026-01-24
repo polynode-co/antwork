@@ -3,6 +3,7 @@ export interface AppConfig {
   environment: 'dev' | 'stg' | 'prd';
   projectId: string;
   location: string;
+  allowedUsers: string[]; // Empty array means all users allowed (production)
   stripe: {
     publishableKey: string;
   };
@@ -45,6 +46,13 @@ export function getConfig(): AppConfig {
       environment: 'dev',
       projectId: 'antwork-app-dev-01',
       location: 'europe-west1',
+      allowedUsers: [
+        'tester-1@example.com',
+        'tester-2@example.com',
+        'iker.gonzalez@antwork.io',
+        'internal-3@example.com',
+        'internal-2@example.com',
+      ],
       stripe: {
         publishableKey: stripePublishableKey
       },
@@ -79,6 +87,13 @@ export function getConfig(): AppConfig {
       environment: 'stg',
       projectId: 'antwork-app-stg-01',
       location: 'europe-west1',
+      allowedUsers: [
+        'tester-1@example.com',
+        'tester-2@example.com',
+        'iker.gonzalez@antwork.io',
+        'internal-3@example.com',
+        'internal-2@example.com',
+      ],
       stripe: {
         publishableKey: stripePublishableKey
       },
@@ -112,6 +127,7 @@ export function getConfig(): AppConfig {
     environment: 'prd',
     projectId: 'antwork-app-prd-01',
     location: 'europe-west1',
+    allowedUsers: [], // Empty = all users allowed in production
     stripe: {
       publishableKey: stripePublishableKey
     },
