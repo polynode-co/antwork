@@ -86,10 +86,10 @@ export default function EngagementCalculator() {
   };
 
   return (
-    <section className="py-16 bg-[#2a2a2a]">
+    <section className="py-16 bg-palette-dark-lighter">
       <div className="container mx-auto px-4">
         <div className="max-w-4xl mx-auto">
-          <div className="bg-[#222222] border border-palette-cream/10 rounded-2xl p-8 md:p-12">
+          <div className="bg-palette-dark border border-palette-cream/10 rounded-2xl p-8 md:p-12">
             {/* Platform Selection */}
             <div className="mb-8">
               <label className="block text-sm font-semibold text-palette-cream mb-3">
@@ -105,8 +105,8 @@ export default function EngagementCalculator() {
                     }}
                     className={`px-4 py-3 rounded-lg font-medium transition-all ${
                       platform === p
-                        ? 'bg-[#ff6d1f] text-white'
-                        : 'bg-[#2a2a2a] text-palette-cream/70 border border-palette-cream/10 hover:border-[#ff6d1f]/30'
+                        ? 'bg-palette-orange text-white'
+                        : 'bg-palette-dark-lighter text-palette-cream/70 border border-palette-cream/10 hover:border-palette-orange/30'
                     }`}
                   >
                     {getPlatformName(p)}
@@ -130,8 +130,8 @@ export default function EngagementCalculator() {
                     }}
                     className={`px-4 py-3 rounded-lg font-medium transition-all text-left ${
                       method === m
-                        ? 'bg-[#ff6d1f] text-white'
-                        : 'bg-[#2a2a2a] text-palette-cream/70 border border-palette-cream/10 hover:border-[#ff6d1f]/30'
+                        ? 'bg-palette-orange text-white'
+                        : 'bg-palette-dark-lighter text-palette-cream/70 border border-palette-cream/10 hover:border-palette-orange/30'
                     }`}
                   >
                     {t(`by${m.charAt(0).toUpperCase() + m.slice(1)}`)}
@@ -154,7 +154,7 @@ export default function EngagementCalculator() {
                   value={engagements}
                   onChange={(e) => setEngagements(e.target.value)}
                   placeholder={t('placeholderEngagements')}
-                  className="w-full px-4 py-3 bg-[#2a2a2a] border border-palette-cream/20 rounded-lg text-palette-cream placeholder:text-palette-cream/40 focus:outline-none focus:border-[#ff6d1f] transition-colors"
+                  className="w-full px-4 py-3 bg-palette-dark-lighter border border-palette-cream/20 rounded-lg text-palette-cream placeholder:text-palette-cream/40 focus:outline-none focus:border-palette-orange transition-colors"
                 />
               </div>
 
@@ -170,7 +170,7 @@ export default function EngagementCalculator() {
                   value={denominator}
                   onChange={(e) => setDenominator(e.target.value)}
                   placeholder={t('placeholderDenominator')}
-                  className="w-full px-4 py-3 bg-[#2a2a2a] border border-palette-cream/20 rounded-lg text-palette-cream placeholder:text-palette-cream/40 focus:outline-none focus:border-[#ff6d1f] transition-colors"
+                  className="w-full px-4 py-3 bg-palette-dark-lighter border border-palette-cream/20 rounded-lg text-palette-cream placeholder:text-palette-cream/40 focus:outline-none focus:border-palette-orange transition-colors"
                 />
               </div>
             </div>
@@ -180,7 +180,7 @@ export default function EngagementCalculator() {
               <Button
                 onClick={calculateRate}
                 disabled={!engagements || !denominator}
-                className="flex-1 bg-[#ff6d1f] hover:bg-[#ff6d1f]/90 text-white font-semibold py-6 text-base"
+                className="flex-1 bg-palette-orange hover:bg-palette-orange/90 text-white font-semibold py-6 text-base"
               >
                 <Calculator className="w-5 h-5 mr-2" />
                 {t('calculate')}
@@ -198,10 +198,10 @@ export default function EngagementCalculator() {
 
             {/* Results */}
             {result !== null && (
-              <div className="bg-[#2a2a2a] border border-[#ff6d1f]/30 rounded-xl p-8 animate-in fade-in duration-500">
+              <div className="bg-palette-dark-lighter border border-palette-orange/30 rounded-xl p-8 animate-in fade-in duration-500">
                 <div className="text-center mb-6">
                   <p className="text-sm text-palette-cream/60 mb-2">{t('yourEngagementRate')}</p>
-                  <p className="text-5xl md:text-6xl font-bold text-[#ff6d1f] mb-2">
+                  <p className="text-5xl md:text-6xl font-bold text-palette-orange mb-2">
                     {result.toFixed(2)}%
                   </p>
                   <p className={`text-lg font-semibold ${getRating(result).color}`}>

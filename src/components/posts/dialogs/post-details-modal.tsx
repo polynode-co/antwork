@@ -193,8 +193,8 @@ export function PostDetailsModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="!max-w-4xl sm:!max-w-4xl w-[90vw] max-h-[90vh] overflow-y-auto mention-dropdown-scrollbar bg-gradient-to-br from-white to-gray-50 dark:from-[#2a2a2a] dark:to-[#1f1f1f] border-gray-300 dark:border-palette-cream/10 p-0 [&>*]:overflow-visible [&>button]:z-50">
-        <DialogHeader className="px-6 pt-6 pb-4 border-b border-gray-200 dark:border-palette-cream/10 bg-gradient-to-r from-white via-gray-50/50 to-white dark:from-[#2a2a2a] dark:via-[#2a2a2a]/50 dark:to-[#2a2a2a] backdrop-blur-sm relative pr-8">
+      <DialogContent className="!max-w-4xl sm:!max-w-4xl w-[90vw] max-h-[90vh] overflow-y-auto mention-dropdown-scrollbar bg-gradient-to-br from-white to-gray-50 dark:from-palette-dark-lighter dark:to-[#1f1f1f] border-gray-300 dark:border-palette-cream/10 p-0 [&>*]:overflow-visible [&>button]:z-50">
+        <DialogHeader className="px-6 pt-6 pb-4 border-b border-gray-200 dark:border-palette-cream/10 bg-gradient-to-r from-white via-gray-50/50 to-white dark:from-palette-dark-lighter dark:via-palette-dark-lighter/50 dark:to-palette-dark-lighter backdrop-blur-sm relative pr-8">
           <div className="flex flex-col gap-3">
             <div className="flex items-start justify-between gap-4">
               <DialogTitle className="text-2xl font-bold text-palette-navy dark:text-palette-cream flex items-center gap-3">
@@ -249,7 +249,7 @@ export function PostDetailsModal({
           {/* Schedule & Metadata Grid */}
           <div className="grid grid-cols-2 gap-4">
             {/* Schedule Section */}
-            <div className="bg-white dark:bg-[#2a2a2a] rounded-lg p-4 shadow-sm border border-gray-200 dark:border-palette-cream/10">
+            <div className="bg-white dark:bg-palette-dark-lighter rounded-lg p-4 shadow-sm border border-gray-200 dark:border-palette-cream/10">
               <div className="flex items-center gap-2 mb-2">
                 <Calendar className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                 <h3 className="text-sm font-semibold text-palette-navy dark:text-palette-cream">{tDetails('schedule')}</h3>
@@ -273,7 +273,7 @@ export function PostDetailsModal({
             </div>
 
             {/* Metadata Section */}
-            <div className="bg-white dark:bg-[#2a2a2a] rounded-lg p-4 shadow-sm border border-gray-200 dark:border-palette-cream/10">
+            <div className="bg-white dark:bg-palette-dark-lighter rounded-lg p-4 shadow-sm border border-gray-200 dark:border-palette-cream/10">
               <div className="flex items-center gap-2 mb-2">
                 <FileText className="h-4 w-4 text-purple-600 dark:text-purple-400" />
                 <h3 className="text-sm font-semibold text-palette-navy dark:text-palette-cream">{tDetails('metadata')}</h3>
@@ -298,7 +298,7 @@ export function PostDetailsModal({
           </div>
 
           {/* Content Section */}
-          <div className="bg-white dark:bg-[#2a2a2a] rounded-lg p-4 shadow-sm border border-gray-200 dark:border-palette-cream/10">
+          <div className="bg-white dark:bg-palette-dark-lighter rounded-lg p-4 shadow-sm border border-gray-200 dark:border-palette-cream/10">
             <div className="flex items-center gap-2 mb-3">
               <FileText className="h-4 w-4 text-green-600 dark:text-green-400" />
               <h3 className="text-sm font-semibold text-palette-navy dark:text-palette-cream">{tDetails('content')}</h3>
@@ -415,7 +415,7 @@ export function PostDetailsModal({
                   return (
                     <div key={idx} className="group">
                       <div 
-                        className={`flex items-center justify-between p-4 bg-white dark:bg-[#2a2a2a] rounded-xl border-2 transition-all duration-200 ${
+                        className={`flex items-center justify-between p-4 bg-white dark:bg-palette-dark-lighter rounded-xl border-2 transition-all duration-200 ${
                           platformStatus === 'success' 
                             ? 'border-green-200 dark:border-green-700 hover:border-green-300 dark:hover:border-green-600 hover:shadow-md shadow-sm' 
                             : platformStatus === 'failed'

@@ -123,7 +123,7 @@ export function AICreditUsageTable({
   }
 
   const rowClassName = (record: AICreditUsageRecord, index: number) => {
-    return `group relative py-5 transition-all duration-200 hover:bg-gray-50 dark:hover:bg-[#222222] border-l-4 border-transparent ${
+    return `group relative py-5 transition-all duration-200 hover:bg-gray-50 dark:hover:bg-palette-dark border-l-4 border-transparent ${
       index === 0 ? 'rounded-t-lg' : ''
     } ${index === records.length - 1 ? 'rounded-b-lg' : ''}`
   }
@@ -131,7 +131,7 @@ export function AICreditUsageTable({
   // Custom headers with filter dropdowns
   const renderHeaders = () => {
     return (
-      <div className="border-b border-palette-cream/10 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+      <div className="border-b border-palette-cream/10 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
         <div className="px-5 py-3 flex items-center gap-4">
           {/* Date & Time */}
           <div className="flex-shrink-0" style={{ width: '200px' }}>
@@ -151,15 +151,15 @@ export function AICreditUsageTable({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50"
+                    className="h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50"
                   >
-                    <Filter className={cn("h-3.5 w-3.5 text-palette-dark/70 dark:text-palette-cream/70", workspaceFilter.length > 0 && "text-[#ff6d1f]")} />
+                    <Filter className={cn("h-3.5 w-3.5 text-palette-dark/70 dark:text-palette-cream/70", workspaceFilter.length > 0 && "text-palette-orange")} />
                   </Button>
                 </DropdownMenuTrigger>
                   <DropdownMenuContent 
                     align="end" 
                     className={cn(
-                      "bg-white dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/10 min-w-[200px]",
+                      "bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10 min-w-[200px]",
                       "shadow-lg shadow-palette-navy/5"
                     )}
                   >
@@ -170,13 +170,13 @@ export function AICreditUsageTable({
                       }}
                       className={cn(
                         "cursor-pointer flex items-center justify-between px-3 py-2",
-                        "hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors text-palette-dark dark:text-palette-cream",
-                        workspaceFilter.length === 0 && "bg-[#ff6d1f]/10"
+                        "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors text-palette-dark dark:text-palette-cream",
+                        workspaceFilter.length === 0 && "bg-palette-orange/10"
                       )}
                     >
                       <span className="text-sm font-medium">All Workspaces</span>
                       {workspaceFilter.length === 0 && (
-                        <Check className="h-4 w-4 text-[#ff6d1f]" />
+                        <Check className="h-4 w-4 text-palette-orange" />
                       )}
                     </DropdownMenuItem>
                     {availableWorkspaces.map((workspace) => {
@@ -194,13 +194,13 @@ export function AICreditUsageTable({
                           }}
                           className={cn(
                             "cursor-pointer flex items-center justify-between px-3 py-2",
-                            "hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors text-palette-dark dark:text-palette-cream",
-                            isSelected && "bg-[#ff6d1f]/10"
+                            "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors text-palette-dark dark:text-palette-cream",
+                            isSelected && "bg-palette-orange/10"
                           )}
                         >
                           <span className="text-sm font-medium truncate">{workspace}</span>
                           {isSelected && (
-                            <Check className="h-4 w-4 text-[#ff6d1f]" />
+                            <Check className="h-4 w-4 text-palette-orange" />
                           )}
                         </DropdownMenuItem>
                       )
@@ -221,15 +221,15 @@ export function AICreditUsageTable({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50"
+                    className="h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50"
                   >
-                    <Filter className={cn("h-3.5 w-3.5 text-palette-dark/70 dark:text-palette-cream/70", operationFilter.length > 0 && "text-[#ff6d1f]")} />
+                    <Filter className={cn("h-3.5 w-3.5 text-palette-dark/70 dark:text-palette-cream/70", operationFilter.length > 0 && "text-palette-orange")} />
                   </Button>
                 </DropdownMenuTrigger>
                   <DropdownMenuContent 
                     align="end" 
                     className={cn(
-                      "bg-white dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/10 min-w-[200px]",
+                      "bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10 min-w-[200px]",
                       "shadow-lg shadow-palette-navy/5"
                     )}
                   >
@@ -240,13 +240,13 @@ export function AICreditUsageTable({
                       }}
                       className={cn(
                         "cursor-pointer flex items-center justify-between px-3 py-2",
-                        "hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors text-palette-dark dark:text-palette-cream",
-                        operationFilter.length === 0 && "bg-[#ff6d1f]/10"
+                        "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors text-palette-dark dark:text-palette-cream",
+                        operationFilter.length === 0 && "bg-palette-orange/10"
                       )}
                     >
                       <span className="text-sm font-medium">All Operations</span>
                       {operationFilter.length === 0 && (
-                        <Check className="h-4 w-4 text-[#ff6d1f]" />
+                        <Check className="h-4 w-4 text-palette-orange" />
                       )}
                     </DropdownMenuItem>
                     {availableOperations.map((operation) => {
@@ -265,13 +265,13 @@ export function AICreditUsageTable({
                           }}
                           className={cn(
                             "cursor-pointer flex items-center justify-between px-3 py-2",
-                            "hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors text-palette-dark dark:text-palette-cream",
-                            isSelected && "bg-[#ff6d1f]/10"
+                            "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors text-palette-dark dark:text-palette-cream",
+                            isSelected && "bg-palette-orange/10"
                           )}
                         >
                           <span className="text-sm font-medium truncate">{operationName}</span>
                           {isSelected && (
-                            <Check className="h-4 w-4 text-[#ff6d1f]" />
+                            <Check className="h-4 w-4 text-palette-orange" />
                           )}
                         </DropdownMenuItem>
                       )

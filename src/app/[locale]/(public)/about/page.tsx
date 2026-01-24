@@ -56,7 +56,7 @@ export default async function AboutPage({
       />
 
       {/* Mission Section */}
-      <section className="py-24 bg-[#2a2a2a]">
+      <section className="py-24 bg-palette-dark-lighter">
         <Container>
           <div className="max-w-4xl mx-auto">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-8 text-center">
@@ -73,7 +73,7 @@ export default async function AboutPage({
       </section>
 
       {/* Founder Section */}
-      <section className="py-24 bg-[#222222]">
+      <section className="py-24 bg-palette-dark">
         <Container>
           <div className="max-w-5xl mx-auto">
             <h2 className="text-3xl sm:text-4xl font-black text-palette-cream mb-12 text-center">
@@ -99,7 +99,7 @@ export default async function AboutPage({
                 <h3 className="text-2xl font-bold text-palette-cream mb-2">
                   {t('founder.name')}
                 </h3>
-                <p className="text-lg text-[#ff6d1f] mb-6">
+                <p className="text-lg text-palette-orange mb-6">
                   {t('founder.role')}
                 </p>
 
@@ -135,7 +135,7 @@ export default async function AboutPage({
       </section>
 
       {/* Values Section */}
-      <section className="py-24 bg-[#2a2a2a]">
+      <section className="py-24 bg-palette-dark-lighter">
         <Container>
           <div className="max-w-5xl mx-auto">
             <h2 className="text-3xl sm:text-4xl font-black text-palette-cream mb-12 text-center">
@@ -143,7 +143,7 @@ export default async function AboutPage({
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="bg-[#222222] border border-palette-cream/10 rounded-2xl p-8">
+              <div className="bg-palette-dark border border-palette-cream/10 rounded-2xl p-8">
                 <h3 className="text-xl font-bold text-palette-cream mb-4">
                   {t('values.value1.title')}
                 </h3>
@@ -152,7 +152,7 @@ export default async function AboutPage({
                 </p>
               </div>
 
-              <div className="bg-[#222222] border border-palette-cream/10 rounded-2xl p-8">
+              <div className="bg-palette-dark border border-palette-cream/10 rounded-2xl p-8">
                 <h3 className="text-xl font-bold text-palette-cream mb-4">
                   {t('values.value2.title')}
                 </h3>
@@ -161,7 +161,7 @@ export default async function AboutPage({
                 </p>
               </div>
 
-              <div className="bg-[#222222] border border-palette-cream/10 rounded-2xl p-8">
+              <div className="bg-palette-dark border border-palette-cream/10 rounded-2xl p-8">
                 <h3 className="text-xl font-bold text-palette-cream mb-4">
                   {t('values.value3.title')}
                 </h3>
@@ -170,7 +170,7 @@ export default async function AboutPage({
                 </p>
               </div>
 
-              <div className="bg-[#222222] border border-palette-cream/10 rounded-2xl p-8">
+              <div className="bg-palette-dark border border-palette-cream/10 rounded-2xl p-8">
                 <h3 className="text-xl font-bold text-palette-cream mb-4">
                   {t('values.value4.title')}
                 </h3>
@@ -184,7 +184,7 @@ export default async function AboutPage({
       </section>
 
       {/* Tech Stack Section */}
-      <section className="py-24 bg-[#222222]">
+      <section className="py-24 bg-palette-dark">
         <Container>
           <div className="max-w-4xl mx-auto">
             <h2 className="text-3xl sm:text-4xl font-black text-palette-cream mb-8 text-center">
@@ -207,7 +207,7 @@ export default async function AboutPage({
               ].map((tech, index) => (
                 <div 
                   key={index}
-                  className="bg-[#2a2a2a] border border-palette-cream/10 rounded-xl p-4 text-center hover:border-[#ff6d1f]/30 transition-all"
+                  className="bg-palette-dark-lighter border border-palette-cream/10 rounded-xl p-4 text-center hover:border-palette-orange/30 transition-all"
                 >
                   <p className="text-palette-cream font-semibold mb-1">{tech.name}</p>
                   <p className="text-sm text-palette-cream/60">{tech.detail}</p>
@@ -219,7 +219,7 @@ export default async function AboutPage({
       </section>
 
       {/* CTA Section */}
-      <section className="py-24 bg-gradient-to-b from-[#2a2a2a] to-[#222222]">
+      <section className="py-24 bg-gradient-to-b from-palette-dark-lighter to-palette-dark">
         <Container>
           <div className="max-w-3xl mx-auto text-center">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
@@ -232,7 +232,7 @@ export default async function AboutPage({
               <Link href="/login">
                 <Button
                   size="lg"
-                  className="bg-gradient-to-r from-[#ff6d1f] to-[#ff6d1f]/80 hover:from-[#ff6d1f]/90 hover:to-[#ff6d1f]/70 text-white font-bold px-8 py-6 text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 rounded-xl"
+                  className="bg-gradient-to-r from-palette-orange to-palette-orange/80 hover:from-palette-orange/90 hover:to-palette-orange/70 text-white font-bold px-8 py-6 text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 rounded-xl"
                 >
                   {t('cta.button')}
                   <ArrowRight className="w-5 h-5 ml-2" />

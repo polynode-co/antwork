@@ -286,9 +286,9 @@ export function PostsTable({
 
   return (
     <>
-    <Card className="border-palette-cream/10 dark:border-palette-cream/10 bg-[#2a2a2a] dark:bg-[#2a2a2a] shadow-sm">
+    <Card className="border-palette-cream/10 dark:border-palette-cream/10 bg-palette-dark-lighter dark:bg-palette-dark-lighter shadow-sm">
       {(title || showCheckboxes) && (
-        <CardHeader className="border-b border-palette-cream/10 dark:border-palette-cream/10 bg-[#2a2a2a] dark:bg-[#2a2a2a]">
+        <CardHeader className="border-b border-palette-cream/10 dark:border-palette-cream/10 bg-palette-dark-lighter dark:bg-palette-dark-lighter">
           <div className="flex items-center justify-between">
             {title && (
               <CardTitle className="text-lg font-semibold text-palette-cream dark:text-palette-cream">
@@ -318,8 +318,8 @@ export function PostsTable({
                 key={post.id}
                 className={`group relative p-5 transition-all duration-200 ${
                   isSelected 
-                    ? 'bg-[#ff6d1f]/10 border-l-4 border-[#ff6d1f] dark:bg-[#ff6d1f]/10 dark:border-[#ff6d1f]' 
-                    : 'hover:bg-gray-50 dark:hover:bg-[#222222] border-l-4 border-transparent'
+                    ? 'bg-palette-orange/10 border-l-4 border-palette-orange dark:bg-palette-orange/10 dark:border-palette-orange' 
+                    : 'hover:bg-gray-50 dark:hover:bg-palette-dark border-l-4 border-transparent'
                 } ${index === 0 ? 'rounded-t-lg' : ''} ${index === posts.length - 1 ? 'rounded-b-lg' : ''}`}
               >
                 <div className="flex items-start gap-4">
@@ -343,7 +343,7 @@ export function PostsTable({
                           <div className={`flex items-center gap-2 text-sm font-semibold ${getPostStatusTextColor(post)}`}>
                             <div className={`p-1.5 rounded-md ${
                               post.status === 'draft' 
-                                ? 'bg-[#2a2a2a] text-palette-cream/70 dark:bg-[#2a2a2a] dark:text-palette-cream/70' 
+                                ? 'bg-palette-dark-lighter text-palette-cream/70 dark:bg-palette-dark-lighter dark:text-palette-cream/70' 
                                 : 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-500'
                             }`}>
                               {post.status === 'draft' ? (
@@ -385,7 +385,7 @@ export function PostsTable({
                             </Badge>
                           )}
                           {campaign && (
-                            <Badge variant="outline" className="text-xs font-medium px-2.5 py-1 bg-[#ff6d1f]/10 text-palette-cream border-palette-cream/20 hover:bg-[#ff6d1f]/20 dark:bg-[#ff6d1f]/10 dark:text-palette-cream dark:border-palette-cream/20 dark:hover:bg-[#ff6d1f]/20">
+                            <Badge variant="outline" className="text-xs font-medium px-2.5 py-1 bg-palette-orange/10 text-palette-cream border-palette-cream/20 hover:bg-palette-orange/20 dark:bg-palette-orange/10 dark:text-palette-cream dark:border-palette-cream/20 dark:hover:bg-palette-orange/20">
                               {campaign.name}
                             </Badge>
                           )}
@@ -523,12 +523,12 @@ export function PostsTable({
                             <Button 
                             variant="ghost" 
                             size="sm" 
-                            className="h-9 w-9 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[#2a2a2a]/50 dark:hover:bg-[#2a2a2a]/50 rounded-md"
+                            className="h-9 w-9 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-palette-dark-lighter/50 dark:hover:bg-palette-dark-lighter/50 rounded-md"
                           >
                             <MoreHorizontal className="h-4 w-4 text-palette-cream/70 dark:text-palette-cream/70" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="bg-[#2a2a2a] border-palette-cream/10 dark:bg-[#2a2a2a] dark:border-palette-cream/10 shadow-lg">
+                        <DropdownMenuContent align="end" className="bg-palette-dark-lighter border-palette-cream/10 dark:bg-palette-dark-lighter dark:border-palette-cream/10 shadow-lg">
                           {/* Post Now - for scheduled and draft posts */}
                           {(post.status === 'scheduled' || post.status === 'draft') && (
                             <DropdownMenuItem 

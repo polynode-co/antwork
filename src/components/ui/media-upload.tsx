@@ -199,8 +199,8 @@ export function MediaUpload({
         />
         
         <div className="space-y-2">
-          <Upload className="w-8 h-8 mx-auto text-palette-navy/60 dark:text-foreground/60" />
-          <div className="text-sm text-palette-navy/80 dark:text-foreground/80">
+          <Upload className="w-8 h-8 mx-auto text-palette-navy/60 dark:text-palette-cream/60" />
+          <div className="text-sm text-palette-navy/80 dark:text-palette-cream/80">
             <span className="font-medium">Click to upload</span> or drag and drop
           </div>
           <div className="text-xs text-palette-navy/60 dark:text-muted-foreground">
@@ -217,7 +217,7 @@ export function MediaUpload({
       {/* File List */}
       {value.length > 0 && (
         <div className="space-y-2">
-          <Label className="text-sm font-medium text-foreground">Selected Files ({value.length}/{maxFiles})</Label>
+          <Label className="text-sm font-medium text-palette-cream">Selected Files ({value.length}/{maxFiles})</Label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {value.map((mediaFile, index) => (
               <Card key={index} className="p-3 bg-white dark:bg-card border border-gray-200 dark:border-border">
@@ -241,7 +241,7 @@ export function MediaUpload({
                   
                   {/* File Info */}
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium text-palette-navy dark:text-foreground truncate">
+                    <div className="text-sm font-medium text-palette-navy dark:text-palette-cream truncate">
                       {mediaFile.file.name}
                     </div>
                     <div className="text-xs text-palette-navy/60 dark:text-muted-foreground">

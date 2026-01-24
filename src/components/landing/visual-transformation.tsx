@@ -23,11 +23,11 @@ export default function VisualTransformation() {
   ];
 
   return (
-    <section className="py-24 md:py-32 bg-[#222222] relative overflow-hidden">
+    <section className="py-24 md:py-32 bg-palette-dark relative overflow-hidden">
       {/* Background decoration */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-20 left-10 w-96 h-96 bg-red-500/5 rounded-full blur-3xl" />
-        <div className="absolute bottom-20 right-10 w-96 h-96 bg-[#ff6d1f]/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-20 right-10 w-96 h-96 bg-palette-orange/10 rounded-full blur-3xl" />
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-palette-blue/5 rounded-full blur-3xl" />
       </div>
 
@@ -41,7 +41,7 @@ export default function VisualTransformation() {
             className="text-4xl sm:text-5xl md:text-6xl font-black text-palette-cream mb-6 leading-tight"
           >
             Stop Wasting{" "}
-            <span className="text-[#ff6d1f]">Hours</span>
+            <span className="text-palette-orange">Hours</span>
           </motion.h2>
 
           <motion.p
@@ -66,7 +66,7 @@ export default function VisualTransformation() {
               transition={{ duration: 0.6 }}
               className="relative"
             >
-              <div className="bg-[#2a2a2a] border border-red-500/20 rounded-3xl p-8 md:p-10 relative overflow-hidden">
+              <div className="bg-palette-dark-lighter border border-red-500/20 rounded-3xl p-8 md:p-10 relative overflow-hidden">
                 {/* Dull background */}
                 <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 to-transparent" />
 
@@ -138,7 +138,7 @@ export default function VisualTransformation() {
               transition={{ delay: 0.3, type: "spring" }}
               className="hidden lg:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20"
             >
-              <div className="bg-[#ff6d1f] w-16 h-16 rounded-full flex items-center justify-center shadow-2xl">
+              <div className="bg-palette-orange w-16 h-16 rounded-full flex items-center justify-center shadow-2xl">
                 <motion.div
                   animate={{ x: [0, 5, 0] }}
                   transition={{ duration: 1.5, repeat: Infinity }}
@@ -156,7 +156,7 @@ export default function VisualTransformation() {
               transition={{ delay: 0.3, type: "spring" }}
               className="flex lg:hidden justify-center -my-4"
             >
-              <div className="bg-[#ff6d1f] w-12 h-12 rounded-full flex items-center justify-center shadow-2xl">
+              <div className="bg-palette-orange w-12 h-12 rounded-full flex items-center justify-center shadow-2xl">
                 <motion.div
                   animate={{ y: [0, 5, 0] }}
                   transition={{ duration: 1.5, repeat: Infinity }}
@@ -175,10 +175,10 @@ export default function VisualTransformation() {
               transition={{ duration: 0.6 }}
               className="relative"
             >
-              <div className="bg-[#2a2a2a] border border-[#ff6d1f]/30 rounded-3xl p-8 md:p-10 relative overflow-hidden">
+              <div className="bg-palette-dark-lighter border border-palette-orange/30 rounded-3xl p-8 md:p-10 relative overflow-hidden">
                 {/* Vibrant background */}
                 <motion.div 
-                  className="absolute inset-0 bg-gradient-to-br from-[#ff6d1f]/10 to-transparent"
+                  className="absolute inset-0 bg-gradient-to-br from-palette-orange/10 to-transparent"
                   animate={{ 
                     opacity: [0.3, 0.5, 0.3],
                   }}
@@ -188,7 +188,7 @@ export default function VisualTransformation() {
                 <div className="relative z-10">
                   <div className="flex items-center gap-3 mb-8">
                     <motion.div 
-                      className="w-12 h-12 rounded-full bg-[#ff6d1f]/20 flex items-center justify-center"
+                      className="w-12 h-12 rounded-full bg-palette-orange/20 flex items-center justify-center"
                       animate={{ 
                         boxShadow: [
                           "0 0 0px rgba(255, 109, 31, 0.5)",
@@ -198,11 +198,11 @@ export default function VisualTransformation() {
                       }}
                       transition={{ duration: 2, repeat: Infinity }}
                     >
-                      <CheckCircle2 className="w-6 h-6 text-[#ff6d1f]" />
+                      <CheckCircle2 className="w-6 h-6 text-palette-orange" />
                     </motion.div>
                     <div>
                       <h3 className="text-2xl font-bold text-palette-cream">With This</h3>
-                      <p className="text-sm text-[#ff6d1f]">Fast & Actually Good</p>
+                      <p className="text-sm text-palette-orange">Fast & Actually Good</p>
                     </div>
                   </div>
 
@@ -217,10 +217,10 @@ export default function VisualTransformation() {
                         transition={{ delay: index * 0.1 }}
                         className="relative"
                       >
-                        <div className="bg-[#1a1a1a] border border-[#ff6d1f]/20 rounded-xl p-4 flex items-start gap-4 relative overflow-hidden">
+                        <div className="bg-[#1a1a1a] border border-palette-orange/20 rounded-xl p-4 flex items-start gap-4 relative overflow-hidden">
                           {/* Shimmer effect */}
                           <motion.div
-                            className="absolute inset-0 bg-gradient-to-r from-transparent via-[#ff6d1f]/10 to-transparent"
+                            className="absolute inset-0 bg-gradient-to-r from-transparent via-palette-orange/10 to-transparent"
                             animate={{ x: ["-100%", "100%"] }}
                             transition={{ 
                               duration: 2,
@@ -231,7 +231,7 @@ export default function VisualTransformation() {
                           />
 
                           <motion.div 
-                            className="w-10 h-10 rounded-lg bg-[#ff6d1f]/20 flex items-center justify-center flex-shrink-0 mt-1 relative z-10"
+                            className="w-10 h-10 rounded-lg bg-palette-orange/20 flex items-center justify-center flex-shrink-0 mt-1 relative z-10"
                             animate={{ 
                               scale: [1, 1.1, 1],
                             }}
@@ -242,11 +242,11 @@ export default function VisualTransformation() {
                               repeatDelay: 2
                             }}
                           >
-                            <task.icon className="w-5 h-5 text-[#ff6d1f]" />
+                            <task.icon className="w-5 h-5 text-palette-orange" />
                           </motion.div>
                           <div className="flex-1 min-w-0 relative z-10">
                             <p className="text-palette-cream font-medium mb-1">{task.label}</p>
-                            <div className="flex items-center gap-2 text-xs text-[#ff6d1f]">
+                            <div className="flex items-center gap-2 text-xs text-palette-orange">
                               <Zap className="w-3 h-3" />
                               <span>{task.time}</span>
                             </div>
@@ -256,7 +256,7 @@ export default function VisualTransformation() {
                         {/* Connecting line */}
                         {index < afterTasks.length - 1 && (
                           <motion.div 
-                            className="absolute left-[2.5rem] top-full w-px h-4 bg-[#ff6d1f]/30"
+                            className="absolute left-[2.5rem] top-full w-px h-4 bg-palette-orange/30"
                             animate={{ opacity: [0.3, 1, 0.3] }}
                             transition={{ duration: 1.5, repeat: Infinity }}
                           />
@@ -276,7 +276,7 @@ export default function VisualTransformation() {
                     <div className="flex items-center justify-between">
                       <span className="text-palette-cream/70">Total Time:</span>
                       <motion.span 
-                        className="text-2xl font-bold text-[#ff6d1f]"
+                        className="text-2xl font-bold text-palette-orange"
                         animate={{ 
                           scale: [1, 1.1, 1],
                         }}
@@ -286,7 +286,7 @@ export default function VisualTransformation() {
                       </motion.span>
                     </div>
                     <motion.p 
-                      className="text-right text-sm text-[#ff6d1f]/70 mt-2"
+                      className="text-right text-sm text-palette-orange/70 mt-2"
                       initial={{ opacity: 0 }}
                       whileInView={{ opacity: 1 }}
                       viewport={{ once: true }}

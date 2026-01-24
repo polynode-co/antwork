@@ -110,16 +110,16 @@ export function SchedulingDemo() {
   const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   return (
-    <div className="bg-[#222222] rounded-2xl border border-palette-cream/10 p-6 md:p-10">
+    <div className="bg-palette-dark rounded-2xl border border-palette-cream/10 p-6 md:p-10">
       <div className="max-w-7xl mx-auto space-y-8">
         {/* Demo Header */}
         <div className="text-center space-y-4">
           <motion.div 
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#ff6d1f]/10 border border-[#ff6d1f]/20"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-palette-orange/10 border border-palette-orange/20"
           >
-            <CalendarIcon className="w-4 h-4 text-[#ff6d1f]" />
+            <CalendarIcon className="w-4 h-4 text-palette-orange" />
             <span className="text-sm font-semibold text-palette-cream">Calendar View</span>
           </motion.div>
           <motion.p 
@@ -151,7 +151,7 @@ export function SchedulingDemo() {
           {/* Calendar Days */}
           <div className="grid grid-cols-7 gap-2">
             {/* Empty cell for padding */}
-            <div className="aspect-square rounded-lg bg-[#222222]/30 border border-palette-cream/5"></div>
+            <div className="aspect-square rounded-lg bg-palette-dark/30 border border-palette-cream/5"></div>
             
             {/* Days with posts */}
             {[1, 2, 3, 4, 5, 6].map((day, index) => {
@@ -167,9 +167,9 @@ export function SchedulingDemo() {
                   transition={{ delay: 0.3 + index * 0.05 }}
                   onClick={() => setSelectedDay(isSelected ? null : day)}
                   className={`
-                    aspect-square rounded-lg bg-[#222222] border p-2 
-                    hover:border-[#ff6d1f]/50 transition-all duration-300 cursor-pointer
-                    ${isSelected ? 'border-[#ff6d1f] shadow-lg shadow-[#ff6d1f]/20' : 'border-palette-cream/10'}
+                    aspect-square rounded-lg bg-palette-dark border p-2 
+                    hover:border-palette-orange/50 transition-all duration-300 cursor-pointer
+                    ${isSelected ? 'border-palette-orange shadow-lg shadow-palette-orange/20' : 'border-palette-cream/10'}
                     ${hasOptimalPost ? 'ring-1 ring-green-500/30' : ''}
                   `}
                 >
@@ -187,7 +187,7 @@ export function SchedulingDemo() {
                           className={`text-[10px] md:text-xs px-1.5 py-1 rounded truncate ${
                             post.status === 'optimal'
                               ? 'bg-green-500/20 text-green-400'
-                              : 'bg-[#ff6d1f]/20 text-[#ff6d1f]'
+                              : 'bg-palette-orange/20 text-palette-orange'
                           }`}
                           title={post.time}
                         >
@@ -234,7 +234,7 @@ export function SchedulingDemo() {
                 className={`
                   bg-[#1a1a1a] rounded-xl p-4 border border-palette-cream/10 
                   hover:border-palette-cream/20 transition-all duration-300 cursor-move
-                  ${hoveredPost === post.id ? 'shadow-lg shadow-[#ff6d1f]/10 scale-[1.02]' : ''}
+                  ${hoveredPost === post.id ? 'shadow-lg shadow-palette-orange/10 scale-[1.02]' : ''}
                 `}
               >
                 <div className="flex items-start gap-4">
@@ -278,7 +278,7 @@ export function SchedulingDemo() {
                         </p>
                       </div>
                       {post.hasMedia && (
-                        <div className="p-1.5 rounded bg-[#222222]">
+                        <div className="p-1.5 rounded bg-palette-dark">
                           <ImageIcon className="w-3 h-3 text-palette-cream/40" />
                         </div>
                       )}
@@ -309,7 +309,7 @@ export function SchedulingDemo() {
                   <motion.div 
                     animate={{ scale: hoveredPost === post.id ? 1.2 : 1 }}
                     className={`w-2 h-2 rounded-full flex-shrink-0 ${
-                      post.status === 'optimal' ? 'bg-green-500' : 'bg-[#ff6d1f]'
+                      post.status === 'optimal' ? 'bg-green-500' : 'bg-palette-orange'
                     }`} 
                   />
                 </div>

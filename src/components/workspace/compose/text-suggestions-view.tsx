@@ -93,7 +93,7 @@ export function TextSuggestionsView({
             return (
               <div 
                 key={`section-${sectionIdx}`}
-                className="my-2 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-[#2a2a2a]"
+                className="my-2 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-palette-dark-lighter"
               >
                 {/* Old text (removed) */}
                 {removedChunk && (
@@ -183,21 +183,21 @@ export function TextSuggestionsView({
 export function TextSuggestionsSkeleton() {
   return (
     <div className="post-textarea-scrollbar min-h-[500px] max-h-[500px] overflow-y-auto pr-6 space-y-3 py-2">
-      <div className="h-4 w-full bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
-      <div className="h-4 w-full bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
-      <div className="h-4 w-5/6 bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
-      <div className="h-4 w-full bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
-      <div className="h-4 w-4/5 bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
-      <div className="h-4 w-full bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
-      <div className="h-4 w-3/4 bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
-      <div className="h-4 w-full bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
-      <div className="h-4 w-5/6 bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
-      <div className="h-4 w-full bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
-      <div className="h-4 w-4/5 bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
-      <div className="h-4 w-full bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
-      <div className="h-4 w-3/4 bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
-      <div className="h-4 w-full bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
-      <div className="h-4 w-5/6 bg-gray-300 dark:bg-gray-700 rounded animate-pulse" />
+      <div className="h-4 w-full bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
+      <div className="h-4 w-full bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
+      <div className="h-4 w-5/6 bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
+      <div className="h-4 w-full bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
+      <div className="h-4 w-4/5 bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
+      <div className="h-4 w-full bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
+      <div className="h-4 w-3/4 bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
+      <div className="h-4 w-full bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
+      <div className="h-4 w-5/6 bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
+      <div className="h-4 w-full bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
+      <div className="h-4 w-4/5 bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
+      <div className="h-4 w-full bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
+      <div className="h-4 w-3/4 bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
+      <div className="h-4 w-full bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
+      <div className="h-4 w-5/6 bg-accent/10 dark:bg-accent/20 rounded animate-pulse" />
     </div>
   )
 }

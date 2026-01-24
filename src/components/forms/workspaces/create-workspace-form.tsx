@@ -307,7 +307,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                       setWebsiteError(error)
                     }}
                     disabled={noWebsite || isLoading}
-                    className={`bg-white dark:bg-[#222222] border-2 transition-all duration-200 h-12 pl-24 pr-12 text-base rounded-lg shadow-sm hover:shadow-md focus:shadow-lg ${
+                    className={`bg-white dark:bg-palette-dark border-2 transition-all duration-200 h-12 pl-24 pr-12 text-base rounded-lg shadow-sm hover:shadow-md focus:shadow-lg ${
                       websiteError 
                         ? 'border-red-300 dark:border-red-500 focus:border-red-400 dark:focus:border-red-400 focus:ring-2 focus:ring-red-400/20 dark:focus:ring-red-400/30' 
                         : 'border-gray-300 dark:border-palette-cream/20 focus:border-palette-gold dark:focus:border-palette-gold focus:ring-2 focus:ring-palette-gold/20 dark:focus:ring-palette-gold/30 hover:border-palette-gold/50 dark:hover:border-palette-gold/50'
@@ -387,7 +387,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                     }}
                     maxLength={FORM_CONSTANTS.MAX_LENGTHS.WORKSPACE_NAME}
                     disabled={isLoading}
-                    className="bg-white dark:bg-[#222222] border-gray-300 dark:border-palette-cream/20 focus:border-palette-navy/40 dark:focus:border-palette-gold focus:ring-2 focus:ring-palette-navy/20 dark:focus:ring-palette-gold/30 placeholder:text-gray-400 dark:placeholder:text-palette-cream/40 text-palette-navy dark:text-palette-cream"
+                    className="bg-white dark:bg-palette-dark border-gray-300 dark:border-palette-cream/20 focus:border-palette-navy/40 dark:focus:border-palette-gold focus:ring-2 focus:ring-palette-navy/20 dark:focus:ring-palette-gold/30 placeholder:text-gray-400 dark:placeholder:text-palette-cream/40 text-palette-navy dark:text-palette-cream"
                   />
                   <p className="text-xs text-palette-navy/60 dark:text-palette-cream/60">
                     {workspaceName.length}/{FORM_CONSTANTS.MAX_LENGTHS.WORKSPACE_NAME} {t('characters')}
@@ -402,7 +402,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                 type="button"
                 variant="outline" 
                 onClick={() => setDialogOpen(false)} 
-                className="bg-white dark:bg-[#222222] border-gray-300 dark:border-palette-cream/20 text-palette-navy dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a] px-6 shadow-sm"
+                className="bg-white dark:bg-palette-dark border-gray-300 dark:border-palette-cream/20 text-palette-navy dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-palette-dark-lighter px-6 shadow-sm"
                 disabled={isLoading}
               >
                 {t('cancel')}

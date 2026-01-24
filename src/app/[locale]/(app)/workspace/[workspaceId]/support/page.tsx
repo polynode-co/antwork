@@ -60,7 +60,7 @@ export default function SupportPage() {
   };
 
   return (
-    <div className="flex-1 overflow-auto py-4 sm:py-6 bg-background dark:bg-[#222222] relative">
+    <div className="flex-1 overflow-auto py-4 sm:py-6 bg-white dark:bg-palette-dark relative">
       {/* Decorative Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Scattered Ants Decoration - Hidden on mobile */}
@@ -94,7 +94,7 @@ export default function SupportPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
           {/* Main Support Form */}
           <div className="lg:col-span-2">
-            <Card className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden">
+            <Card className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden">
               <CardHeader className="border-b border-gray-300 dark:border-palette-cream/10 bg-gradient-to-r from-blue-50/50 to-purple-50/50 dark:from-blue-900/10 dark:to-purple-900/10 pb-6 pt-6">
                 <div className="flex items-center gap-3">
                   <div className="relative p-3 rounded-xl bg-gradient-to-br from-blue-500/10 to-purple-600/10 dark:from-blue-500/20 dark:to-purple-600/20">
@@ -124,7 +124,7 @@ export default function SupportPage() {
                       placeholder={t('form.subject.placeholder')}
                       maxLength={FORM_CONSTANTS.MAX_LENGTHS.SUBJECT}
                       required
-                      className="h-11 border-gray-300 dark:border-palette-cream/10 focus:border-palette-navy dark:focus:border-palette-orange focus:ring-palette-navy/20 dark:focus:ring-palette-orange/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 transition-all duration-200 hover:border-gray-400 dark:hover:border-palette-cream/20 bg-white dark:bg-[#2a2a2a] text-gray-900 dark:text-palette-cream"
+                      className="h-11 border-gray-300 dark:border-palette-cream/10 focus:border-palette-navy dark:focus:border-palette-orange focus:ring-palette-navy/20 dark:focus:ring-palette-orange/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 transition-all duration-200 hover:border-gray-400 dark:hover:border-palette-cream/20 bg-white dark:bg-palette-dark-lighter text-gray-900 dark:text-palette-cream"
                     />
                   </div>
 
@@ -138,10 +138,10 @@ export default function SupportPage() {
                       onValueChange={(value) => handleInputChange('category', value)}
                       required
                     >
-                      <SelectTrigger className="h-11 border-gray-300 dark:border-palette-cream/10 focus:border-palette-navy dark:focus:border-palette-orange focus:ring-palette-navy/20 dark:focus:ring-palette-orange/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 transition-all duration-200 hover:border-gray-400 dark:hover:border-palette-cream/20 bg-white dark:bg-[#2a2a2a] text-gray-900 dark:text-palette-cream">
+                      <SelectTrigger className="h-11 border-gray-300 dark:border-palette-cream/10 focus:border-palette-navy dark:focus:border-palette-orange focus:ring-palette-navy/20 dark:focus:ring-palette-orange/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 transition-all duration-200 hover:border-gray-400 dark:hover:border-palette-cream/20 bg-white dark:bg-palette-dark-lighter text-gray-900 dark:text-palette-cream">
                         <SelectValue placeholder={t('form.category.placeholder')} />
                       </SelectTrigger>
-                      <SelectContent className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 shadow-lg">
+                      <SelectContent className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 shadow-lg">
                         <SelectItem value="account" className="text-gray-900 dark:text-palette-cream">{t('form.category.options.account')}</SelectItem>
                         <SelectItem value="technical" className="text-gray-900 dark:text-palette-cream">{t('form.category.options.technical')}</SelectItem>
                         <SelectItem value="features" className="text-gray-900 dark:text-palette-cream">{t('form.category.options.features')}</SelectItem>
@@ -160,10 +160,10 @@ export default function SupportPage() {
                       value={formData.priority}
                       onValueChange={(value) => handleInputChange('priority', value)}
                     >
-                      <SelectTrigger className="h-11 border-gray-300 dark:border-palette-cream/10 focus:border-palette-navy dark:focus:border-palette-orange focus:ring-palette-navy/20 dark:focus:ring-palette-orange/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 transition-all duration-200 hover:border-gray-400 dark:hover:border-palette-cream/20 bg-white dark:bg-[#2a2a2a] text-gray-900 dark:text-palette-cream">
+                      <SelectTrigger className="h-11 border-gray-300 dark:border-palette-cream/10 focus:border-palette-navy dark:focus:border-palette-orange focus:ring-palette-navy/20 dark:focus:ring-palette-orange/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 transition-all duration-200 hover:border-gray-400 dark:hover:border-palette-cream/20 bg-white dark:bg-palette-dark-lighter text-gray-900 dark:text-palette-cream">
                         <SelectValue placeholder={t('form.priority.placeholder')} />
                       </SelectTrigger>
-                      <SelectContent className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 shadow-lg">
+                      <SelectContent className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 shadow-lg">
                         {FORM_CONSTANTS.PRIORITY_LEVELS.map((level) => (
                           <SelectItem key={level.value} value={level.value} className="text-gray-900 dark:text-palette-cream">
                             {t(`form.priority.options.${level.value}`)}
@@ -186,7 +186,7 @@ export default function SupportPage() {
                       rows={6}
                       maxLength={1000}
                       required
-                      className="border-gray-300 dark:border-palette-cream/10 focus:border-palette-navy dark:focus:border-palette-orange focus:ring-palette-navy/20 dark:focus:ring-palette-orange/20 resize-none placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 transition-all duration-200 hover:border-gray-400 dark:hover:border-palette-cream/20 bg-white dark:bg-[#2a2a2a] text-gray-900 dark:text-palette-cream"
+                      className="border-gray-300 dark:border-palette-cream/10 focus:border-palette-navy dark:focus:border-palette-orange focus:ring-palette-navy/20 dark:focus:ring-palette-orange/20 resize-none placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 transition-all duration-200 hover:border-gray-400 dark:hover:border-palette-cream/20 bg-white dark:bg-palette-dark-lighter text-gray-900 dark:text-palette-cream"
                     />
                     <p className="text-xs text-gray-500 dark:text-palette-cream/70">
                       {t('form.description.characterCount', { current: formData.description.length, max: 1000 })}
@@ -215,7 +215,7 @@ export default function SupportPage() {
           {/* Sidebar Information */}
           <div className="lg:col-span-1 space-y-6">
             {/* Response Time */}
-            <Card className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden">
+            <Card className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden">
               <CardHeader className="pb-4 pt-6">
                 <div className="flex items-center gap-3">
                   <div className="p-2 rounded-lg bg-gradient-to-br from-green-100 to-green-50 dark:from-green-900/30 dark:to-green-900/20">
@@ -238,7 +238,7 @@ export default function SupportPage() {
             </Card>
 
             {/* Tips for Better Support */}
-            <Card className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden">
+            <Card className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden">
               <CardHeader className="pb-4 pt-6">
                 <div className="flex items-center gap-3">
                   <div className="p-2 rounded-lg bg-gradient-to-br from-blue-100 to-purple-50 dark:from-blue-900/30 dark:to-purple-900/20">
@@ -270,11 +270,11 @@ export default function SupportPage() {
             </Card>
 
             {/* Common Categories */}
-            <Card className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden">
+            <Card className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden">
               <CardHeader className="pb-4 pt-6">
                 <div className="flex items-center gap-3">
                   <div className="p-2 rounded-lg bg-gradient-to-br from-orange-100 to-pink-50 dark:from-orange-900/30 dark:to-pink-900/20">
-                    <BookOpen className="w-5 h-5 text-orange-600 dark:text-[#ff6d1f]" />
+                    <BookOpen className="w-5 h-5 text-orange-600 dark:text-palette-orange" />
                   </div>
                   <CardTitle className="text-lg font-semibold text-palette-navy dark:text-palette-cream">{t('commonCategories.title')}</CardTitle>
                 </div>

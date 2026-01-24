@@ -1592,7 +1592,7 @@ export default function ComposePage() {
   }
 
   return (
-    <div className="flex-1 flex flex-col bg-background dark:bg-[#222222] overflow-hidden">
+    <div className="flex-1 flex flex-col bg-white dark:bg-palette-dark overflow-hidden">
       <div className="flex-1 overflow-hidden relative">
         <div className={`w-full h-full py-3 sm:py-4 md:py-6 lg:py-8 pl-4 sm:pl-6 md:pl-8 overflow-hidden transition-all duration-200 ${
           isSidebarCollapsed 
@@ -1657,10 +1657,10 @@ export default function ComposePage() {
 
       {/* Unsaved Changes Confirmation Dialog */}
       <AlertDialog open={showUnsavedChangesDialog} onOpenChange={setShowUnsavedChangesDialog}>
-        <AlertDialogContent className="bg-white dark:bg-[#2a2a2a] border-2 border-palette-navy/20 dark:border-palette-cream/10 max-w-xl w-[calc(100%-2rem)] sm:max-w-xl">
+        <AlertDialogContent className="bg-white dark:bg-palette-dark-lighter border-2 border-palette-navy/20 dark:border-palette-cream/10 max-w-xl w-[calc(100%-2rem)] sm:max-w-xl">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy dark:text-palette-cream">
-              <Save className="h-5 w-5 text-palette-navy dark:text-[#ff6d1f] flex-shrink-0" />
+              <Save className="h-5 w-5 text-palette-navy dark:text-palette-orange flex-shrink-0" />
               <span>{tUnsaved('title')}</span>
             </AlertDialogTitle>
             <AlertDialogDescription className="text-sm text-palette-navy/70 dark:text-palette-cream/70 pt-2">

@@ -49,7 +49,7 @@ export function LanguageSwitcher() {
               "h-9 w-9 text-base font-medium transition-all duration-200 flex items-center justify-center rounded-full",
               isActive
                 ? "bg-palette-orange dark:bg-palette-orange text-white font-semibold shadow-md"
-                : "bg-transparent text-gray-500 dark:text-palette-cream/70 hover:text-gray-700 dark:hover:text-palette-cream hover:bg-white/50 dark:hover:bg-[#2a2a2a]/50"
+                : "bg-transparent text-gray-500 dark:text-palette-cream/70 hover:text-gray-700 dark:hover:text-palette-cream hover:bg-white/50 dark:hover:bg-palette-dark-lighter/50"
             )}
             aria-label={config.label}
             aria-pressed={isActive}

@@ -148,7 +148,7 @@ const getStatusIcon = (post: ScheduledPost, platformAccounts?: Array<{ platform:
           </TooltipTrigger>
           <TooltipContent 
             side="right" 
-            className="max-w-xs bg-white dark:bg-[#2a2a2a] text-palette-dark dark:text-palette-cream border-gray-200 dark:border-palette-cream/10"
+            className="max-w-xs bg-white dark:bg-palette-dark-lighter text-palette-dark dark:text-palette-cream border-gray-200 dark:border-palette-cream/10"
           >
             <div className="whitespace-pre-line text-xs">
               {tooltipContent}
@@ -161,7 +161,7 @@ const getStatusIcon = (post: ScheduledPost, platformAccounts?: Array<{ platform:
   
   if (status === 'draft') {
     return (
-      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gray-100 dark:bg-[#2a2a2a] group-hover:bg-gray-200 dark:group-hover:bg-[#2a2a2a]/80 transition-colors">
+      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gray-100 dark:bg-palette-dark-lighter group-hover:bg-gray-200 dark:group-hover:bg-palette-dark-lighter/80 transition-colors">
         <FileText className="h-5 w-5 text-palette-dark/70 dark:text-palette-cream/70" />
       </div>
     )
@@ -183,8 +183,8 @@ const getSortIcon = (column: 'date' | 'status' | 'platform' | 'created', sortBy:
     return <ArrowUpDown className="h-4 w-4 text-palette-dark/50 dark:text-palette-cream/50" />
   }
   return sortOrder === 'asc' 
-    ? <ArrowUp className="h-4 w-4 text-[#ff6d1f] dark:text-[#ff6d1f]" />
-    : <ArrowDown className="h-4 w-4 text-[#ff6d1f] dark:text-[#ff6d1f]" />
+    ? <ArrowUp className="h-4 w-4 text-palette-orange dark:text-palette-orange" />
+    : <ArrowDown className="h-4 w-4 text-palette-orange dark:text-palette-orange" />
 }
 
 export function PostsTableView({
@@ -331,20 +331,20 @@ export function PostsTableView({
     <Table>
           <TableHeader>
             {/* Status Tabs Row */}
-            <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+            <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
               <TableHead colSpan={8} className="px-5 py-3">
                 <div className="flex items-center justify-between gap-4">
                   <Tabs value={statusTab} onValueChange={(value) => onStatusTabChange?.(value as 'draft' | 'scheduled' | 'published' | 'failed' | 'all')}>
                     <TabsList className="bg-transparent border-0 w-full md:w-auto h-auto p-1">
                       <TabsTrigger 
                         value="all" 
-                        className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                        className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-palette-orange dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
                       >
                         {tStatus('all')} ({stats.drafts + stats.scheduled + stats.published + stats.failed})
                       </TabsTrigger>
                       <TabsTrigger 
                         value="draft" 
-                        className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                        className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-palette-orange dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
                       >
                         <div className="flex items-center gap-2">
                           <FileText className="h-4 w-4 text-palette-dark/70 dark:text-palette-cream/70" />
@@ -353,7 +353,7 @@ export function PostsTableView({
                       </TabsTrigger>
                       <TabsTrigger 
                         value="scheduled" 
-                        className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-blue-600 dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                        className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-blue-600 dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
                       >
                         <div className="flex items-center gap-2">
                           <Clock className="h-4 w-4 text-blue-600 dark:text-blue-500" />
@@ -362,7 +362,7 @@ export function PostsTableView({
                       </TabsTrigger>
                       <TabsTrigger 
                         value="published"
-                        className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                        className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-palette-orange dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
                       >
                         <div className="flex items-center gap-2">
                           <CheckCircle2 className="h-4 w-4 text-green-500 dark:text-green-500" />
@@ -371,7 +371,7 @@ export function PostsTableView({
                       </TabsTrigger>
                       <TabsTrigger 
                         value="failed" 
-                        className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                        className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-palette-orange dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
                       >
                         <div className="flex items-center gap-2">
                           <AlertCircle className="h-4 w-4 text-red-500 dark:text-red-500" />
@@ -390,7 +390,7 @@ export function PostsTableView({
                               size="sm"
                               onClick={onRefresh}
                               disabled={isRefreshing}
-                              className="h-8 w-8 p-0 hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream"
+                              className="h-8 w-8 p-0 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream"
                             >
                               <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />
                             </Button>
@@ -407,9 +407,9 @@ export function PostsTableView({
             </TableRow>
 
             {/* Column Headers Row */}
-            <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+            <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
               <TableHead 
-                className="w-[120px] px-5 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-all duration-200 select-none font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
+                className="w-[120px] px-5 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-all duration-200 select-none font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
                 onClick={() => handleHeaderClick('status')}
               >
                 <div className="flex items-center gap-2">
@@ -421,7 +421,7 @@ export function PostsTableView({
                 className="w-[150px] px-5 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 cursor-pointer hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-all duration-200 select-none px-2 py-1 rounded -mx-2 -my-1" onClick={() => handleHeaderClick('platform')}>
+                  <div className="flex items-center gap-2 cursor-pointer hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-all duration-200 select-none px-2 py-1 rounded -mx-2 -my-1" onClick={() => handleHeaderClick('platform')}>
                     <span>{t('platforms')}</span>
                     {getSortIcon('platform', sortBy, sortOrder)}
                   </div>
@@ -431,15 +431,15 @@ export function PostsTableView({
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50"
+                          className="h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50"
                         >
-                          <Filter className={cn("h-3.5 w-3.5 text-palette-dark/70 dark:text-palette-cream/70", platformFilter.length > 0 && "text-[#ff6d1f]")} />
+                          <Filter className={cn("h-3.5 w-3.5 text-palette-dark/70 dark:text-palette-cream/70", platformFilter.length > 0 && "text-palette-orange")} />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent 
                         align="end" 
                         className={cn(
-                          "bg-white dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/10 min-w-[200px]",
+                          "bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10 min-w-[200px]",
                           "shadow-lg shadow-palette-navy/5"
                         )}
                       >
@@ -450,13 +450,13 @@ export function PostsTableView({
                           }}
                           className={cn(
                             "cursor-pointer flex items-center justify-between px-3 py-2",
-                            "hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors text-palette-dark dark:text-palette-cream",
-                            platformFilter.length === 0 && "bg-[#ff6d1f]/10"
+                            "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors text-palette-dark dark:text-palette-cream",
+                            platformFilter.length === 0 && "bg-palette-orange/10"
                           )}
                         >
                           <span className="text-sm font-medium">{t('allPlatforms')}</span>
                           {platformFilter.length === 0 && (
-                            <Check className="h-4 w-4 text-[#ff6d1f]" />
+                            <Check className="h-4 w-4 text-palette-orange" />
                           )}
                         </DropdownMenuItem>
                         {[
@@ -484,8 +484,8 @@ export function PostsTableView({
                               }}
                               className={cn(
                                 "cursor-pointer flex items-center justify-between px-3 py-2",
-                                "hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors text-palette-dark dark:text-palette-cream",
-                                isSelected && "bg-[#ff6d1f]/10"
+                                "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors text-palette-dark dark:text-palette-cream",
+                                isSelected && "bg-palette-orange/10"
                               )}
                             >
                               <div className="flex items-center gap-2">
@@ -503,7 +503,7 @@ export function PostsTableView({
                                 <span className="text-sm font-medium">{platform.label}</span>
                               </div>
                               {isSelected && (
-                                <Check className="h-4 w-4 text-[#ff6d1f]" />
+                                <Check className="h-4 w-4 text-palette-orange" />
                               )}
                             </DropdownMenuItem>
                           )
@@ -514,7 +514,7 @@ export function PostsTableView({
                 </div>
               </TableHead>
               <TableHead 
-                className="w-[180px] px-5 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-all duration-200 select-none font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
+                className="w-[180px] px-5 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-all duration-200 select-none font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
                 onClick={() => handleHeaderClick('created')}
               >
                 <div className="flex items-center gap-2">
@@ -523,7 +523,7 @@ export function PostsTableView({
                 </div>
               </TableHead>
               <TableHead 
-                className="w-[180px] px-5 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-all duration-200 select-none font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
+                className="w-[180px] px-5 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-all duration-200 select-none font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
                 onClick={() => handleHeaderClick('date')}
               >
                 <div className="flex items-center gap-2">
@@ -542,15 +542,15 @@ export function PostsTableView({
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50"
+                          className="h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50"
                         >
-                          <Filter className={cn("h-3.5 w-3.5 text-palette-dark/70 dark:text-palette-cream/70", campaignFilter.length > 0 && "text-[#ff6d1f]")} />
+                          <Filter className={cn("h-3.5 w-3.5 text-palette-dark/70 dark:text-palette-cream/70", campaignFilter.length > 0 && "text-palette-orange")} />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent 
                         align="end" 
                         className={cn(
-                          "bg-white dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/10 min-w-[200px]",
+                          "bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10 min-w-[200px]",
                           "shadow-lg shadow-palette-navy/5"
                         )}
                       >
@@ -561,13 +561,13 @@ export function PostsTableView({
                           }}
                           className={cn(
                             "cursor-pointer flex items-center justify-between px-3 py-2",
-                            "hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors text-palette-dark dark:text-palette-cream",
-                            campaignFilter.length === 0 && "bg-[#ff6d1f]/10"
+                            "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors text-palette-dark dark:text-palette-cream",
+                            campaignFilter.length === 0 && "bg-palette-orange/10"
                           )}
                         >
                           <span className="text-sm font-medium">{t('allCampaigns')}</span>
                           {campaignFilter.length === 0 && (
-                            <Check className="h-4 w-4 text-[#ff6d1f]" />
+                            <Check className="h-4 w-4 text-palette-orange" />
                           )}
                         </DropdownMenuItem>
                         {campaigns.map((campaign) => {
@@ -585,13 +585,13 @@ export function PostsTableView({
                               }}
                               className={cn(
                                 "cursor-pointer flex items-center justify-between px-3 py-2",
-                                "hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors text-palette-dark dark:text-palette-cream",
-                                isSelected && "bg-[#ff6d1f]/10"
+                                "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors text-palette-dark dark:text-palette-cream",
+                                isSelected && "bg-palette-orange/10"
                               )}
                             >
                               <span className="text-sm font-medium truncate">{campaign.name}</span>
                               {isSelected && (
-                                <Check className="h-4 w-4 text-[#ff6d1f]" />
+                                <Check className="h-4 w-4 text-palette-orange" />
                               )}
                             </DropdownMenuItem>
                           )
@@ -676,7 +676,7 @@ export function PostsTableView({
                   <TableRow 
                     key={post.id}
                     className={cn(
-                      "border-b border-gray-200 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-[#222222] transition-all duration-200 group",
+                      "border-b border-gray-200 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-palette-dark transition-all duration-200 group",
                       onRowClick && "cursor-pointer"
                     )}
                     onClick={onRowClick ? () => onRowClick(post) : undefined}
@@ -711,12 +711,12 @@ export function PostsTableView({
                                           />
                                           {/* Status indicator overlay - bottom right corner with spacing */}
                                           {platformStatus === 'success' && (
-                                            <div className="absolute -bottom-1 -right-1 bg-white dark:bg-[#2a2a2a] rounded-full p-0.5 shadow-sm border border-gray-200 dark:border-palette-cream/10">
+                                            <div className="absolute -bottom-1 -right-1 bg-white dark:bg-palette-dark-lighter rounded-full p-0.5 shadow-sm border border-gray-200 dark:border-palette-cream/10">
                                               <CheckCircle className="h-2.5 w-2.5 text-green-500" fill="currentColor" />
                                             </div>
                                           )}
                                           {platformStatus === 'failed' && (
-                                            <div className="absolute -bottom-1 -right-1 bg-white dark:bg-[#2a2a2a] rounded-full p-0.5 shadow-sm border border-gray-200 dark:border-palette-cream/10">
+                                            <div className="absolute -bottom-1 -right-1 bg-white dark:bg-palette-dark-lighter rounded-full p-0.5 shadow-sm border border-gray-200 dark:border-palette-cream/10">
                                               <XCircle className="h-2.5 w-2.5 text-red-500" fill="currentColor" />
                                             </div>
                                           )}
@@ -724,7 +724,7 @@ export function PostsTableView({
                                       )}
                                     </div>
                                   </TooltipTrigger>
-                                  <TooltipContent className="bg-white dark:bg-[#2a2a2a] text-palette-dark dark:text-palette-cream text-xs border-gray-200 dark:border-palette-cream/10">
+                                  <TooltipContent className="bg-white dark:bg-palette-dark-lighter text-palette-dark dark:text-palette-cream text-xs border-gray-200 dark:border-palette-cream/10">
                                     <p className="font-medium">{account?.accountName || displayName}</p>
                                   </TooltipContent>
                                 </Tooltip>
@@ -768,7 +768,7 @@ export function PostsTableView({
                                     e.stopPropagation()
                                     handleMediaClick(e, post.content.mediaUrls!, idx)
                                   }}
-                                  className="w-10 h-10 rounded border-2 border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] overflow-hidden relative group cursor-pointer hover:scale-105 transition-transform"
+                                  className="w-10 h-10 rounded border-2 border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter overflow-hidden relative group cursor-pointer hover:scale-105 transition-transform"
                                 >
                                   {isVideo ? (
                                     <>
@@ -784,7 +784,7 @@ export function PostsTableView({
                                         }}
                                       />
                                       <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors pointer-events-none">
-                                        <div className="w-4 h-4 bg-white/90 dark:bg-[#2a2a2a]/90 rounded-full flex items-center justify-center">
+                                        <div className="w-4 h-4 bg-white/90 dark:bg-palette-dark-lighter/90 rounded-full flex items-center justify-center">
                                           <Play className="h-2.5 w-2.5 text-palette-dark ml-0.5 dark:text-palette-cream" fill="currentColor" />
                                         </div>
                                       </div>
@@ -827,7 +827,7 @@ export function PostsTableView({
                     </TableCell>
                     <TableCell className="px-5 py-2.5">
                       {campaign ? (
-                        <Badge variant="outline" className="text-xs px-2.5 py-1 bg-[#ff6d1f]/10 text-palette-dark dark:text-palette-cream border-gray-200 dark:border-palette-cream/20 hover:bg-[#ff6d1f]/20 transition-colors font-medium">
+                        <Badge variant="outline" className="text-xs px-2.5 py-1 bg-palette-orange/10 text-palette-dark dark:text-palette-cream border-gray-200 dark:border-palette-cream/20 hover:bg-palette-orange/20 transition-colors font-medium">
                           {campaign.name}
                         </Badge>
                       ) : (
@@ -901,7 +901,7 @@ export function PostsTableView({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-green-50 dark:hover:bg-[#2a2a2a]/50 hover:text-green-600 dark:hover:text-green-500 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-green-50 dark:hover:bg-palette-dark-lighter/50 hover:text-green-600 dark:hover:text-green-500 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
                                   onClick={(e) => handlePostNow(e, post)}
                                   disabled={isPostingNow === post.id}
                                   title={t('postNow')}
@@ -922,7 +922,7 @@ export function PostsTableView({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-blue-50 dark:hover:bg-[#2a2a2a]/50 hover:text-blue-600 dark:hover:text-blue-500 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-blue-50 dark:hover:bg-palette-dark-lighter/50 hover:text-blue-600 dark:hover:text-blue-500 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
                                   onClick={(e) => handleUnschedule(e, post)}
                                   disabled={isUnscheduling === post.id}
                                   title={t('moveToDraft')}
@@ -943,7 +943,7 @@ export function PostsTableView({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[#2a2a2a]/50 hover:text-[#ff6d1f] dark:hover:bg-[#2a2a2a]/50 dark:hover:text-[#ff6d1f] rounded-md"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-palette-dark-lighter/50 hover:text-palette-orange dark:hover:bg-palette-dark-lighter/50 dark:hover:text-palette-orange rounded-md"
                                   onClick={(e) => handleRetry(e, post)}
                                   title={t('retryEditPost')}
                                 >
@@ -963,7 +963,7 @@ export function PostsTableView({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[#2a2a2a]/50 hover:text-[#ff6d1f] dark:hover:bg-[#2a2a2a]/50 dark:hover:text-[#ff6d1f] rounded-md"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-palette-dark-lighter/50 hover:text-palette-orange dark:hover:bg-palette-dark-lighter/50 dark:hover:text-palette-orange rounded-md"
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     onEditPost(post)
@@ -986,7 +986,7 @@ export function PostsTableView({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-blue-50 dark:hover:bg-[#2a2a2a]/50 hover:text-blue-600 dark:hover:text-blue-500 rounded-md"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-blue-50 dark:hover:bg-palette-dark-lighter/50 hover:text-blue-600 dark:hover:text-blue-500 rounded-md"
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     onReusePost(post)
@@ -1009,7 +1009,7 @@ export function PostsTableView({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50 dark:hover:bg-[#2a2a2a]/50 hover:text-red-600 dark:hover:text-red-500 rounded-md"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50 dark:hover:bg-palette-dark-lighter/50 hover:text-red-600 dark:hover:text-red-500 rounded-md"
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     onDeletePost(post)
@@ -1068,7 +1068,7 @@ export function PostsTableView({
 
   return (
     <>
-      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] shadow-sm overflow-hidden">
+      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter shadow-sm overflow-hidden">
         <CardContent className="p-0">
           {tableContent}
         </CardContent>

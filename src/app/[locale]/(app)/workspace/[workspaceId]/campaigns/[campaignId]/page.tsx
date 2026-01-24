@@ -427,7 +427,7 @@ export default function CampaignDetailsPage() {
 
   return (
     <>
-      <div className="flex-1 overflow-auto bg-background">
+      <div className="flex-1 overflow-auto bg-white dark:bg-background">
         <div className="max-w-[1600px] mx-auto p-6 md:p-8">
           {/* Header with Back Button */}
           <div className="mb-8">
@@ -436,7 +436,7 @@ export default function CampaignDetailsPage() {
                 variant="ghost"
                 size="sm"
                 onClick={() => router.push(`/workspace/${workspaceId}/campaigns`)}
-                className="text-palette-navy dark:text-palette-cream hover:bg-palette-gold/10 dark:hover:bg-[#2a2a2a]/50"
+                className="text-palette-navy dark:text-palette-cream hover:bg-palette-gold/10 dark:hover:bg-palette-dark-lighter/50"
               >
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 {t('backToCampaigns')}
@@ -516,22 +516,22 @@ export default function CampaignDetailsPage() {
                   <Button
                     variant="outline"
                     size="icon"
-                    className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/50"
+                    className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50"
                   >
                     <MoreVertical className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10">
+                <DropdownMenuContent align="end" className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10">
                   <DropdownMenuItem
                     onClick={handleEditCampaign}
-                    className="cursor-pointer text-palette-dark dark:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50"
+                    className="cursor-pointer text-palette-dark dark:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50"
                   >
                     <Edit className="h-4 w-4 mr-2" />
                     {t('editCampaign')}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => setShowDeleteCampaignDialog(true)}
-                    className="cursor-pointer text-red-600 dark:text-red-500 focus:text-red-600 dark:focus:text-red-500 hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50"
+                    className="cursor-pointer text-red-600 dark:text-red-500 focus:text-red-600 dark:focus:text-red-500 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50"
                   >
                     <Trash2 className="h-4 w-4 mr-2" />
                     {t('deleteCampaign')}
@@ -544,7 +544,7 @@ export default function CampaignDetailsPage() {
 
         {/* Stats Overview */}
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
-          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 bg-white dark:bg-gray-900/30 rounded-lg flex items-center justify-center border border-gray-200 dark:border-palette-cream/10">
@@ -558,7 +558,7 @@ export default function CampaignDetailsPage() {
             </CardContent>
           </Card>
           
-          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
                 <div className={`w-12 h-12 ${POST_STATUS_COLORS.draft.bg} dark:bg-gray-900/30 rounded-lg flex items-center justify-center`}>
@@ -572,7 +572,7 @@ export default function CampaignDetailsPage() {
             </CardContent>
           </Card>
           
-          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
                 <div className={`w-12 h-12 ${POST_STATUS_COLORS.scheduled.bg} dark:bg-blue-900/30 rounded-lg flex items-center justify-center`}>
@@ -586,7 +586,7 @@ export default function CampaignDetailsPage() {
             </CardContent>
           </Card>
           
-          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
                 <div className={`w-12 h-12 ${POST_STATUS_COLORS.published.bg} dark:bg-green-900/30 rounded-lg flex items-center justify-center`}>
@@ -600,7 +600,7 @@ export default function CampaignDetailsPage() {
             </CardContent>
           </Card>
 
-          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
                 <div className={`w-12 h-12 ${POST_STATUS_COLORS.failed.bg} dark:bg-red-900/30 rounded-lg flex items-center justify-center`}>
@@ -616,7 +616,7 @@ export default function CampaignDetailsPage() {
         </div>
 
         {/* Campaign Details (Unified) */}
-        <Card className="mb-6 border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+        <Card className="mb-6 border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
           <CardHeader>
             <CardTitle className="text-lg text-palette-navy dark:text-palette-cream">{t('campaignDetails')}</CardTitle>
           </CardHeader>
@@ -791,7 +791,7 @@ export default function CampaignDetailsPage() {
 
       {/* Delete Campaign Confirmation Dialog */}
       <AlertDialog open={showDeleteCampaignDialog} onOpenChange={setShowDeleteCampaignDialog}>
-        <AlertDialogContent className="bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+        <AlertDialogContent className="bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy dark:text-palette-cream">
               <Trash2 className="h-5 w-5 text-red-600 dark:text-red-500" />
@@ -804,7 +804,7 @@ export default function CampaignDetailsPage() {
           <AlertDialogFooter>
             <AlertDialogCancel 
               disabled={isDeletingCampaign}
-              className="border-gray-300 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/50 text-palette-dark dark:text-palette-cream"
+              className="border-gray-300 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 text-palette-dark dark:text-palette-cream"
             >
               {tDelete('cancel')}
             </AlertDialogCancel>

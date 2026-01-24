@@ -240,7 +240,7 @@ export function TeamMembersTable({
 
   if (members.length === 0) {
     return (
-      <div className="rounded-lg border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] p-12 text-center shadow-sm">
+      <div className="rounded-lg border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter p-12 text-center shadow-sm">
         <Users className="mx-auto h-16 w-16 text-gray-300 dark:text-palette-cream/30 mb-4" />
         <h3 className="text-lg font-semibold text-gray-900 dark:text-palette-cream mb-2">{tEmpty('noMembers')}</h3>
         <p className="text-sm text-gray-500 dark:text-palette-cream/70">
@@ -268,10 +268,10 @@ export function TeamMembersTable({
 
   return (
     <>
-      <div className="rounded-lg border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] shadow-sm overflow-hidden">
+      <div className="rounded-lg border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter shadow-sm overflow-hidden">
         <Table>
           <TableHeader>
-            <TableRow className="border-gray-300 dark:border-palette-cream/10 bg-gray-50/50 dark:bg-[#2a2a2a]/50 hover:bg-gray-50/50 dark:hover:bg-[#2a2a2a]/70">
+            <TableRow className="border-gray-300 dark:border-palette-cream/10 bg-gray-50/50 dark:bg-palette-dark-lighter/50 hover:bg-gray-50/50 dark:hover:bg-palette-dark-lighter/70">
               <TableHead className="font-semibold text-gray-900 dark:text-palette-cream">{t('member')}</TableHead>
               <TableHead className="font-semibold text-gray-900 dark:text-palette-cream">{t('role')}</TableHead>
               <TableHead className="font-semibold text-gray-900 dark:text-palette-cream">{t('joined')}</TableHead>
@@ -282,7 +282,7 @@ export function TeamMembersTable({
             {members.map((member) => (
               <TableRow 
                 key={member.userId} 
-                className="border-gray-300 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-[#222222] transition-colors duration-200"
+                className="border-gray-300 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-palette-dark transition-colors duration-200"
               >
                 <TableCell className="py-4">
                   <div className="flex items-center gap-3">
@@ -303,7 +303,7 @@ export function TeamMembersTable({
                       <div className="font-semibold text-gray-900 dark:text-palette-cream flex items-center gap-2">
                         {member.displayName}
                         {member.userId === currentUserId && (
-                          <span className="text-xs px-2 py-0.5 bg-[#ff6d1f]/20 dark:bg-[#ff6d1f]/30 text-palette-navy dark:text-[#ff6d1f] rounded-full font-medium">
+                          <span className="text-xs px-2 py-0.5 bg-palette-orange/20 dark:bg-palette-orange/30 text-palette-navy dark:text-palette-orange rounded-full font-medium">
                             {t('you')}
                           </span>
                         )}
@@ -317,7 +317,7 @@ export function TeamMembersTable({
                     variant={getRoleBadgeVariant(member.role)} 
                     className={`flex items-center gap-1.5 w-fit ${
                       member.role === 'owner' 
-                        ? 'bg-gradient-to-r from-[#ff6d1f] to-[#ff6d1f]/80 dark:from-[#ff6d1f] dark:to-[#ff6d1f]/80 text-white dark:text-white border-0 shadow-sm' 
+                        ? 'bg-gradient-to-r from-palette-orange to-palette-orange/80 dark:from-palette-orange dark:to-palette-orange/80 text-white dark:text-white border-0 shadow-sm' 
                         : member.role === 'admin'
                         ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800'
                         : 'bg-gray-100 dark:bg-muted text-gray-700 dark:text-palette-cream/70 border-gray-200 dark:border-palette-cream/10'
@@ -338,7 +338,7 @@ export function TeamMembersTable({
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 shadow-lg">
+                      <DropdownMenuContent align="end" className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 shadow-lg">
                         <DropdownMenuLabel className="text-gray-900 dark:text-palette-cream">{t('actions')}</DropdownMenuLabel>
                         {canManageMember(member) && currentUserRole === 'owner' && (
                           <>
@@ -376,7 +376,7 @@ export function TeamMembersTable({
       </div>
 
       <AlertDialog open={!!memberToRemove} onOpenChange={() => setMemberToRemove(null)}>
-        <AlertDialogContent className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 shadow-xl">
+        <AlertDialogContent className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 shadow-xl">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">
               {memberToRemove?.userId === currentUserId ? tDialog('leaveTitle') : tDialog('removeTitle')}

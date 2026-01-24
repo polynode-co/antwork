@@ -40,7 +40,7 @@ export default function BenefitsSection() {
   ];
 
   return (
-    <section className="py-24 md:py-32 bg-[#222222] relative overflow-hidden">
+    <section className="py-24 md:py-32 bg-palette-dark relative overflow-hidden">
       <Container className="relative z-10">
         <div className="text-center mb-20 md:mb-24 max-w-3xl mx-auto">
           <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-palette-cream mb-6 leading-tight">
@@ -61,8 +61,8 @@ export default function BenefitsSection() {
               >
                 {/* Icon */}
                 <div className="flex justify-center mb-8">
-                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#ff6d1f]/20 to-[#ff6d1f]/10 border border-[#ff6d1f]/20 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                    <Icon className="w-8 h-8 text-[#ff6d1f]" />
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-palette-orange/20 to-palette-orange/10 border border-palette-orange/20 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                    <Icon className="w-8 h-8 text-palette-orange" />
                   </div>
                 </div>
 
@@ -90,8 +90,8 @@ export default function BenefitsSection() {
 
                   {/* Arrow - Desktop only */}
                   <div className="hidden lg:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
-                    <div className="w-16 h-16 rounded-full bg-white border-4 border-[#ff6d1f]/30 flex items-center justify-center shadow-lg">
-                      <svg className="w-8 h-8 text-[#ff6d1f]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="w-16 h-16 rounded-full bg-white border-4 border-palette-orange/30 flex items-center justify-center shadow-lg">
+                      <svg className="w-8 h-8 text-palette-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M13 7l5 5m0 0l-5 5m5-5H6" />
                       </svg>
                     </div>
@@ -99,8 +99,8 @@ export default function BenefitsSection() {
 
                   {/* Arrow - Mobile only */}
                   <div className="flex lg:hidden justify-center -my-4">
-                    <div className="w-12 h-12 rounded-full bg-white border-4 border-[#ff6d1f]/30 flex items-center justify-center shadow-lg">
-                      <svg className="w-6 h-6 text-[#ff6d1f]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="w-12 h-12 rounded-full bg-white border-4 border-palette-orange/30 flex items-center justify-center shadow-lg">
+                      <svg className="w-6 h-6 text-palette-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
                       </svg>
                     </div>
@@ -109,8 +109,8 @@ export default function BenefitsSection() {
                   {/* Solution Column */}
                   <div className="relative">
                     <div className="flex items-center gap-3 mb-4">
-                      <div className="w-8 h-8 rounded-full bg-[#ff6d1f]/20 flex items-center justify-center flex-shrink-0">
-                        <svg className="w-5 h-5 text-[#ff6d1f]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <div className="w-8 h-8 rounded-full bg-palette-orange/20 flex items-center justify-center flex-shrink-0">
+                        <svg className="w-5 h-5 text-palette-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                         </svg>
                       </div>
@@ -119,11 +119,11 @@ export default function BenefitsSection() {
                       </h3>
                     </div>
                     <div className="pl-11">
-                      <div className="bg-[#ff6d1f]/10 border-l-4 border-[#ff6d1f] px-6 py-4 rounded-r-xl mb-4">
-                        <p className="text-sm text-[#ff6d1f] font-medium mb-2">After:</p>
+                      <div className="bg-palette-orange/10 border-l-4 border-palette-orange px-6 py-4 rounded-r-xl mb-4">
+                        <p className="text-sm text-palette-orange font-medium mb-2">After:</p>
                         <p className="text-base text-palette-cream font-semibold">{benefit.after}</p>
                       </div>
-                      <div className="bg-gradient-to-r from-[#ff6d1f]/15 to-[#ff6d1f]/5 border-l-4 border-[#ff6d1f] px-6 py-4 rounded-r-xl">
+                      <div className="bg-gradient-to-r from-palette-orange/15 to-palette-orange/5 border-l-4 border-palette-orange px-6 py-4 rounded-r-xl">
                         <p className="text-base md:text-lg text-palette-cream font-bold">{benefit.outcome}</p>
                       </div>
                     </div>

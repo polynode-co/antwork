@@ -17,11 +17,11 @@ export default function AICapabilitiesShowcase() {
   const [activeTab, setActiveTab] = useState("content");
 
   return (
-    <section id="ai-capabilities" className="py-24 md:py-32 bg-[#222222] relative overflow-hidden">
+    <section id="ai-capabilities" className="py-24 md:py-32 bg-palette-dark relative overflow-hidden">
       {/* Background decoration */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-20 right-10 w-96 h-96 bg-palette-blue/10 rounded-full blur-3xl animate-pulse"></div>
-        <div className="absolute bottom-20 left-10 w-72 h-72 bg-[#ff6d1f]/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
+        <div className="absolute bottom-20 left-10 w-72 h-72 bg-palette-orange/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
       </div>
 
       <Container className="relative z-10">
@@ -49,24 +49,24 @@ export default function AICapabilitiesShowcase() {
 
         <div className="max-w-6xl mx-auto">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-3 mb-12 md:mb-16 bg-[#2a2a2a] p-1 rounded-xl border border-palette-cream/10">
+            <TabsList className="grid w-full grid-cols-3 mb-12 md:mb-16 bg-palette-dark-lighter p-1 rounded-xl border border-palette-cream/10">
               <TabsTrigger 
                 value="content" 
-                className="data-[state=active]:bg-[#ff6d1f] data-[state=active]:text-white text-palette-cream font-semibold rounded-lg transition-all"
+                className="data-[state=active]:bg-palette-orange data-[state=active]:text-white text-palette-cream font-semibold rounded-lg transition-all"
               >
                 <Sparkles className="w-5 h-5 md:w-4 md:h-4 md:mr-2 flex-shrink-0" />
                 <span className="hidden md:inline truncate">{t('contentGeneration.title')}</span>
               </TabsTrigger>
               <TabsTrigger 
                 value="campaign" 
-                className="data-[state=active]:bg-[#ff6d1f] data-[state=active]:text-white text-palette-cream font-semibold rounded-lg transition-all"
+                className="data-[state=active]:bg-palette-orange data-[state=active]:text-white text-palette-cream font-semibold rounded-lg transition-all"
               >
                 <Zap className="w-5 h-5 md:w-4 md:h-4 md:mr-2 flex-shrink-0" />
                 <span className="hidden md:inline truncate">{t('campaignIntelligence.title')}</span>
               </TabsTrigger>
               <TabsTrigger 
                 value="chat" 
-                className="data-[state=active]:bg-[#ff6d1f] data-[state=active]:text-white text-palette-cream font-semibold rounded-lg transition-all"
+                className="data-[state=active]:bg-palette-orange data-[state=active]:text-white text-palette-cream font-semibold rounded-lg transition-all"
               >
                 <MessageSquare className="w-5 h-5 md:w-4 md:h-4 md:mr-2 flex-shrink-0" />
                 <span className="hidden md:inline truncate">{t('aiChat.title')}</span>
@@ -94,7 +94,7 @@ export default function AICapabilitiesShowcase() {
                     viewport={{ once: true }}
                     transition={{ duration: 0.6 }}
                   >
-                    <Card className="bg-[#2a2a2a] border-red-500/30 p-4 md:p-6 relative overflow-hidden h-full">
+                    <Card className="bg-palette-dark-lighter border-red-500/30 p-4 md:p-6 relative overflow-hidden h-full">
                       {/* Dull background effect */}
                       <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 to-transparent opacity-50" />
                       
@@ -154,10 +154,10 @@ export default function AICapabilitiesShowcase() {
                     viewport={{ once: true }}
                     transition={{ duration: 0.6 }}
                   >
-                    <Card className="bg-[#2a2a2a] border-[#ff6d1f]/30 p-4 md:p-6 relative overflow-hidden h-full">
+                    <Card className="bg-palette-dark-lighter border-palette-orange/30 p-4 md:p-6 relative overflow-hidden h-full">
                       {/* Vibrant background effect */}
                       <motion.div 
-                        className="absolute inset-0 bg-gradient-to-br from-[#ff6d1f]/10 to-transparent"
+                        className="absolute inset-0 bg-gradient-to-br from-palette-orange/10 to-transparent"
                         animate={{ 
                           opacity: [0.3, 0.5, 0.3],
                           scale: [1, 1.05, 1]
@@ -174,17 +174,17 @@ export default function AICapabilitiesShowcase() {
                             }}
                             transition={{ duration: 2, repeat: Infinity }}
                           >
-                            <CheckCircle2 className="w-6 h-6 text-[#ff6d1f]" />
+                            <CheckCircle2 className="w-6 h-6 text-palette-orange" />
                           </motion.div>
                         </div>
-                        <Badge className="bg-[#ff6d1f]/10 text-[#ff6d1f] border-[#ff6d1f]/20 mb-4">
+                        <Badge className="bg-palette-orange/10 text-palette-orange border-palette-orange/20 mb-4">
                           {t('contentGeneration.antwork')}
                         </Badge>
                         
                         {/* Visual representation with shimmer effect */}
-                        <div className="mb-4 p-3 md:p-4 bg-[#1a1a1a] rounded-lg border border-[#ff6d1f]/20 relative overflow-hidden">
+                        <div className="mb-4 p-3 md:p-4 bg-[#1a1a1a] rounded-lg border border-palette-orange/20 relative overflow-hidden">
                           <motion.div
-                            className="absolute inset-0 bg-gradient-to-r from-transparent via-[#ff6d1f]/10 to-transparent"
+                            className="absolute inset-0 bg-gradient-to-r from-transparent via-palette-orange/10 to-transparent"
                             animate={{ x: ["-100%", "100%"] }}
                             transition={{ 
                               duration: 3,
@@ -236,7 +236,7 @@ export default function AICapabilitiesShowcase() {
                                   stiffness: 200
                                 }}
                               >
-                                <CheckCircle2 className="w-4 h-4 text-[#ff6d1f] flex-shrink-0" />
+                                <CheckCircle2 className="w-4 h-4 text-palette-orange flex-shrink-0" />
                               </motion.div>
                               <span>{item.label}</span>
                             </motion.div>
@@ -256,7 +256,7 @@ export default function AICapabilitiesShowcase() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
               >
-                <Card className="bg-[#2a2a2a] border-palette-cream/10 p-8 md:p-12">
+                <Card className="bg-palette-dark-lighter border-palette-cream/10 p-8 md:p-12">
                   <div className="text-center mb-8">
                     <h3 className="text-2xl md:text-3xl font-bold text-palette-cream mb-3">
                       {t('campaignIntelligence.subtitle')}
@@ -269,7 +269,7 @@ export default function AICapabilitiesShowcase() {
                   {/* Campaign timeline visualization with visual flow */}
                   <div className="space-y-4 max-w-2xl mx-auto relative">
                     {/* Visual flow line */}
-                    <div className="absolute left-8 top-0 bottom-0 w-0.5 bg-gradient-to-b from-[#ff6d1f]/20 via-[#ff6d1f]/40 to-[#ff6d1f]/20 hidden md:block" />
+                    <div className="absolute left-8 top-0 bottom-0 w-0.5 bg-gradient-to-b from-palette-orange/20 via-palette-orange/40 to-palette-orange/20 hidden md:block" />
                     
                     {[
                       { week: 1, theme: t('campaignIntelligence.themes.introduction'), posts: 6, platforms: ["Li", "X", "Fb"] },
@@ -299,19 +299,19 @@ export default function AICapabilitiesShowcase() {
                             repeatDelay: 5
                           }}
                         >
-                          <div className="bg-[#ff6d1f]/10 border-2 border-[#ff6d1f]/30 rounded-full w-12 h-12 flex items-center justify-center">
+                          <div className="bg-palette-orange/10 border-2 border-palette-orange/30 rounded-full w-12 h-12 flex items-center justify-center">
                             {item.week}
                           </div>
                         </motion.div>
 
                         <motion.div 
-                          className="flex-1 bg-[#1a1a1a] rounded-xl p-4 border border-palette-cream/5 relative overflow-hidden group hover:border-[#ff6d1f]/20 transition-colors"
+                          className="flex-1 bg-[#1a1a1a] rounded-xl p-4 border border-palette-cream/5 relative overflow-hidden group hover:border-palette-orange/20 transition-colors"
                           whileHover={{ scale: 1.02, y: -2 }}
                           transition={{ duration: 0.2 }}
                         >
                           {/* Animated background on hover */}
                           <motion.div
-                            className="absolute inset-0 bg-gradient-to-r from-[#ff6d1f]/0 via-[#ff6d1f]/5 to-[#ff6d1f]/0 opacity-0 group-hover:opacity-100"
+                            className="absolute inset-0 bg-gradient-to-r from-palette-orange/0 via-palette-orange/5 to-palette-orange/0 opacity-0 group-hover:opacity-100"
                             animate={{ x: ["-100%", "100%"] }}
                             transition={{ 
                               duration: 2,
@@ -335,7 +335,7 @@ export default function AICapabilitiesShowcase() {
                                     stiffness: 200
                                   }}
                                   whileHover={{ scale: 1.2, zIndex: 10 }}
-                                  className={`w-8 h-8 rounded-full border-2 border-[#2a2a2a] flex items-center justify-center text-xs font-semibold cursor-pointer ${
+                                  className={`w-8 h-8 rounded-full border-2 border-palette-dark-lighter flex items-center justify-center text-xs font-semibold cursor-pointer ${
                                     platform === "Li" ? "bg-blue-500/20 text-blue-400" :
                                     platform === "X" ? "bg-gray-800/80 text-gray-300" :
                                     "bg-blue-600/20 text-blue-400"
@@ -357,7 +357,7 @@ export default function AICapabilitiesShowcase() {
                               viewport={{ once: true }}
                               transition={{ delay: idx * 0.1 + 0.2 }}
                             >
-                              <Badge className="bg-[#ff6d1f]/10 text-[#ff6d1f] border-[#ff6d1f]/20 text-xs">
+                              <Badge className="bg-palette-orange/10 text-palette-orange border-palette-orange/20 text-xs">
                                 {t('campaignIntelligence.postsCount', { count: item.posts })}
                               </Badge>
                             </motion.div>
@@ -365,14 +365,14 @@ export default function AICapabilitiesShowcase() {
 
                           {/* Mini progress bar */}
                           <motion.div
-                            className="mt-3 h-1 bg-[#2a2a2a] rounded-full overflow-hidden"
+                            className="mt-3 h-1 bg-palette-dark-lighter rounded-full overflow-hidden"
                             initial={{ opacity: 0 }}
                             whileInView={{ opacity: 1 }}
                             viewport={{ once: true }}
                             transition={{ delay: idx * 0.1 + 0.3 }}
                           >
                             <motion.div
-                              className="h-full bg-gradient-to-r from-[#ff6d1f] to-palette-blue rounded-full"
+                              className="h-full bg-gradient-to-r from-palette-orange to-palette-blue rounded-full"
                               initial={{ width: 0 }}
                               whileInView={{ width: "100%" }}
                               viewport={{ once: true }}
@@ -390,9 +390,9 @@ export default function AICapabilitiesShowcase() {
 
                   <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
                     {[
-                      { value: t('campaignIntelligence.feature1'), label: t('campaignIntelligence.stats.generationTime'), icon: Zap, color: "#ff6d1f" },
-                      { value: "100%", label: t('campaignIntelligence.feature2'), icon: CheckCircle2, color: "#ff6d1f" },
-                      { value: "8+", label: t('campaignIntelligence.feature3'), icon: Target, color: "#ff6d1f" }
+                      { value: t('campaignIntelligence.feature1'), label: t('campaignIntelligence.stats.generationTime'), icon: Zap, color: "#FF6D1F" },
+                      { value: "100%", label: t('campaignIntelligence.feature2'), icon: CheckCircle2, color: "#FF6D1F" },
+                      { value: "8+", label: t('campaignIntelligence.feature3'), icon: Target, color: "#FF6D1F" }
                     ].map((stat, idx) => (
                       <motion.div
                         key={idx}
@@ -409,7 +409,7 @@ export default function AICapabilitiesShowcase() {
                       >
                         {/* Animated background gradient */}
                         <motion.div
-                          className="absolute inset-0 bg-gradient-to-br from-[#ff6d1f]/10 to-transparent opacity-0 group-hover:opacity-100"
+                          className="absolute inset-0 bg-gradient-to-br from-palette-orange/10 to-transparent opacity-0 group-hover:opacity-100"
                           transition={{ duration: 0.3 }}
                         />
 
@@ -445,7 +445,7 @@ export default function AICapabilitiesShowcase() {
 
                         {/* Bottom accent line */}
                         <motion.div
-                          className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#ff6d1f] to-transparent"
+                          className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-palette-orange to-transparent"
                           initial={{ scaleX: 0 }}
                           whileInView={{ scaleX: 1 }}
                           viewport={{ once: true }}
@@ -465,7 +465,7 @@ export default function AICapabilitiesShowcase() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
               >
-                <Card className="bg-[#2a2a2a] border-palette-cream/10 p-8 md:p-12">
+                <Card className="bg-palette-dark-lighter border-palette-cream/10 p-8 md:p-12">
                   <div className="text-center mb-8">
                     <h3 className="text-2xl md:text-3xl font-bold text-palette-cream mb-3">
                       {t('aiChat.subtitle')}
@@ -490,21 +490,21 @@ export default function AICapabilitiesShowcase() {
                       </div>
                     </div>
 
-                    <div className="bg-[#ff6d1f]/10 rounded-lg p-4 border border-[#ff6d1f]/20">
+                    <div className="bg-palette-orange/10 rounded-lg p-4 border border-palette-orange/20">
                       <div className="flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-full bg-[#ff6d1f]/20 flex items-center justify-center flex-shrink-0">
-                          <Sparkles className="w-4 h-4 text-[#ff6d1f]" />
+                        <div className="w-8 h-8 rounded-full bg-palette-orange/20 flex items-center justify-center flex-shrink-0">
+                          <Sparkles className="w-4 h-4 text-palette-orange" />
                         </div>
                         <div className="flex-1 space-y-3">
                           <p className="text-sm text-palette-cream/90">
                             {t('aiChat.suggestionsLabel')}
                           </p>
-                          <div className="bg-[#2a2a2a] rounded-lg p-3 text-sm text-palette-cream/80 leading-relaxed">
+                          <div className="bg-palette-dark-lighter rounded-lg p-3 text-sm text-palette-cream/80 leading-relaxed">
                             <span className="bg-green-500/20 px-1 rounded">{t('aiChat.addOpening')}</span> &quot;{t('aiChat.openingExample')}&quot;<br/>
                             <span className="bg-blue-500/20 px-1 rounded">{t('aiChat.addCta')}</span> &quot;{t('aiChat.ctaExample')}&quot;
                           </div>
                           <div className="flex gap-2">
-                            <button className="px-4 py-2 bg-[#ff6d1f] text-white rounded-lg text-sm font-medium hover:bg-[#ff6d1f]/90 transition-colors">
+                            <button className="px-4 py-2 bg-palette-orange text-white rounded-lg text-sm font-medium hover:bg-palette-orange/90 transition-colors">
                               {t('aiChat.applyButton')}
                             </button>
                             <button className="px-4 py-2 bg-[#1a1a1a] text-palette-cream/70 rounded-lg text-sm font-medium hover:bg-[#1a1a1a]/80 transition-colors">

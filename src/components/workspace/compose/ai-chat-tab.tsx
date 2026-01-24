@@ -1190,7 +1190,7 @@ export function AIChatTab({
               className={`max-w-[85%] rounded-lg px-4 py-3 relative ${
                 message.role === 'user'
                   ? 'bg-palette-orange text-white'
-                  : 'bg-gray-100 dark:bg-[#222222] text-gray-900 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10'
+                  : 'bg-gray-100 dark:bg-palette-dark text-gray-900 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10'
               }`}
             >
               {/* Status indicator for accepted/discarded suggestions */}
@@ -1270,7 +1270,7 @@ export function AIChatTab({
         {/* Current streaming text suggestion */}
         {currentSuggestion && currentMode === 'text' && (
           <div className="flex justify-start">
-            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 dark:bg-[#2a2a2a] text-gray-900 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10">
+            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 dark:bg-palette-dark-lighter text-gray-900 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10">
               <CitationText text={currentSuggestion} citations={currentCitations} />
               {/* Show Apply All / Discard All buttons when textSuggestions has pending changes */}
               {(() => {
@@ -1326,7 +1326,7 @@ export function AIChatTab({
         {/* Current image suggestion */}
         {currentImageUrl && currentMode === 'image' && (
           <div className="flex justify-start">
-            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 dark:bg-[#2a2a2a] text-gray-900 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10">
+            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 dark:bg-palette-dark-lighter text-gray-900 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10">
               <div 
                 className="relative w-full h-64 rounded-md overflow-hidden mb-2 cursor-pointer hover:opacity-90 transition-opacity bg-gray-100"
                 onClick={() => setPreviewImageUrl(currentImageUrl)}
@@ -1385,7 +1385,7 @@ export function AIChatTab({
 
         {isGenerating && !currentSuggestion && !currentImageUrl && (
           <div className="flex justify-start">
-            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 dark:bg-[#222222] border border-gray-200 dark:border-palette-cream/10">
+            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 dark:bg-palette-dark border border-gray-200 dark:border-palette-cream/10">
               <div className="flex items-center gap-2">
                 <Loader2 className="h-4 w-4 animate-spin text-gray-500 dark:text-palette-cream/70" />
                 <p className="text-sm text-gray-500 dark:text-palette-cream/70">
@@ -1400,7 +1400,7 @@ export function AIChatTab({
       </div>
 
       {/* Input Area */}
-      <div className="border-t border-gray-200 dark:border-palette-cream/10 p-4 bg-gray-50 dark:bg-[#222222] relative">
+      <div className="border-t border-gray-200 dark:border-palette-cream/10 p-4 bg-gray-50 dark:bg-palette-dark relative">
         <ChatbotInput
             value={input}
           onChange={setInput}

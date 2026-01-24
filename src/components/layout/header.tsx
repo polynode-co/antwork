@@ -46,8 +46,8 @@ export function Header({
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 shadow-sm backdrop-blur-sm bg-[#222222]/95">
-      <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#ff6d1f]/30 to-transparent blur-[0.5px]"></div>
+    <header className="fixed top-0 left-0 right-0 z-50 shadow-sm backdrop-blur-sm bg-palette-dark/95">
+      <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-palette-orange/30 to-transparent blur-[0.5px]"></div>
       <div className="container mx-auto px-4 md:px-6 py-4">
         <div className="flex items-center justify-between">
           {/* Left: Logo - Critical for SEO, always rendered */}
@@ -76,7 +76,7 @@ export function Header({
                   }
                 }}
               />
-              <span className="logo-fallback hidden text-[#f3e7d0] font-bold text-sm">A</span>
+              <span className="logo-fallback hidden text-palette-cream font-bold text-sm">A</span>
             </div>
             <span className="text-xl md:text-2xl font-bold text-palette-cream">
               {process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}
@@ -103,7 +103,7 @@ export function Header({
               </button>
               {featuresOpen && (
                 <div className="absolute top-full left-0 pt-1 w-56 z-50">
-                  <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-md shadow-lg p-2">
+                  <div className="bg-palette-dark-lighter border border-palette-cream/10 rounded-md shadow-lg p-2">
                   <div className="space-y-1">
                     {[
                       { name: 'Brand DNA', slug: 'brand-dna', icon: Sparkles },
@@ -119,7 +119,7 @@ export function Header({
                           href={`/features/${feature.slug}`}
                           className="flex items-center gap-3 px-3 py-2 text-sm text-palette-cream/70 hover:text-palette-cream hover:bg-palette-cream/10 rounded-md transition-colors"
                         >
-                          <Icon className="w-5 h-5 text-[#ff6d1f] flex-shrink-0" />
+                          <Icon className="w-5 h-5 text-palette-orange flex-shrink-0" />
                           <span>{feature.name}</span>
                         </Link>
                       );
@@ -146,7 +146,7 @@ export function Header({
               </button>
               {socialsOpen && (
                 <div className="absolute top-full left-0 pt-1 w-56 z-50">
-                  <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-md shadow-lg p-2">
+                  <div className="bg-palette-dark-lighter border border-palette-cream/10 rounded-md shadow-lg p-2">
                   <div className="space-y-1">
                     {[
                       { name: 'LinkedIn', slug: 'linkedin', logo: '/linkedin-logo.svg', isWebp: false, useGray: false },
@@ -275,7 +275,7 @@ export function Header({
                         "w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream pl-6 flex items-center gap-3"
                       )}
                     >
-                      <Icon className="w-5 h-5 text-[#ff6d1f] flex-shrink-0" />
+                      <Icon className="w-5 h-5 text-palette-orange flex-shrink-0" />
                       <span>{feature.name}</span>
                     </Link>
                   );

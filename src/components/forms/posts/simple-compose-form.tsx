@@ -1495,8 +1495,8 @@ export function SimpleComposeForm({
                 )}
                 {/* Skeleton overlay when refining this specific image */}
                 {refiningImageIndex === index && (
-                  <div className="absolute inset-0 bg-gray-300/70 flex items-center justify-center z-20">
-                    <Skeleton className="w-full h-full bg-gray-300/70" />
+                  <div className="absolute inset-0 bg-accent/20 dark:bg-accent/30 flex items-center justify-center z-20">
+                    <Skeleton className="w-full h-full bg-accent/20 dark:bg-accent/30" />
                     <div className="absolute inset-0 flex items-center justify-center">
                       <Loader2 className="h-5 w-5 text-gray-400 animate-spin" />
                     </div>
@@ -1521,8 +1521,8 @@ export function SimpleComposeForm({
             
             {/* Image Generation Skeleton - Only show when generating NEW image (not refining) */}
             {isGeneratingImage && refiningImageIndex === null && (
-              <div className="relative w-20 h-20 rounded-lg overflow-hidden border-2 border-gray-200">
-                <Skeleton className="w-full h-full bg-gray-300/70" />
+              <div className="relative w-20 h-20 rounded-lg overflow-hidden border-2 border-accent/30">
+                <Skeleton className="w-full h-full bg-accent/20 dark:bg-accent/30" />
                 <div className="absolute inset-0 flex items-center justify-center">
                   <Loader2 className="h-5 w-5 text-gray-400 animate-spin" />
                 </div>

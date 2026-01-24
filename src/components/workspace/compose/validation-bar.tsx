@@ -270,7 +270,7 @@ export function ValidationBar({
       <div 
         className={cn(
           "flex items-center gap-3 px-4 py-2.5 h-[42px] box-border",
-          hasExpandableContent && "cursor-pointer hover:bg-white/30 dark:hover:bg-[#222222]/30"
+          hasExpandableContent && "cursor-pointer hover:bg-white/30 dark:hover:bg-palette-dark/30"
         )}
         onClick={() => hasExpandableContent && setIsExpanded(!isExpanded)}
       >
@@ -301,7 +301,7 @@ export function ValidationBar({
                       <TooltipTrigger asChild>
                         <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help flex-shrink-0" />
                       </TooltipTrigger>
-                      <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                      <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
                         <p className="text-sm text-gray-700 dark:text-palette-cream">
                           {errorType === 'characterLimit' ? 
                             t('tooltips.characterLimit', { platform: validation.displayName, maxLength: validation.textMax, characterCount: validation.textCount }) :
@@ -334,7 +334,7 @@ export function ValidationBar({
               setIsExpanded(!isExpanded)
             }}
             className={cn(
-              "flex-shrink-0 rounded-md p-1 hover:bg-white/40 dark:hover:bg-[#222222]/30 transition-colors",
+              "flex-shrink-0 rounded-md p-1 hover:bg-white/40 dark:hover:bg-palette-dark/30 transition-colors",
               iconColor
             )}
             aria-label={isExpanded ? t('collapseErrors') : t('expandErrors')}
@@ -350,7 +350,7 @@ export function ValidationBar({
       
       {/* Expandable details - show when multiple errors */}
       {isExpanded && hasExpandableContent && (
-        <div className="px-4 pb-3 pt-0 border-t border-current/10 dark:border-current/20 bg-white/20 dark:bg-[#222222]/30">
+        <div className="px-4 pb-3 pt-0 border-t border-current/10 dark:border-current/20 bg-white/20 dark:bg-palette-dark/30">
           <div className="space-y-2 pt-3">
             {errors.map((error, index) => {
               const errorParts = error.split(': ')
@@ -374,7 +374,7 @@ export function ValidationBar({
                           <TooltipTrigger asChild>
                             <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help flex-shrink-0 mt-0.5" />
                           </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                          <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
                             <p className="text-sm text-gray-700 dark:text-palette-cream">
                               {errorType === 'characterLimit' ? 
                                 t('tooltips.characterLimit', { platform: validation.displayName, maxLength: validation.textMax, characterCount: validation.textCount }) :

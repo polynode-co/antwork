@@ -93,7 +93,7 @@ export function PendingInvitations({ workspaceId, refreshTrigger }: PendingInvit
 
   if (invitations.length === 0) {
     return (
-      <div className="rounded-lg border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] p-12 text-center shadow-sm">
+      <div className="rounded-lg border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter p-12 text-center shadow-sm">
         <Mail className="mx-auto h-16 w-16 text-gray-300 dark:text-palette-cream/30 mb-4" />
         <h3 className="text-lg font-semibold text-gray-900 dark:text-palette-cream mb-2">{tEmpty('noInvitations')}</h3>
         <p className="text-sm text-gray-500 dark:text-palette-cream/70">
@@ -104,10 +104,10 @@ export function PendingInvitations({ workspaceId, refreshTrigger }: PendingInvit
   }
 
   return (
-    <div className="rounded-lg border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] shadow-sm overflow-hidden">
+    <div className="rounded-lg border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter shadow-sm overflow-hidden">
       <Table>
         <TableHeader>
-          <TableRow className="border-gray-300 dark:border-palette-cream/10 bg-gray-50/50 dark:bg-[#2a2a2a]/50 hover:bg-gray-50/50 dark:hover:bg-[#2a2a2a]/70">
+          <TableRow className="border-gray-300 dark:border-palette-cream/10 bg-gray-50/50 dark:bg-palette-dark-lighter/50 hover:bg-gray-50/50 dark:hover:bg-palette-dark-lighter/70">
             <TableHead className="font-semibold text-gray-900 dark:text-palette-cream">{t('email')}</TableHead>
             <TableHead className="font-semibold text-gray-900 dark:text-palette-cream">{tTable('role')}</TableHead>
             <TableHead className="font-semibold text-gray-900 dark:text-palette-cream">{t('invitedBy')}</TableHead>

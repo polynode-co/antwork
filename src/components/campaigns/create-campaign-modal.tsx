@@ -534,7 +534,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="!max-w-6xl sm:!max-w-6xl w-full max-h-[90vh] overflow-y-auto !border-0 bg-white dark:bg-[#222222]">
+        <DialogContent className="!max-w-6xl sm:!max-w-6xl w-full max-h-[90vh] overflow-y-auto !border-0 bg-white dark:bg-palette-dark">
           <DialogHeader>
             <DialogTitle className="text-palette-navy dark:text-palette-cream">{t('title')}</DialogTitle>
             <DialogDescription className="text-palette-navy/70 dark:text-palette-cream/70">
@@ -573,10 +573,10 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                     <div className="flex items-center">
                       <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-all ${
                         currentStep === step
-                          ? 'bg-palette-navy dark:bg-[#ff6d1f] text-white border-palette-navy dark:border-[#ff6d1f]'
+                          ? 'bg-palette-navy dark:bg-palette-orange text-white border-palette-navy dark:border-palette-orange'
                           : currentStep > step
                           ? 'bg-green-500 text-white border-green-500'
-                          : 'bg-white dark:bg-[#2a2a2a] text-gray-400 dark:text-palette-cream/60 border-gray-300 dark:border-palette-cream/10'
+                          : 'bg-white dark:bg-palette-dark-lighter text-gray-400 dark:text-palette-cream/60 border-gray-300 dark:border-palette-cream/10'
                       }`}>
                         {currentStep > step ? (
                           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -606,18 +606,18 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
               {currentStep === 1 && (
                 <div className="space-y-5">
                   {/* Campaign Details Section */}
-                  <div className="bg-white dark:bg-[#2a2a2a] rounded-xl p-5 shadow-sm border border-gray-200 dark:border-palette-cream/10">
+                  <div className="bg-white dark:bg-palette-dark-lighter rounded-xl p-5 shadow-sm border border-gray-200 dark:border-palette-cream/10">
                       <div className="flex items-center justify-between mb-5">
                       <div className="flex items-center gap-2">
-                        <div className="p-1.5 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-[#ff6d1f]/20 dark:to-[#ff6d1f]/10 rounded-lg">
-                          <Sparkles className="h-4 w-4 text-blue-600 dark:text-[#ff6d1f]" />
+                        <div className="p-1.5 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-palette-orange/20 dark:to-palette-orange/10 rounded-lg">
+                          <Sparkles className="h-4 w-4 text-blue-600 dark:text-palette-orange" />
                         </div>
                         <h2 className="text-lg font-semibold text-palette-navy dark:text-palette-cream">{t('step1.campaignDetails')}</h2>
                       </div>
                       {postCount > 0 && campaignDetails.startDate && campaignDetails.endDate && campaignDetails.postingFrequency && (
-                        <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 dark:bg-[#ff6d1f]/20 border border-blue-200 dark:border-[#ff6d1f]/30 rounded-lg">
+                        <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 dark:bg-palette-orange/20 border border-blue-200 dark:border-palette-orange/30 rounded-lg">
                           <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 bg-blue-500 dark:bg-[#ff6d1f] rounded-full"></div>
+                            <div className="w-2 h-2 bg-blue-500 dark:bg-palette-orange rounded-full"></div>
                             <p className="text-sm text-blue-700 dark:text-palette-cream font-medium">
                               {t('step1.postsWillBeGenerated', { 
                                 count: postCount, 
@@ -642,7 +642,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                           onChange={(e) => setCampaignDetails({ ...campaignDetails, name: e.target.value })}
                           maxLength={FORM_CONSTANTS.MAX_LENGTHS.CAMPAIGN_NAME}
                           required
-                          className="bg-gray-100 dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-[#ff6d1f] focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-[#ff6d1f]/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream transition-all h-10"
+                          className="bg-gray-100 dark:bg-palette-dark-lighter border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-palette-orange focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-palette-orange/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream transition-all h-10"
                         />
                         <p className="text-xs text-gray-500 dark:text-palette-cream/70">
                           {t('step1.nameCharacters', { current: campaignDetails.name.length, max: FORM_CONSTANTS.MAX_LENGTHS.CAMPAIGN_NAME })}
@@ -660,7 +660,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                                 <TooltipTrigger asChild>
                                   <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
                                 </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                                <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
                                   <p className="text-sm text-gray-700 dark:text-palette-cream">
                                     {t('step1.tooltips.dateRange')}
                                   </p>
@@ -673,7 +673,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                               <Button
                                 id="startDate"
                                 variant="outline"
-                                className="w-full justify-start text-left font-normal bg-gray-100 dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-[#ff6d1f] focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-[#ff6d1f]/20 transition-all h-10 text-palette-navy dark:text-palette-cream"
+                                className="w-full justify-start text-left font-normal bg-gray-100 dark:bg-palette-dark-lighter border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-palette-orange focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-palette-orange/20 transition-all h-10 text-palette-navy dark:text-palette-cream"
                               >
                                 <Calendar className="h-4 w-4 mr-2 text-gray-600 dark:text-palette-cream/70" />
                                 {campaignDetails.startDate ? (
@@ -688,7 +688,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                                 )}
                               </Button>
                             </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0 bg-white dark:bg-[#2a2a2a] border border-gray-200 dark:border-palette-cream/10" align="start">
+                            <PopoverContent className="w-auto p-0 bg-white dark:bg-palette-dark-lighter border border-gray-200 dark:border-palette-cream/10" align="start">
                               <CalendarComponent
                                 mode="single"
                                 selected={campaignDetails.startDate ? new Date(campaignDetails.startDate + 'T00:00:00') : undefined}
@@ -711,7 +711,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                                   return compareDate < today || compareDate > maxDate
                                 }}
                                 initialFocus
-                                className="rounded-md border-0 bg-white dark:bg-[#2a2a2a]"
+                                className="rounded-md border-0 bg-white dark:bg-palette-dark-lighter"
                               />
                             </PopoverContent>
                           </Popover>
@@ -726,7 +726,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                                 <TooltipTrigger asChild>
                                   <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
                                 </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                                <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
                                   <p className="text-sm text-gray-700 dark:text-palette-cream">
                                     {t('step1.tooltips.dateRange')}
                                   </p>
@@ -739,7 +739,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                               <Button
                                 id="endDate"
                                 variant="outline"
-                                className="w-full justify-start text-left font-normal bg-gray-100 dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-[#ff6d1f] focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-[#ff6d1f]/20 transition-all h-10 text-palette-navy dark:text-palette-cream"
+                                className="w-full justify-start text-left font-normal bg-gray-100 dark:bg-palette-dark-lighter border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-palette-orange focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-palette-orange/20 transition-all h-10 text-palette-navy dark:text-palette-cream"
                               >
                                 <Calendar className="h-4 w-4 mr-2 text-gray-600 dark:text-palette-cream/70" />
                                 {campaignDetails.endDate ? (
@@ -754,7 +754,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                                 )}
                               </Button>
                             </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0 bg-white dark:bg-[#2a2a2a] border border-gray-200 dark:border-palette-cream/10" align="start">
+                            <PopoverContent className="w-auto p-0 bg-white dark:bg-palette-dark-lighter border border-gray-200 dark:border-palette-cream/10" align="start">
                               <CalendarComponent
                                 mode="single"
                                 selected={campaignDetails.endDate ? new Date(campaignDetails.endDate + 'T00:00:00') : undefined}
@@ -783,7 +783,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                                   return false
                                 }}
                                 initialFocus
-                                className="rounded-md border-0 bg-white dark:bg-[#2a2a2a]"
+                                className="rounded-md border-0 bg-white dark:bg-palette-dark-lighter"
                               />
                             </PopoverContent>
                           </Popover>
@@ -798,7 +798,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                                 <TooltipTrigger asChild>
                                   <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
                                 </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                                <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
                                   <p className="text-sm text-gray-700 dark:text-palette-cream">
                                     {t('step1.tooltips.postingFrequency')}
                                   </p>
@@ -810,10 +810,10 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                             value={campaignDetails.postingFrequency}
                             onValueChange={(value) => setCampaignDetails({ ...campaignDetails, postingFrequency: value })}
                           >
-                            <SelectTrigger className="bg-gray-100 dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-[#ff6d1f] focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-[#ff6d1f]/20 h-10 transition-all text-palette-navy dark:text-palette-cream">
+                            <SelectTrigger className="bg-gray-100 dark:bg-palette-dark-lighter border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-palette-orange focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-palette-orange/20 h-10 transition-all text-palette-navy dark:text-palette-cream">
                               <SelectValue placeholder={t('step1.selectFrequency')} />
                             </SelectTrigger>
-                            <SelectContent className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10">
+                            <SelectContent className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10">
                               {POSTING_FREQUENCY_OPTIONS.map((option) => (
                                 <SelectItem key={option} value={option}>
                                   {option}
@@ -832,7 +832,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                                 <TooltipTrigger asChild>
                                   <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
                                 </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                                <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
                                   <p className="text-sm text-gray-700 dark:text-palette-cream">
                                     {t('step1.tooltips.language')}
                                   </p>
@@ -844,7 +844,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                             value={campaignDetails.language}
                             onValueChange={(value) => setCampaignDetails({ ...campaignDetails, language: value })}
                           >
-                            <SelectTrigger className="bg-gray-100 dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-[#ff6d1f] focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-[#ff6d1f]/20 transition-all h-10 text-palette-navy dark:text-palette-cream">
+                            <SelectTrigger className="bg-gray-100 dark:bg-palette-dark-lighter border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-palette-orange focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-palette-orange/20 transition-all h-10 text-palette-navy dark:text-palette-cream">
                               <SelectValue>
                                 {(() => {
                                   const lang = getLanguageByCode(campaignDetails.language) || getDefaultLanguage()
@@ -852,7 +852,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                                 })()}
                               </SelectValue>
                             </SelectTrigger>
-                            <SelectContent className="max-h-[300px] bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10">
+                            <SelectContent className="max-h-[300px] bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10">
                               {SUPPORTED_LANGUAGES.map((lang) => (
                                 <SelectItem key={lang.code} value={lang.code}>
                                   <div className="flex items-center justify-between w-full">
@@ -878,7 +878,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                               <TooltipTrigger asChild>
                                 <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
                               </TooltipTrigger>
-                              <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                              <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
                                 <p className="text-sm text-gray-700 dark:text-palette-cream">
                                   {t('step1.tooltips.campaignGoals')}
                                 </p>
@@ -912,8 +912,8 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                                   }}
                                   className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all border ${
                                     isSelected
-                                      ? 'bg-palette-navy dark:bg-[#ff6d1f] text-white border-palette-navy dark:border-[#ff6d1f] hover:bg-palette-navy/90 dark:hover:bg-[#ff6d1f]/90'
-                                      : 'bg-white dark:bg-[#2a2a2a] text-gray-700 dark:text-palette-cream border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 hover:bg-gray-50 dark:hover:bg-[#333333]'
+                                      ? 'bg-palette-navy dark:bg-palette-orange text-white border-palette-navy dark:border-palette-orange hover:bg-palette-navy/90 dark:hover:bg-palette-orange/90'
+                                      : 'bg-white dark:bg-palette-dark-lighter text-gray-700 dark:text-palette-cream border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 hover:bg-gray-50 dark:hover:bg-[#333333]'
                                   }`}
                                 >
                                   {purpose}
@@ -923,7 +923,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                           </div>
                         </div>
                         
-                        <div className="bg-gray-100 dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus-within:border-blue-500 dark:focus-within:border-[#ff6d1f] focus-within:ring-2 focus-within:ring-blue-500/20 dark:focus-within:ring-[#ff6d1f]/20 transition-all rounded-md min-h-[100px]">
+                        <div className="bg-gray-100 dark:bg-palette-dark-lighter border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus-within:border-blue-500 dark:focus-within:border-palette-orange focus-within:ring-2 focus-within:ring-blue-500/20 dark:focus-within:ring-palette-orange/20 transition-all rounded-md min-h-[100px]">
                           <ChipInput
                             value={campaignDetails.campaignGoals}
                             onChange={(goals) => setCampaignDetails({ ...campaignDetails, campaignGoals: goals })}
@@ -953,22 +953,22 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
               {currentStep === 3 && (
                 <div className="space-y-5">
                   {/* Target Platforms Section */}
-                  <div className="bg-white dark:bg-[#2a2a2a] rounded-xl px-5 py-6 shadow-sm border border-gray-200 dark:border-palette-cream/10">
+                  <div className="bg-white dark:bg-palette-dark-lighter rounded-xl px-5 py-6 shadow-sm border border-gray-200 dark:border-palette-cream/10">
                     <div className="flex items-center gap-2 mb-4">
-                      <div className="p-1.5 bg-gradient-to-br from-pink-50 to-pink-100 dark:from-[#ff6d1f]/20 dark:to-[#ff6d1f]/10 rounded-lg">
-                        <Megaphone className="h-4 w-4 text-pink-600 dark:text-[#ff6d1f]" />
+                      <div className="p-1.5 bg-gradient-to-br from-pink-50 to-pink-100 dark:from-palette-orange/20 dark:to-palette-orange/10 rounded-lg">
+                        <Megaphone className="h-4 w-4 text-pink-600 dark:text-palette-orange" />
                       </div>
                       <Label className="text-lg font-semibold text-palette-navy dark:text-palette-cream">
                         {t('step1.targetPlatforms')} <span className="text-red-500">*</span>
                       </Label>
                     </div>
                     {socialAccounts.length === 0 ? (
-                      <div className="p-4 bg-gray-50 dark:bg-[#2a2a2a] border-2 border-gray-200 dark:border-palette-cream/10 rounded-lg shadow-sm">
+                      <div className="p-4 bg-gray-50 dark:bg-palette-dark-lighter border-2 border-gray-200 dark:border-palette-cream/10 rounded-lg shadow-sm">
                         <p className="text-sm text-gray-800 dark:text-palette-cream font-medium">
                           {t('step1.noAccounts')}{' '}
                           <Link 
                             href={`/workspace/${workspaceId}/socials`}
-                            className="text-palette-gold dark:text-[#ff6d1f] hover:underline font-semibold"
+                            className="text-palette-gold dark:text-palette-orange hover:underline font-semibold"
                           >
                             {t('step1.connectAccounts')}
                           </Link>
@@ -1023,7 +1023,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                         handleNext(e)
                       }}
                       disabled={isSubmitting || (currentStep === 1 && !isStep1Valid) || (currentStep === 2 && !isStep2Valid) || (currentStep === 3 && !isStep3Valid)}
-                      className="bg-palette-navy hover:bg-palette-navy/90 dark:bg-[#ff6d1f] dark:hover:bg-[#ff6d1f]/90 text-white"
+                      className="bg-palette-navy hover:bg-palette-navy/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white"
                     >
                       {t('navigation.next')}
                       <ChevronRight className="h-4 w-4 ml-2" />
@@ -1032,7 +1032,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                     <Button
                       type="submit"
                       disabled={isSubmitting || !isFormValid}
-                      className="bg-palette-navy hover:bg-palette-navy/90 dark:bg-[#ff6d1f] dark:hover:bg-[#ff6d1f]/90 text-white"
+                      className="bg-palette-navy hover:bg-palette-navy/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white"
                     >
                       {isSubmitting ? (
                         <>

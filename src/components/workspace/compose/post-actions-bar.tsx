@@ -68,7 +68,7 @@ export function PostActionsBar({
 
   return (
     <div className={cn(
-      "flex items-center justify-between gap-1.5 px-4 py-2.5 border-t border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] rounded-b-lg",
+      "flex items-center justify-between gap-1.5 px-4 py-2.5 border-t border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter rounded-b-lg",
       isGenerating && "opacity-50 pointer-events-none"
     )}>
       {/* Left Side - Action Buttons */}

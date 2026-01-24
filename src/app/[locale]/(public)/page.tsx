@@ -87,7 +87,7 @@ export default async function LandingPage({
 
   return (
     <>
-      <div className="relative bg-[#222222] overflow-hidden">
+      <div className="relative bg-palette-dark overflow-hidden">
         <Hero
           title={
             <div className="flex flex-col space-y-4 md:space-y-6" id="hero">
@@ -189,14 +189,14 @@ export default async function LandingPage({
       <BrandDnaDemo />
 
       {/* AI Content Demo */}
-      <section className="py-24 md:py-32 bg-[#222222]">
+      <section className="py-24 md:py-32 bg-palette-dark">
         <div className="container mx-auto px-4">
           <AIContentChatDemo />
         </div>
       </section>
 
       {/* Campaign Demo */}
-      <section className="py-24 md:py-32 bg-[#2a2a2a]">
+      <section className="py-24 md:py-32 bg-palette-dark-lighter">
         <div className="container mx-auto px-4">
           <CampaignWorkflowDemo />
         </div>
@@ -215,7 +215,7 @@ export default async function LandingPage({
       <FounderSection />
 
       {/* FAQ Section */}
-      <section id="faq" className="py-20 bg-[#222222] relative">
+      <section id="faq" className="py-20 bg-palette-dark relative">
         <Container>
           <div className="text-center mb-16 max-w-3xl mx-auto">
             <h2 className="text-4xl md:text-5xl font-extrabold text-palette-cream mb-4">

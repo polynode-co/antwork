@@ -1600,7 +1600,7 @@ export function ComposeCanvas({
             />
           )}
 
-          <Card className="bg-white dark:bg-[#222222] border-0 shadow-none flex-1 min-h-0">
+          <Card className="bg-white dark:bg-palette-dark border-0 shadow-none flex-1 min-h-0">
             <CardContent className="p-0 h-full flex flex-col">
               <div className="flex flex-col h-full gap-6">
                 {/* Post Content */}
@@ -1627,7 +1627,7 @@ export function ComposeCanvas({
                   const suggestionsContainerHeight = savedHeight + 86
                   return (
                     <div 
-                      className="border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#222222] rounded-lg pt-4 px-4 pb-2 pr-0 relative overflow-visible flex flex-col"
+                      className="border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark rounded-lg pt-4 px-4 pb-2 pr-0 relative overflow-visible flex flex-col"
                       style={{ 
                         height: `${suggestionsContainerHeight}px`,
                         minHeight: `${suggestionsContainerHeight}px`,

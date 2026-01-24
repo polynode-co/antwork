@@ -138,21 +138,21 @@ export function NavUser() {
             <DropdownMenuGroup>
               <DropdownMenuItem 
                 onClick={() => router.push('/usage')}
-                className="hover:bg-black/5 dark:hover:!bg-[#2a2a2a]/50 focus:bg-black/5 dark:focus:!bg-[#2a2a2a]/50"
+                className="hover:bg-black/5 dark:hover:!bg-palette-dark-lighter/50 focus:bg-black/5 dark:focus:!bg-palette-dark-lighter/50"
               >
                 <TrendingUp />
                 {t('usage')}
               </DropdownMenuItem>
               <DropdownMenuItem 
                 onClick={() => router.push('/billing')}
-                className="hover:bg-black/5 dark:hover:!bg-[#2a2a2a]/50 focus:bg-black/5 dark:focus:!bg-[#2a2a2a]/50"
+                className="hover:bg-black/5 dark:hover:!bg-palette-dark-lighter/50 focus:bg-black/5 dark:focus:!bg-palette-dark-lighter/50"
               >
                 <CreditCard />
                 {t('billing')}
               </DropdownMenuItem>
               <DropdownMenuItem 
                 onClick={() => router.push('/settings')}
-                className="hover:bg-black/5 dark:hover:!bg-[#2a2a2a]/50 focus:bg-black/5 dark:focus:!bg-[#2a2a2a]/50"
+                className="hover:bg-black/5 dark:hover:!bg-palette-dark-lighter/50 focus:bg-black/5 dark:focus:!bg-palette-dark-lighter/50"
               >
                 <Settings />
                 {t('settings')}
@@ -162,7 +162,7 @@ export function NavUser() {
             <DropdownMenuItem 
               onClick={handleLogout} 
               disabled={logoutLoading}
-              className="hover:bg-black/5 dark:hover:!bg-[#2a2a2a]/50 focus:bg-black/5 dark:focus:!bg-[#2a2a2a]/50"
+              className="hover:bg-black/5 dark:hover:!bg-palette-dark-lighter/50 focus:bg-black/5 dark:focus:!bg-palette-dark-lighter/50"
             >
               <LogOutIcon />
               {logoutLoading ? t('loggingOut') : t('signOut')}

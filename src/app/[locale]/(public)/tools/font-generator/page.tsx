@@ -65,7 +65,7 @@ export default async function FontGeneratorPage({
       <FontGenerator />
 
       {/* About Section */}
-      <section className="py-16 bg-[#222222]">
+      <section className="py-16 bg-palette-dark">
         <div className="container mx-auto px-4">
           <div className="max-w-4xl mx-auto space-y-8 text-palette-cream/80">
             <div>
@@ -96,19 +96,19 @@ export default async function FontGeneratorPage({
                 {tAbout('popularStyles.title')}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
+                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
                   <h3 className="font-bold text-palette-cream mb-2">{tAbout('popularStyles.boldItalic.title')}</h3>
                   <p className="text-sm">{tAbout('popularStyles.boldItalic.description')}</p>
                 </div>
-                <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
+                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
                   <h3 className="font-bold text-palette-cream mb-2">{tAbout('popularStyles.monospace.title')}</h3>
                   <p className="text-sm">{tAbout('popularStyles.monospace.description')}</p>
                 </div>
-                <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
+                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
                   <h3 className="font-bold text-palette-cream mb-2">{tAbout('popularStyles.cursiveScript.title')}</h3>
                   <p className="text-sm">{tAbout('popularStyles.cursiveScript.description')}</p>
                 </div>
-                <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
+                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
                   <h3 className="font-bold text-palette-cream mb-2">{tAbout('popularStyles.outlinedBubble.title')}</h3>
                   <p className="text-sm">{tAbout('popularStyles.outlinedBubble.description')}</p>
                 </div>

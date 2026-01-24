@@ -64,7 +64,7 @@ export default function SocialProofSection() {
 
 
   return (
-    <section className="py-20 md:py-28 bg-[#222222] relative overflow-hidden">
+    <section className="py-20 md:py-28 bg-palette-dark relative overflow-hidden">
       {/* Background decoration */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-10 left-10 w-64 h-64 bg-palette-blue/10 rounded-full blur-3xl"></div>
@@ -77,7 +77,7 @@ export default function SocialProofSection() {
           <div className="inline-flex items-center gap-3 bg-white/80 backdrop-blur-sm border-2 border-palette-blue/30 rounded-full px-6 py-3 shadow-lg">
             <Users className="w-5 h-5 text-palette-blue" />
             <span className="text-palette-cream font-bold text-lg">
-              {t('trustedBy')} <span className="text-[#ff6d1f]">{t('trustedByHighlight')}</span> {t('trustedBySuffix')}
+              {t('trustedBy')} <span className="text-palette-orange">{t('trustedByHighlight')}</span> {t('trustedBySuffix')}
             </span>
           </div>
         </div>
@@ -89,9 +89,9 @@ export default function SocialProofSection() {
             return (
               <div
                 key={index}
-                className="bg-[#2a2a2a] border border-palette-cream/10 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 text-center"
+                className="bg-palette-dark-lighter border border-palette-cream/10 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 text-center"
               >
-                <div className={`w-16 h-16 mx-auto mb-4 rounded-2xl bg-[#ff6d1f]/10 text-[#ff6d1f] flex items-center justify-center`}>
+                <div className={`w-16 h-16 mx-auto mb-4 rounded-2xl bg-palette-orange/10 text-palette-orange flex items-center justify-center`}>
                   <Icon className="w-8 h-8" />
                 </div>
                 <div className="text-3xl md:text-4xl font-black text-palette-cream mb-2">
@@ -117,10 +117,10 @@ export default function SocialProofSection() {
             return (
               <div
                 key={index}
-                className="bg-[#2a2a2a] border border-palette-cream/10 rounded-2xl p-6 shadow-md hover:shadow-lg transition-all duration-300 text-center"
+                className="bg-palette-dark-lighter border border-palette-cream/10 rounded-2xl p-6 shadow-md hover:shadow-lg transition-all duration-300 text-center"
               >
-                <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-[#ff6d1f]/10 flex items-center justify-center">
-                  <Icon className="w-7 h-7 text-[#ff6d1f]" />
+                <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-palette-orange/10 flex items-center justify-center">
+                  <Icon className="w-7 h-7 text-palette-orange" />
                 </div>
                 <h4 className="text-lg font-bold text-palette-cream mb-2">
                   {badge.text}

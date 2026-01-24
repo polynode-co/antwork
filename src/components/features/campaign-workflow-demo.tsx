@@ -91,7 +91,7 @@ export function CampaignWorkflowDemo() {
   ];
 
   return (
-    <div className="bg-[#222222] rounded-2xl border border-palette-cream/10 p-6 md:p-10">
+    <div className="bg-palette-dark rounded-2xl border border-palette-cream/10 p-6 md:p-10">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="text-center mb-12">
@@ -116,7 +116,7 @@ export function CampaignWorkflowDemo() {
                 onClick={() => setActiveStep(step.number)}
                 className={`relative p-4 md:p-6 rounded-xl border-2 transition-all text-left ${
                   isActive
-                    ? 'bg-[#ff6d1f]/10 border-[#ff6d1f] shadow-lg'
+                    ? 'bg-palette-orange/10 border-palette-orange shadow-lg'
                     : isCompleted
                     ? 'bg-green-500/10 border-green-500/30'
                     : 'bg-[#1a1a1a] border-palette-cream/10 hover:border-palette-cream/30'
@@ -127,7 +127,7 @@ export function CampaignWorkflowDemo() {
                 <div className="flex items-start gap-2 md:gap-3 mb-3">
                   <div className={`w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
                     isActive
-                      ? 'bg-[#ff6d1f]'
+                      ? 'bg-palette-orange'
                       : isCompleted
                       ? 'bg-green-500'
                       : 'bg-palette-cream/10'
@@ -139,10 +139,10 @@ export function CampaignWorkflowDemo() {
                     )}
                   </div>
                   <div className={`w-8 h-8 md:w-10 md:h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                    isActive ? 'bg-[#ff6d1f]/20' : 'bg-palette-cream/5'
+                    isActive ? 'bg-palette-orange/20' : 'bg-palette-cream/5'
                   }`}>
                     <Icon className={`w-4 h-4 md:w-5 md:h-5 ${
-                      isActive ? 'text-[#ff6d1f]' : 'text-palette-cream/50'
+                      isActive ? 'text-palette-orange' : 'text-palette-cream/50'
                     }`} />
                   </div>
                 </div>
@@ -181,7 +181,7 @@ export function CampaignWorkflowDemo() {
                 {/* Inputs */}
                 <div>
                   <div className="flex items-center gap-2 mb-3">
-                    <ArrowRight className="w-4 h-4 text-[#ff6d1f]" />
+                    <ArrowRight className="w-4 h-4 text-palette-orange" />
                     <span className="text-sm font-semibold text-palette-cream/70">Inputs</span>
                   </div>
                   <div className="space-y-2">
@@ -193,7 +193,7 @@ export function CampaignWorkflowDemo() {
                         transition={{ delay: index * 0.1 }}
                         className="flex items-start gap-2 text-sm text-palette-cream/60"
                       >
-                        <span className="text-[#ff6d1f] mt-1">•</span>
+                        <span className="text-palette-orange mt-1">•</span>
                         <span>{input}</span>
                       </motion.div>
                     ))}
@@ -229,26 +229,26 @@ export function CampaignWorkflowDemo() {
                   <motion.div
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    className="bg-[#2a2a2a] rounded-lg border border-palette-cream/5 p-6 space-y-4"
+                    className="bg-palette-dark-lighter rounded-lg border border-palette-cream/5 p-6 space-y-4"
                   >
                     <div className="flex items-center gap-3 mb-4">
-                      <Calendar className="w-5 h-5 text-[#ff6d1f]" />
+                      <Calendar className="w-5 h-5 text-palette-orange" />
                       <h5 className="font-semibold text-palette-cream">Campaign Setup</h5>
                     </div>
                     <div className="space-y-3 text-sm">
-                      <div className="flex justify-between items-center p-3 bg-[#222222] rounded">
+                      <div className="flex justify-between items-center p-3 bg-palette-dark rounded">
                         <span className="text-palette-cream/60">Name</span>
                         <span className="text-palette-cream font-medium">Summer Product Launch</span>
                       </div>
-                      <div className="flex justify-between items-center p-3 bg-[#222222] rounded">
+                      <div className="flex justify-between items-center p-3 bg-palette-dark rounded">
                         <span className="text-palette-cream/60">Duration</span>
                         <span className="text-palette-cream font-medium">30 days</span>
                       </div>
-                      <div className="flex justify-between items-center p-3 bg-[#222222] rounded">
+                      <div className="flex justify-between items-center p-3 bg-palette-dark rounded">
                         <span className="text-palette-cream/60">Frequency</span>
                         <span className="text-palette-cream font-medium">3x per week</span>
                       </div>
-                      <div className="flex justify-between items-center p-3 bg-[#222222] rounded">
+                      <div className="flex justify-between items-center p-3 bg-palette-dark rounded">
                         <span className="text-palette-cream/60">Est. Posts</span>
                         <span className="text-green-400 font-bold">12 posts</span>
                       </div>
@@ -263,7 +263,7 @@ export function CampaignWorkflowDemo() {
                     className="space-y-3"
                   >
                     <div className="flex items-center gap-2 mb-4">
-                      <Sparkles className="w-5 h-5 text-[#ff6d1f]" />
+                      <Sparkles className="w-5 h-5 text-palette-orange" />
                       <h5 className="font-semibold text-palette-cream">AI Generating Posts</h5>
                     </div>
                     {[1, 2, 3, 4].map((post, index) => (
@@ -272,7 +272,7 @@ export function CampaignWorkflowDemo() {
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: index * 0.15 }}
-                        className="bg-[#2a2a2a] rounded-lg border border-palette-cream/5 p-4"
+                        className="bg-palette-dark-lighter rounded-lg border border-palette-cream/5 p-4"
                       >
                         <div className="flex items-center justify-between mb-2">
                           <span className="text-xs text-palette-cream/50">Post {post} of 12</span>
@@ -280,15 +280,15 @@ export function CampaignWorkflowDemo() {
                             animate={{ rotate: 360 }}
                             transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
                           >
-                            <Sparkles className="w-4 h-4 text-[#ff6d1f]" />
+                            <Sparkles className="w-4 h-4 text-palette-orange" />
                           </motion.div>
                         </div>
-                        <div className="h-2 bg-[#222222] rounded-full overflow-hidden">
+                        <div className="h-2 bg-palette-dark rounded-full overflow-hidden">
                           <motion.div
                             initial={{ width: 0 }}
                             animate={{ width: '100%' }}
                             transition={{ duration: 0.8, delay: index * 0.15 }}
-                            className="h-full bg-[#ff6d1f]"
+                            className="h-full bg-palette-orange"
                           />
                         </div>
                       </motion.div>
@@ -308,8 +308,8 @@ export function CampaignWorkflowDemo() {
                         onClick={() => setReviewTab('posts')}
                         className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
                           reviewTab === 'posts'
-                            ? 'bg-[#ff6d1f]/20 text-[#ff6d1f]'
-                            : 'bg-[#2a2a2a] text-palette-cream/50 hover:text-palette-cream/70'
+                            ? 'bg-palette-orange/20 text-palette-orange'
+                            : 'bg-palette-dark-lighter text-palette-cream/50 hover:text-palette-cream/70'
                         }`}
                       >
                         <Eye className="w-4 h-4" />
@@ -319,8 +319,8 @@ export function CampaignWorkflowDemo() {
                         onClick={() => setReviewTab('ai')}
                         className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
                           reviewTab === 'ai'
-                            ? 'bg-[#ff6d1f]/20 text-[#ff6d1f]'
-                            : 'bg-[#2a2a2a] text-palette-cream/50 hover:text-palette-cream/70'
+                            ? 'bg-palette-orange/20 text-palette-orange'
+                            : 'bg-palette-dark-lighter text-palette-cream/50 hover:text-palette-cream/70'
                         }`}
                       >
                         <MessageSquare className="w-4 h-4" />
@@ -338,12 +338,12 @@ export function CampaignWorkflowDemo() {
                               initial={{ opacity: 0, y: 10 }}
                               animate={{ opacity: 1, y: 0 }}
                               transition={{ delay: index * 0.1 }}
-                              className="bg-[#2a2a2a] rounded-lg border border-yellow-500/20 p-4"
+                              className="bg-palette-dark-lighter rounded-lg border border-yellow-500/20 p-4"
                             >
                               <div className="flex items-center justify-between mb-3">
                                 <div className="flex items-center gap-2">
-                                  <div className="w-6 h-6 rounded bg-[#ff6d1f]/20 flex items-center justify-center">
-                                    <span className="text-xs font-bold text-[#ff6d1f]">{post.platform[0]}</span>
+                                  <div className="w-6 h-6 rounded bg-palette-orange/20 flex items-center justify-center">
+                                    <span className="text-xs font-bold text-palette-orange">{post.platform[0]}</span>
                                   </div>
                                   <span className="text-xs font-medium text-palette-cream">{post.platform}</span>
                                 </div>
@@ -357,7 +357,7 @@ export function CampaignWorkflowDemo() {
                                   size="sm" 
                                   variant="outline" 
                                   onClick={() => setReviewTab('ai')}
-                                  className="text-xs h-7 border-palette-cream/20 text-palette-cream/70 hover:border-[#ff6d1f] hover:text-[#ff6d1f]"
+                                  className="text-xs h-7 border-palette-cream/20 text-palette-cream/70 hover:border-palette-orange hover:text-palette-orange"
                                 >
                                   AI Edit
                                 </Button>
@@ -369,16 +369,16 @@ export function CampaignWorkflowDemo() {
                           ))}
                         </div>
                       ) : (
-                        <div className="bg-[#2a2a2a] rounded-lg border border-palette-cream/10 p-4 h-full flex flex-col">
+                        <div className="bg-palette-dark-lighter rounded-lg border border-palette-cream/10 p-4 h-full flex flex-col">
                           {/* AI Chat Interface */}
                           <div className="flex-1 space-y-3 mb-4 overflow-y-auto">
                             {/* User Message */}
                             <div className="flex gap-3">
-                              <div className="w-8 h-8 rounded-full bg-[#ff6d1f]/20 flex items-center justify-center flex-shrink-0">
-                                <User className="w-4 h-4 text-[#ff6d1f]" />
+                              <div className="w-8 h-8 rounded-full bg-palette-orange/20 flex items-center justify-center flex-shrink-0">
+                                <User className="w-4 h-4 text-palette-orange" />
                               </div>
                               <div className="flex-1">
-                                <div className="bg-[#222222] rounded-lg p-3 border border-palette-cream/5">
+                                <div className="bg-palette-dark rounded-lg p-3 border border-palette-cream/5">
                                   <p className="text-sm text-palette-cream/80">
                                     Make this post more engaging and add a call to action
                                   </p>
@@ -427,11 +427,11 @@ export function CampaignWorkflowDemo() {
 
                             {/* User Follow-up */}
                             <div className="flex gap-3">
-                              <div className="w-8 h-8 rounded-full bg-[#ff6d1f]/20 flex items-center justify-center flex-shrink-0">
-                                <User className="w-4 h-4 text-[#ff6d1f]" />
+                              <div className="w-8 h-8 rounded-full bg-palette-orange/20 flex items-center justify-center flex-shrink-0">
+                                <User className="w-4 h-4 text-palette-orange" />
                               </div>
                               <div className="flex-1">
-                                <div className="bg-[#222222] rounded-lg p-3 border border-palette-cream/5">
+                                <div className="bg-palette-dark rounded-lg p-3 border border-palette-cream/5">
                                   <p className="text-sm text-palette-cream/80">
                                     Perfect! Apply this to all posts in the campaign
                                   </p>
@@ -447,9 +447,9 @@ export function CampaignWorkflowDemo() {
                               <input
                                 type="text"
                                 placeholder="Ask AI to refine this post..."
-                                className="flex-1 bg-[#222222] border border-palette-cream/10 rounded-lg px-4 py-2 text-sm text-palette-cream placeholder:text-palette-cream/40 focus:outline-none focus:border-[#ff6d1f]/50"
+                                className="flex-1 bg-palette-dark border border-palette-cream/10 rounded-lg px-4 py-2 text-sm text-palette-cream placeholder:text-palette-cream/40 focus:outline-none focus:border-palette-orange/50"
                               />
-                              <button className="bg-[#ff6d1f] hover:bg-[#ff6d1f]/90 text-white p-2 rounded-lg transition-colors">
+                              <button className="bg-palette-orange hover:bg-palette-orange/90 text-white p-2 rounded-lg transition-colors">
                                 <Send className="w-4 h-4" />
                               </button>
                             </div>
@@ -467,7 +467,7 @@ export function CampaignWorkflowDemo() {
                   <motion.div
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    className="bg-[#2a2a2a] rounded-lg border border-green-500/20 p-6 space-y-4"
+                    className="bg-palette-dark-lighter rounded-lg border border-green-500/20 p-6 space-y-4"
                   >
                     <div className="flex items-center gap-2 mb-4">
                       <CheckCircle className="w-5 h-5 text-green-500" />
@@ -475,34 +475,34 @@ export function CampaignWorkflowDemo() {
                     </div>
                     
                     <div className="grid grid-cols-2 gap-4">
-                      <div className="bg-[#222222] rounded-lg p-4 text-center">
+                      <div className="bg-palette-dark rounded-lg p-4 text-center">
                         <div className="text-3xl font-bold text-green-400 mb-1">11</div>
                         <div className="text-xs text-palette-cream/60">Posts Approved</div>
                       </div>
-                      <div className="bg-[#222222] rounded-lg p-4 text-center">
-                        <div className="text-3xl font-bold text-[#ff6d1f] mb-1">55</div>
+                      <div className="bg-palette-dark rounded-lg p-4 text-center">
+                        <div className="text-3xl font-bold text-palette-orange mb-1">55</div>
                         <div className="text-xs text-palette-cream/60">Total Scheduled</div>
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between p-3 bg-[#222222] rounded">
+                      <div className="flex items-center justify-between p-3 bg-palette-dark rounded">
                         <span className="text-sm text-palette-cream/60">LinkedIn</span>
                         <span className="text-sm text-green-400 font-medium">11 posts</span>
                       </div>
-                      <div className="flex items-center justify-between p-3 bg-[#222222] rounded">
+                      <div className="flex items-center justify-between p-3 bg-palette-dark rounded">
                         <span className="text-sm text-palette-cream/60">X (Twitter)</span>
                         <span className="text-sm text-green-400 font-medium">11 posts</span>
                       </div>
-                      <div className="flex items-center justify-between p-3 bg-[#222222] rounded">
+                      <div className="flex items-center justify-between p-3 bg-palette-dark rounded">
                         <span className="text-sm text-palette-cream/60">Facebook</span>
                         <span className="text-sm text-green-400 font-medium">11 posts</span>
                       </div>
-                      <div className="flex items-center justify-between p-3 bg-[#222222] rounded">
+                      <div className="flex items-center justify-between p-3 bg-palette-dark rounded">
                         <span className="text-sm text-palette-cream/60">Instagram</span>
                         <span className="text-sm text-green-400 font-medium">11 posts</span>
                       </div>
-                      <div className="flex items-center justify-between p-3 bg-[#222222] rounded">
+                      <div className="flex items-center justify-between p-3 bg-palette-dark rounded">
                         <span className="text-sm text-palette-cream/60">Threads</span>
                         <span className="text-sm text-green-400 font-medium">11 posts</span>
                       </div>
@@ -525,7 +525,7 @@ export function CampaignWorkflowDemo() {
                   onClick={() => setActiveStep(step.number)}
                   className={`h-2 rounded-full transition-all ${
                     activeStep === step.number
-                      ? 'w-12 bg-[#ff6d1f]'
+                      ? 'w-12 bg-palette-orange'
                       : activeStep > step.number
                       ? 'w-8 bg-green-500'
                       : 'w-8 bg-palette-cream/20'
@@ -551,7 +551,7 @@ export function CampaignWorkflowDemo() {
                 size="sm"
                 onClick={() => setActiveStep(Math.min(4, activeStep + 1) as 1 | 2 | 3 | 4)}
                 disabled={activeStep === 4}
-                className="bg-[#ff6d1f] text-white hover:bg-[#ff6d1f]/90 text-xs md:text-sm"
+                className="bg-palette-orange text-white hover:bg-palette-orange/90 text-xs md:text-sm"
               >
                 <span className="hidden sm:inline">Next Step</span>
                 <span className="sm:hidden">Next</span>
@@ -569,7 +569,7 @@ export function CampaignWorkflowDemo() {
               <div key={step.number} className="flex flex-col items-center relative">
                 <div className={`w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center mb-2 relative z-10 ${
                   activeStep >= step.number
-                    ? 'bg-[#ff6d1f]'
+                    ? 'bg-palette-orange'
                     : 'bg-[#1a1a1a] border-2 border-palette-cream/20'
                 }`}>
                   {activeStep > step.number ? (
@@ -580,7 +580,7 @@ export function CampaignWorkflowDemo() {
                 </div>
                 {index < steps.length - 1 && (
                   <motion.div
-                    className="hidden md:block absolute top-6 left-1/2 h-1 bg-[#ff6d1f] z-0"
+                    className="hidden md:block absolute top-6 left-1/2 h-1 bg-palette-orange z-0"
                     initial={{ width: 0 }}
                     animate={{ 
                       width: activeStep > step.number ? 'calc(100% + 1rem)' : 0 

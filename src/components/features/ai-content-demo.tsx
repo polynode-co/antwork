@@ -7,12 +7,12 @@ import { MessageSquare, Sparkles, CheckCircle } from 'lucide-react';
 
 export function AIContentDemo() {
   return (
-    <div className="bg-[#222222] rounded-2xl border border-palette-cream/10 p-8 md:p-12">
+    <div className="bg-palette-dark rounded-2xl border border-palette-cream/10 p-8 md:p-12">
       <div className="max-w-5xl mx-auto space-y-8">
         {/* Demo Header */}
         <div className="text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#ff6d1f]/10 border border-[#ff6d1f]/20">
-            <Sparkles className="w-4 h-4 text-[#ff6d1f]" />
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-palette-orange/10 border border-palette-orange/20">
+            <Sparkles className="w-4 h-4 text-palette-orange" />
             <span className="text-sm font-semibold text-palette-cream">Live Demo</span>
           </div>
           <p className="text-palette-cream/70">
@@ -23,7 +23,7 @@ export function AIContentDemo() {
         {/* Prompt Input */}
         <div className="bg-[#1a1a1a] rounded-xl p-6 border border-palette-cream/5">
           <div className="flex items-start gap-3">
-            <MessageSquare className="w-5 h-5 text-[#ff6d1f] flex-shrink-0 mt-1" />
+            <MessageSquare className="w-5 h-5 text-palette-orange flex-shrink-0 mt-1" />
             <div className="flex-1">
               <p className="text-sm font-medium text-palette-cream/50 mb-2">Your Prompt</p>
               <p className="text-palette-cream">
@@ -43,7 +43,7 @@ export function AIContentDemo() {
               transition={{ delay: index * 0.1 }}
               className={`px-4 py-2 rounded-lg border ${
                 platform === 'LinkedIn'
-                  ? 'bg-[#ff6d1f]/10 border-[#ff6d1f] text-[#ff6d1f]'
+                  ? 'bg-palette-orange/10 border-palette-orange text-palette-orange'
                   : 'bg-[#1a1a1a] border-palette-cream/10 text-palette-cream/50'
               } font-medium text-sm`}
             >
@@ -59,7 +59,7 @@ export function AIContentDemo() {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.3 }}
-            className="bg-[#1a1a1a] rounded-xl p-6 border border-[#ff6d1f]/20"
+            className="bg-[#1a1a1a] rounded-xl p-6 border border-palette-orange/20"
           >
             <div className="flex items-center gap-3 mb-4">
               <div className="w-8 h-8 rounded bg-[#0077B5] flex items-center justify-center">

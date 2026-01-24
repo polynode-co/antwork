@@ -259,7 +259,7 @@ export function MediaCarousel({
                   fileType={item.type === 'file' ? item.file.type : undefined}
                 />
                 {isGeneratingImage && isSelectedForRefinement && unifiedIndex === selectedImageIndex && (
-                  <div className="w-40 h-40 rounded-lg border-2 border-dashed border-gray-300 dark:border-palette-cream/10 bg-gray-50 dark:bg-[#3a3a3a]/50 flex items-center justify-center animate-pulse">
+                  <div className="w-40 h-40 rounded-lg border-2 border-dashed border-accent/30 dark:border-palette-cream/10 bg-accent/10 dark:bg-accent/20 flex items-center justify-center animate-pulse">
                     <div className="flex flex-col items-center gap-2">
                       <Loader2 className="h-6 w-6 text-gray-400 dark:text-palette-cream/50 animate-spin" />
                       <span className="text-xs text-gray-500 dark:text-palette-cream/70">Refining...</span>

@@ -46,9 +46,9 @@ export default async function TermsPage({
   const appName = process.env.NEXT_PUBLIC_APP_NAME || 'Antwork';
 
   return (
-    <div className="min-h-screen bg-[#222222] flex flex-col"><main className="flex-1">
+    <div className="min-h-screen bg-palette-dark flex flex-col"><main className="flex-1">
           {/* Hero Section */}
-          <div className="bg-[#222222] text-palette-cream py-20 relative overflow-hidden flex items-center min-h-[400px]">
+          <div className="bg-palette-dark text-palette-cream py-20 relative overflow-hidden flex items-center min-h-[400px]">
             {/* Ant decorations */}
             <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
               <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-10 transform -rotate-12 brightness-0 invert" />
@@ -60,8 +60,8 @@ export default async function TermsPage({
             </div>
             
             <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 w-full">
-              <div className="inline-flex items-center justify-center w-20 h-20 bg-[#ff6d1f]/20 rounded-full mb-6">
-                <Scale className="w-10 h-10 text-[#ff6d1f]" />
+              <div className="inline-flex items-center justify-center w-20 h-20 bg-palette-orange/20 rounded-full mb-6">
+                <Scale className="w-10 h-10 text-palette-orange" />
               </div>
               <h1 className="text-4xl md:text-5xl font-bold mb-4 text-palette-cream">{t('title')}</h1>
               <p className="text-xl text-palette-cream/70 mb-4">
@@ -72,7 +72,7 @@ export default async function TermsPage({
                   <Clock className="w-4 h-4" />
                   <span>{t('lastUpdated')}: {new Date().toLocaleDateString(locale)}</span>
                 </div>
-                <Badge variant="outline" className="bg-[#ff6d1f]/10 text-palette-cream border-[#ff6d1f]/20">
+                <Badge variant="outline" className="bg-palette-orange/10 text-palette-cream border-palette-orange/20">
                   Antwork
                 </Badge>
               </div>
@@ -83,9 +83,9 @@ export default async function TermsPage({
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
           <div className="space-y-6">
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <FileText className="w-6 h-6 text-[#ff6d1f]" />
+                  <FileText className="w-6 h-6 text-palette-orange" />
                   {tSections('acceptance.title')}
             </CardTitle>
           </CardHeader>
@@ -100,9 +100,9 @@ export default async function TermsPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Shield className="w-6 h-6 text-[#ff6d1f]" />
+                  <Shield className="w-6 h-6 text-palette-orange" />
                   {tSections('useLicense.title')}
                 </CardTitle>
               </CardHeader>
@@ -122,9 +122,9 @@ export default async function TermsPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <AlertCircle className="w-6 h-6 text-[#ff6d1f]" />
+                  <AlertCircle className="w-6 h-6 text-palette-orange" />
                   {tSections('accountResponsibilities.title')}
                 </CardTitle>
               </CardHeader>
@@ -144,9 +144,9 @@ export default async function TermsPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Scale className="w-6 h-6 text-[#ff6d1f]" />
+                  <Scale className="w-6 h-6 text-palette-orange" />
                   {tSections('serviceUsage.title')}
                 </CardTitle>
               </CardHeader>
@@ -175,9 +175,9 @@ export default async function TermsPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Shield className="w-6 h-6 text-[#ff6d1f]" />
+                  <Shield className="w-6 h-6 text-palette-orange" />
                   {tSections('intellectualProperty.title')}
                 </CardTitle>
               </CardHeader>
@@ -210,9 +210,9 @@ export default async function TermsPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <AlertCircle className="w-6 h-6 text-[#ff6d1f]" />
+                  <AlertCircle className="w-6 h-6 text-palette-orange" />
                   {tSections('disclaimers.title')}
                 </CardTitle>
               </CardHeader>
@@ -233,9 +233,9 @@ export default async function TermsPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Scale className="w-6 h-6 text-[#ff6d1f]" />
+                  <Scale className="w-6 h-6 text-palette-orange" />
                   {tSections('payments.title')}
                 </CardTitle>
               </CardHeader>
@@ -265,9 +265,9 @@ export default async function TermsPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <FileText className="w-6 h-6 text-[#ff6d1f]" />
+                  <FileText className="w-6 h-6 text-palette-orange" />
                   {tSections('termination.title')}
                 </CardTitle>
               </CardHeader>
@@ -282,25 +282,25 @@ export default async function TermsPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Shield className="w-6 h-6 text-[#ff6d1f]" />
+                  <Shield className="w-6 h-6 text-palette-orange" />
                   {tSections('privacyPolicy.title')}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 pt-6">
                 <p className="text-palette-cream/70 leading-relaxed">
                   {tSections('privacyPolicy.content')}{' '}
-                  <Link href="/privacy" className="text-[#ff6d1f] hover:underline font-semibold">{tSections('privacyPolicy.link')}</Link>,{' '}
+                  <Link href="/privacy" className="text-palette-orange hover:underline font-semibold">{tSections('privacyPolicy.link')}</Link>,{' '}
                   {tSections('privacyPolicy.content2')}
                 </p>
               </CardContent>
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Scale className="w-6 h-6 text-[#ff6d1f]" />
+                  <Scale className="w-6 h-6 text-palette-orange" />
                   {tSections('socialMediaIntegration.title')}
                 </CardTitle>
               </CardHeader>
@@ -320,9 +320,9 @@ export default async function TermsPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Scale className="w-6 h-6 text-[#ff6d1f]" />
+                  <Scale className="w-6 h-6 text-palette-orange" />
                   {tSections('changes.title')}
                 </CardTitle>
               </CardHeader>
@@ -337,9 +337,9 @@ export default async function TermsPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Scale className="w-6 h-6 text-[#ff6d1f]" />
+                  <Scale className="w-6 h-6 text-palette-orange" />
                   {tSections('legalEntity.title')}
                 </CardTitle>
               </CardHeader>
@@ -347,7 +347,7 @@ export default async function TermsPage({
                 <p className="text-palette-cream/70 leading-relaxed">
                   {tSections('legalEntity.content')}
                 </p>
-                <div className="bg-gradient-to-r from-[#2a2a2a] to-[#2a2a2a] p-6 rounded-lg border border-palette-cream/10">
+                <div className="bg-gradient-to-r from-palette-dark-lighter to-palette-dark-lighter p-6 rounded-lg border border-palette-cream/10">
                   <div className="space-y-3">
                     <div>
                       <p className="text-palette-cream/70"><strong>{tSections('legalEntity.companyName')}</strong></p>
@@ -368,9 +368,9 @@ export default async function TermsPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Mail className="w-6 h-6 text-[#ff6d1f]" />
+                  <Mail className="w-6 h-6 text-palette-orange" />
                   {tSections('contact.title')}
                 </CardTitle>
               </CardHeader>
@@ -378,25 +378,25 @@ export default async function TermsPage({
                 <p className="text-palette-cream/70 leading-relaxed">
                   {tSections('contact.intro')}
                 </p>
-                <div className="bg-gradient-to-r from-[#2a2a2a] to-[#2a2a2a] p-6 rounded-lg border border-palette-cream/10">
+                <div className="bg-gradient-to-r from-palette-dark-lighter to-palette-dark-lighter p-6 rounded-lg border border-palette-cream/10">
                   <div className="flex items-center gap-2 mb-3">
-                    <Mail className="w-5 h-5 text-[#ff6d1f]" />
+                    <Mail className="w-5 h-5 text-palette-orange" />
                     <h4 className="font-semibold text-palette-cream">{tSections('contact.getInTouch')}</h4>
                   </div>
                   <div className="space-y-2">
-                    <p className="text-palette-cream/70"><strong>{tSections('contact.email')}</strong> <a href="mailto:hello@antwork.io" className="text-[#ff6d1f] hover:underline">hello@antwork.io</a></p>
-                    <p className="text-palette-cream/70"><strong>{tSections('contact.website')}</strong> <a href="https://antwork.io" className="text-[#ff6d1f] hover:underline" target="_blank" rel="noopener noreferrer">antwork.io</a></p>
+                    <p className="text-palette-cream/70"><strong>{tSections('contact.email')}</strong> <a href="mailto:hello@antwork.io" className="text-palette-orange hover:underline">hello@antwork.io</a></p>
+                    <p className="text-palette-cream/70"><strong>{tSections('contact.website')}</strong> <a href="https://antwork.io" className="text-palette-orange hover:underline" target="_blank" rel="noopener noreferrer">antwork.io</a></p>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
             {/* Contact CTA */}
-            <div className="mt-8 p-8 bg-gradient-to-br from-[#222222] to-[#2a2a2a] text-white rounded-lg shadow-lg">
+            <div className="mt-8 p-8 bg-gradient-to-br from-palette-dark to-palette-dark-lighter text-white rounded-lg shadow-lg">
               <div className="flex items-start gap-4">
                 <div className="flex-shrink-0">
-                  <div className="w-12 h-12 bg-[#ff6d1f]/20 rounded-full flex items-center justify-center">
-                    <Mail className="w-6 h-6 text-[#ff6d1f]" />
+                  <div className="w-12 h-12 bg-palette-orange/20 rounded-full flex items-center justify-center">
+                    <Mail className="w-6 h-6 text-palette-orange" />
                   </div>
                 </div>
                 <div className="flex-1">
@@ -406,7 +406,7 @@ export default async function TermsPage({
                   </p>
                   <a 
                     href="mailto:hello@antwork.io" 
-                    className="inline-flex items-center gap-2 bg-[#ff6d1f] text-white px-6 py-3 rounded-lg font-semibold hover:bg-[#ff6d1f]/90 transition-colors"
+                    className="inline-flex items-center gap-2 bg-palette-orange text-white px-6 py-3 rounded-lg font-semibold hover:bg-palette-orange/90 transition-colors"
                   >
                     <Mail className="w-4 h-4" />
                     {tSections('cta.button')}
@@ -415,9 +415,9 @@ export default async function TermsPage({
               </div>
             </div>
 
-            <div className="mt-6 p-6 bg-[#ff6d1f]/10 border border-[#ff6d1f]/20 rounded-lg">
+            <div className="mt-6 p-6 bg-palette-orange/10 border border-palette-orange/20 rounded-lg">
               <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-[#ff6d1f] flex-shrink-0 mt-0.5" />
+                <AlertCircle className="w-5 h-5 text-palette-orange flex-shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm text-palette-cream/80 leading-relaxed">
                     <strong>{tSections('important.text')}</strong> {tSections('important.content')}

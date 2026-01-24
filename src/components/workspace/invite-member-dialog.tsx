@@ -108,7 +108,7 @@ export function InviteMemberDialog({ workspaceId, onInviteSent }: InviteMemberDi
           {t('inviteButton')}
         </CorporateButton>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px] bg-white dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/10">
+      <DialogContent className="sm:max-w-[425px] bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle className="text-gray-900 dark:text-palette-cream">{t('inviteTitle')}</DialogTitle>
@@ -126,7 +126,7 @@ export function InviteMemberDialog({ workspaceId, onInviteSent }: InviteMemberDi
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={loading}
-                className="bg-white dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/10"
+                className="bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10"
               />
             </div>
             <div className="grid gap-2">
@@ -136,10 +136,10 @@ export function InviteMemberDialog({ workspaceId, onInviteSent }: InviteMemberDi
                 onValueChange={(value) => setRole(value as WorkspaceRole)}
                 disabled={loading}
               >
-                <SelectTrigger id="role" className="bg-white dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/10">
+                <SelectTrigger id="role" className="bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-white dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/10">
+                <SelectContent className="bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10">
                   <SelectItem value="member" className="text-gray-900 dark:text-palette-cream">{tRoles('member')}</SelectItem>
                   <SelectItem value="admin" className="text-gray-900 dark:text-palette-cream">{tRoles('admin')}</SelectItem>
                 </SelectContent>

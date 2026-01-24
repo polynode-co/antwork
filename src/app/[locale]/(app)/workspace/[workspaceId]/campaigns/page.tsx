@@ -258,7 +258,7 @@ export default function CampaignsPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-background">
+    <div className="flex-1 overflow-auto bg-white dark:bg-background">
       <div className="max-w-[1600px] mx-auto py-4 sm:py-6 md:py-8">
         {/* Header */}
         <PageHeader
@@ -326,7 +326,7 @@ export default function CampaignsPage() {
 
       {/* Delete Campaign Confirmation Dialog */}
       <AlertDialog open={!!deletingCampaign} onOpenChange={(open) => !open && setDeletingCampaign(null)}>
-        <AlertDialogContent className="bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+        <AlertDialogContent className="bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-palette-navy dark:text-palette-cream">
               {t('delete.title')}
@@ -337,7 +337,7 @@ export default function CampaignsPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="bg-white dark:bg-[#2a2a2a] border-palette-navy/20 dark:border-palette-cream/10 text-palette-navy dark:text-palette-cream hover:bg-white/80 dark:hover:bg-[#2a2a2a]/50">
+            <AlertDialogCancel className="bg-white dark:bg-palette-dark-lighter border-palette-navy/20 dark:border-palette-cream/10 text-palette-navy dark:text-palette-cream hover:bg-white/80 dark:hover:bg-palette-dark-lighter/50">
               {t('delete.cancel')}
             </AlertDialogCancel>
             <AlertDialogAction 

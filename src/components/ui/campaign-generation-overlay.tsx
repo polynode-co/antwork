@@ -43,7 +43,7 @@ export function CampaignGenerationOverlay({ open, totalPosts, currentCount, mess
               </div>
             </div>
 
-            <h2 className="text-lg font-semibold text-palette-navy dark:text-foreground mb-2">{defaultTitle}</h2>
+            <h2 className="text-lg font-semibold text-palette-navy dark:text-palette-cream mb-2">{defaultTitle}</h2>
             <p className="text-sm text-gray-600 dark:text-muted-foreground mb-4">
               {defaultMessage}
             </p>
@@ -65,7 +65,7 @@ export function CampaignGenerationOverlay({ open, totalPosts, currentCount, mess
               <button
                 type="button"
                 onClick={onCancel}
-                className="mt-6 inline-flex items-center px-4 py-2 rounded-md bg-white dark:bg-background text-gray-700 dark:text-foreground border border-gray-300 dark:border-border hover:bg-gray-50 dark:hover:bg-muted"
+                className="mt-6 inline-flex items-center px-4 py-2 rounded-md bg-white dark:bg-background text-gray-700 dark:text-palette-cream border border-gray-300 dark:border-border hover:bg-gray-50 dark:hover:bg-muted"
               >
                 {t('cancel')}
               </button>

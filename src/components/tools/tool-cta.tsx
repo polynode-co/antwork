@@ -49,11 +49,11 @@ export default function ToolCTA({
 
   if (variant === 'compact') {
     return (
-      <section className="py-8 bg-[#ff6d1f]/5 border-y border-[#ff6d1f]/20">
+      <section className="py-8 bg-palette-orange/5 border-y border-palette-orange/20">
         <Container>
           <div className="flex flex-col md:flex-row items-center justify-between gap-6 max-w-6xl mx-auto">
             <div className="flex items-center gap-3">
-              <Sparkles className="w-6 h-6 text-[#ff6d1f]" />
+              <Sparkles className="w-6 h-6 text-palette-orange" />
               <p className="text-palette-cream/80">
                 {description}
               </p>
@@ -61,7 +61,7 @@ export default function ToolCTA({
             <Link href={ctaLink} onClick={handleCTAClick}>
               <Button 
                 size="lg" 
-                className="bg-[#ff6d1f] hover:bg-[#ff6d1f]/90 text-white font-semibold"
+                className="bg-palette-orange hover:bg-palette-orange/90 text-white font-semibold"
               >
                 {ctaText}
                 <ArrowRight className="ml-2 w-4 h-4" />
@@ -74,7 +74,7 @@ export default function ToolCTA({
   }
 
   return (
-    <section className="py-16 md:py-24 bg-gradient-to-br from-[#ff6d1f]/10 via-[#222222] to-[#222222]">
+    <section className="py-16 md:py-24 bg-gradient-to-br from-palette-orange/10 via-palette-dark to-palette-dark">
       <Container>
         <div className="max-w-4xl mx-auto text-center space-y-8">
           <div className="space-y-4">
@@ -90,7 +90,7 @@ export default function ToolCTA({
             <Link href={ctaLink} onClick={handleCTAClick}>
               <Button 
                 size="lg" 
-                className="bg-[#ff6d1f] hover:bg-[#ff6d1f]/90 text-white font-semibold text-base px-8"
+                className="bg-palette-orange hover:bg-palette-orange/90 text-white font-semibold text-base px-8"
               >
                 {ctaText}
                 <ArrowRight className="ml-2 w-5 h-5" />
@@ -108,7 +108,7 @@ export default function ToolCTA({
           </div>
 
           <div className="flex items-center justify-center gap-2 text-sm text-palette-cream/60">
-            <Sparkles className="w-4 h-4 text-[#ff6d1f]" />
+            <Sparkles className="w-4 h-4 text-palette-orange" />
             <span>No credit card required • 7-day free trial</span>
           </div>
         </div>

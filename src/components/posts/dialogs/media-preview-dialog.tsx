@@ -104,7 +104,7 @@ export function MediaPreviewDialog({
         <div className="relative flex flex-col">
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-border flex-shrink-0">
-            <span className="text-sm font-medium text-gray-700 dark:text-foreground">
+            <span className="text-sm font-medium text-gray-700 dark:text-palette-cream">
               Media {currentIndex + 1} of {mediaUrls.length}
             </span>
           </div>
@@ -160,7 +160,7 @@ export function MediaPreviewDialog({
                   className="absolute left-4 top-1/2 -translate-y-1/2 h-10 w-10 p-0 bg-white/90 dark:bg-card/90 hover:bg-white dark:hover:bg-card border border-gray-200 dark:border-border shadow-md rounded-full"
                   onClick={handlePrevious}
                 >
-                  <ChevronLeft className="h-5 w-5 text-gray-700 dark:text-foreground" />
+                  <ChevronLeft className="h-5 w-5 text-gray-700 dark:text-palette-cream" />
                 </Button>
                 <Button
                   variant="ghost"
@@ -168,7 +168,7 @@ export function MediaPreviewDialog({
                   className="absolute right-4 top-1/2 -translate-y-1/2 h-10 w-10 p-0 bg-white/90 dark:bg-card/90 hover:bg-white dark:hover:bg-card border border-gray-200 dark:border-border shadow-md rounded-full"
                   onClick={handleNext}
                 >
-                  <ChevronRight className="h-5 w-5 text-gray-700 dark:text-foreground" />
+                  <ChevronRight className="h-5 w-5 text-gray-700 dark:text-palette-cream" />
                 </Button>
               </>
             )}

@@ -110,14 +110,14 @@ export function CampaignsPageContent() {
   ];
 
   return (
-    <div className="bg-[#222222] min-h-screen">
+    <div className="bg-palette-dark min-h-screen">
       {/* Add padding for fixed header */}
       <div className="pt-20">
         {/* Hero Section */}
         <section className="py-20 md:py-28 relative overflow-hidden">
           {/* Background Effects */}
           <div className="absolute inset-0 pointer-events-none">
-            <div className="absolute top-20 left-10 w-96 h-96 bg-[#ff6d1f]/10 rounded-full blur-3xl"></div>
+            <div className="absolute top-20 left-10 w-96 h-96 bg-palette-orange/10 rounded-full blur-3xl"></div>
             <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl"></div>
           </div>
 
@@ -141,9 +141,9 @@ export function CampaignsPageContent() {
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ type: "spring", delay: 0.2 }}
-                className="w-16 h-16 md:w-20 md:h-20 mx-auto mb-6 md:mb-8 bg-gradient-to-br from-[#ff6d1f]/20 to-purple-500/20 rounded-2xl flex items-center justify-center"
+                className="w-16 h-16 md:w-20 md:h-20 mx-auto mb-6 md:mb-8 bg-gradient-to-br from-palette-orange/20 to-purple-500/20 rounded-2xl flex items-center justify-center"
               >
-                <Zap className="w-8 h-8 md:w-10 md:h-10 text-[#ff6d1f]" />
+                <Zap className="w-8 h-8 md:w-10 md:h-10 text-palette-orange" />
               </motion.div>
 
               <motion.h1
@@ -172,7 +172,7 @@ export function CampaignsPageContent() {
                 <Button
                   onClick={handleCTA}
                   size="lg"
-                  className="group bg-gradient-to-r from-[#ff6d1f] to-[#ff6d1f]/80 hover:from-[#ff6d1f]/90 hover:to-[#ff6d1f]/70 text-white font-bold px-6 py-5 md:px-8 md:py-6 text-base md:text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 rounded-xl"
+                  className="group bg-gradient-to-r from-palette-orange to-palette-orange/80 hover:from-palette-orange/90 hover:to-palette-orange/70 text-white font-bold px-6 py-5 md:px-8 md:py-6 text-base md:text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 rounded-xl"
                 >
                   {t('hero.cta')}
                   <ArrowRight className="w-4 h-4 md:w-5 md:h-5 ml-2 group-hover:translate-x-1 transition-transform" />
@@ -183,30 +183,30 @@ export function CampaignsPageContent() {
         </section>
 
         {/* Wave Divider */}
-        <div className="relative h-24 bg-[#222222]">
+        <div className="relative h-24 bg-palette-dark">
           <svg className="absolute bottom-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a" opacity="0.8"/>
-            <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a"/>
+            <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a" className="fill-palette-dark-lighter" opacity="0.8"/>
+            <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a" className="fill-palette-dark-lighter"/>
           </svg>
         </div>
 
         {/* Workflow Demo Section */}
-        <section className="py-24 md:py-32 bg-[#2a2a2a]">
+        <section className="py-24 md:py-32 bg-palette-dark-lighter">
           <Container>
             <CampaignWorkflowDemo />
           </Container>
         </section>
 
         {/* Wave Divider */}
-        <div className="relative h-24 bg-[#2a2a2a]">
+        <div className="relative h-24 bg-palette-dark-lighter">
           <svg className="absolute bottom-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#222222" opacity="0.8"/>
-            <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#222222"/>
+            <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#222222" className="fill-palette-dark" opacity="0.8"/>
+            <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#222222" className="fill-palette-dark"/>
           </svg>
         </div>
 
         {/* Features Grid */}
-        <section className="py-24 md:py-32 bg-[#222222]">
+        <section className="py-24 md:py-32 bg-palette-dark">
           <Container>
             <div className="text-center mb-16 max-w-3xl mx-auto">
               <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
@@ -224,7 +224,7 @@ export function CampaignsPageContent() {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.5, delay: index * 0.1 }}
-                    className="group bg-gradient-to-br from-[#2a2a2a] to-[#1a1a1a] border border-palette-cream/10 hover:border-[#ff6d1f]/30 rounded-2xl p-6 md:p-8 transition-all duration-300 hover:scale-105"
+                    className="group bg-gradient-to-br from-palette-dark-lighter to-[#1a1a1a] border border-palette-cream/10 hover:border-palette-orange/30 rounded-2xl p-6 md:p-8 transition-all duration-300 hover:scale-105"
                   >
                     <div 
                       className="w-14 h-14 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform"
@@ -249,15 +249,15 @@ export function CampaignsPageContent() {
         <AnimatedStats />
 
         {/* Wave Divider */}
-        <div className="relative h-24 bg-[#222222]">
+        <div className="relative h-24 bg-palette-dark">
           <svg className="absolute bottom-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a" opacity="0.8"/>
-            <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a"/>
+            <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a" className="fill-palette-dark-lighter" opacity="0.8"/>
+            <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a" className="fill-palette-dark-lighter"/>
           </svg>
         </div>
 
         {/* Benefits Section */}
-        <section className="py-24 md:py-32 bg-[#2a2a2a]">
+        <section className="py-24 md:py-32 bg-palette-dark-lighter">
           <Container>
             <div className="text-center mb-16 max-w-3xl mx-auto">
               <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
@@ -342,18 +342,18 @@ export function CampaignsPageContent() {
         </section>
 
         {/* Wave Divider */}
-        <div className="relative h-24 bg-[#2a2a2a]">
+        <div className="relative h-24 bg-palette-dark-lighter">
           <svg className="absolute bottom-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#222222" opacity="0.8"/>
-            <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#222222"/>
+            <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#222222" className="fill-palette-dark" opacity="0.8"/>
+            <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#222222" className="fill-palette-dark"/>
           </svg>
         </div>
 
         {/* Use Cases Section */}
-        <section className="py-24 md:py-32 bg-[#222222] relative overflow-hidden">
+        <section className="py-24 md:py-32 bg-palette-dark relative overflow-hidden">
           {/* Background decoration */}
           <div className="absolute inset-0 opacity-5">
-            <div className="absolute top-20 left-10 w-72 h-72 bg-[#ff6d1f] rounded-full blur-3xl"></div>
+            <div className="absolute top-20 left-10 w-72 h-72 bg-palette-orange rounded-full blur-3xl"></div>
             <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-500 rounded-full blur-3xl"></div>
           </div>
 
@@ -375,10 +375,10 @@ export function CampaignsPageContent() {
                     whileInView={{ opacity: 1, scale: 1 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.5, delay: index * 0.1 }}
-                    className="group bg-gradient-to-br from-[#2a2a2a] to-[#222222] border border-palette-cream/10 hover:border-[#ff6d1f]/40 rounded-2xl p-6 transition-all duration-300 hover:scale-105 hover:shadow-xl"
+                    className="group bg-gradient-to-br from-palette-dark-lighter to-palette-dark border border-palette-cream/10 hover:border-palette-orange/40 rounded-2xl p-6 transition-all duration-300 hover:scale-105 hover:shadow-xl"
                   >
-                    <div className="w-14 h-14 bg-[#ff6d1f]/10 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                      <Icon className="w-7 h-7 text-[#ff6d1f]" />
+                    <div className="w-14 h-14 bg-palette-orange/10 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                      <Icon className="w-7 h-7 text-palette-orange" />
                     </div>
 
                     <h3 className="text-lg font-bold text-palette-cream mb-2">
@@ -396,17 +396,17 @@ export function CampaignsPageContent() {
         </section>
 
         {/* Wave Divider */}
-        <div className="relative h-24 bg-[#222222]">
+        <div className="relative h-24 bg-palette-dark">
           <svg className="absolute bottom-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a" opacity="0.8"/>
-            <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a"/>
+            <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a" className="fill-palette-dark-lighter" opacity="0.8"/>
+            <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a" className="fill-palette-dark-lighter"/>
           </svg>
         </div>
 
         {/* CTA Section */}
-        <section className="py-24 md:py-32 bg-[#2a2a2a] relative overflow-hidden">
+        <section className="py-24 md:py-32 bg-palette-dark-lighter relative overflow-hidden">
           <div className="absolute inset-0 pointer-events-none">
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-gradient-to-br from-[#ff6d1f]/20 via-purple-500/10 to-transparent rounded-full blur-3xl"></div>
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-gradient-to-br from-palette-orange/20 via-purple-500/10 to-transparent rounded-full blur-3xl"></div>
           </div>
 
           <Container className="relative z-10">
@@ -417,7 +417,7 @@ export function CampaignsPageContent() {
               transition={{ duration: 0.6 }}
               className="max-w-4xl mx-auto text-center"
             >
-              <div className="w-14 h-14 md:w-16 md:h-16 mx-auto mb-6 bg-gradient-to-br from-[#ff6d1f] to-purple-500 rounded-2xl flex items-center justify-center">
+              <div className="w-14 h-14 md:w-16 md:h-16 mx-auto mb-6 bg-gradient-to-br from-palette-orange to-purple-500 rounded-2xl flex items-center justify-center">
                 <Zap className="w-7 h-7 md:w-8 md:h-8 text-white" />
               </div>
 
@@ -432,7 +432,7 @@ export function CampaignsPageContent() {
               <Button
                 onClick={handleCTA}
                 size="lg"
-                className="group bg-gradient-to-r from-[#ff6d1f] to-purple-500 hover:from-[#ff6d1f]/90 hover:to-purple-500/90 text-white font-bold px-8 py-5 md:px-10 md:py-6 text-base md:text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 rounded-xl"
+                className="group bg-gradient-to-r from-palette-orange to-purple-500 hover:from-palette-orange/90 hover:to-purple-500/90 text-white font-bold px-8 py-5 md:px-10 md:py-6 text-base md:text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 rounded-xl"
               >
                 {t('cta.button')}
                 <ArrowRight className="w-4 h-4 md:w-5 md:h-5 ml-2 group-hover:translate-x-1 transition-transform" />

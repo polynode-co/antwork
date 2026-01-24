@@ -13,7 +13,7 @@ const Container = ({ children, className }: { children: React.ReactNode, classNa
 
 export default function PageHero({ title, description, children }: PageHeroProps) {
   return (
-    <section className="relative bg-[#222222] overflow-hidden min-h-[70vh] flex flex-col items-center justify-center text-center pt-32 md:pt-40 pb-20">
+    <section className="relative bg-palette-dark overflow-hidden min-h-[70vh] flex flex-col items-center justify-center text-center pt-32 md:pt-40 pb-20">
       {/* Scattered Ants Decoration - Hidden on mobile */}
       <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
         <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-10 transform -rotate-12 brightness-0 invert" loading="lazy" />

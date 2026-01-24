@@ -111,8 +111,8 @@ const getSortIcon = (column: 'name' | 'date' | 'status' | 'created', sortBy: 'na
     return <ArrowUpDown className="h-4 w-4 text-palette-dark/50 dark:text-palette-cream/50" />
   }
   return sortOrder === 'asc' 
-    ? <ArrowUp className="h-4 w-4 text-[#ff6d1f] dark:text-[#ff6d1f]" />
-    : <ArrowDown className="h-4 w-4 text-[#ff6d1f] dark:text-[#ff6d1f]" />
+    ? <ArrowUp className="h-4 w-4 text-palette-orange dark:text-palette-orange" />
+    : <ArrowDown className="h-4 w-4 text-palette-orange dark:text-palette-orange" />
 }
 
 const getPlatformLogo = (platform: string): string | null => {
@@ -210,20 +210,20 @@ export function CampaignsTableView({
     <Table>
       <TableHeader>
         {/* Status Tabs Row */}
-        <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+        <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
           <TableHead colSpan={8} className="px-5 py-3">
             <div className="flex items-center justify-between gap-4">
               <Tabs value={statusTab} onValueChange={(value) => onStatusTabChange?.(value as 'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'paused' | 'all')}>
                 <TabsList className="bg-transparent border-0 w-full md:w-auto h-auto p-1">
                   <TabsTrigger 
                     value="all" 
-                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-palette-orange dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
                   >
                     {tStatus('all')} ({stats.planning + stats.in_review + stats.scheduled + stats.running + stats.published + stats.paused})
                   </TabsTrigger>
                   <TabsTrigger 
                     value="planning" 
-                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-palette-orange dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <Lightbulb className="h-4 w-4 text-yellow-600 dark:text-yellow-500" />
@@ -232,7 +232,7 @@ export function CampaignsTableView({
                   </TabsTrigger>
                   <TabsTrigger 
                     value="in_review" 
-                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-palette-orange dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <Eye className="h-4 w-4 text-purple-600 dark:text-purple-500" />
@@ -241,7 +241,7 @@ export function CampaignsTableView({
                   </TabsTrigger>
                   <TabsTrigger 
                     value="scheduled" 
-                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-palette-orange dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <Clock className="h-4 w-4 text-blue-600 dark:text-blue-500" />
@@ -250,7 +250,7 @@ export function CampaignsTableView({
                   </TabsTrigger>
                   <TabsTrigger 
                     value="running" 
-                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-palette-orange dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <PlayCircle className="h-4 w-4 text-orange-600 dark:text-orange-500" />
@@ -259,7 +259,7 @@ export function CampaignsTableView({
                   </TabsTrigger>
                   <TabsTrigger 
                     value="published" 
-                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-palette-orange dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-500" />
@@ -268,7 +268,7 @@ export function CampaignsTableView({
                   </TabsTrigger>
                   <TabsTrigger 
                     value="paused" 
-                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-[#ff6d1f] dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors"
+                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-palette-orange dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <PauseCircle className="h-4 w-4 text-red-600 dark:text-red-500" />
@@ -286,7 +286,7 @@ export function CampaignsTableView({
                         size="sm"
                         onClick={onRefresh}
                         disabled={isRefreshing}
-                        className="h-8 w-8 p-0 hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream"
+                        className="h-8 w-8 p-0 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream"
                       >
                         <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />
                       </Button>
@@ -302,9 +302,9 @@ export function CampaignsTableView({
         </TableRow>
 
         {/* Column Headers Row */}
-        <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+        <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
           <TableHead 
-            className="w-[120px] px-5 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-all duration-200 select-none font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
+            className="w-[120px] px-5 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-all duration-200 select-none font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
             onClick={() => handleHeaderClick('status')}
           >
             <div className="flex items-center gap-2">
@@ -313,7 +313,7 @@ export function CampaignsTableView({
             </div>
           </TableHead>
           <TableHead 
-            className="px-5 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-all duration-200 select-none font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
+            className="px-5 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-all duration-200 select-none font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
             onClick={() => handleHeaderClick('name')}
           >
             <div className="flex items-center gap-2">
@@ -332,15 +332,15 @@ export function CampaignsTableView({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50"
+                      className="h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50"
                     >
-                      <Filter className={cn("h-3.5 w-3.5 text-palette-dark/70 dark:text-palette-cream/70", platformFilter.length > 0 && "text-[#ff6d1f]")} />
+                      <Filter className={cn("h-3.5 w-3.5 text-palette-dark/70 dark:text-palette-cream/70", platformFilter.length > 0 && "text-palette-orange")} />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent 
                     align="end" 
                     className={cn(
-                      "bg-white dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/10 min-w-[200px]",
+                      "bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10 min-w-[200px]",
                       "shadow-lg shadow-palette-navy/5"
                     )}
                   >
@@ -351,13 +351,13 @@ export function CampaignsTableView({
                       }}
                       className={cn(
                         "cursor-pointer flex items-center justify-between px-3 py-2",
-                        "hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors text-palette-dark dark:text-palette-cream",
-                        platformFilter.length === 0 && "bg-[#ff6d1f]/10"
+                        "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors text-palette-dark dark:text-palette-cream",
+                        platformFilter.length === 0 && "bg-palette-orange/10"
                       )}
                     >
                       <span className="text-sm font-medium">{tTable('allPlatforms')}</span>
                       {platformFilter.length === 0 && (
-                        <Check className="h-4 w-4 text-[#ff6d1f]" />
+                        <Check className="h-4 w-4 text-palette-orange" />
                       )}
                     </DropdownMenuItem>
                     {[
@@ -385,8 +385,8 @@ export function CampaignsTableView({
                           }}
                           className={cn(
                             "cursor-pointer flex items-center justify-between px-3 py-2",
-                            "hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-colors text-palette-dark dark:text-palette-cream",
-                            isSelected && "bg-[#ff6d1f]/10"
+                            "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors text-palette-dark dark:text-palette-cream",
+                            isSelected && "bg-palette-orange/10"
                           )}
                         >
                           <div className="flex items-center gap-2">
@@ -404,7 +404,7 @@ export function CampaignsTableView({
                             <span className="text-sm font-medium">{platform.label}</span>
                           </div>
                           {isSelected && (
-                            <Check className="h-4 w-4 text-[#ff6d1f]" />
+                            <Check className="h-4 w-4 text-palette-orange" />
                           )}
                         </DropdownMenuItem>
                       )
@@ -415,7 +415,7 @@ export function CampaignsTableView({
             </div>
           </TableHead>
           <TableHead 
-            className="w-[180px] px-5 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-all duration-200 select-none font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
+            className="w-[180px] px-5 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-all duration-200 select-none font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
             onClick={() => handleHeaderClick('date')}
           >
             <div className="flex items-center gap-2">
@@ -426,7 +426,7 @@ export function CampaignsTableView({
           <TableHead className="w-[120px] px-5 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider">{tTable('frequency')}</TableHead>
           <TableHead className="w-[100px] px-5 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider">{tTable('posts')}</TableHead>
           <TableHead 
-            className="w-[180px] px-5 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 transition-all duration-200 select-none font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
+            className="w-[180px] px-5 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-all duration-200 select-none font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
             onClick={() => handleHeaderClick('created')}
           >
             <div className="flex items-center gap-2">
@@ -497,7 +497,7 @@ export function CampaignsTableView({
               <TableRow 
                 key={campaign.id}
                 className={cn(
-                  "border-b border-gray-200 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-[#222222] transition-all duration-200 group",
+                  "border-b border-gray-200 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-palette-dark transition-all duration-200 group",
                   onCampaignClick && "cursor-pointer"
                 )}
                 onClick={onCampaignClick ? () => onCampaignClick(campaign) : undefined}
@@ -545,7 +545,7 @@ export function CampaignsTableView({
                                   )}
                                 </div>
                               </TooltipTrigger>
-                              <TooltipContent className="bg-white dark:bg-[#2a2a2a] text-palette-dark dark:text-palette-cream text-xs border-gray-200 dark:border-palette-cream/10">
+                              <TooltipContent className="bg-white dark:bg-palette-dark-lighter text-palette-dark dark:text-palette-cream text-xs border-gray-200 dark:border-palette-cream/10">
                                 <p className="font-medium">{getPlatformDisplayName(platform)}</p>
                               </TooltipContent>
                             </Tooltip>
@@ -622,7 +622,7 @@ export function CampaignsTableView({
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[#2a2a2a]/50 hover:text-[#ff6d1f] dark:hover:bg-[#2a2a2a]/50 dark:hover:text-[#ff6d1f] rounded-md"
+                            className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-palette-dark-lighter/50 hover:text-palette-orange dark:hover:bg-palette-dark-lighter/50 dark:hover:text-palette-orange rounded-md"
                             onClick={(e) => {
                               e.stopPropagation()
                               onEditCampaign(campaign)
@@ -645,7 +645,7 @@ export function CampaignsTableView({
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50 dark:hover:bg-[#2a2a2a]/50 hover:text-red-600 dark:hover:text-red-500 rounded-md"
+                            className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50 dark:hover:bg-palette-dark-lighter/50 hover:text-red-600 dark:hover:text-red-500 rounded-md"
                             onClick={(e) => {
                               e.stopPropagation()
                               onDeleteCampaign(campaign)
@@ -672,7 +672,7 @@ export function CampaignsTableView({
 
   return (
     <>
-      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] shadow-sm overflow-hidden">
+      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter shadow-sm overflow-hidden">
         <CardContent className="p-0">
           {tableContent}
         </CardContent>

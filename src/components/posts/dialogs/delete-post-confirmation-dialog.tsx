@@ -34,7 +34,7 @@ export function DeletePostConfirmationDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+      <AlertDialogContent className="bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy dark:text-palette-cream">
             <Trash2 className="h-5 w-5 text-red-600 dark:text-red-500" />
@@ -47,7 +47,7 @@ export function DeletePostConfirmationDialog({
         <AlertDialogFooter>
           <AlertDialogCancel 
             disabled={isDeleting}
-            className="border-gray-300 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/50 text-palette-dark dark:text-palette-cream"
+            className="border-gray-300 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 text-palette-dark dark:text-palette-cream"
           >
             Cancel
           </AlertDialogCancel>

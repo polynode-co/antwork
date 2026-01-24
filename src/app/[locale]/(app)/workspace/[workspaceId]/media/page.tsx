@@ -464,7 +464,7 @@ export default function MediaPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-background">
+    <div className="flex-1 overflow-auto bg-white dark:bg-background">
       <div className="max-w-[1600px] mx-auto py-6 md:py-8">
         {/* Header */}
         <PageHeader
@@ -537,7 +537,7 @@ export default function MediaPage() {
               return (
                 <Card 
                   key={file.id} 
-                  className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] overflow-hidden group cursor-pointer hover:shadow-lg transition-shadow"
+                  className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter overflow-hidden group cursor-pointer hover:shadow-lg transition-shadow"
                   onClick={() => {
                     // Open preview dialog directly, like in posts table
                     setPreviewMediaUrls([file.url])
@@ -842,7 +842,7 @@ export default function MediaPage() {
 
       {/* Upload Dialog */}
       <Dialog open={uploadDialogOpen} onOpenChange={setUploadDialogOpen}>
-        <DialogContent className="bg-white dark:bg-[#222222] border-gray-300 dark:border-border">
+        <DialogContent className="bg-white dark:bg-palette-dark border-gray-300 dark:border-border">
           <DialogHeader>
             <DialogTitle className="text-palette-navy dark:text-palette-cream">{tUpload('title')}</DialogTitle>
             <DialogDescription>
@@ -937,7 +937,7 @@ export default function MediaPage() {
       {/* View Media Dialog - Details Only */}
       {selectedMedia && (
         <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
-          <DialogContent className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 max-w-3xl">
+          <DialogContent className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 max-w-3xl">
             <DialogHeader>
               <DialogTitle className="text-palette-navy dark:text-palette-cream">{tDetails('title')}</DialogTitle>
             </DialogHeader>

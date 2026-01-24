@@ -59,7 +59,7 @@ export function SolutionPageTemplate({
   return (
     <>
       {/* Hero Section */}
-      <section className="min-h-[70vh] flex flex-col items-center justify-center text-center pt-32 md:pt-40 pb-20 bg-[#222222] relative overflow-hidden">
+      <section className="min-h-[70vh] flex flex-col items-center justify-center text-center pt-32 md:pt-40 pb-20 bg-palette-dark relative overflow-hidden">
         {/* Scattered Ants Decoration - Hidden on mobile */}
         <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
           <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-10 transform -rotate-12 brightness-0 invert" loading="lazy" />
@@ -85,7 +85,7 @@ export function SolutionPageTemplate({
             <Button
               onClick={handleCTA}
               size="lg"
-              className="bg-gradient-to-r from-[#ff6d1f] to-[#ff6d1f]/80 hover:from-[#ff6d1f]/90 hover:to-[#ff6d1f]/70 text-white font-bold px-8 py-6 text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 rounded-xl mt-4"
+              className="bg-gradient-to-r from-palette-orange to-palette-orange/80 hover:from-palette-orange/90 hover:to-palette-orange/70 text-white font-bold px-8 py-6 text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 rounded-xl mt-4"
             >
               {cta}
               <ArrowRight className="w-5 h-5 ml-2" />
@@ -95,7 +95,7 @@ export function SolutionPageTemplate({
       </section>
 
       {/* Challenges Section */}
-      <section className="py-24 bg-[#2a2a2a]">
+      <section className="py-24 bg-palette-dark-lighter">
         <Container>
           <div className="max-w-5xl mx-auto">
             <h2 className="text-3xl sm:text-4xl font-black text-palette-cream mb-12 text-center">
@@ -106,7 +106,7 @@ export function SolutionPageTemplate({
               {challenges.map((challenge, index) => (
                 <div 
                   key={index}
-                  className="bg-[#222222] border border-palette-cream/10 rounded-2xl p-8 hover:border-palette-cream/20 transition-all"
+                  className="bg-palette-dark border border-palette-cream/10 rounded-2xl p-8 hover:border-palette-cream/20 transition-all"
                 >
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
@@ -126,7 +126,7 @@ export function SolutionPageTemplate({
       </section>
 
       {/* Features Section */}
-      <section className="py-24 bg-[#222222]">
+      <section className="py-24 bg-palette-dark">
         <Container>
           <div className="max-w-6xl mx-auto">
             <h2 className="text-3xl sm:text-4xl font-black text-palette-cream mb-12 text-center">
@@ -137,10 +137,10 @@ export function SolutionPageTemplate({
               {features.map((feature, index) => (
                 <div 
                   key={index}
-                  className="bg-[#2a2a2a] border border-palette-cream/10 rounded-2xl p-8 hover:border-palette-cream/20 transition-all hover:shadow-xl"
+                  className="bg-palette-dark-lighter border border-palette-cream/10 rounded-2xl p-8 hover:border-palette-cream/20 transition-all hover:shadow-xl"
                 >
-                  <div className="w-12 h-12 bg-[#ff6d1f]/10 rounded-full flex items-center justify-center mb-4">
-                    <Check className="w-6 h-6 text-[#ff6d1f]" />
+                  <div className="w-12 h-12 bg-palette-orange/10 rounded-full flex items-center justify-center mb-4">
+                    <Check className="w-6 h-6 text-palette-orange" />
                   </div>
                   <h3 className="text-xl font-bold text-palette-cream mb-3">
                     {feature.title}
@@ -156,7 +156,7 @@ export function SolutionPageTemplate({
       </section>
 
       {/* Benefits Section */}
-      <section className="py-24 bg-[#2a2a2a]">
+      <section className="py-24 bg-palette-dark-lighter">
         <Container>
           <div className="max-w-5xl mx-auto">
             <h2 className="text-3xl sm:text-4xl font-black text-palette-cream mb-12 text-center">
@@ -167,10 +167,10 @@ export function SolutionPageTemplate({
               {benefits.map((benefit, index) => (
                 <div 
                   key={index}
-                  className="bg-[#222222] border border-palette-cream/10 rounded-xl p-6 hover:border-[#ff6d1f]/30 transition-all"
+                  className="bg-palette-dark border border-palette-cream/10 rounded-xl p-6 hover:border-palette-orange/30 transition-all"
                 >
                   <div className="flex items-start gap-3">
-                    <Check className="w-5 h-5 text-[#ff6d1f] flex-shrink-0 mt-1" />
+                    <Check className="w-5 h-5 text-palette-orange flex-shrink-0 mt-1" />
                     <div>
                       <h3 className="text-lg font-bold text-palette-cream mb-2">
                         {benefit.title}
@@ -188,7 +188,7 @@ export function SolutionPageTemplate({
       </section>
 
       {/* CTA Section */}
-      <section className="py-24 bg-gradient-to-b from-[#222222] to-[#2a2a2a]">
+      <section className="py-24 bg-gradient-to-b from-palette-dark to-palette-dark-lighter">
         <Container>
           <div className="max-w-3xl mx-auto text-center">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
@@ -200,7 +200,7 @@ export function SolutionPageTemplate({
             <Button
               onClick={handleCTA}
               size="lg"
-              className="bg-gradient-to-r from-[#ff6d1f] to-[#ff6d1f]/80 hover:from-[#ff6d1f]/90 hover:to-[#ff6d1f]/70 text-white font-bold px-8 py-6 text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 rounded-xl"
+              className="bg-gradient-to-r from-palette-orange to-palette-orange/80 hover:from-palette-orange/90 hover:to-palette-orange/70 text-white font-bold px-8 py-6 text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 rounded-xl"
             >
               {cta}
               <ArrowRight className="w-5 h-5 ml-2" />

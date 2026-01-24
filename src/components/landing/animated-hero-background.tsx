@@ -105,7 +105,7 @@ export default function AnimatedHeroBackground() {
         }}
       />
       <motion.div
-        className="absolute top-0 right-1/3 w-px h-full bg-gradient-to-b from-transparent via-[#ff6d1f]/10 to-transparent"
+        className="absolute top-0 right-1/3 w-px h-full bg-gradient-to-b from-transparent via-palette-orange/10 to-transparent"
         animate={{
           opacity: [0, 0.5, 0],
           scaleY: [0.5, 1, 0.5],

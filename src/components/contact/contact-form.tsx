@@ -67,7 +67,7 @@ export function ContactForm() {
   return (
     <>
       {/* Hero Section */}
-      <section className="min-h-[50vh] flex flex-col items-center justify-center text-center pt-32 md:pt-40 pb-20 bg-[#222222] relative overflow-hidden">
+      <section className="min-h-[50vh] flex flex-col items-center justify-center text-center pt-32 md:pt-40 pb-20 bg-palette-dark relative overflow-hidden">
         {/* Background decoration */}
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute top-20 left-10 w-72 h-72 bg-palette-blue/10 rounded-full blur-3xl animate-pulse"></div>
@@ -88,11 +88,11 @@ export function ContactForm() {
       </section>
 
       {/* Contact Form & Info Section */}
-      <section className="py-24 bg-[#2a2a2a]">
+      <section className="py-24 bg-palette-dark-lighter">
         <Container>
           <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12">
             {/* Contact Form */}
-            <div className="bg-[#222222] border border-palette-cream/10 rounded-2xl p-8">
+            <div className="bg-palette-dark border border-palette-cream/10 rounded-2xl p-8">
               <h2 className="text-2xl font-bold text-palette-cream mb-6">
                 {t('form.title')}
               </h2>
@@ -120,7 +120,7 @@ export function ContactForm() {
                       name="type"
                       value={formData.type}
                       onChange={handleChange}
-                      className="w-full px-4 py-3 bg-[#2a2a2a] border border-palette-cream/10 rounded-lg text-palette-cream focus:outline-none focus:border-[#ff6d1f]/50 transition-colors"
+                      className="w-full px-4 py-3 bg-palette-dark-lighter border border-palette-cream/10 rounded-lg text-palette-cream focus:outline-none focus:border-palette-orange/50 transition-colors"
                       required
                     >
                       <option value="general">{t('form.types.general')}</option>
@@ -141,7 +141,7 @@ export function ContactForm() {
                       value={formData.name}
                       onChange={handleChange}
                       placeholder={String(t('form.namePlaceholder'))}
-                      className="w-full px-4 py-3 bg-[#2a2a2a] border border-palette-cream/10 rounded-lg text-palette-cream focus:outline-none focus:border-[#ff6d1f]/50 transition-colors"
+                      className="w-full px-4 py-3 bg-palette-dark-lighter border border-palette-cream/10 rounded-lg text-palette-cream focus:outline-none focus:border-palette-orange/50 transition-colors"
                       required
                     />
                   </div>
@@ -157,7 +157,7 @@ export function ContactForm() {
                       value={formData.email}
                       onChange={handleChange}
                       placeholder={String(t('form.emailPlaceholder'))}
-                      className="w-full px-4 py-3 bg-[#2a2a2a] border border-palette-cream/10 rounded-lg text-palette-cream focus:outline-none focus:border-[#ff6d1f]/50 transition-colors"
+                      className="w-full px-4 py-3 bg-palette-dark-lighter border border-palette-cream/10 rounded-lg text-palette-cream focus:outline-none focus:border-palette-orange/50 transition-colors"
                       required
                     />
                   </div>
@@ -173,7 +173,7 @@ export function ContactForm() {
                       value={formData.subject}
                       onChange={handleChange}
                       placeholder={String(t('form.subjectPlaceholder'))}
-                      className="w-full px-4 py-3 bg-[#2a2a2a] border border-palette-cream/10 rounded-lg text-palette-cream focus:outline-none focus:border-[#ff6d1f]/50 transition-colors"
+                      className="w-full px-4 py-3 bg-palette-dark-lighter border border-palette-cream/10 rounded-lg text-palette-cream focus:outline-none focus:border-palette-orange/50 transition-colors"
                       required
                     />
                   </div>
@@ -189,7 +189,7 @@ export function ContactForm() {
                       onChange={handleChange}
                       placeholder={String(t('form.messagePlaceholder'))}
                       rows={6}
-                      className="w-full px-4 py-3 bg-[#2a2a2a] border border-palette-cream/10 rounded-lg text-palette-cream focus:outline-none focus:border-[#ff6d1f]/50 transition-colors resize-none"
+                      className="w-full px-4 py-3 bg-palette-dark-lighter border border-palette-cream/10 rounded-lg text-palette-cream focus:outline-none focus:border-palette-orange/50 transition-colors resize-none"
                       required
                     />
                   </div>
@@ -198,7 +198,7 @@ export function ContactForm() {
                   <Button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full bg-gradient-to-r from-[#ff6d1f] to-[#ff6d1f]/80 hover:from-[#ff6d1f]/90 hover:to-[#ff6d1f]/70 text-white font-bold py-3 rounded-lg transition-all duration-300"
+                    className="w-full bg-gradient-to-r from-palette-orange to-palette-orange/80 hover:from-palette-orange/90 hover:to-palette-orange/70 text-white font-bold py-3 rounded-lg transition-all duration-300"
                   >
                     {isSubmitting ? (
                       <span className="flex items-center justify-center gap-2">
@@ -219,7 +219,7 @@ export function ContactForm() {
             {/* Contact Information */}
             <div className="space-y-8">
               {/* Direct Contact */}
-              <div className="bg-[#222222] border border-palette-cream/10 rounded-2xl p-8">
+              <div className="bg-palette-dark border border-palette-cream/10 rounded-2xl p-8">
                 <h3 className="text-xl font-bold text-palette-cream mb-6">
                   {t('info.title')}
                 </h3>
@@ -227,10 +227,10 @@ export function ContactForm() {
                 <div className="space-y-4">
                   <a 
                     href="mailto:hello@antwork.io"
-                    className="flex items-start gap-4 p-4 bg-[#2a2a2a] rounded-lg hover:bg-[#2a2a2a]/70 transition-colors group"
+                    className="flex items-start gap-4 p-4 bg-palette-dark-lighter rounded-lg hover:bg-palette-dark-lighter/70 transition-colors group"
                   >
-                    <div className="w-10 h-10 bg-[#ff6d1f]/10 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-[#ff6d1f]/20 transition-colors">
-                      <Mail className="w-5 h-5 text-[#ff6d1f]" />
+                    <div className="w-10 h-10 bg-palette-orange/10 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-palette-orange/20 transition-colors">
+                      <Mail className="w-5 h-5 text-palette-orange" />
                     </div>
                     <div>
                       <p className="text-sm text-palette-cream/60 mb-1">{t('info.email')}</p>
@@ -242,10 +242,10 @@ export function ContactForm() {
                     href="https://www.linkedin.com/company/antworkx/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-start gap-4 p-4 bg-[#2a2a2a] rounded-lg hover:bg-[#2a2a2a]/70 transition-colors group"
+                    className="flex items-start gap-4 p-4 bg-palette-dark-lighter rounded-lg hover:bg-palette-dark-lighter/70 transition-colors group"
                   >
-                    <div className="w-10 h-10 bg-[#ff6d1f]/10 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-[#ff6d1f]/20 transition-colors">
-                      <Linkedin className="w-5 h-5 text-[#ff6d1f]" />
+                    <div className="w-10 h-10 bg-palette-orange/10 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-palette-orange/20 transition-colors">
+                      <Linkedin className="w-5 h-5 text-palette-orange" />
                     </div>
                     <div>
                       <p className="text-sm text-palette-cream/60 mb-1">{t('info.linkedin')}</p>
@@ -256,7 +256,7 @@ export function ContactForm() {
               </div>
 
               {/* Response Time */}
-              <div className="bg-[#222222] border border-palette-cream/10 rounded-2xl p-8">
+              <div className="bg-palette-dark border border-palette-cream/10 rounded-2xl p-8">
                 <h3 className="text-xl font-bold text-palette-cream mb-4">
                   {t('response.title')}
                 </h3>
@@ -265,22 +265,22 @@ export function ContactForm() {
                 </p>
                 <ul className="space-y-2">
                   <li className="flex items-center gap-2 text-palette-cream/70">
-                    <div className="w-1.5 h-1.5 bg-[#ff6d1f] rounded-full"></div>
+                    <div className="w-1.5 h-1.5 bg-palette-orange rounded-full"></div>
                     {t('response.general')}
                   </li>
                   <li className="flex items-center gap-2 text-palette-cream/70">
-                    <div className="w-1.5 h-1.5 bg-[#ff6d1f] rounded-full"></div>
+                    <div className="w-1.5 h-1.5 bg-palette-orange rounded-full"></div>
                     {t('response.sales')}
                   </li>
                   <li className="flex items-center gap-2 text-palette-cream/70">
-                    <div className="w-1.5 h-1.5 bg-[#ff6d1f] rounded-full"></div>
+                    <div className="w-1.5 h-1.5 bg-palette-orange rounded-full"></div>
                     {t('response.support')}
                   </li>
                 </ul>
               </div>
 
               {/* FAQ Link */}
-              <div className="bg-[#222222] border border-palette-cream/10 rounded-2xl p-8">
+              <div className="bg-palette-dark border border-palette-cream/10 rounded-2xl p-8">
                 <h3 className="text-xl font-bold text-palette-cream mb-4">
                   {t('faq.title')}
                 </h3>
@@ -289,7 +289,7 @@ export function ContactForm() {
                 </p>
                 <Link 
                   href="/#faq"
-                  className="text-[#ff6d1f] hover:text-[#ff6d1f]/80 font-medium inline-flex items-center gap-2"
+                  className="text-palette-orange hover:text-palette-orange/80 font-medium inline-flex items-center gap-2"
                 >
                   {t('faq.link')}
                   <span>→</span>

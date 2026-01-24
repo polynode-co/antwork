@@ -699,10 +699,10 @@ export default function BrandSetupPage() {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#222222] overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-palette-dark overflow-y-auto">
       {/* Loading Step */}
       {currentStep === 'loading' && (
-        <div className="min-h-screen flex items-center justify-center bg-[#222222]">
+        <div className="min-h-screen flex items-center justify-center bg-palette-dark">
           <div className="flex flex-col items-center max-w-md w-full px-6">
             {/* Animated Icon */}
             <div className="mb-8 relative">
@@ -783,7 +783,7 @@ export default function BrandSetupPage() {
 
       {/* Brand Review Step */}
       {currentStep === 'brand-review' && brandDna && (
-        <div className="min-h-screen flex flex-col md:flex-row bg-[#222222]">
+        <div className="min-h-screen flex flex-col md:flex-row bg-palette-dark">
           {/* Left Sidebar - Navy Blue with Progress */}
           <div className="hidden md:flex w-[400px] bg-palette-navy text-white p-8 flex-col relative overflow-hidden border-r border-palette-cream/10">
             {/* Decorative background pattern */}
@@ -911,7 +911,7 @@ export default function BrandSetupPage() {
           </div>
 
           {/* Right Content Area */}
-          <div className="flex-1 flex flex-col min-h-screen bg-[#222222]">
+          <div className="flex-1 flex flex-col min-h-screen bg-palette-dark">
             <div className="flex-1 px-4 sm:px-6 md:px-12 pt-6 md:pt-12 overflow-y-auto">
               <div className="max-w-4xl mx-auto pb-8">
                 <div className="mb-12 text-center">
@@ -964,7 +964,7 @@ export default function BrandSetupPage() {
             </div>
 
             {/* Footer Navigation - Sticky at bottom */}
-            <div className="mt-auto border-t border-palette-cream/10 bg-[#222222] px-4 sm:px-6 md:px-12 py-4 md:py-6">
+            <div className="mt-auto border-t border-palette-cream/10 bg-palette-dark px-4 sm:px-6 md:px-12 py-4 md:py-6">
               <div className="max-w-4xl mx-auto flex justify-between">
                 {brandReviewSubStep !== 'basic-info' ? (
                   <Button
@@ -1002,7 +1002,7 @@ export default function BrandSetupPage() {
 
       {/* Content Guidelines Steps */}
       {(currentStep === 'content-goals' || currentStep === 'content-tone' || currentStep === 'content-audience' || currentStep === 'content-guidelines') && brandDna && (
-        <div className="min-h-screen flex flex-col md:flex-row bg-[#222222]">
+        <div className="min-h-screen flex flex-col md:flex-row bg-palette-dark">
           {/* Left Sidebar - Navy Blue with Progress */}
           <div className="hidden md:flex w-[400px] bg-palette-navy text-white p-8 flex-col relative overflow-hidden border-r border-palette-cream/10">
             {/* Decorative background pattern */}
@@ -1130,7 +1130,7 @@ export default function BrandSetupPage() {
                       </div>
 
           {/* Right Content Area - Full Screen */}
-          <div className="flex-1 flex flex-col min-h-screen bg-[#222222]">
+          <div className="flex-1 flex flex-col min-h-screen bg-palette-dark">
             <div className="flex-1 px-4 sm:px-6 md:px-12 pt-6 md:pt-12 overflow-y-auto">
               <div className="max-w-4xl mx-auto pb-8">
                 <div className="mb-12 text-center">
@@ -1199,7 +1199,7 @@ export default function BrandSetupPage() {
             </div>
 
             {/* Footer Navigation - Sticky at bottom */}
-            <div className="mt-auto border-t border-palette-cream/10 bg-[#222222] px-4 sm:px-6 md:px-12 py-4 md:py-6">
+            <div className="mt-auto border-t border-palette-cream/10 bg-palette-dark px-4 sm:px-6 md:px-12 py-4 md:py-6">
               <div className="max-w-4xl mx-auto flex justify-between">
                 {currentStep === 'content-goals' ? (
                   <Button

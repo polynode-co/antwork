@@ -48,7 +48,7 @@ export function ScreenshotGallery({ screenshots, columns = 3 }: ScreenshotGaller
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: index * 0.1 }}
-            className="group relative cursor-pointer rounded-2xl overflow-hidden border border-palette-cream/10 hover:border-[#ff6d1f]/30 transition-all duration-300"
+            className="group relative cursor-pointer rounded-2xl overflow-hidden border border-palette-cream/10 hover:border-palette-orange/30 transition-all duration-300"
             onClick={() => setSelectedIndex(index)}
           >
             <div className="relative aspect-video bg-[#1a1a1a]">

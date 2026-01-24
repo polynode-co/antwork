@@ -157,7 +157,7 @@ export function ConnectedSocialAccountsCard({
                       <div className="flex items-center gap-2">
                         {/* Platform Badge */}
                         <div
-                          className={`rounded-full flex items-center justify-center border-2 border-white dark:border-[#222222] shadow-sm w-6 h-6 ${
+                          className={`rounded-full flex items-center justify-center border-2 border-white dark:border-palette-dark shadow-sm w-6 h-6 ${
                             platformIcon.isImage
                               ? platform === 'youtube' ||
                                 platform === 'pinterest'

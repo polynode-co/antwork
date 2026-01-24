@@ -38,7 +38,7 @@ export default async function BlogPage({
   const posts = await getAllPosts(locale);
   
   return (
-    <main className="bg-[#222222] min-h-screen"><div className="pt-32 pb-20">
+    <main className="bg-palette-dark min-h-screen"><div className="pt-32 pb-20">
         <div className="container mx-auto px-4">
           {/* Header */}
           <div className="text-center mb-16">

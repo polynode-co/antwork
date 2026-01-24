@@ -73,7 +73,7 @@ export function BrandedLoading({
 
   // Text element (customizable)
   const textElement = defaultMessage && (
-    <p className={cn('text-palette-navy dark:text-foreground font-medium', textSizeClasses[size])}>
+    <p className={cn('text-palette-navy dark:text-palette-cream font-medium', textSizeClasses[size])}>
       {defaultMessage}
     </p>
   );

@@ -271,13 +271,13 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
 
   if (posts.length === 0 || availablePlatforms.length === 0) {
     return (
-      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
         <CardHeader>
-          <CardTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">{t('title')}</CardTitle>
+          <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{t('title')}</CardTitle>
           <CardDescription>{t('description', { dateRange })}</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-center h-[300px] text-gray-500 dark:text-palette-cream/70">
+          <div className="flex items-center justify-center h-[300px] text-gray-500 dark:text-gray-400">
             <p>{t('noPostsAvailable')}</p>
           </div>
         </CardContent>
@@ -286,10 +286,10 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
   }
 
   return (
-    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] py-0">
+    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter py-0">
       <CardHeader className="flex flex-col items-stretch border-b border-gray-300 dark:border-palette-cream/10 !p-0 sm:flex-row">
         <div className="flex flex-1 flex-col justify-center gap-1 px-6 pt-4 pb-3 sm:!py-0">
-          <CardTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">{t('title')}</CardTitle>
+          <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{t('title')}</CardTitle>
           <CardDescription>{t('description', { dateRange })}</CardDescription>
         </div>
         <div className="flex flex-wrap">
@@ -303,9 +303,9 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
                 data-active={isVisible}
                 className={`relative z-30 flex flex-1 flex-col justify-center gap-1 border-t px-6 py-4 text-left even:border-l sm:border-t-0 sm:border-l sm:px-8 sm:py-6 transition-colors min-w-[120px] ${
                   isVisible
-                    ? 'bg-gray-50/50 dark:bg-[#2a2a2a]/50 border-gray-300 dark:border-palette-cream/10'
-                    : 'bg-white dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/10 opacity-50'
-                } hover:bg-gray-50/30 dark:hover:bg-[#2a2a2a]/70`}
+                    ? 'bg-gray-50/50 dark:bg-palette-dark-lighter/50 border-gray-300 dark:border-palette-cream/10'
+                    : 'bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10 opacity-50'
+                } hover:bg-gray-50/30 dark:hover:bg-palette-dark-lighter/70`}
                 onClick={() => togglePlatform(platform)}
               >
                 <span className={`flex items-center gap-1.5 text-xs ${isVisible ? 'text-gray-900 dark:text-palette-cream' : 'text-gray-500 dark:text-palette-cream/70'}`}>

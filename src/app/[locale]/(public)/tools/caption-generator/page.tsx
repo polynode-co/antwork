@@ -65,7 +65,7 @@ export default async function CaptionGeneratorPage({
       <CaptionGenerator />
 
       {/* About Section */}
-      <section className="py-16 bg-[#222222]">
+      <section className="py-16 bg-palette-dark">
         <div className="container mx-auto px-4">
           <div className="max-w-4xl mx-auto space-y-8 text-palette-cream/80">
             <div>
@@ -99,19 +99,19 @@ export default async function CaptionGeneratorPage({
                 {tAbout('hashtagStrategy.intro')}
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
+                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
                   <h3 className="font-bold text-palette-cream mb-2">{tAbout('hashtagStrategy.mixSizes.title')}</h3>
                   <p className="text-sm">{tAbout('hashtagStrategy.mixSizes.description')}</p>
                 </div>
-                <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
+                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
                   <h3 className="font-bold text-palette-cream mb-2">{tAbout('hashtagStrategy.beSpecific.title')}</h3>
                   <p className="text-sm">{tAbout('hashtagStrategy.beSpecific.description')}</p>
                 </div>
-                <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
+                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
                   <h3 className="font-bold text-palette-cream mb-2">{tAbout('hashtagStrategy.stayRelevant.title')}</h3>
                   <p className="text-sm">{tAbout('hashtagStrategy.stayRelevant.description')}</p>
                 </div>
-                <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
+                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
                   <h3 className="font-bold text-palette-cream mb-2">{tAbout('hashtagStrategy.optimalCount.title')}</h3>
                   <p className="text-sm">{tAbout('hashtagStrategy.optimalCount.description')}</p>
                 </div>
@@ -123,7 +123,7 @@ export default async function CaptionGeneratorPage({
                 {tAbout('captionTones.title')}
               </h2>
               <div className="space-y-4">
-                <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
+                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
                   <h3 className="font-bold text-palette-cream mb-2">{tAbout('captionTones.professional.title')}</h3>
                   <p className="text-sm mb-2">
                     {tAbout('captionTones.professional.description')}
@@ -133,7 +133,7 @@ export default async function CaptionGeneratorPage({
                   </p>
                 </div>
 
-                <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
+                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
                   <h3 className="font-bold text-palette-cream mb-2">{tAbout('captionTones.casual.title')}</h3>
                   <p className="text-sm mb-2">
                     {tAbout('captionTones.casual.description')}
@@ -143,7 +143,7 @@ export default async function CaptionGeneratorPage({
                   </p>
                 </div>
 
-                <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
+                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
                   <h3 className="font-bold text-palette-cream mb-2">{tAbout('captionTones.funny.title')}</h3>
                   <p className="text-sm mb-2">
                     {tAbout('captionTones.funny.description')}
@@ -153,7 +153,7 @@ export default async function CaptionGeneratorPage({
                   </p>
                 </div>
 
-                <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
+                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
                   <h3 className="font-bold text-palette-cream mb-2">{tAbout('captionTones.inspirational.title')}</h3>
                   <p className="text-sm mb-2">
                     {tAbout('captionTones.inspirational.description')}

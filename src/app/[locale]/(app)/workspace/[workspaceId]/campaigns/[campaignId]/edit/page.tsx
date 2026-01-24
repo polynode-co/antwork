@@ -332,7 +332,7 @@ export default function EditCampaignPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto p-6 bg-background">
+    <div className="flex-1 overflow-auto p-6 bg-white dark:bg-background">
       <div className="max-w-7xl mx-auto space-y-8 pr-24">
         {/* Header */}
         <div className="mb-6">

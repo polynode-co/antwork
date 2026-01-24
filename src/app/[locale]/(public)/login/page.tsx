@@ -364,7 +364,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
   };
 
   return (
-    <div className="flex-1 flex items-center justify-center p-4 relative bg-[#222222] min-h-screen">
+    <div className="flex-1 flex items-center justify-center p-4 relative bg-palette-dark min-h-screen">
         {/* Scattered Ants Decoration - Hidden on mobile */}
         <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
           <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-10 transform -rotate-12 brightness-0 invert" />
@@ -404,7 +404,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                 // Dynamic message with website and favicon
                 <span className="flex items-center justify-center gap-2 flex-wrap">
                   <span>{t('boostWebsitePrefix')}</span>
-                  <span className="inline-flex items-center gap-1.5 bg-[#2a2a2a] px-3 py-1 rounded-lg border border-palette-cream/10">
+                  <span className="inline-flex items-center gap-1.5 bg-palette-dark-lighter px-3 py-1 rounded-lg border border-palette-cream/10">
                     <Image
                       src={`https://www.google.com/s2/favicons?domain=${websiteParam}&sz=32`}
                       alt=""
@@ -427,7 +427,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
           </div>
         </div>
 
-        <Card className="w-full border-palette-cream/10 bg-[#2a2a2a] shadow-xl">
+        <Card className="w-full border-palette-cream/10 bg-palette-dark-lighter shadow-xl">
           <CardHeader className="space-y-3 pb-6">
             <CardTitle className="text-2xl font-bold text-center text-palette-cream">
               {isSignUp ? t('createAccountTitle') : t('signInTitle')}
@@ -435,7 +435,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
           </CardHeader>
           <CardContent className="space-y-5">
             {showVerificationBanner && (
-              <Alert className={verificationSent ? "border-green-500 bg-green-500/10" : "border-[#ff6d1f] bg-[#ff6d1f]/10"}>
+              <Alert className={verificationSent ? "border-green-500 bg-green-500/10" : "border-palette-orange bg-palette-orange/10"}>
                 {verificationSent ? (
                   <>
                     <div className="flex items-center gap-2 text-green-500">
@@ -455,7 +455,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                   </>
                 ) : (
                   <>
-                    <Mail className="h-4 w-4 text-[#ff6d1f]" />
+                    <Mail className="h-4 w-4 text-palette-orange" />
                     <AlertDescription className="text-palette-cream flex items-start justify-between gap-3">
                       <div className="flex-1">
                         <p className="font-medium mb-1">{tVerifyEmail('title')}</p>
@@ -470,7 +470,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                           variant="outline"
                           onClick={handleResendVerification}
                           disabled={sendingVerification || verificationSent}
-                          className="border-[#ff6d1f] text-[#ff6d1f] hover:bg-[#ff6d1f] hover:text-white h-8 text-xs"
+                          className="border-palette-orange text-palette-orange hover:bg-palette-orange hover:text-white h-8 text-xs"
                         >
                           {sendingVerification && <Loader2 className="w-3 h-3 mr-1 animate-spin" />}
                           {tVerifyEmail('resendEmail')}
@@ -506,7 +506,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                     value={formData.displayName}
                     onChange={handleInputChange}
                     disabled={loading}
-                    className="border-palette-cream/10 bg-[#222222] text-palette-cream focus:border-[#ff6d1f] focus:ring-[#ff6d1f]/20 h-11 transition-colors placeholder:text-gray-500"
+                    className="border-palette-cream/10 bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 transition-colors placeholder:text-gray-500"
                   />
                 </div>
               )}
@@ -526,7 +526,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                   onChange={handleInputChange}
                   required
                   disabled={loading}
-                  className="border-palette-cream/10 bg-[#222222] text-palette-cream focus:border-[#ff6d1f] focus:ring-[#ff6d1f]/20 h-11 transition-colors placeholder:text-gray-500"
+                  className="border-palette-cream/10 bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 transition-colors placeholder:text-gray-500"
                 />
               </div>
 
@@ -559,7 +559,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                   required
                   disabled={loading}
                   minLength={6}
-                  className="border-palette-cream/10 bg-[#222222] text-palette-cream focus:border-[#ff6d1f] focus:ring-[#ff6d1f]/20 h-11 transition-colors placeholder:text-gray-500"
+                  className="border-palette-cream/10 bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 transition-colors placeholder:text-gray-500"
                 />
               </div>
 
@@ -580,7 +580,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                     required
                     disabled={loading}
                     minLength={6}
-                    className="border-palette-cream/10 bg-[#222222] text-palette-cream focus:border-[#ff6d1f] focus:ring-[#ff6d1f]/20 h-11 transition-colors placeholder:text-gray-500"
+                    className="border-palette-cream/10 bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 transition-colors placeholder:text-gray-500"
                   />
                   {formData.password && formData.confirmPassword && 
                    formData.password !== formData.confirmPassword && (
@@ -593,7 +593,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
 
               <Button
                 type="submit"
-                className="w-full bg-[#ff6d1f] text-white hover:bg-[#ff6d1f]/90 font-semibold h-11 shadow-md hover:shadow-lg transition-all mt-6"
+                className="w-full bg-palette-orange text-white hover:bg-palette-orange/90 font-semibold h-11 shadow-md hover:shadow-lg transition-all mt-6"
                 disabled={loading || (isSignUp && formData.password !== formData.confirmPassword)}
               >
                 {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
@@ -606,7 +606,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                 <Separator className="w-full bg-palette-cream/10" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-[#2a2a2a] px-3 text-palette-cream/60 font-medium">
+                <span className="bg-palette-dark-lighter px-3 text-palette-cream/60 font-medium">
                   {t('orContinueWith')}
                 </span>
               </div>
@@ -616,7 +616,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
               variant="outline"
               onClick={handleGoogleAuth}
               disabled={loading}
-              className="w-full border-palette-cream/10 bg-[#2a2a2a] text-palette-cream hover:bg-[#2a2a2a]/80 hover:text-palette-cream h-11 shadow-sm hover:shadow transition-all"
+              className="w-full border-palette-cream/10 bg-palette-dark-lighter text-palette-cream hover:bg-palette-dark-lighter/80 hover:text-palette-cream h-11 shadow-sm hover:shadow transition-all"
             >
               {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               <svg className="w-5 h-5 mr-3" viewBox="0 0 24 24">
@@ -674,7 +674,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                 </p>
                 <Button
                   onClick={handleClosePasswordReset}
-                  className="w-full bg-[#ff6d1f] text-white hover:bg-[#ff6d1f]/90"
+                  className="w-full bg-palette-orange text-white hover:bg-palette-orange/90"
                 >
                   {tResetPassword('close')}
                 </Button>
@@ -696,7 +696,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                     }}
                     required
                     disabled={resetLoading}
-                    className="border-palette-cream/10 bg-[#222222] text-palette-cream focus:border-[#ff6d1f] focus:ring-[#ff6d1f]/20 h-11 placeholder:text-gray-500"
+                    className="border-palette-cream/10 bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 placeholder:text-gray-500"
                   />
                 </div>
                 <div className="flex gap-3">
@@ -705,14 +705,14 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                     variant="outline"
                     onClick={handleClosePasswordReset}
                     disabled={resetLoading}
-                    className="flex-1 border-palette-cream/10 text-palette-cream hover:bg-[#2a2a2a] hover:text-palette-cream"
+                    className="flex-1 border-palette-cream/10 text-palette-cream hover:bg-palette-dark-lighter hover:text-palette-cream"
                   >
                     {tResetPassword('cancel')}
                   </Button>
                   <Button
                     type="submit"
                     disabled={resetLoading}
-                    className="flex-1 bg-[#ff6d1f] text-white hover:bg-[#ff6d1f]/90"
+                    className="flex-1 bg-palette-orange text-white hover:bg-palette-orange/90"
                   >
                     {resetLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                     {tResetPassword('sendResetLink')}

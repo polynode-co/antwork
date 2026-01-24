@@ -242,7 +242,7 @@ export function ActionDialog({
             value={value}
             onChange={(e) => handleInputChange(field.name, e.target.value)}
             rows={field.rows || 3}
-            className="min-h-[80px] bg-gray-50 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 focus:!border-palette-navy/20 dark:focus:!border-palette-cream/20 focus:!ring-1 focus:!ring-palette-navy/20 dark:focus:!ring-palette-cream/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/40 resize-none text-foreground"
+            className="min-h-[80px] bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 focus:!border-palette-navy/20 dark:focus:!border-palette-cream/20 focus:!ring-1 focus:!ring-palette-navy/20 dark:focus:!ring-palette-cream/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/40 resize-none text-palette-navy dark:text-palette-cream"
             style={{
               height: 'auto',
               minHeight: '80px',
@@ -260,10 +260,10 @@ export function ActionDialog({
       case 'select':
         return (
           <Select value={value} onValueChange={(val) => handleInputChange(field.name, val)}>
-            <SelectTrigger className="bg-white dark:bg-[#2a2a2a] border-palette-navy/20 dark:border-palette-cream/10 focus:!border-palette-navy/20 dark:focus:!border-palette-cream/20 focus:!ring-1 focus:!ring-palette-navy/20 dark:focus:!ring-palette-cream/20 data-[placeholder]:text-palette-navy/40 dark:data-[placeholder]:text-palette-cream/40 text-foreground">
+            <SelectTrigger className="bg-white dark:bg-palette-dark-lighter border-palette-navy/20 dark:border-palette-cream/10 focus:!border-palette-navy/20 dark:focus:!border-palette-cream/20 focus:!ring-1 focus:!ring-palette-navy/20 dark:focus:!ring-palette-cream/20 data-[placeholder]:text-palette-navy/40 dark:data-[placeholder]:text-palette-cream/40 text-palette-navy dark:text-palette-cream">
               <SelectValue placeholder={field.placeholder} />
             </SelectTrigger>
-            <SelectContent className="bg-white dark:bg-[#2a2a2a] border border-palette-navy/20 dark:border-palette-cream/10 shadow-lg">
+            <SelectContent className="bg-white dark:bg-palette-dark-lighter border border-palette-navy/20 dark:border-palette-cream/10 shadow-lg">
               {field.options?.map(option => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
@@ -279,7 +279,7 @@ export function ActionDialog({
             type="email"
             placeholder={field.placeholder}
             value={value}
-            className="bg-white dark:bg-[#2a2a2a] border-palette-navy/20 dark:border-palette-cream/10 focus:!border-palette-navy/20 dark:focus:!border-palette-cream/20 focus:!ring-1 focus:!ring-palette-navy/20 dark:focus:!ring-palette-cream/20 placeholder:text-palette-navy/40 dark:placeholder:text-palette-cream/40 text-foreground"
+            className="bg-white dark:bg-palette-dark-lighter border-palette-navy/20 dark:border-palette-cream/10 focus:!border-palette-navy/20 dark:focus:!border-palette-cream/20 focus:!ring-1 focus:!ring-palette-navy/20 dark:focus:!ring-palette-cream/20 placeholder:text-palette-navy/40 dark:placeholder:text-palette-cream/40 text-palette-navy dark:text-palette-cream"
             onChange={(e) => {
               const newValue = field.maxLength 
                 ? e.target.value.slice(0, field.maxLength)
@@ -296,7 +296,7 @@ export function ActionDialog({
             type="date"
             placeholder={field.placeholder}
             value={value}
-            className="bg-white dark:bg-[#2a2a2a] border-palette-navy/20 dark:border-palette-cream/10 focus:!border-palette-navy/20 dark:focus:!border-palette-cream/20 focus:!ring-1 focus:!ring-palette-navy/20 dark:focus:!ring-palette-cream/20 text-foreground"
+            className="bg-white dark:bg-palette-dark-lighter border-palette-navy/20 dark:border-palette-cream/10 focus:!border-palette-navy/20 dark:focus:!border-palette-cream/20 focus:!ring-1 focus:!ring-palette-navy/20 dark:focus:!ring-palette-cream/20 text-palette-navy dark:text-palette-cream"
             onChange={(e) => handleInputChange(field.name, e.target.value)}
           />
         );
@@ -307,7 +307,7 @@ export function ActionDialog({
             type="time"
             placeholder={field.placeholder}
             value={value}
-            className="bg-white dark:bg-[#2a2a2a] border-palette-navy/20 dark:border-palette-cream/10 focus:!border-palette-navy/20 dark:focus:!border-palette-cream/20 focus:!ring-1 focus:!ring-palette-navy/20 dark:focus:!ring-palette-cream/20 text-foreground"
+            className="bg-white dark:bg-palette-dark-lighter border-palette-navy/20 dark:border-palette-cream/10 focus:!border-palette-navy/20 dark:focus:!border-palette-cream/20 focus:!ring-1 focus:!ring-palette-navy/20 dark:focus:!ring-palette-cream/20 text-palette-navy dark:text-palette-cream"
             onChange={(e) => handleInputChange(field.name, e.target.value)}
           />
         );
@@ -316,7 +316,7 @@ export function ActionDialog({
         return (
           <div className="space-y-2">
             {field.currentFileUrl && !fileData[field.name] && (
-              <div className="flex items-center gap-2 p-2 bg-white/50 dark:bg-[#2a2a2a]/50 rounded border border-palette-navy/10 dark:border-palette-cream/10">
+              <div className="flex items-center gap-2 p-2 bg-white/50 dark:bg-palette-dark-lighter/50 rounded border border-palette-navy/10 dark:border-palette-cream/10">
                 <Image 
                   src={field.currentFileUrl} 
                   alt="Current logo" 
@@ -330,7 +330,7 @@ export function ActionDialog({
             <Input
               type="file"
               accept={field.accept || 'image/*'}
-              className="bg-white dark:bg-[#2a2a2a] border-palette-navy/20 dark:border-palette-cream/10 focus:!border-palette-navy/20 dark:focus:!border-palette-cream/20 focus:!ring-1 focus:!ring-palette-navy/20 dark:focus:!ring-palette-cream/20 text-foreground"
+              className="bg-white dark:bg-palette-dark-lighter border-palette-navy/20 dark:border-palette-cream/10 focus:!border-palette-navy/20 dark:focus:!border-palette-cream/20 focus:!ring-1 focus:!ring-palette-navy/20 dark:focus:!ring-palette-cream/20 text-palette-navy dark:text-palette-cream"
               onChange={(e) => {
                 const file = e.target.files?.[0] || null;
                 setFileData(prev => ({
@@ -376,7 +376,7 @@ export function ActionDialog({
           <Input
             placeholder={field.placeholder}
             value={value}
-            className="bg-white dark:bg-[#2a2a2a] border-palette-navy/20 dark:border-palette-cream/10 focus:!border-palette-navy/20 dark:focus:!border-palette-cream/20 focus:!ring-1 focus:!ring-palette-navy/20 dark:focus:!ring-palette-cream/20 placeholder:text-palette-navy/40 dark:placeholder:text-palette-cream/40 text-foreground"
+            className="bg-white dark:bg-palette-dark-lighter border-palette-navy/20 dark:border-palette-cream/10 focus:!border-palette-navy/20 dark:focus:!border-palette-cream/20 focus:!ring-1 focus:!ring-palette-navy/20 dark:focus:!ring-palette-cream/20 placeholder:text-palette-navy/40 dark:placeholder:text-palette-cream/40 text-palette-navy dark:text-palette-cream"
             onChange={(e) => {
               const newValue = field.maxLength 
                 ? e.target.value.slice(0, field.maxLength)
@@ -431,7 +431,7 @@ export function ActionDialog({
           </div>
         </div>
         
-        <div className="flex justify-end gap-3 pt-4 flex-shrink-0 -mx-6 px-6 -mb-6 pb-6 bg-white dark:bg-[#222222]">
+        <div className="flex justify-end gap-3 pt-4 flex-shrink-0 -mx-6 px-6 -mb-6 pb-6 bg-white dark:bg-palette-dark">
           {footer ? (
             footer({ handleSubmit, canSubmit, isLoading, setDialogOpen })
           ) : (
@@ -440,7 +440,7 @@ export function ActionDialog({
               type="button"
               variant="outline" 
               onClick={() => setDialogOpen(false)} 
-              className="bg-white dark:bg-[#2a2a2a] border-palette-navy/20 dark:border-palette-cream/10 text-palette-navy dark:text-palette-cream hover:bg-white/80 dark:hover:bg-[#2a2a2a]/80 px-6"
+              className="bg-white dark:bg-palette-dark-lighter border-palette-navy/20 dark:border-palette-cream/10 text-palette-navy dark:text-palette-cream hover:bg-white/80 dark:hover:bg-palette-dark-lighter/80 px-6"
               disabled={isLoading}
             >
               {defaultCancelLabel}
