@@ -24,6 +24,7 @@ import {
 } from '@/lib/chat-history-sync'
 import { ChatMessage } from '@/types/database'
 import { DatabaseService } from '@/services/database-service'
+import { useWorkspace } from '@/contexts/workspace-context'
 
 interface Citation {
   index: number
@@ -67,6 +68,10 @@ export function AIChatTab({
   onDiscardAll
 }: AIChatTabProps) {
   const t = useTranslations('compose.aiChat')
+  const { currentWorkspace } = useWorkspace()
+  
+  // Check if brand search (datastore) is active for this workspace
+  const isBrandSearchEnabled = currentWorkspace?.searchConfig?.status === 'active'
   // Chat history is always post-specific (1:1 with posts)
   // postId is required - validate it
   if (!postId) {
@@ -1403,6 +1408,7 @@ export function AIChatTab({
           isGenerating={isGenerating}
             disabled={isGenerating}
           placeholder={t('placeholder')}
+          isBrandSearchEnabled={isBrandSearchEnabled}
         />
         {/* Clear Chat Button - Bottom Right */}
         {(messages.length > 0 || currentSuggestion || currentImageUrl) && (

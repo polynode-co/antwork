@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { ChatbotInput } from '@/components/ui/chatbot-input'
+import { useWorkspace } from '@/contexts/workspace-context'
 
 interface RefineSectionProps {
   postId: string
@@ -37,6 +38,11 @@ export function RefineSection({
   mode: _mode,
   onChatbotSend,
 }: RefineSectionProps) {
+  const { currentWorkspace } = useWorkspace()
+  
+  // Check if brand search (datastore) is active for this workspace
+  const isBrandSearchEnabled = currentWorkspace?.searchConfig?.status === 'active'
+  
   return (
     <>
       {/* AI Prompt Box */}
@@ -60,6 +66,7 @@ export function RefineSection({
           }}
           isGenerating={isGenerating}
           disabled={isGenerating}
+          isBrandSearchEnabled={isBrandSearchEnabled}
         />
       </div>
     </>
