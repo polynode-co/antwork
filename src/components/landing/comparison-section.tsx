@@ -79,7 +79,7 @@ export default function ComparisonSection() {
     if (value === true) {
       return (
         <div className="flex items-center justify-center">
-          <Check className="w-5 h-5 text-[#ff6d1f]" />
+          <Check className="w-5 h-5 text-palette-orange" />
         </div>
       );
     }
@@ -98,7 +98,7 @@ export default function ComparisonSection() {
   };
 
   return (
-    <section className="py-24 md:py-32 bg-[#222222] relative overflow-hidden">
+    <section className="py-24 md:py-32 bg-palette-dark relative overflow-hidden">
       {/* Background decoration */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-20 right-10 w-96 h-96 bg-palette-blue/10 rounded-full blur-3xl"></div>
@@ -110,7 +110,7 @@ export default function ComparisonSection() {
           <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-palette-cream mb-6 leading-tight animate-fade-in-up">
             {t('title')}
             <br />
-            <span className="text-[#ff6d1f]">{t('titleHighlight')}</span>
+            <span className="text-palette-orange">{t('titleHighlight')}</span>
           </h2>
           <p className="text-lg md:text-xl text-palette-cream/70 animate-fade-in-up">
             {t('subtitle')}
@@ -119,12 +119,12 @@ export default function ComparisonSection() {
 
         <div className="max-w-6xl mx-auto">
           {/* Comparison Table */}
-          <div className="bg-[#2a2a2a] rounded-3xl shadow-2xl border border-palette-cream/10 overflow-hidden">
+          <div className="bg-palette-dark-lighter rounded-3xl shadow-2xl border border-palette-cream/10 overflow-hidden">
             {/* Header */}
-            <div className="grid grid-cols-4 gap-4 bg-gradient-to-r from-[#2a2a2a] to-[#2a2a2a] text-palette-cream p-6 font-bold border-b border-palette-cream/10">
+            <div className="grid grid-cols-4 gap-4 bg-gradient-to-r from-palette-dark-lighter to-palette-dark-lighter text-palette-cream p-6 font-bold border-b border-palette-cream/10">
               <div className="text-left">{t('table.header.feature')}</div>
               <div className="text-center">
-                <div className="bg-[#ff6d1f] text-white px-4 py-2 rounded-lg inline-block">
+                <div className="bg-palette-orange text-white px-4 py-2 rounded-lg inline-block">
                   {t('table.header.antwork')}
                 </div>
               </div>
@@ -133,9 +133,9 @@ export default function ComparisonSection() {
             </div>
 
             {/* Summary Row - Quick Comparison */}
-            <div className="grid grid-cols-4 gap-4 bg-[#2a2a2a]/50 p-6 border-b border-palette-cream/10">
+            <div className="grid grid-cols-4 gap-4 bg-palette-dark-lighter/50 p-6 border-b border-palette-cream/10">
               <div className="text-palette-cream font-bold text-sm md:text-base flex items-center">{t('table.quickComparison')}</div>
-              <div className="bg-[#ff6d1f]/10 rounded-lg p-3 text-center">
+              <div className="bg-palette-orange/10 rounded-lg p-3 text-center">
                 <div className="text-xs md:text-sm text-palette-cream font-semibold">{t('table.oneUrl')}</div>
                 <div className="text-xs text-palette-cream/70 mt-1">{t('table.setupTime')}</div>
               </div>
@@ -148,9 +148,9 @@ export default function ComparisonSection() {
                 <div className="text-xs text-palette-cream/70 mt-1">{t('table.setupTime')}</div>
               </div>
             </div>
-            <div className="grid grid-cols-4 gap-4 bg-[#2a2a2a]/30 p-6 border-b border-palette-cream/10">
+            <div className="grid grid-cols-4 gap-4 bg-palette-dark-lighter/30 p-6 border-b border-palette-cream/10">
               <div className="text-palette-cream font-bold text-sm md:text-base flex items-center"></div>
-              <div className="bg-[#ff6d1f]/10 rounded-lg p-3 text-center">
+              <div className="bg-palette-orange/10 rounded-lg p-3 text-center">
                 <div className="text-xs md:text-sm text-palette-cream font-semibold">{t('table.autoLearned')}</div>
                 <div className="text-xs text-palette-cream/70 mt-1">{t('table.brandVoice')}</div>
               </div>
@@ -163,9 +163,9 @@ export default function ComparisonSection() {
                 <div className="text-xs text-palette-cream/70 mt-1">{t('table.brandVoice')}</div>
               </div>
             </div>
-            <div className="grid grid-cols-4 gap-4 bg-[#2a2a2a]/50 p-6 border-b border-palette-cream/10">
+            <div className="grid grid-cols-4 gap-4 bg-palette-dark-lighter/50 p-6 border-b border-palette-cream/10">
               <div className="text-palette-cream font-bold text-sm md:text-base flex items-center"></div>
-              <div className="bg-[#ff6d1f]/10 rounded-lg p-3 text-center">
+              <div className="bg-palette-orange/10 rounded-lg p-3 text-center">
                 <div className="text-xs md:text-sm text-palette-cream font-semibold">{t('table.unlimited')}</div>
                 <div className="text-xs text-palette-cream/70 mt-1">{t('table.scaling')}</div>
               </div>
@@ -184,12 +184,12 @@ export default function ComparisonSection() {
               {features.map((feature, index) => (
                 <div
                   key={index}
-                  className="grid grid-cols-4 gap-4 p-6 hover:bg-[#2a2a2a]/50 transition-colors duration-200"
+                  className="grid grid-cols-4 gap-4 p-6 hover:bg-palette-dark-lighter/50 transition-colors duration-200"
                 >
                   <div className="text-palette-cream font-medium flex items-center">
                     {feature.name}
                   </div>
-                  <div className="bg-[#ff6d1f]/10 rounded-lg p-3">
+                  <div className="bg-palette-orange/10 rounded-lg p-3">
                     {renderValue(feature.antwork)}
                   </div>
                   <div className="p-3">
@@ -205,9 +205,9 @@ export default function ComparisonSection() {
 
           {/* Key Differentiators */}
           <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-2xl p-6 shadow-lg text-center">
-              <div className="w-12 h-12 bg-[#ff6d1f]/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Check className="w-6 h-6 text-[#ff6d1f]" />
+            <div className="bg-palette-dark-lighter border border-palette-cream/10 rounded-2xl p-6 shadow-lg text-center">
+              <div className="w-12 h-12 bg-palette-orange/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Check className="w-6 h-6 text-palette-orange" />
               </div>
               <h3 className="text-lg font-bold text-palette-cream mb-2">
                 {t('differentiators.autoExtract.title')}
@@ -216,9 +216,9 @@ export default function ComparisonSection() {
                 {t('differentiators.autoExtract.description')}
               </p>
             </div>
-            <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-2xl p-6 shadow-lg text-center">
-              <div className="w-12 h-12 bg-[#ff6d1f]/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Check className="w-6 h-6 text-[#ff6d1f]" />
+            <div className="bg-palette-dark-lighter border border-palette-cream/10 rounded-2xl p-6 shadow-lg text-center">
+              <div className="w-12 h-12 bg-palette-orange/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Check className="w-6 h-6 text-palette-orange" />
               </div>
               <h3 className="text-lg font-bold text-palette-cream mb-2">
                 {t('differentiators.multiBrand.title')}
@@ -227,9 +227,9 @@ export default function ComparisonSection() {
                 {t('differentiators.multiBrand.description')}
               </p>
             </div>
-            <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-2xl p-6 shadow-lg text-center">
-              <div className="w-12 h-12 bg-[#ff6d1f]/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Check className="w-6 h-6 text-[#ff6d1f]" />
+            <div className="bg-palette-dark-lighter border border-palette-cream/10 rounded-2xl p-6 shadow-lg text-center">
+              <div className="w-12 h-12 bg-palette-orange/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Check className="w-6 h-6 text-palette-orange" />
               </div>
               <h3 className="text-lg font-bold text-palette-cream mb-2">
                 {t('differentiators.reviewApproval.title')}
@@ -251,7 +251,7 @@ export default function ComparisonSection() {
                 }
               }}
               size="lg"
-              className="bg-gradient-to-r from-[#ff6d1f] to-[#ff6d1f]/80 hover:from-[#ff6d1f]/90 hover:to-[#ff6d1f]/70 text-white font-bold px-8 py-6 text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 rounded-xl"
+              className="bg-gradient-to-r from-palette-orange to-palette-orange/80 hover:from-palette-orange/90 hover:to-palette-orange/70 text-white font-bold px-8 py-6 text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 rounded-xl"
             >
               {t('cta')}
               <svg className="w-5 h-5 ml-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">

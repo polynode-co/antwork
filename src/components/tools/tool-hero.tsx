@@ -13,7 +13,7 @@ const Container = ({ children, className }: { children: React.ReactNode, classNa
 
 export default function ToolHero({ title, description, badge }: ToolHeroProps) {
   return (
-    <section className="relative bg-[#222222] overflow-hidden py-16 md:py-24">
+    <section className="relative bg-palette-dark overflow-hidden py-16 md:py-24">
       {/* Scattered Ants Decoration - Hidden on mobile */}
       <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
         <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-10 transform -rotate-12 brightness-0 invert" loading="lazy" />
@@ -25,7 +25,7 @@ export default function ToolHero({ title, description, badge }: ToolHeroProps) {
       <Container>
         <div className="flex flex-col items-center text-center gap-6 max-w-4xl mx-auto">
           {badge && (
-            <span className="inline-flex items-center gap-2 px-4 py-2 bg-[#ff6d1f]/10 text-[#ff6d1f] rounded-full text-sm font-semibold">
+            <span className="inline-flex items-center gap-2 px-4 py-2 bg-palette-orange/10 text-palette-orange rounded-full text-sm font-semibold">
               {badge}
             </span>
           )}

@@ -45,9 +45,9 @@ export function FeatureDemoWrapper({
       {/* Demo Content */}
       <div className="relative">
         {isLoading && (
-          <div className="absolute inset-0 bg-[#222222]/80 backdrop-blur-sm rounded-2xl flex items-center justify-center z-10">
+          <div className="absolute inset-0 bg-palette-dark/80 backdrop-blur-sm rounded-2xl flex items-center justify-center z-10">
             <div className="flex flex-col items-center gap-4">
-              <Loader2 className="w-12 h-12 text-[#ff6d1f] animate-spin" />
+              <Loader2 className="w-12 h-12 text-palette-orange animate-spin" />
               <p className="text-palette-cream/70 font-medium">Loading demo...</p>
             </div>
           </div>

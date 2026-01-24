@@ -64,9 +64,9 @@ export function ReusableTable<T extends TableRowData>({
 
   if (isLoading) {
     return (
-      <Card className="border-palette-cream/10 dark:border-palette-cream/10 bg-[#2a2a2a] dark:bg-[#2a2a2a] shadow-sm">
+      <Card className="border-palette-cream/10 dark:border-palette-cream/10 bg-palette-dark-lighter dark:bg-palette-dark-lighter shadow-sm">
         {(title || showCheckboxes) && (
-          <CardHeader className="border-b border-palette-cream/10 dark:border-palette-cream/10 bg-[#2a2a2a] dark:bg-[#2a2a2a]">
+          <CardHeader className="border-b border-palette-cream/10 dark:border-palette-cream/10 bg-palette-dark-lighter dark:bg-palette-dark-lighter">
             <div className="flex items-center justify-between">
               {title && (
                 <CardTitle className="text-lg font-semibold text-palette-cream dark:text-palette-cream">
@@ -104,9 +104,9 @@ export function ReusableTable<T extends TableRowData>({
 
   if (data.length === 0 && emptyState) {
     return (
-      <Card className="border-palette-cream/10 dark:border-palette-cream/10 bg-[#2a2a2a] dark:bg-[#2a2a2a] shadow-sm">
+      <Card className="border-palette-cream/10 dark:border-palette-cream/10 bg-palette-dark-lighter dark:bg-palette-dark-lighter shadow-sm">
         {(title || showCheckboxes) && (
-          <CardHeader className="border-b border-palette-cream/10 dark:border-palette-cream/10 bg-[#2a2a2a] dark:bg-[#2a2a2a]">
+          <CardHeader className="border-b border-palette-cream/10 dark:border-palette-cream/10 bg-palette-dark-lighter dark:bg-palette-dark-lighter">
             <div className="flex items-center justify-between">
               {title && (
                 <CardTitle className="text-lg font-semibold text-palette-cream dark:text-palette-cream">
@@ -139,9 +139,9 @@ export function ReusableTable<T extends TableRowData>({
   }
 
   return (
-    <Card className="border-palette-cream/10 dark:border-palette-cream/10 bg-[#2a2a2a] dark:bg-[#2a2a2a] shadow-sm">
+    <Card className="border-palette-cream/10 dark:border-palette-cream/10 bg-palette-dark-lighter dark:bg-palette-dark-lighter shadow-sm">
       {(title || showCheckboxes) && (
-        <CardHeader className="border-b border-palette-cream/10 dark:border-palette-cream/10 bg-[#2a2a2a] dark:bg-[#2a2a2a]">
+        <CardHeader className="border-b border-palette-cream/10 dark:border-palette-cream/10 bg-palette-dark-lighter dark:bg-palette-dark-lighter">
           <div className="flex items-center justify-between">
             {title && (
               <CardTitle className="text-lg font-semibold text-palette-cream dark:text-palette-cream">
@@ -169,7 +169,7 @@ export function ReusableTable<T extends TableRowData>({
         {customHeaders ? (
           customHeaders
         ) : headers && headers.length > 0 ? (
-          <div className="border-b border-palette-cream/10 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+          <div className="border-b border-palette-cream/10 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
             <div className="px-5 py-3 flex items-center gap-4">
               {headers.map((header, index) => (
                 <div
@@ -192,8 +192,8 @@ export function ReusableTable<T extends TableRowData>({
               ? rowClassName(row, index)
               : `group relative p-5 transition-all duration-200 ${
                   isSelected 
-                    ? 'bg-[#ff6d1f]/10 border-l-4 border-[#ff6d1f] dark:bg-[#ff6d1f]/10 dark:border-[#ff6d1f]' 
-                    : 'hover:bg-gray-50 dark:hover:bg-[#222222] border-l-4 border-transparent'
+                    ? 'bg-palette-orange/10 border-l-4 border-palette-orange dark:bg-palette-orange/10 dark:border-palette-orange' 
+                    : 'hover:bg-gray-50 dark:hover:bg-palette-dark border-l-4 border-transparent'
                 } ${index === 0 ? 'rounded-t-lg' : ''} ${index === data.length - 1 ? 'rounded-b-lg' : ''}`
 
             if (renderRow) {

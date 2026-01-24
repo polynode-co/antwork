@@ -7,6 +7,7 @@ import { useRouter } from '@/i18n/routing';
 import { useAuth } from '@/components/auth/auth-context-lite';
 import { ArrowRight, Sparkles, Wand2, Calendar, Users, Globe, Target, Palette, Eye, RefreshCw, FolderOpen, Zap, MessageSquare, CheckCircle, Hash, Share2, Clock, Shield } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { paletteColors } from '@/lib/colors';
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
@@ -106,7 +107,7 @@ export interface FeaturePageProps {
 
 export function FeaturePageTemplate({
   heroIcon,
-  heroIconColor = "#ff6d1f",
+  heroIconColor = paletteColors.orange,
   heroTitle,
   heroSubtitle,
   heroCta,
@@ -142,7 +143,7 @@ export function FeaturePageTemplate({
   return (
     <>
       {/* Hero Section */}
-      <section className="min-h-[70vh] flex flex-col items-center justify-center text-center pt-32 md:pt-40 pb-20 bg-[#222222] relative overflow-hidden">
+      <section className="min-h-[70vh] flex flex-col items-center justify-center text-center pt-32 md:pt-40 pb-20 bg-palette-dark relative overflow-hidden">
         {/* Scattered Ants Decoration */}
         <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
           <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-10 transform -rotate-12 brightness-0 invert" loading="lazy" />
@@ -161,7 +162,7 @@ export function FeaturePageTemplate({
               transition={{ type: "spring", stiffness: 200 }}
               className="relative group"
             >
-              <div className="absolute -inset-4 bg-gradient-to-r from-[#ff6d1f]/20 via-palette-cream/10 to-[#ff6d1f]/20 rounded-full blur-xl group-hover:blur-2xl transition-all duration-500"></div>
+              <div className="absolute -inset-4 bg-gradient-to-r from-palette-orange/20 via-palette-cream/10 to-palette-orange/20 rounded-full blur-xl group-hover:blur-2xl transition-all duration-500"></div>
               <div 
                 className="relative w-24 h-24 md:w-28 md:h-28 flex items-center justify-center rounded-2xl border-2 group-hover:scale-110 transition-all duration-300"
                 style={{ 
@@ -205,7 +206,7 @@ export function FeaturePageTemplate({
               <Button
                 onClick={handleCTA}
                 size="lg"
-                className="group bg-gradient-to-r from-[#ff6d1f] to-[#ff6d1f]/80 hover:from-[#ff6d1f]/90 hover:to-[#ff6d1f]/70 text-white font-bold px-8 py-6 text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 rounded-xl"
+                className="group bg-gradient-to-r from-palette-orange to-palette-orange/80 hover:from-palette-orange/90 hover:to-palette-orange/70 text-white font-bold px-8 py-6 text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 rounded-xl"
               >
                 {heroCta}
                 <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
@@ -216,16 +217,16 @@ export function FeaturePageTemplate({
       </section>
 
       {/* Wave Divider */}
-      <div className="relative h-24 bg-[#222222]">
+      <div className="relative h-24 bg-palette-dark">
         <svg className="absolute bottom-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a" opacity="0.8"/>
-          <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a"/>
+          <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill={paletteColors.darkLighter} opacity="0.8"/>
+          <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill={paletteColors.darkLighter}/>
         </svg>
       </div>
 
       {/* Demo Section */}
       {demoComponent && (
-        <section className="py-24 md:py-32 bg-[#2a2a2a] relative overflow-hidden">
+        <section className="py-24 md:py-32 bg-palette-dark-lighter relative overflow-hidden">
           <Container>
             {(demoTitle || demoDescription) && (
               <div className="text-center mb-16 max-w-3xl mx-auto">
@@ -249,15 +250,15 @@ export function FeaturePageTemplate({
       )}
 
       {/* Wave Divider */}
-      <div className="relative h-24 bg-[#2a2a2a]">
+      <div className="relative h-24 bg-palette-dark-lighter">
         <svg className="absolute bottom-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#222222" opacity="0.8"/>
-          <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#222222"/>
+          <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill={paletteColors.dark} opacity="0.8"/>
+          <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill={paletteColors.dark}/>
         </svg>
       </div>
 
       {/* How It Works Section */}
-      <section className="py-24 md:py-32 bg-[#222222]">
+      <section className="py-24 md:py-32 bg-palette-dark">
         <Container>
           <div className="text-center mb-16 md:mb-20 max-w-3xl mx-auto">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
@@ -282,11 +283,11 @@ export function FeaturePageTemplate({
                   {/* Content Side */}
                   <div className="flex-1 text-center md:text-left">
                     <div className="inline-flex items-center gap-4 mb-6">
-                      <div className="w-12 h-12 rounded-full bg-[#ff6d1f]/10 border-2 border-[#ff6d1f] flex items-center justify-center">
-                        <span className="text-xl font-black text-[#ff6d1f]">{step.number}</span>
+                      <div className="w-12 h-12 rounded-full bg-palette-orange/10 border-2 border-palette-orange flex items-center justify-center">
+                        <span className="text-xl font-black text-palette-orange">{step.number}</span>
                       </div>
-                      <div className="w-12 h-12 rounded-xl bg-[#ff6d1f]/10 flex items-center justify-center">
-                        <StepIcon className="w-6 h-6 text-[#ff6d1f]" />
+                      <div className="w-12 h-12 rounded-xl bg-palette-orange/10 flex items-center justify-center">
+                        <StepIcon className="w-6 h-6 text-palette-orange" />
                       </div>
                     </div>
                     
@@ -315,15 +316,15 @@ export function FeaturePageTemplate({
       </section>
 
       {/* Wave Divider */}
-      <div className="relative h-24 bg-[#222222]">
+      <div className="relative h-24 bg-palette-dark">
         <svg className="absolute bottom-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a" opacity="0.8"/>
-          <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#2a2a2a"/>
+          <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill={paletteColors.darkLighter} opacity="0.8"/>
+          <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill={paletteColors.darkLighter}/>
         </svg>
       </div>
 
       {/* Feature Highlights Section */}
-      <section className="py-24 md:py-32 bg-[#2a2a2a]">
+      <section className="py-24 md:py-32 bg-palette-dark-lighter">
         <Container>
           <div className="text-center mb-16 max-w-3xl mx-auto">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
@@ -339,7 +340,7 @@ export function FeaturePageTemplate({
           <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {highlights.map((highlight, index) => {
               const HighlightIcon = iconMap[highlight.icon];
-              const color = highlight.color || "#ff6d1f";
+              const color = highlight.color || paletteColors.orange;
 
               return (
                 <motion.div
@@ -348,7 +349,7 @@ export function FeaturePageTemplate({
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.5, delay: index * 0.1 }}
-                  className="group bg-[#222222] border border-palette-cream/10 hover:border-[#ff6d1f]/30 rounded-2xl p-6 transition-all duration-300 hover:scale-105 hover:shadow-xl"
+                  className="group bg-palette-dark border border-palette-cream/10 hover:border-palette-orange/30 rounded-2xl p-6 transition-all duration-300 hover:scale-105 hover:shadow-xl"
                 >
                   <div 
                     className="w-14 h-14 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform"
@@ -357,7 +358,7 @@ export function FeaturePageTemplate({
                     <HighlightIcon className="w-7 h-7" style={{ color }} />
                   </div>
 
-                  <h3 className="text-xl font-bold text-palette-cream mb-3 group-hover:text-[#ff6d1f] transition-colors">
+                  <h3 className="text-xl font-bold text-palette-cream mb-3 group-hover:text-palette-orange transition-colors">
                     {highlight.title}
                   </h3>
                   
@@ -373,7 +374,7 @@ export function FeaturePageTemplate({
 
 
       {/* Related Features Section */}
-      <section className="py-24 md:py-32 bg-[#2a2a2a]">
+      <section className="py-24 md:py-32 bg-palette-dark-lighter">
         <Container>
           <div className="text-center mb-16 max-w-3xl mx-auto">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
@@ -393,13 +394,13 @@ export function FeaturePageTemplate({
                   viewport={{ once: true }}
                   transition={{ duration: 0.5, delay: index * 0.1 }}
                   onClick={() => router.push(`/features/${feature.slug}`)}
-                  className="group bg-[#222222] border border-palette-cream/10 hover:border-[#ff6d1f]/30 rounded-2xl p-6 transition-all duration-300 hover:scale-105 hover:shadow-xl cursor-pointer"
+                  className="group bg-palette-dark border border-palette-cream/10 hover:border-palette-orange/30 rounded-2xl p-6 transition-all duration-300 hover:scale-105 hover:shadow-xl cursor-pointer"
                 >
-                  <div className="w-14 h-14 bg-[#ff6d1f]/10 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                    <FeatureIcon className="w-7 h-7 text-[#ff6d1f]" />
+                  <div className="w-14 h-14 bg-palette-orange/10 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                    <FeatureIcon className="w-7 h-7 text-palette-orange" />
                   </div>
 
-                  <h3 className="text-xl font-bold text-palette-cream mb-3 group-hover:text-[#ff6d1f] transition-colors">
+                  <h3 className="text-xl font-bold text-palette-cream mb-3 group-hover:text-palette-orange transition-colors">
                     {feature.title}
                   </h3>
                   
@@ -407,7 +408,7 @@ export function FeaturePageTemplate({
                     {feature.description}
                   </p>
 
-                  <div className="flex items-center gap-2 text-[#ff6d1f] font-semibold text-sm">
+                  <div className="flex items-center gap-2 text-palette-orange font-semibold text-sm">
                     Learn more
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </div>
@@ -419,25 +420,25 @@ export function FeaturePageTemplate({
       </section>
 
       {/* Wave Divider */}
-      <div className="relative h-24 bg-[#2a2a2a]">
+      <div className="relative h-24 bg-palette-dark-lighter">
         <svg className="absolute bottom-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill="#222222" opacity="0.8"/>
-          <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill="#222222"/>
+          <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill={paletteColors.dark} opacity="0.8"/>
+          <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill={paletteColors.dark}/>
         </svg>
       </div>
 
       {/* Final CTA Section */}
-      <section className="py-32 bg-[#222222] relative overflow-hidden">
+      <section className="py-32 bg-palette-dark relative overflow-hidden">
         <div className="absolute inset-0 pointer-events-none opacity-30">
-          <div className="absolute top-1/4 -left-20 w-96 h-96 bg-[#ff6d1f]/10 rounded-full blur-3xl"></div>
+          <div className="absolute top-1/4 -left-20 w-96 h-96 bg-palette-orange/10 rounded-full blur-3xl"></div>
           <div className="absolute bottom-1/4 -right-20 w-96 h-96 bg-palette-blue/10 rounded-full blur-3xl"></div>
         </div>
 
         <Container>
           <div className="relative max-w-5xl mx-auto">
-            <div className="bg-gradient-to-br from-[#2a2a2a] via-[#222222] to-[#2a2a2a] rounded-3xl border border-[#ff6d1f]/20 p-12 md:p-16 text-center relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-32 h-32 bg-gradient-to-br from-[#ff6d1f]/10 to-transparent rounded-br-full"></div>
-              <div className="absolute bottom-0 right-0 w-32 h-32 bg-gradient-to-tl from-[#ff6d1f]/10 to-transparent rounded-tl-full"></div>
+            <div className="bg-gradient-to-br from-palette-dark-lighter via-palette-dark to-palette-dark-lighter rounded-3xl border border-palette-orange/20 p-12 md:p-16 text-center relative overflow-hidden">
+              <div className="absolute top-0 left-0 w-32 h-32 bg-gradient-to-br from-palette-orange/10 to-transparent rounded-br-full"></div>
+              <div className="absolute bottom-0 right-0 w-32 h-32 bg-gradient-to-tl from-palette-orange/10 to-transparent rounded-tl-full"></div>
               
               <div className="relative z-10 space-y-8">
                 <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6 leading-tight">
@@ -452,7 +453,7 @@ export function FeaturePageTemplate({
                   <Button
                     onClick={handleCTA}
                     size="lg"
-                    className="group bg-gradient-to-r from-[#ff6d1f] to-[#ff6d1f]/80 hover:from-[#ff6d1f]/90 hover:to-[#ff6d1f]/70 text-white font-bold px-10 py-7 text-lg shadow-2xl hover:shadow-[#ff6d1f]/20 hover:scale-105 transition-all duration-300 rounded-xl relative overflow-hidden"
+                    className="group bg-gradient-to-r from-palette-orange to-palette-orange/80 hover:from-palette-orange/90 hover:to-palette-orange/70 text-white font-bold px-10 py-7 text-lg shadow-2xl hover:shadow-palette-orange/20 hover:scale-105 transition-all duration-300 rounded-xl relative overflow-hidden"
                   >
                     <span className="relative z-10 flex items-center">
                       {ctaButton}

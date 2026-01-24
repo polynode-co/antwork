@@ -6,6 +6,7 @@ import { getMessages, createTranslator } from '@/lib/translations';
 import { FeaturePageTemplate } from '@/components/features/feature-page-template';
 import { StructuredData } from '@/components/seo/structured-data';
 import BrandDnaDemo from '@/components/landing/brand-dna-demo';
+import { paletteColors } from '@/lib/colors';
 
 export const revalidate = 3600;
 
@@ -53,7 +54,7 @@ export default async function BrandDnaFeaturePage({
     icon: (['Palette', 'Eye', 'Users', 'Target', 'RefreshCw', 'FolderOpen'] as const)[index],
     title: item.title,
     description: item.description,
-    color: ["#ff6d1f", "#8b5cf6", "#10b981", "#3b82f6", "#f59e0b", "#ec4899"][index],
+    color: [paletteColors.orange, "#8b5cf6", "#10b981", "#3b82f6", "#f59e0b", "#ec4899"][index],
   }));
 
   const useCases = (t.raw('useCases.cases') as Array<{ title: string; description: string }>).map((useCase, index) => ({
@@ -97,7 +98,7 @@ export default async function BrandDnaFeaturePage({
     <>
       <FeaturePageTemplate
         heroIcon="Sparkles"
-        heroIconColor="#ff6d1f"
+        heroIconColor={paletteColors.orange}
         heroTitle={String(t('hero.title'))}
         heroSubtitle={String(t('hero.subtitle'))}
         heroCta={String(t('hero.cta'))}

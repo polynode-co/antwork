@@ -93,7 +93,7 @@ function FontInputWithSuggestions({ value, onChange, onAdd, existingFonts, place
         style={{ fontFamily: value || 'inherit' }}
       />
       {showSuggestions && filteredSuggestions.length > 0 && (
-        <div className="absolute z-10 w-full mt-1 bg-white dark:bg-[#222222] border border-gray-200 dark:border-border rounded-lg shadow-lg max-h-48 overflow-y-auto">
+        <div className="absolute z-10 w-full mt-1 bg-white dark:bg-palette-dark border border-gray-200 dark:border-border rounded-lg shadow-lg max-h-48 overflow-y-auto">
           {filteredSuggestions.map((font, index) => (
             <button
               key={font}
@@ -442,7 +442,7 @@ export function BrandIdentityStep({
               value={brandDna.brandIdentity?.brandName || ''}
               onChange={(e) => handleChange('brandName', e.target.value)}
               placeholder={t('basicInformation.brandName.placeholder')}
-              className="!border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream h-11"
+              className="!border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-palette-dark-lighter focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-palette-orange/20 dark:focus-visible:ring-palette-orange/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream h-11"
             />
           </div>
 
@@ -478,7 +478,7 @@ export function BrandIdentityStep({
                 }}
                 placeholder="example.com"
                 disabled={disableAutosave}
-                className={`pl-20 !border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream h-11 ${websiteError ? '!border-red-300 dark:!border-red-500' : ''} ${disableAutosave ? 'bg-gray-50 dark:bg-[#333333] cursor-not-allowed' : ''}`}
+                className={`pl-20 !border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-palette-dark-lighter focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-palette-orange/20 dark:focus-visible:ring-palette-orange/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream h-11 ${websiteError ? '!border-red-300 dark:!border-red-500' : ''} ${disableAutosave ? 'bg-gray-50 dark:bg-[#333333] cursor-not-allowed' : ''}`}
               />
             </div>
             {websiteError && (
@@ -504,7 +504,7 @@ export function BrandIdentityStep({
               const labelKey = colorKey === 'textPrimary' ? 'textPrimary' : colorKey === 'textSecondary' ? 'textSecondary' : colorKey
               const label = t(`colorPalette.colors.${labelKey}`)
               return (
-                <div key={colorKey} className="flex flex-col gap-3 p-4 rounded-lg border-2 border-gray-100 dark:border-border hover:border-gray-200 dark:hover:border-border/50 bg-gradient-to-br from-gray-50/50 to-white dark:from-[#333333]/50 dark:to-[#222222] transition-all hover:shadow-md">
+                <div key={colorKey} className="flex flex-col gap-3 p-4 rounded-lg border-2 border-gray-100 dark:border-border hover:border-gray-200 dark:hover:border-border/50 bg-gradient-to-br from-gray-50/50 to-white dark:from-[#333333]/50 dark:to-palette-dark transition-all hover:shadow-md">
                   <div className="flex items-center gap-3">
                     <div className="relative group">
                       <input
@@ -562,7 +562,7 @@ export function BrandIdentityStep({
                           }))
                         }}
                         placeholder="#000000"
-                        className="h-8 text-sm px-2 py-1 w-full bg-white dark:bg-[#2a2a2a] !border !border-gray-300 dark:!border-palette-cream/10 rounded-md focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 font-mono placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream"
+                        className="h-8 text-sm px-2 py-1 w-full bg-white dark:bg-palette-dark-lighter !border !border-gray-300 dark:!border-palette-cream/10 rounded-md focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-palette-orange/20 dark:focus-visible:ring-palette-orange/20 transition-all duration-200 font-mono placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream"
                         pattern="^#[0-9A-Fa-f]{6}$"
                       />
                     </div>
@@ -598,7 +598,7 @@ export function BrandIdentityStep({
               ].filter((f): f is string => !!f && f !== fontValue)
               
               return (
-                <div key={typographyKey} className="space-y-3 p-4 rounded-lg border-2 border-gray-100 dark:border-border hover:border-gray-200 dark:hover:border-border/50 bg-gradient-to-br from-gray-50/50 to-white dark:from-[#333333]/50 dark:to-[#222222] transition-all">
+                <div key={typographyKey} className="space-y-3 p-4 rounded-lg border-2 border-gray-100 dark:border-border hover:border-gray-200 dark:hover:border-border/50 bg-gradient-to-br from-gray-50/50 to-white dark:from-[#333333]/50 dark:to-palette-dark transition-all">
                   <Label className="text-sm font-semibold text-gray-700 dark:text-palette-cream">{label}</Label>
                   <div>
                     {showChip ? (

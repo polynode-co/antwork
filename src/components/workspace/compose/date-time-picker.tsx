@@ -57,7 +57,7 @@ export function DateTimePicker({
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            className="flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 h-auto border-2 bg-white dark:bg-[#222222] text-gray-700 dark:text-palette-cream border-gray-300 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-[#222222]/80 flex-1 min-w-0"
+            className="flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 h-auto border-2 bg-white dark:bg-palette-dark text-gray-700 dark:text-palette-cream border-gray-300 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-palette-dark/80 flex-1 min-w-0"
           >
             <Calendar className="h-4 w-4 text-gray-700 dark:text-palette-cream flex-shrink-0" />
             <span className="truncate">
@@ -70,7 +70,7 @@ export function DateTimePicker({
             </span>
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-0 bg-white dark:bg-[#222222] border border-gray-200 dark:border-palette-cream/10" align="start">
+        <PopoverContent className="w-auto p-0 bg-white dark:bg-palette-dark border border-gray-200 dark:border-palette-cream/10" align="start">
           <CalendarComponent
             mode="single"
             selected={date ? new Date(date + 'T00:00:00') : undefined}
@@ -88,7 +88,7 @@ export function DateTimePicker({
               return compareDate < today || compareDate > maxDate
             }}
             initialFocus
-            className="rounded-md border-0 bg-white dark:bg-[#222222]"
+            className="rounded-md border-0 bg-white dark:bg-palette-dark"
           />
         </PopoverContent>
       </Popover>
@@ -97,7 +97,7 @@ export function DateTimePicker({
         value={time}
         onValueChange={handleTimeSelect}
       >
-        <SelectTrigger className="flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 h-auto border-2 bg-white dark:bg-[#222222] text-gray-700 dark:text-palette-cream border-gray-300 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-[#222222]/80 flex-1 min-w-0">
+        <SelectTrigger className="flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 h-auto border-2 bg-white dark:bg-palette-dark text-gray-700 dark:text-palette-cream border-gray-300 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-palette-dark/80 flex-1 min-w-0">
           <Clock className="h-4 w-4 text-gray-700 dark:text-palette-cream flex-shrink-0" />
           <SelectValue />
         </SelectTrigger>

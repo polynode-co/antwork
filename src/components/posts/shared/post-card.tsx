@@ -38,7 +38,7 @@ export function PostCard({ post, onClick, className = '' }: PostCardProps) {
 
   return (
     <div 
-      className={`bg-[#2a2a2a] dark:bg-[#2a2a2a] text-palette-cream dark:text-palette-cream p-3 rounded cursor-pointer hover:bg-[#2a2a2a]/80 dark:hover:bg-[#2a2a2a]/80 hover:shadow-md transition-all duration-200 border border-palette-cream/10 dark:border-palette-cream/10 ${className}`}
+      className={`bg-palette-dark-lighter dark:bg-palette-dark-lighter text-palette-cream dark:text-palette-cream p-3 rounded cursor-pointer hover:bg-palette-dark-lighter/80 dark:hover:bg-palette-dark-lighter/80 hover:shadow-md transition-all duration-200 border border-palette-cream/10 dark:border-palette-cream/10 ${className}`}
       onClick={onClick}
     >
       <div className="flex items-center justify-between mb-2">
@@ -108,11 +108,11 @@ export function PostCard({ post, onClick, className = '' }: PostCardProps) {
                       }}
                     />
                   ) : isVideo ? (
-                    <div className="w-10 h-10 bg-[#2a2a2a] dark:bg-[#2a2a2a] rounded flex items-center justify-center border border-palette-cream/10 dark:border-palette-cream/10">
+                    <div className="w-10 h-10 bg-palette-dark-lighter dark:bg-palette-dark-lighter rounded flex items-center justify-center border border-palette-cream/10 dark:border-palette-cream/10">
                       <span className="text-xs">🎥</span>
                     </div>
                   ) : (
-                    <div className="w-10 h-10 bg-[#2a2a2a] dark:bg-[#2a2a2a] rounded flex items-center justify-center border border-palette-cream/10 dark:border-palette-cream/10">
+                    <div className="w-10 h-10 bg-palette-dark-lighter dark:bg-palette-dark-lighter rounded flex items-center justify-center border border-palette-cream/10 dark:border-palette-cream/10">
                       <span className="text-xs">📎</span>
                     </div>
                   )}

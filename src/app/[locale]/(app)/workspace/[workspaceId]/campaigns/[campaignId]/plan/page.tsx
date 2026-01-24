@@ -203,14 +203,14 @@ function ScheduleOverviewCalendar({
   }, [allPosts, campaigns, campaignId])
 
   return (
-    <Card className={`border-0 border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] shadow-none ${className}`}>
+    <Card className={`border-0 border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter shadow-none ${className}`}>
       <CardHeader className="py-3">
         <CardTitle className="text-base text-gray-900 dark:text-palette-cream flex items-center justify-between">
-          <button aria-label="Previous month" onClick={goPrev} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 border border-gray-200 dark:border-palette-cream/10">
+          <button aria-label="Previous month" onClick={goPrev} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 border border-gray-200 dark:border-palette-cream/10">
             <ChevronLeft className="h-4 w-4" />
           </button>
           <span>{monthLabel}</span>
-          <button aria-label="Next month" onClick={goNext} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-[#2a2a2a]/50 border border-gray-200 dark:border-palette-cream/10">
+          <button aria-label="Next month" onClick={goNext} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 border border-gray-200 dark:border-palette-cream/10">
             <ChevronRight className="h-4 w-4" />
           </button>
         </CardTitle>
@@ -233,7 +233,7 @@ function ScheduleOverviewCalendar({
                 return (
                   <div
                     key={key}
-                    className={`h-16 border-b ${rightBorder} border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] flex flex-col items-center justify-between p-1 ${isToday ? 'ring-1 ring-palette-orange' : ''}`}
+                    className={`h-16 border-b ${rightBorder} border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter flex flex-col items-center justify-between p-1 ${isToday ? 'ring-1 ring-palette-orange' : ''}`}
                   >
                     <div className="self-start text-[10px] text-gray-500 dark:text-palette-cream/70">{cell.day || ''}</div>
                     {dayPosts.length > 0 ? (
@@ -1926,7 +1926,7 @@ export default function CampaignPlanPage() {
   }
 
   return (
-    <div ref={scrollContainerRef} className="flex-1 h-full overflow-y-auto bg-background md:ml-[20rem]">
+    <div ref={scrollContainerRef} className="flex-1 h-full overflow-y-auto bg-white dark:bg-background md:ml-[20rem]">
       <ErrorSuppression />
       <div className="px-16 xl:px-20 2xl:px-24 py-8 pb-32">
           {/* Header */}
@@ -1977,7 +1977,7 @@ export default function CampaignPlanPage() {
                   return (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                       {/* Goal Summary */}
-                      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+                      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
                         <CardContent className="p-6">
                           <div className="flex items-start justify-between mb-3">
                             <p className="text-sm font-semibold text-gray-900 dark:text-palette-cream">{tSummary('goal')}</p>
@@ -1997,7 +1997,7 @@ export default function CampaignPlanPage() {
                       </Card>
                       
                       {/* Audience Summary */}
-                      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+                      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
                         <CardContent className="p-6">
                           <div className="flex items-start justify-between mb-3">
                             <p className="text-sm font-semibold text-gray-900 dark:text-palette-cream">{tSummary('audience')}</p>
@@ -2017,7 +2017,7 @@ export default function CampaignPlanPage() {
                       </Card>
                       
                       {/* Platform Summary */}
-                      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+                      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
                         <CardContent className="p-6">
                           <div className="flex items-start justify-between mb-3">
                             <p className="text-sm font-semibold text-gray-900 dark:text-palette-cream">{tSummary('platforms')}</p>
@@ -2045,7 +2045,7 @@ export default function CampaignPlanPage() {
 
               {/* Campaign Description */}
               <div className="mt-6">
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#222222] border-0 shadow-none">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark border-0 shadow-none">
                   <CardHeader className="pb-3 px-0">
                     <CardTitle className="flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-palette-cream">
                       <Sparkles className="h-5 w-5 text-palette-orange" />
@@ -2056,7 +2056,7 @@ export default function CampaignPlanPage() {
                     <Textarea
                       value={plan.description}
                       onChange={(e) => setPlan({ ...plan, description: e.target.value })}
-                      className="w-full min-h-[120px] text-sm leading-relaxed resize-none border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:border-palette-orange focus:ring-palette-orange/20 focus:bg-white dark:focus:bg-[#2a2a2a] rounded-lg text-gray-900 dark:text-palette-cream"
+                      className="w-full min-h-[120px] text-sm leading-relaxed resize-none border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter focus:border-palette-orange focus:ring-palette-orange/20 focus:bg-white dark:focus:bg-palette-dark-lighter rounded-lg text-gray-900 dark:text-palette-cream"
                       placeholder={tDescription('placeholder')}
                     />
                   </CardContent>
@@ -2129,7 +2129,7 @@ export default function CampaignPlanPage() {
                           <PopoverTrigger asChild>
                             <Button
                               variant="outline"
-                              className={`flex items-center gap-2 text-sm rounded-lg px-3 py-1.5 h-auto bg-white dark:bg-[#2a2a2a] text-gray-700 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow ${isBlocked ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              className={`flex items-center gap-2 text-sm rounded-lg px-3 py-1.5 h-auto bg-white dark:bg-palette-dark-lighter text-gray-700 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow ${isBlocked ? 'opacity-50 cursor-not-allowed' : ''}`}
                               disabled={isBlocked}
                               title={isBlocked ? (isAccepted ? tPostTooltips('postAccepted') : tPostTooltips('postDiscarded')) : tPostTooltips('clickToEditDate')}
                             >
@@ -2144,7 +2144,7 @@ export default function CampaignPlanPage() {
                               </span>
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0 bg-white dark:bg-[#2a2a2a] border border-gray-200 dark:border-palette-cream/10" align="start">
+                          <PopoverContent className="w-auto p-0 bg-white dark:bg-palette-dark-lighter border border-gray-200 dark:border-palette-cream/10" align="start">
                             <CalendarComponent
                               mode="single"
                               selected={new Date(post.scheduledFor)}
@@ -2181,7 +2181,7 @@ export default function CampaignPlanPage() {
                           <PopoverTrigger asChild>
                             <Button
                               variant="outline"
-                              className={`flex items-center gap-2 text-sm rounded-lg px-3 py-1.5 h-auto bg-white dark:bg-[#2a2a2a] text-gray-700 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow ${isBlocked ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              className={`flex items-center gap-2 text-sm rounded-lg px-3 py-1.5 h-auto bg-white dark:bg-palette-dark-lighter text-gray-700 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow ${isBlocked ? 'opacity-50 cursor-not-allowed' : ''}`}
                               disabled={isBlocked}
                               title={isBlocked ? (isAccepted ? "Post is accepted - clear to edit" : "Post is discarded - clear to edit") : "Click to edit time"}
                             >
@@ -2194,7 +2194,7 @@ export default function CampaignPlanPage() {
                               </span>
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0 bg-white dark:bg-[#2a2a2a] border border-gray-200 dark:border-palette-cream/10" align="start">
+                          <PopoverContent className="w-auto p-0 bg-white dark:bg-palette-dark-lighter border border-gray-200 dark:border-palette-cream/10" align="start">
                             <div className="max-h-[300px] overflow-y-auto bg-sidebar">
                               {Array.from({ length: 24 }, (_, hour) => 
                                 Array.from({ length: 4 }, (_, quarter) => {
@@ -2218,7 +2218,7 @@ export default function CampaignPlanPage() {
                                           suggestedTime: timeValue
                                         })
                                       }}
-                                      className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-[#333333] transition-colors flex items-center justify-between bg-white dark:bg-[#2a2a2a] text-gray-900 dark:text-palette-cream ${
+                                      className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-[#333333] transition-colors flex items-center justify-between bg-white dark:bg-palette-dark-lighter text-gray-900 dark:text-palette-cream ${
                                         isSelected ? 'bg-gray-100 dark:bg-[#333333] font-medium' : ''
                                       }`}
                                     >
@@ -2402,7 +2402,7 @@ export default function CampaignPlanPage() {
                                 })
                               }}
                               placeholder={tPostPlaceholders('postFocus') || 'An insight about how founders misuse AI tools'}
-                              className="min-h-[60px] text-xs bg-gray-50 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream resize-none"
+                              className="min-h-[60px] text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream resize-none"
                               disabled={isBlocked}
                               maxLength={300}
                             />
@@ -2423,7 +2423,7 @@ export default function CampaignPlanPage() {
                                   onValueChange={(value: string) => updatePost(index, { goal: value })}
                                   disabled={isBlocked}
                                 >
-                                  <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
+                                  <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
                                     <SelectValue placeholder={tPostPlaceholders('selectGoal') || 'Select goal...'} />
                                   </SelectTrigger>
                                   <SelectContent>
@@ -2448,7 +2448,7 @@ export default function CampaignPlanPage() {
                                   onValueChange={(value: string) => updatePost(index, { targetAudience: [value] })}
                                   disabled={isBlocked}
                                 >
-                                  <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
+                                  <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
                                     <SelectValue placeholder={tPostPlaceholders('selectAudience') || 'Select audience...'} />
                                   </SelectTrigger>
                                   <SelectContent>
@@ -2471,7 +2471,7 @@ export default function CampaignPlanPage() {
                                   onValueChange={(value: string) => updatePost(index, { voice: value })}
                                   disabled={isBlocked}
                                 >
-                                  <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
+                                  <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
                                     <SelectValue placeholder={tPostPlaceholders('selectVoice') || 'Select voice...'} />
                                   </SelectTrigger>
                                   <SelectContent>
@@ -2530,7 +2530,7 @@ export default function CampaignPlanPage() {
                                 }}
                                 placeholder={tPostPlaceholders('additionalInstructionsPlaceholder') || 'Add specific instructions for this post...'}
                                 disabled={isBlocked}
-                                className="min-h-[80px] text-xs bg-gray-50 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream placeholder:text-gray-500 dark:placeholder:text-gray-400 resize-none"
+                                className="min-h-[80px] text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream placeholder:text-gray-500 dark:placeholder:text-gray-400 resize-none"
                               />
                             </div>
                             <div className="space-y-1.5">
@@ -2551,7 +2551,7 @@ export default function CampaignPlanPage() {
                                 }}
                                 placeholder="Add specific instructions for the image (e.g., 'use brand colors', 'include product photo', 'minimalist style')"
                                 disabled={isBlocked}
-                                className="min-h-[80px] text-xs bg-gray-50 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream placeholder:text-gray-500 dark:placeholder:text-gray-400 resize-none"
+                                className="min-h-[80px] text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream placeholder:text-gray-500 dark:placeholder:text-gray-400 resize-none"
                               />
                             </div>
                           </div>
@@ -2569,7 +2569,7 @@ export default function CampaignPlanPage() {
                             }}
                             placeholder={tPostPlaceholders('additionalInstructionsPlaceholder') || 'Add specific instructions for this post...'}
                             disabled={isBlocked}
-                            className="mt-2 min-h-[80px] text-xs bg-gray-50 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream placeholder:text-gray-500 dark:placeholder:text-gray-400 resize-none"
+                            className="mt-2 min-h-[80px] text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream placeholder:text-gray-500 dark:placeholder:text-gray-400 resize-none"
                           />
                         )}
                       </div>

@@ -776,7 +776,7 @@
       "links": {
         "features": "Features",
         "freeTools": "Free Tools",
-        "platforms": "Platforms",
+        "docs": "Docs",
         "pricing": "Pricing",
         "alternatives": "Alternatives",
         "blog": "Blog",
@@ -5862,6 +5862,21 @@
           "maxDuration": "Max {duration}"
         }
       }
+    }
+  },
+  "docs": {
+    "title": "Documentation",
+    "version": "v1.0.0",
+    "description": "Complete guides and technical documentation for Antwork platform.",
+    "gettingStarted": {
+      "title": "Getting Started",
+      "overview": "Overview",
+      "overviewDescription": "Learn the basics of Antwork and get started with your first workspace."
+    },
+    "technical": {
+      "title": "Technical Documentation",
+      "domainVerification": "Domain Verification",
+      "domainVerificationDescription": "Complete guide to domain verification for Vertex AI Search datastores."
     }
   }
 }

@@ -81,10 +81,10 @@ export default function BrandDnaDemo() {
   ];
 
   return (
-    <section id="brand-dna-demo" className="py-24 md:py-32 bg-gradient-to-b from-[#222222] to-[#1a1a1a] relative overflow-hidden">
+    <section id="brand-dna-demo" className="py-24 md:py-32 bg-gradient-to-b from-palette-dark to-[#1a1a1a] relative overflow-hidden">
       {/* Background decoration */}
       <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-20 left-10 w-96 h-96 bg-[#ff6d1f]/10 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute top-20 left-10 w-96 h-96 bg-palette-orange/10 rounded-full blur-3xl animate-pulse"></div>
         <div className="absolute bottom-20 right-10 w-72 h-72 bg-palette-blue/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
       </div>
 
@@ -121,7 +121,7 @@ export default function BrandDnaDemo() {
               transition={{ duration: 0.6 }}
               className="space-y-6 flex flex-col"
             >
-              <Card className="bg-[#2a2a2a] border-palette-cream/10 p-8 shadow-xl flex-1 flex flex-col h-full">
+              <Card className="bg-palette-dark-lighter border-palette-cream/10 p-8 shadow-xl flex-1 flex flex-col h-full">
                 <h3 className="text-2xl font-bold text-palette-cream mb-6">
                   {t('tryYourWebsite')}
                 </h3>
@@ -134,7 +134,7 @@ export default function BrandDnaDemo() {
                       onChange={setWebsiteUrl}
                       placeholder="antwork.io"
                       showHttpsPrefix={true}
-                      className="h-14 w-full rounded-xl border-2 border-[#ff6d1f]/30 bg-white pl-24 pr-12 text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-[#ff6d1f] focus:ring-2 focus:ring-[#ff6d1f]/20 transition-all"
+                      className="h-14 w-full rounded-xl border-2 border-palette-orange/30 bg-white pl-24 pr-12 text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-palette-orange focus:ring-2 focus:ring-palette-orange/20 transition-all"
                     />
                     
                     {/* Animated sparkles around input */}
@@ -150,7 +150,7 @@ export default function BrandDnaDemo() {
                       }}
                       className="absolute -top-2 -right-2 w-4 h-4"
                     >
-                      <Sparkles className="w-4 h-4 text-[#ff6d1f]" />
+                      <Sparkles className="w-4 h-4 text-palette-orange" />
                     </motion.div>
                   </div>
 
@@ -171,13 +171,13 @@ export default function BrandDnaDemo() {
                           transition={{ duration: 0.4, delay: item.delay }}
                           className="flex items-center gap-3"
                         >
-                          <item.icon className="w-5 h-5 text-[#ff6d1f]" />
+                          <item.icon className="w-5 h-5 text-palette-orange" />
                           <span className="text-sm text-palette-cream/70">{item.text}</span>
                           <motion.div
                             initial={{ width: 0 }}
                             animate={{ width: "100%" }}
                             transition={{ duration: 1.5, delay: item.delay }}
-                            className="ml-auto h-1 bg-[#ff6d1f]/20 rounded-full overflow-hidden"
+                            className="ml-auto h-1 bg-palette-orange/20 rounded-full overflow-hidden"
                           >
                             <motion.div
                               initial={{ x: "-100%" }}
@@ -188,7 +188,7 @@ export default function BrandDnaDemo() {
                                 ease: "linear",
                                 delay: item.delay
                               }}
-                              className="h-full w-1/2 bg-gradient-to-r from-transparent via-[#ff6d1f] to-transparent"
+                              className="h-full w-1/2 bg-gradient-to-r from-transparent via-palette-orange to-transparent"
                             />
                           </motion.div>
                         </motion.div>
@@ -220,7 +220,7 @@ export default function BrandDnaDemo() {
                       type="submit"
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
-                      className="w-full bg-[#ff6d1f] hover:bg-[#ff6d1f]/90 text-white font-bold px-8 h-14 text-base rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
+                      className="w-full bg-palette-orange hover:bg-palette-orange/90 text-white font-bold px-8 h-14 text-base rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
                     >
                       {t('tryYourWebsite')} →
                     </motion.button>
@@ -244,9 +244,9 @@ export default function BrandDnaDemo() {
                   repeat: Infinity,
                   ease: "easeInOut"
                 }}
-                className="bg-[#2a2a2a] border border-[#ff6d1f]/30 rounded-full p-3 shadow-lg"
+                className="bg-palette-dark-lighter border border-palette-orange/30 rounded-full p-3 shadow-lg"
               >
-                <ArrowRight className="w-6 h-6 text-[#ff6d1f]" />
+                <ArrowRight className="w-6 h-6 text-palette-orange" />
               </motion.div>
             </motion.div>
 
@@ -258,7 +258,7 @@ export default function BrandDnaDemo() {
               transition={{ duration: 0.6, delay: 0.2 }}
               className="flex flex-col"
             >
-              <Card className="bg-[#2a2a2a] border-palette-cream/10 p-8 shadow-xl flex-1 flex flex-col h-full">
+              <Card className="bg-palette-dark-lighter border-palette-cream/10 p-8 shadow-xl flex-1 flex flex-col h-full">
                 <h3 className="text-2xl font-bold text-palette-cream mb-6">
                   {t('complete')}
                 </h3>
@@ -267,21 +267,21 @@ export default function BrandDnaDemo() {
                   <TabsList className="grid w-full grid-cols-3 mb-6 bg-[#1a1a1a] p-1 rounded-lg">
                     <TabsTrigger 
                       value="identity" 
-                      className="data-[state=active]:bg-[#ff6d1f] data-[state=active]:text-white text-palette-cream/70 rounded-md"
+                      className="data-[state=active]:bg-palette-orange data-[state=active]:text-white text-palette-cream/70 rounded-md"
                     >
                       <Palette className="w-5 h-5 sm:w-4 sm:h-4 sm:mr-2 flex-shrink-0" />
                       <span className="hidden sm:inline truncate">{t('extracted.identity')}</span>
                     </TabsTrigger>
                     <TabsTrigger 
                       value="voice" 
-                      className="data-[state=active]:bg-[#ff6d1f] data-[state=active]:text-white text-palette-cream/70 rounded-md"
+                      className="data-[state=active]:bg-palette-orange data-[state=active]:text-white text-palette-cream/70 rounded-md"
                     >
                       <Target className="w-5 h-5 sm:w-4 sm:h-4 sm:mr-2 flex-shrink-0" />
                       <span className="hidden sm:inline truncate">{t('extracted.voice')}</span>
                     </TabsTrigger>
                     <TabsTrigger 
                       value="audience" 
-                      className="data-[state=active]:bg-[#ff6d1f] data-[state=active]:text-white text-palette-cream/70 rounded-md"
+                      className="data-[state=active]:bg-palette-orange data-[state=active]:text-white text-palette-cream/70 rounded-md"
                     >
                       <Users className="w-5 h-5 sm:w-4 sm:h-4 sm:mr-2 flex-shrink-0" />
                       <span className="hidden sm:inline truncate">{t('extracted.audience')}</span>
@@ -371,7 +371,7 @@ export default function BrandDnaDemo() {
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: idx * 0.1 }}
                       >
-                        <Badge className="bg-[#ff6d1f]/10 text-palette-cream border-[#ff6d1f]/20 px-4 py-2 text-sm">
+                        <Badge className="bg-palette-orange/10 text-palette-cream border-palette-orange/20 px-4 py-2 text-sm">
                           {tone}
                         </Badge>
                       </motion.div>
@@ -387,7 +387,7 @@ export default function BrandDnaDemo() {
                         transition={{ delay: idx * 0.1 }}
                         className="flex items-center gap-3 text-palette-cream/80 bg-[#1a1a1a] p-3 rounded-lg"
                       >
-                        <Users className="w-4 h-4 text-[#ff6d1f]" />
+                        <Users className="w-4 h-4 text-palette-orange" />
                         <span>{segment}</span>
                       </motion.div>
                     ))}
@@ -395,7 +395,7 @@ export default function BrandDnaDemo() {
                 </Tabs>
 
                 <div className="mt-6 pt-6 border-t border-palette-cream/10">
-                  <button className="text-[#ff6d1f] hover:text-[#ff6d1f]/80 font-semibold text-sm transition-colors">
+                  <button className="text-palette-orange hover:text-palette-orange/80 font-semibold text-sm transition-colors">
                     {t('extracted.viewFullProfile')} →
                   </button>
                 </div>

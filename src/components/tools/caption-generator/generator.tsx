@@ -128,10 +128,10 @@ export default function CaptionGenerator() {
   };
 
   return (
-    <section className="py-16 bg-[#2a2a2a]">
+    <section className="py-16 bg-palette-dark-lighter">
       <div className="container mx-auto px-4">
         <div className="max-w-4xl mx-auto">
-          <div className="bg-[#222222] border border-palette-cream/10 rounded-2xl p-8 md:p-12">
+          <div className="bg-palette-dark border border-palette-cream/10 rounded-2xl p-8 md:p-12">
             {/* Platform Selection */}
             <div className="mb-6">
               <label className="block text-sm font-semibold text-palette-cream mb-3">
@@ -144,8 +144,8 @@ export default function CaptionGenerator() {
                     onClick={() => setPlatform(p)}
                     className={`px-4 py-3 rounded-lg font-medium transition-all ${
                       platform === p
-                        ? 'bg-[#ff6d1f] text-white'
-                        : 'bg-[#2a2a2a] text-palette-cream/70 border border-palette-cream/10 hover:border-[#ff6d1f]/30'
+                        ? 'bg-palette-orange text-white'
+                        : 'bg-palette-dark-lighter text-palette-cream/70 border border-palette-cream/10 hover:border-palette-orange/30'
                     }`}
                   >
                     {t(`platforms.${p}`)}
@@ -163,7 +163,7 @@ export default function CaptionGenerator() {
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder={t('placeholder')}
-                className="w-full h-32 px-4 py-3 bg-[#2a2a2a] border border-palette-cream/20 rounded-lg text-palette-cream placeholder:text-palette-cream/40 focus:outline-none focus:border-[#ff6d1f] transition-colors resize-none"
+                className="w-full h-32 px-4 py-3 bg-palette-dark-lighter border border-palette-cream/20 rounded-lg text-palette-cream placeholder:text-palette-cream/40 focus:outline-none focus:border-palette-orange transition-colors resize-none"
               />
             </div>
 
@@ -179,8 +179,8 @@ export default function CaptionGenerator() {
                     onClick={() => setTone(toneOption)}
                     className={`px-4 py-3 rounded-lg font-medium transition-all ${
                       tone === toneOption
-                        ? 'bg-[#ff6d1f] text-white'
-                        : 'bg-[#2a2a2a] text-palette-cream/70 border border-palette-cream/10 hover:border-[#ff6d1f]/30'
+                        ? 'bg-palette-orange text-white'
+                        : 'bg-palette-dark-lighter text-palette-cream/70 border border-palette-cream/10 hover:border-palette-orange/30'
                     }`}
                   >
                     {t(`tones.${toneOption}`)}
@@ -196,7 +196,7 @@ export default function CaptionGenerator() {
                   type="checkbox"
                   checked={includeHashtags}
                   onChange={(e) => setIncludeHashtags(e.target.checked)}
-                  className="w-5 h-5 rounded border-palette-cream/20 bg-[#2a2a2a] checked:bg-[#ff6d1f] checked:border-[#ff6d1f]"
+                  className="w-5 h-5 rounded border-palette-cream/20 bg-palette-dark-lighter checked:bg-palette-orange checked:border-palette-orange"
                 />
                 <span className="text-sm text-palette-cream">{t('includeHashtags')}</span>
               </label>
@@ -206,7 +206,7 @@ export default function CaptionGenerator() {
                   type="checkbox"
                   checked={includeEmojis}
                   onChange={(e) => setIncludeEmojis(e.target.checked)}
-                  className="w-5 h-5 rounded border-palette-cream/20 bg-[#2a2a2a] checked:bg-[#ff6d1f] checked:border-[#ff6d1f]"
+                  className="w-5 h-5 rounded border-palette-cream/20 bg-palette-dark-lighter checked:bg-palette-orange checked:border-palette-orange"
                 />
                 <span className="text-sm text-palette-cream">{t('includeEmojis')}</span>
               </label>
@@ -217,7 +217,7 @@ export default function CaptionGenerator() {
               <div className="mb-6">
                 <Button
                   onClick={handleSignInClick}
-                  className="w-full bg-[#ff6d1f] hover:bg-[#ff6d1f]/90 text-white font-semibold py-6 text-base"
+                  className="w-full bg-palette-orange hover:bg-palette-orange/90 text-white font-semibold py-6 text-base"
                 >
                   <Lock className="w-5 h-5 mr-2" />
                   {t('signInToGenerate')}
@@ -232,7 +232,7 @@ export default function CaptionGenerator() {
                 <Button
                   onClick={generateCaption}
                   disabled={loading || !topic.trim() || authLoading}
-                  className="w-full bg-[#ff6d1f] hover:bg-[#ff6d1f]/90 text-white font-semibold py-6 text-base mb-6"
+                  className="w-full bg-palette-orange hover:bg-palette-orange/90 text-white font-semibold py-6 text-base mb-6"
                 >
                   {loading ? (
                     <>
@@ -249,7 +249,7 @@ export default function CaptionGenerator() {
 
                 {/* Rate Limit Info */}
                 {remaining !== null && (
-                  <div className="mb-6 p-3 bg-[#2a2a2a] border border-[#ff6d1f]/20 rounded-lg text-center">
+                  <div className="mb-6 p-3 bg-palette-dark-lighter border border-palette-orange/20 rounded-lg text-center">
                     <p className="text-sm text-palette-cream/80">
                       {remaining > 0 ? (
                         t('generationsRemaining', { remaining: remaining.toString() })
@@ -271,7 +271,7 @@ export default function CaptionGenerator() {
 
             {/* Generated Caption */}
             {caption && (
-              <div className="bg-[#2a2a2a] border border-[#ff6d1f]/30 rounded-xl p-6 animate-in fade-in duration-500">
+              <div className="bg-palette-dark-lighter border border-palette-orange/30 rounded-xl p-6 animate-in fade-in duration-500">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-lg font-bold text-palette-cream">{t('generatedCaption')}</h3>
                   <div className="flex gap-2">
@@ -322,7 +322,7 @@ export default function CaptionGenerator() {
           </div>
 
           {/* Tips */}
-          <div className="mt-8 p-6 bg-[#222222] border border-[#ff6d1f]/20 rounded-xl">
+          <div className="mt-8 p-6 bg-palette-dark border border-palette-orange/20 rounded-xl">
             <h3 className="text-lg font-bold text-palette-cream mb-3">
               🎯 {t('quickTips')}
             </h3>

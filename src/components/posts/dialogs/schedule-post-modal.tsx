@@ -107,7 +107,7 @@ export function SchedulePostModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px] bg-white dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/10">
+      <DialogContent className="sm:max-w-[425px] bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10">
         <DialogHeader>
           <DialogTitle className="text-palette-dark dark:text-palette-cream">
             {t('title')}
@@ -125,7 +125,7 @@ export function SchedulePostModal({
                 <Button
                   variant="outline"
                   className={cn(
-                    "w-full justify-start text-left font-normal bg-white dark:bg-[#222222] border-gray-200 dark:border-palette-cream/10 text-palette-dark dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a]",
+                    "w-full justify-start text-left font-normal bg-white dark:bg-palette-dark border-gray-200 dark:border-palette-cream/10 text-palette-dark dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-palette-dark-lighter",
                     !selectedDate && "text-palette-dark/50 dark:text-palette-cream/50"
                   )}
                 >
@@ -133,7 +133,7 @@ export function SchedulePostModal({
                   {selectedDate ? format(selectedDate, 'PPP') : <span>{t('pickDate')}</span>}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-0 bg-white dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/10" align="start">
+              <PopoverContent className="w-auto p-0 bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10" align="start">
                 <Calendar
                   mode="single"
                   selected={selectedDate}
@@ -154,13 +154,13 @@ export function SchedulePostModal({
               type="time"
               value={selectedTime}
               onChange={(e) => setSelectedTime(e.target.value)}
-              className="w-full px-3 py-2 rounded-md border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#222222] text-palette-dark dark:text-palette-cream focus:outline-none focus:ring-2 focus:ring-[#ff6d1f] focus:border-transparent"
+              className="w-full px-3 py-2 rounded-md border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark text-palette-dark dark:text-palette-cream focus:outline-none focus:ring-2 focus:ring-palette-orange focus:border-transparent"
             />
           </div>
 
           {/* Preview */}
           {selectedDate && selectedTime && (
-            <div className="p-3 rounded-md bg-gray-50 dark:bg-[#222222] border border-gray-200 dark:border-palette-cream/10">
+            <div className="p-3 rounded-md bg-gray-50 dark:bg-palette-dark border border-gray-200 dark:border-palette-cream/10">
               <p className="text-xs text-palette-dark/70 dark:text-palette-cream/70 mb-1">
                 {t('scheduledFor')}
               </p>
@@ -175,14 +175,14 @@ export function SchedulePostModal({
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}
-            className="bg-white dark:bg-[#222222] border-gray-200 dark:border-palette-cream/10 text-palette-dark dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a]"
+            className="bg-white dark:bg-palette-dark border-gray-200 dark:border-palette-cream/10 text-palette-dark dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-palette-dark-lighter"
           >
             {t('cancel')}
           </Button>
           <Button
             onClick={handleSchedule}
             disabled={!selectedDate || !selectedTime || isScheduling}
-            className="bg-[#ff6d1f] hover:bg-[#ff6d1f]/90 text-white"
+            className="bg-palette-orange hover:bg-palette-orange/90 text-white"
           >
             {isScheduling ? t('scheduling') : t('schedule')}
           </Button>

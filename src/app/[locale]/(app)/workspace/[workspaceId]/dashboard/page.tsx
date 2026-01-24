@@ -494,7 +494,7 @@ export default function WorkspaceDashboard() {
       sections.push({
         name: 'Brand Identity',
         completion: brandDnaCompletion.brandIdentity,
-        icon: <Building2 className="h-4 w-4 text-orange-600 dark:text-[#ff6d1f]" />
+        icon: <Building2 className="h-4 w-4 text-orange-600 dark:text-palette-orange" />
       })
     }
     
@@ -544,7 +544,7 @@ export default function WorkspaceDashboard() {
           }}
         />
       )}
-      <div className="flex-1 overflow-auto p-4 sm:p-6 bg-background dark:bg-[#222222] relative">
+      <div className="flex-1 overflow-auto p-4 sm:p-6 bg-white dark:bg-palette-dark relative">
       {/* Decorative Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Scattered Ants Decoration - Hidden on mobile */}
@@ -579,13 +579,13 @@ export default function WorkspaceDashboard() {
               <div>
                 <div className="mb-3 sm:mb-4 flex items-center justify-between">
                   <div>
-                    <h2 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-palette-cream">
+                    <h2 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">
                       {currentWorkspace?.name || "Workspace"} {tQuickStats('title')}
                     </h2>
-                    <p className="text-xs sm:text-sm text-gray-500 dark:text-palette-cream/70">{tQuickStats('subtitle')}</p>
+                    <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">{tQuickStats('subtitle')}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <label htmlFor="date-range" className="text-xs sm:text-sm text-gray-500 dark:text-palette-cream/70 whitespace-nowrap">
+                    <label htmlFor="date-range" className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
                       {tQuickStats('timeRange')}
                     </label>
                     <Select value={dateRange} onValueChange={(value: '7' | '30' | '90' | '365') => setDateRange(value)}>
@@ -606,23 +606,23 @@ export default function WorkspaceDashboard() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
                   {/* Posts Scorecard */}
                   <Link href={`/workspace/${workspaceId}/posts`} className="block">
-                    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
+                    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between mb-2">
                           <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
                             <FileText className="h-5 w-5 text-green-600 dark:text-green-400" />
                           </div>
-                          <span className="text-xs text-gray-500 dark:text-palette-cream/70">{tScorecards('posts.label')}</span>
+                          <span className="text-xs text-gray-500 dark:text-gray-400">{tScorecards('posts.label')}</span>
                         </div>
-                        <p className="text-2xl font-bold text-gray-900 dark:text-palette-cream mb-1">{workspacePosts.length}</p>
-                        <p className="text-xs text-gray-500 dark:text-palette-cream/70">{tScorecards('posts.total')}</p>
+                        <p className="text-2xl font-bold text-gray-900 dark:text-white mb-1">{workspacePosts.length}</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{tScorecards('posts.total')}</p>
                         <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 grid grid-cols-2 gap-2 text-xs">
                           <div>
-                            <span className="text-gray-500 dark:text-palette-cream/70">{tScorecards('posts.published')}</span>
+                            <span className="text-gray-500 dark:text-gray-400">{tScorecards('posts.published')}</span>
                             <span className="ml-1 font-semibold text-green-600 dark:text-green-400">{publishedPosts}</span>
                           </div>
                           <div>
-                            <span className="text-gray-500 dark:text-palette-cream/70">{tScorecards('posts.scheduled')}</span>
+                            <span className="text-gray-500 dark:text-gray-400">{tScorecards('posts.scheduled')}</span>
                             <span className="ml-1 font-semibold text-blue-600 dark:text-blue-400">{scheduledPostsCount}</span>
                           </div>
                         </div>
@@ -632,23 +632,23 @@ export default function WorkspaceDashboard() {
 
                   {/* Campaign Scorecard */}
                   <Link href={`/workspace/${workspaceId}/campaigns`} className="block">
-                    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
+                    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between mb-2">
                           <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
                             <Megaphone className="h-5 w-5 text-purple-600 dark:text-purple-400" />
                           </div>
-                          <span className="text-xs text-gray-500 dark:text-palette-cream/70">{tScorecards('campaigns.label')}</span>
+                          <span className="text-xs text-gray-500 dark:text-gray-400">{tScorecards('campaigns.label')}</span>
                         </div>
-                        <p className="text-2xl font-bold text-gray-900 dark:text-palette-cream mb-1">{workspaceCampaigns.length}</p>
-                        <p className="text-xs text-gray-500 dark:text-palette-cream/70">{tScorecards('campaigns.total')}</p>
+                        <p className="text-2xl font-bold text-gray-900 dark:text-white mb-1">{workspaceCampaigns.length}</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{tScorecards('campaigns.total')}</p>
                         <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 grid grid-cols-2 gap-2 text-xs">
                           <div>
-                            <span className="text-gray-500 dark:text-palette-cream/70">{tScorecards('campaigns.running')}</span>
-                            <span className="ml-1 font-semibold text-orange-600 dark:text-[#ff6d1f]">{campaignOverviewStats.running}</span>
+                            <span className="text-gray-500 dark:text-gray-400">{tScorecards('campaigns.running')}</span>
+                            <span className="ml-1 font-semibold text-orange-600 dark:text-palette-orange">{campaignOverviewStats.running}</span>
                           </div>
                           <div>
-                            <span className="text-gray-500 dark:text-palette-cream/70">{tScorecards('campaigns.inReview')}</span>
+                            <span className="text-gray-500 dark:text-gray-400">{tScorecards('campaigns.inReview')}</span>
                             <span className="ml-1 font-semibold text-purple-600 dark:text-purple-400">{campaignOverviewStats.inReview}</span>
                           </div>
                         </div>
@@ -658,24 +658,24 @@ export default function WorkspaceDashboard() {
 
                   {/* Connected Social Accounts Scorecard */}
                   <Link href={`/workspace/${workspaceId}/socials`} className="block">
-                    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
+                    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between mb-2">
                           <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
                             <Share2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                           </div>
-                          <span className="text-xs text-gray-500 dark:text-palette-cream/70">{tScorecards('socialAccounts.label')}</span>
+                          <span className="text-xs text-gray-500 dark:text-gray-400">{tScorecards('socialAccounts.label')}</span>
                         </div>
-                        <p className="text-2xl font-bold text-gray-900 dark:text-palette-cream mb-1">{socialAccountsStats.total}</p>
-                        <p className="text-xs text-gray-500 dark:text-palette-cream/70">{tScorecards('socialAccounts.total')}</p>
+                        <p className="text-2xl font-bold text-gray-900 dark:text-white mb-1">{socialAccountsStats.total}</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{tScorecards('socialAccounts.total')}</p>
                         <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 grid grid-cols-2 gap-2 text-xs">
                           <div>
-                            <span className="text-gray-500 dark:text-palette-cream/70">{tScorecards('socialAccounts.platforms')}</span>
+                            <span className="text-gray-500 dark:text-gray-400">{tScorecards('socialAccounts.platforms')}</span>
                             <span className="ml-1 font-semibold text-blue-600 dark:text-blue-400">{socialAccountsStats.platforms}</span>
                           </div>
                           <div>
-                            <span className="text-gray-500 dark:text-palette-cream/70">{tScorecards('socialAccounts.accounts')}</span>
-                            <span className="ml-1 font-semibold text-gray-900 dark:text-palette-cream">{socialAccountsStats.total}</span>
+                            <span className="text-gray-500 dark:text-gray-400">{tScorecards('socialAccounts.accounts')}</span>
+                            <span className="ml-1 font-semibold text-gray-900 dark:text-white">{socialAccountsStats.total}</span>
                           </div>
                         </div>
                       </CardContent>
@@ -684,7 +684,7 @@ export default function WorkspaceDashboard() {
 
                   {/* Datastore Scorecard */}
                   <div className="block w-full">
-                    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300 h-full">
+                    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 h-full">
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex-1 flex items-center gap-2">
@@ -695,26 +695,26 @@ export default function WorkspaceDashboard() {
                               <div className={`p-2 rounded-lg ${
                               searchConfig?.status === 'active' ? 'bg-green-100 dark:bg-green-900/30' :
                               searchConfig?.status === 'indexing' ? 'bg-blue-100 dark:bg-blue-900/30' :
-                              searchConfig?.status === 'verification_pending' ? 'bg-amber-100 dark:bg-[#ff6d1f]/20' :
+                              searchConfig?.status === 'verification_pending' ? 'bg-amber-100 dark:bg-palette-orange/20' :
                               searchConfig?.status === 'provisioning' ? 'bg-yellow-100 dark:bg-blue-900/30' :
                               searchConfig?.status === 'failed' ? 'bg-red-100 dark:bg-red-900/30' :
-                              'bg-gray-100 dark:bg-[#2a2a2a]/50'
+                              'bg-gray-100 dark:bg-palette-dark-lighter/50'
                             }`}>
                               <Database className={`h-5 w-5 ${
                                 searchConfig?.status === 'active' ? 'text-green-600 dark:text-green-400' :
                                 searchConfig?.status === 'indexing' ? 'text-blue-600 dark:text-blue-400' :
-                                searchConfig?.status === 'verification_pending' ? 'text-amber-600 dark:text-[#ff6d1f]' :
+                                searchConfig?.status === 'verification_pending' ? 'text-amber-600 dark:text-palette-orange' :
                                 searchConfig?.status === 'provisioning' ? 'text-yellow-600 dark:text-blue-400' :
                                 searchConfig?.status === 'failed' ? 'text-red-600 dark:text-red-400' :
-                                'text-gray-600 dark:text-palette-cream/50'
+                                'text-gray-600 dark:text-gray-400'
                               }`} />
                               </div>
-                              <span className="text-xs text-gray-500 dark:text-palette-cream/70">{tDatastore('label')}</span>
+                              <span className="text-xs text-gray-500 dark:text-gray-400">{tDatastore('label')}</span>
                             </button>
                             <TooltipProvider delayDuration={200}>
                               <Tooltip>
                                 <TooltipTrigger asChild>
-                                  <Info className="h-4 w-4 text-gray-500 dark:text-palette-cream/70 hover:text-gray-900 dark:hover:text-palette-cream cursor-help" />
+                                  <Info className="h-4 w-4 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white cursor-help" />
                                 </TooltipTrigger>
                                 <TooltipContent className="max-w-xs">
                                   <p className="text-xs mb-2 font-semibold">How the Datastore Works</p>
@@ -740,10 +740,10 @@ export default function WorkspaceDashboard() {
                               handleRefreshDatastoreStatus()
                             }}
                             disabled={isRefreshingDatastore}
-                            className="ml-2 p-1.5 hover:bg-gray-100 dark:hover:bg-[#2a2a2a] rounded transition-colors"
+                            className="ml-2 p-1.5 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter rounded transition-colors"
                             title="Refresh datastore status"
                           >
-                            <RefreshCw className={`h-4 w-4 text-gray-600 dark:text-palette-cream/70 ${isRefreshingDatastore ? 'animate-spin' : ''}`} />
+                            <RefreshCw className={`h-4 w-4 text-gray-600 dark:text-gray-400 ${isRefreshingDatastore ? 'animate-spin' : ''}`} />
                           </button>
                         </div>
                         <div className="mb-1">
@@ -753,7 +753,7 @@ export default function WorkspaceDashboard() {
                             searchConfig?.status === 'verification_pending' ? 'bg-amber-100 dark:bg-blue-900/30 text-amber-800 dark:text-blue-300' :
                             searchConfig?.status === 'provisioning' ? 'bg-yellow-100 dark:bg-blue-900/30 text-yellow-800 dark:text-blue-300' :
                             searchConfig?.status === 'failed' ? 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300' :
-                            'bg-gray-100 dark:bg-[#2a2a2a]/50 text-gray-800 dark:text-palette-cream/70'
+                            'bg-gray-100 dark:bg-palette-dark-lighter/50 text-gray-800 dark:text-gray-400'
                           }`}>
                             {searchConfig?.status === 'active' ? tDatastore('active') :
                              searchConfig?.status === 'indexing' ? tDatastore('indexing') :
@@ -763,9 +763,9 @@ export default function WorkspaceDashboard() {
                              tDatastore('notConfigured')}
                           </Badge>
                         </div>
-                        <p className="text-xs text-gray-500 dark:text-palette-cream/70">{tDatastore('description')}</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{tDatastore('description')}</p>
                         {searchConfig && (
-                          <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 text-xs text-gray-500 dark:text-palette-cream/70">
+                          <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 text-xs text-gray-500 dark:text-gray-400">
                             {searchConfig.status === 'active' ? tDatastore('statusInfo.active') :
                              searchConfig.status === 'indexing' ? tDatastore('statusInfo.indexing') :
                              searchConfig.status === 'verification_pending' ? tDatastore('statusInfo.verificationPending') :
@@ -775,7 +775,7 @@ export default function WorkspaceDashboard() {
                           </div>
                         )}
                         {!searchConfig && (
-                          <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 text-xs text-gray-500 dark:text-palette-cream/70">
+                          <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 text-xs text-gray-500 dark:text-gray-400">
                             {tDatastore('statusInfo.notConfigured')}
                           </div>
                         )}
@@ -797,14 +797,14 @@ export default function WorkspaceDashboard() {
 
               {/* Activity Overview */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-4 lg:gap-6">
-                <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300">
+                <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300">
                   <CardHeader>
                     <div className="flex items-center gap-2">
-                      <CardTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">{tPublicationStatus('title')}</CardTitle>
+                      <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{tPublicationStatus('title')}</CardTitle>
                       <TooltipProvider delayDuration={200}>
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Info className="h-4 w-4 text-gray-500 dark:text-palette-cream/70 hover:text-gray-900 dark:hover:text-palette-cream cursor-help" />
+                            <Info className="h-4 w-4 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white cursor-help" />
                           </TooltipTrigger>
                           <TooltipContent className="max-w-xs">
                             <p>{tPublicationStatus('tooltip')}</p>
@@ -818,7 +818,7 @@ export default function WorkspaceDashboard() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
-                        <span className="text-sm text-gray-500 dark:text-palette-cream/70">{tPublicationStatus('published')}</span>
+                        <span className="text-sm text-gray-500 dark:text-gray-400">{tPublicationStatus('published')}</span>
                       </div>
                       <Badge variant="secondary" className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300">
                         {publishedPosts}
@@ -827,7 +827,7 @@ export default function WorkspaceDashboard() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                        <span className="text-sm text-gray-500 dark:text-palette-cream/70">{tPublicationStatus('scheduled')}</span>
+                        <span className="text-sm text-gray-500 dark:text-gray-400">{tPublicationStatus('scheduled')}</span>
                       </div>
                       <Badge variant="secondary" className="bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300">
                         {scheduledPostsCount}
@@ -836,7 +836,7 @@ export default function WorkspaceDashboard() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <AlertCircle className="h-4 w-4 text-yellow-600 dark:text-blue-400" />
-                        <span className="text-sm text-gray-500 dark:text-palette-cream/70">{tPublicationStatus('drafts')}</span>
+                        <span className="text-sm text-gray-500 dark:text-gray-400">{tPublicationStatus('drafts')}</span>
                       </div>
                       <Badge variant="secondary" className="bg-yellow-100 dark:bg-blue-900/30 text-yellow-800 dark:text-blue-300">
                         {draftPosts}
@@ -845,7 +845,7 @@ export default function WorkspaceDashboard() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
-                        <span className="text-sm text-gray-500 dark:text-palette-cream/70">{tPublicationStatus('failed')}</span>
+                        <span className="text-sm text-gray-500 dark:text-gray-400">{tPublicationStatus('failed')}</span>
                       </div>
                       <Badge variant="secondary" className="bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300">
                         {failedPosts}
@@ -854,16 +854,16 @@ export default function WorkspaceDashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300">
+                <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300">
                   <CardHeader>
-                    <CardTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">{tRecentActivity('title')}</CardTitle>
+                    <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{tRecentActivity('title')}</CardTitle>
                     <CardDescription>{tRecentActivity('description')}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <TrendingUp className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-                        <span className="text-sm text-gray-500 dark:text-palette-cream/70">{tRecentActivity('postsCreated')}</span>
+                        <span className="text-sm text-gray-500 dark:text-gray-400">{tRecentActivity('postsCreated')}</span>
                       </div>
                       <Badge variant="secondary" className="bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300">
                         {recentActivity}
@@ -871,10 +871,10 @@ export default function WorkspaceDashboard() {
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <Calendar className="h-4 w-4 text-orange-600 dark:text-[#ff6d1f]" />
-                        <span className="text-sm text-gray-500 dark:text-palette-cream/70">{tRecentActivity('upcomingPublications')}</span>
+                        <Calendar className="h-4 w-4 text-orange-600 dark:text-palette-orange" />
+                        <span className="text-sm text-gray-500 dark:text-gray-400">{tRecentActivity('upcomingPublications')}</span>
                       </div>
-                      <Badge variant="secondary" className="bg-orange-100 dark:bg-[#ff6d1f]/20 text-orange-800 dark:text-[#ff6d1f]">
+                      <Badge variant="secondary" className="bg-orange-100 dark:bg-palette-orange/20 text-orange-800 dark:text-palette-orange">
                         {upcomingPosts}
                       </Badge>
                     </div>
@@ -882,9 +882,9 @@ export default function WorkspaceDashboard() {
                 </Card>
 
                 {/* Workspace Invitations Card */}
-                <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300 flex flex-col opacity-100">
+                <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 flex flex-col opacity-100">
                   <CardHeader>
-                    <CardTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">{tPendingActions('title')}</CardTitle>
+                    <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{tPendingActions('title')}</CardTitle>
                     <CardDescription>{tPendingActions('description')}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4 max-h-[280px] overflow-y-auto flex-1">
@@ -895,23 +895,23 @@ export default function WorkspaceDashboard() {
                     {searchConfig?.status === 'verification_pending' && (
                       <Link
                         href={locale === 'en' ? '/docs/domain-verification' : `/${locale}/docs/domain-verification`}
-                        className="flex items-center justify-between p-3 rounded-lg border border-gray-200 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/80 hover:border-gray-300 dark:hover:border-palette-cream/20 transition-colors group"
+                        className="flex items-center justify-between p-3 rounded-lg border border-gray-200 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/80 hover:border-gray-300 dark:hover:border-palette-cream/20 transition-colors group"
                       >
                         <div className="flex items-center gap-3">
                           <AlertCircle className="h-4 w-4 text-amber-600 dark:text-blue-400" />
                           <div>
-                            <div className="text-sm font-medium text-gray-900 dark:text-palette-cream">{tPendingActions('domainVerification')}</div>
-                            <div className="text-xs text-gray-500 dark:text-palette-cream/70">{tPendingActions('verifyDomain')} - {searchConfig.domain}</div>
+                            <div className="text-sm font-medium text-gray-900 dark:text-white">{tPendingActions('domainVerification')}</div>
+                            <div className="text-xs text-gray-500 dark:text-gray-400">{tPendingActions('verifyDomain')} - {searchConfig.domain}</div>
                           </div>
                         </div>
-                        <ArrowRight className="h-4 w-4 text-gray-400 dark:text-palette-cream/50 group-hover:text-gray-600 dark:group-hover:text-palette-cream transition-colors" />
+                        <ArrowRight className="h-4 w-4 text-gray-400 dark:text-gray-500 group-hover:text-gray-600 dark:group-hover:text-white transition-colors" />
                       </Link>
                     )}
                     
                     {/* Incomplete Brand DNA Sections */}
                     {incompleteBrandDnaSections.length > 0 && (
                       <div className={`space-y-3 ${(hasPendingInvitations || searchConfig?.status === 'verification_pending') ? 'pt-4 border-t border-gray-200 dark:border-palette-cream/10' : ''}`}>
-                        <div className="text-sm font-medium text-gray-900 dark:text-palette-cream mb-2">{tPendingActions('completeBrandProfile')}</div>
+                        <div className="text-sm font-medium text-gray-900 dark:text-white mb-2">{tPendingActions('completeBrandProfile')}</div>
                         {incompleteBrandDnaSections.map((section) => {
                           const sectionNameKey = section.name === 'Brand Identity' ? 'brandIdentity' : 
                                                'contentGuidelines'
@@ -919,16 +919,16 @@ export default function WorkspaceDashboard() {
                             <button
                               key={section.name}
                               onClick={() => setWorkspaceSettingsModalOpen(true)}
-                              className="flex items-center justify-between p-3 rounded-lg border border-gray-200 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/80 hover:border-gray-300 dark:hover:border-palette-cream/20 transition-colors group w-full text-left"
+                              className="flex items-center justify-between p-3 rounded-lg border border-gray-200 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/80 hover:border-gray-300 dark:hover:border-palette-cream/20 transition-colors group w-full text-left"
                             >
                               <div className="flex items-center gap-3">
                                 {section.icon}
                                 <div>
-                                  <div className="text-sm font-medium text-gray-900 dark:text-palette-cream">{tBrandDna(sectionNameKey)}</div>
-                                  <div className="text-xs text-gray-500 dark:text-palette-cream/70">{section.completion} {tPendingActions('complete')}</div>
+                                  <div className="text-sm font-medium text-gray-900 dark:text-white">{tBrandDna(sectionNameKey)}</div>
+                                  <div className="text-xs text-gray-500 dark:text-gray-400">{section.completion} {tPendingActions('complete')}</div>
                                 </div>
                               </div>
-                              <ArrowRight className="h-4 w-4 text-gray-400 dark:text-palette-cream/50 group-hover:text-gray-600 dark:group-hover:text-palette-cream transition-colors" />
+                              <ArrowRight className="h-4 w-4 text-gray-400 dark:text-gray-500 group-hover:text-gray-600 dark:group-hover:text-white transition-colors" />
                             </button>
                           )
                         })}

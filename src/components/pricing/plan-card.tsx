@@ -25,23 +25,23 @@ export interface PlanCardProps {
 const planConfig = {
   starter: {
     icon: Star,
-    iconBgColor: 'bg-[#ff6d1f]/20',
-    iconColor: 'text-[#ff6d1f]',
+    iconBgColor: 'bg-palette-orange/20',
+    iconColor: 'text-palette-orange',
   },
   growth: {
     icon: Rocket,
-    iconBgColor: 'bg-[#ff6d1f]/20',
-    iconColor: 'text-[#ff6d1f]',
+    iconBgColor: 'bg-palette-orange/20',
+    iconColor: 'text-palette-orange',
   },
   business: {
     icon: Building2,
     iconBgColor: 'bg-white',
-    iconColor: 'text-[#ff6d1f]',
+    iconColor: 'text-palette-orange',
   },
   agency: {
     icon: Network,
-    iconBgColor: 'bg-[#ff6d1f]/20',
-    iconColor: 'text-[#ff6d1f]',
+    iconBgColor: 'bg-palette-orange/20',
+    iconColor: 'text-palette-orange',
   },
 };
 
@@ -73,28 +73,28 @@ export function PlanCard({
   const priceColor = isBusiness ? 'text-white' : 'text-palette-cream';
   const priceSubColor = isBusiness ? 'text-white/70' : 'text-palette-cream/70';
   const featuresTextColor = isBusiness ? 'text-white/90' : 'text-palette-cream/80';
-  const checkColor = isBusiness ? 'text-white' : 'text-[#ff6d1f]';
+  const checkColor = isBusiness ? 'text-white' : 'text-palette-orange';
   const buttonBg = isPopular 
-    ? 'bg-[#222222] text-[#f3e7d0] hover:bg-[#222222]/90 font-semibold' 
+    ? 'bg-palette-dark text-[#f3e7d0] hover:bg-palette-dark/90 font-semibold' 
     : isBusiness 
-      ? 'bg-white text-[#ff6d1f] hover:bg-white/90 font-semibold' 
-      : 'bg-[#ff6d1f] text-white hover:bg-[#ff6d1f]/90';
+      ? 'bg-white text-palette-orange hover:bg-white/90 font-semibold' 
+      : 'bg-palette-orange text-white hover:bg-palette-orange/90';
   
   const cardClasses = isBusiness
-    ? 'relative border-2 shadow-xl transition-all duration-300 border-[#ff6d1f] bg-[#ff6d1f] flex flex-col'
-    : 'relative border-2 shadow-lg hover:shadow-xl transition-all duration-300 border-palette-cream/10 bg-[#2a2a2a] flex flex-col';
+    ? 'relative border-2 shadow-xl transition-all duration-300 border-palette-orange bg-palette-orange flex flex-col'
+    : 'relative border-2 shadow-lg hover:shadow-xl transition-all duration-300 border-palette-cream/10 bg-palette-dark-lighter flex flex-col';
 
   if (isOnboarding) {
     // Onboarding variant uses plain div structure
     return (
-      <div className={`p-6 rounded-xl border-2 transition-all ${isBusiness ? 'border-[#ff6d1f] bg-[#ff6d1f]' : 'bg-[#2a2a2a] border-palette-cream/10'} flex flex-col ${isBusiness ? 'relative' : ''} relative`}>
+      <div className={`p-6 rounded-xl border-2 transition-all ${isBusiness ? 'border-palette-orange bg-palette-orange' : 'bg-palette-dark-lighter border-palette-cream/10'} flex flex-col ${isBusiness ? 'relative' : ''} relative`}>
         {isCurrentPlan && (
           <div className="absolute -top-3 right-4 bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md z-10">
             {t('currentPlan')}
           </div>
         )}
         {!isCurrentPlan && isPopular && (
-          <div className="absolute -top-3 right-4 bg-[#222222] text-white text-xs font-bold px-3 py-1 rounded-full">
+          <div className="absolute -top-3 right-4 bg-palette-dark text-white text-xs font-bold px-3 py-1 rounded-full">
             {t('popular')}
           </div>
         )}
@@ -142,7 +142,7 @@ export function PlanCard({
         </div>
       )}
       {!isCurrentPlan && isPopular && (
-        <div className="absolute -top-3 right-4 bg-[#222222] text-white text-xs font-bold px-3 py-1 rounded-full">
+        <div className="absolute -top-3 right-4 bg-palette-dark text-white text-xs font-bold px-3 py-1 rounded-full">
           {t('popular')}
         </div>
       )}

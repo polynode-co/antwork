@@ -133,7 +133,7 @@ export function MobileBottomNav() {
                 'flex flex-col items-center justify-center flex-1 h-full transition-colors',
                 'min-w-0 px-1',
                 active
-                  ? 'text-gray-900 dark:text-foreground'
+                  ? 'text-gray-900 dark:text-palette-cream'
                   : 'text-gray-500 dark:text-muted-foreground'
               )}
               aria-label={item.label}
@@ -156,7 +156,7 @@ export function MobileBottomNav() {
               <span
                 className={cn(
                   'text-xs mt-0.5 font-medium truncate w-full text-center',
-                  active ? 'text-gray-900 dark:text-foreground font-medium' : 'text-gray-500 dark:text-muted-foreground'
+                  active ? 'text-gray-900 dark:text-palette-cream font-medium' : 'text-gray-500 dark:text-muted-foreground'
                 )}
               >
                 {item.label}
@@ -172,7 +172,7 @@ export function MobileBottomNav() {
               className={cn(
                 'flex flex-col items-center justify-center flex-1 h-full transition-colors',
                 'min-w-0 px-1',
-                'text-gray-500 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-foreground'
+                'text-gray-500 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-palette-cream'
               )}
               aria-label="User menu"
             >
@@ -184,7 +184,7 @@ export function MobileBottomNav() {
                   </Avatar>
                 ) : (
                   <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 dark:bg-gray-800">
-                    <User className="w-4 h-4 text-gray-900 dark:text-foreground" />
+                    <User className="w-4 h-4 text-gray-900 dark:text-palette-cream" />
                   </div>
                 )}
               </div>

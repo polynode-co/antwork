@@ -18,7 +18,7 @@ export default function FloatingProductShowcase() {
       title: "Unified Dashboard",
       description: "Manage all platforms from one place",
       color: "#FF6D1F",
-      gradient: "from-[#ff6d1f]/20 to-transparent",
+      gradient: "from-palette-orange/20 to-transparent",
     },
     {
       icon: Sparkles,
@@ -39,15 +39,15 @@ export default function FloatingProductShowcase() {
       title: "Multi-Platform Publishing",
       description: "8+ platforms, one click",
       color: "#FF6D1F",
-      gradient: "from-[#ff6d1f]/20 to-transparent",
+      gradient: "from-palette-orange/20 to-transparent",
     },
   ];
 
   return (
-    <section className="py-24 md:py-32 bg-gradient-to-b from-[#1a1a1a] to-[#222222] relative overflow-hidden">
+    <section className="py-24 md:py-32 bg-gradient-to-b from-[#1a1a1a] to-palette-dark relative overflow-hidden">
       {/* Background decoration */}
       <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-20 right-10 w-96 h-96 bg-[#ff6d1f]/10 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute top-20 right-10 w-96 h-96 bg-palette-orange/10 rounded-full blur-3xl animate-pulse" />
         <div className="absolute bottom-20 left-10 w-72 h-72 bg-palette-blue/10 rounded-full blur-3xl animate-pulse delay-1000" />
       </div>
 
@@ -61,7 +61,7 @@ export default function FloatingProductShowcase() {
             className="text-4xl sm:text-5xl md:text-6xl font-black text-palette-cream mb-6 leading-tight"
           >
             Built to Actually{" "}
-            <span className="text-[#ff6d1f]">Work</span>
+            <span className="text-palette-orange">Work</span>
           </motion.h2>
         </div>
 
@@ -75,7 +75,7 @@ export default function FloatingProductShowcase() {
             className="relative"
           >
             {/* Main dashboard image container */}
-            <div className="relative rounded-2xl overflow-hidden shadow-2xl border-4 border-palette-cream/10 bg-[#2a2a2a]">
+            <div className="relative rounded-2xl overflow-hidden shadow-2xl border-4 border-palette-cream/10 bg-palette-dark-lighter">
               <motion.div
                 className="relative aspect-video w-full"
                 whileHover={{ scale: 1.02 }}
@@ -91,7 +91,7 @@ export default function FloatingProductShowcase() {
                 />
                 
                 {/* Overlay gradient for depth */}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#222222]/50 to-transparent pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-t from-palette-dark/50 to-transparent pointer-events-none" />
               </motion.div>
 
               {/* Animated glow effect */}
@@ -149,7 +149,7 @@ export default function FloatingProductShowcase() {
                 >
                   <div className="relative">
                     <motion.div
-                      className={`bg-[#2a2a2a] border border-palette-cream/20 rounded-2xl p-6 w-64 shadow-xl backdrop-blur-sm relative overflow-hidden`}
+                      className={`bg-palette-dark-lighter border border-palette-cream/20 rounded-2xl p-6 w-64 shadow-xl backdrop-blur-sm relative overflow-hidden`}
                       animate={hoveredCard === index ? {
                         boxShadow: `0 0 30px ${feature.color}40`
                       } : {}}
@@ -230,7 +230,7 @@ export default function FloatingProductShowcase() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: index * 0.1 }}
-              className="bg-[#2a2a2a] border border-palette-cream/10 rounded-2xl p-6"
+              className="bg-palette-dark-lighter border border-palette-cream/10 rounded-2xl p-6"
             >
               <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-4"
                 style={{ backgroundColor: `${feature.color}20` }}

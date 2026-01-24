@@ -217,11 +217,11 @@ export default function FontGenerator() {
   };
 
   return (
-    <section className="py-16 bg-[#2a2a2a]">
+    <section className="py-16 bg-palette-dark-lighter">
       <div className="container mx-auto px-4">
         <div className="max-w-4xl mx-auto">
           {/* Input */}
-          <div className="bg-[#222222] border border-palette-cream/10 rounded-2xl p-8 md:p-12 mb-8">
+          <div className="bg-palette-dark border border-palette-cream/10 rounded-2xl p-8 md:p-12 mb-8">
             <label className="block text-sm font-semibold text-palette-cream mb-3">
               {t('enterText')}
             </label>
@@ -230,7 +230,7 @@ export default function FontGenerator() {
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={t('placeholder')}
-              className="w-full px-6 py-4 bg-[#2a2a2a] border border-palette-cream/20 rounded-lg text-palette-cream text-lg placeholder:text-palette-cream/40 focus:outline-none focus:border-[#ff6d1f] transition-colors"
+              className="w-full px-6 py-4 bg-palette-dark-lighter border border-palette-cream/20 rounded-lg text-palette-cream text-lg placeholder:text-palette-cream/40 focus:outline-none focus:border-palette-orange transition-colors"
             />
             <p className="text-xs text-palette-cream/50 mt-2">
               {t('helpText')}
@@ -246,7 +246,7 @@ export default function FontGenerator() {
               return (
                 <div
                   key={fontKey}
-                  className="bg-[#222222] border border-palette-cream/10 rounded-xl p-6 hover:border-[#ff6d1f]/30 transition-all"
+                  className="bg-palette-dark border border-palette-cream/10 rounded-xl p-6 hover:border-palette-orange/30 transition-all"
                 >
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-sm font-semibold text-palette-cream/70">
@@ -276,7 +276,7 @@ export default function FontGenerator() {
                       )}
                     </Button>
                   </div>
-                  <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-lg p-4 min-h-[60px] flex items-center">
+                  <div className="bg-palette-dark-lighter border border-palette-cream/10 rounded-lg p-4 min-h-[60px] flex items-center">
                     <p className="text-palette-cream text-lg break-all">
                       {convertedText || (
                         <span className="text-palette-cream/40">
@@ -291,7 +291,7 @@ export default function FontGenerator() {
           </div>
 
           {/* Tips */}
-          <div className="mt-8 p-6 bg-[#222222] border border-[#ff6d1f]/20 rounded-xl">
+          <div className="mt-8 p-6 bg-palette-dark border border-palette-orange/20 rounded-xl">
             <h3 className="text-lg font-bold text-palette-cream mb-3">
               💡 Pro Tips
             </h3>

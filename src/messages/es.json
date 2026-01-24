@@ -766,7 +766,7 @@
       "links": {
         "features": "Características",
         "freeTools": "Herramientas Gratis",
-        "platforms": "Plataformas",
+        "docs": "Documentación",
         "pricing": "Precios",
         "alternatives": "Alternativas",
         "blog": "Blog",
@@ -5858,6 +5858,21 @@
           "maxDuration": "Máx {duration}"
         }
       }
+    }
+  },
+  "docs": {
+    "title": "Documentación",
+    "version": "v1.0.0",
+    "description": "Guías completas y documentación técnica para la plataforma Antwork.",
+    "gettingStarted": {
+      "title": "Primeros Pasos",
+      "overview": "Resumen",
+      "overviewDescription": "Aprende lo básico de Antwork y comienza con tu primer espacio de trabajo."
+    },
+    "technical": {
+      "title": "Documentación Técnica",
+      "domainVerification": "Verificación de Dominio",
+      "domainVerificationDescription": "Guía completa sobre verificación de dominio para almacenes de datos de Vertex AI Search."
     }
   }
 }

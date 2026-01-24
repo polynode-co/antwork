@@ -122,7 +122,7 @@ export default function DataDeletionRequestPage() {
 
   if (authLoading) {
     return (
-      <main className="bg-[#222222] min-h-screen"><div className="pt-32 pb-20 flex items-center justify-center">
+      <main className="bg-palette-dark min-h-screen"><div className="pt-32 pb-20 flex items-center justify-center">
           <Loader2 className="w-8 h-8 animate-spin text-palette-gold" />
         </div></main>
     )
@@ -133,8 +133,8 @@ export default function DataDeletionRequestPage() {
     // Show verification required message
     if (confirmationCode === 'VERIFICATION_REQUIRED') {
       return (
-        <main className="bg-[#222222] min-h-screen"><div className="pt-32 pb-20 flex items-center justify-center p-4">
-            <Card className="w-full max-w-md bg-[#2a2a2a] border border-palette-cream/10">
+        <main className="bg-palette-dark min-h-screen"><div className="pt-32 pb-20 flex items-center justify-center p-4">
+            <Card className="w-full max-w-md bg-palette-dark-lighter border border-palette-cream/10">
               <CardHeader>
                 <div className="flex items-center gap-3 mb-2">
                   <div className="p-2 rounded-full bg-blue-500/20">
@@ -180,7 +180,7 @@ export default function DataDeletionRequestPage() {
               <div className="space-y-2">
                 <Button
                   variant="outline"
-                  className="w-full hover:text-foreground"
+                  className="w-full hover:text-palette-cream"
                   onClick={() => {
                     setConfirmationCode(null)
                     setEmail('')
@@ -192,7 +192,7 @@ export default function DataDeletionRequestPage() {
                 </Button>
                 <Button
                   variant="outline"
-                  className="w-full hover:text-foreground"
+                  className="w-full hover:text-palette-cream"
                   asChild
                 >
                   <Link href="/">
@@ -208,8 +208,8 @@ export default function DataDeletionRequestPage() {
 
     // Show confirmation code (for direct requests without verification)
     return (
-      <main className="bg-[#222222] min-h-screen"><div className="pt-32 pb-20 flex items-center justify-center p-4">
-          <Card className="w-full max-w-md bg-[#2a2a2a] border border-palette-cream/10">
+      <main className="bg-palette-dark min-h-screen"><div className="pt-32 pb-20 flex items-center justify-center p-4">
+          <Card className="w-full max-w-md bg-palette-dark-lighter border border-palette-cream/10">
             <CardHeader>
               <div className="flex items-center gap-3 mb-2">
                 <div className="p-2 rounded-full bg-green-500/20">
@@ -230,7 +230,7 @@ export default function DataDeletionRequestPage() {
                 <p className="text-sm font-semibold text-green-300 mb-2">
                   {t('confirmationCode')}
                 </p>
-                <p className="text-xs text-green-200 font-mono bg-[#222222] p-2 rounded border border-palette-cream/10 break-all">
+                <p className="text-xs text-green-200 font-mono bg-palette-dark p-2 rounded border border-palette-cream/10 break-all">
                   {confirmationCode}
                 </p>
                 <p className="text-xs text-green-200 mt-2">
@@ -249,7 +249,7 @@ export default function DataDeletionRequestPage() {
               </Button>
               <Button
                 variant="outline"
-                className="w-full hover:text-foreground"
+                className="w-full hover:text-palette-cream"
                 onClick={() => {
                   setConfirmationCode(null)
                   setEmail('')
@@ -266,8 +266,8 @@ export default function DataDeletionRequestPage() {
   }
 
   return (
-    <main className="bg-[#222222] min-h-screen"><div className="pt-32 pb-20 flex items-center justify-center p-4">
-        <Card className="w-full max-w-lg bg-[#2a2a2a] border border-palette-cream/10 shadow-lg">
+    <main className="bg-palette-dark min-h-screen"><div className="pt-32 pb-20 flex items-center justify-center p-4">
+        <Card className="w-full max-w-lg bg-palette-dark-lighter border border-palette-cream/10 shadow-lg">
           <CardHeader className="pb-4">
             <div className="flex items-center gap-3 mb-2">
               <div className="p-2 rounded-full bg-red-500/20">
@@ -315,7 +315,7 @@ export default function DataDeletionRequestPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t('emailPlaceholder')}
                   required
-                  className="bg-[#222222] border-palette-cream/10 text-palette-cream focus:border-[#ff6d1f] focus:ring-[#ff6d1f]/20"
+                  className="bg-palette-dark border-palette-cream/10 text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20"
                 />
                 <p className="text-xs text-palette-cream/60">
                   {t('emailHelp')}

@@ -117,7 +117,7 @@ export default async function SocialsPage({
           {platforms.map((platform) => (
             <div 
               key={platform.slug}
-              className="w-16 h-16 flex items-center justify-center bg-[#2a2a2a] rounded-xl border border-palette-cream/10 hover:border-palette-cream/30 transition-all duration-300"
+              className="w-16 h-16 flex items-center justify-center bg-palette-dark-lighter rounded-xl border border-palette-cream/10 hover:border-palette-cream/30 transition-all duration-300"
             >
               <Image 
                 src={platform.icon} 
@@ -132,17 +132,17 @@ export default async function SocialsPage({
       </PageHero>
 
       {/* Platforms Grid */}
-      <section className="py-24 md:py-32 bg-[#2a2a2a]">
+      <section className="py-24 md:py-32 bg-palette-dark-lighter">
         <Container>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-7xl mx-auto">
             {platforms.map((platform) => (
               <Link
                 key={platform.slug}
                 href={`/socials/${platform.slug}`}
-                className="group bg-[#222222] border border-palette-cream/10 rounded-2xl p-8 hover:border-[#ff6d1f]/30 transition-all duration-300 hover:shadow-xl hover:-translate-y-1"
+                className="group bg-palette-dark border border-palette-cream/10 rounded-2xl p-8 hover:border-palette-orange/30 transition-all duration-300 hover:shadow-xl hover:-translate-y-1"
               >
                 <div className="flex items-start gap-4 mb-4">
-                  <div className="w-16 h-16 flex items-center justify-center bg-[#2a2a2a] rounded-xl flex-shrink-0">
+                  <div className="w-16 h-16 flex items-center justify-center bg-palette-dark-lighter rounded-xl flex-shrink-0">
                     <Image 
                       src={platform.icon} 
                       alt={platform.name} 
@@ -152,7 +152,7 @@ export default async function SocialsPage({
                     />
                   </div>
                   <div className="flex-1">
-                    <h3 className="text-2xl font-bold text-palette-cream mb-2 group-hover:text-[#ff6d1f] transition-colors">
+                    <h3 className="text-2xl font-bold text-palette-cream mb-2 group-hover:text-palette-orange transition-colors">
                       {platform.name}
                     </h3>
                   </div>
@@ -162,7 +162,7 @@ export default async function SocialsPage({
                   {platform.description}
                 </p>
 
-                <div className="flex items-center gap-2 text-[#ff6d1f] font-semibold group-hover:gap-3 transition-all">
+                <div className="flex items-center gap-2 text-palette-orange font-semibold group-hover:gap-3 transition-all">
                   {String(t('learnMore'))}
                   <ArrowRight className="w-4 h-4" />
                 </div>
@@ -173,7 +173,7 @@ export default async function SocialsPage({
       </section>
 
       {/* Features Section */}
-      <section className="py-24 bg-[#222222]">
+      <section className="py-24 bg-palette-dark">
         <Container>
           <div className="max-w-4xl mx-auto text-center">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
@@ -184,7 +184,7 @@ export default async function SocialsPage({
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
-              <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-2xl p-6">
+              <div className="bg-palette-dark-lighter border border-palette-cream/10 rounded-2xl p-6">
                 <h3 className="text-xl font-bold text-palette-cream mb-3">
                   {String(t('features.feature1.title'))}
                 </h3>
@@ -193,7 +193,7 @@ export default async function SocialsPage({
                 </p>
               </div>
               
-              <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-2xl p-6">
+              <div className="bg-palette-dark-lighter border border-palette-cream/10 rounded-2xl p-6">
                 <h3 className="text-xl font-bold text-palette-cream mb-3">
                   {String(t('features.feature2.title'))}
                 </h3>
@@ -202,7 +202,7 @@ export default async function SocialsPage({
                 </p>
               </div>
               
-              <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-2xl p-6">
+              <div className="bg-palette-dark-lighter border border-palette-cream/10 rounded-2xl p-6">
                 <h3 className="text-xl font-bold text-palette-cream mb-3">
                   {String(t('features.feature3.title'))}
                 </h3>

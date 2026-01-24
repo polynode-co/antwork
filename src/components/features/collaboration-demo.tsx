@@ -25,12 +25,12 @@ export function CollaborationDemo() {
   ];
 
   return (
-    <div className="bg-[#222222] rounded-2xl border border-palette-cream/10 p-8 md:p-12">
+    <div className="bg-palette-dark rounded-2xl border border-palette-cream/10 p-8 md:p-12">
       <div className="max-w-6xl mx-auto space-y-8">
         {/* Demo Header */}
         <div className="text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#ff6d1f]/10 border border-[#ff6d1f]/20">
-            <Users className="w-4 h-4 text-[#ff6d1f]" />
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-palette-orange/10 border border-palette-orange/20">
+            <Users className="w-4 h-4 text-palette-orange" />
             <span className="text-sm font-semibold text-palette-cream">Team Workspace</span>
           </div>
           <p className="text-palette-cream/70">
@@ -41,7 +41,7 @@ export function CollaborationDemo() {
         {/* Workspaces Grid */}
         <div>
           <h3 className="text-lg font-bold text-palette-cream mb-4 flex items-center gap-2">
-            <FolderOpen className="w-5 h-5 text-[#ff6d1f]" />
+            <FolderOpen className="w-5 h-5 text-palette-orange" />
             Your Workspaces
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -51,7 +51,7 @@ export function CollaborationDemo() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.1 }}
-                className="bg-[#1a1a1a] rounded-xl p-6 border border-palette-cream/10 hover:border-[#ff6d1f]/30 transition-colors cursor-pointer"
+                className="bg-[#1a1a1a] rounded-xl p-6 border border-palette-cream/10 hover:border-palette-orange/30 transition-colors cursor-pointer"
               >
                 <div 
                   className="w-12 h-12 rounded-lg mb-4 flex items-center justify-center font-bold text-white"
@@ -80,7 +80,7 @@ export function CollaborationDemo() {
           {/* Team Members */}
           <div>
             <h3 className="text-lg font-bold text-palette-cream mb-4 flex items-center gap-2">
-              <Users className="w-5 h-5 text-[#ff6d1f]" />
+              <Users className="w-5 h-5 text-palette-orange" />
               Team Members
             </h3>
             <div className="bg-[#1a1a1a] rounded-xl p-4 border border-palette-cream/10 space-y-3">
@@ -90,7 +90,7 @@ export function CollaborationDemo() {
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.3 + index * 0.1 }}
-                  className="flex items-center gap-3 p-3 rounded-lg bg-[#222222] hover:bg-[#2a2a2a] transition-colors"
+                  className="flex items-center gap-3 p-3 rounded-lg bg-palette-dark hover:bg-palette-dark-lighter transition-colors"
                 >
                   <div 
                     className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-white text-sm flex-shrink-0"
@@ -111,7 +111,7 @@ export function CollaborationDemo() {
           {/* Approval Flow */}
           <div>
             <h3 className="text-lg font-bold text-palette-cream mb-4 flex items-center gap-2">
-              <CheckCircle2 className="w-5 h-5 text-[#ff6d1f]" />
+              <CheckCircle2 className="w-5 h-5 text-palette-orange" />
               Approval Workflow
             </h3>
             <div className="bg-[#1a1a1a] rounded-xl p-4 border border-palette-cream/10">
@@ -128,8 +128,8 @@ export function CollaborationDemo() {
                       step.status === 'completed' 
                         ? 'bg-green-500/20 text-green-500'
                         : step.status === 'pending'
-                        ? 'bg-[#ff6d1f]/20 text-[#ff6d1f]'
-                        : 'bg-[#222222] text-palette-cream/40'
+                        ? 'bg-palette-orange/20 text-palette-orange'
+                        : 'bg-palette-dark text-palette-cream/40'
                     }`}>
                       {step.status === 'completed' ? (
                         <CheckCircle2 className="w-5 h-5" />
@@ -146,7 +146,7 @@ export function CollaborationDemo() {
                       <div className="text-xs text-palette-cream/60">{step.user}</div>
                     </div>
                     {step.status === 'pending' && (
-                      <div className="px-2 py-1 rounded-full bg-[#ff6d1f]/20 text-[#ff6d1f] text-xs font-medium flex-shrink-0">
+                      <div className="px-2 py-1 rounded-full bg-palette-orange/20 text-palette-orange text-xs font-medium flex-shrink-0">
                         Action needed
                       </div>
                     )}

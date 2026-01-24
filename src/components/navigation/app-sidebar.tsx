@@ -202,7 +202,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     <DropdownMenuTrigger asChild>
                       <button 
                         data-tour="workspace-dropdown"
-                        className="flex items-center justify-center w-full p-3 rounded-lg hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm transition-all"
+                        className="flex items-center justify-center w-full p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm transition-all"
                       >
                         <Avatar className="w-8 h-8 flex-shrink-0 rounded-lg">
                           {logoUrl ? (
@@ -223,7 +223,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 <DropdownMenuTrigger asChild>
                   <button 
                     data-tour="workspace-dropdown"
-                    className="flex items-center gap-3 w-full p-3 rounded-lg hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm transition-all"
+                    className="flex items-center gap-3 w-full p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm transition-all"
                   >
                     <Avatar className="w-8 h-8 flex-shrink-0 rounded-lg">
                       {logoUrl ? (
@@ -250,7 +250,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     <div className="text-center py-4 text-sm text-sidebar-foreground">{t('noWorkspaces')}</div>
                   ) : (
                     workspaces.map((workspace) => (
-                      <div key={workspace.id} className="flex items-center justify-between px-2 py-1.5 min-w-0 group hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 rounded transition-colors">
+                      <div key={workspace.id} className="flex items-center justify-between px-2 py-1.5 min-w-0 group hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 rounded transition-colors">
                         <DropdownMenuItem 
                           className="flex items-center gap-2 cursor-pointer flex-1 p-0 hover:!bg-transparent focus:!bg-transparent data-[highlighted]:!bg-transparent dark:hover:!bg-transparent dark:focus:!bg-transparent"
                           onClick={() => handleWorkspaceClick(workspace)}
@@ -268,7 +268,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                           </span>
                         </DropdownMenuItem>
                         <button 
-                          className="opacity-0 group-hover:opacity-100 rounded p-0.5 transition-opacity hover:bg-black/10"
+                          className="opacity-0 group-hover:opacity-100 rounded p-0.5 transition-opacity hover:bg-gray-100"
                           onClick={(e) => handleWorkspaceSettingsClick(workspace, e)}
                         >
                           <Settings className="h-3.5 w-3.5 text-sidebar-foreground hover:text-sidebar-foreground flex-shrink-0" />
@@ -283,7 +283,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   <CreateWorkspaceDialog
                     onSuccess={handleWorkspaceCreated}
                     trigger={
-                      <button className="w-full flex items-center gap-2 py-2 px-2 cursor-pointer hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 rounded text-sidebar-foreground hover:text-sidebar-foreground">
+                      <button className="w-full flex items-center gap-2 py-2 px-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 rounded text-sidebar-foreground hover:text-sidebar-foreground">
                         <Plus className="h-4 w-4" />
                         <span className="text-base font-medium">{t('createWorkspace')}</span>
                       </button>
@@ -310,8 +310,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/dashboard`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
                         pathname?.includes('/dashboard') 
-                          ? 'bg-black/10 text-sidebar-foreground font-semibold' 
-                          : 'hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
+                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                          : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                       }`}
                     >
                       <LayoutDashboard className="h-5 w-5 flex-shrink-0" />
@@ -326,8 +326,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/dashboard`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
                     pathname?.includes('/dashboard') 
-                      ? 'bg-black/10 text-sidebar-foreground font-semibold' 
-                      : 'hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
+                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                      : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                   }`}
                 >
                   <LayoutDashboard className="h-5 w-5 flex-shrink-0" />
@@ -353,8 +353,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/compose`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
                         pathname?.includes('/compose') 
-                          ? 'bg-black/10 text-sidebar-foreground font-semibold' 
-                          : 'hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
+                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                          : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                       }`}
                     >
                       <PenTool className="h-5 w-5 flex-shrink-0" />
@@ -369,8 +369,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/compose`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
                     pathname?.includes('/compose') 
-                      ? 'bg-black/10 text-sidebar-foreground font-semibold' 
-                      : 'hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
+                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                      : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                   }`}
                 >
                   <PenTool className="h-5 w-5 flex-shrink-0" />
@@ -386,8 +386,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/calendar`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
                         pathname?.includes('/calendar') 
-                          ? 'bg-black/10 text-sidebar-foreground font-semibold' 
-                          : 'hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
+                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                          : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                       }`}
                     >
                       <Calendar className="h-5 w-5 flex-shrink-0" />
@@ -402,8 +402,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/calendar`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
                     pathname?.includes('/calendar') 
-                      ? 'bg-black/10 text-sidebar-foreground font-semibold' 
-                      : 'hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
+                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                      : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                   }`}
                 >
                   <Calendar className="h-5 w-5 flex-shrink-0" />
@@ -420,8 +420,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/campaigns`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
                         pathname?.endsWith('/campaigns') 
-                          ? 'bg-black/10 text-sidebar-foreground font-semibold' 
-                          : 'hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
+                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                          : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                       }`}
                     >
                       <Megaphone className="h-5 w-5 flex-shrink-0" />
@@ -437,8 +437,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/campaigns`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
                     pathname?.endsWith('/campaigns') 
-                      ? 'bg-black/10 text-sidebar-foreground font-semibold' 
-                      : 'hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
+                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                      : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                   }`}
                 >
                   <Megaphone className="h-5 w-5 flex-shrink-0" />
@@ -454,8 +454,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/posts`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
                         pathname?.includes('/posts') 
-                          ? 'bg-black/10 text-sidebar-foreground font-semibold' 
-                          : 'hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
+                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                          : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                       }`}
                     >
                       <FileText className="h-5 w-5 flex-shrink-0" />
@@ -470,8 +470,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/posts`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
                     pathname?.includes('/posts') 
-                      ? 'bg-black/10 text-sidebar-foreground font-semibold' 
-                      : 'hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
+                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                      : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                   }`}
                 >
                   <FileText className="h-5 w-5 flex-shrink-0" />
@@ -487,8 +487,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/media`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
                         pathname?.includes('/media') 
-                          ? 'bg-black/10 text-sidebar-foreground font-semibold' 
-                          : 'hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
+                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                          : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                       }`}
                     >
                       <ImageIcon className="h-5 w-5 flex-shrink-0" />
@@ -503,8 +503,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/media`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
                     pathname?.includes('/media') 
-                      ? 'bg-black/10 text-sidebar-foreground font-semibold' 
-                      : 'hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
+                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                      : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                   }`}
                 >
                   <ImageIcon className="h-5 w-5 flex-shrink-0" />
@@ -529,8 +529,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/socials`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
                         pathname?.includes('/socials') 
-                          ? 'bg-black/10 text-sidebar-foreground font-semibold' 
-                          : 'hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
+                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                          : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                       }`}
                     >
                       <Share2 className="h-5 w-5 flex-shrink-0" />
@@ -546,8 +546,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/socials`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
                     pathname?.includes('/socials') 
-                      ? 'bg-black/10 text-sidebar-foreground font-semibold' 
-                      : 'hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
+                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                      : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                   }`}
                 >
                   <Share2 className="h-5 w-5 flex-shrink-0" />
@@ -563,8 +563,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/team`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
                         pathname?.includes('/team') 
-                          ? 'bg-black/10 text-sidebar-foreground font-semibold' 
-                          : 'hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
+                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                          : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                       }`}
                     >
                       <Users className="h-5 w-5 flex-shrink-0" />
@@ -579,8 +579,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/team`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
                     pathname?.includes('/team') 
-                      ? 'bg-black/10 text-sidebar-foreground font-semibold' 
-                      : 'hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
+                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                      : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                   }`}
                 >
                   <Users className="h-5 w-5 flex-shrink-0" />
@@ -600,7 +600,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                           setWorkspaceSettingsModalOpen(true)
                         }
                       }}
-                      className="flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground"
+                      className="flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground"
                     >
                       <Settings className="h-5 w-5 flex-shrink-0" />
                     </button>
@@ -618,7 +618,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       setWorkspaceSettingsModalOpen(true)
                     }
                   }}
-                  className="flex items-center gap-3 p-3 rounded-lg transition-all w-full hover:bg-black/5 dark:hover:bg-[#2a2a2a]/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground"
+                  className="flex items-center gap-3 p-3 rounded-lg transition-all w-full hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground"
                 >
                   <Settings className="h-5 w-5 flex-shrink-0" />
                   <span className="text-base font-medium text-sidebar-foreground">{t('settings')}</span>
@@ -661,7 +661,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <TooltipTrigger asChild>
           <button
             onClick={toggleSidebar}
-            className="group fixed top-1/2 -translate-y-1/2 z-50 w-6 h-8 flex items-center justify-center transition-all duration-200"
+            className="group fixed top-1/2 -translate-y-1/2 z-50 w-6 h-8 hidden md:flex items-center justify-center transition-all duration-200"
             style={{ left: isCollapsed ? 'calc(var(--sidebar-width-icon, 3rem) + 32px)' : 'calc(var(--sidebar-width, 16rem) + 12px)' }}
             aria-label={isCollapsed ? t('expandSidebar') : t('collapseSidebar')}
           >

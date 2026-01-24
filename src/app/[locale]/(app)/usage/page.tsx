@@ -237,7 +237,7 @@ export default function UsagePage() {
   // Show loading state until component is mounted and auth is ready
   if (!mounted || authLoading || isLoading) {
     return (
-      <div className="flex-1 overflow-auto bg-white dark:bg-[#222222]">
+      <div className="flex-1 overflow-auto bg-white dark:bg-palette-dark">
         <div className="max-w-7xl mx-auto p-6 md:p-8">
           <div className="mb-8">
             <Skeleton className="h-10 w-32 mb-4" />
@@ -246,7 +246,7 @@ export default function UsagePage() {
           </div>
           <div className="grid gap-6 md:grid-cols-2">
             {[1, 2, 3, 4].map((i) => (
-              <Card key={i} className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-gray-700">
+              <Card key={i} className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-gray-700">
                 <CardHeader>
                   <Skeleton className="h-6 w-48" />
                 </CardHeader>
@@ -263,7 +263,7 @@ export default function UsagePage() {
 
   if (!usageData) {
     return (
-      <div className="flex-1 overflow-auto bg-white dark:bg-[#222222]">
+      <div className="flex-1 overflow-auto bg-white dark:bg-palette-dark">
         <div className="max-w-7xl mx-auto p-6 md:p-8">
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
@@ -281,7 +281,7 @@ export default function UsagePage() {
   const hasEffectivePlanRestriction = effectivePlan && effectivePlan !== plan && isTrialing;
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#222222]">
+    <div className="min-h-screen bg-white dark:bg-palette-dark">
       <div className="max-w-7xl mx-auto px-6 py-6 md:px-8 md:py-8">
         {/* Header */}
         <PageHeader
@@ -322,7 +322,7 @@ export default function UsagePage() {
         {/* Usage Cards */}
         <div className="grid gap-4 md:gap-5 lg:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-6">
           {/* Social Accounts */}
-          <Card className="group bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-gray-700 shadow-sm hover:shadow-md transition-all duration-300 hover:border-palette-navy/30 dark:hover:border-palette-orange/30">
+          <Card className="group bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-gray-700 shadow-sm hover:shadow-md transition-all duration-300 hover:border-palette-navy/30 dark:hover:border-palette-orange/30">
             <CardHeader className="border-b border-gray-200 dark:border-gray-700 bg-gradient-to-br from-palette-cream/40 dark:from-palette-orange/15 via-palette-cream/20 dark:via-palette-orange/10 to-transparent pb-5">
               <div className="flex flex-col gap-3">
                 <div className="flex items-center gap-3">
@@ -336,7 +336,7 @@ export default function UsagePage() {
                         <TooltipTrigger asChild>
                           <Info className="h-4 w-4 text-gray-400 dark:text-palette-cream/50 cursor-help" />
                         </TooltipTrigger>
-                        <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                        <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
                           <p className="text-sm text-gray-700 dark:text-palette-cream">
                             {t('tooltips.socialAccountsLimit', { limit: usage.socialAccounts.limit })}
                           </p>
@@ -378,7 +378,7 @@ export default function UsagePage() {
           </Card>
 
           {/* Scheduled Posts */}
-          <Card className="group bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-gray-700 shadow-sm hover:shadow-md transition-all duration-300 hover:border-palette-navy/30 dark:hover:border-palette-orange/30">
+          <Card className="group bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-gray-700 shadow-sm hover:shadow-md transition-all duration-300 hover:border-palette-navy/30 dark:hover:border-palette-orange/30">
             <CardHeader className="border-b border-gray-200 dark:border-gray-700 bg-gradient-to-br from-palette-cream/40 dark:from-palette-orange/15 via-palette-cream/20 dark:via-palette-orange/10 to-transparent pb-5">
               <div className="flex flex-col gap-3">
                 <div className="flex items-center gap-3">
@@ -392,7 +392,7 @@ export default function UsagePage() {
                         <TooltipTrigger asChild>
                           <Info className="h-4 w-4 text-gray-400 dark:text-palette-cream/50 cursor-help" />
                         </TooltipTrigger>
-                        <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                        <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
                           <p className="text-sm text-gray-700 dark:text-palette-cream">
                             {usage.scheduledPosts.limit === null ? t('tooltips.scheduledPostsUnlimited') : t('tooltips.scheduledPostsLimit', { limit: usage.scheduledPosts.limit })}
                           </p>
@@ -444,7 +444,7 @@ export default function UsagePage() {
           </Card>
 
           {/* AI Credits */}
-          <Card className="group bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-gray-700 shadow-sm hover:shadow-md transition-all duration-300 hover:border-palette-navy/30 dark:hover:border-palette-orange/30">
+          <Card className="group bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-gray-700 shadow-sm hover:shadow-md transition-all duration-300 hover:border-palette-navy/30 dark:hover:border-palette-orange/30">
             <CardHeader className="border-b border-gray-200 dark:border-gray-700 bg-gradient-to-br from-palette-cream/40 dark:from-palette-orange/15 via-palette-cream/20 dark:via-palette-orange/10 to-transparent pb-5">
               <div className="flex flex-col gap-3">
                 <div className="flex items-center gap-3">
@@ -458,7 +458,7 @@ export default function UsagePage() {
                         <TooltipTrigger asChild>
                           <Info className="h-4 w-4 text-gray-400 dark:text-palette-cream/50 cursor-help" />
                         </TooltipTrigger>
-                        <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                        <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
                           <p className="text-sm text-gray-700 dark:text-palette-cream">
                             {usage.aiCredits.overage && usage.aiCredits.overage > 0 ? 
                               t('tooltips.aiCreditsOverage') :
@@ -551,7 +551,7 @@ export default function UsagePage() {
           </Card>
 
           {/* Workspaces */}
-          <Card className="group bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-gray-700 shadow-sm hover:shadow-md transition-all duration-300 hover:border-palette-navy/30 dark:hover:border-palette-orange/30">
+          <Card className="group bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-gray-700 shadow-sm hover:shadow-md transition-all duration-300 hover:border-palette-navy/30 dark:hover:border-palette-orange/30">
             <CardHeader className="border-b border-gray-200 dark:border-gray-700 bg-gradient-to-br from-palette-cream/40 dark:from-palette-orange/15 via-palette-cream/20 dark:via-palette-orange/10 to-transparent pb-5">
               <div className="flex flex-col gap-3">
                 <div className="flex items-center gap-3">
@@ -623,7 +623,7 @@ export default function UsagePage() {
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-palette-dark/70 dark:text-palette-cream/70 whitespace-nowrap">{t('pagination.rowsPerPage')}</span>
                   <Select value={rowsPerPage.toString()} onValueChange={(value) => setRowsPerPage(Number(value))}>
-                    <SelectTrigger className="w-20 h-8 text-sm border-gray-200 dark:border-palette-cream/20 hover:border-gray-300 dark:hover:border-palette-cream/30 transition-colors bg-white dark:bg-[#2a2a2a] text-palette-dark dark:text-palette-cream">
+                    <SelectTrigger className="w-20 h-8 text-sm border-gray-200 dark:border-palette-cream/20 hover:border-gray-300 dark:hover:border-palette-cream/30 transition-colors bg-white dark:bg-palette-dark-lighter text-palette-dark dark:text-palette-cream">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -718,8 +718,8 @@ export default function UsagePage() {
                                 className={cn(
                                   "cursor-pointer",
                                   currentPage === page 
-                                    ? "bg-[#ff6d1f] text-white dark:text-palette-cream border-0 shadow-sm hover:bg-[#ff6d1f]/90 dark:bg-[#ff6d1f] dark:hover:bg-[#ff6d1f]/90 font-semibold" 
-                                    : "hover:bg-gray-100 dark:hover:bg-[#2a2a2a] text-palette-dark/70 dark:text-palette-cream/70"
+                                    ? "bg-palette-orange text-white dark:text-palette-cream border-0 shadow-sm hover:bg-palette-orange/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 font-semibold" 
+                                    : "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter text-palette-dark/70 dark:text-palette-cream/70"
                                 )}
                               >
                                 {page}

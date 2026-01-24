@@ -92,7 +92,7 @@ export default async function FeaturesPage({
       />
 
       {/* Features Grid */}
-      <section className="py-24 md:py-32 bg-[#2a2a2a]">
+      <section className="py-24 md:py-32 bg-palette-dark-lighter">
         <Container>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-6xl mx-auto">
             {features.map((feature) => {
@@ -101,10 +101,10 @@ export default async function FeaturesPage({
                 <Link
                   key={feature.slug}
                   href={`/features/${feature.slug}`}
-                  className="group bg-[#222222] border border-palette-cream/10 rounded-2xl p-8 hover:border-[#ff6d1f]/30 transition-all duration-300 hover:shadow-xl hover:scale-[1.02] block"
+                  className="group bg-palette-dark border border-palette-cream/10 rounded-2xl p-8 hover:border-palette-orange/30 transition-all duration-300 hover:shadow-xl hover:scale-[1.02] block"
                 >
-                  <div className="w-16 h-16 bg-[#ff6d1f]/10 rounded-xl flex items-center justify-center mb-6 group-hover:bg-[#ff6d1f]/20 transition-colors">
-                    <Icon className="w-8 h-8 text-[#ff6d1f]" />
+                  <div className="w-16 h-16 bg-palette-orange/10 rounded-xl flex items-center justify-center mb-6 group-hover:bg-palette-orange/20 transition-colors">
+                    <Icon className="w-8 h-8 text-palette-orange" />
                   </div>
 
                   <h3 className="text-2xl font-bold text-palette-cream mb-4">
@@ -115,7 +115,7 @@ export default async function FeaturesPage({
                     {feature.description}
                   </p>
 
-                  <div className="flex items-center gap-2 text-[#ff6d1f] font-semibold group-hover:gap-3 transition-all">
+                  <div className="flex items-center gap-2 text-palette-orange font-semibold group-hover:gap-3 transition-all">
                     {t('learnMore')}
                     <ArrowRight className="w-4 h-4" />
                   </div>

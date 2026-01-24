@@ -14,6 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { socialMediaColors } from '@/lib/colors';
 
 interface ConnectedSocialAccountProps {
   account: SocialAccount;
@@ -39,21 +40,21 @@ interface ConnectedSocialAccountProps {
 const getPlatformIcon = (platform: string) => {
   switch (platform) {
     case 'linkedin':
-      return { icon: 'in', color: 'bg-[#0A66C2]', isImage: false };
+      return { icon: 'in', color: `bg-[${socialMediaColors.linkedin}]`, isImage: false };
     case 'x':
-      return { icon: '𝕏', color: 'bg-black', isImage: false };
+      return { icon: '𝕏', color: `bg-[${socialMediaColors.x}]`, isImage: false };
     case 'facebook':
-      return { icon: 'f', color: 'bg-[#1877F2]', isImage: false };
+      return { icon: 'f', color: `bg-[${socialMediaColors.facebook}]`, isImage: false };
     case 'threads':
-      return { icon: '/threads-logo.webp', color: 'bg-black', isImage: true };
+      return { icon: '/threads-logo.webp', color: `bg-[${socialMediaColors.threads}]`, isImage: true };
     case 'youtube':
-      return { icon: '/youtube-logo.svg', color: 'bg-[#FF0000]', isImage: true };
+      return { icon: '/youtube-logo.svg', color: `bg-[${socialMediaColors.youtube}]`, isImage: true };
     case 'instagram':
-      return { icon: '/instagram-logo.png', color: 'bg-gradient-to-r from-[#E4405F] to-[#FCAF45]', isImage: true };
+      return { icon: '/instagram-logo.png', color: `bg-gradient-to-r from-[${socialMediaColors.instagram.start}] to-[${socialMediaColors.instagram.end}]`, isImage: true };
     case 'tiktok':
-      return { icon: '/tiktok-logo.svg', color: 'bg-black', isImage: true };
+      return { icon: '/tiktok-logo.svg', color: `bg-[${socialMediaColors.tiktok}]`, isImage: true };
     case 'pinterest':
-      return { icon: '/pinterest-logo.svg', color: 'bg-[#BD081C]', isImage: true };
+      return { icon: '/pinterest-logo.svg', color: `bg-[${socialMediaColors.pinterest}]`, isImage: true };
     default:
       return { icon: '?', color: 'bg-gray-500', isImage: false };
   }
@@ -183,7 +184,7 @@ export function ConnectedSocialAccount({
         {/* Platform Icon Badge */}
         <div
           className={cn(
-            `absolute -bottom-1 -right-1 rounded-full flex items-center justify-center border-2 border-white dark:border-[#222222] shadow-md transition-all`,
+            `absolute -bottom-1 -right-1 rounded-full flex items-center justify-center border-2 border-white dark:border-palette-dark shadow-md transition-all`,
             sizes.badge,
             platformIcon.isImage ? 'p-0.5' : ''
           )}
@@ -229,7 +230,7 @@ export function ConnectedSocialAccount({
         {(selectable && selected) || borderColor ? (
           <div className={cn(
             "absolute top-0 right-0 rounded-full flex items-center justify-center border-2 border-white shadow-md z-10",
-            "w-5 h-5 bg-[#ff6d1f] dark:bg-[#ff6d1f]"
+            "w-5 h-5 bg-palette-orange dark:bg-palette-orange"
           )}>
             <Check className="w-3 h-3 text-white" />
           </div>
@@ -268,7 +269,7 @@ export function ConnectedSocialAccount({
                 <MoreVertical className="w-4 h-4" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-white dark:bg-[#222222] border-gray-300 dark:border-palette-cream/20">
+            <DropdownMenuContent align="end" className="bg-white dark:bg-palette-dark border-gray-300 dark:border-palette-cream/20">
               {onRefresh && account.refreshToken && 
                account.platform !== 'facebook' && 
                account.platform !== 'threads' && (

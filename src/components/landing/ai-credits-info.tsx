@@ -15,9 +15,9 @@ export function AICreditsInfo() {
       transition={{ duration: 0.5 }}
       className="max-w-5xl mx-auto mb-16"
     >
-      <Card className="bg-gradient-to-br from-[#ff6d1f]/10 to-palette-blue/10 border-[#ff6d1f]/20 p-8 md:p-10">
+      <Card className="bg-gradient-to-br from-palette-orange/10 to-palette-blue/10 border-palette-orange/20 p-8 md:p-10">
         <div className="text-center mb-8">
-          <Badge className="bg-[#ff6d1f]/20 text-[#ff6d1f] px-4 py-2 rounded-full text-sm font-semibold border border-[#ff6d1f]/30 mb-4">
+          <Badge className="bg-palette-orange/20 text-palette-orange px-4 py-2 rounded-full text-sm font-semibold border border-palette-orange/30 mb-4">
             <Sparkles className="w-4 h-4 mr-2 inline" />
             Pricing Model
           </Badge>
@@ -30,18 +30,18 @@ export function AICreditsInfo() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-[#2a2a2a] rounded-xl p-6 border border-palette-cream/10">
-            <div className="w-12 h-12 rounded-lg bg-[#ff6d1f]/20 flex items-center justify-center mb-4">
-              <Sparkles className="w-6 h-6 text-[#ff6d1f]" />
+          <div className="bg-palette-dark-lighter rounded-xl p-6 border border-palette-cream/10">
+            <div className="w-12 h-12 rounded-lg bg-palette-orange/20 flex items-center justify-center mb-4">
+              <Sparkles className="w-6 h-6 text-palette-orange" />
             </div>
             <h4 className="text-lg font-bold text-palette-cream mb-2">Single Post</h4>
             <p className="text-sm text-palette-cream/70 mb-3">
               Generate one post with AI
             </p>
-            <div className="text-2xl font-bold text-[#ff6d1f]">~1 credit</div>
+            <div className="text-2xl font-bold text-palette-orange">~1 credit</div>
           </div>
 
-          <div className="bg-[#2a2a2a] rounded-xl p-6 border border-palette-cream/10">
+          <div className="bg-palette-dark-lighter rounded-xl p-6 border border-palette-cream/10">
             <div className="w-12 h-12 rounded-lg bg-palette-blue/20 flex items-center justify-center mb-4">
               <Zap className="w-6 h-6 text-palette-blue" />
             </div>
@@ -52,9 +52,9 @@ export function AICreditsInfo() {
             <div className="text-2xl font-bold text-palette-blue">~30 credits</div>
           </div>
 
-          <div className="bg-[#2a2a2a] rounded-xl p-6 border border-palette-cream/10">
-            <div className="w-12 h-12 rounded-lg bg-[#ff6d1f]/20 flex items-center justify-center mb-4">
-              <TrendingUp className="w-6 h-6 text-[#ff6d1f]" />
+          <div className="bg-palette-dark-lighter rounded-xl p-6 border border-palette-cream/10">
+            <div className="w-12 h-12 rounded-lg bg-palette-orange/20 flex items-center justify-center mb-4">
+              <TrendingUp className="w-6 h-6 text-palette-orange" />
             </div>
             <h4 className="text-lg font-bold text-palette-cream mb-2">Buy More Credits</h4>
             <p className="text-sm text-palette-cream/70 mb-3">

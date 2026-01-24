@@ -430,7 +430,7 @@ export default function SocialsPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-background">
+    <div className="flex-1 overflow-auto bg-white dark:bg-background">
       <div className="w-full py-6 md:py-8">
         {/* Header */}
         <div className="mb-8">
@@ -520,7 +520,7 @@ export default function SocialsPage() {
                           ? 'bg-amber-50/80 dark:bg-blue-900/30 border-amber-200/60 dark:border-blue-700/50' 
                           : connectedCount >= maxSocialAccounts * 0.8 
                             ? 'bg-amber-50/50 dark:bg-blue-900/20 border-amber-200/40 dark:border-blue-700/40' 
-                            : 'bg-gray-50 dark:bg-[#222222]/50 border-gray-200 dark:border-palette-cream/20'
+                            : 'bg-gray-50 dark:bg-palette-dark/50 border-gray-200 dark:border-palette-cream/20'
                       }`}>
                         <span className={`text-sm font-semibold ${
                           connectedCount >= maxSocialAccounts 
@@ -553,7 +553,7 @@ export default function SocialsPage() {
                 {workspaceAccountCount === 1 ? tConnected('summary', { count: workspaceAccountCount }) : tConnected('summaryPlural', { count: workspaceAccountCount })}
                 <span className="ml-2 inline-block min-h-[20px] align-middle">
                   {subscriptionLoading ? (
-                    <Skeleton className="h-5 w-[140px] rounded bg-palette-gold/20 dark:bg-palette-gold/10" />
+                    <Skeleton className="h-5 w-[140px] rounded bg-accent/10 dark:bg-accent/20" />
                   ) : maxSocialAccounts ? (
                     connectedCount >= maxSocialAccounts ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 dark:bg-blue-900/30 text-amber-700 dark:text-blue-300 text-xs font-medium">
@@ -602,7 +602,7 @@ export default function SocialsPage() {
             </div>
             
             {/* Enhanced Empty State */}
-            <div className="bg-white dark:bg-[#222222] border-2 border-dashed border-palette-gold/30 dark:border-palette-gold/20 rounded-2xl p-8 md:p-12 relative overflow-hidden">
+            <div className="bg-white dark:bg-palette-dark border-2 border-dashed border-palette-gold/30 dark:border-palette-gold/20 rounded-2xl p-8 md:p-12 relative overflow-hidden">
               {/* Background decoration */}
               <div className="absolute inset-0 pointer-events-none">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-palette-gold/5 rounded-full blur-3xl"></div>
@@ -638,14 +638,14 @@ export default function SocialsPage() {
                       className="relative w-[120px] sm:w-[140px] flex-shrink-0 opacity-30"
                       style={{ animationDelay: `${i * 150}ms` }}
                     >
-                      <div className="bg-white dark:bg-[#222222] border-2 border-gray-200 dark:border-palette-cream/20 rounded-2xl p-4 flex flex-col items-center gap-3">
+                      <div className="bg-white dark:bg-palette-dark border-2 border-gray-200 dark:border-palette-cream/20 rounded-2xl p-4 flex flex-col items-center gap-3">
                         {/* Placeholder Avatar */}
                         <div className="relative w-16 h-16 sm:w-20 sm:h-20">
                           <div className="w-full h-full rounded-full bg-gradient-to-br from-gray-200 dark:from-palette-cream/20 to-gray-300 dark:to-palette-cream/10 flex items-center justify-center">
                             <Share2 className="w-6 h-6 sm:w-8 sm:h-8 text-gray-400 dark:text-palette-cream/50" />
                           </div>
                           {/* Placeholder Badge */}
-                          <div className="absolute -bottom-1 -right-1 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-gray-300 dark:bg-palette-cream/20 border-2 border-white dark:border-[#222222] flex items-center justify-center">
+                          <div className="absolute -bottom-1 -right-1 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-gray-300 dark:bg-palette-cream/20 border-2 border-white dark:border-palette-dark flex items-center justify-center">
                             <div className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-gray-400 dark:bg-palette-cream/40"></div>
                           </div>
                         </div>
@@ -673,7 +673,7 @@ export default function SocialsPage() {
 
         {/* Disconnect Confirmation Dialog */}
         <AlertDialog open={disconnectDialogOpen} onOpenChange={setDisconnectDialogOpen}>
-          <AlertDialogContent className="bg-white dark:bg-[#222222] border-gray-300 dark:border-palette-cream/20">
+          <AlertDialogContent className="bg-white dark:bg-palette-dark border-gray-300 dark:border-palette-cream/20">
             <AlertDialogHeader>
               <AlertDialogTitle className="text-palette-navy dark:text-palette-cream font-bold">{tDialog('disconnectTitle')}</AlertDialogTitle>
               <AlertDialogDescription className="text-gray-600 dark:text-palette-cream/70">
@@ -681,7 +681,7 @@ export default function SocialsPage() {
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel className="bg-white dark:bg-[#222222] border-gray-300 dark:border-palette-cream/20 text-gray-700 dark:text-palette-cream/70 hover:bg-white/80 dark:hover:bg-[#222222]/80">
+              <AlertDialogCancel className="bg-white dark:bg-palette-dark border-gray-300 dark:border-palette-cream/20 text-gray-700 dark:text-palette-cream/70 hover:bg-white/80 dark:hover:bg-palette-dark/80">
                 {tDialog('cancel')}
               </AlertDialogCancel>
               <AlertDialogAction 

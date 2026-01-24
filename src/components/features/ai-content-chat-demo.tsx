@@ -62,7 +62,7 @@ export function AIContentChatDemo() {
   ];
 
   return (
-    <div className="bg-[#222222] rounded-2xl p-4 md:p-8">
+    <div className="bg-palette-dark rounded-2xl p-4 md:p-8">
       <div className="max-w-7xl mx-auto">
         {/* Demo Header */}
         <div className="text-center space-y-4 mb-8">
@@ -265,7 +265,7 @@ export function AIContentChatDemo() {
                     AI Generated
                   </div>
                 </div>
-                <div className="p-2 bg-[#2a2a2a] text-xs text-palette-cream/60">
+                <div className="p-2 bg-palette-dark-lighter text-xs text-palette-cream/60">
                   Brand-matched image • 1200x630px
                 </div>
               </motion.div>
@@ -286,7 +286,7 @@ export function AIContentChatDemo() {
                 </Button>
                 <Button
                   size="sm"
-                  className="text-xs bg-[#ff6d1f] text-white hover:bg-[#ff6d1f]/90"
+                  className="text-xs bg-palette-orange text-white hover:bg-palette-orange/90"
                 >
                   Publish Post
                 </Button>
@@ -298,7 +298,7 @@ export function AIContentChatDemo() {
           <div className="bg-[#1a1a1a] rounded-xl border border-palette-cream/10 p-6 flex flex-col h-[700px]">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-palette-cream flex items-center gap-2">
-                <Bot className="w-5 h-5 text-[#ff6d1f]" />
+                <Bot className="w-5 h-5 text-palette-orange" />
                 AI Assistant
               </h3>
               <div className="flex items-center gap-1">
@@ -321,12 +321,12 @@ export function AIContentChatDemo() {
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
                     message.role === 'user' 
                       ? 'bg-palette-cream/10' 
-                      : 'bg-[#ff6d1f]/20'
+                      : 'bg-palette-orange/20'
                   }`}>
                     {message.role === 'user' ? (
                       <User className="w-4 h-4 text-palette-cream" />
                     ) : (
-                      <Bot className="w-4 h-4 text-[#ff6d1f]" />
+                      <Bot className="w-4 h-4 text-palette-orange" />
                     )}
                   </div>
 
@@ -334,11 +334,11 @@ export function AIContentChatDemo() {
                   <div className={`flex-1 ${message.role === 'user' ? 'text-right' : 'text-left'}`}>
                     <div className={`inline-block max-w-[85%] rounded-2xl p-4 ${
                       message.role === 'user'
-                        ? 'bg-[#ff6d1f]/20 text-palette-cream'
-                        : 'bg-[#2a2a2a] text-palette-cream/90'
+                        ? 'bg-palette-orange/20 text-palette-cream'
+                        : 'bg-palette-dark-lighter text-palette-cream/90'
                     }`}>
                       {message.tool && (
-                        <div className="mb-2 flex items-center gap-2 text-xs text-[#ff6d1f]">
+                        <div className="mb-2 flex items-center gap-2 text-xs text-palette-orange">
                           {message.tool === 'brand-search' && (
                             <>
                               <Search className="w-3 h-3" />
@@ -375,7 +375,7 @@ export function AIContentChatDemo() {
 
             {/* Input Area with Integrated Tools */}
             <div className="relative">
-              <div className="flex gap-1 md:gap-2 items-center bg-[#2a2a2a] border border-palette-cream/10 rounded-lg px-2 md:px-3 py-2">
+              <div className="flex gap-1 md:gap-2 items-center bg-palette-dark-lighter border border-palette-cream/10 rounded-lg px-2 md:px-3 py-2">
                 {/* Tool Buttons Integrated */}
                 <div className="flex gap-0.5 md:gap-1 border-r border-palette-cream/10 pr-1 md:pr-2">
                   <Button
@@ -383,8 +383,8 @@ export function AIContentChatDemo() {
                     variant="ghost"
                     className={`h-7 w-7 md:h-8 md:w-8 p-0 ${
                       activeTool === 'brand-search'
-                        ? 'bg-[#ff6d1f]/20 text-[#ff6d1f]'
-                        : 'text-palette-cream/50 hover:text-[#ff6d1f] hover:bg-[#ff6d1f]/10'
+                        ? 'bg-palette-orange/20 text-palette-orange'
+                        : 'text-palette-cream/50 hover:text-palette-orange hover:bg-palette-orange/10'
                     }`}
                     onClick={() => setActiveTool(activeTool === 'brand-search' ? null : 'brand-search')}
                     title="Brand Search"
@@ -396,8 +396,8 @@ export function AIContentChatDemo() {
                     variant="ghost"
                     className={`h-7 w-7 md:h-8 md:w-8 p-0 ${
                       activeTool === 'web-search'
-                        ? 'bg-[#ff6d1f]/20 text-[#ff6d1f]'
-                        : 'text-palette-cream/50 hover:text-[#ff6d1f] hover:bg-[#ff6d1f]/10'
+                        ? 'bg-palette-orange/20 text-palette-orange'
+                        : 'text-palette-cream/50 hover:text-palette-orange hover:bg-palette-orange/10'
                     }`}
                     onClick={() => setActiveTool(activeTool === 'web-search' ? null : 'web-search')}
                     title="Web Search"
@@ -409,8 +409,8 @@ export function AIContentChatDemo() {
                     variant="ghost"
                     className={`h-7 w-7 md:h-8 md:w-8 p-0 ${
                       activeTool === 'image-gen'
-                        ? 'bg-[#ff6d1f]/20 text-[#ff6d1f]'
-                        : 'text-palette-cream/50 hover:text-[#ff6d1f] hover:bg-[#ff6d1f]/10'
+                        ? 'bg-palette-orange/20 text-palette-orange'
+                        : 'text-palette-cream/50 hover:text-palette-orange hover:bg-palette-orange/10'
                     }`}
                     onClick={() => setActiveTool(activeTool === 'image-gen' ? null : 'image-gen')}
                     title="Generate Image"
@@ -429,7 +429,7 @@ export function AIContentChatDemo() {
                 {/* Send Button */}
                 <Button
                   size="sm"
-                  className="bg-[#ff6d1f] text-white hover:bg-[#ff6d1f]/90 h-7 w-7 md:h-8 md:w-8 p-0 flex-shrink-0"
+                  className="bg-palette-orange text-white hover:bg-palette-orange/90 h-7 w-7 md:h-8 md:w-8 p-0 flex-shrink-0"
                 >
                   <MessageSquare className="w-3 h-3 md:w-4 md:h-4" />
                 </Button>
@@ -440,7 +440,7 @@ export function AIContentChatDemo() {
                 <motion.div
                   initial={{ opacity: 0, y: -5 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="absolute -top-8 left-0 text-xs text-[#ff6d1f] flex items-center gap-1"
+                  className="absolute -top-8 left-0 text-xs text-palette-orange flex items-center gap-1"
                 >
                   <Sparkles className="w-3 h-3" />
                   <span>
@@ -473,9 +473,9 @@ export function AIContentChatDemo() {
             <span>Reject suggestion</span>
           </div>
           <div className="flex items-center gap-2">
-            <Search className="w-3 h-3 text-[#ff6d1f]" />
-            <Globe className="w-3 h-3 text-[#ff6d1f]" />
-            <ImagePlus className="w-3 h-3 text-[#ff6d1f]" />
+            <Search className="w-3 h-3 text-palette-orange" />
+            <Globe className="w-3 h-3 text-palette-orange" />
+            <ImagePlus className="w-3 h-3 text-palette-orange" />
             <span>AI Tools</span>
           </div>
         </div>

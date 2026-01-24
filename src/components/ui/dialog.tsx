@@ -66,7 +66,7 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="ring-offset-background focus:ring-palette-gold data-[state=open]:bg-white dark:data-[state=open]:bg-card data-[state=open]:text-palette-navy dark:data-[state=open]:text-foreground absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 text-palette-navy/70 dark:text-foreground/70 hover:text-palette-navy dark:hover:text-foreground">
+      <DialogPrimitive.Close className="ring-offset-background focus:ring-palette-gold data-[state=open]:bg-white dark:data-[state=open]:bg-card data-[state=open]:text-palette-navy dark:data-[state=open]:text-palette-cream absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 text-palette-navy/70 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream">
         <XIcon />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
@@ -105,7 +105,7 @@ const DialogTitle = React.forwardRef<
   <DialogPrimitive.Title
     ref={ref}
     data-slot="dialog-title"
-    className={cn("text-lg leading-none font-semibold text-palette-navy dark:text-foreground", className)}
+    className={cn("text-lg leading-none font-semibold text-palette-navy dark:text-palette-cream", className)}
     {...props}
   />
 ));

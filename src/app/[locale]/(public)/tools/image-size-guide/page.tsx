@@ -65,7 +65,7 @@ export default async function ImageSizeGuidePage({
       <ImageSizeGuide />
 
       {/* About Section */}
-      <section className="py-16 bg-[#222222]">
+      <section className="py-16 bg-palette-dark">
         <div className="container mx-auto px-4">
           <div className="max-w-4xl mx-auto space-y-8 text-palette-cream/80">
             <div>
@@ -96,28 +96,28 @@ export default async function ImageSizeGuidePage({
                 {tAbout('imageFormats.title')}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
+                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
                   <h3 className="font-bold text-palette-cream mb-2">{tAbout('imageFormats.jpeg.title')}</h3>
                   <p className="text-sm mb-2">{tAbout('imageFormats.jpeg.bestFor')}</p>
                   <p className="text-xs text-palette-cream/60">
                     {tAbout('imageFormats.jpeg.description')}
                   </p>
                 </div>
-                <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
+                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
                   <h3 className="font-bold text-palette-cream mb-2">{tAbout('imageFormats.png.title')}</h3>
                   <p className="text-sm mb-2">{tAbout('imageFormats.png.bestFor')}</p>
                   <p className="text-xs text-palette-cream/60">
                     {tAbout('imageFormats.png.description')}
                   </p>
                 </div>
-                <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
+                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
                   <h3 className="font-bold text-palette-cream mb-2">{tAbout('imageFormats.webp.title')}</h3>
                   <p className="text-sm mb-2">{tAbout('imageFormats.webp.bestFor')}</p>
                   <p className="text-xs text-palette-cream/60">
                     {tAbout('imageFormats.webp.description')}
                   </p>
                 </div>
-                <div className="bg-[#2a2a2a] p-4 rounded-lg border border-palette-cream/10">
+                <div className="bg-palette-dark-lighter p-4 rounded-lg border border-palette-cream/10">
                   <h3 className="font-bold text-palette-cream mb-2">{tAbout('imageFormats.gif.title')}</h3>
                   <p className="text-sm mb-2">{tAbout('imageFormats.gif.bestFor')}</p>
                   <p className="text-xs text-palette-cream/60">

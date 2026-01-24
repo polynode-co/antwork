@@ -94,7 +94,7 @@ function FontInputWithSuggestions({ value, onChange, onAdd, existingFonts, place
         style={{ fontFamily: value || 'inherit' }}
       />
       {showSuggestions && filteredSuggestions.length > 0 && (
-        <div className="absolute z-10 w-full mt-1 bg-[#2a2a2a] border border-gray-600 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+        <div className="absolute z-10 w-full mt-1 bg-palette-dark-lighter border border-gray-600 rounded-lg shadow-lg max-h-48 overflow-y-auto">
           {filteredSuggestions.map((font, index) => (
             <button
               key={font}
@@ -361,7 +361,7 @@ export function ColorPaletteStep({ data, onChange }: Omit<BrandReviewStepProps, 
                       }))
                     }}
                     placeholder="#000000"
-                    className="flex-1 h-8 text-sm px-2 py-1 w-full bg-white dark:bg-[#2a2a2a] !border !border-gray-300 dark:!border-palette-cream/10 rounded-md focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 font-mono placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream"
+                    className="flex-1 h-8 text-sm px-2 py-1 w-full bg-white dark:bg-palette-dark-lighter !border !border-gray-300 dark:!border-palette-cream/10 rounded-md focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-palette-orange/20 dark:focus-visible:ring-palette-orange/20 transition-all duration-200 font-mono placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream"
                     pattern="^#[0-9A-Fa-f]{6}$"
                   />
                   <button

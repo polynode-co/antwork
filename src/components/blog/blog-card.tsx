@@ -6,7 +6,7 @@ export function BlogCard({ post }: { post: BlogPost }) {
   return (
     <Link 
       href={`/blog/${post.slug}`}
-      className="group block bg-[#2a2a2a] border border-palette-cream/10 rounded-2xl overflow-hidden hover:shadow-xl hover:border-palette-cream/20 transition-all duration-300"
+      className="group block bg-palette-dark-lighter border border-palette-cream/10 rounded-2xl overflow-hidden hover:shadow-xl hover:border-palette-cream/20 transition-all duration-300"
     >
       {post.image && (
         <div className="relative h-48 w-full overflow-hidden">

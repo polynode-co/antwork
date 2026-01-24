@@ -181,14 +181,14 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
       <header className="sticky top-0 z-40 w-full bg-white dark:bg-background border-b border-gray-200 dark:border-palette-cream/10">
         <div className="flex h-20 items-center justify-between px-16 xl:px-20 2xl:px-24">
           <div className="flex items-center flex-1 max-w-md">
-            <div className="w-full h-9 rounded-md bg-muted" />
+            <div className="w-full h-9 rounded-md bg-accent/10 dark:bg-accent/20" />
           </div>
           <div className="flex items-center gap-1 md:gap-2">
             <div className="h-9 w-9 rounded-md bg-gray-100" />
             <div className="h-9 w-9 rounded-md bg-gray-100" />
             <div className="h-9 w-9 rounded-md bg-gray-100" />
             <div className="h-9 w-9 rounded-md bg-gray-100" />
-            <div className="h-9 w-9 rounded-full bg-gray-100" />
+            <div className="h-9 w-9 rounded-full bg-accent/10 dark:bg-accent/20" />
           </div>
         </div>
       </header>
@@ -232,9 +232,9 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                       e.stopPropagation()
                       setCommandPaletteOpen(true)
                     }}
-                    className="w-full pl-9 pr-16 h-9 border-0 bg-gray-100 dark:bg-[#2a2a2a] focus:bg-gray-100 dark:focus:bg-[#2a2a2a] placeholder:text-muted-foreground dark:placeholder:text-palette-cream/50 relative z-10"
+                    className="w-full pl-9 pr-16 h-9 border-0 bg-gray-100 dark:bg-palette-dark-lighter focus:bg-gray-100 dark:focus:bg-palette-dark-lighter placeholder:text-muted-foreground dark:placeholder:text-palette-cream/50 relative z-10"
                   />
-                  <kbd className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:inline-flex h-5 select-none items-center gap-1 rounded border border-gray-300 dark:border-palette-cream/10 bg-background dark:bg-[#2a2a2a] px-1.5 font-mono text-[10px] font-medium text-muted-foreground dark:text-palette-cream/70 opacity-100 z-10">
+                  <kbd className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:inline-flex h-5 select-none items-center gap-1 rounded border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter px-1.5 font-mono text-[10px] font-medium text-gray-600 dark:text-palette-cream/70 opacity-100 z-10">
                     <span className="text-xs">⌘</span>K
                   </kbd>
                 </div>
@@ -247,7 +247,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9 md:h-9 md:w-9 text-foreground/60 hover:text-foreground hover:bg-accent"
+            className="h-9 w-9 md:h-9 md:w-9 text-gray-600 dark:text-palette-cream/60 hover:text-gray-900 dark:hover:text-palette-cream hover:bg-accent/10 dark:hover:bg-accent"
             title="Dashboard"
             onClick={() => {
               if (currentWorkspace) {
@@ -261,7 +261,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9 md:h-9 md:w-9 text-foreground/60 hover:text-foreground hover:bg-accent"
+            className="h-9 w-9 md:h-9 md:w-9 text-gray-600 dark:text-palette-cream/60 hover:text-gray-900 dark:hover:text-palette-cream hover:bg-accent/10 dark:hover:bg-accent"
             title="Support"
             onClick={() => {
               if (currentWorkspace) {
@@ -279,7 +279,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-9 w-9 md:h-9 md:w-9 text-foreground/60 hover:text-foreground hover:bg-accent relative"
+                className="h-9 w-9 md:h-9 md:w-9 text-gray-600 dark:text-palette-cream/60 hover:text-gray-900 dark:hover:text-palette-cream hover:bg-accent/10 dark:hover:bg-accent relative"
                 title={tTooltips('notifications')}
               >
                 <Bell className="h-5 w-5" />
@@ -290,7 +290,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                 )}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-80 p-0 bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-border z-[100] opacity-100" align="end">
+            <PopoverContent className="w-80 p-0 bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-border z-[100] opacity-100" align="end">
               <div className="p-4">
                 <h3 className="font-semibold text-sm mb-3">{tPendingActions('title')}</h3>
                 <div className="space-y-2 max-h-[400px] overflow-y-auto">
@@ -303,11 +303,11 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                         }
                         setNotificationsOpen(false)
                       }}
-                      className="w-full flex items-center gap-3 p-2 rounded-md hover:bg-accent text-left"
+                      className="w-full flex items-center gap-3 p-2 rounded-md hover:bg-accent/10 dark:hover:bg-accent text-left"
                     >
                       <Mail className="h-4 w-4 text-muted-foreground" />
                       <div className="flex-1">
-                        <div className="text-sm font-medium text-foreground">
+                        <div className="text-sm font-medium text-gray-900 dark:text-palette-cream">
                           {pendingInvitations.length} {pendingInvitations.length === 1 ? tPendingActions('pendingInvitation') : tPendingActions('pendingInvitations')}
                         </div>
                         <div className="text-xs text-muted-foreground">{tPendingActions('workspaceInvitations')}</div>
@@ -322,16 +322,16 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                         setWorkspaceSettingsModalOpen(true)
                         setNotificationsOpen(false)
                       }}
-                      className={`w-full flex items-center justify-between p-2 rounded-md hover:bg-accent text-left group ${pendingInvitations.length > 0 ? 'pt-2 border-t border-border' : ''}`}
+                      className={`w-full flex items-center justify-between p-2 rounded-md hover:bg-accent/10 dark:hover:bg-accent text-left group ${pendingInvitations.length > 0 ? 'pt-2 border-t border-border' : ''}`}
                     >
                       <div className="flex items-center gap-3">
                         <Globe className="h-4 w-4 text-blue-600" />
                         <div>
-                          <div className="text-sm font-medium text-foreground">{tPendingActions('domainVerification')}</div>
+                          <div className="text-sm font-medium text-gray-900 dark:text-palette-cream">{tPendingActions('domainVerification')}</div>
                           <div className="text-xs text-muted-foreground">{tPendingActions('verifyDomain')}</div>
                         </div>
                       </div>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors" />
+                      <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-gray-900 dark:group-hover:text-palette-cream transition-colors" />
                     </button>
                   )}
                   
@@ -345,16 +345,16 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
                             setWorkspaceSettingsModalOpen(true)
                             setNotificationsOpen(false)
                           }}
-                          className="w-full flex items-center justify-between p-2 rounded-md hover:bg-accent text-left group"
+                          className="w-full flex items-center justify-between p-2 rounded-md hover:bg-accent/10 dark:hover:bg-accent text-left group"
                         >
                           <div className="flex items-center gap-3">
                             {section.icon}
                             <div>
-                              <div className="text-sm font-medium text-foreground">{section.name}</div>
+                              <div className="text-sm font-medium text-gray-900 dark:text-palette-cream">{section.name}</div>
                               <div className="text-xs text-muted-foreground">{section.completion} {tPendingActions('complete')}</div>
                             </div>
                           </div>
-                          <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors" />
+                          <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-gray-900 dark:group-hover:text-palette-cream transition-colors" />
                         </button>
                       ))}
                     </div>

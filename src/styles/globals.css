@@ -6,79 +6,50 @@
 
 :root {
   --font-size: 14px;
-  /* Palette colors */
+  /* Official Palette Colors - Hex format for direct use
+   * Source of truth: src/lib/colors.ts
+   * These values should match the paletteColors object in that file */
   --palette-cream: #FAF3E1;
   --palette-warm-beige: #F5E7C6;
   --palette-orange: #FF6D1F;
   --palette-dark: #222222;
+  --palette-dark-lighter: #2a2a2a;
   /* Legacy aliases for backward compatibility */
   --palette-gold: #FF6D1F;
   --palette-navy: #222222;
   --palette-blue: #FF6D1F;
   
-  /* Theme colors using palette */
-  --background: #FAF3E1; /* palette-cream */
-  --foreground: #222222; /* palette-dark */
-  --card: #ffffff;
-  --card-foreground: #222222; /* palette-dark */
-  --popover: #ffffff;
-  --popover-foreground: #222222; /* palette-dark */
-  --primary: #FF6D1F; /* palette-orange */
-  --primary-foreground: #ffffff; /* white for contrast */
-  --secondary: #F5E7C6; /* palette-warm-beige */
-  --secondary-foreground: #222222; /* palette-dark */
-  --muted: #F5E7C6; /* warm-beige */
-  --muted-foreground: #222222; /* palette-dark */
-  --accent: #FF6D1F; /* palette-orange */
-  --accent-foreground: #ffffff; /* white for contrast */
-  --destructive: #d4183d;
-  --destructive-foreground: #ffffff;
-  --border: rgba(34, 34, 34, 0.2); /* palette-dark with transparency */
-  --input: transparent;
-  --input-background: #ffffff;
-  --switch-background: #9ca3af;
+  /* Font weights */
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --ring: #FF6D1F; /* palette-orange */
-  --chart-1: #FF6D1F; /* palette-orange */
-  --chart-2: #F5E7C6; /* palette-warm-beige */
-  --chart-3: #222222; /* palette-dark */
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
   --radius: 0.625rem;
-  --sidebar: #ffffff; /* white */
-  --sidebar-foreground: #222222; /* palette-dark */
-  --sidebar-primary: #FF6D1F; /* palette-orange */
-  --sidebar-primary-foreground: #ffffff; /* white for contrast */
-  --sidebar-accent: #F5E7C6; /* warm-beige */
-  --sidebar-accent-foreground: #222222; /* palette-dark */
-  --sidebar-border: rgba(34, 34, 34, 0.15); /* palette-dark with transparency */
-  --sidebar-ring: #FF6D1F; /* palette-orange */
 }
 
 .dark {
-  /* Dark mode using palette colors - dark background, cream foreground, orange accents */
+  /* Dark mode using palette colors - matching landing page (src/app/[locale]/(public)/page.tsx)
+   * Source of truth: src/lib/colors.ts
+   * Colors: palette-dark (#222222), palette-dark-lighter (#2a2a2a), palette-cream (#FAF3E1), palette-orange (#FF6D1F) */
   --background: 0 0% 13%; /* palette-dark (#222222) */
-  --foreground: 45 67% 94%; /* palette-cream (#FAF3E1) */
+  --foreground: 0 0% 98%; /* neutral white - no yellowish tint */
   --card: 0 0% 13%; /* palette-dark (#222222) - consistent with background */
-  --card-foreground: 45 67% 94%; /* palette-cream */
+  --card-foreground: 0 0% 98%; /* neutral white - no yellowish tint */
   --popover: 0 0% 13%; /* palette-dark (#222222) - consistent with background */
   --popover-foreground: 45 67% 94%; /* palette-cream */
-  --primary: 18 100% 56%; /* palette-orange (#FF6D1F) */
+  --primary: 18 100% 56%; /* palette-orange (#FF6D1F) - accent color */
   --primary-foreground: 45 67% 94%; /* palette-cream for contrast */
-  --secondary: 45 30% 20%; /* warm-beige darkened */
+  --secondary: 0 0% 16%; /* palette-dark-lighter (#2a2a2a) - section backgrounds */
   --secondary-foreground: 45 67% 94%; /* palette-cream */
-  --muted: 45 25% 18%; /* warm-beige darkened */
-  --muted-foreground: 45 50% 70%; /* cream muted */
-  --accent: 18 100% 56%; /* palette-orange */
+  --muted: 0 0% 16%; /* palette-dark-lighter (#2a2a2a) - section backgrounds */
+  --muted-foreground: 0 0% 65%; /* neutral gray for muted text - no yellowish tint */
+  --accent: 18 100% 56%; /* palette-orange (#FF6D1F) - accent color */
   --accent-foreground: 45 67% 94%; /* palette-cream */
   --destructive: 0 84.2% 60.2%;
   --destructive-foreground: 0 0% 98%;
-  --border: 45 20% 25%; /* cream darkened for borders */
-    --input: 0 0% 13%; /* palette-dark (#222222) - consistent with background */
-    --input-background: 0 0% 13%;
-    --switch-background: 45 20% 30%;
-  --ring: 18 100% 56%; /* palette-orange */
+  --border: 45 67% 94% / 0.1; /* palette-cream at 10% opacity - matching login page border-palette-cream/10 */
+  --input: 0 0% 13%; /* palette-dark (#222222) - consistent with background */
+  --input-background: 0 0% 13%;
+  --switch-background: 45 20% 30%;
+  --ring: 18 100% 56%; /* palette-orange (#FF6D1F) */
   --font-weight-medium: 500;
   --font-weight-normal: 400;
   --chart-1: 18 100% 56%; /* palette-orange */
@@ -87,14 +58,15 @@
   --chart-4: 43 74% 66%;
   --chart-5: 27 87% 67%;
   --radius: 0.625rem;
-    --sidebar: 0 0% 13%; /* palette-dark (#222222) - consistent with background */
-    --sidebar-foreground: 45 67% 94%; /* palette-cream */
-  --sidebar-primary: 18 100% 56%; /* palette-orange */
+  --sidebar: 0 0% 13%; /* palette-dark (#222222) - consistent with background */
+  --sidebar-background: 0 0% 13%; /* palette-dark (#222222) - for Tailwind bg-sidebar class */
+  --sidebar-foreground: 45 67% 94%; /* palette-cream */
+  --sidebar-primary: 18 100% 56%; /* palette-orange (#FF6D1F) */
   --sidebar-primary-foreground: 45 67% 94%; /* palette-cream */
-  --sidebar-accent: 45 30% 20%; /* warm-beige darkened */
+  --sidebar-accent: 0 0% 16%; /* palette-dark-lighter (#2a2a2a) - section backgrounds */
   --sidebar-accent-foreground: 45 67% 94%; /* palette-cream */
   --sidebar-border: 45 20% 25%; /* cream darkened */
-  --sidebar-ring: 18 100% 56%; /* palette-orange */
+  --sidebar-ring: 18 100% 56%; /* palette-orange (#FF6D1F) */
 }
 
 /* Ensure sidebar is always on top */
@@ -149,10 +121,12 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-palette-navy dark:text-palette-cream;
   }
   :root {
-    /* Using palette colors - cream: #FAF3E1, warm-beige: #F5E7C6, orange: #FF6D1F, dark: #222222 */
+    /* Light mode using palette colors
+     * Source of truth: src/lib/colors.ts
+     * Colors: palette-cream (#FAF3E1), palette-warm-beige (#F5E7C6), palette-orange (#FF6D1F), palette-dark (#222222) */
     --background: 45 67% 94%; /* palette-cream */
     --foreground: 0 0% 13%; /* palette-dark */
     --card: 0 0% 100%;
@@ -182,46 +156,22 @@
     --sidebar-foreground: 0 0% 13%; /* palette-dark */
     --sidebar-primary: 18 100% 56%; /* palette-orange */
     --sidebar-primary-foreground: 0 0% 100%; /* white for contrast */
-    --sidebar-accent: 45 60% 88%; /* warm-beige */
+    --sidebar-accent: 0 0% 96%; /* neutral light gray - no cream tint */
     --sidebar-accent-foreground: 0 0% 13%; /* palette-dark */
     --sidebar-border: 0 0% 13% / 0.15; /* palette-dark with transparency */
     --sidebar-ring: 18 100% 56%; /* palette-orange */
   }
   .dark {
-    /* Dark mode using palette colors - dark background, cream foreground, orange accents */
-    --background: 0 0% 13%; /* palette-dark (#222222) */
-    --foreground: 45 67% 94%; /* palette-cream (#FAF3E1) */
-    --card: 0 0% 13%; /* palette-dark (#222222) - consistent with background */
-    --card-foreground: 45 67% 94%; /* palette-cream */
-    --popover: 0 0% 13%; /* palette-dark (#222222) - consistent with background */
-    --popover-foreground: 45 67% 94%; /* palette-cream */
-    --primary: 18 100% 56%; /* palette-orange (#FF6D1F) */
-    --primary-foreground: 45 67% 94%; /* palette-cream for contrast */
-    --secondary: 45 30% 20%; /* warm-beige darkened */
-    --secondary-foreground: 45 67% 94%; /* palette-cream */
-    --muted: 45 25% 18%; /* warm-beige darkened */
-    --muted-foreground: 45 50% 70%; /* cream muted */
-    --accent: 18 100% 56%; /* palette-orange */
-    --accent-foreground: 45 67% 94%; /* palette-cream */
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 45 20% 25%; /* cream darkened for borders */
-    --input: 0 0% 15%; /* slightly lighter than background */
-    --ring: 18 100% 56%; /* palette-orange */
-    --chart-1: 18 100% 56%; /* palette-orange */
-    --chart-2: 45 60% 88%; /* palette-warm-beige */
-    --chart-3: 45 67% 94%; /* palette-cream */
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
-    --sidebar-background: 0 0% 13%; /* palette-dark (#222222) - consistent with background */
+    /* Dark mode sidebar colors - matching landing page
+     * Source of truth: src/lib/colors.ts */
+    --sidebar-background: 0 0% 13%; /* palette-dark (#222222) - for Tailwind bg-sidebar class */
     --sidebar-foreground: 45 67% 94%; /* palette-cream */
-    --sidebar-primary: 18 100% 56%; /* palette-orange */
+    --sidebar-primary: 18 100% 56%; /* palette-orange (#FF6D1F) */
     --sidebar-primary-foreground: 45 67% 94%; /* palette-cream */
-    --sidebar-accent: 45 30% 20%; /* warm-beige darkened */
+    --sidebar-accent: 0 0% 16%; /* palette-dark-lighter (#2a2a2a) - section backgrounds */
     --sidebar-accent-foreground: 45 67% 94%; /* palette-cream */
     --sidebar-border: 45 20% 25%; /* cream darkened */
-    --sidebar-ring: 18 100% 56%; /* palette-orange */
+    --sidebar-ring: 18 100% 56%; /* palette-orange (#FF6D1F) */
   }
 }
 
@@ -234,24 +184,28 @@
       font-size: var(--text-2xl);
       font-weight: var(--font-weight-medium);
       line-height: 1.5;
+      color: hsl(var(--palette-dark)); /* palette-dark in light mode */
     }
 
     h2 {
       font-size: var(--text-xl);
       font-weight: var(--font-weight-medium);
       line-height: 1.5;
+      color: hsl(var(--palette-dark)); /* palette-dark in light mode */
     }
 
     h3 {
       font-size: var(--text-lg);
       font-weight: var(--font-weight-medium);
       line-height: 1.5;
+      color: hsl(var(--palette-dark)); /* palette-dark in light mode */
     }
 
     h4 {
       font-size: var(--text-base);
       font-weight: var(--font-weight-medium);
       line-height: 1.5;
+      color: hsl(var(--palette-dark)); /* palette-dark in light mode */
     }
 
     p {
@@ -614,7 +568,7 @@ html {
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-palette-navy dark:text-palette-cream;
   }
 }
 

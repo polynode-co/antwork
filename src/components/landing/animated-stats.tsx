@@ -54,7 +54,7 @@ export default function AnimatedStats() {
       label: "Time Saved",
       description: "Compared to manual workflow",
       color: "#ff6d1f",
-      gradient: "from-[#ff6d1f]/20 to-transparent",
+      gradient: "from-palette-orange/20 to-transparent",
     },
     {
       icon: Clock,
@@ -79,16 +79,16 @@ export default function AnimatedStats() {
       label: "Platforms",
       description: "All from one dashboard",
       color: "#ff6d1f",
-      gradient: "from-[#ff6d1f]/20 to-transparent",
+      gradient: "from-palette-orange/20 to-transparent",
     },
   ];
 
   return (
-    <section className="py-16 md:py-20 bg-[#222222] relative overflow-hidden">
+    <section className="py-16 md:py-20 bg-palette-dark relative overflow-hidden">
       {/* Animated background */}
       <div className="absolute inset-0 pointer-events-none">
         <motion.div
-          className="absolute top-1/2 left-1/4 w-96 h-96 bg-[#ff6d1f]/10 rounded-full blur-3xl"
+          className="absolute top-1/2 left-1/4 w-96 h-96 bg-palette-orange/10 rounded-full blur-3xl"
           animate={{
             scale: [1, 1.2, 1],
             opacity: [0.3, 0.5, 0.3],
@@ -122,7 +122,7 @@ export default function AnimatedStats() {
             transition={{ duration: 0.5 }}
             className="text-center mb-12"
           >
-            <Badge className="bg-[#ff6d1f]/10 text-[#ff6d1f] px-5 py-2.5 rounded-full text-sm font-semibold border border-[#ff6d1f]/20 mb-4">
+            <Badge className="bg-palette-orange/10 text-palette-orange px-5 py-2.5 rounded-full text-sm font-semibold border border-palette-orange/20 mb-4">
               The Real Numbers
             </Badge>
             <h2 className="text-3xl md:text-4xl font-black text-palette-cream">
@@ -146,7 +146,7 @@ export default function AnimatedStats() {
               whileHover={{ y: -10, scale: 1.02 }}
               className="relative group"
             >
-              <div className="bg-[#2a2a2a] border border-palette-cream/10 rounded-2xl p-6 h-full relative overflow-hidden">
+              <div className="bg-palette-dark-lighter border border-palette-cream/10 rounded-2xl p-6 h-full relative overflow-hidden">
                 {/* Animated gradient background */}
                 <motion.div
                   className={`absolute inset-0 bg-gradient-to-br ${stat.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-500`}
@@ -263,7 +263,7 @@ export default function AnimatedStats() {
           {[...Array(3)].map((_, i) => (
             <motion.div
               key={i}
-              className="w-2 h-2 rounded-full bg-[#ff6d1f]"
+              className="w-2 h-2 rounded-full bg-palette-orange"
               animate={{
                 scale: [1, 1.5, 1],
                 opacity: [0.3, 1, 0.3],

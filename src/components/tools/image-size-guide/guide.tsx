@@ -41,11 +41,11 @@ export default function ImageSizeGuide() {
   };
 
   return (
-    <section className="py-16 bg-[#2a2a2a]">
+    <section className="py-16 bg-palette-dark-lighter">
       <div className="container mx-auto px-4">
         <div className="max-w-6xl mx-auto">
           {/* Platform Tabs */}
-          <div className="bg-[#222222] border border-palette-cream/10 rounded-2xl p-6 mb-8">
+          <div className="bg-palette-dark border border-palette-cream/10 rounded-2xl p-6 mb-8">
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
               {(Object.keys(platformNames) as Platform[]).map((platform) => (
                 <button
@@ -53,8 +53,8 @@ export default function ImageSizeGuide() {
                   onClick={() => handlePlatformChange(platform)}
                   className={`flex flex-col items-center justify-center gap-2 px-4 py-4 rounded-lg font-medium transition-all ${
                     selectedPlatform === platform
-                      ? 'bg-[#ff6d1f] text-white'
-                      : 'bg-[#2a2a2a] text-palette-cream/70 border border-palette-cream/10 hover:border-[#ff6d1f]/30'
+                      ? 'bg-palette-orange text-white'
+                      : 'bg-palette-dark-lighter text-palette-cream/70 border border-palette-cream/10 hover:border-palette-orange/30'
                   }`}
                 >
                   {platformIcons[platform]}
@@ -69,7 +69,7 @@ export default function ImageSizeGuide() {
             {platformSizesData[selectedPlatform].map((size, index) => (
               <div
                 key={index}
-                className="bg-[#222222] border border-palette-cream/10 rounded-xl p-6 hover:border-[#ff6d1f]/30 transition-all"
+                className="bg-palette-dark border border-palette-cream/10 rounded-xl p-6 hover:border-palette-orange/30 transition-all"
               >
                 <h3 className="text-lg font-bold text-palette-cream mb-4">
                   {tTypes(size.nameKey as string)}
@@ -85,14 +85,14 @@ export default function ImageSizeGuide() {
 
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-palette-cream/70">{t('aspectRatio')}:</span>
-                    <span className="text-[#ff6d1f] font-semibold">
+                    <span className="text-palette-orange font-semibold">
                       {size.aspectRatio}
                     </span>
                   </div>
                 </div>
 
                 {size.noteKey && (
-                  <div className="bg-[#2a2a2a] border border-[#ff6d1f]/20 rounded-lg p-3">
+                  <div className="bg-palette-dark-lighter border border-palette-orange/20 rounded-lg p-3">
                     <p className="text-xs text-palette-cream/70">
                       <strong className="text-palette-cream">{t('note')}:</strong> {getTranslatedNote(size.noteKey, size.noteParams)}
                     </p>
@@ -100,9 +100,9 @@ export default function ImageSizeGuide() {
                 )}
 
                 {/* Visual Representation */}
-                <div className="mt-4 bg-[#2a2a2a] rounded-lg p-4 flex items-center justify-center">
+                <div className="mt-4 bg-palette-dark-lighter rounded-lg p-4 flex items-center justify-center">
                   <div
-                    className="border-2 border-[#ff6d1f]/30"
+                    className="border-2 border-palette-orange/30"
                     style={{
                       width: '100%',
                       maxWidth: '100px',
@@ -115,7 +115,7 @@ export default function ImageSizeGuide() {
           </div>
 
           {/* Quick Reference Table */}
-          <div className="mt-12 bg-[#222222] border border-palette-cream/10 rounded-2xl p-8">
+          <div className="mt-12 bg-palette-dark border border-palette-cream/10 rounded-2xl p-8">
             <h3 className="text-2xl font-bold text-palette-cream mb-6">
               Quick Reference: {platformNames[selectedPlatform]}
             </h3>
@@ -133,13 +133,13 @@ export default function ImageSizeGuide() {
                   {platformSizesData[selectedPlatform].map((size, index) => (
                     <tr
                       key={index}
-                      className="border-b border-palette-cream/10 hover:bg-[#2a2a2a] transition-colors"
+                      className="border-b border-palette-cream/10 hover:bg-palette-dark-lighter transition-colors"
                     >
                       <td className="py-3 px-4 text-palette-cream/80">{tTypes(size.nameKey as string)}</td>
                       <td className="py-3 px-4 text-palette-cream/80 font-mono">
                         {size.width} × {size.height}px
                       </td>
-                      <td className="py-3 px-4 text-[#ff6d1f] font-semibold">{size.aspectRatio}</td>
+                      <td className="py-3 px-4 text-palette-orange font-semibold">{size.aspectRatio}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -148,7 +148,7 @@ export default function ImageSizeGuide() {
           </div>
 
           {/* Download Tip */}
-          <div className="mt-8 p-6 bg-[#222222] border border-[#ff6d1f]/20 rounded-xl">
+          <div className="mt-8 p-6 bg-palette-dark border border-palette-orange/20 rounded-xl">
             <p className="text-sm text-palette-cream/80">
               {t('lastUpdated')}
             </p>

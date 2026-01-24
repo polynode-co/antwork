@@ -47,8 +47,8 @@ export default function AllFeaturesGrid() {
       title: t('features.brandDnaExtraction.title'),
       description: t('features.brandDnaExtraction.description'),
       color: "#ff6d1f",
-      bgColor: "bg-[#ff6d1f]/10",
-      borderColor: "border-[#ff6d1f]/20"
+      bgColor: "bg-palette-orange/10",
+      borderColor: "border-palette-orange/20"
     },
     {
       icon: Cpu,
@@ -151,8 +151,8 @@ export default function AllFeaturesGrid() {
       title: t('features.ragPoweredAi.title'),
       description: t('features.ragPoweredAi.description'),
       color: "#ff6d1f",
-      bgColor: "bg-[#ff6d1f]/10",
-      borderColor: "border-[#ff6d1f]/20"
+      bgColor: "bg-palette-orange/10",
+      borderColor: "border-palette-orange/20"
     },
     {
       icon: TrendingUp,
@@ -189,11 +189,11 @@ export default function AllFeaturesGrid() {
   ];
 
   return (
-    <section className="py-24 md:py-32 bg-[#2a2a2a] relative overflow-hidden">
+    <section className="py-24 md:py-32 bg-palette-dark-lighter relative overflow-hidden">
       {/* Background decoration */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-20 left-10 w-96 h-96 bg-palette-blue/5 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-20 right-10 w-96 h-96 bg-[#ff6d1f]/5 rounded-full blur-3xl"></div>
+        <div className="absolute bottom-20 right-10 w-96 h-96 bg-palette-orange/5 rounded-full blur-3xl"></div>
       </div>
 
       <Container className="relative z-10">
@@ -206,7 +206,7 @@ export default function AllFeaturesGrid() {
             transition={{ duration: 0.5 }}
             className="inline-block"
           >
-            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#ff6d1f]/10 border border-[#ff6d1f]/20 text-[#ff6d1f] text-sm font-semibold mb-6">
+            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-palette-orange/10 border border-palette-orange/20 text-palette-orange text-sm font-semibold mb-6">
               <Sparkles className="w-4 h-4" />
               {t('badge')}
             </span>
@@ -221,7 +221,7 @@ export default function AllFeaturesGrid() {
           >
             {t('title')}
             <br />
-            <span className="text-[#ff6d1f]">{t('titleHighlight')}</span> {t('titleSuffix')}
+            <span className="text-palette-orange">{t('titleHighlight')}</span> {t('titleSuffix')}
           </motion.h2>
           
           <motion.p
@@ -247,7 +247,7 @@ export default function AllFeaturesGrid() {
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: index * 0.05 }}
                 whileHover={{ scale: 1.02, y: -4 }}
-                className="group bg-[#222222] border border-palette-cream/10 rounded-2xl p-6 hover:border-[#ff6d1f]/30 transition-all duration-300 hover:shadow-xl hover:shadow-[#ff6d1f]/5"
+                className="group bg-palette-dark border border-palette-cream/10 rounded-2xl p-6 hover:border-palette-orange/30 transition-all duration-300 hover:shadow-xl hover:shadow-palette-orange/5"
               >
                 {/* Icon */}
                 <div className={`w-14 h-14 ${feature.bgColor} rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 border ${feature.borderColor}`}>
@@ -255,7 +255,7 @@ export default function AllFeaturesGrid() {
                 </div>
 
                 {/* Title */}
-                <h3 className="text-xl font-bold text-palette-cream mb-3 group-hover:text-[#ff6d1f] transition-colors">
+                <h3 className="text-xl font-bold text-palette-cream mb-3 group-hover:text-palette-orange transition-colors">
                   {feature.title}
                 </h3>
                 
@@ -281,7 +281,7 @@ export default function AllFeaturesGrid() {
           </p>
           <Link
             href="/onboarding"
-            className="inline-flex items-center gap-2 px-8 py-4 bg-[#ff6d1f] text-white font-bold rounded-xl hover:bg-[#ff6d1f]/90 transition-colors shadow-lg shadow-[#ff6d1f]/20 hover:shadow-xl hover:shadow-[#ff6d1f]/30"
+            className="inline-flex items-center gap-2 px-8 py-4 bg-palette-orange text-white font-bold rounded-xl hover:bg-palette-orange/90 transition-colors shadow-lg shadow-palette-orange/20 hover:shadow-xl hover:shadow-palette-orange/30"
           >
             {t('cta.button')}
             <Sparkles className="w-5 h-5" />

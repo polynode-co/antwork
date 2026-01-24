@@ -365,7 +365,7 @@ export function ContentGuidelinesStep({
               <TooltipTrigger asChild>
                 <Info className="h-4 w-4 text-gray-400 cursor-help" />
               </TooltipTrigger>
-              <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+              <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
                 <p className="text-sm text-gray-700 dark:text-palette-cream">
                   {t('guidelines.additionalGuidance.tooltip')}
                 </p>

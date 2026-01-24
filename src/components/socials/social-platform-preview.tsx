@@ -308,7 +308,7 @@ export function SocialPlatformPreview({
         whileInView={{ opacity: 1, scale: 1 }}
         viewport={{ once: true }}
         transition={{ delay: 0.3, type: "spring" }}
-        className="absolute -top-4 -right-4 bg-[#ff6d1f] text-white px-4 py-2 rounded-full text-sm font-semibold shadow-lg flex items-center gap-2 z-30"
+        className="absolute -top-4 -right-4 bg-palette-orange text-white px-4 py-2 rounded-full text-sm font-semibold shadow-lg flex items-center gap-2 z-30"
       >
         <Sparkles className="w-4 h-4" />
         AI-Optimized

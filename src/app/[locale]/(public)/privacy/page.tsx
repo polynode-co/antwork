@@ -58,9 +58,9 @@ export default async function PrivacyPolicyPage({
   ];
 
   return (
-    <div className="min-h-screen bg-[#222222] flex flex-col"><main className="flex-1">
+    <div className="min-h-screen bg-palette-dark flex flex-col"><main className="flex-1">
           {/* Hero Section */}
-          <div className="bg-[#222222] text-palette-cream py-20 relative overflow-hidden flex items-center min-h-[400px]">
+          <div className="bg-palette-dark text-palette-cream py-20 relative overflow-hidden flex items-center min-h-[400px]">
             {/* Ant decorations */}
             <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
               <Image src="/logo.svg" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-10 transform -rotate-12 brightness-0 invert" />
@@ -72,8 +72,8 @@ export default async function PrivacyPolicyPage({
             </div>
             
             <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 w-full">
-              <div className="inline-flex items-center justify-center w-20 h-20 bg-[#ff6d1f]/20 rounded-full mb-6">
-                <Shield className="w-10 h-10 text-[#ff6d1f]" />
+              <div className="inline-flex items-center justify-center w-20 h-20 bg-palette-orange/20 rounded-full mb-6">
+                <Shield className="w-10 h-10 text-palette-orange" />
               </div>
               <h1 className="text-4xl md:text-5xl font-bold mb-4 text-palette-cream">{t('title')}</h1>
               <p className="text-xl text-palette-cream/70 mb-4">
@@ -84,7 +84,7 @@ export default async function PrivacyPolicyPage({
                   <Clock className="w-4 h-4" />
                   <span>{t('lastUpdated')}: {new Date().toLocaleDateString(locale)}</span>
                 </div>
-                <Badge variant="outline" className="bg-[#ff6d1f]/10 text-palette-cream border-[#ff6d1f]/20">
+                <Badge variant="outline" className="bg-palette-orange/10 text-palette-cream border-palette-orange/20">
                   Antwork
                 </Badge>
               </div>
@@ -96,9 +96,9 @@ export default async function PrivacyPolicyPage({
 
           <div className="space-y-6">
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <FileText className="w-6 h-6 text-[#ff6d1f]" />
+                  <FileText className="w-6 h-6 text-palette-orange" />
                   {tSections('introduction.title')}
                 </CardTitle>
               </CardHeader>
@@ -113,9 +113,9 @@ export default async function PrivacyPolicyPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Globe className="w-6 h-6 text-[#ff6d1f]" />
+                  <Globe className="w-6 h-6 text-palette-orange" />
                   {tSections('informationWeCollect.title')}
                 </CardTitle>
               </CardHeader>
@@ -168,9 +168,9 @@ export default async function PrivacyPolicyPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Lock className="w-6 h-6 text-[#ff6d1f]" />
+                  <Lock className="w-6 h-6 text-palette-orange" />
                   {tSections('howWeUse.title')}
                 </CardTitle>
               </CardHeader>
@@ -185,9 +185,9 @@ export default async function PrivacyPolicyPage({
                 ))}
               </ul>
 
-              <div className="bg-[#2a2a2a]/50 border-2 border-palette-cream/10 rounded-lg p-5 mb-6">
+              <div className="bg-palette-dark-lighter/50 border-2 border-palette-cream/10 rounded-lg p-5 mb-6">
                 <div className="flex items-start gap-3 mb-3">
-                  <Lock className="w-6 h-6 text-[#ff6d1f] flex-shrink-0 mt-0.5" />
+                  <Lock className="w-6 h-6 text-palette-orange flex-shrink-0 mt-0.5" />
                   <div>
                     <h3 className="text-lg font-bold text-palette-cream mb-2">{tSections('howWeUse.socialMediaData.title')}</h3>
                     <p className="text-palette-cream/70 mb-3">
@@ -208,9 +208,9 @@ export default async function PrivacyPolicyPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Users className="w-6 h-6 text-[#ff6d1f]" />
+                  <Users className="w-6 h-6 text-palette-orange" />
                   {tSections('informationSharing.title')}
                 </CardTitle>
               </CardHeader>
@@ -250,9 +250,9 @@ export default async function PrivacyPolicyPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Shield className="w-6 h-6 text-[#ff6d1f]" />
+                  <Shield className="w-6 h-6 text-palette-orange" />
                   {tSections('dataSecurity.title')}
                 </CardTitle>
               </CardHeader>
@@ -270,9 +270,9 @@ export default async function PrivacyPolicyPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Shield className="w-6 h-6 text-[#ff6d1f]" />
+                  <Shield className="w-6 h-6 text-palette-orange" />
                   {tSections('yourRights.title')}
                 </CardTitle>
               </CardHeader>
@@ -291,11 +291,11 @@ export default async function PrivacyPolicyPage({
                 <h3 className="text-lg font-semibold mb-2 text-palette-cream">{tSections('yourRights.dataDeletion.title')}</h3>
                 <p className="text-palette-cream/70 mb-3">
                   {tSections('yourRights.dataDeletion.content1')}{' '}
-                  <Link href="/data-deletion-request" className="text-[#ff6d1f] hover:underline font-medium">{tSections('yourRights.dataDeletion.link')}</Link>
+                  <Link href="/data-deletion-request" className="text-palette-orange hover:underline font-medium">{tSections('yourRights.dataDeletion.link')}</Link>
                   {' '}{tSections('yourRights.dataDeletion.content2')}
                 </p>
                 
-                <div className="bg-[#ff6d1f]/10 border border-[#ff6d1f]/20 rounded-lg p-4 mb-3">
+                <div className="bg-palette-orange/10 border border-palette-orange/20 rounded-lg p-4 mb-3">
                   <h4 className="font-semibold text-palette-cream mb-2">{tSections('yourRights.dataDeletion.howToTitle')}</h4>
                   <ol className="list-decimal pl-6 space-y-2 text-palette-cream/70 text-sm">
                     {(tSections.raw('yourRights.dataDeletion.steps') as string[]).map((step, idx) => (
@@ -303,7 +303,7 @@ export default async function PrivacyPolicyPage({
                         {idx === 0 ? (
                           <>
                             {step.split('Data Deletion Request page')[0]}
-                            <Link href="/data-deletion-request" className="text-[#ff6d1f] hover:underline font-medium">{tSections('yourRights.dataDeletion.link')}</Link>
+                            <Link href="/data-deletion-request" className="text-palette-orange hover:underline font-medium">{tSections('yourRights.dataDeletion.link')}</Link>
                             {step.split('Data Deletion Request page')[1]}
                           </>
                         ) : (
@@ -314,7 +314,7 @@ export default async function PrivacyPolicyPage({
                   </ol>
                 </div>
 
-                <div className="bg-[#ff6d1f]/10 border border-[#ff6d1f]/20 rounded-lg p-4 mb-3">
+                <div className="bg-palette-orange/10 border border-palette-orange/20 rounded-lg p-4 mb-3">
                   <h4 className="font-semibold text-palette-cream mb-2">{tSections('yourRights.dataDeletion.whatGetsDeleted.title')}</h4>
                   <ul className="list-disc pl-6 space-y-1 text-palette-cream/70 text-sm">
                     {(tSections.raw('yourRights.dataDeletion.whatGetsDeleted.items') as string[]).map((item, idx) => (
@@ -326,7 +326,7 @@ export default async function PrivacyPolicyPage({
                   </p>
                 </div>
 
-                <div className="bg-[#2a2a2a]/50 border border-palette-cream/10 rounded-lg p-4">
+                <div className="bg-palette-dark-lighter/50 border border-palette-cream/10 rounded-lg p-4">
                   <h4 className="font-semibold text-palette-cream mb-2">{tSections('yourRights.dataDeletion.processing.title')}</h4>
                   <ul className="list-disc pl-6 space-y-1 text-palette-cream/70 text-sm">
                     {(tSections.raw('yourRights.dataDeletion.processing.items') as string[]).map((item, idx) => (
@@ -334,7 +334,7 @@ export default async function PrivacyPolicyPage({
                         {idx === 3 ? (
                           <>
                             {item.split('Data Deletion Status page')[0]}
-                            <Link href="/data-deletion-status" className="text-[#ff6d1f] hover:underline">{item.split('Data Deletion Status page')[0].split('at our')[0]}at our{' '}
+                            <Link href="/data-deletion-status" className="text-palette-orange hover:underline">{item.split('Data Deletion Status page')[0].split('at our')[0]}at our{' '}
                             <span>{item.split('Data Deletion Status page')[0].split('at our')[1]}</span>
                             </Link>
                             {item.split('Data Deletion Status page')[1]}
@@ -349,16 +349,16 @@ export default async function PrivacyPolicyPage({
               </div>
 
               <p className="text-palette-cream/70 mt-4">
-                {tSections('yourRights.contact')} <a href="mailto:hello@antwork.io" className="text-[#ff6d1f] hover:underline">hello@antwork.io</a>. 
+                {tSections('yourRights.contact')} <a href="mailto:hello@antwork.io" className="text-palette-orange hover:underline">hello@antwork.io</a>. 
                 {' '}{tSections('yourRights.contactNote')}
               </p>
             </CardContent>
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Shield className="w-6 h-6 text-[#ff6d1f]" />
+                  <Shield className="w-6 h-6 text-palette-orange" />
                   {tSections('dataRetention.title')}
                 </CardTitle>
               </CardHeader>
@@ -383,9 +383,9 @@ export default async function PrivacyPolicyPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Shield className="w-6 h-6 text-[#ff6d1f]" />
+                  <Shield className="w-6 h-6 text-palette-orange" />
                   {tSections('thirdPartyServices.title')}
                 </CardTitle>
               </CardHeader>
@@ -396,7 +396,7 @@ export default async function PrivacyPolicyPage({
               
               <ul className="list-disc pl-6 space-y-1 text-palette-cream/70">
                 {thirdPartyServices.map((service, idx) => (
-                  <li key={idx}><strong>{service.name}</strong> <a href={service.url} className="text-[#ff6d1f] hover:underline" target="_blank" rel="noopener noreferrer">{service.linkText}</a></li>
+                  <li key={idx}><strong>{service.name}</strong> <a href={service.url} className="text-palette-orange hover:underline" target="_blank" rel="noopener noreferrer">{service.linkText}</a></li>
                 ))}
               </ul>
               <p className="text-palette-cream/70 mt-2">
@@ -406,9 +406,9 @@ export default async function PrivacyPolicyPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Shield className="w-6 h-6 text-[#ff6d1f]" />
+                  <Shield className="w-6 h-6 text-palette-orange" />
                   {tSections('internationalTransfers.title')}
                 </CardTitle>
               </CardHeader>
@@ -426,9 +426,9 @@ export default async function PrivacyPolicyPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Shield className="w-6 h-6 text-[#ff6d1f]" />
+                  <Shield className="w-6 h-6 text-palette-orange" />
                   {tSections('childrenPrivacy.title')}
                 </CardTitle>
               </CardHeader>
@@ -440,9 +440,9 @@ export default async function PrivacyPolicyPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Shield className="w-6 h-6 text-[#ff6d1f]" />
+                  <Shield className="w-6 h-6 text-palette-orange" />
                   {tSections('changes.title')}
                 </CardTitle>
               </CardHeader>
@@ -464,9 +464,9 @@ export default async function PrivacyPolicyPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Shield className="w-6 h-6 text-[#ff6d1f]" />
+                  <Shield className="w-6 h-6 text-palette-orange" />
                   {tSections('legalEntity.title')}
                 </CardTitle>
               </CardHeader>
@@ -474,7 +474,7 @@ export default async function PrivacyPolicyPage({
                 <p className="text-palette-cream/70 leading-relaxed">
                   {tSections('legalEntity.content')}
                 </p>
-                <div className="bg-gradient-to-r from-[#2a2a2a] to-[#2a2a2a] p-6 rounded-lg border border-palette-cream/10">
+                <div className="bg-gradient-to-r from-palette-dark-lighter to-palette-dark-lighter p-6 rounded-lg border border-palette-cream/10">
                   <div className="space-y-3">
                     <div>
                       <p className="text-palette-cream/70"><strong>{tSections('legalEntity.companyName')}</strong></p>
@@ -495,9 +495,9 @@ export default async function PrivacyPolicyPage({
             </Card>
 
             <Card className="border-palette-cream/10 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="bg-[#2a2a2a]">
+              <CardHeader className="bg-palette-dark-lighter">
                 <CardTitle className="text-palette-cream flex items-center gap-3">
-                  <Mail className="w-6 h-6 text-[#ff6d1f]" />
+                  <Mail className="w-6 h-6 text-palette-orange" />
                   {tSections('contact.title')}
                 </CardTitle>
               </CardHeader>
@@ -506,26 +506,26 @@ export default async function PrivacyPolicyPage({
                 {tSections('contact.intro')}
               </p>
               
-              <div className="bg-gradient-to-r from-[#2a2a2a] to-[#2a2a2a] p-6 rounded-lg border border-palette-cream/10">
+              <div className="bg-gradient-to-r from-palette-dark-lighter to-palette-dark-lighter p-6 rounded-lg border border-palette-cream/10">
                 <div className="flex items-center gap-2 mb-3">
-                  <Mail className="w-5 h-5 text-[#ff6d1f]" />
+                  <Mail className="w-5 h-5 text-palette-orange" />
                   <h4 className="font-semibold text-palette-cream">{tSections('contact.contactTitle')}</h4>
                 </div>
                 <div className="space-y-2">
-                  <p className="text-palette-cream/70"><strong>{tSections('contact.generalInquiries')}</strong> <a href="mailto:hello@antwork.io" className="text-[#ff6d1f] hover:underline">hello@antwork.io</a></p>
-                  <p className="text-palette-cream/70"><strong>{tSections('contact.privacyConcerns')}</strong> <a href="mailto:hello@antwork.io" className="text-[#ff6d1f] hover:underline">hello@antwork.io</a></p>
-                  <p className="text-palette-cream/70"><strong>{tSections('contact.support')}</strong> <a href="mailto:hello@antwork.io" className="text-[#ff6d1f] hover:underline">hello@antwork.io</a></p>
+                  <p className="text-palette-cream/70"><strong>{tSections('contact.generalInquiries')}</strong> <a href="mailto:hello@antwork.io" className="text-palette-orange hover:underline">hello@antwork.io</a></p>
+                  <p className="text-palette-cream/70"><strong>{tSections('contact.privacyConcerns')}</strong> <a href="mailto:hello@antwork.io" className="text-palette-orange hover:underline">hello@antwork.io</a></p>
+                  <p className="text-palette-cream/70"><strong>{tSections('contact.support')}</strong> <a href="mailto:hello@antwork.io" className="text-palette-orange hover:underline">hello@antwork.io</a></p>
                 </div>
               </div>
             </CardContent>
             </Card>
 
           {/* Contact CTA */}
-          <div className="mt-8 p-8 bg-gradient-to-br from-[#222222] to-[#2a2a2a] text-white rounded-lg shadow-lg">
+          <div className="mt-8 p-8 bg-gradient-to-br from-palette-dark to-palette-dark-lighter text-white rounded-lg shadow-lg">
             <div className="flex items-start gap-4">
               <div className="flex-shrink-0">
-                <div className="w-12 h-12 bg-[#ff6d1f]/20 rounded-full flex items-center justify-center">
-                  <Mail className="w-6 h-6 text-[#ff6d1f]" />
+                <div className="w-12 h-12 bg-palette-orange/20 rounded-full flex items-center justify-center">
+                  <Mail className="w-6 h-6 text-palette-orange" />
                 </div>
               </div>
               <div className="flex-1">
@@ -535,7 +535,7 @@ export default async function PrivacyPolicyPage({
                 </p>
                 <a 
                   href="mailto:hello@antwork.io" 
-                  className="inline-flex items-center gap-2 bg-palette-navy text-white px-6 py-3 rounded-lg font-semibold hover:bg-[#ff6d1f]/90/90 transition-colors"
+                  className="inline-flex items-center gap-2 bg-palette-navy text-white px-6 py-3 rounded-lg font-semibold hover:bg-palette-orange/90/90 transition-colors"
                 >
                   <Mail className="w-4 h-4" />
                   {tSections('cta.button')}
@@ -544,9 +544,9 @@ export default async function PrivacyPolicyPage({
             </div>
           </div>
 
-          <div className="mt-6 p-6 bg-[#ff6d1f]/10 border border-[#ff6d1f]/20 rounded-lg">
+          <div className="mt-6 p-6 bg-palette-orange/10 border border-palette-orange/20 rounded-lg">
             <div className="flex items-start gap-3">
-              <Shield className="w-5 h-5 text-[#ff6d1f] flex-shrink-0 mt-0.5" />
+              <Shield className="w-5 h-5 text-palette-orange flex-shrink-0 mt-0.5" />
               <div>
                 <p className="text-sm text-palette-cream/70 leading-relaxed">
                   <strong>{tSections('commitment.text')}</strong> {tSections('commitment.content')}

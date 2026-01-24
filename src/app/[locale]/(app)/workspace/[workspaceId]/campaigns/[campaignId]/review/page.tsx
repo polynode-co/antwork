@@ -152,8 +152,8 @@ function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = ''
   }, [posts, campaigns, campaignId])
 
   return (
-    <Card className={`border-none bg-white dark:bg-[#2a2a2a] shadow-none ${className}`}>
-      <CardHeader className="py-3 bg-white dark:bg-[#2a2a2a]">
+    <Card className={`border-none bg-white dark:bg-palette-dark-lighter shadow-none ${className}`}>
+      <CardHeader className="py-3 bg-white dark:bg-palette-dark-lighter">
         <CardTitle className="text-base text-palette-navy dark:text-palette-cream flex items-center justify-between">
           <button aria-label="Previous month" onClick={goPrev} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-palette-cream/10 border border-gray-200 dark:border-palette-cream/10">
             <ChevronLeft className="h-4 w-4" />
@@ -164,14 +164,14 @@ function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = ''
           </button>
         </CardTitle>
       </CardHeader>
-      <CardContent className="pt-0 pb-4 bg-white dark:bg-[#2a2a2a]">
-        <div className="w-full overflow-hidden bg-white dark:bg-[#2a2a2a]">
-          <div className="grid grid-cols-7 text-xs text-gray-600 dark:text-palette-cream/70 mb-2 bg-white dark:bg-[#2a2a2a]">
+      <CardContent className="pt-0 pb-4 bg-white dark:bg-palette-dark-lighter">
+        <div className="w-full overflow-hidden bg-white dark:bg-palette-dark-lighter">
+          <div className="grid grid-cols-7 text-xs text-gray-600 dark:text-palette-cream/70 mb-2 bg-white dark:bg-palette-dark-lighter">
             {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => (
               <div key={d} className="text-center py-1 font-medium min-w-0">{d}</div>
             ))}
           </div>
-          <div className="grid grid-cols-7 gap-0 border-t border-gray-200 dark:border-palette-cream/10 w-full bg-white dark:bg-[#2a2a2a]">
+          <div className="grid grid-cols-7 gap-0 border-t border-gray-200 dark:border-palette-cream/10 w-full bg-white dark:bg-palette-dark-lighter">
             {weeks.map((week, wi) => (
               <React.Fragment key={wi}>
                 {week.map((cell, ci) => {
@@ -183,7 +183,7 @@ function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = ''
                   return (
                     <div
                       key={key}
-                      className={`h-16 border-b ${rightBorder} border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] flex flex-col p-2 min-w-0 ${isToday ? 'ring-1 ring-palette-gold' : ''}`}
+                      className={`h-16 border-b ${rightBorder} border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter flex flex-col p-2 min-w-0 ${isToday ? 'ring-1 ring-palette-gold' : ''}`}
                     >
                       <div className="text-xs text-gray-700 dark:text-palette-cream font-medium leading-none mb-1.5">{cell.day || ''}</div>
                       {dayPosts.length > 0 ? (
@@ -2064,7 +2064,7 @@ export default function CampaignReviewPage() {
 
   if (reviewPosts.length === 0) {
     return (
-      <div className="flex-1 overflow-auto bg-background">
+      <div className="flex-1 overflow-auto bg-white dark:bg-background">
         <div className="max-w-7xl mx-auto p-6 md:p-8">
           <Button
             variant="ghost"
@@ -2076,7 +2076,7 @@ export default function CampaignReviewPage() {
             {t('backToCampaign', { defaultValue: 'Back to Campaign' })}
           </Button>
 
-          <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+          <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
             <CardContent className="flex flex-col items-center justify-center py-12">
               <div className="w-16 h-16 bg-green-50 dark:bg-green-900/30 rounded-full flex items-center justify-center mb-4">
                 <CheckCircle2 className="h-8 w-8 text-green-600 dark:text-green-400" />
@@ -2103,7 +2103,7 @@ export default function CampaignReviewPage() {
   // Block access if post generation job is active
   if (activeJob) {
     return (
-      <div className="flex-1 overflow-hidden bg-background h-full flex items-center justify-center">
+      <div className="flex-1 overflow-hidden bg-white dark:bg-background h-full flex items-center justify-center">
         <CampaignGenerationOverlay
           open={true}
           totalPosts={activeJob.total}
@@ -2118,7 +2118,7 @@ export default function CampaignReviewPage() {
   }
 
   return (
-    <div className="flex-1 overflow-hidden bg-background h-full">
+    <div className="flex-1 overflow-hidden bg-white dark:bg-background h-full">
       {/* Main Content */}
       <div className={`flex-1 h-full ${currentView === 'post' ? 'overflow-hidden relative' : 'overflow-auto'}`}>
       {/* Use different wrappers based on current view */}
@@ -2140,7 +2140,7 @@ export default function CampaignReviewPage() {
               {/* High-Level Scorecards */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Total Posts */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
                       <div>
@@ -2155,7 +2155,7 @@ export default function CampaignReviewPage() {
                 </Card>
 
                 {/* Approved Posts */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
                       <div>
@@ -2171,7 +2171,7 @@ export default function CampaignReviewPage() {
                 </Card>
 
                 {/* Pending Review */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
                       <div>
@@ -2187,7 +2187,7 @@ export default function CampaignReviewPage() {
                 </Card>
 
                 {/* Discarded Posts */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
                       <div>
@@ -2205,7 +2205,7 @@ export default function CampaignReviewPage() {
               {/* Additional Metrics Row */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {/* Date Range */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
@@ -2228,7 +2228,7 @@ export default function CampaignReviewPage() {
                 </Card>
 
                 {/* Posts with Media */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
@@ -2255,7 +2255,7 @@ export default function CampaignReviewPage() {
                 </Card>
 
                 {/* Total Publications */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
@@ -2277,7 +2277,7 @@ export default function CampaignReviewPage() {
               {/* Detailed Metrics Row */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Platform Distribution */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
@@ -2301,7 +2301,7 @@ export default function CampaignReviewPage() {
                 </Card>
 
                 {/* Average Characters */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
@@ -2315,7 +2315,7 @@ export default function CampaignReviewPage() {
                 </Card>
 
                 {/* Scheduled Posts */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
@@ -2329,7 +2329,7 @@ export default function CampaignReviewPage() {
                 </Card>
 
                 {/* Completion Rate */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
@@ -2345,7 +2345,7 @@ export default function CampaignReviewPage() {
 
               {/* Campaign Info */}
               {campaign && (
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a]">
+                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
                   <CardHeader>
                     <CardTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">Campaign Details</CardTitle>
                   </CardHeader>

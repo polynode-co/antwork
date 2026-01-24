@@ -1090,7 +1090,7 @@ function OnboardingPageContent() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[#222222]">
+    <div className="min-h-screen flex flex-col md:flex-row bg-palette-dark">
       {/* Left Sidebar - Navy Blue with Progress - Hidden on Mobile */}
       <div className="hidden md:flex w-[400px] bg-palette-navy text-white p-8 flex-col relative overflow-hidden border-r border-palette-cream/10">
         {/* Decorative background pattern */}
@@ -1296,7 +1296,7 @@ function OnboardingPageContent() {
                         const error = validateWebsite(e.target.value);
                         setWebsiteError(error);
                       }}
-                      className={`bg-[#222222] border-2 border-palette-cream/10 transition-all duration-200 h-14 pl-24 pr-14 text-base rounded-xl shadow-sm hover:shadow-md focus:shadow-lg overflow-hidden ${
+                      className={`bg-palette-dark border-2 border-palette-cream/10 transition-all duration-200 h-14 pl-24 pr-14 text-base rounded-xl shadow-sm hover:shadow-md focus:shadow-lg overflow-hidden ${
                         websiteError 
                           ? 'border-red-500/50 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' 
                           : !websiteError && formData.website
@@ -1358,7 +1358,7 @@ function OnboardingPageContent() {
             {/* Step 2: Social Media Accounts (previously step 3) */}
             {currentStep === 2 && (
               <div className="animate-in fade-in duration-300">
-                <div className="mb-4 md:mb-6 p-3 md:p-4 bg-[#222222] border border-palette-cream/10 rounded-lg">
+                <div className="mb-4 md:mb-6 p-3 md:p-4 bg-palette-dark border border-palette-cream/10 rounded-lg">
                   <p className="text-xs md:text-sm text-palette-cream/80">
                     {t('steps.step4.tip')}
                   </p>
@@ -1515,7 +1515,7 @@ function OnboardingPageContent() {
         </div>
 
         {/* Footer Navigation */}
-        <div className="border-t border-palette-cream/10 bg-[#222222] px-4 sm:px-6 md:px-12 py-4 md:py-6">
+        <div className="border-t border-palette-cream/10 bg-palette-dark px-4 sm:px-6 md:px-12 py-4 md:py-6">
           <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
             <div>
               {currentStep > 1 && (

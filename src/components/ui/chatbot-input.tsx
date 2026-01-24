@@ -266,8 +266,8 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
           className={cn(
             "relative rounded-xl border p-3 pb-12 shadow-sm transition-all duration-200",
             isGenerating 
-              ? "bg-gray-200 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10" 
-              : "bg-gray-100 dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 hover:border-palette-orange/40 dark:hover:border-palette-orange/40 hover:shadow-md",
+              ? "bg-gray-200 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10" 
+              : "bg-gray-100 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-palette-orange/40 dark:hover:border-palette-orange/40 hover:shadow-md",
             className
           )}
         >

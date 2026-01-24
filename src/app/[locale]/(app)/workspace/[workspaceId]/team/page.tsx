@@ -97,7 +97,7 @@ export default function TeamPage() {
   };
 
   return (
-    <div className="flex-1 overflow-auto py-4 sm:py-6 bg-background dark:bg-[#222222] relative">
+    <div className="flex-1 overflow-auto py-4 sm:py-6 bg-white dark:bg-palette-dark relative">
       {/* Decorative Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Scattered Ants Decoration - Hidden on mobile */}
@@ -124,7 +124,7 @@ export default function TeamPage() {
               <div className="flex items-center gap-3 sm:gap-4">
                 <div className="relative">
                   {logoUrl ? (
-                    <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 relative border border-gray-200 dark:border-palette-cream/10 rounded-lg overflow-hidden bg-white dark:bg-[#2a2a2a] shadow-sm">
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 relative border border-gray-200 dark:border-palette-cream/10 rounded-lg overflow-hidden bg-white dark:bg-palette-dark-lighter shadow-sm">
                       <Image
                         src={getImageUrl(logoUrl) || logoUrl}
                         alt={`${currentWorkspace.name} logo`}
@@ -134,7 +134,7 @@ export default function TeamPage() {
                       />
                     </div>
                   ) : (
-                    <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 relative border border-gray-200 dark:border-palette-cream/10 rounded-lg bg-white dark:bg-[#2a2a2a] shadow-sm flex items-center justify-center">
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 relative border border-gray-200 dark:border-palette-cream/10 rounded-lg bg-white dark:bg-palette-dark-lighter shadow-sm flex items-center justify-center">
                       <span className="text-gray-400 dark:text-muted-foreground font-bold text-2xl">
                         {getIcon(currentWorkspace.name)}
                       </span>
@@ -161,10 +161,10 @@ export default function TeamPage() {
 
         {/* Enhanced Tabs */}
         <Tabs defaultValue="members" className="w-full">
-          <TabsList className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 rounded-lg p-1 h-auto shadow-sm">
+          <TabsList className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 rounded-lg p-1 h-auto shadow-sm">
             <TabsTrigger 
               value="members" 
-              className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-gray-200 dark:data-[state=active]:bg-muted data-[state=active]:text-gray-900 dark:data-[state=active]:text-foreground data-[state=active]:font-semibold transition-all duration-200"
+              className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-gray-200 dark:data-[state=active]:bg-muted data-[state=active]:text-gray-900 dark:data-[state=active]:text-palette-cream data-[state=active]:font-semibold transition-all duration-200"
             >
               <Users className="h-4 w-4" />
               {tTabs('members')}
@@ -172,7 +172,7 @@ export default function TeamPage() {
             {canManageTeam && (
               <TabsTrigger 
                 value="invitations" 
-                className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-gray-200 dark:data-[state=active]:bg-muted data-[state=active]:text-gray-900 dark:data-[state=active]:text-foreground data-[state=active]:font-semibold transition-all duration-200"
+                className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-gray-200 dark:data-[state=active]:bg-muted data-[state=active]:text-gray-900 dark:data-[state=active]:text-palette-cream data-[state=active]:font-semibold transition-all duration-200"
               >
                 <UserPlus className="h-4 w-4" />
                 {tTabs('pendingInvitations')}

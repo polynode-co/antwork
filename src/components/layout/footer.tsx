@@ -27,9 +27,9 @@ export function Footer({ className }: FooterProps) {
     <footer className={`bg-palette-navy border-t border-palette-gold/20 text-palette-cream ${className || ''}`}>
       <div className="container mx-auto px-6">
         {/* Main Footer Content */}
-        <div className="py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-8">
+        <div className="py-12 grid grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-6 md:gap-8 lg:gap-8">
           {/* Brand Section */}
-          <div className="space-y-4">
+          <div className="space-y-4 col-span-2 md:col-span-1">
             <Logo 
               name={process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} 
               className="text-palette-cream"
@@ -91,10 +91,10 @@ export function Footer({ className }: FooterProps) {
               </li>
               <li>
                 <Link 
-                  href="/socials"
+                  href="/docs"
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
-                  {t('links.platforms')}
+                  {t('links.docs')}
                 </Link>
               </li>
               <li>

@@ -288,10 +288,10 @@ export default function SocialAccountSelectPage() {
 
   if (accounts.length === 0) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-white dark:bg-background">
         <div className="container mx-auto px-4 py-8">
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-foreground">{config.noAccountsTitle}</h1>
+            <h1 className="text-3xl font-bold text-palette-navy dark:text-palette-cream">{config.noAccountsTitle}</h1>
             <p className="text-muted-foreground mt-2">{config.noAccountsMessage}</p>
           </div>
           <div className="mt-8 flex justify-center">
@@ -334,9 +334,9 @@ export default function SocialAccountSelectPage() {
     if (account.isConnected) {
       cardClasses = 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-700 cursor-not-allowed opacity-90';
     } else if (isSelected) {
-      cardClasses = `${config.primaryColorClasses.border} !bg-white dark:!bg-[#222222] cursor-pointer shadow-md`;
+      cardClasses = `${config.primaryColorClasses.border} !bg-white dark:!bg-palette-dark cursor-pointer shadow-md`;
     } else {
-      cardClasses = '!border-gray-300 dark:!border-palette-cream/20 !bg-white dark:!bg-[#222222] hover:!border-gray-400 dark:hover:!border-palette-cream/40 hover:shadow-md cursor-pointer';
+      cardClasses = '!border-gray-300 dark:!border-palette-cream/20 !bg-white dark:!bg-palette-dark hover:!border-gray-400 dark:hover:!border-palette-cream/40 hover:shadow-md cursor-pointer';
     }
 
     return (
@@ -374,7 +374,7 @@ export default function SocialAccountSelectPage() {
             </div>
           )}
           <div className="flex-1 min-w-0">
-            <div className="font-semibold text-foreground dark:text-palette-cream text-lg truncate">{account.name}</div>
+            <div className="font-semibold text-palette-navy dark:text-palette-cream text-lg truncate">{account.name}</div>
             {getAccountDisplayName(account) && (
               <div className={`text-sm text-muted-foreground dark:text-palette-cream/70 truncate ${platform === 'youtube' ? 'font-mono' : ''}`}>
                 {getAccountDisplayName(account)}
@@ -394,14 +394,14 @@ export default function SocialAccountSelectPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#222222]">
+    <div className="min-h-screen bg-white dark:bg-palette-dark">
       <div className="container mx-auto px-4 py-12 max-w-4xl">
         {/* Header */}
         <div className="mb-10 text-center">
           <div className={`inline-flex items-center justify-center w-16 h-16 ${config.primaryColorClasses.headerBg} rounded-full mb-4`}>
             {config.headerIcon}
           </div>
-          <h1 className="text-4xl font-bold text-foreground mb-3">Select {config.name} {config.accountLabelPlural}</h1>
+          <h1 className="text-4xl font-bold text-palette-navy dark:text-palette-cream mb-3">Select {config.name} {config.accountLabelPlural}</h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
             {platform === 'linkedin' 
               ? 'Choose your personal profile and/or business pages to connect to your workspace. Already connected accounts will be shown below.'
@@ -415,8 +415,8 @@ export default function SocialAccountSelectPage() {
           <div className="space-y-6">
             {/* Personal Accounts Section */}
             {personalAccounts.length > 0 && (
-              <div className="bg-white dark:bg-[#222222] rounded-xl shadow-sm border-2 border-gray-200 dark:border-palette-cream/20 p-6">
-                <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 text-foreground dark:text-palette-cream">
+              <div className="bg-white dark:bg-palette-dark rounded-xl shadow-sm border-2 border-gray-200 dark:border-palette-cream/20 p-6">
+                <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 text-palette-navy dark:text-palette-cream">
                   <User className="w-6 h-6 text-secondary" />
                   Personal Account
                 </h2>
@@ -428,8 +428,8 @@ export default function SocialAccountSelectPage() {
 
             {/* Organization Accounts Section */}
             {organizationAccounts.length > 0 && (
-              <div className="bg-white dark:bg-[#222222] rounded-xl shadow-sm border-2 border-gray-200 dark:border-palette-cream/20 p-6">
-                <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 text-foreground dark:text-palette-cream">
+              <div className="bg-white dark:bg-palette-dark rounded-xl shadow-sm border-2 border-gray-200 dark:border-palette-cream/20 p-6">
+                <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 text-palette-navy dark:text-palette-cream">
                   <Building2 className="w-6 h-6 text-secondary" />
                   Business Accounts ({organizationAccounts.length})
                 </h2>
@@ -440,8 +440,8 @@ export default function SocialAccountSelectPage() {
             )}
           </div>
         ) : (
-          <div className="bg-white dark:bg-[#222222] rounded-xl shadow-sm border-2 border-gray-200 dark:border-palette-cream/20 p-6 mb-8">
-            <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 text-foreground dark:text-palette-cream">
+          <div className="bg-white dark:bg-palette-dark rounded-xl shadow-sm border-2 border-gray-200 dark:border-palette-cream/20 p-6 mb-8">
+            <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 text-palette-navy dark:text-palette-cream">
               {config.icon}
               {config.name} {config.accountLabelPlural} ({accounts.length})
             </h2>
@@ -458,7 +458,7 @@ export default function SocialAccountSelectPage() {
             size="lg"
             onClick={() => router.push(`/workspace/${workspaceId}/socials`)}
             disabled={saving}
-            className="px-8 shadow-md bg-white dark:bg-[#222222] hover:bg-gray-50 dark:hover:bg-palette-cream/5 border-gray-300 dark:border-palette-cream/20"
+            className="px-8 shadow-md bg-white dark:bg-palette-dark hover:bg-gray-50 dark:hover:bg-palette-cream/5 border-gray-300 dark:border-palette-cream/20"
           >
             Cancel
           </Button>

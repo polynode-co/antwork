@@ -127,7 +127,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
                   <TooltipTrigger asChild>
                     <Info className="h-4 w-4 text-gray-400 dark:text-palette-cream/50 cursor-help" />
                   </TooltipTrigger>
-                  <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                  <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
                     <p className="text-sm text-gray-700 dark:text-palette-cream">
                       {tGoals('tooltip')}
                     </p>
@@ -160,7 +160,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
               onChange={(e) => setGoalsInput(e.target.value)}
               onKeyDown={handleAddGoalChip}
               placeholder={tGoals('placeholder')}
-              className="!border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream h-10"
+              className="!border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-palette-dark-lighter focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-palette-orange/20 dark:focus-visible:ring-palette-orange/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream h-10"
             />
           </div>
         </div>
@@ -181,7 +181,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
                   <TooltipTrigger asChild>
                     <Info className="h-4 w-4 text-gray-400 dark:text-palette-cream/50 cursor-help" />
                   </TooltipTrigger>
-                  <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                  <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
                     <p className="text-sm text-gray-700 dark:text-palette-cream">
                       {t('toneAndVoice.tooltip')}
                     </p>
@@ -214,7 +214,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
               onChange={(e) => setTonesInput(e.target.value)}
               onKeyDown={handleAddToneChip}
               placeholder={t('toneAndVoice.placeholder')}
-              className="!border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream h-10"
+              className="!border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-palette-dark-lighter focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-palette-orange/20 dark:focus-visible:ring-palette-orange/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream h-10"
             />
           </div>
         </div>
@@ -235,7 +235,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
                   <TooltipTrigger asChild>
                     <Info className="h-4 w-4 text-gray-400 dark:text-palette-cream/50 cursor-help" />
                   </TooltipTrigger>
-                  <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                  <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
                     <p className="text-sm text-gray-700 dark:text-palette-cream">
                       {t('targetAudience.tooltip')}
                     </p>
@@ -268,7 +268,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
               onChange={(e) => setTargetAudienceInput(e.target.value)}
               onKeyDown={handleAddTargetAudienceChip}
               placeholder="Add custom target audience and press Enter"
-              className="!border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream h-10"
+              className="!border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-palette-dark-lighter focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-palette-orange/20 dark:focus-visible:ring-palette-orange/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream h-10"
             />
           </div>
         </div>
@@ -290,7 +290,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
                   <TooltipTrigger asChild>
                     <Info className="h-4 w-4 text-gray-400 dark:text-palette-cream/50 cursor-help" />
                   </TooltipTrigger>
-                  <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                  <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
                     <p className="text-sm text-gray-700 dark:text-palette-cream">
                       {t('guidelines.additionalGuidance.tooltip')}
                     </p>
@@ -309,7 +309,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
             value={data.additionalGuidance}
             onChange={(e) => updateData({ additionalGuidance: e.target.value })}
             placeholder={t('guidelines.additionalGuidance.placeholder')}
-            className="!border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-[#2a2a2a] focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-[#ff6d1f]/20 dark:focus-visible:ring-[#ff6d1f]/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream min-h-[120px] resize-y"
+            className="!border-gray-300 dark:!border-palette-cream/10 bg-white dark:bg-palette-dark-lighter focus:!border-gray-400 dark:focus:!border-palette-cream/20 focus-visible:!border-gray-400 dark:focus-visible:!border-palette-cream/20 focus:ring-2 focus-visible:ring-2 focus:ring-gray-200 dark:focus:ring-palette-orange/20 dark:focus-visible:ring-palette-orange/20 transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream min-h-[120px] resize-y"
           />
         </div>
       </div>

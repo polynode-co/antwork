@@ -318,7 +318,7 @@ export function WorkspaceSettingsModal({
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent 
           className={cn(
-            "max-w-[90vw] w-full max-h-[90vh] p-0 gap-0 bg-white dark:bg-[#222222] border-gray-300 dark:border-border",
+            "max-w-[90vw] w-full max-h-[90vh] p-0 gap-0 bg-white dark:bg-palette-dark border-gray-300 dark:border-border",
             "sm:max-w-6xl"
           )}
         >
@@ -423,7 +423,7 @@ export function WorkspaceSettingsModal({
         }}
       >
         <AlertDialogContent 
-          className="bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10"
+          className="bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10"
         >
           <AlertDialogHeader>
             <AlertDialogTitle className="text-palette-navy dark:text-palette-cream">Delete Workspace</AlertDialogTitle>
@@ -455,7 +455,7 @@ export function WorkspaceSettingsModal({
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-3 mt-6">
             <AlertDialogCancel 
-              className="bg-white dark:bg-[#2a2a2a] border-palette-navy/20 dark:border-palette-cream/10 text-palette-navy dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-[#2a2a2a]/50"
+              className="bg-white dark:bg-palette-dark-lighter border-palette-navy/20 dark:border-palette-cream/10 text-palette-navy dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50"
               disabled={isDeleting}
             >
               Cancel

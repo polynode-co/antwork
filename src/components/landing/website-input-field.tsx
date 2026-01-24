@@ -108,7 +108,7 @@ export default function WebsiteInputField({
             />
           </div>
         ) : (
-          <Globe className={`w-5 h-5 sm:w-6 sm:h-6 ${showHttpsPrefix ? 'text-[#ff6d1f]' : 'text-gray-400'}`} />
+          <Globe className={`w-5 h-5 sm:w-6 sm:h-6 ${showHttpsPrefix ? 'text-palette-orange' : 'text-gray-400'}`} />
         )}
       </div>
       

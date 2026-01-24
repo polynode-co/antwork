@@ -121,7 +121,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="flex-1 overflow-auto bg-white dark:bg-[#222222]">
+    <div className="flex-1 overflow-auto bg-white dark:bg-palette-dark">
       <div className="max-w-7xl mx-auto p-6 md:p-8">
         {/* Header */}
         <PageHeader
@@ -136,7 +136,7 @@ export default function SettingsPage() {
 
         <div className="space-y-8">
           {/* Account Settings */}
-          <Card className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 shadow-sm">
+          <Card className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 shadow-sm">
             <CardHeader className="border-b border-gray-200 dark:border-palette-cream/10 bg-gradient-to-r from-palette-cream/30 dark:from-palette-cream/5 to-transparent pb-6">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-palette-navy/5 dark:bg-palette-cream/10">
@@ -170,7 +170,7 @@ export default function SettingsPage() {
                         value={formData.firstName}
                         onChange={(e) => handleInputChange('firstName', e.target.value)}
                         placeholder={tBasicInfo('firstNamePlaceholder')}
-                        className="h-11 border-gray-300 dark:border-palette-cream/20 dark:bg-[#2a2a2a] dark:text-palette-cream focus:border-palette-navy dark:focus:border-palette-cream/40 focus:ring-palette-navy/20 dark:focus:ring-palette-cream/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50"
+                        className="h-11 border-gray-300 dark:border-palette-cream/20 dark:bg-palette-dark-lighter dark:text-palette-cream focus:border-palette-navy dark:focus:border-palette-cream/40 focus:ring-palette-navy/20 dark:focus:ring-palette-cream/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50"
                       />
                     </div>
                     <div className="space-y-2.5">
@@ -181,7 +181,7 @@ export default function SettingsPage() {
                         value={formData.lastName}
                         onChange={(e) => handleInputChange('lastName', e.target.value)}
                         placeholder={tBasicInfo('lastNamePlaceholder')}
-                        className="h-11 border-gray-300 dark:border-palette-cream/20 dark:bg-[#2a2a2a] dark:text-palette-cream focus:border-palette-navy dark:focus:border-palette-cream/40 focus:ring-palette-navy/20 dark:focus:ring-palette-cream/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50"
+                        className="h-11 border-gray-300 dark:border-palette-cream/20 dark:bg-palette-dark-lighter dark:text-palette-cream focus:border-palette-navy dark:focus:border-palette-cream/40 focus:ring-palette-navy/20 dark:focus:ring-palette-cream/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50"
                       />
                     </div>
                   </div>
@@ -194,7 +194,7 @@ export default function SettingsPage() {
                           <TooltipTrigger asChild>
                             <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
                           </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                          <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
                             <p className="text-sm text-gray-700 dark:text-palette-cream">
                               {tBasicInfo('tooltips.displayName')}
                             </p>
@@ -208,7 +208,7 @@ export default function SettingsPage() {
                       value={formData.displayName}
                       onChange={(e) => handleInputChange('displayName', e.target.value)}
                       placeholder={tBasicInfo('displayNamePlaceholder')}
-                      className="h-11 border-gray-300 dark:border-palette-cream/20 dark:bg-[#2a2a2a] dark:text-palette-cream focus:border-palette-navy dark:focus:border-palette-cream/40 focus:ring-palette-navy/20 dark:focus:ring-palette-cream/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50"
+                      className="h-11 border-gray-300 dark:border-palette-cream/20 dark:bg-palette-dark-lighter dark:text-palette-cream focus:border-palette-navy dark:focus:border-palette-cream/40 focus:ring-palette-navy/20 dark:focus:ring-palette-cream/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50"
                     />
                   </div>
 
@@ -219,7 +219,7 @@ export default function SettingsPage() {
                       type="email"
                       value={user?.email || ''}
                       disabled
-                      className="h-11 bg-gray-50 dark:bg-[#2a2a2a]/50 border-gray-300 dark:border-palette-cream/10 text-gray-600 dark:text-palette-cream/60 cursor-not-allowed"
+                      className="h-11 bg-gray-50 dark:bg-palette-dark-lighter/50 border-gray-300 dark:border-palette-cream/10 text-gray-600 dark:text-palette-cream/60 cursor-not-allowed"
                     />
                     <p className="text-xs text-gray-500 dark:text-palette-cream/70 flex items-center gap-1.5">
                       <span className="inline-block w-1 h-1 rounded-full bg-gray-400 dark:bg-palette-cream/50"></span>
@@ -245,7 +245,7 @@ export default function SettingsPage() {
                       value={formData.company}
                       onChange={(e) => handleInputChange('company', e.target.value)}
                       placeholder={tProfessionalInfo('companyPlaceholder')}
-                      className="h-11 border-gray-300 dark:border-palette-cream/20 dark:bg-[#2a2a2a] dark:text-palette-cream focus:border-palette-navy dark:focus:border-palette-cream/40 focus:ring-palette-navy/20 dark:focus:ring-palette-cream/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50"
+                      className="h-11 border-gray-300 dark:border-palette-cream/20 dark:bg-palette-dark-lighter dark:text-palette-cream focus:border-palette-navy dark:focus:border-palette-cream/40 focus:ring-palette-navy/20 dark:focus:ring-palette-cream/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50"
                     />
                   </div>
 
@@ -257,7 +257,7 @@ export default function SettingsPage() {
                       value={formData.role}
                       onChange={(e) => handleInputChange('role', e.target.value)}
                       placeholder={tProfessionalInfo('rolePlaceholder')}
-                      className="h-11 border-gray-300 dark:border-palette-cream/20 dark:bg-[#2a2a2a] dark:text-palette-cream focus:border-palette-navy dark:focus:border-palette-cream/40 focus:ring-palette-navy/20 dark:focus:ring-palette-cream/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50"
+                      className="h-11 border-gray-300 dark:border-palette-cream/20 dark:bg-palette-dark-lighter dark:text-palette-cream focus:border-palette-navy dark:focus:border-palette-cream/40 focus:ring-palette-navy/20 dark:focus:ring-palette-cream/20 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50"
                     />
                   </div>
                 </div>
@@ -276,7 +276,7 @@ export default function SettingsPage() {
           </Card>
 
           {/* Language Preferences */}
-          <Card className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 shadow-sm">
+          <Card className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 shadow-sm">
             <CardHeader className="border-b border-gray-200 dark:border-palette-cream/10 bg-gradient-to-r from-palette-cream/30 dark:from-palette-cream/5 to-transparent pb-6">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-palette-navy/5 dark:bg-palette-cream/10">
@@ -300,7 +300,7 @@ export default function SettingsPage() {
                         <TooltipTrigger asChild>
                           <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
                         </TooltipTrigger>
-                        <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                        <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
                           <p className="text-sm text-gray-700 dark:text-palette-cream">
                             {t('language.tooltip')}
                           </p>
@@ -315,7 +315,7 @@ export default function SettingsPage() {
                   >
                     <SelectTrigger 
                       id="language" 
-                      className="h-11 border-gray-300 dark:border-palette-cream/20 dark:bg-[#2a2a2a] dark:text-palette-cream focus:border-palette-navy dark:focus:border-palette-cream/40 focus:ring-palette-navy/20 dark:focus:ring-palette-cream/20"
+                      className="h-11 border-gray-300 dark:border-palette-cream/20 dark:bg-palette-dark-lighter dark:text-palette-cream focus:border-palette-navy dark:focus:border-palette-cream/40 focus:ring-palette-navy/20 dark:focus:ring-palette-cream/20"
                     >
                       <SelectValue>
                         {selectedLocale && localeConfig[selectedLocale as keyof typeof localeConfig] ? (
@@ -328,7 +328,7 @@ export default function SettingsPage() {
                         )}
                       </SelectValue>
                     </SelectTrigger>
-                    <SelectContent className="bg-white dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/20">
+                    <SelectContent className="bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/20">
                       {locales.map((loc) => {
                         const config = localeConfig[loc as keyof typeof localeConfig];
                         return (
@@ -356,7 +356,7 @@ export default function SettingsPage() {
           </Card>
 
           {/* Privacy & Data */}
-          <Card className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 shadow-sm">
+          <Card className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 shadow-sm">
             <CardHeader className="border-b border-gray-200 dark:border-palette-cream/10 bg-gradient-to-r from-palette-cream/30 dark:from-palette-cream/5 to-transparent pb-6">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-palette-navy/5 dark:bg-palette-cream/10">
@@ -370,7 +370,7 @@ export default function SettingsPage() {
                         <TooltipTrigger asChild>
                           <Info className="h-4 w-4 text-gray-400 dark:text-palette-cream/50 cursor-help" />
                         </TooltipTrigger>
-                        <TooltipContent side="top" className="max-w-xs bg-white dark:bg-[#2a2a2a] border border-gray-300 dark:border-palette-cream/10">
+                        <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
                           <p className="text-sm text-gray-700 dark:text-palette-cream">
                             {tPrivacy('tooltip')}
                           </p>
@@ -416,7 +416,7 @@ export default function SettingsPage() {
                 </div>
                 <Button 
                   variant="outline" 
-                  className="border-gray-300 dark:border-palette-cream/20 hover:bg-gray-50 dark:hover:bg-palette-cream/10 dark:bg-[#2a2a2a] dark:text-palette-cream h-11 px-6 font-medium shadow-sm transition-all duration-200 hover:shadow-md"
+                  className="border-gray-300 dark:border-palette-cream/20 hover:bg-gray-50 dark:hover:bg-palette-cream/10 dark:bg-palette-dark-lighter dark:text-palette-cream h-11 px-6 font-medium shadow-sm transition-all duration-200 hover:shadow-md"
                 >
                   <Download className="w-4 h-4 mr-2" />
                   {tPrivacy('requestExport')}
@@ -426,7 +426,7 @@ export default function SettingsPage() {
           </Card>
 
           {/* Notifications */}
-          <Card className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 shadow-sm">
+          <Card className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 shadow-sm">
             <CardHeader className="border-b border-gray-200 dark:border-palette-cream/10 bg-gradient-to-r from-palette-cream/30 dark:from-palette-cream/5 to-transparent pb-6">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-palette-navy/5 dark:bg-palette-cream/10">
@@ -508,7 +508,7 @@ export default function SettingsPage() {
           </Card>
 
           {/* Delete Account Section */}
-          <Card className="bg-white dark:bg-[#2a2a2a] border-red-200 dark:border-red-900/50 shadow-sm border-2">
+          <Card className="bg-white dark:bg-palette-dark-lighter border-red-200 dark:border-red-900/50 shadow-sm border-2">
             <CardHeader className="border-b border-red-100 dark:border-red-900/30 bg-gradient-to-r from-red-50/50 dark:from-red-950/20 to-transparent pb-6">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-red-100 dark:bg-red-900/30">
@@ -547,7 +547,7 @@ export default function SettingsPage() {
                       {isDeleting ? tDeleteAccount('deleting') : tDeleteAccount('delete')}
                     </Button>
                   </AlertDialogTrigger>
-                  <AlertDialogContent className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10 shadow-xl max-w-lg">
+                  <AlertDialogContent className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 shadow-xl max-w-lg">
                     <AlertDialogHeader className="space-y-4">
                       <div className="flex items-center gap-3">
                         <div className="p-2.5 rounded-lg bg-red-100 dark:bg-red-900/30">
@@ -586,7 +586,7 @@ export default function SettingsPage() {
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="gap-3 mt-6">
-                      <AlertDialogCancel className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/20 text-palette-navy dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-palette-cream/10 font-medium h-11 px-6">
+                      <AlertDialogCancel className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/20 text-palette-navy dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-palette-cream/10 font-medium h-11 px-6">
                         {tDeleteAccount('cancel')}
                       </AlertDialogCancel>
                       <AlertDialogAction 

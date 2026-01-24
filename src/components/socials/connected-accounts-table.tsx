@@ -25,6 +25,7 @@ import { ArrowUp, ArrowDown, ArrowUpDown, MoreVertical, RefreshCw, KeyRound, Unl
 import type { SocialAccount } from '@/types/database';
 import { cn } from '@/lib/utils';
 import { getImageUrl } from '@/lib/image-utils';
+import { socialMediaColors } from '@/lib/colors';
 
 interface ConnectedAccountsTableProps {
   accounts: SocialAccount[];
@@ -39,21 +40,21 @@ type SortOrder = 'asc' | 'desc';
 const getPlatformIcon = (platform: string) => {
   switch (platform) {
     case 'linkedin':
-      return { icon: 'in', color: 'bg-[#0A66C2]', isImage: false };
+      return { icon: 'in', color: `bg-[${socialMediaColors.linkedin}]`, isImage: false };
     case 'x':
-      return { icon: '𝕏', color: 'bg-black', isImage: false };
+      return { icon: '𝕏', color: `bg-[${socialMediaColors.x}]`, isImage: false };
     case 'facebook':
-      return { icon: 'f', color: 'bg-[#1877F2]', isImage: false };
+      return { icon: 'f', color: `bg-[${socialMediaColors.facebook}]`, isImage: false };
     case 'threads':
-      return { icon: '/threads-logo.webp', color: 'bg-black', isImage: true };
+      return { icon: '/threads-logo.webp', color: `bg-[${socialMediaColors.threads}]`, isImage: true };
     case 'youtube':
-      return { icon: '/youtube-logo.svg', color: 'bg-[#FF0000]', isImage: true };
+      return { icon: '/youtube-logo.svg', color: `bg-[${socialMediaColors.youtube}]`, isImage: true };
     case 'instagram':
-      return { icon: '/instagram-logo.png', color: 'bg-gradient-to-r from-[#E4405F] to-[#FCAF45]', isImage: true };
+      return { icon: '/instagram-logo.png', color: `bg-gradient-to-r from-[${socialMediaColors.instagram.start}] to-[${socialMediaColors.instagram.end}]`, isImage: true };
     case 'tiktok':
-      return { icon: '/tiktok-logo.svg', color: 'bg-black', isImage: true };
+      return { icon: '/tiktok-logo.svg', color: `bg-[${socialMediaColors.tiktok}]`, isImage: true };
     case 'pinterest':
-      return { icon: '/pinterest-logo.svg', color: 'bg-white', isImage: true };
+      return { icon: '/pinterest-logo.svg', color: `bg-[${socialMediaColors.pinterest}]`, isImage: true };
     default:
       return { icon: '?', color: 'bg-gray-500', isImage: false };
   }
@@ -89,7 +90,7 @@ const getTokenHealthBadge = (status?: string, tHealth?: ReturnType<typeof useTra
         );
       default:
         return (
-          <Badge variant="outline" className="bg-gray-50 dark:bg-[#222222] text-gray-600 dark:text-palette-cream/70 border-gray-200 dark:border-palette-cream/20">
+          <Badge variant="outline" className="bg-gray-50 dark:bg-palette-dark text-gray-600 dark:text-palette-cream/70 border-gray-200 dark:border-palette-cream/20">
             Unknown
           </Badge>
         );
@@ -123,7 +124,7 @@ const getTokenHealthBadge = (status?: string, tHealth?: ReturnType<typeof useTra
       );
     default:
       return (
-        <Badge variant="outline" className="bg-gray-50 dark:bg-[#222222] text-gray-600 dark:text-palette-cream/70 border-gray-200 dark:border-palette-cream/20">
+        <Badge variant="outline" className="bg-gray-50 dark:bg-palette-dark text-gray-600 dark:text-palette-cream/70 border-gray-200 dark:border-palette-cream/20">
           {tHealth('unknown')}
         </Badge>
       );
@@ -289,10 +290,10 @@ export function ConnectedAccountsTable({
   }, [accounts, sortBy, sortOrder]);
 
   return (
-    <div className="w-full overflow-x-auto border border-gray-200 dark:border-palette-cream/10 rounded-lg bg-white dark:bg-[#2a2a2a]">
+    <div className="w-full overflow-x-auto border border-gray-200 dark:border-palette-cream/10 rounded-lg bg-white dark:bg-palette-dark-lighter">
       <Table className="[&_tbody_tr]:border-gray-200 dark:[&_tbody_tr]:border-palette-cream/10 [&_thead_tr]:border-gray-200 dark:[&_thead_tr]:border-palette-cream/10">
         <TableHeader>
-          <TableRow className="bg-gray-50 dark:bg-[#2a2a2a] hover:bg-gray-50 dark:hover:bg-[#2a2a2a] border-b border-gray-200 dark:border-palette-cream/10">
+          <TableRow className="bg-gray-50 dark:bg-palette-dark-lighter hover:bg-gray-50 dark:hover:bg-palette-dark-lighter border-b border-gray-200 dark:border-palette-cream/10">
             <TableHead className="w-[120px]">
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-gray-700 dark:text-palette-cream/90">{t('account')}</span>
@@ -379,7 +380,7 @@ export function ConnectedAccountsTable({
               return (
                 <TableRow
                   key={account.id}
-                  className="hover:bg-gray-50 dark:hover:bg-[#222222] transition-all duration-200 border-b border-gray-200 dark:border-palette-cream/10"
+                  className="hover:bg-gray-50 dark:hover:bg-palette-dark transition-all duration-200 border-b border-gray-200 dark:border-palette-cream/10"
                 >
                   {/* Profile/Platform */}
                   <TableCell>
@@ -425,7 +426,7 @@ export function ConnectedAccountsTable({
                         {/* Platform Badge */}
                         <div
                           className={cn(
-                            'absolute -bottom-1 -right-1 rounded-full flex items-center justify-center border-2 border-white dark:border-[#222222] shadow-md',
+                            'absolute -bottom-1 -right-1 rounded-full flex items-center justify-center border-2 border-white dark:border-palette-dark shadow-md',
                             'w-5 h-5',
                             platformIcon.isImage
                               ? account.platform === 'youtube' || account.platform === 'pinterest'
@@ -509,7 +510,7 @@ export function ConnectedAccountsTable({
                             <MoreVertical className="h-4 w-4 text-gray-600 dark:text-palette-cream/70" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/20">
+                        <DropdownMenuContent align="end" className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/20">
                           {onRefresh &&
                             account.refreshToken &&
                             account.platform !== 'facebook' &&

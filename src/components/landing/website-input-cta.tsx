@@ -44,12 +44,12 @@ export default function WebsiteInputCta() {
               value={websiteUrl}
               onChange={setWebsiteUrl}
               placeholder={t('placeholder')}
-              className="w-full h-12 sm:h-14 md:h-16 text-sm sm:text-base md:text-lg border-2 border-gray-700/50 focus:border-[#ff6d1f]/60 focus:ring-2 focus:ring-[#ff6d1f]/20 rounded-xl pl-12 sm:pl-14 pr-3 sm:pr-4 bg-[#2a2a2a] shadow-lg placeholder:text-gray-500 text-gray-300 transition-all outline-none"
+              className="w-full h-12 sm:h-14 md:h-16 text-sm sm:text-base md:text-lg border-2 border-gray-700/50 focus:border-palette-orange/60 focus:ring-2 focus:ring-palette-orange/20 rounded-xl pl-12 sm:pl-14 pr-3 sm:pr-4 bg-palette-dark-lighter shadow-lg placeholder:text-gray-500 text-gray-300 transition-all outline-none"
             />
             <Button
               type="submit"
               size="lg"
-              className="w-full bg-gradient-to-r from-[#ff6d1f] to-[#ff8c3f] hover:from-[#ff6d1f]/90 hover:to-[#ff8c3f]/90 text-white font-bold px-6 sm:px-8 md:px-14 h-12 sm:h-14 md:h-16 text-sm sm:text-base md:text-lg shadow-[0_8px_20px_-5px_rgba(255,109,31,0.25),0_3px_10px_rgba(255,109,31,0.15)] hover:shadow-[0_12px_30px_-8px_rgba(255,109,31,0.3),0_5px_15px_rgba(255,109,31,0.2)] hover:scale-[1.02] transition-all duration-300 rounded-xl py-2 sm:py-3 md:py-4"
+              className="w-full bg-gradient-to-r from-palette-orange to-[#ff8c3f] hover:from-palette-orange/90 hover:to-[#ff8c3f]/90 text-white font-bold px-6 sm:px-8 md:px-14 h-12 sm:h-14 md:h-16 text-sm sm:text-base md:text-lg shadow-[0_8px_20px_-5px_rgba(255,109,31,0.25),0_3px_10px_rgba(255,109,31,0.15)] hover:shadow-[0_12px_30px_-8px_rgba(255,109,31,0.3),0_5px_15px_rgba(255,109,31,0.2)] hover:scale-[1.02] transition-all duration-300 rounded-xl py-2 sm:py-3 md:py-4"
             >
               {t('button')}
               <svg className="w-4 h-4 sm:w-5 sm:h-5 ml-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -61,19 +61,19 @@ export default function WebsiteInputCta() {
         {/* Reassurance text - spans below both input and button */}
         <div className="mt-3 sm:mt-4 md:mt-5 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs md:text-sm text-palette-cream/70 px-2">
           <span className="flex items-center gap-1">
-            <svg className="w-3 h-3 text-[#ff6d1f] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-3 h-3 text-palette-orange flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
             {t('noSignup')}
           </span>
           <span className="flex items-center gap-1">
-            <svg className="w-3 h-3 text-[#ff6d1f] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-3 h-3 text-palette-orange flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
             {t('takesSeconds')}
           </span>
           <span className="flex items-center gap-1">
-            <svg className="w-3 h-3 text-[#ff6d1f] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-3 h-3 text-palette-orange flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
             {t('noCreditCard')}

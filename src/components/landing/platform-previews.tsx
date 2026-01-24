@@ -66,7 +66,7 @@ export default function PlatformPreviews() {
     <section id="platform-previews" className="py-24 md:py-32 bg-[#1a1a1a] relative overflow-hidden">
       {/* Background decoration */}
       <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-20 left-10 w-96 h-96 bg-[#ff6d1f]/5 rounded-full blur-3xl"></div>
+        <div className="absolute top-20 left-10 w-96 h-96 bg-palette-orange/5 rounded-full blur-3xl"></div>
         <div className="absolute bottom-20 right-10 w-72 h-72 bg-palette-blue/5 rounded-full blur-3xl"></div>
       </div>
 
@@ -101,7 +101,7 @@ export default function PlatformPreviews() {
                   <TabsTrigger
                     key={platform.id}
                     value={platform.id}
-                    className={`data-[state=active]:bg-[#ff6d1f] data-[state=active]:text-white transition-all rounded-lg p-3 md:p-4 min-w-[100px] md:min-w-0 h-full flex-shrink-0 md:flex-shrink ${index === 0 ? 'ml-4 md:ml-0' : ''}`}
+                    className={`data-[state=active]:bg-palette-orange data-[state=active]:text-white transition-all rounded-lg p-3 md:p-4 min-w-[100px] md:min-w-0 h-full flex-shrink-0 md:flex-shrink ${index === 0 ? 'ml-4 md:ml-0' : ''}`}
                   >
                     <div className="flex flex-col items-center justify-center gap-2 h-full">
                       {platform.id === 'threads' ? (
@@ -144,7 +144,7 @@ export default function PlatformPreviews() {
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ duration: 0.6 }}
                     >
-                      <Card className="bg-[#2a2a2a] border-palette-cream/10 p-8 h-full relative overflow-hidden">
+                      <Card className="bg-palette-dark-lighter border-palette-cream/10 p-8 h-full relative overflow-hidden">
                         {/* Subtle animated background */}
                         <motion.div
                           className="absolute inset-0 opacity-5"
@@ -213,7 +213,7 @@ export default function PlatformPreviews() {
                                 <div className="relative">
                                   {/* Profile header mockup */}
                                   <div className="flex items-center gap-3 mb-4 pb-4 border-b border-palette-cream/5">
-                                    <div className="w-10 h-10 rounded-full bg-[#ff6d1f]/20 flex items-center justify-center">
+                                    <div className="w-10 h-10 rounded-full bg-palette-orange/20 flex items-center justify-center">
                                       <Image 
                                         src="/logo.svg" 
                                         alt="Antwork" 
@@ -239,7 +239,7 @@ export default function PlatformPreviews() {
                                 initial={{ opacity: 0, scale: 0 }}
                                 animate={{ opacity: 1, scale: 1 }}
                                 transition={{ delay: 0.5, type: "spring" }}
-                                className="absolute -top-3 -right-3 bg-[#ff6d1f] text-white px-3 py-1 rounded-full text-xs font-semibold shadow-lg flex items-center gap-1"
+                                className="absolute -top-3 -right-3 bg-palette-orange text-white px-3 py-1 rounded-full text-xs font-semibold shadow-lg flex items-center gap-1"
                               >
                                 <Sparkles className="w-3 h-3" />
                                 {t('aiGenerated')}
@@ -291,14 +291,14 @@ export default function PlatformPreviews() {
                     </motion.div>
 
                     {/* Adaptation Highlights */}
-                    <Card className="bg-[#2a2a2a] border-palette-cream/10 p-8 h-full">
+                    <Card className="bg-palette-dark-lighter border-palette-cream/10 p-8 h-full">
                       <h4 className="text-xl font-bold text-palette-cream mb-6">{t('optimizations.title')}</h4>
                       
                       <div className="space-y-4">
                         <div className="bg-[#1a1a1a] rounded-lg p-4 border border-palette-cream/5">
                           <div className="flex items-start gap-3">
-                            <div className="w-8 h-8 rounded-lg bg-[#ff6d1f]/10 flex items-center justify-center flex-shrink-0">
-                              <Type className="w-4 h-4 text-[#ff6d1f]" />
+                            <div className="w-8 h-8 rounded-lg bg-palette-orange/10 flex items-center justify-center flex-shrink-0">
+                              <Type className="w-4 h-4 text-palette-orange" />
                             </div>
                             <div className="flex-1">
                               <p className="text-sm font-semibold text-palette-cream mb-1">{t('optimizations.characterCount')}</p>
@@ -311,8 +311,8 @@ export default function PlatformPreviews() {
 
                         <div className="bg-[#1a1a1a] rounded-lg p-4 border border-palette-cream/5">
                           <div className="flex items-start gap-3">
-                            <div className="w-8 h-8 rounded-lg bg-[#ff6d1f]/10 flex items-center justify-center flex-shrink-0">
-                              <Volume2 className="w-4 h-4 text-[#ff6d1f]" />
+                            <div className="w-8 h-8 rounded-lg bg-palette-orange/10 flex items-center justify-center flex-shrink-0">
+                              <Volume2 className="w-4 h-4 text-palette-orange" />
                             </div>
                             <div className="flex-1">
                               <p className="text-sm font-semibold text-palette-cream mb-1">{t('optimizations.toneAdjustment')}</p>
@@ -327,8 +327,8 @@ export default function PlatformPreviews() {
 
                         <div className="bg-[#1a1a1a] rounded-lg p-4 border border-palette-cream/5">
                           <div className="flex items-start gap-3">
-                            <div className="w-8 h-8 rounded-lg bg-[#ff6d1f]/10 flex items-center justify-center flex-shrink-0">
-                              <FileText className="w-4 h-4 text-[#ff6d1f]" />
+                            <div className="w-8 h-8 rounded-lg bg-palette-orange/10 flex items-center justify-center flex-shrink-0">
+                              <FileText className="w-4 h-4 text-palette-orange" />
                             </div>
                             <div className="flex-1">
                               <p className="text-sm font-semibold text-palette-cream mb-1">{t('optimizations.formatStyle')}</p>
@@ -341,8 +341,8 @@ export default function PlatformPreviews() {
 
                         <div className="bg-[#1a1a1a] rounded-lg p-4 border border-palette-cream/5">
                           <div className="flex items-start gap-3">
-                            <div className="w-8 h-8 rounded-lg bg-[#ff6d1f]/10 flex items-center justify-center flex-shrink-0">
-                              <CheckCircle className="w-4 h-4 text-[#ff6d1f]" />
+                            <div className="w-8 h-8 rounded-lg bg-palette-orange/10 flex items-center justify-center flex-shrink-0">
+                              <CheckCircle className="w-4 h-4 text-palette-orange" />
                             </div>
                             <div className="flex-1">
                               <p className="text-sm font-semibold text-palette-cream mb-1">{t('optimizations.bestPractices')}</p>

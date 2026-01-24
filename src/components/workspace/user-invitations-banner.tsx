@@ -121,7 +121,7 @@ export function UserInvitationsBanner() {
               <Mail className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground">{t('bannerTitle')}</p>
+              <p className="text-sm font-medium text-palette-cream">{t('bannerTitle')}</p>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {t('invitedToJoin', { inviter: invitation.invitedByName, workspace: invitation.workspaceName })}
               </p>

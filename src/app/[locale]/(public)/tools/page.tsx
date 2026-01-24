@@ -98,7 +98,7 @@ export default async function ToolsPage({
         description={t('hero.description')}
       />
 
-      <section className="py-16 md:py-24 bg-[#2a2a2a]">
+      <section className="py-16 md:py-24 bg-palette-dark-lighter">
         <Container>
           <div className="max-w-6xl mx-auto">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -108,16 +108,16 @@ export default async function ToolsPage({
                   <Link
                     key={tool.slug}
                     href={`/tools/${tool.slug}`}
-                    className="group bg-[#222222] border border-palette-cream/10 rounded-xl p-6 hover:border-[#ff6d1f]/30 transition-all duration-300 hover:shadow-xl"
+                    className="group bg-palette-dark border border-palette-cream/10 rounded-xl p-6 hover:border-palette-orange/30 transition-all duration-300 hover:shadow-xl"
                   >
                     {tool.badge && (
-                      <span className="inline-block px-3 py-1 bg-[#ff6d1f]/10 text-[#ff6d1f] text-xs font-semibold rounded-full mb-4">
+                      <span className="inline-block px-3 py-1 bg-palette-orange/10 text-palette-orange text-xs font-semibold rounded-full mb-4">
                         {tool.badge}
                       </span>
                     )}
 
-                    <div className="w-12 h-12 bg-[#ff6d1f]/10 rounded-lg flex items-center justify-center mb-4 group-hover:bg-[#ff6d1f]/20 transition-colors">
-                      <Icon className="w-6 h-6 text-[#ff6d1f]" />
+                    <div className="w-12 h-12 bg-palette-orange/10 rounded-lg flex items-center justify-center mb-4 group-hover:bg-palette-orange/20 transition-colors">
+                      <Icon className="w-6 h-6 text-palette-orange" />
                     </div>
 
                     <h3 className="text-xl font-bold text-palette-cream mb-2">
@@ -130,7 +130,7 @@ export default async function ToolsPage({
 
                     <div className="flex items-center justify-between text-xs text-palette-cream/50">
                       <span>{tool.searches} {t('searches')}</span>
-                      <span className="text-[#ff6d1f] group-hover:translate-x-1 transition-transform">→</span>
+                      <span className="text-palette-orange group-hover:translate-x-1 transition-transform">→</span>
                     </div>
                   </Link>
                 );
@@ -141,7 +141,7 @@ export default async function ToolsPage({
       </section>
 
       {/* Why Use Our Tools */}
-      <section className="py-16 md:py-24 bg-[#222222]">
+      <section className="py-16 md:py-24 bg-palette-dark">
         <Container>
           <div className="max-w-6xl mx-auto">
             <div className="text-center mb-12">
@@ -155,7 +155,7 @@ export default async function ToolsPage({
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div className="text-center">
-                <div className="w-16 h-16 bg-[#ff6d1f]/10 rounded-xl flex items-center justify-center mx-auto mb-4">
+                <div className="w-16 h-16 bg-palette-orange/10 rounded-xl flex items-center justify-center mx-auto mb-4">
                   <span className="text-2xl">🚀</span>
                 </div>
                 <h3 className="text-xl font-bold text-palette-cream mb-2">{tFeatures('alwaysFree.title')}</h3>
@@ -163,7 +163,7 @@ export default async function ToolsPage({
               </div>
 
               <div className="text-center">
-                <div className="w-16 h-16 bg-[#ff6d1f]/10 rounded-xl flex items-center justify-center mx-auto mb-4">
+                <div className="w-16 h-16 bg-palette-orange/10 rounded-xl flex items-center justify-center mx-auto mb-4">
                   <span className="text-2xl">⚡</span>
                 </div>
                 <h3 className="text-xl font-bold text-palette-cream mb-2">{tFeatures('fastModern.title')}</h3>
@@ -171,7 +171,7 @@ export default async function ToolsPage({
               </div>
 
               <div className="text-center">
-                <div className="w-16 h-16 bg-[#ff6d1f]/10 rounded-xl flex items-center justify-center mx-auto mb-4">
+                <div className="w-16 h-16 bg-palette-orange/10 rounded-xl flex items-center justify-center mx-auto mb-4">
                   <span className="text-2xl">🎯</span>
                 </div>
                 <h3 className="text-xl font-bold text-palette-cream mb-2">{tFeatures('multiPlatform.title')}</h3>

@@ -120,7 +120,7 @@ export default async function BlogPostPage({
   const post = getPostBySlug(slug, locale);
   
   return (
-    <article className="pt-32 pb-20 bg-[#222222] min-h-screen">
+    <article className="pt-32 pb-20 bg-palette-dark min-h-screen">
         <div className="container mx-auto px-4 max-w-4xl">
           {/* Back link */}
           <Link 

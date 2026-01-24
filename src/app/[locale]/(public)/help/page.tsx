@@ -75,7 +75,7 @@ export default async function HelpPage({
   return (
     <>
       {/* Hero Section */}
-      <section className="min-h-[50vh] flex flex-col items-center justify-center text-center pt-32 md:pt-40 pb-20 bg-[#222222] relative overflow-hidden">
+      <section className="min-h-[50vh] flex flex-col items-center justify-center text-center pt-32 md:pt-40 pb-20 bg-palette-dark relative overflow-hidden">
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute top-20 left-10 w-72 h-72 bg-palette-blue/10 rounded-full blur-3xl animate-pulse"></div>
           <div className="absolute bottom-20 right-10 w-96 h-96 bg-palette-blue/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
@@ -95,7 +95,7 @@ export default async function HelpPage({
       </section>
 
       {/* Resources Grid */}
-      <section className="py-24 bg-[#2a2a2a]">
+      <section className="py-24 bg-palette-dark-lighter">
         <Container>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
             {resources.map((resource, index) => {
@@ -104,13 +104,13 @@ export default async function HelpPage({
                 <Link
                   key={index}
                   href={resource.link}
-                  className="group bg-[#222222] border border-palette-cream/10 rounded-2xl p-8 hover:border-[#ff6d1f]/30 transition-all duration-300 hover:shadow-xl"
+                  className="group bg-palette-dark border border-palette-cream/10 rounded-2xl p-8 hover:border-palette-orange/30 transition-all duration-300 hover:shadow-xl"
                 >
-                  <div className="w-16 h-16 bg-[#ff6d1f]/10 rounded-xl flex items-center justify-center mb-6 group-hover:bg-[#ff6d1f]/20 transition-colors">
-                    <Icon className="w-8 h-8 text-[#ff6d1f]" />
+                  <div className="w-16 h-16 bg-palette-orange/10 rounded-xl flex items-center justify-center mb-6 group-hover:bg-palette-orange/20 transition-colors">
+                    <Icon className="w-8 h-8 text-palette-orange" />
                   </div>
 
-                  <h3 className="text-2xl font-bold text-palette-cream mb-4 group-hover:text-[#ff6d1f] transition-colors">
+                  <h3 className="text-2xl font-bold text-palette-cream mb-4 group-hover:text-palette-orange transition-colors">
                     {resource.title}
                   </h3>
                   

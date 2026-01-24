@@ -1,4 +1,7 @@
 /** @type {import('tailwindcss').Config} */
+// Import centralized colors - see src/lib/colors.ts for the source of truth
+const { paletteColors, paletteAliases } = require('./src/lib/colors');
+
 module.exports = {
   darkMode: ["class"],
   content: [
@@ -26,14 +29,16 @@ module.exports = {
   		},
   		colors: {
         palette: {
-          cream: '#f3e7d0', // Light Beige/Cream - primary background
-          'warm-beige': '#F5E7C6', // Warm Beige - secondary background/accent
-          orange: '#FF6D1F', // Vibrant Orange - accent/CTA color
-          dark: '#222222', // Dark Grey/Near-Black - text and dark elements
+          // Colors imported from src/lib/colors.ts - single source of truth
+          cream: paletteColors.cream,
+          'warm-beige': paletteColors.warmBeige,
+          orange: paletteColors.orange,
+          dark: paletteColors.dark,
+          'dark-lighter': paletteColors.darkLighter,
           // Legacy aliases for backward compatibility
-          gold: '#FF6D1F', // Alias for orange
-          navy: '#222222', // Alias for dark
-          blue: '#FF6D1F', // Alias for orange (used as accent)
+          gold: paletteAliases.gold,
+          navy: paletteAliases.navy,
+          blue: paletteAliases.blue,
         },
   			border: 'hsl(var(--border))',
   			input: 'hsl(var(--input))',

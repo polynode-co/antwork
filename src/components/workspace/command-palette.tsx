@@ -199,7 +199,7 @@ export function CommandPalette({
         </div>
       </PopoverTrigger>
       <PopoverContent 
-        className="p-0 bg-white dark:bg-[#2a2a2a] border-gray-300 dark:border-palette-cream/10" 
+        className="p-0 bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10" 
         style={{ width: triggerWidth ? `${triggerWidth}px` : '100%' }}
         align="start"
         side="bottom"

@@ -21,7 +21,7 @@ function Command({
     <CommandPrimitive
       data-slot="command"
       className={cn(
-        "bg-white dark:bg-[#2a2a2a] text-gray-900 dark:text-palette-cream flex h-full w-full flex-col overflow-hidden rounded-md",
+        "bg-white dark:bg-palette-dark-lighter text-gray-900 dark:text-palette-cream flex h-full w-full flex-col overflow-hidden rounded-md",
         className,
       )}
       {...props}
@@ -140,7 +140,7 @@ function CommandItem({
     <CommandPrimitive.Item
       data-slot="command-item"
       className={cn(
-        "data-[selected=true]:bg-gray-100 dark:data-[selected=true]:bg-[#2a2a2a]/80 data-[selected=true]:text-gray-900 dark:data-[selected=true]:text-palette-cream [&_svg:not([class*='text-'])]:text-gray-500 dark:[&_svg:not([class*='text-'])]:text-palette-cream/70 relative flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-gray-700 dark:text-palette-cream outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "data-[selected=true]:bg-gray-100 dark:data-[selected=true]:bg-palette-dark-lighter/80 data-[selected=true]:text-gray-900 dark:data-[selected=true]:text-palette-cream [&_svg:not([class*='text-'])]:text-gray-500 dark:[&_svg:not([class*='text-'])]:text-palette-cream/70 relative flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-gray-700 dark:text-palette-cream outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
