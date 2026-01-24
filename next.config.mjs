@@ -75,11 +75,14 @@ const nextConfig = {
   
   // Compiler optimizations
   // Note: removeConsole only works in production builds (not with Turbopack dev mode)
-  compiler: {
-    removeConsole: process.env.NODE_ENV === 'production' ? {
-      exclude: ['error', 'warn'],
-    } : false,
-  },
+  // Only include compiler config in production to avoid Turbopack compatibility issues
+  ...(process.env.NODE_ENV === 'production' && {
+    compiler: {
+      removeConsole: {
+        exclude: ['error', 'warn'],
+      },
+    },
+  }),
 
   webpack: (config, { isServer }) => {
     config.resolve.alias = {
