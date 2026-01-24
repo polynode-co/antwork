@@ -51,7 +51,7 @@ interface FacebookPreviewProps {
   theme?: 'light' | 'dark'
 }
 
-export function FacebookPreview({ post, account, mediaTypes, theme = 'light' }: FacebookPreviewProps) {
+export const FacebookPreview = React.memo(function FacebookPreview({ post, account, mediaTypes, theme = 'light' }: FacebookPreviewProps) {
   const mockContent = getMockContent('facebook')
   const hasUserContent = post.content?.text && post.content.text.trim().length > 0
   const displayContent = hasUserContent ? post.content.text : ('text' in mockContent ? mockContent.text : '')
@@ -654,5 +654,4 @@ export function FacebookPreview({ post, account, mediaTypes, theme = 'light' }: 
       </div>
     </div>
   )
-}
-
+})

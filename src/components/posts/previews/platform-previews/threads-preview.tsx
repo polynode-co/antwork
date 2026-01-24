@@ -178,7 +178,7 @@ function formatCount(count: number): string {
   return count.toString()
 }
 
-export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: ThreadsPreviewProps) {
+export const ThreadsPreview = React.memo(function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: ThreadsPreviewProps) {
   const mockContent = getMockContent('threads')
   const hasUserContent = post.content?.text && post.content.text.trim().length > 0
   const displayContent = hasUserContent ? post.content.text : ('text' in mockContent ? mockContent.text : '')
@@ -548,5 +548,4 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
       </div>
     </div>
   )
-}
-
+})

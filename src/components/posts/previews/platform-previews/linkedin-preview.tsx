@@ -179,7 +179,7 @@ function VideoPlayer({ videoUrl, isLoading, index }: { videoUrl: string; isLoadi
   )
 }
 
-export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: LinkedInPreviewPropsExtended) {
+export const LinkedInPreview = React.memo(function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: LinkedInPreviewPropsExtended) {
   const { userProfile } = useAuth()
   const mockContent = getMockContent('linkedin')
   const hasUserContent = post.content?.text && post.content.text.trim().length > 0
@@ -885,5 +885,4 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
       </div>
     </div>
   )
-}
-
+})

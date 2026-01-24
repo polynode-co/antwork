@@ -25,7 +25,7 @@ interface YouTubePreviewProps {
 }
 
 
-export function YouTubePreview({ post, account, mediaTypes }: YouTubePreviewProps) {
+export const YouTubePreview = React.memo(function YouTubePreview({ post, account, mediaTypes }: YouTubePreviewProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [isPlaying, setIsPlaying] = useState(false)
 
@@ -351,5 +351,4 @@ export function YouTubePreview({ post, account, mediaTypes }: YouTubePreviewProp
       </div>
     </div>
   )
-}
-
+})

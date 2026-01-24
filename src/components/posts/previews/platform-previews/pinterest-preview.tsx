@@ -15,7 +15,7 @@ interface PinterestPreviewProps {
   theme?: 'light' | 'dark'
 }
 
-export function PinterestPreview({ post, account, mediaTypes, theme = 'dark' }: PinterestPreviewProps) {
+export const PinterestPreview = React.memo(function PinterestPreview({ post, account, mediaTypes, theme = 'dark' }: PinterestPreviewProps) {
 
   // Pinterest uses dark theme predominantly
   const isDark = theme === 'dark'
@@ -223,5 +223,4 @@ export function PinterestPreview({ post, account, mediaTypes, theme = 'dark' }: 
       </div>
     </div>
   )
-}
-
+})

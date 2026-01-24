@@ -107,10 +107,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
     
     // In dev/stg, check against allowlist
-    if (environment === 'development' || environment === 'dev' || 
-        environment === 'staging' || environment === 'stg' || 
+    // Check both NEXT_PUBLIC_ALLOWED_USERS (local) and ALLOWED_USERS (Cloud Run)
+    if (environment === 'development' || environment === 'dev' ||
+        environment === 'staging' || environment === 'stg' ||
         !environment || environment === 'local') {
-      const allowedUsers = process.env.NEXT_PUBLIC_ALLOWED_USERS || '';
+      const allowedUsers = process.env.NEXT_PUBLIC_ALLOWED_USERS || process.env.ALLOWED_USERS || '';
       const allowedEmails = allowedUsers
         .split(',')
         .map(e => e.trim().toLowerCase())

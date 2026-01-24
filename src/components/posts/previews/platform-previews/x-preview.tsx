@@ -51,7 +51,7 @@ interface XPreviewProps {
   theme?: 'light' | 'dark'
 }
 
-export function XPreview({ post, account, mediaTypes, theme = 'light' }: XPreviewProps) {
+export const XPreview = React.memo(function XPreview({ post, account, mediaTypes, theme = 'light' }: XPreviewProps) {
   const mockContent = getMockContent('x')
   const hasUserContent = post.content?.text && post.content.text.trim().length > 0
   const displayContent = hasUserContent ? post.content.text : ('text' in mockContent ? mockContent.text : '')
@@ -476,5 +476,4 @@ export function XPreview({ post, account, mediaTypes, theme = 'light' }: XPrevie
       </button>
     </div>
   )
-}
-
+})
