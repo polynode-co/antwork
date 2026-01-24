@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '@/components/auth/auth-context';
 import { getSubscriptionLimits, SubscriptionLimits } from '@/lib/subscription-limits';
 
@@ -124,20 +124,33 @@ export function useSubscription() {
     return planLimits;
   };
 
-  const isActive = (): boolean => {
+  const isActive = useCallback((): boolean => {
     return subscription?.subscriptionStatus === 'active';
-  };
+  }, [subscription?.subscriptionStatus]);
 
-  const isTrialing = (): boolean => {
+  const isTrialing = useCallback((): boolean => {
     return subscription?.subscriptionStatus === 'trialing';
-  };
+  }, [subscription?.subscriptionStatus]);
 
-  const isExpired = (): boolean => {
-    return subscription?.subscriptionStatus === 'canceled' || 
-           subscription?.subscriptionStatus === 'incomplete_expired' || 
-           subscription?.subscriptionStatus === 'unpaid' ||
-           subscription?.subscriptionStatus === 'past_due';
-  };
+  const isPastDue = useCallback((): boolean => {
+    return subscription?.subscriptionStatus === 'past_due';
+  }, [subscription?.subscriptionStatus]);
+
+  const isExpired = useCallback((): boolean => {
+    return subscription?.subscriptionStatus === 'canceled' ||
+           subscription?.subscriptionStatus === 'incomplete_expired' ||
+           subscription?.subscriptionStatus === 'unpaid';
+  }, [subscription?.subscriptionStatus]);
+
+  // Computed values for direct use without function calls
+  const subscriptionStatus = useMemo(() => ({
+    isActive: subscription?.subscriptionStatus === 'active',
+    isTrialing: subscription?.subscriptionStatus === 'trialing',
+    isPastDue: subscription?.subscriptionStatus === 'past_due',
+    isExpired: subscription?.subscriptionStatus === 'canceled' ||
+               subscription?.subscriptionStatus === 'incomplete_expired' ||
+               subscription?.subscriptionStatus === 'unpaid',
+  }), [subscription?.subscriptionStatus]);
 
   return {
     subscription,
@@ -151,6 +164,8 @@ export function useSubscription() {
     getSubscriptionLimits: getSubscriptionLimitsForPlan,
     isActive,
     isTrialing,
+    isPastDue,
     isExpired,
+    subscriptionStatus, // Memoized computed values for use in dependency arrays
   };
 } 

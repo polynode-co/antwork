@@ -2,137 +2,200 @@
 
 import { useAuth } from '@/components/auth/auth-context';
 import { useRouter } from '@/i18n/routing';
-import { useEffect } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useSafePathname } from '@/hooks/use-safe-pathname';
 import { useSubscription } from '@/hooks/use-subscription';
 import { isExemptFromPaymentGuard } from '@/lib/auth-utils';
+
+const DEBUG = process.env.NODE_ENV === 'development';
+
+function debugLog(message: string) {
+  if (DEBUG) {
+    console.log(message);
+  }
+}
 
 interface AuthGuardProps {
   children: React.ReactNode;
 }
 
 /**
+ * Authentication state representing the current user's access status
+ */
+type AuthState =
+  | { status: 'loading' }
+  | { status: 'exempt' }
+  | { status: 'not_authenticated' }
+  | { status: 'email_not_verified' }
+  | { status: 'payment_required' }
+  | { status: 'subscription_expired' }
+  | { status: 'subscription_past_due' }
+  | { status: 'subscription_error' }
+  | { status: 'authorized' };
+
+/**
  * Unified AuthGuard component that handles all authentication and authorization checks
  * Replaces the previous OnboardingGuard and PaymentGuard components
- * 
+ *
  * This guard enforces the following access control rules:
  * 1. Public routes (from (public) directory) - accessible to everyone
  * 2. Auth-only routes (/onboarding, /billing, /home) - require authentication only
  * 3. Protected routes (/workspace, /settings, etc.) - require authentication + payment + active subscription
- * 
+ *
  * Redirect flow:
  * - Not authenticated → /login
  * - Email not verified → /login
  * - No payment method → /onboarding
  * - Subscription expired → /billing
+ * - Subscription past due → /billing (with grace period consideration)
  */
 export function AuthGuard({ children }: AuthGuardProps) {
   const { user, userProfile, loading: authLoading } = useAuth();
-  const { subscription, loading: subscriptionLoading, isExpired } = useSubscription();
+  const {
+    subscription,
+    loading: subscriptionLoading,
+    error: subscriptionError,
+    subscriptionStatus,
+  } = useSubscription();
   const router = useRouter();
   const pathname = useSafePathname();
+  const isMountedRef = useRef(true);
 
   // During SSR (server-side), pathname will be null and we should render immediately
-  // to allow search engines to crawl public pages. Guards only apply on client-side.
+  // to allow search engines to crawl public pages. Guards only apply on-client-side.
   const isServer = typeof window === 'undefined';
 
   // Check if current route is exempt from auth guards
   const isExempt = isExemptFromPaymentGuard(pathname);
 
-  // Combined loading state
-  const loading = authLoading || subscriptionLoading;
+  // Compute the current authentication state
+  const authState = useMemo((): AuthState => {
+    // During SSR or before pathname is available, render children
+    if (isServer || pathname === null) {
+      return { status: 'exempt' };
+    }
 
-  useEffect(() => {
-    // Wait for auth and subscription to load and pathname to be available
-    if (authLoading || subscriptionLoading || pathname === null) return;
+    // Exempt routes bypass all checks
+    if (isExempt) {
+      return { status: 'exempt' };
+    }
 
-    // Skip guard logic for exempt routes (public, auth-only, onboarding flow)
-    if (isExempt) return;
+    // Still loading auth or subscription data
+    if (authLoading || subscriptionLoading) {
+      return { status: 'loading' };
+    }
 
-    // RULE 1: Not authenticated → redirect to login
+    // Not authenticated
     if (!user) {
-      console.log('🔒 AuthGuard: User not authenticated, redirecting to login');
-      router.push('/login');
-      return;
+      return { status: 'not_authenticated' };
     }
 
-    // RULE 2: Email not verified → redirect to login
-    // Auth-context sets userProfile to null for unverified users
+    // Email not verified (userProfile is null for unverified users)
     if (user && userProfile === null) {
-      console.log('🔒 AuthGuard: Email not verified, redirecting to login');
-      router.push('/login');
-      return;
+      return { status: 'email_not_verified' };
     }
 
-    // RULE 3: Payment method not collected → redirect to onboarding
-    // Onboarding is considered complete once payment is set up
+    // Payment method not collected
     if (userProfile && !userProfile.paymentMethodCollected) {
-      console.log('🔒 AuthGuard: Payment method not collected, redirecting to onboarding');
-      router.push('/onboarding');
-      return;
+      return { status: 'payment_required' };
     }
 
-    // RULE 4: Subscription expired → redirect to billing
-    // Check if subscription is expired (canceled, unpaid, or incomplete_expired)
-    if (subscription && isExpired()) {
-      console.log('⚠️ AuthGuard: Subscription expired, redirecting to billing');
-      router.push('/billing');
-      return;
+    // Subscription fetch error - allow graceful degradation
+    if (subscriptionError && !subscription) {
+      return { status: 'subscription_error' };
     }
+
+    // Check subscription status using memoized values
+    if (subscription) {
+      if (subscriptionStatus.isExpired) {
+        return { status: 'subscription_expired' };
+      }
+      if (subscriptionStatus.isPastDue) {
+        return { status: 'subscription_past_due' };
+      }
+    }
+
+    // Edge case: payment collected but no subscription exists
+    if (userProfile?.paymentMethodCollected && !subscription && !subscriptionLoading) {
+      debugLog('⚠️ AuthGuard: Payment collected but no subscription found');
+      // Allow access - subscription might be being created
+    }
+
+    return { status: 'authorized' };
   }, [
+    isServer,
+    pathname,
+    isExempt,
+    authLoading,
+    subscriptionLoading,
     user,
     userProfile,
     subscription,
-    authLoading,
-    subscriptionLoading,
-    isExpired,
-    router,
-    pathname,
-    isExempt,
+    subscriptionError,
+    subscriptionStatus.isExpired,
+    subscriptionStatus.isPastDue,
   ]);
 
-  // During SSR, always render children immediately (guards only work client-side)
-  if (isServer) {
-    return <>{children}</>;
-  }
+  // Handle redirects based on auth state
+  useEffect(() => {
+    isMountedRef.current = true;
 
-  // During initial client render (before pathname is available), render children
-  // to match SSR output and prevent hydration errors
-  if (pathname === null) {
-    return <>{children}</>;
-  }
+    // Only redirect for specific states
+    const redirectMap: Partial<Record<AuthState['status'], string>> = {
+      not_authenticated: '/login',
+      email_not_verified: '/login',
+      payment_required: '/onboarding',
+      subscription_expired: '/billing',
+      subscription_past_due: '/billing',
+    };
 
-  // For exempt routes (public, auth-only, onboarding flow) on client, render immediately
-  if (isExempt) {
-    return <>{children}</>;
-  }
+    const redirectPath = redirectMap[authState.status];
 
-  // Show loading state while checking authentication for protected routes
-  if (loading) {
-    return <BrandedLoading message="Verifying access..." size="sm" />;
-  }
+    if (redirectPath && isMountedRef.current) {
+      debugLog(`🔒 AuthGuard: ${authState.status}, redirecting to ${redirectPath}`);
+      router.push(redirectPath);
+    }
 
-  // If no user, don't render children (will redirect)
-  if (!user) {
-    return <BrandedLoading message="Redirecting to login..." size="sm" />;
-  }
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, [authState.status, router]);
 
-  // If email not verified, don't render children (will redirect)
-  if (user && userProfile === null) {
-    return <BrandedLoading message="Email verification required..." size="sm" />;
-  }
+  // Render based on auth state
+  const renderContent = useMemo(() => {
+    switch (authState.status) {
+      case 'loading':
+        return <BrandedLoading message="Verifying access..." size="sm" />;
 
-  // If payment method not collected, don't render children (will redirect)
-  if (userProfile && !userProfile.paymentMethodCollected) {
-    return <BrandedLoading message="Redirecting to onboarding..." size="sm" />;
-  }
+      case 'exempt':
+      case 'authorized':
+        return <>{children}</>;
 
-  // If subscription is expired, don't render children (will redirect)
-  if (subscription && isExpired()) {
-    return <BrandedLoading message="Subscription expired. Redirecting to billing..." size="sm" />;
-  }
+      case 'not_authenticated':
+        return <BrandedLoading message="Redirecting to login..." size="sm" />;
 
-  // All checks passed - render protected content
-  return <>{children}</>;
+      case 'email_not_verified':
+        return <BrandedLoading message="Email verification required..." size="sm" />;
+
+      case 'payment_required':
+        return <BrandedLoading message="Redirecting to onboarding..." size="sm" />;
+
+      case 'subscription_expired':
+        return <BrandedLoading message="Subscription expired. Redirecting to billing..." size="sm" />;
+
+      case 'subscription_past_due':
+        return <BrandedLoading message="Payment issue detected. Redirecting to billing..." size="sm" />;
+
+      case 'subscription_error':
+        // Graceful degradation: allow access but log the error
+        debugLog('⚠️ AuthGuard: Subscription fetch failed, allowing access');
+        return <>{children}</>;
+
+      default:
+        return <>{children}</>;
+    }
+  }, [authState.status, children]);
+
+  return renderContent;
 }
