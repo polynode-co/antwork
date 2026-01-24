@@ -169,10 +169,10 @@ function truncateCaption(text: string, maxLength: number = 125): { text: string;
   return { text: truncated, isTruncated: true }
 }
 
-export function InstagramPreview({ 
-  post, 
-  account, 
-  mediaTypes, 
+export const InstagramPreview = React.memo(function InstagramPreview({
+  post,
+  account,
+  mediaTypes,
   theme: themeProp = 'light',
   selectedAccounts = [],
   onPlatformChange,
@@ -753,5 +753,4 @@ export function InstagramPreview({
       {renderPlatformContent()}
     </MobilePhoneFrame>
   )
-}
-
+})

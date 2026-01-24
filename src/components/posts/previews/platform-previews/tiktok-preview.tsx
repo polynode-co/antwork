@@ -14,7 +14,7 @@ interface TikTokPreviewProps {
   theme?: 'light' | 'dark'
 }
 
-export function TikTokPreview({ post, account, mediaTypes }: TikTokPreviewProps) {
+export const TikTokPreview = React.memo(function TikTokPreview({ post, account, mediaTypes }: TikTokPreviewProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [isPlaying, setIsPlaying] = useState(false)
 
@@ -336,5 +336,4 @@ export function TikTokPreview({ post, account, mediaTypes }: TikTokPreviewProps)
       </div>
     </div>
   )
-}
-
+})

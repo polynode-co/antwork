@@ -65,19 +65,24 @@ const nextConfig = {
       '@radix-ui/react-tooltip',
       'framer-motion',
       'recharts',
+      'date-fns',
+      'react-markdown',
+      '@tanstack/react-table',
     ],
     // Optimize CSS loading
     optimizeCss: true,
   },
   
   // Compiler optimizations
-  // Note: compiler.removeConsole is not supported with Turbopack
-  // Uncomment below if you need console removal in production builds without Turbopack
-  // compiler: {
-  //   removeConsole: process.env.NODE_ENV === 'production' ? {
-  //     exclude: ['error', 'warn'],
-  //   } : false,
-  // },
+  // Note: removeConsole only works in production builds (not with Turbopack dev mode)
+  // Only include compiler config in production to avoid Turbopack compatibility issues
+  ...(process.env.NODE_ENV === 'production' && {
+    compiler: {
+      removeConsole: {
+        exclude: ['error', 'warn'],
+      },
+    },
+  }),
 
   webpack: (config, { isServer }) => {
     config.resolve.alias = {

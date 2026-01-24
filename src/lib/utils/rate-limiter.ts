@@ -69,16 +69,16 @@ class RateLimiter {
 }
 
 // Global rate limiters for different API types
-// Conservative limits to avoid 429 errors
-// For image generation, use stricter limits as it's more resource-intensive
+// Tuned based on Google Vertex AI recommended limits (supports 10+ concurrent)
+// Reference: https://cloud.google.com/vertex-ai/docs/quotas
 export const imageGenerationLimiter = new RateLimiter({
-  maxConcurrent: 1, // Only 1 image generation at a time
-  minDelayMs: 2000, // 2 seconds between image requests
+  maxConcurrent: 3, // 3 concurrent image generations
+  minDelayMs: 500, // 500ms between image requests
 });
 
 export const textGenerationLimiter = new RateLimiter({
-  maxConcurrent: 2, // 2 text generations at a time
-  minDelayMs: 500, // 500ms between text requests
+  maxConcurrent: 8, // 8 concurrent text generations (Vertex AI handles this well)
+  minDelayMs: 100, // 100ms between text requests
 });
 
 
