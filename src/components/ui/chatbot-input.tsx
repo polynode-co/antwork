@@ -5,6 +5,12 @@ import { useTranslations } from 'next-intl'
 import { Image as ImageIcon, Search, Database } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 export type ToolType = 'brand-search' | 'web-search' | 'image-generation' | null
 
@@ -17,6 +23,7 @@ export interface ChatbotInputProps
   isGenerating?: boolean
   disabled?: boolean
   placeholder?: string
+  isBrandSearchEnabled?: boolean // Whether brand search (datastore) is active for this workspace
 }
 
 
@@ -29,7 +36,8 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
       onSend,
       isGenerating = false,
       disabled = false,
-      placeholder
+      placeholder,
+      isBrandSearchEnabled = true // Default to true for backward compatibility
     },
     ref
   ) => {
@@ -215,6 +223,10 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
     const toolConfig = selectedTool ? getToolConfig(selectedTool) : null
     
     const toggleTool = (tool: 'brand-search' | 'web-search' | 'image-generation') => {
+      // Prevent toggling brand-search if it's disabled
+      if (tool === 'brand-search' && !isBrandSearchEnabled) {
+        return
+      }
       if (selectedTool === tool) {
         setSelectedTool(null) // Disable if already selected
       } else {
@@ -318,24 +330,48 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
           </div>
 
           {/* Bottom bar with tools (icon only) */}
-          <div className="absolute bottom-3 left-3 flex items-center gap-2">
-            {/* Brand Search */}
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className={cn(
-                "h-8 w-8 rounded-md transition-all duration-200",
-                selectedTool === 'brand-search'
-                  ? "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 ring-2 ring-blue-300 dark:ring-blue-700"
-                  : "text-gray-500 dark:text-palette-cream/70 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-700 dark:hover:text-blue-400"
+          <TooltipProvider>
+            <div className="absolute bottom-3 left-3 flex items-center gap-2">
+              {/* Brand Search */}
+              {!isBrandSearchEnabled ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className={cn(
+                          "h-8 w-8 rounded-md transition-all duration-200 opacity-50 cursor-not-allowed text-gray-400 dark:text-gray-600"
+                        )}
+                        disabled={true}
+                      >
+                        <Database className="h-4 w-4" />
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-xs">
+                    <p className="text-xs">Brand Search requires an active datastore. Configure your workspace datastore to enable this feature.</p>
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className={cn(
+                    "h-8 w-8 rounded-md transition-all duration-200",
+                    selectedTool === 'brand-search'
+                      ? "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 ring-2 ring-blue-300 dark:ring-blue-700"
+                      : "text-gray-500 dark:text-palette-cream/70 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-700 dark:hover:text-blue-400"
+                  )}
+                  onClick={() => toggleTool('brand-search')}
+                  disabled={disabled || isGenerating}
+                  title="Brand Search"
+                >
+                  <Database className="h-4 w-4" />
+                </Button>
               )}
-              onClick={() => toggleTool('brand-search')}
-              disabled={disabled || isGenerating}
-              title="Brand Search"
-            >
-              <Database className="h-4 w-4" />
-            </Button>
 
             {/* Web Search */}
             <Button
@@ -372,7 +408,8 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
             >
               <ImageIcon className="h-4 w-4" />
             </Button>
-          </div>
+            </div>
+          </TooltipProvider>
         </div>
       </>
     )

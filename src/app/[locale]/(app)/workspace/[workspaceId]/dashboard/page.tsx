@@ -687,29 +687,53 @@ export default function WorkspaceDashboard() {
                     <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-[#2a2a2a] hover:shadow-lg transition-all duration-300 h-full">
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between mb-2">
-                          <button
-                            onClick={() => setWorkspaceSettingsModalOpen(true)}
-                            className="flex-1 flex items-center justify-between cursor-pointer"
-                          >
-                            <div className={`p-2 rounded-lg ${
-                            searchConfig?.status === 'active' ? 'bg-green-100 dark:bg-green-900/30' :
-                            searchConfig?.status === 'indexing' ? 'bg-blue-100 dark:bg-blue-900/30' :
-                            searchConfig?.status === 'verification_pending' ? 'bg-amber-100 dark:bg-[#ff6d1f]/20' :
-                            searchConfig?.status === 'provisioning' ? 'bg-yellow-100 dark:bg-blue-900/30' :
-                            searchConfig?.status === 'failed' ? 'bg-red-100 dark:bg-red-900/30' :
-                            'bg-gray-100 dark:bg-[#2a2a2a]/50'
-                          }`}>
-                            <Database className={`h-5 w-5 ${
-                              searchConfig?.status === 'active' ? 'text-green-600 dark:text-green-400' :
-                              searchConfig?.status === 'indexing' ? 'text-blue-600 dark:text-blue-400' :
-                              searchConfig?.status === 'verification_pending' ? 'text-amber-600 dark:text-[#ff6d1f]' :
-                              searchConfig?.status === 'provisioning' ? 'text-yellow-600 dark:text-blue-400' :
-                              searchConfig?.status === 'failed' ? 'text-red-600 dark:text-red-400' :
-                              'text-gray-600 dark:text-palette-cream/50'
-                            }`} />
-                            </div>
-                            <span className="text-xs text-gray-500 dark:text-palette-cream/70">{tDatastore('label')}</span>
-                          </button>
+                          <div className="flex-1 flex items-center gap-2">
+                            <button
+                              onClick={() => setWorkspaceSettingsModalOpen(true)}
+                              className="flex-1 flex items-center justify-between cursor-pointer"
+                            >
+                              <div className={`p-2 rounded-lg ${
+                              searchConfig?.status === 'active' ? 'bg-green-100 dark:bg-green-900/30' :
+                              searchConfig?.status === 'indexing' ? 'bg-blue-100 dark:bg-blue-900/30' :
+                              searchConfig?.status === 'verification_pending' ? 'bg-amber-100 dark:bg-[#ff6d1f]/20' :
+                              searchConfig?.status === 'provisioning' ? 'bg-yellow-100 dark:bg-blue-900/30' :
+                              searchConfig?.status === 'failed' ? 'bg-red-100 dark:bg-red-900/30' :
+                              'bg-gray-100 dark:bg-[#2a2a2a]/50'
+                            }`}>
+                              <Database className={`h-5 w-5 ${
+                                searchConfig?.status === 'active' ? 'text-green-600 dark:text-green-400' :
+                                searchConfig?.status === 'indexing' ? 'text-blue-600 dark:text-blue-400' :
+                                searchConfig?.status === 'verification_pending' ? 'text-amber-600 dark:text-[#ff6d1f]' :
+                                searchConfig?.status === 'provisioning' ? 'text-yellow-600 dark:text-blue-400' :
+                                searchConfig?.status === 'failed' ? 'text-red-600 dark:text-red-400' :
+                                'text-gray-600 dark:text-palette-cream/50'
+                              }`} />
+                              </div>
+                              <span className="text-xs text-gray-500 dark:text-palette-cream/70">{tDatastore('label')}</span>
+                            </button>
+                            <TooltipProvider delayDuration={200}>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Info className="h-4 w-4 text-gray-500 dark:text-palette-cream/70 hover:text-gray-900 dark:hover:text-palette-cream cursor-help" />
+                                </TooltipTrigger>
+                                <TooltipContent className="max-w-xs">
+                                  <p className="text-xs mb-2 font-semibold">How the Datastore Works</p>
+                                  <p className="text-xs mb-2">
+                                    The datastore indexes your website content to enable AI-powered brand search. When active, it allows the AI to:
+                                  </p>
+                                  <ul className="text-xs space-y-1 list-disc list-inside">
+                                    <li>Generate content grounded in your website</li>
+                                    <li>Reduce AI hallucinations with verified brand facts</li>
+                                    <li>Maintain brand voice consistency</li>
+                                    <li>Access real-time information about your products and services</li>
+                                  </ul>
+                                  <p className="text-xs mt-2 text-gray-400 dark:text-gray-500">
+                                    Once verified and indexed, the Brand Search feature in the AI chat will be enabled.
+                                  </p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          </div>
                           <button
                             onClick={(e) => {
                               e.stopPropagation()

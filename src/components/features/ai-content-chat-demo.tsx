@@ -375,13 +375,13 @@ export function AIContentChatDemo() {
 
             {/* Input Area with Integrated Tools */}
             <div className="relative">
-              <div className="flex gap-2 items-center bg-[#2a2a2a] border border-palette-cream/10 rounded-lg px-3 py-2">
+              <div className="flex gap-1 md:gap-2 items-center bg-[#2a2a2a] border border-palette-cream/10 rounded-lg px-2 md:px-3 py-2">
                 {/* Tool Buttons Integrated */}
-                <div className="flex gap-1 border-r border-palette-cream/10 pr-2">
+                <div className="flex gap-0.5 md:gap-1 border-r border-palette-cream/10 pr-1 md:pr-2">
                   <Button
                     size="sm"
                     variant="ghost"
-                    className={`h-8 w-8 p-0 ${
+                    className={`h-7 w-7 md:h-8 md:w-8 p-0 ${
                       activeTool === 'brand-search'
                         ? 'bg-[#ff6d1f]/20 text-[#ff6d1f]'
                         : 'text-palette-cream/50 hover:text-[#ff6d1f] hover:bg-[#ff6d1f]/10'
@@ -389,12 +389,12 @@ export function AIContentChatDemo() {
                     onClick={() => setActiveTool(activeTool === 'brand-search' ? null : 'brand-search')}
                     title="Brand Search"
                   >
-                    <Search className="w-4 h-4" />
+                    <Search className="w-3 h-3 md:w-4 md:h-4" />
                   </Button>
                   <Button
                     size="sm"
                     variant="ghost"
-                    className={`h-8 w-8 p-0 ${
+                    className={`h-7 w-7 md:h-8 md:w-8 p-0 ${
                       activeTool === 'web-search'
                         ? 'bg-[#ff6d1f]/20 text-[#ff6d1f]'
                         : 'text-palette-cream/50 hover:text-[#ff6d1f] hover:bg-[#ff6d1f]/10'
@@ -402,12 +402,12 @@ export function AIContentChatDemo() {
                     onClick={() => setActiveTool(activeTool === 'web-search' ? null : 'web-search')}
                     title="Web Search"
                   >
-                    <Globe className="w-4 h-4" />
+                    <Globe className="w-3 h-3 md:w-4 md:h-4" />
                   </Button>
                   <Button
                     size="sm"
                     variant="ghost"
-                    className={`h-8 w-8 p-0 ${
+                    className={`h-7 w-7 md:h-8 md:w-8 p-0 ${
                       activeTool === 'image-gen'
                         ? 'bg-[#ff6d1f]/20 text-[#ff6d1f]'
                         : 'text-palette-cream/50 hover:text-[#ff6d1f] hover:bg-[#ff6d1f]/10'
@@ -415,7 +415,7 @@ export function AIContentChatDemo() {
                     onClick={() => setActiveTool(activeTool === 'image-gen' ? null : 'image-gen')}
                     title="Generate Image"
                   >
-                    <ImagePlus className="w-4 h-4" />
+                    <ImagePlus className="w-3 h-3 md:w-4 md:h-4" />
                   </Button>
                 </div>
                 
@@ -423,15 +423,15 @@ export function AIContentChatDemo() {
                 <input
                   type="text"
                   placeholder="Ask AI to refine your post..."
-                  className="flex-1 bg-transparent border-0 text-sm text-palette-cream placeholder:text-palette-cream/40 focus:outline-none"
+                  className="ai-chat-input flex-1 bg-transparent border-0 text-[10px] md:text-sm text-palette-cream placeholder:text-palette-cream/40 focus:outline-none min-w-0"
                 />
                 
                 {/* Send Button */}
                 <Button
                   size="sm"
-                  className="bg-[#ff6d1f] text-white hover:bg-[#ff6d1f]/90 h-8 w-8 p-0"
+                  className="bg-[#ff6d1f] text-white hover:bg-[#ff6d1f]/90 h-7 w-7 md:h-8 md:w-8 p-0 flex-shrink-0"
                 >
-                  <MessageSquare className="w-4 h-4" />
+                  <MessageSquare className="w-3 h-3 md:w-4 md:h-4" />
                 </Button>
               </div>
               
@@ -495,6 +495,20 @@ export function AIContentChatDemo() {
         }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
           background: rgba(255, 109, 31, 0.5);
+        }
+        .ai-chat-input {
+          font-size: 10px !important;
+        }
+        .ai-chat-input::placeholder {
+          font-size: 10px !important;
+        }
+        @media (min-width: 768px) {
+          .ai-chat-input {
+            font-size: 0.875rem !important;
+          }
+          .ai-chat-input::placeholder {
+            font-size: 0.875rem !important;
+          }
         }
       `}</style>
     </div>
