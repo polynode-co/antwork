@@ -144,7 +144,8 @@
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
     --border: 0 0% 13% / 0.2; /* palette-dark with transparency */
-    --input: 0 0% 100%;
+    --input: 0 0% 96%; /* gray-100 */
+    --input-background: 0 0% 96%; /* gray-100 */
     --ring: 18 100% 56%; /* palette-orange */
     --chart-1: 18 100% 56%; /* palette-orange */
     --chart-2: 45 60% 88%; /* palette-warm-beige */
@@ -469,10 +470,10 @@ html {
   select:-webkit-autofill:hover,
   select:-webkit-autofill:focus,
   select:-webkit-autofill:active {
-    -webkit-box-shadow: 0 0 0 30px white inset !important;
+    -webkit-box-shadow: 0 0 0 30px rgb(243, 244, 246) inset !important; /* gray-100 */
     -webkit-text-fill-color: #222222 !important;
     border-color: rgb(209, 213, 219) !important; /* border-gray-300 */
-    box-shadow: 0 0 0 30px white inset !important;
+    box-shadow: 0 0 0 30px rgb(243, 244, 246) inset !important; /* gray-100 */
   }
 
   .dark input:-webkit-autofill,
@@ -498,9 +499,9 @@ html {
   input[type="text"]:-webkit-autofill:hover,
   input[type="text"]:-webkit-autofill:focus,
   input[type="text"]:-webkit-autofill:active {
-    -webkit-box-shadow: 0 0 0 100px #f3e7d0 inset !important; /* palette-cream */
+    -webkit-box-shadow: 0 0 0 100px rgb(243, 244, 246) inset !important; /* gray-100 */
     -webkit-text-fill-color: #222222 !important;
-    box-shadow: 0 0 0 100px #f3e7d0 inset !important; /* palette-cream */
+    box-shadow: 0 0 0 100px rgb(243, 244, 246) inset !important; /* gray-100 */
     background-color: transparent !important;
   }
 

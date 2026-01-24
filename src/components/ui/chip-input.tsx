@@ -67,7 +67,7 @@ export function ChipInput({ value, onChange, placeholder, className }: ChipInput
           onChange={(e) => setInputValue(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={value.length === 0 ? placeholder : ""}
-          className="flex-1 min-w-[120px] border-0 bg-transparent p-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:shadow-none shadow-none placeholder:text-gray-400 dark:placeholder:text-muted-foreground [&:-webkit-autofill]:!bg-transparent [&:-webkit-autofill]:!shadow-[0_0_0_30px_white_inset] dark:[&:-webkit-autofill]:!shadow-[0_0_0_30px_theme(colors.palette.dark-lighter)_inset]"
+          className="flex-1 min-w-[120px] border-0 bg-transparent p-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:shadow-none shadow-none placeholder:text-gray-400 dark:placeholder:text-muted-foreground [&:-webkit-autofill]:!bg-transparent [&:-webkit-autofill]:!shadow-[0_0_0_30px_rgb(243,244,246)_inset] dark:[&:-webkit-autofill]:!shadow-[0_0_0_30px_theme(colors.palette.dark-lighter)_inset]"
           style={{ boxShadow: 'none', backgroundColor: 'transparent' }}
         />
       </div>

@@ -168,7 +168,7 @@ export function FiltersSearch({
               value={searchValue}
               onChange={(e) => onSearchChange(e.target.value)}
               className={cn(
-                "pl-11 pr-4 h-11 border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter",
+                "pl-11 pr-4 h-11 border-gray-300 dark:border-palette-cream/10 bg-gray-100 dark:bg-palette-dark-lighter",
                 "focus:border-gray-400 dark:focus:border-palette-cream/20 focus:ring-2 focus:ring-gray-200 dark:focus:ring-palette-orange/20",
                 "transition-all duration-200",
                 "placeholder:text-gray-400 dark:placeholder:text-palette-cream/50",
@@ -193,7 +193,7 @@ export function FiltersSearch({
                   <Button
                     variant="outline"
                     className={cn(
-                      "w-full justify-between h-10 border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter",
+                      "w-full justify-between h-10 border-gray-300 dark:border-palette-cream/10 bg-gray-100 dark:bg-palette-dark-lighter",
                       "hover:border-gray-400 dark:hover:border-palette-cream/20 hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/80",
                       "transition-all duration-200",
                       "text-palette-navy dark:text-palette-cream",
@@ -222,7 +222,7 @@ export function FiltersSearch({
                 <DropdownMenuContent
                   align="start"
                   className={cn(
-                    "bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 min-w-[200px]",
+                    "bg-gray-100 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 min-w-[200px]",
                     "shadow-lg shadow-palette-navy/5",
                     "text-palette-navy dark:text-palette-cream"
                   )}
@@ -383,7 +383,7 @@ export function FiltersSearch({
               <Select value={sortValue} onValueChange={onSortChange}>
                 <SelectTrigger
                   className={cn(
-                    "h-10 border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter",
+                    "h-10 border-gray-300 dark:border-palette-cream/10 bg-gray-100 dark:bg-palette-dark-lighter",
                     "hover:border-palette-orange/50 dark:hover:border-palette-orange/50 hover:bg-white/20 dark:hover:bg-palette-dark-lighter/80",
                     "transition-all duration-200",
                     "focus:border-palette-orange focus:ring-2 focus:ring-palette-orange/20",
@@ -392,7 +392,7 @@ export function FiltersSearch({
                 >
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 shadow-lg shadow-palette-navy/5 text-gray-900 dark:text-palette-cream">
+                <SelectContent className="bg-gray-100 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 shadow-lg shadow-palette-navy/5 text-gray-900 dark:text-palette-cream">
                   {sortOptions.map((option) => (
                     <SelectItem
                       key={option.value}
