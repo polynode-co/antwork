@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useTranslations } from 'next-intl'
+import { getSubscriptionLimits } from '@/lib/subscription-limits'
 
 interface CreateWorkspaceDialogProps {
   trigger: React.ReactNode
@@ -144,7 +145,6 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       const effectivePlan = actualPlan // Trial users get their plan's limits (except AI credits)
       
       // Use client-safe utility for subscription limits
-      const { getSubscriptionLimits } = await import('@/lib/subscription-limits')
       const limits = getSubscriptionLimits(effectivePlan)
       
       if (ownedWorkspaces.length >= limits.maxWorkspaces) {
@@ -215,7 +215,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       // Use router.replace to avoid back button issues and prevent redirect loops
       if (websiteToSave) {
         console.log('[Create Workspace] Redirecting to brand setup with website:', websiteToSave)
-        router.replace(`/brand-setup/${result.workspaceId}?from=workspace`)
+        router.replace(`/workspace/${result.workspaceId}/brand-setup?from=workspace`)
       } else {
         console.log('[Create Workspace] No website provided, redirecting to dashboard')
         toast.success('Workspace created successfully!')

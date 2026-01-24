@@ -39,14 +39,6 @@ const AUTH_ONLY_ROUTE_PATTERNS = [
 ] as const;
 
 /**
- * Special routes that are part of onboarding flow and should not trigger guards
- * These are technically protected but have special handling
- */
-const ONBOARDING_FLOW_ROUTES = [
-  '/brand-setup', // part of onboarding flow after payment
-] as const;
-
-/**
  * Strip locale prefix from pathname
  * Handles Next.js internationalization where locale prefixes are 2 characters (e.g., /en, /es)
  * 
@@ -120,12 +112,9 @@ export function isOnboardingFlowRoute(pathname: string | null): boolean {
   const pathnameWithoutLocale = stripLocalePrefix(pathname);
   if (!pathnameWithoutLocale) return false;
   
-  // Check for exact match or prefix match
-  return ONBOARDING_FLOW_ROUTES.some(route => {
-    if (pathnameWithoutLocale === route) return true;
-    if (pathnameWithoutLocale.startsWith(`${route}/`)) return true;
-    return false;
-  });
+  // Check if the route is a workspace brand-setup page (part of onboarding flow)
+  // Pattern: /workspace/[workspaceId]/brand-setup
+  return pathnameWithoutLocale.includes('/brand-setup');
 }
 
 /**
