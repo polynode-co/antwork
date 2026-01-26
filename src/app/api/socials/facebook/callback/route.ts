@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import * as admin from 'firebase-admin';
+import { PLAN_LIMITS, type PlanType } from '@/lib/plan-limits';
 
 const adminDb = getAdminDb();
 
@@ -268,22 +269,12 @@ export async function GET(request: NextRequest) {
       // Get user's plan and trial status to determine limit
       const userDoc = await adminDb.collection('users').doc(userId).get();
       const userData = userDoc.data();
-      const userPlan = (userData?.plan as 'starter' | 'growth' | 'business' | 'agency') || 'starter';
+      const userPlan = (userData?.plan as PlanType) || 'starter';
       const onboardingCompleted = Boolean(userData?.onboardingCompleted) || Boolean(userData?.paymentMethodCollected);
-      const subscriptionStatus = userData?.subscriptionStatus as string | undefined;
-      const isTrialing = subscriptionStatus === 'trialing';
       
-      const PLAN_LIMITS = {
-        starter: 5,
-        growth: 15,
-        business: 100,
-        agency: 500,
-      };
-      
-      // Determine effective plan: starter for trial users, actual plan otherwise
-      const effectivePlan = isTrialing ? 'starter' : userPlan;
-      
-      const limit = onboardingCompleted ? PLAN_LIMITS[effectivePlan] : 5;
+      // Trial users get their chosen plan's limits (not downgraded to starter)
+      // AI credits are handled separately and capped at 300 for trial users
+      const limit = onboardingCompleted ? PLAN_LIMITS[userPlan].socialAccounts : 5;
       
       if (currentCount + newPagesCount > limit) {
         const redirectUrl = isOnboarding

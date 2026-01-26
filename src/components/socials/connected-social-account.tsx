@@ -14,7 +14,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { socialMediaColors } from '@/lib/colors';
 
 interface ConnectedSocialAccountProps {
   account: SocialAccount;
@@ -40,23 +39,23 @@ interface ConnectedSocialAccountProps {
 const getPlatformIcon = (platform: string) => {
   switch (platform) {
     case 'linkedin':
-      return { icon: 'in', color: `bg-[${socialMediaColors.linkedin}]`, isImage: false };
+      return { icon: 'in', isImage: false };
     case 'x':
-      return { icon: '𝕏', color: `bg-[${socialMediaColors.x}]`, isImage: false };
+      return { icon: '𝕏', isImage: false };
     case 'facebook':
-      return { icon: 'f', color: `bg-[${socialMediaColors.facebook}]`, isImage: false };
+      return { icon: 'f', isImage: false };
     case 'threads':
-      return { icon: '/threads-logo.webp', color: `bg-[${socialMediaColors.threads}]`, isImage: true };
+      return { icon: '/threads-logo.webp', isImage: true };
     case 'youtube':
-      return { icon: '/youtube-logo.svg', color: `bg-[${socialMediaColors.youtube}]`, isImage: true };
+      return { icon: '/youtube-logo.svg', isImage: true };
     case 'instagram':
-      return { icon: '/instagram-logo.png', color: `bg-gradient-to-r from-[${socialMediaColors.instagram.start}] to-[${socialMediaColors.instagram.end}]`, isImage: true };
+      return { icon: '/instagram-logo.png', isImage: true };
     case 'tiktok':
-      return { icon: '/tiktok-logo.svg', color: `bg-[${socialMediaColors.tiktok}]`, isImage: true };
+      return { icon: '/tiktok-logo.svg', isImage: true };
     case 'pinterest':
-      return { icon: '/pinterest-logo.svg', color: `bg-[${socialMediaColors.pinterest}]`, isImage: true };
+      return { icon: '/pinterest-logo.svg', isImage: true };
     default:
-      return { icon: '?', color: 'bg-gray-500', isImage: false };
+      return { icon: '?', isImage: false };
   }
 };
 
@@ -190,12 +189,12 @@ export function ConnectedSocialAccount({
           )}
           style={{ 
             backgroundColor: account.platform === 'linkedin' ? '#0A66C2' :
-                           account.platform === 'youtube' ? '#FF0000' :
+                           account.platform === 'youtube' ? '#FFFFFF' :
                            account.platform === 'facebook' ? '#1877F2' :
                            account.platform === 'x' ? '#000000' :
                            account.platform === 'threads' ? '#000000' :
                            account.platform === 'tiktok' ? '#000000' :
-                           account.platform === 'pinterest' ? '#BD081C' :
+                           account.platform === 'pinterest' ? '#FFFFFF' :
                            account.platform === 'instagram' ? undefined : // Use gradient for Instagram
                            '#6B7280', // gray-500 fallback
             ...(account.platform === 'instagram' ? {
@@ -211,7 +210,6 @@ export function ConnectedSocialAccount({
               height={sizes.badgeImageSize}
               className={cn(
                 'object-contain w-full h-full',
-                account.platform === 'youtube' ? 'brightness-0 invert' : '',
                 account.platform === 'tiktok' ? 'brightness-0 invert' : '',
                 account.platform === 'pinterest' ? 'brightness-0 invert' : ''
               )}

@@ -91,6 +91,9 @@ interface ComposeSidebarProps {
   // Instagram/Facebook Post configuration props
   instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
   onInstagramFacebookPostConfigChange?: (accountId: string, config: { publishType?: 'timeline' | 'story' }) => void
+  // YouTube configuration props
+  youtubeConfigs?: Record<string, { privacyStatus?: string }>
+  onYoutubeConfigChange?: (accountId: string, config: { privacyStatus?: string }) => void
 }
 
 export function ComposeSidebar({
@@ -162,6 +165,8 @@ export function ComposeSidebar({
   onInstagramReelConfigChange,
   instagramFacebookPostConfigs,
   onInstagramFacebookPostConfigChange,
+  youtubeConfigs,
+  onYoutubeConfigChange,
 }: ComposeSidebarProps) {
   const t = useTranslations('compose.sidebar')
   
@@ -557,6 +562,8 @@ export function ComposeSidebar({
               onInstagramReelConfigChange={onInstagramReelConfigChange}
               instagramFacebookPostConfigs={instagramFacebookPostConfigs}
               onInstagramFacebookPostConfigChange={onInstagramFacebookPostConfigChange}
+              youtubeConfigs={youtubeConfigs}
+              onYoutubeConfigChange={onYoutubeConfigChange}
             />
           </div>
         </TabsContent>

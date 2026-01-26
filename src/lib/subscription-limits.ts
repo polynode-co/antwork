@@ -3,6 +3,8 @@
  * Client-safe utility for getting subscription limits (doesn't use Admin SDK)
  */
 
+import { PLAN_LIMITS, type PlanType } from './plan-limits';
+
 export type SubscriptionPlan = 'starter' | 'growth' | 'business' | 'agency';
 
 export interface SubscriptionLimits {
@@ -19,64 +21,66 @@ export interface SubscriptionLimits {
 }
 
 /**
+ * Feature flags for each plan (not part of numeric limits)
+ */
+const PLAN_FEATURES: Record<PlanType, {
+  maxWorkspaceMembers: number;
+  hasAdvancedAnalytics: boolean;
+  hasPrioritySupport: boolean;
+  hasWhiteLabelReports: boolean;
+  hasCustomIntegrations: boolean;
+  hasAICampaignGeneration: boolean;
+}> = {
+  starter: {
+    maxWorkspaceMembers: 1,
+    hasAdvancedAnalytics: false,
+    hasPrioritySupport: false,
+    hasWhiteLabelReports: false,
+    hasCustomIntegrations: false,
+    hasAICampaignGeneration: false,
+  },
+  growth: {
+    maxWorkspaceMembers: 5,
+    hasAdvancedAnalytics: true,
+    hasPrioritySupport: true,
+    hasWhiteLabelReports: false,
+    hasCustomIntegrations: false,
+    hasAICampaignGeneration: true,
+  },
+  business: {
+    maxWorkspaceMembers: 15,
+    hasAdvancedAnalytics: true,
+    hasPrioritySupport: true,
+    hasWhiteLabelReports: false,
+    hasCustomIntegrations: true,
+    hasAICampaignGeneration: true,
+  },
+  agency: {
+    maxWorkspaceMembers: 30,
+    hasAdvancedAnalytics: true,
+    hasPrioritySupport: true,
+    hasWhiteLabelReports: true,
+    hasCustomIntegrations: true,
+    hasAICampaignGeneration: true,
+  },
+};
+
+/**
  * Get subscription limits based on plan
  * This is a pure function that can be safely used in client components
+ * Numeric limits are imported from the centralized PLAN_LIMITS
  */
 export function getSubscriptionLimits(plan: SubscriptionPlan): SubscriptionLimits {
-  switch (plan) {
-    case 'growth':
-      return {
-        maxWorkspaces: 5,
-        maxSocialAccounts: 15,
-        maxScheduledPosts: 300,
-        maxAICredits: 600,
-        maxWorkspaceMembers: 5,
-        hasAdvancedAnalytics: true,
-        hasPrioritySupport: true,
-        hasWhiteLabelReports: false,
-        hasCustomIntegrations: false,
-        hasAICampaignGeneration: true,
-      };
-    case 'business':
-      return {
-        maxWorkspaces: 15,
-        maxSocialAccounts: 100,
-        maxScheduledPosts: null, // unlimited
-        maxAICredits: 3000,
-        maxWorkspaceMembers: 15,
-        hasAdvancedAnalytics: true,
-        hasPrioritySupport: true,
-        hasWhiteLabelReports: false,
-        hasCustomIntegrations: true,
-        hasAICampaignGeneration: true,
-      };
-    case 'agency':
-      return {
-        maxWorkspaces: 100,
-        maxSocialAccounts: 500,
-        maxScheduledPosts: null, // unlimited
-        maxAICredits: 8000,
-        maxWorkspaceMembers: 30,
-        hasAdvancedAnalytics: true,
-        hasPrioritySupport: true,
-        hasWhiteLabelReports: true,
-        hasCustomIntegrations: true,
-        hasAICampaignGeneration: true,
-      };
-    case 'starter':
-    default:
-      return {
-        maxWorkspaces: 1,
-        maxSocialAccounts: 5,
-        maxScheduledPosts: 50,
-        maxAICredits: 200,
-        hasAdvancedAnalytics: false,
-        hasPrioritySupport: false,
-        hasWhiteLabelReports: false,
-        hasCustomIntegrations: false,
-        hasAICampaignGeneration: false,
-      };
-  }
+  const limits = PLAN_LIMITS[plan];
+  const features = PLAN_FEATURES[plan];
+  
+  return {
+    maxWorkspaces: limits.workspaces,
+    maxSocialAccounts: limits.socialAccounts,
+    maxScheduledPosts: limits.scheduledPosts,
+    maxAICredits: limits.aiCredits,
+    ...features,
+  };
 }
 
 /**

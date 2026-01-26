@@ -3069,6 +3069,7 @@
     },
     "table": {
       "account": "Cuenta",
+      "platform": "Plataforma",
       "username": "Nombre de usuario",
       "accountType": "Tipo de Cuenta",
       "connectionHealth": "Estado de Conexión",
