@@ -190,24 +190,30 @@ export function FiltersSearch({
               </Label>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
+                  <button
+                    type="button"
                     className={cn(
-                      "w-full justify-between h-10 border-gray-300 dark:border-palette-cream/10 bg-gray-100 dark:bg-palette-dark-lighter",
+                      "flex w-full items-center justify-between rounded-md border h-10 px-4 py-2",
+                      "border-gray-300 dark:border-palette-cream/10 bg-gray-100 dark:bg-palette-dark-lighter",
                       "hover:border-gray-400 dark:hover:border-palette-cream/20 hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/80",
                       "transition-all duration-200",
-                      "text-palette-navy dark:text-palette-cream",
+                      "focus:border-gray-400 dark:focus:border-palette-cream/20 focus:ring-2 focus:ring-gray-200 dark:focus:ring-palette-orange/20",
+                      "text-palette-navy dark:text-palette-cream text-sm",
+                      "shadow-sm",
+                      "focus:outline-none",
                       filter.selected.length > 0 && "border-gray-400 dark:border-palette-cream/20 bg-gray-100 dark:bg-palette-dark-lighter/80"
                     )}
                   >
-                    <span className="truncate text-sm">
+                    <span className="truncate">
                       {filter.selected.length === 0
                         ? (filter.allLabel || `All ${filter.label}`)
                         : `${filter.selected.length} ${selectedLabel}`}
                     </span>
                     <svg
-                      className="ml-2 h-4 w-4 shrink-0 opacity-50"
+                      className="h-4 w-4 shrink-0 opacity-50"
                       xmlns="http://www.w3.org/2000/svg"
+                      width="24"
+                      height="24"
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
@@ -217,14 +223,14 @@ export function FiltersSearch({
                     >
                       <path d="m6 9 6 6 6-6" />
                     </svg>
-                  </Button>
+                  </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="start"
                   className={cn(
                     "bg-gray-100 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 min-w-[200px]",
                     "shadow-lg shadow-palette-navy/5",
-                    "text-palette-navy dark:text-palette-cream"
+                    "text-gray-900 dark:text-palette-cream"
                   )}
                 >
                   {filter.options.map((option) => {
@@ -274,7 +280,7 @@ export function FiltersSearch({
                         }}
                         className={cn(
                           "cursor-pointer flex items-center justify-between px-3 py-2",
-                          "hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/80 transition-colors",
+                          "hover:bg-gray-50 dark:hover:bg-white/10 focus:bg-gray-50 dark:focus:bg-white/10 transition-colors",
                           "text-gray-900 dark:text-palette-cream",
                           isSelected && "bg-palette-orange/10 dark:bg-palette-orange/20"
                         )}
@@ -383,21 +389,24 @@ export function FiltersSearch({
               <Select value={sortValue} onValueChange={onSortChange}>
                 <SelectTrigger
                   className={cn(
-                    "h-10 border-gray-300 dark:border-palette-cream/10 bg-gray-100 dark:bg-palette-dark-lighter",
-                    "hover:border-palette-orange/50 dark:hover:border-palette-orange/50 hover:bg-white/20 dark:hover:bg-palette-dark-lighter/80",
+                    "w-full justify-between h-10 px-4 py-2 border-gray-300 dark:border-palette-cream/10 bg-gray-100 dark:bg-palette-dark-lighter",
+                    "hover:border-gray-400 dark:hover:border-palette-cream/20 hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/80",
                     "transition-all duration-200",
-                    "focus:border-palette-orange focus:ring-2 focus:ring-palette-orange/20",
-                    "text-palette-navy dark:text-palette-cream"
+                    "focus:border-gray-400 dark:focus:border-palette-cream/20 focus:ring-2 focus:ring-gray-200 dark:focus:ring-palette-orange/20",
+                    "text-palette-navy dark:text-palette-cream text-sm",
+                    "shadow-sm",
+                    "data-[placeholder]:text-gray-400 dark:data-[placeholder]:text-palette-cream/50",
+                    "focus:outline-none"
                   )}
                 >
-                  <SelectValue />
+                  <SelectValue className="truncate" />
                 </SelectTrigger>
                 <SelectContent className="bg-gray-100 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 shadow-lg shadow-palette-navy/5 text-gray-900 dark:text-palette-cream">
                   {sortOptions.map((option) => (
                     <SelectItem
                       key={option.value}
                       value={option.value}
-                      className="hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/80 focus:bg-gray-50 dark:focus:bg-palette-dark-lighter/80 text-gray-900 dark:text-palette-cream"
+                      className="hover:bg-gray-50 dark:hover:bg-white/10 focus:bg-gray-50 dark:focus:bg-white/10 text-gray-900 dark:text-palette-cream"
                     >
                       {option.label}
                     </SelectItem>
