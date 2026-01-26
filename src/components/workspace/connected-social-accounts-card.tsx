@@ -11,6 +11,7 @@ import { ArrowRight, Plus } from 'lucide-react';
 import type { SocialAccount } from '@/types/database';
 import { useTranslations } from 'next-intl';
 import { getImageUrl } from '@/lib/image-utils';
+import { cn } from '@/lib/utils';
 
 interface ConnectedSocialAccountsCardProps {
   workspaceId: string;
@@ -20,23 +21,23 @@ interface ConnectedSocialAccountsCardProps {
 const getPlatformIcon = (platform: string) => {
   switch (platform) {
     case 'linkedin':
-      return { icon: 'in', color: 'bg-[#0A66C2]', isImage: false };
+      return { icon: 'in', isImage: false };
     case 'x':
-      return { icon: '𝕏', color: 'bg-black', isImage: false };
+      return { icon: '𝕏', isImage: false };
     case 'facebook':
-      return { icon: 'f', color: 'bg-[#1877F2]', isImage: false };
+      return { icon: 'f', isImage: false };
     case 'threads':
-      return { icon: '/threads-logo.webp', color: 'bg-black', isImage: true };
+      return { icon: '/threads-logo.webp', isImage: true };
     case 'youtube':
-      return { icon: '/youtube-logo.svg', color: 'bg-[#FF0000]', isImage: true };
+      return { icon: '/youtube-logo.svg', isImage: true };
     case 'instagram':
-      return { icon: '/instagram-logo.png', color: 'bg-gradient-to-r from-[#E4405F] to-[#FCAF45]', isImage: true };
+      return { icon: '/instagram-logo.png', isImage: true };
     case 'tiktok':
-      return { icon: '/tiktok-logo.svg', color: 'bg-black', isImage: true };
+      return { icon: '/tiktok-logo.svg', isImage: true };
     case 'pinterest':
-      return { icon: '/pinterest-logo.svg', color: 'bg-white', isImage: true };
+      return { icon: '/pinterest-logo.svg', isImage: true };
     default:
-      return { icon: '?', color: 'bg-gray-500', isImage: false };
+      return { icon: '?', isImage: false };
   }
 };
 
@@ -157,14 +158,28 @@ export function ConnectedSocialAccountsCard({
                       <div className="flex items-center gap-2">
                         {/* Platform Badge */}
                         <div
-                          className={`rounded-full flex items-center justify-center border-2 border-white dark:border-palette-dark shadow-sm w-6 h-6 ${
+                          className={cn(
+                            'rounded-full flex items-center justify-center border-2 border-white dark:border-palette-dark shadow-sm w-6 h-6',
                             platformIcon.isImage
-                              ? platform === 'youtube' ||
-                                platform === 'pinterest'
+                              ? platform === 'youtube' || platform === 'pinterest'
                                 ? 'bg-white dark:bg-white p-0.5'
-                                : `${platformIcon.color} p-0.5`
-                              : platformIcon.color
-                          }`}
+                                : 'p-0.5'
+                              : ''
+                          )}
+                          style={{
+                            backgroundColor: platform === 'linkedin' ? '#0A66C2' :
+                                           platform === 'youtube' ? '#FFFFFF' :
+                                           platform === 'facebook' ? '#1877F2' :
+                                           platform === 'x' ? '#000000' :
+                                           platform === 'threads' ? '#000000' :
+                                           platform === 'tiktok' ? '#000000' :
+                                           platform === 'pinterest' ? '#FFFFFF' :
+                                           platform === 'instagram' ? undefined :
+                                           '#6B7280',
+                            ...(platform === 'instagram' ? {
+                              backgroundImage: 'linear-gradient(to right, #E4405F, #FCAF45)'
+                            } : {})
+                          }}
                         >
                           {platformIcon.isImage ? (
                             <Image
@@ -172,9 +187,11 @@ export function ConnectedSocialAccountsCard({
                               alt={platform}
                               width={16}
                               height={16}
-                              className={`object-contain w-full h-full ${
-                                platform === 'tiktok' ? 'brightness-0 invert' : ''
-                              }`}
+                              className={cn(
+                                'object-contain w-full h-full',
+                                platform === 'tiktok' ? 'brightness-0 invert' : '',
+                                platform === 'pinterest' ? 'brightness-0 invert' : ''
+                              )}
                             />
                           ) : (
                             <span className="text-white font-bold text-[10px]">

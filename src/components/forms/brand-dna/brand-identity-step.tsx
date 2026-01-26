@@ -35,14 +35,15 @@ interface FontInputWithSuggestionsProps {
 function FontInputWithSuggestions({ value, onChange, onAdd, existingFonts, placeholder }: FontInputWithSuggestionsProps) {
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1)
-  
+
+  // Show all fonts when empty, filter when typing
   const filteredSuggestions = value.trim()
-    ? COMMON_FONTS.filter(font => 
-        font.toLowerCase().includes(value.toLowerCase()) && 
+    ? COMMON_FONTS.filter(font =>
+        font.toLowerCase().includes(value.toLowerCase()) &&
         !existingFonts.includes(font)
-      ).slice(0, 5)
-    : []
-  
+      )
+    : COMMON_FONTS.filter(font => !existingFonts.includes(font))
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault()
@@ -57,7 +58,7 @@ function FontInputWithSuggestions({ value, onChange, onAdd, existingFonts, place
     } else if (e.key === 'ArrowDown' && filteredSuggestions.length > 0) {
       e.preventDefault()
       setShowSuggestions(true)
-      setSelectedSuggestionIndex(prev => 
+      setSelectedSuggestionIndex(prev =>
         prev < filteredSuggestions.length - 1 ? prev + 1 : prev
       )
     } else if (e.key === 'ArrowUp' && filteredSuggestions.length > 0) {
@@ -68,7 +69,7 @@ function FontInputWithSuggestions({ value, onChange, onAdd, existingFonts, place
       setSelectedSuggestionIndex(-1)
     }
   }
-  
+
   return (
     <div className="relative">
       <Input
@@ -76,14 +77,10 @@ function FontInputWithSuggestions({ value, onChange, onAdd, existingFonts, place
         value={value}
         onChange={(e) => {
           onChange(e.target.value)
-          if (e.target.value.trim()) {
-            setShowSuggestions(true)
-            setSelectedSuggestionIndex(-1)
-          } else {
-            setShowSuggestions(false)
-            setSelectedSuggestionIndex(-1)
-          }
+          setShowSuggestions(true)
+          setSelectedSuggestionIndex(-1)
         }}
+        onFocus={() => setShowSuggestions(true)}
         onBlur={() => {
           setTimeout(() => setShowSuggestions(false), 200)
         }}
@@ -93,7 +90,7 @@ function FontInputWithSuggestions({ value, onChange, onAdd, existingFonts, place
         style={{ fontFamily: value || 'inherit' }}
       />
       {showSuggestions && filteredSuggestions.length > 0 && (
-        <div className="absolute z-10 w-full mt-1 bg-white dark:bg-palette-dark border border-gray-200 dark:border-border rounded-lg shadow-lg max-h-48 overflow-y-auto">
+        <div className="absolute z-10 w-full bottom-full mb-1 bg-white dark:bg-palette-dark border border-gray-200 dark:border-border rounded-lg shadow-lg max-h-48 overflow-y-auto">
           {filteredSuggestions.map((font, index) => (
             <button
               key={font}

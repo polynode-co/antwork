@@ -3079,6 +3079,7 @@
     },
     "table": {
       "account": "Account",
+      "platform": "Platform",
       "username": "Username",
       "accountType": "Account Type",
       "connectionHealth": "Connection Health",

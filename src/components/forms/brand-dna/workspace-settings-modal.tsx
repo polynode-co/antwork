@@ -109,6 +109,18 @@ export function WorkspaceSettingsModal({
         }
       } catch (error) {
         console.error('Error loading brand DNA:', error)
+        // Initialize with default values even on error so forms still render
+        setBrandDna({
+          workspaceId: workspace.id,
+          brandIdentity: {
+            brandName: workspace.name || ''
+          },
+          contentGuidelines: {}
+        })
+        setCompletion({
+          brandIdentity: 0,
+          contentGuidelines: 0
+        })
       } finally {
         setIsLoading(false)
       }

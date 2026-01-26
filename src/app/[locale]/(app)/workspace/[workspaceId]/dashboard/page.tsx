@@ -402,7 +402,9 @@ export default function WorkspaceDashboard() {
     checkPendingInvitations()
   }, [user?.email])
 
-  // Load searchConfig from workspace - no automatic fetch, only from localStorage
+  // Fetch fresh datastore status on dashboard load
+  const hasFetchedDatastoreRef = useRef<string | null>(null)
+
   useEffect(() => {
     const workspaceIdChanged = prevWorkspaceIdRef.current !== workspaceId
     const currentWorkspaceIdChanged = prevCurrentWorkspaceIdRef.current !== currentWorkspace?.id
@@ -415,27 +417,58 @@ export default function WorkspaceDashboard() {
       return
     }
 
-    // Only load from localStorage if workspace changed
+    // Load from localStorage immediately for fast initial render
     if (workspaceIdChanged || currentWorkspaceIdChanged) {
+      // Reset fetch flag when workspace changes
+      hasFetchedDatastoreRef.current = null
+
       if (typeof window !== 'undefined') {
         try {
           const stored = localStorage.getItem(`datastore-status-${workspaceId}`)
           if (stored) {
             setSearchConfig(JSON.parse(stored))
           } else {
-            // Fall back to workspace data if no localStorage
             setSearchConfig(currentWorkspace.searchConfig || null)
           }
         } catch {
-          // Fall back to workspace data on error
           setSearchConfig(currentWorkspace.searchConfig || null)
         }
       } else {
         setSearchConfig(currentWorkspace.searchConfig || null)
       }
     }
+
+    // Then fetch fresh status from API if user is available (only once per workspace)
+    const fetchFreshStatus = async () => {
+      if (!user || !currentWorkspace.searchConfig) return
+
+      // Skip if we already fetched for this workspace
+      if (hasFetchedDatastoreRef.current === workspaceId) return
+      hasFetchedDatastoreRef.current = workspaceId
+
+      try {
+        const token = await user.getIdToken()
+        const response = await fetch(`/api/workspace/${workspaceId}/search/status`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        })
+
+        if (response.ok) {
+          const data = await response.json()
+          if (data.searchConfig) {
+            setSearchConfig(data.searchConfig)
+            if (typeof window !== 'undefined') {
+              localStorage.setItem(`datastore-status-${workspaceId}`, JSON.stringify(data.searchConfig))
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching datastore status:', error)
+      }
+    }
+
+    fetchFreshStatus()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentWorkspace?.id, workspaceId]) // Only re-run when workspace or workspaceId changes
+  }, [currentWorkspace?.id, workspaceId, user]) // Re-run when workspace, workspaceId, or user changes
 
   // Function to manually refresh datastore status
   const handleRefreshDatastoreStatus = useCallback(async () => {
@@ -693,21 +726,21 @@ export default function WorkspaceDashboard() {
                               className="flex-1 flex items-center justify-between cursor-pointer"
                             >
                               <div className={`p-2 rounded-lg ${
-                              searchConfig?.status === 'active' ? 'bg-green-100 dark:bg-green-900/30' :
-                              searchConfig?.status === 'indexing' ? 'bg-blue-100 dark:bg-blue-900/30' :
-                              searchConfig?.status === 'verification_pending' ? 'bg-amber-100 dark:bg-palette-orange/20' :
-                              searchConfig?.status === 'provisioning' ? 'bg-yellow-100 dark:bg-blue-900/30' :
-                              searchConfig?.status === 'failed' ? 'bg-red-100 dark:bg-red-900/30' :
-                              'bg-gray-100 dark:bg-palette-dark-lighter/50'
-                            }`}>
-                              <Database className={`h-5 w-5 ${
-                                searchConfig?.status === 'active' ? 'text-green-600 dark:text-green-400' :
-                                searchConfig?.status === 'indexing' ? 'text-blue-600 dark:text-blue-400' :
-                                searchConfig?.status === 'verification_pending' ? 'text-amber-600 dark:text-palette-orange' :
-                                searchConfig?.status === 'provisioning' ? 'text-yellow-600 dark:text-blue-400' :
-                                searchConfig?.status === 'failed' ? 'text-red-600 dark:text-red-400' :
-                                'text-gray-600 dark:text-gray-400'
-                              }`} />
+                                searchConfig?.status === 'active' ? 'bg-green-100 dark:bg-green-900/30' :
+                                searchConfig?.status === 'indexing' ? 'bg-blue-100 dark:bg-blue-900/30' :
+                                searchConfig?.status === 'verification_pending' ? 'bg-amber-100 dark:bg-palette-orange/20' :
+                                searchConfig?.status === 'provisioning' ? 'bg-yellow-100 dark:bg-blue-900/30' :
+                                searchConfig?.status === 'failed' ? 'bg-red-100 dark:bg-red-900/30' :
+                                'bg-gray-100 dark:bg-palette-dark-lighter/50'
+                              }`}>
+                                <Database className={`h-5 w-5 ${
+                                  searchConfig?.status === 'active' ? 'text-green-600 dark:text-green-400' :
+                                  searchConfig?.status === 'indexing' ? 'text-blue-600 dark:text-blue-400' :
+                                  searchConfig?.status === 'verification_pending' ? 'text-amber-600 dark:text-palette-orange' :
+                                  searchConfig?.status === 'provisioning' ? 'text-yellow-600 dark:text-blue-400' :
+                                  searchConfig?.status === 'failed' ? 'text-red-600 dark:text-red-400' :
+                                  'text-gray-600 dark:text-gray-400'
+                                }`} />
                               </div>
                               <span className="text-xs text-gray-500 dark:text-gray-400">{tDatastore('label')}</span>
                             </button>
@@ -750,8 +783,8 @@ export default function WorkspaceDashboard() {
                           <Badge variant="secondary" className={`${
                             searchConfig?.status === 'active' ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300' :
                             searchConfig?.status === 'indexing' ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300' :
-                            searchConfig?.status === 'verification_pending' ? 'bg-amber-100 dark:bg-blue-900/30 text-amber-800 dark:text-blue-300' :
-                            searchConfig?.status === 'provisioning' ? 'bg-yellow-100 dark:bg-blue-900/30 text-yellow-800 dark:text-blue-300' :
+                            searchConfig?.status === 'verification_pending' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300' :
+                            searchConfig?.status === 'provisioning' ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300' :
                             searchConfig?.status === 'failed' ? 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300' :
                             'bg-gray-100 dark:bg-palette-dark-lighter/50 text-gray-800 dark:text-gray-400'
                           }`}>
@@ -764,21 +797,14 @@ export default function WorkspaceDashboard() {
                           </Badge>
                         </div>
                         <p className="text-xs text-gray-500 dark:text-gray-400">{tDatastore('description')}</p>
-                        {searchConfig && (
-                          <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 text-xs text-gray-500 dark:text-gray-400">
-                            {searchConfig.status === 'active' ? tDatastore('statusInfo.active') :
-                             searchConfig.status === 'indexing' ? tDatastore('statusInfo.indexing') :
-                             searchConfig.status === 'verification_pending' ? tDatastore('statusInfo.verificationPending') :
-                             searchConfig.status === 'provisioning' ? tDatastore('statusInfo.provisioning') :
-                             searchConfig.status === 'failed' ? tDatastore('statusInfo.failed') :
-                             tDatastore('statusInfo.notConfigured')}
-                          </div>
-                        )}
-                        {!searchConfig && (
-                          <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 text-xs text-gray-500 dark:text-gray-400">
-                            {tDatastore('statusInfo.notConfigured')}
-                          </div>
-                        )}
+                        <div className="mt-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10 text-xs text-gray-500 dark:text-gray-400">
+                          {searchConfig?.status === 'active' ? tDatastore('statusInfo.active') :
+                           searchConfig?.status === 'indexing' ? tDatastore('statusInfo.indexing') :
+                           searchConfig?.status === 'verification_pending' ? tDatastore('statusInfo.verificationPending') :
+                           searchConfig?.status === 'provisioning' ? tDatastore('statusInfo.provisioning') :
+                           searchConfig?.status === 'failed' ? tDatastore('statusInfo.failed') :
+                           tDatastore('statusInfo.notConfigured')}
+                        </div>
                       </CardContent>
                     </Card>
                   </div>
@@ -788,7 +814,7 @@ export default function WorkspaceDashboard() {
 
               {/* Activity Chart */}
               <div className="mb-6">
-                <CampaignsPostsChart 
+                <CampaignsPostsChart
                   posts={workspacePosts}
                   socialAccounts={allSocialAccounts}
                   dateRange={parseInt(dateRange)}

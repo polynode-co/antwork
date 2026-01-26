@@ -92,6 +92,9 @@ interface ComposeCanvasProps {
   // Instagram/Facebook Post configuration props
   instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
   onInstagramFacebookPostConfigChange?: (accountId: string, config: { publishType?: 'timeline' | 'story' }) => void
+  // YouTube configuration props
+  youtubeConfigs?: Record<string, { privacyStatus?: string }>
+  onYoutubeConfigChange?: (accountId: string, config: { privacyStatus?: string }) => void
 }
 
 export function ComposeCanvas({
@@ -157,6 +160,9 @@ export function ComposeCanvas({
   // Instagram/Facebook Post configuration props
   instagramFacebookPostConfigs = {},
   onInstagramFacebookPostConfigChange,
+  // YouTube configuration props
+  youtubeConfigs = {},
+  onYoutubeConfigChange,
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
@@ -1845,6 +1851,8 @@ export function ComposeCanvas({
           onInstagramReelConfigChange={onInstagramReelConfigChange}
           instagramFacebookPostConfigs={instagramFacebookPostConfigs}
           onInstagramFacebookPostConfigChange={onInstagramFacebookPostConfigChange}
+          youtubeConfigs={youtubeConfigs}
+          onYoutubeConfigChange={onYoutubeConfigChange}
           onPlatformSelect={(platformId) => {
             const postId = displayPost?.id || draftPost?.id || 'draft-preview'
             setSelectedPlatformForView(prev => {

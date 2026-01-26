@@ -6,35 +6,7 @@
  */
 
 import { getAdminDb } from './firebase-admin';
-import { type PlanType } from './plan-limits';
-
-// Legacy plan limits for backward compatibility (deprecated - use PLAN_LIMITS from plan-limits.ts)
-const LEGACY_PLAN_LIMITS = {
-  socialAccounts: {
-    starter: 5,
-    growth: 15,
-    business: 100,
-    agency: 500,
-  },
-  scheduledPosts: {
-    starter: 50,
-    growth: 300,
-    business: null, // unlimited
-    agency: null, // unlimited
-  },
-  aiCredits: {
-    starter: 2500,
-    growth: 10000,
-    business: 50000,
-    agency: 100000,
-  },
-  workspaces: {
-    starter: 1,
-    growth: 5,
-    business: 50,
-    agency: 100,
-  },
-};
+import { type PlanType, PLAN_LIMITS } from './plan-limits';
 
 /**
  * Get effective plan for a user
@@ -105,7 +77,7 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
     .get();
 
   const currentCount = accountsSnapshot.size;
-  const limit = LEGACY_PLAN_LIMITS.socialAccounts[plan];
+  const limit = PLAN_LIMITS[plan].socialAccounts;
 
   if (currentCount >= limit) {
     throw new Error(
@@ -132,7 +104,7 @@ export async function checkWorkspaceLimit(userId: string): Promise<void> {
   // Get effective plan (starter for trial users, actual plan otherwise)
   const plan = await getEffectivePlan(userId);
 
-  const limit = LEGACY_PLAN_LIMITS.workspaces[plan];
+  const limit = PLAN_LIMITS[plan].workspaces;
 
   if (currentCount >= limit) {
     throw new Error(
@@ -151,7 +123,7 @@ export async function checkScheduledPostLimit(userId: string): Promise<void> {
   // Get effective plan (starter for trial users, actual plan otherwise)
   const plan = await getEffectivePlan(userId);
 
-  const limit = LEGACY_PLAN_LIMITS.scheduledPosts[plan];
+  const limit = PLAN_LIMITS[plan].scheduledPosts;
 
   // Unlimited for business and agency plans (only applies to non-trial users)
   if (limit === null) {
@@ -192,7 +164,7 @@ export async function checkAICredits(userId: string, requiredCredits: number): P
   const creditsUsed = (userData?.aiCreditsUsed as number) || 0;
 
   // Trial users get fixed 300 credits, non-trial users get their plan's credits
-  const totalCredits = isTrialing ? 300 : LEGACY_PLAN_LIMITS.aiCredits[plan];
+  const totalCredits = isTrialing ? 300 : PLAN_LIMITS[plan].aiCredits;
   const creditsRemaining = totalCredits - creditsUsed;
 
   if (creditsRemaining < requiredCredits) {

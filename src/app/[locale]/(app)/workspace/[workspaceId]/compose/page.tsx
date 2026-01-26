@@ -84,6 +84,7 @@ export default function ComposePage() {
     tiktokConfigs?: Record<string, { privacyLevel?: string; allowComments?: boolean }>
     instagramReelConfigs?: Record<string, { postToGrid?: boolean }>
     instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
+    youtubeConfigs?: Record<string, { privacyStatus?: string }>
   }, currentDraftId?: string | null) => {
     if (typeof window === 'undefined') return
     try {
@@ -204,6 +205,19 @@ export default function ComposePage() {
   
   const handleInstagramFacebookPostConfigChange = useCallback((accountId: string, config: { publishType?: 'timeline' | 'story' }) => {
     setInstagramFacebookPostConfigs(prev => ({
+      ...prev,
+      [accountId]: {
+        ...prev[accountId],
+        ...config
+      }
+    }))
+  }, [])
+
+  // YouTube configuration state (accountId -> { privacyStatus })
+  const [youtubeConfigs, setYoutubeConfigs] = useState<Record<string, { privacyStatus?: string }>>(persistedState?.youtubeConfigs || {})
+  
+  const handleYoutubeConfigChange = useCallback((accountId: string, config: { privacyStatus?: string }) => {
+    setYoutubeConfigs(prev => ({
       ...prev,
       [accountId]: {
         ...prev[accountId],
@@ -724,12 +738,13 @@ export default function ComposePage() {
         pinterestPinTitles,
         tiktokConfigs,
         instagramReelConfigs,
-        instagramFacebookPostConfigs
+        instagramFacebookPostConfigs,
+        youtubeConfigs
       }, draftId)
     }, 500) // Save after 500ms of no changes
 
     return () => clearTimeout(timeoutId)
-  }, [composeMode, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, draftId, savePersistedState])
+  }, [composeMode, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, draftId, savePersistedState])
 
   // Load drafts when component mounts or when draft IDs change (using string to avoid infinite loops)
   useEffect(() => {
@@ -1651,6 +1666,8 @@ export default function ComposePage() {
               onInstagramReelConfigChange={handleInstagramReelConfigChange}
               instagramFacebookPostConfigs={instagramFacebookPostConfigs}
               onInstagramFacebookPostConfigChange={handleInstagramFacebookPostConfigChange}
+              youtubeConfigs={youtubeConfigs}
+              onYoutubeConfigChange={handleYoutubeConfigChange}
             />
         </div>
       </div>

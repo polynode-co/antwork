@@ -25,7 +25,6 @@ import { ArrowUp, ArrowDown, ArrowUpDown, MoreVertical, RefreshCw, KeyRound, Unl
 import type { SocialAccount } from '@/types/database';
 import { cn } from '@/lib/utils';
 import { getImageUrl } from '@/lib/image-utils';
-import { socialMediaColors } from '@/lib/colors';
 
 interface ConnectedAccountsTableProps {
   accounts: SocialAccount[];
@@ -40,23 +39,23 @@ type SortOrder = 'asc' | 'desc';
 const getPlatformIcon = (platform: string) => {
   switch (platform) {
     case 'linkedin':
-      return { icon: 'in', color: `bg-[${socialMediaColors.linkedin}]`, isImage: false };
+      return { icon: 'in', isImage: false };
     case 'x':
-      return { icon: '𝕏', color: `bg-[${socialMediaColors.x}]`, isImage: false };
+      return { icon: '𝕏', isImage: false };
     case 'facebook':
-      return { icon: 'f', color: `bg-[${socialMediaColors.facebook}]`, isImage: false };
+      return { icon: 'f', isImage: false };
     case 'threads':
-      return { icon: '/threads-logo.webp', color: `bg-[${socialMediaColors.threads}]`, isImage: true };
+      return { icon: '/threads-logo.webp', isImage: true };
     case 'youtube':
-      return { icon: '/youtube-logo.svg', color: `bg-[${socialMediaColors.youtube}]`, isImage: true };
+      return { icon: '/youtube-logo.svg', isImage: true };
     case 'instagram':
-      return { icon: '/instagram-logo.png', color: `bg-gradient-to-r from-[${socialMediaColors.instagram.start}] to-[${socialMediaColors.instagram.end}]`, isImage: true };
+      return { icon: '/instagram-logo.png', isImage: true };
     case 'tiktok':
-      return { icon: '/tiktok-logo.svg', color: `bg-[${socialMediaColors.tiktok}]`, isImage: true };
+      return { icon: '/tiktok-logo.svg', isImage: true };
     case 'pinterest':
-      return { icon: '/pinterest-logo.svg', color: `bg-[${socialMediaColors.pinterest}]`, isImage: true };
+      return { icon: '/pinterest-logo.svg', isImage: true };
     default:
-      return { icon: '?', color: 'bg-gray-500', isImage: false };
+      return { icon: '?', isImage: false };
   }
 };
 
@@ -222,6 +221,29 @@ const getIcon = (name: string) => {
   return name.substring(0, 1).toUpperCase();
 };
 
+const getPlatformDisplayName = (platform: string): string => {
+  switch (platform) {
+    case 'x':
+      return 'X';
+    case 'linkedin':
+      return 'LinkedIn';
+    case 'facebook':
+      return 'Facebook';
+    case 'threads':
+      return 'Threads';
+    case 'youtube':
+      return 'YouTube';
+    case 'instagram':
+      return 'Instagram';
+    case 'tiktok':
+      return 'TikTok';
+    case 'pinterest':
+      return 'Pinterest';
+    default:
+      return platform.charAt(0).toUpperCase() + platform.slice(1);
+  }
+};
+
 export function ConnectedAccountsTable({
   accounts,
   onDisconnect,
@@ -304,6 +326,19 @@ export function ConnectedAccountsTable({
                 variant="ghost"
                 size="sm"
                 className="h-auto p-0 font-semibold text-gray-700 dark:text-palette-cream/90 hover:text-palette-navy dark:hover:text-palette-cream hover:bg-transparent"
+                onClick={() => handleSort('platform')}
+              >
+                <div className="flex items-center gap-1">
+                  {t('platform')}
+                  {getSortIcon('platform', sortBy, sortOrder)}
+                </div>
+              </Button>
+            </TableHead>
+            <TableHead>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-auto p-0 font-semibold text-gray-700 dark:text-palette-cream/90 hover:text-palette-navy dark:hover:text-palette-cream hover:bg-transparent"
                 onClick={() => handleSort('name')}
               >
                 <div className="flex items-center gap-1">
@@ -355,7 +390,7 @@ export function ConnectedAccountsTable({
         <TableBody>
           {sortedAccounts.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={8} className="text-center py-8 text-gray-500 dark:text-palette-cream/70">
+              <TableCell colSpan={9} className="text-center py-8 text-gray-500 dark:text-palette-cream/70">
                 {tEmpty('noAccounts')}
               </TableCell>
             </TableRow>
@@ -431,9 +466,23 @@ export function ConnectedAccountsTable({
                             platformIcon.isImage
                               ? account.platform === 'youtube' || account.platform === 'pinterest'
                                 ? 'bg-white dark:bg-white p-0.5'
-                                : `${platformIcon.color} p-0.5`
-                              : platformIcon.color
+                                : 'p-0.5'
+                              : ''
                           )}
+                          style={{
+                            backgroundColor: account.platform === 'linkedin' ? '#0A66C2' :
+                                           account.platform === 'youtube' ? '#FFFFFF' :
+                                           account.platform === 'facebook' ? '#1877F2' :
+                                           account.platform === 'x' ? '#000000' :
+                                           account.platform === 'threads' ? '#000000' :
+                                           account.platform === 'tiktok' ? '#000000' :
+                                           account.platform === 'pinterest' ? '#FFFFFF' :
+                                           account.platform === 'instagram' ? undefined :
+                                           '#6B7280',
+                            ...(account.platform === 'instagram' ? {
+                              backgroundImage: 'linear-gradient(to right, #E4405F, #FCAF45)'
+                            } : {})
+                          }}
                         >
                           {platformIcon.isImage ? (
                             <Image
@@ -441,7 +490,11 @@ export function ConnectedAccountsTable({
                               alt={account.platform}
                               width={16}
                               height={16}
-                              className={`object-contain w-full h-full ${account.platform === 'tiktok' ? 'brightness-0 invert' : ''}`}
+                              className={cn(
+                                'object-contain w-full h-full',
+                                account.platform === 'tiktok' ? 'brightness-0 invert' : '',
+                                account.platform === 'pinterest' ? 'brightness-0 invert' : ''
+                              )}
                             />
                           ) : (
                             <span className="text-white font-bold text-[10px]">
@@ -450,6 +503,58 @@ export function ConnectedAccountsTable({
                           )}
                         </div>
                       </div>
+                    </div>
+                  </TableCell>
+
+                  {/* Platform */}
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <div
+                        className={cn(
+                          'rounded-full flex items-center justify-center border-2 border-white dark:border-palette-dark shadow-sm',
+                          'w-6 h-6',
+                          platformIcon.isImage
+                            ? account.platform === 'youtube' || account.platform === 'pinterest'
+                              ? 'bg-white dark:bg-white p-0.5'
+                              : 'p-0.5'
+                            : ''
+                        )}
+                        style={{
+                          backgroundColor: account.platform === 'linkedin' ? '#0A66C2' :
+                                         account.platform === 'youtube' ? '#FFFFFF' :
+                                         account.platform === 'facebook' ? '#1877F2' :
+                                         account.platform === 'x' ? '#000000' :
+                                         account.platform === 'threads' ? '#000000' :
+                                         account.platform === 'tiktok' ? '#000000' :
+                                         account.platform === 'pinterest' ? '#FFFFFF' :
+                                         account.platform === 'instagram' ? undefined :
+                                         '#6B7280',
+                          ...(account.platform === 'instagram' ? {
+                            backgroundImage: 'linear-gradient(to right, #E4405F, #FCAF45)'
+                          } : {})
+                        }}
+                      >
+                        {platformIcon.isImage ? (
+                          <Image
+                            src={platformIcon.icon}
+                            alt={account.platform}
+                            width={16}
+                            height={16}
+                            className={cn(
+                              'object-contain w-full h-full',
+                              account.platform === 'tiktok' ? 'brightness-0 invert' : '',
+                              account.platform === 'pinterest' ? 'brightness-0 invert' : ''
+                            )}
+                          />
+                        ) : (
+                          <span className="text-white font-bold text-[10px]">
+                            {platformIcon.icon}
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-sm font-medium text-gray-900 dark:text-palette-cream">
+                        {getPlatformDisplayName(account.platform)}
+                      </span>
                     </div>
                   </TableCell>
 
