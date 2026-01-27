@@ -78,10 +78,11 @@ const getPostPlatformAccounts = (
 }
 
 export default function WorkspaceDashboard() {
-  const { 
-    campaigns, 
-    scheduledPosts, 
-    currentWorkspace
+  const {
+    campaigns,
+    scheduledPosts,
+    currentWorkspace,
+    updateWorkspaceSearchConfig
   } = useWorkspace()
   const { user } = useAuth()
   const { socialAccounts: allSocialAccounts } = useSocialAccounts()
@@ -456,6 +457,8 @@ export default function WorkspaceDashboard() {
           const data = await response.json()
           if (data.searchConfig) {
             setSearchConfig(data.searchConfig)
+            // Update workspace context so other components (like AI chat) get the fresh status
+            updateWorkspaceSearchConfig(data.searchConfig)
             if (typeof window !== 'undefined') {
               localStorage.setItem(`datastore-status-${workspaceId}`, JSON.stringify(data.searchConfig))
             }
@@ -468,7 +471,7 @@ export default function WorkspaceDashboard() {
 
     fetchFreshStatus()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentWorkspace?.id, workspaceId, user]) // Re-run when workspace, workspaceId, or user changes
+  }, [currentWorkspace?.id, workspaceId, user, updateWorkspaceSearchConfig]) // Re-run when workspace, workspaceId, or user changes
 
   // Function to manually refresh datastore status
   const handleRefreshDatastoreStatus = useCallback(async () => {
@@ -488,6 +491,8 @@ export default function WorkspaceDashboard() {
         const data = await response.json()
         if (data.searchConfig) {
           setSearchConfig(data.searchConfig)
+          // Update workspace context so other components (like AI chat) get the fresh status
+          updateWorkspaceSearchConfig(data.searchConfig)
           // Persist to localStorage
           if (typeof window !== 'undefined') {
             try {
@@ -506,7 +511,7 @@ export default function WorkspaceDashboard() {
     } finally {
       setIsRefreshingDatastore(false)
     }
-  }, [user, currentWorkspace, workspaceId])
+  }, [user, currentWorkspace, workspaceId, updateWorkspaceSearchConfig])
 
   // Calculate campaign overview stats (from campaigns page)
   const campaignOverviewStats = useMemo(() => {

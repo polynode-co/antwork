@@ -190,7 +190,7 @@ export function ConnectedSocialAccountsCard({
                               className={cn(
                                 'object-contain w-full h-full',
                                 platform === 'tiktok' ? 'brightness-0 invert' : '',
-                                platform === 'pinterest' ? 'brightness-0 invert' : ''
+                                ''
                               )}
                             />
                           ) : (
