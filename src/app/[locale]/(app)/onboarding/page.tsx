@@ -393,7 +393,7 @@ function OnboardingPageContent() {
   // Load initial website from URL params or localStorage on first mount
   useEffect(() => {
     if (hasLoadedInitialWebsite.current) return;
-    
+
     const loadInitialWebsite = () => {
       // Check URL params first (highest priority)
       const websiteParam = searchParams.get('website');
@@ -402,14 +402,14 @@ function OnboardingPageContent() {
         console.log('[Onboarding] Loading website from URL param:', decodedWebsite);
         setFormData(prev => ({ ...prev, website: decodedWebsite }));
         hasLoadedInitialWebsite.current = true;
-        
+
         // Clear localStorage since we've loaded it
         if (typeof window !== 'undefined') {
           localStorage.removeItem('antwork_pending_website');
         }
         return;
       }
-      
+
       // Check localStorage (second priority)
       if (typeof window !== 'undefined') {
         const pendingWebsite = localStorage.getItem('antwork_pending_website');
@@ -417,17 +417,17 @@ function OnboardingPageContent() {
           console.log('[Onboarding] Loading website from localStorage:', pendingWebsite);
           setFormData(prev => ({ ...prev, website: pendingWebsite }));
           hasLoadedInitialWebsite.current = true;
-          
+
           // Clear localStorage after loading
           localStorage.removeItem('antwork_pending_website');
           return;
         }
       }
-      
-      // Mark as loaded even if no website found
-      hasLoadedInitialWebsite.current = true;
+
+      // Don't mark as loaded if no website found - allow loadSavedAnswers to load from brand_dna
+      // hasLoadedInitialWebsite will be set to true by loadSavedAnswers if it loads from database
     };
-    
+
     loadInitialWebsite();
   }, [searchParams]);
 
@@ -436,21 +436,27 @@ function OnboardingPageContent() {
     const loadSavedAnswers = async () => {
       if (!user?.uid) return;
 
+      // Skip if we already loaded website from URL/localStorage
+      if (hasLoadedInitialWebsite.current) {
+        console.log('[Onboarding] Website already loaded from URL/localStorage, skipping brand_dna load');
+        return;
+      }
+
       console.log('[Onboarding] Loading saved answers...', { workspaceId, hasUserProfile: !!userProfile });
 
       const loadedData: { website?: string } = {};
       const completedSteps = new Set<number>([1]); // Always include step 1 as visited
 
-      // Load website from brand_dna (only if not already set from URL/localStorage)
-      if (workspaceId && !hasLoadedInitialWebsite.current) {
+      // Load website from brand_dna
+      if (workspaceId) {
         try {
           const brandDnaRef = doc(db, 'brand_dna', workspaceId);
           const brandDnaSnap = await getDoc(brandDnaRef);
-          
+
           if (brandDnaSnap.exists()) {
             const brandData = brandDnaSnap.data();
             const brandIdentity = brandData?.brandIdentity || {};
-            
+
             if (brandIdentity.website) {
               loadedData.website = brandIdentity.website;
               completedSteps.add(1);
@@ -462,14 +468,17 @@ function OnboardingPageContent() {
         }
       }
 
-      // Update formData if we found any saved answers (only if no website from URL/localStorage)
+      // Update formData if we found any saved answers
       if (Object.keys(loadedData).length > 0 && !formData.website) {
         console.log('[Onboarding] Restoring formData:', loadedData);
         setFormData(prev => ({
           ...prev,
           ...loadedData
         }));
-        
+
+        // Mark as loaded since we successfully loaded from database
+        hasLoadedInitialWebsite.current = true;
+
         // Update visitedSteps to include completed steps
         setVisitedSteps(prev => {
           const updated = new Set(prev);
@@ -710,23 +719,32 @@ function OnboardingPageContent() {
     } catch {
       // Silently ignore console errors from browser extensions
     }
-    
+
     setFormData(prev => ({ ...prev, [field]: value }));
-    
+
     // Validate website URL with debouncing
     if (field === 'website') {
       // Clear previous timeout
       if (websiteValidationTimeoutRef.current) {
         clearTimeout(websiteValidationTimeoutRef.current);
       }
-      
+
       // Set new timeout for validation (debounce)
       websiteValidationTimeoutRef.current = setTimeout(() => {
         const error = validateWebsite(value);
         setWebsiteError(error);
       }, 300); // Wait 300ms after user stops typing
+
+      // Persist website to localStorage so it survives OAuth redirects
+      if (typeof window !== 'undefined') {
+        if (value.trim()) {
+          localStorage.setItem('antwork_pending_website', value.trim());
+        } else {
+          localStorage.removeItem('antwork_pending_website');
+        }
+      }
     }
-    
+
   };
 
   const canProceedStep = () => {
