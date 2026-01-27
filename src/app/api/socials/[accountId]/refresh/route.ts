@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import type { SocialAccount } from '@/types/database';
 import { refreshAccountToken } from '@/lib/services/token-refresh-service';
+import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
 
@@ -10,16 +11,25 @@ export async function POST(
   { params }: { params: { accountId: string } }
 ) {
   try {
+    // Verify authentication
+    const authResult = await verifyAuthAndSubscription(request);
+    if (authResult instanceof NextResponse) {
+      return authResult;
+    }
+    const authenticatedUserId = authResult.userId;
+
     const { searchParams } = new URL(request.url);
     const workspaceId = searchParams.get('workspaceId');
-    const userId = searchParams.get('userId');
 
-    if (!workspaceId || !userId) {
+    if (!workspaceId) {
       return NextResponse.json(
-        { error: 'Missing workspaceId or userId' },
+        { error: 'Missing workspaceId' },
         { status: 400 }
       );
     }
+
+    // Use authenticated user ID
+    const userId = authenticatedUserId;
 
     const accountId = params.accountId;
 

@@ -1,9 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
+import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
 
 export async function GET(request: NextRequest) {
+  // Verify authentication
+  const authResult = await verifyAuthAndSubscription(request);
+  if (authResult instanceof NextResponse) {
+    return authResult;
+  }
+  const authenticatedUserId = authResult.userId;
+
   const searchParams = request.nextUrl.searchParams;
   const sessionId = searchParams.get('sessionId');
 
@@ -25,12 +33,20 @@ export async function GET(request: NextRequest) {
     }
 
     const sessionData = sessionDoc.data();
-    
+
     // Verify platform matches
     if (sessionData?.platform !== 'facebook') {
       return NextResponse.json(
         { error: 'Invalid session platform' },
         { status: 400 }
+      );
+    }
+
+    // Verify the authenticated user owns this session
+    if (sessionData?.userId !== authenticatedUserId) {
+      return NextResponse.json(
+        { error: 'Unauthorized - session does not belong to authenticated user' },
+        { status: 403 }
       );
     }
     

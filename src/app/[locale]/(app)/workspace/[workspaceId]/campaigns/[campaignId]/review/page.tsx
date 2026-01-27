@@ -718,12 +718,19 @@ export default function CampaignReviewPage() {
     if (!user?.uid || textSuggestions.size === 0 || isLoadingSuggestionsRef.current) return
 
     const timeoutId = setTimeout(async () => {
+      // Get auth token for API calls
+      const token = await user.getIdToken()
+      if (!token) return
+
       // Save each post's suggestions
-      Array.from(textSuggestions.entries()).forEach(async ([postId, suggestions]) => {
+      for (const [postId, suggestions] of Array.from(textSuggestions.entries())) {
         try {
           await fetch('/api/posts/update', {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`,
+            },
             body: JSON.stringify({
               postId,
               textSuggestions: suggestions,
@@ -734,11 +741,11 @@ export default function CampaignReviewPage() {
         } catch (error) {
           console.error(`Error auto-saving suggestions for post ${postId}:`, error)
         }
-      })
+      }
     }, 1000) // Debounce by 1 second
 
     return () => clearTimeout(timeoutId)
-  }, [textSuggestions, user?.uid])
+  }, [textSuggestions, user])
 
   // Get the currently selected post
   const selectedPost = selectedPostId ? reviewPosts.find(p => p.id === selectedPostId) : null
@@ -879,6 +886,10 @@ export default function CampaignReviewPage() {
   // Autosave function with debouncing
   const autoSave = React.useCallback(async () => {
     if (!editingPost || !user?.uid || !workspaceId) return
+
+    // Get auth token for API calls
+    const token = await user.getIdToken()
+    if (!token) return
 
     // Create a state snapshot for comparison
     // Note: keptMediaUrls order matters, so don't sort it
@@ -1044,7 +1055,10 @@ export default function CampaignReviewPage() {
 
       const response = await fetch('/api/posts/update', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
         body: JSON.stringify({
           postId: editingPost.id,
           content,
@@ -1101,7 +1115,7 @@ export default function CampaignReviewPage() {
     } finally {
       setIsAutoSaving(false)
     }
-  }, [editingPost, editContent, editDate, editTime, editPlatforms, keptMediaUrls, newMediaFiles, user?.uid, workspaceId, refreshPosts, selectedPlatformForView, socialAccounts, canSelectPlatform])
+  }, [editingPost, editContent, editDate, editTime, editPlatforms, keptMediaUrls, newMediaFiles, user, workspaceId, refreshPosts, selectedPlatformForView, socialAccounts, canSelectPlatform])
 
 
 
@@ -1662,6 +1676,10 @@ export default function CampaignReviewPage() {
   const handleAddPost = useCallback(async () => {
     if (!user || !campaign) return
 
+    // Get auth token for API call
+    const token = await user.getIdToken()
+    if (!token) return
+
     try {
       // Calculate date to add post at the end of the list
       // Use the last post's date + 1 day, or campaign end date + 1 day, or tomorrow
@@ -1687,6 +1705,7 @@ export default function CampaignReviewPage() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
           userId: user.uid,

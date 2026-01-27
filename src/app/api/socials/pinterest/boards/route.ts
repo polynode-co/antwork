@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { refreshPinterestToken, getPinterestApiBaseUrl } from '@/lib/platforms/pinterest/token';
 import type { SocialAccount } from '@/types/database';
+import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,14 +10,23 @@ const adminDb = getAdminDb();
 
 export async function GET(request: NextRequest) {
   try {
+    // Verify authentication
+    const authResult = await verifyAuthAndSubscription(request);
+    if (authResult instanceof NextResponse) {
+      return authResult;
+    }
+    const authenticatedUserId = authResult.userId;
+
     const searchParams = request.nextUrl.searchParams;
     const accountId = searchParams.get('accountId');
     const workspaceId = searchParams.get('workspaceId');
-    const userId = searchParams.get('userId');
 
-    if (!accountId || !workspaceId || !userId) {
+    // Use authenticated user ID
+    const userId = authenticatedUserId;
+
+    if (!accountId || !workspaceId) {
       return NextResponse.json(
-        { error: 'Missing accountId, workspaceId, or userId' },
+        { error: 'Missing accountId or workspaceId' },
         { status: 400 }
       );
     }

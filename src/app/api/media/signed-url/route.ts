@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { initializeAdmin, admin, canSignUrls } from '@/lib/firebase-admin';
+import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 /**
  * Generate signed URLs for Firebase Storage videos
- * 
+ *
  * Note: This endpoint requires Firebase Admin credentials configured.
  * In local development without credentials, it will return 500 errors,
  * but videos will still work using the original Firebase Storage URLs.
- * 
+ *
  * In production with proper credentials, signed URLs provide better
  * CORS handling and improved video playback reliability.
  */
@@ -15,9 +16,16 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   try {
+    // Verify authentication
+    const authResult = await verifyAuthAndSubscription(request);
+    if (authResult instanceof NextResponse) {
+      return authResult;
+    }
+    // authenticatedUserId available for additional verification if needed
+
     // Initialize Firebase Admin
     initializeAdmin();
-    
+
     const { searchParams } = new URL(request.url);
     const mediaUrl = searchParams.get('url');
 

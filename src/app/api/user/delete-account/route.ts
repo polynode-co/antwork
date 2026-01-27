@@ -5,6 +5,7 @@ import { vertexSearchService } from '@/services/vertex-search-service';
 import Stripe from 'stripe';
 import { SubscriptionService } from '@/services/subscription-service';
 import { retryStripeCall } from '@/lib/stripe-retry';
+import { verifyAuthOrRespond } from '@/lib/api-auth';
 
 /**
  * User-initiated account deletion endpoint
@@ -12,14 +13,15 @@ import { retryStripeCall } from '@/lib/stripe-retry';
  */
 export async function POST(request: NextRequest) {
   try {
-    const { userId } = await request.json();
-
-    if (!userId) {
-      return NextResponse.json(
-        { error: 'Missing userId parameter' },
-        { status: 400 }
-      );
+    // Verify authentication - use verifyAuthOrRespond since we're deleting the account
+    // (subscription check not needed for account deletion)
+    const authResult = await verifyAuthOrRespond(request);
+    if (authResult instanceof NextResponse) {
+      return authResult;
     }
+
+    // Use the authenticated user's ID - users can only delete their own account
+    const userId = authResult.userId;
 
     const db = getAdminDb();
     const confirmationCode = generateConfirmationCode(userId);

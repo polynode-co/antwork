@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { PLAN_LIMITS, type PlanType } from '@/lib/plan-limits';
+import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
 
@@ -25,6 +26,13 @@ interface YouTubeSessionData {
 
 export async function POST(request: NextRequest) {
   try {
+    // Verify authentication
+    const authResult = await verifyAuthAndSubscription(request);
+    if (authResult instanceof NextResponse) {
+      return authResult;
+    }
+    const authenticatedUserId = authResult.userId;
+
     const body = await request.json();
     const { sessionId, selectedAccountIds } = body;
 
@@ -46,7 +54,7 @@ export async function POST(request: NextRequest) {
     }
 
     const sessionData = sessionDoc.data() as YouTubeSessionData | undefined;
-    
+
     if (!sessionData) {
       return NextResponse.json(
         { error: 'Invalid session data' },
@@ -59,6 +67,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: 'Invalid session platform' },
         { status: 400 }
+      );
+    }
+
+    // Verify the authenticated user owns this session
+    if (sessionData.userId !== authenticatedUserId) {
+      return NextResponse.json(
+        { error: 'Unauthorized - session does not belong to authenticated user' },
+        { status: 403 }
       );
     }
     

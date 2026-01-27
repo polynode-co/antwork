@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
 
@@ -8,6 +9,13 @@ export async function POST(
   { params }: { params: { campaignId: string } }
 ) {
   try {
+    // Verify authentication
+    const authResult = await verifyAuthAndSubscription(request);
+    if (authResult instanceof NextResponse) {
+      return authResult;
+    }
+    // authenticatedUserId available for ownership verification if needed
+
     const campaignId = params.campaignId;
     
     if (!campaignId) {

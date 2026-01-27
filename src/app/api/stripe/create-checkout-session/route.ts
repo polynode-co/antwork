@@ -5,9 +5,17 @@ import { getPlanFromPriceId } from '@/lib/stripe-price-ids';
 import { StripeCustomerService } from '@/services/stripe-customer-service';
 import { retryStripeCall } from '@/lib/stripe-retry';
 import { TRIAL_PERIOD_DAYS, SUBSCRIPTION_LIMITS } from '@/lib/stripe-config';
+import { verifyAuthOrRespond } from '@/lib/api-auth';
 
 export async function POST(request: NextRequest) {
   try {
+    // Verify authentication
+    const authResult = await verifyAuthOrRespond(request);
+    if (authResult instanceof NextResponse) {
+      return authResult;
+    }
+    const authenticatedUserId = authResult.userId;
+
     // Initialize Stripe only when the route is called
     if (!process.env.STRIPE_SECRET_KEY) {
       return NextResponse.json(
@@ -19,7 +27,10 @@ export async function POST(request: NextRequest) {
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
       apiVersion: '2025-07-30.basil',
     });
-    const { priceId, customerId, userEmail, userName, successUrl, cancelUrl, metadata, isBusiness } = await request.json();
+    const { priceId, userEmail, userName, successUrl, cancelUrl, metadata, isBusiness } = await request.json();
+
+    // Use authenticated user ID as customerId for security
+    const customerId = authenticatedUserId;
 
     console.log('🔍 Checkout session request:', {
       priceId,

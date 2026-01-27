@@ -1,16 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
+import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId, accountId } = await request.json();
+    // Verify authentication
+    const authResult = await verifyAuthAndSubscription(request);
+    if (authResult instanceof NextResponse) {
+      return authResult;
+    }
+    const authenticatedUserId = authResult.userId;
 
-    if (!userId || !accountId) {
+    const { accountId } = await request.json();
+
+    // Use authenticated user ID
+    const userId = authenticatedUserId;
+
+    if (!accountId) {
       return NextResponse.json(
-        { error: 'Missing userId or accountId' },
+        { error: 'Missing accountId' },
         { status: 400 }
       );
     }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
+import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
 
@@ -9,16 +10,15 @@ export async function POST(
   { params }: { params: { campaignId: string } }
 ) {
   try {
-    const campaignId = params.campaignId;
-    const body = await request.json().catch(() => ({}));
-    const { userId } = body;
-
-    if (!userId) {
-      return NextResponse.json(
-        { error: 'User ID is required' },
-        { status: 400 }
-      );
+    // Verify authentication
+    const authResult = await verifyAuthAndSubscription(request);
+    if (authResult instanceof NextResponse) {
+      return authResult;
     }
+
+    // Use authenticated user ID instead of body parameter
+    const userId = authResult.userId;
+    const campaignId = params.campaignId;
 
     // Get the campaign to verify ownership/membership
     const campaignDoc = await adminDb.collection('campaigns').doc(campaignId).get();
