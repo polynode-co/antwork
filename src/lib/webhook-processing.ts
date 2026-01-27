@@ -270,23 +270,30 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
     const userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
     
     if (userId) {
+      // Get previous subscription data first - we may need it for fallback plan
+      const previousSubscription = await SubscriptionService.getUserSubscription(userId);
+
       // Get the price ID to determine the plan
       const priceId = subscription.items?.data?.[0]?.price?.id;
       let plan: UserSubscription['plan'] | undefined;
 
       if (!priceId) {
-        // FIX: Don't return early - still update status even without price ID
-        // This handles cases where subscription.items isn't populated in the webhook
-        console.warn(`⚠️ [Webhook] No price ID found in subscription update ${subscription.id}, will update status but not plan`);
-        // Try to get existing plan from Firestore
-        const existingSubscription = await SubscriptionService.getUserSubscription(userId);
-        plan = existingSubscription?.plan;
+        // No price ID in webhook - keep existing plan from Firestore
+        console.warn(`⚠️ [Webhook] No price ID found in subscription update ${subscription.id}, keeping existing plan`);
+        plan = previousSubscription?.plan;
       } else {
-        plan = SubscriptionService.mapStripePriceToPlan(priceId);
+        // Try to map the price ID to a plan
+        const mappedPlan = SubscriptionService.mapStripePriceToPlan(priceId);
+
+        if (mappedPlan) {
+          plan = mappedPlan;
+        } else {
+          // Unknown price ID - keep existing plan instead of downgrading
+          console.warn(`⚠️ [Webhook] Unknown price ID ${priceId} in subscription update ${subscription.id}`);
+          console.warn(`⚠️ [Webhook] Keeping existing plan '${previousSubscription?.plan}' instead of downgrading`);
+          plan = previousSubscription?.plan;
+        }
       }
-      
-      // Get previous subscription data to check if billing period changed
-      const previousSubscription = await SubscriptionService.getUserSubscription(userId);
       
       // Cast subscription to access period properties (Stripe uses snake_case in API responses)
       const subscriptionData = subscription as unknown as {
