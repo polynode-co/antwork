@@ -60,6 +60,9 @@ export function StripeCheckoutButton({
         throw new Error(t('failedLoadStripe'));
       }
 
+      // Get auth token
+      const token = await user.getIdToken();
+
       // Create checkout session - use Firebase UID for customer identification
       const response = await StripeService.createCheckoutSession({
         priceId,
@@ -73,7 +76,7 @@ export function StripeCheckoutButton({
         isBusiness: isBusiness, // Pass business status to checkout
         successUrl: `${window.location.origin}/home?success=subscription_created`,
         cancelUrl: `${window.location.origin}/#pricing?canceled=true`,
-      });
+      }, token);
 
       // Check if the response indicates a duplicate subscription
       if (response.error && response.existingSubscription) {

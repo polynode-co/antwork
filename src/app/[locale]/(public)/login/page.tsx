@@ -763,12 +763,11 @@ function AuthPageContent() {
       return;
     }
     
-    console.log('[Login] Auth state:', { 
-      hasUser: !!user, 
-      hasUserProfile: !!userProfile, 
+    console.log('[Login] Auth state:', {
+      hasUser: !!user,
+      hasUserProfile: !!userProfile,
       userProfileUndefined: userProfile === undefined,
-      emailVerified: user?.emailVerified,
-      paymentMethodCollected: userProfile?.paymentMethodCollected
+      emailVerified: user?.emailVerified
     });
     
     // Handle email verification success callback
@@ -817,20 +816,12 @@ function AuthPageContent() {
           router.push(decodedUrl);
         }
       } else {
-        // Check if onboarding is completed
-        // Onboarding is considered complete when paymentMethodCollected is true
-        // (This is consistent with OnboardingGuard and PaymentGuard)
-        if (!userProfile?.paymentMethodCollected) {
-          console.log('[Login] Redirecting to onboarding');
-          // User hasn't completed onboarding, redirect there with website param if present
-          if (websiteParam) {
-            router.push(`/onboarding?website=${encodeURIComponent(websiteParam)}`);
-          } else {
-            router.push('/onboarding');
-          }
+        // Redirect to /home - the auth guard will handle routing based on subscription status
+        // If user has no subscription, auth guard will redirect to onboarding
+        console.log('[Login] Redirecting to home (auth guard will handle subscription check)');
+        if (websiteParam) {
+          router.push(`/home?website=${encodeURIComponent(websiteParam)}`);
         } else {
-          console.log('[Login] Redirecting to home');
-          // User has completed onboarding, go to home (no subscription check in dev)
           router.push('/home');
         }
       }

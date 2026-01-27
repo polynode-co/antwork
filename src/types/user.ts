@@ -16,10 +16,6 @@ export interface UserProfile {
   industry?: string;
   referralSource?: string;
   
-  // Onboarding status
-  onboardingCompleted?: boolean;
-  paymentMethodCollected?: boolean;
-  
   // Trial information
   trialStartDate?: Date;
   trialEndDate?: Date;

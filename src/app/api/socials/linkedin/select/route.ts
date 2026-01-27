@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { PLAN_LIMITS, type PlanType } from '@/lib/plan-limits';
+import { verifyAuthOrRespond } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
 
@@ -24,6 +25,14 @@ interface LinkedInSessionData {
 
 export async function POST(request: NextRequest) {
   try {
+    // Use verifyAuthOrRespond instead of verifyAuthAndSubscription
+    // because users connect social accounts during onboarding BEFORE they have a subscription
+    const authResult = await verifyAuthOrRespond(request);
+    if (authResult instanceof NextResponse) {
+      return authResult;
+    }
+    const authenticatedUserId = authResult.userId;
+
     const body = await request.json();
     const { sessionId, selectedAccountIds } = body;
 
@@ -45,7 +54,7 @@ export async function POST(request: NextRequest) {
     }
 
     const sessionData = sessionDoc.data() as LinkedInSessionData | undefined;
-    
+
     if (!sessionData) {
       return NextResponse.json(
         { error: 'Invalid session data' },
@@ -58,6 +67,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: 'Invalid session platform' },
         { status: 400 }
+      );
+    }
+
+    // Verify the authenticated user owns this session
+    if (sessionData.userId !== authenticatedUserId) {
+      return NextResponse.json(
+        { error: 'Unauthorized - session does not belong to authenticated user' },
+        { status: 403 }
       );
     }
     
@@ -139,15 +156,17 @@ export async function POST(request: NextRequest) {
         
         const currentCount = allAccountsSnapshot.size;
         
-        // Get user's plan and trial status to determine limit
+        // Get user's plan and subscription status to determine limit
         const userDoc = await adminDbForCheck.collection('users').doc(userId).get();
         const userData = userDoc.data();
         const userPlan = (userData?.plan as PlanType) || 'starter';
-        const onboardingCompleted = Boolean(userData?.onboardingCompleted) || Boolean(userData?.paymentMethodCollected);
-        
+        // Check subscription status (single source of truth for onboarding completion)
+        const subscriptionStatus = userData?.subscriptionStatus as string | undefined;
+        const hasSubscription = subscriptionStatus === 'active' || subscriptionStatus === 'trialing';
+
         // Trial users get their chosen plan's limits (not downgraded to starter)
         // AI credits are handled separately and capped at 300 for trial users
-        const limit = onboardingCompleted ? PLAN_LIMITS[userPlan].socialAccounts : 5; // 5 during onboarding
+        const limit = hasSubscription ? PLAN_LIMITS[userPlan].socialAccounts : 5; // 5 during onboarding
         
         if (currentCount + newAccounts.length > limit) {
           const availableSlots = limit - currentCount;

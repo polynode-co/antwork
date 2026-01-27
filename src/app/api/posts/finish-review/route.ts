@@ -1,20 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
+import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { toApprove, toKeepAsDraft, toDiscard, userId } = body;
-
-    if (!userId) {
-      return NextResponse.json(
-        { error: 'userId is required' },
-        { status: 400 }
-      );
+    // Verify authentication
+    const authResult = await verifyAuthAndSubscription(request);
+    if (authResult instanceof NextResponse) {
+      return authResult;
     }
+    const authenticatedUserId = authResult.userId;
+
+    const body = await request.json();
+    const { toApprove, toKeepAsDraft, toDiscard } = body;
+
+    // Use authenticated user ID instead of body parameter
+    const userId = authenticatedUserId;
 
     if ((!toApprove || !Array.isArray(toApprove)) && 
         (!toKeepAsDraft || !Array.isArray(toKeepAsDraft)) && 

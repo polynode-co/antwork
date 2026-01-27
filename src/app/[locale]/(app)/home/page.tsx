@@ -5,6 +5,7 @@ import { useRouter } from '@/i18n/routing';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-context';
 import { useWorkspace } from '@/contexts/workspace-context';
+import { useSubscription } from '@/hooks/use-subscription';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
@@ -17,12 +18,13 @@ function HomeRedirectContent() {
   const [mounted, setMounted] = useState(false);
   const [hasRedirected, setHasRedirected] = useState(false);
   const { loading: authLoading, userProfile, user } = useAuth();
-  const { 
-    currentWorkspace, 
-    workspaces, 
+  const {
+    currentWorkspace,
+    workspaces,
     setCurrentWorkspace,
-    loading: workspaceLoading 
+    loading: workspaceLoading
   } = useWorkspace();
+  const { subscription, loading: subscriptionLoading } = useSubscription();
   const router = useRouter();
   const searchParams = useSearchParams();
   const t = useTranslations('common');
@@ -32,17 +34,9 @@ function HomeRedirectContent() {
   }, []);
 
   useEffect(() => {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'home/page.tsx:useEffect',message:'Home useEffect triggered',data:{mounted,authLoading,workspaceLoading,hasRedirected,userId:user?.uid,onboardingCompleted:userProfile?.onboardingCompleted,workspacesCount:workspaces?.length,currentWorkspaceId:currentWorkspace?.id},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H2,H3,H4,H5'})}).catch(()=>{});
-    // #endregion
-    
-    if (!mounted || authLoading || workspaceLoading || hasRedirected) return;
+    if (!mounted || authLoading || workspaceLoading || subscriptionLoading || hasRedirected) return;
 
     const handleRedirect = async () => {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'home/page.tsx:handleRedirect',message:'handleRedirect called',data:{workspacesLength:workspaces?.length,currentWorkspaceId:currentWorkspace?.id,lastWorkspaceId:userProfile?.lastWorkspaceId,onboardingCompleted:userProfile?.onboardingCompleted},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
-      // #endregion
-      
       // Don't clear the redirect flags yet - we'll clear them only after successfully finding a workspace
       // This helps detect redirect loops
       
@@ -144,67 +138,46 @@ function HomeRedirectContent() {
       // Mark as redirected to prevent re-running
       setHasRedirected(true);
 
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'home/page.tsx:redirectDecision',message:'About to redirect',data:{hasTargetWorkspace:!!targetWorkspace,targetWorkspaceId:targetWorkspace?.id,workspacesLength:workspaces?.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
-      // #endregion
-      
-      // Redirect to workspace dashboard
+      // IMPORTANT: Check subscription first - no subscription means user is still in onboarding
+      // A workspace may exist during onboarding (created early), but user hasn't completed payment yet
+      if (!subscription) {
+        console.log('[Home] No subscription found, redirecting to onboarding');
+        router.replace('/onboarding');
+        return;
+      }
+
+      // User has subscription - redirect to workspace dashboard
       if (targetWorkspace) {
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'home/page.tsx:redirectToWorkspace',message:'Redirecting to workspace dashboard',data:{workspaceId:targetWorkspace.id},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
-        // #endregion
-        
         // Clear onboarding redirect flags since we successfully found a workspace
         if (user?.uid) {
           sessionStorage.removeItem(`onboarding_completed_redirect_${user.uid}`);
           sessionStorage.removeItem(`onboarding_loop_detected_${user.uid}`);
         }
-        
+
         // Preserve showTour parameter if present
         const redirectUrl = `/workspace/${targetWorkspace.id}/dashboard`;
         const finalUrl = showTour === 'true' ? `${redirectUrl}?showTour=true` : redirectUrl;
         router.replace(finalUrl);
       } else {
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'home/page.tsx:noWorkspace',message:'No workspace found - redirecting to onboarding',data:{onboardingCompleted:userProfile?.onboardingCompleted,workspacesLength:workspaces?.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H4'})}).catch(()=>{});
-        // #endregion
-        
-        // No workspaces at all
-        console.error('[Home] No workspaces found!', { 
-          authLoading, 
-          workspaceLoading, 
-          onboardingCompleted: userProfile?.onboardingCompleted,
-          workspacesCount: workspaces.length 
-        });
-        
-        // Only redirect to onboarding if onboarding is not already completed
-        // This prevents redirect loops during onboarding completion
-        if (userProfile?.onboardingCompleted) {
-          // Onboarding is completed but no workspaces found - this shouldn't normally happen
-          // This is a recovery scenario - force them back to onboarding to create a workspace
-          console.error('[Home] CRITICAL: Onboarding completed but no workspace exists. Redirecting back to onboarding.');
-          toast.error('No workspace found. Please complete setup again.');
-          
-          // Clear onboarding flags to allow re-running (both old and user-scoped keys)
-          if (user?.uid) {
-            localStorage.removeItem(`onboarding_workspace_id_${user.uid}`);
-            localStorage.removeItem(`is_onboarding_${user.uid}`);
-          }
-          // Also clear old non-scoped keys for backward compatibility
-          localStorage.removeItem('onboarding_workspace_id');
-          localStorage.removeItem('is_onboarding');
-          
-          // Add recovery flag to skip the onboarding completed redirect
-          router.replace('/onboarding?recovery=true');
-        } else {
-          router.replace('/onboarding');
+        // Has subscription but no workspace - recovery scenario
+        console.error('[Home] CRITICAL: Has subscription but no workspace exists. Redirecting to onboarding recovery.');
+        toast.error('No workspace found. Please complete setup again.');
+
+        // Clear onboarding flags to allow re-running
+        if (user?.uid) {
+          localStorage.removeItem(`onboarding_workspace_id_${user.uid}`);
+          localStorage.removeItem(`is_onboarding_${user.uid}`);
         }
+        localStorage.removeItem('onboarding_workspace_id');
+        localStorage.removeItem('is_onboarding');
+
+        router.replace('/onboarding?recovery=true');
       }
     };
 
     handleRedirect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mounted, authLoading, workspaceLoading, hasRedirected]);
+  }, [mounted, authLoading, workspaceLoading, subscriptionLoading, hasRedirected]);
 
   // Show loading state while redirecting
   return <BrandedLoading message={t('loadingDashboard')} />;

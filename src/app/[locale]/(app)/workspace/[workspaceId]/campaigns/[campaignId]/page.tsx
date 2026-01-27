@@ -333,9 +333,13 @@ export default function CampaignDetailsPage() {
 
     setIsDeleting(true)
     try {
+      const token = await user.getIdToken()
       const response = await fetch('/api/posts/delete', {
         method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
         body: JSON.stringify({ postId: postToDelete.id, userId: user.uid })
       })
       
@@ -361,11 +365,13 @@ export default function CampaignDetailsPage() {
 
     try {
       setIsDeletingCampaign(true)
-      
+
+      const token = await user.getIdToken()
       const response = await fetch(`/api/campaigns/${campaignId}/delete`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
           userId: user.uid,

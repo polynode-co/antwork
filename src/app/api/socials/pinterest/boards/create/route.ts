@@ -2,17 +2,28 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { getPinterestApiBaseUrl, refreshPinterestToken } from '@/lib/platforms/pinterest/token';
 import type { SocialAccount } from '@/types/database';
+import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { workspaceId, userId, accountId, name, description, privacy } = body;
+    // Verify authentication
+    const authResult = await verifyAuthAndSubscription(request);
+    if (authResult instanceof NextResponse) {
+      return authResult;
+    }
+    const authenticatedUserId = authResult.userId;
 
-    if (!workspaceId || !userId || !accountId || !name) {
+    const body = await request.json();
+    const { workspaceId, accountId, name, description, privacy } = body;
+
+    // Use authenticated user ID
+    const userId = authenticatedUserId;
+
+    if (!workspaceId || !accountId || !name) {
       return NextResponse.json(
-        { error: 'Missing required fields: workspaceId, userId, accountId, or name' },
+        { error: 'Missing required fields: workspaceId, accountId, or name' },
         { status: 400 }
       );
     }

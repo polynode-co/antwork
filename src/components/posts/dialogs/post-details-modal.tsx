@@ -101,9 +101,13 @@ export function PostDetailsModal({
 
     setIsDeleting(true)
     try {
+      const token = await user.getIdToken()
       const response = await fetch('/api/posts/delete', {
         method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
         body: JSON.stringify({ postId: post.id, userId: user.uid })
       })
       

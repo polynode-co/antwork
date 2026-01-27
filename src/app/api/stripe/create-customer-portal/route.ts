@@ -2,9 +2,18 @@ import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { getPortalConfigId } from '@/lib/stripe-portal-config-ids';
 import { retryStripeCall } from '@/lib/stripe-retry';
+import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { getAdminDb } from '@/lib/firebase-admin';
 
 export async function POST(request: NextRequest) {
   try {
+    // Verify authentication
+    const authResult = await verifyAuthOrRespond(request);
+    if (authResult instanceof NextResponse) {
+      return authResult;
+    }
+    const authenticatedUserId = authResult.userId;
+
     // Initialize Stripe only when the route is called
     if (!process.env.STRIPE_SECRET_KEY) {
       return NextResponse.json(
@@ -16,11 +25,17 @@ export async function POST(request: NextRequest) {
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
       apiVersion: '2025-07-30.basil',
     });
-    const { customerId, returnUrl } = await request.json();
+    const { returnUrl } = await request.json();
+
+    // Get the user's Stripe customer ID from Firestore
+    const adminDb = getAdminDb();
+    const userDoc = await adminDb.collection('users').doc(authenticatedUserId).get();
+    const userData = userDoc.data();
+    const customerId = userData?.stripeCustomerId;
 
     if (!customerId) {
       return NextResponse.json(
-        { error: 'Customer ID is required' },
+        { error: 'No billing account found. Please subscribe first.' },
         { status: 400 }
       );
     }

@@ -488,12 +488,14 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       })
       
       setIsSubmitting(false)
-      
+
       // Start plan generation immediately after campaign creation
+      const token = await user.getIdToken()
       const planGenerationPromise = fetch(`/api/ai/campaigns/${campaignId}/plan`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
           userId: user.uid,

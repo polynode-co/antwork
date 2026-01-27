@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
+import { verifyAuthOrRespond } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
 
@@ -9,6 +10,14 @@ const responseCache = new Map<string, { data: unknown; timestamp: number }>();
 const CACHE_TTL_MS = 60 * 1000; // Cache for 60 seconds
 
 export async function GET(request: NextRequest) {
+  // Use verifyAuthOrRespond instead of verifyAuthAndSubscription
+  // because users connect social accounts during onboarding BEFORE they have a subscription
+  const authResult = await verifyAuthOrRespond(request);
+  if (authResult instanceof NextResponse) {
+    return authResult;
+  }
+  const authenticatedUserId = authResult.userId;
+
   const searchParams = request.nextUrl.searchParams;
   const sessionId = searchParams.get('sessionId');
 
@@ -36,12 +45,20 @@ export async function GET(request: NextRequest) {
     }
 
     const sessionData = sessionDoc.data();
-    
+
     // Verify platform matches
     if (sessionData?.platform !== 'youtube') {
       return NextResponse.json(
         { error: 'Invalid session platform' },
         { status: 400 }
+      );
+    }
+
+    // Verify the authenticated user owns this session
+    if (sessionData?.userId !== authenticatedUserId) {
+      return NextResponse.json(
+        { error: 'Unauthorized - session does not belong to authenticated user' },
+        { status: 403 }
       );
     }
     

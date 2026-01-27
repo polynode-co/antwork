@@ -1,12 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import type { DocumentSnapshot } from 'firebase-admin/firestore';
+import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 export async function GET(
   request: NextRequest,
   { params }: { params: { workspaceId: string } }
 ) {
   try {
+    // Verify authentication
+    const authResult = await verifyAuthAndSubscription(request);
+    if (authResult instanceof NextResponse) {
+      return authResult;
+    }
+    // authenticatedUserId available for ownership verification if needed
+
     const workspaceId = params.workspaceId;
 
     // Get all media for this workspace
@@ -37,11 +45,21 @@ export async function POST(
   { params }: { params: { workspaceId: string } }
 ) {
   try {
+    // Verify authentication
+    const authResult = await verifyAuthAndSubscription(request);
+    if (authResult instanceof NextResponse) {
+      return authResult;
+    }
+    const authenticatedUserId = authResult.userId;
+
     const workspaceId = params.workspaceId;
     const body = await request.json();
-    const { url, name, type, size, userId, tags } = body;
+    const { url, name, type, size, tags } = body;
 
-    if (!url || !name || !type || !userId) {
+    // Use authenticated user ID instead of body parameter
+    const userId = authenticatedUserId;
+
+    if (!url || !name || !type) {
       return NextResponse.json(
         { error: 'Missing required fields' },
         { status: 400 }
@@ -78,6 +96,13 @@ export async function DELETE(
   request: NextRequest
 ) {
   try {
+    // Verify authentication
+    const authResult = await verifyAuthAndSubscription(request);
+    if (authResult instanceof NextResponse) {
+      return authResult;
+    }
+    // authenticatedUserId available for ownership verification if needed
+
     const { searchParams } = new URL(request.url);
     const mediaId = searchParams.get('mediaId');
 

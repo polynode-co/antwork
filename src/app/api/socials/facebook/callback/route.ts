@@ -266,15 +266,17 @@ export async function GET(request: NextRequest) {
       
       const currentCount = allAccountsSnapshot.size;
       
-      // Get user's plan and trial status to determine limit
+      // Get user's plan and subscription status to determine limit
       const userDoc = await adminDb.collection('users').doc(userId).get();
       const userData = userDoc.data();
       const userPlan = (userData?.plan as PlanType) || 'starter';
-      const onboardingCompleted = Boolean(userData?.onboardingCompleted) || Boolean(userData?.paymentMethodCollected);
-      
+      // Check subscription status (single source of truth for onboarding completion)
+      const subscriptionStatus = userData?.subscriptionStatus as string | undefined;
+      const hasSubscription = subscriptionStatus === 'active' || subscriptionStatus === 'trialing';
+
       // Trial users get their chosen plan's limits (not downgraded to starter)
       // AI credits are handled separately and capped at 300 for trial users
-      const limit = onboardingCompleted ? PLAN_LIMITS[userPlan].socialAccounts : 5;
+      const limit = hasSubscription ? PLAN_LIMITS[userPlan].socialAccounts : 5;
       
       if (currentCount + newPagesCount > limit) {
         const redirectUrl = isOnboarding

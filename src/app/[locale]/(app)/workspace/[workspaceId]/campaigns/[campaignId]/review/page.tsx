@@ -354,8 +354,12 @@ export default function CampaignReviewPage() {
       planFetchControllerRef.current = abortController
       
       try {
+        const token = await user?.getIdToken()
         const response = await fetch(`/api/campaigns/${campaignId}/plan`, {
-          signal: abortController.signal
+          signal: abortController.signal,
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
         })
         
         // Check if request was aborted
@@ -395,7 +399,7 @@ export default function CampaignReviewPage() {
         fetchingCampaignIdRef.current = null
       }
     }
-  }, [campaignId, campaign, campaignsLoading])
+  }, [campaignId, campaign, campaignsLoading, user])
   
 
 
@@ -718,12 +722,19 @@ export default function CampaignReviewPage() {
     if (!user?.uid || textSuggestions.size === 0 || isLoadingSuggestionsRef.current) return
 
     const timeoutId = setTimeout(async () => {
+      // Get auth token for API calls
+      const token = await user.getIdToken()
+      if (!token) return
+
       // Save each post's suggestions
-      Array.from(textSuggestions.entries()).forEach(async ([postId, suggestions]) => {
+      for (const [postId, suggestions] of Array.from(textSuggestions.entries())) {
         try {
           await fetch('/api/posts/update', {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`,
+            },
             body: JSON.stringify({
               postId,
               textSuggestions: suggestions,
@@ -734,11 +745,11 @@ export default function CampaignReviewPage() {
         } catch (error) {
           console.error(`Error auto-saving suggestions for post ${postId}:`, error)
         }
-      })
+      }
     }, 1000) // Debounce by 1 second
 
     return () => clearTimeout(timeoutId)
-  }, [textSuggestions, user?.uid])
+  }, [textSuggestions, user])
 
   // Get the currently selected post
   const selectedPost = selectedPostId ? reviewPosts.find(p => p.id === selectedPostId) : null
@@ -880,6 +891,10 @@ export default function CampaignReviewPage() {
   const autoSave = React.useCallback(async () => {
     if (!editingPost || !user?.uid || !workspaceId) return
 
+    // Get auth token for API calls
+    const token = await user.getIdToken()
+    if (!token) return
+
     // Create a state snapshot for comparison
     // Note: keptMediaUrls order matters, so don't sort it
     const currentState = JSON.stringify({
@@ -971,9 +986,13 @@ export default function CampaignReviewPage() {
             }
             
             // Save metadata to Firestore media collection
+            const mediaToken = await user.getIdToken()
             await fetch(`/api/workspace/${workspaceId}/media`, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${mediaToken}`,
+              },
               body: JSON.stringify({
                 url,
                 name: mediaFile.file.name,
@@ -1044,7 +1063,10 @@ export default function CampaignReviewPage() {
 
       const response = await fetch('/api/posts/update', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
         body: JSON.stringify({
           postId: editingPost.id,
           content,
@@ -1101,7 +1123,7 @@ export default function CampaignReviewPage() {
     } finally {
       setIsAutoSaving(false)
     }
-  }, [editingPost, editContent, editDate, editTime, editPlatforms, keptMediaUrls, newMediaFiles, user?.uid, workspaceId, refreshPosts, selectedPlatformForView, socialAccounts, canSelectPlatform])
+  }, [editingPost, editContent, editDate, editTime, editPlatforms, keptMediaUrls, newMediaFiles, user, workspaceId, refreshPosts, selectedPlatformForView, socialAccounts, canSelectPlatform])
 
 
 
@@ -1662,6 +1684,10 @@ export default function CampaignReviewPage() {
   const handleAddPost = useCallback(async () => {
     if (!user || !campaign) return
 
+    // Get auth token for API call
+    const token = await user.getIdToken()
+    if (!token) return
+
     try {
       // Calculate date to add post at the end of the list
       // Use the last post's date + 1 day, or campaign end date + 1 day, or tomorrow
@@ -1687,6 +1713,7 @@ export default function CampaignReviewPage() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
           userId: user.uid,
@@ -1758,6 +1785,9 @@ export default function CampaignReviewPage() {
       return
     }
 
+    // Get auth token for API calls
+    const deleteToken = await user?.getIdToken()
+
     // Auto-discard similar posts for approved posts that don't have discarded counterparts
     const autoDiscardedPosts = new Set<string>()
     
@@ -1781,7 +1811,10 @@ export default function CampaignReviewPage() {
             deletePromises.push(
               fetch('/api/posts/delete', {
                 method: 'DELETE',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${deleteToken}`,
+                },
                 body: JSON.stringify({ postId: post.id, userId: user?.uid })
               }).then(response => {
                 if (!response.ok) {
@@ -1928,7 +1961,10 @@ export default function CampaignReviewPage() {
 
       const response = await fetch('/api/posts/finish-review', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${deleteToken}`,
+        },
         body: JSON.stringify({
           toApprove,
           toKeepAsDraft,

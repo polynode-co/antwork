@@ -60,10 +60,12 @@ export default function CaptionGenerator() {
     });
 
     try {
+      const token = user ? await user.getIdToken() : null;
       const response = await fetch('/api/tools/generate-caption', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...(token && { 'Authorization': `Bearer ${token}` }),
         },
         body: JSON.stringify({
           topic: topic.trim(),

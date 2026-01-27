@@ -675,11 +675,15 @@ export default function WorkspaceCalendar() {
         return
       }
       
+      const token = await user.getIdToken()
       const res = await fetch('/api/posts/update', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          postId: originalPostId, 
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          postId: originalPostId,
           scheduledFor: newDate.toISOString(),
           userId: user.uid
         })
@@ -1664,9 +1668,13 @@ export default function WorkspaceCalendar() {
 
           setIsDeleting(true)
           try {
+            const token = await user.getIdToken()
             const response = await fetch('/api/posts/delete', {
               method: 'DELETE',
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`,
+              },
               body: JSON.stringify({ postId: postToDelete.id, userId: user.uid })
             })
             

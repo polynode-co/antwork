@@ -476,9 +476,21 @@ export default function CampaignPlanPage() {
     const loadPlan = async () => {
       try {
         setLoading(true)
-        
+
+        // Get auth token for API call
+        const token = await user?.getIdToken()
+        if (!token) {
+          console.error('Error loading plan: No auth token available')
+          setLoading(false)
+          return
+        }
+
         // Try to load existing plan
-        const response = await fetch(`/api/ai/campaigns/${campaignId}/plan`)
+        const response = await fetch(`/api/ai/campaigns/${campaignId}/plan`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+        })
         if (response.status === 403) {
           // Plan has been approved - block access
           setPlanApproved(true)
@@ -594,6 +606,7 @@ export default function CampaignPlanPage() {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`,
               },
               body: JSON.stringify({
                 userId: user.uid,
@@ -699,7 +712,11 @@ export default function CampaignPlanPage() {
 
   // Autosave function with debouncing
   const autoSave = React.useCallback(async () => {
-    if (!plan) return
+    if (!plan || !user) return
+
+    // Get auth token for API call
+    const token = await user.getIdToken()
+    if (!token) return
 
     // Filter postDecisions to only include decisions for posts that actually exist
     // Also validate decision values are valid
@@ -742,8 +759,9 @@ export default function CampaignPlanPage() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify({ 
+        body: JSON.stringify({
           plan,
           postDecisions: postDecisionsObj,
         }),
@@ -798,7 +816,7 @@ export default function CampaignPlanPage() {
     } finally {
       setIsAutoSaving(false)
     }
-  }, [plan, postDecisions, campaignId])
+  }, [plan, postDecisions, campaignId, user])
 
   // Autosave effect with debouncing
   React.useEffect(() => {
@@ -896,8 +914,12 @@ export default function CampaignPlanPage() {
   }
 
   const handleDiscardPost = async (index: number) => {
-    if (!plan) return
-    
+    if (!plan || !user) return
+
+    // Get auth token for API call
+    const token = await user.getIdToken()
+    if (!token) return
+
     // Mark the post as discarded instead of removing it
     const newDecisions = new Map(postDecisions)
     newDecisions.set(index, 'discard')
@@ -921,8 +943,9 @@ export default function CampaignPlanPage() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify({ 
+        body: JSON.stringify({
           plan,
           postDecisions: postDecisionsObj,
         }),
@@ -1101,7 +1124,11 @@ export default function CampaignPlanPage() {
   }, [plan, postDecisions, postDecisionsKey])
 
   const savePlan = async (showToast = true) => {
-    if (!plan) return
+    if (!plan || !user) return
+
+    // Get auth token for API call
+    const token = await user.getIdToken()
+    if (!token) return
 
     try {
       setSaving(true)
@@ -1137,8 +1164,9 @@ export default function CampaignPlanPage() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify({ 
+        body: JSON.stringify({
           plan,
           postDecisions: postDecisionsObj,
         }),
@@ -1519,10 +1547,12 @@ export default function CampaignPlanPage() {
       await savePlan(false)
       
       // Mark plan as approved
+      const approveToken = await user?.getIdToken()
       await fetch(`/api/campaigns/${campaignId}/plan/approve`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${approveToken}`,
         },
       })
       

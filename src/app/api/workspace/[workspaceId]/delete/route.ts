@@ -3,6 +3,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { StorageAdminService } from '@/services/storage-admin-service';
 import { vertexSearchService } from '@/services/vertex-search-service';
+import { verifyAuthOrRespond } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
 
@@ -11,16 +12,15 @@ export async function DELETE(
   { params }: { params: { workspaceId: string } }
 ) {
   try {
-    const { workspaceId } = params;
-    const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('userId');
-
-    if (!userId) {
-      return NextResponse.json(
-        { error: 'User ID is required' },
-        { status: 400 }
-      );
+    // Verify authentication
+    const authResult = await verifyAuthOrRespond(request);
+    if (authResult instanceof NextResponse) {
+      return authResult;
     }
+
+    const { workspaceId } = params;
+    // Use authenticated user ID instead of query parameter
+    const userId = authResult.userId;
 
     // Get the workspace to check ownership and get logo URL
     const workspaceRef = adminDb.collection('workspaces').doc(workspaceId);

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Settings, Loader2 } from 'lucide-react';
 import { StripeService } from '@/services/stripe-service';
+import { useAuth } from '@/components/auth/auth-context';
 
 interface CustomerPortalButtonProps {
   customerId: string;
@@ -29,17 +30,19 @@ export function CustomerPortalButton({
   onError,
 }: CustomerPortalButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
+  const { user } = useAuth();
 
   const handlePortalRedirect = async () => {
-    if (isLoading || disabled) return;
+    if (isLoading || disabled || !user) return;
 
     setIsLoading(true);
 
     try {
+      const token = await user.getIdToken();
       const { url } = await StripeService.createCustomerPortalSession({
         customerId,
         returnUrl: returnUrl || `${window.location.origin}/home`,
-      });
+      }, token);
 
       StripeService.redirectToCustomerPortal(url);
       onSuccess?.();

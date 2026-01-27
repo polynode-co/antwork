@@ -342,7 +342,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
             emailVerified: user.emailVerified,
             ...(profile && {
               createdAt: getCreatedAtISO(),
-              paymentMethodCollected: profile.paymentMethodCollected,
             }),
           })
         }

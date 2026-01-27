@@ -41,6 +41,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useTranslations, useLocale } from 'next-intl'
 import { SimplifiedBrandModal } from '@/components/forms/brand-dna/simplified-brand-modal'
 import { WorkspaceSettingsModal } from '@/components/forms/brand-dna/workspace-settings-modal'
+import { toast } from 'sonner'
 
 // Helper function to extract platforms and accounts from a post
 const getPostPlatformAccounts = (
@@ -139,6 +140,31 @@ export default function WorkspaceDashboard() {
   const prevWorkspaceIdRef = useRef<string | undefined>(undefined)
   const prevCurrentWorkspaceIdRef = useRef<string | undefined>(undefined)
   
+  // Handle from=onboarding query param (complete onboarding after payment redirect)
+  const hasCompletedOnboardingRef = useRef(false)
+  useEffect(() => {
+    const fromOnboarding = searchParams.get('from') === 'onboarding'
+
+    if (!fromOnboarding || !user || hasCompletedOnboardingRef.current) return
+
+    // Handle onboarding completion - subscription is the source of truth (set by webhook)
+    // Just show welcome message and clean up query param
+    const completeOnboarding = () => {
+      hasCompletedOnboardingRef.current = true
+      toast.success('Welcome to Antwork!')
+
+      // Clean up query param
+      const newParams = new URLSearchParams(searchParams)
+      newParams.delete('from')
+      const newUrl = newParams.toString()
+        ? `/workspace/${workspaceId}/dashboard?${newParams.toString()}`
+        : `/workspace/${workspaceId}/dashboard`
+      router.replace(newUrl, { scroll: false })
+    }
+
+    completeOnboarding()
+  }, [searchParams, router, workspaceId, user])
+
   // Check for showBrand query param and load brand data
   useEffect(() => {
     if (!currentWorkspace || hasFetchedBrandData.current) return

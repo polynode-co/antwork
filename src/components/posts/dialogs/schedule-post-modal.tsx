@@ -77,10 +77,14 @@ export function SchedulePostModal({
       }
 
       console.log('Scheduling post with payload:', updatePayload)
-      
+
+      const token = await user.getIdToken()
       const response = await fetch('/api/posts/update', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
         body: JSON.stringify(updatePayload)
       })
 

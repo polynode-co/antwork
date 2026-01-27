@@ -814,9 +814,21 @@ export function ComposeCanvas({
           // Generate image based on user prompt
           // If reference image is selected: generate new image based on prompt + reference image
           // If no reference image: generate new image based only on prompt
+          if (!user?.uid) {
+            throw new Error('Not authenticated')
+          }
+          const { getAuth } = await import('firebase/auth')
+          const auth = getAuth()
+          const imageToken = await auth.currentUser?.getIdToken()
+          if (!imageToken) {
+            throw new Error('Not authenticated')
+          }
           const imageResponse = await fetch('/api/ai/generate-image', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${imageToken}`,
+            },
             body: JSON.stringify({
               workspaceId,
               brandName,

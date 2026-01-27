@@ -44,10 +44,11 @@ export default function PricingPage() {
 
     setLoadingPortal(planId);
     try {
+      const token = await user.getIdToken();
       const response = await StripeService.createCustomerPortalSession({
         customerId: subscription.stripeCustomerId, // Use Stripe customer ID, not Firebase UID
         returnUrl: window.location.href,
-      });
+      }, token);
 
       if (response.url) {
         window.location.href = response.url;

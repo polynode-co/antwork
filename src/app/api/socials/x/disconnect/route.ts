@@ -1,13 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminDb, admin } from '@/lib/firebase-admin'
+import { verifyAuthAndSubscription } from '@/lib/api-auth'
 
 const adminDb = getAdminDb()
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId, workspaceId } = await request.json()
-    if (!userId || !workspaceId) {
-      return NextResponse.json({ error: 'Missing userId or workspaceId' }, { status: 400 })
+    // Verify authentication
+    const authResult = await verifyAuthAndSubscription(request)
+    if (authResult instanceof NextResponse) {
+      return authResult
+    }
+    const authenticatedUserId = authResult.userId
+
+    const { workspaceId } = await request.json()
+
+    // Use authenticated user ID
+    const userId = authenticatedUserId
+
+    if (!workspaceId) {
+      return NextResponse.json({ error: 'Missing workspaceId' }, { status: 400 })
     }
 
     // Find all X accounts for this workspace

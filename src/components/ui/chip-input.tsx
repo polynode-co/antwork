@@ -45,7 +45,7 @@ export function ChipInput({ value, onChange, placeholder, className }: ChipInput
           <Badge
             key={index}
             variant="secondary"
-            className="bg-gray-200 dark:bg-muted text-gray-800 dark:text-palette-cream hover:bg-gray-300 dark:hover:bg-muted/80 pl-2.5 pr-1.5 py-1 flex items-center gap-1 shadow-none"
+            className="bg-gray-200 dark:bg-palette-orange text-gray-800 dark:text-white hover:bg-gray-300 dark:hover:bg-palette-orange/90 pl-2.5 pr-1.5 py-1 flex items-center gap-1 shadow-none"
           >
             <span>{chip}</span>
             <button
@@ -54,7 +54,7 @@ export function ChipInput({ value, onChange, placeholder, className }: ChipInput
                 e.stopPropagation();
                 removeChip(index);
               }}
-              className="rounded-full hover:bg-gray-400 dark:hover:bg-muted-foreground/20 p-0.5"
+              className="rounded-full hover:bg-gray-400 dark:hover:bg-white/20 p-0.5"
             >
               <X className="h-3 w-3" />
             </button>

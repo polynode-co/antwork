@@ -18,11 +18,12 @@ export interface CustomerPortalParams {
 }
 
 export class StripeService {
-  static async createCheckoutSession(params: CreateCheckoutSessionParams) {
+  static async createCheckoutSession(params: CreateCheckoutSessionParams, authToken: string) {
     const response = await fetch('/api/stripe/create-checkout-session', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`,
       },
       body: JSON.stringify(params),
     });
@@ -35,11 +36,12 @@ export class StripeService {
     return response.json();
   }
 
-  static async createCustomerPortalSession(params: CustomerPortalParams) {
+  static async createCustomerPortalSession(params: CustomerPortalParams, authToken: string) {
     const response = await fetch('/api/stripe/create-customer-portal', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`,
       },
       body: JSON.stringify(params),
     });

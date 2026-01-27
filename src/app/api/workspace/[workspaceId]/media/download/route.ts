@@ -1,12 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import admin from 'firebase-admin';
+import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 export async function GET(
   request: NextRequest,
   { params }: { params: { workspaceId: string } }
 ) {
   try {
+    // Verify authentication
+    const authResult = await verifyAuthAndSubscription(request);
+    if (authResult instanceof NextResponse) {
+      return authResult;
+    }
+    const authenticatedUserId = authResult.userId;
+
     const { searchParams } = new URL(request.url);
     const mediaId = searchParams.get('mediaId');
     const workspaceId = params.workspaceId;
@@ -18,15 +26,46 @@ export async function GET(
       );
     }
 
+    // Verify user has access to this workspace
+    const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
+    if (!workspaceDoc.exists) {
+      return NextResponse.json(
+        { error: 'Workspace not found' },
+        { status: 404 }
+      );
+    }
+    const workspaceData = workspaceDoc.data();
+    const isOwner = workspaceData?.ownerId === authenticatedUserId;
+    const isMember = workspaceData?.members?.includes(authenticatedUserId);
+    if (!isOwner && !isMember) {
+      return NextResponse.json(
+        { error: 'Unauthorized - not a member of this workspace' },
+        { status: 403 }
+      );
+    }
+
     // Check if mediaId is a URL (for post media) or a document ID (for uploaded media)
     const isUrl = mediaId.startsWith('http://') || mediaId.startsWith('https://');
-    
+
     let url: string;
     let fileName: string | undefined;
-    
+
     if (isUrl) {
-      // mediaId is a URL - extract path directly (for post media)
+      // mediaId is a URL - verify the URL belongs to this workspace's storage path
       url = mediaId;
+
+      // Extract path and verify it belongs to this workspace
+      const pathMatch = url.match(/\/o\/(.+?)(\?|$)/);
+      if (pathMatch && pathMatch[1]) {
+        const path = decodeURIComponent(pathMatch[1]);
+        // Verify the path contains the workspace ID (workspace media is stored under workspaces/{workspaceId}/)
+        if (!path.includes(`workspaces/${workspaceId}/`) && !path.includes(`workspaces%2F${workspaceId}%2F`)) {
+          return NextResponse.json(
+            { error: 'Unauthorized - media does not belong to this workspace' },
+            { status: 403 }
+          );
+        }
+      }
       // fileName will be extracted from path later
     } else {
       // mediaId is a document ID - fetch from Firestore (for uploaded media)

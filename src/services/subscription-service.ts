@@ -425,6 +425,7 @@ export class SubscriptionService {
 
   /**
    * Convert Stripe subscription to Firestore format
+   * Throws an error if the price ID is not recognized - new subscriptions MUST have a valid plan
    */
   static convertStripeSubscription(
     userId: string,
@@ -433,13 +434,22 @@ export class SubscriptionService {
   ): UserSubscription {
     // Get the price ID from the subscription items
     const priceId = stripeSubscription.items?.data?.[0]?.price?.id;
-    
+
     if (!priceId) {
       console.error('❌ No price ID found in subscription:', stripeSubscription.id);
       console.error('❌ Subscription items:', stripeSubscription.items);
       throw new Error('No price ID found in subscription');
     }
-    
+
+    // Map price ID to plan - throws if not recognized
+    const plan = this.mapStripePriceToPlan(priceId);
+
+    if (!plan) {
+      console.error(`❌ Unknown price ID in new subscription: ${priceId}`);
+      console.error(`❌ Subscription ID: ${stripeSubscription.id}`);
+      console.error(`❌ This likely means the price ID is from a different environment or not in config`);
+      throw new Error(`Unknown price ID: ${priceId}. Check config/stripe/price-ids.*.json for the correct environment.`);
+    }
 
     const subscription = stripeSubscription as unknown as {
       id: string;
@@ -455,7 +465,7 @@ export class SubscriptionService {
       stripeCustomerId: stripeCustomer.id,
       subscriptionId: subscription.id,
       subscriptionStatus: subscription.status as UserSubscription['subscriptionStatus'],
-      plan: this.mapStripePriceToPlan(priceId),
+      plan,
       currentPeriodStart: typeof subscription.current_period_start === 'number' ? new Date(subscription.current_period_start * 1000) : undefined,
       currentPeriodEnd: typeof subscription.current_period_end === 'number' ? new Date(subscription.current_period_end * 1000) : undefined,
       trialEnd: typeof subscription.trial_end === 'number' ? new Date(subscription.trial_end * 1000) : undefined,
@@ -465,17 +475,25 @@ export class SubscriptionService {
 
   /**
    * Map Stripe price ID to subscription plan
+   * Returns null if the price ID is not recognized - callers must handle this case
    */
-  static mapStripePriceToPlan(priceId: string): UserSubscription['plan'] {
-    
+  static mapStripePriceToPlan(priceId: string): UserSubscription['plan'] | null {
+
     // Use centralized price ID lookup
     const plan = getPlanFromPriceId(priceId);
-    
+
     if (plan) {
       return plan;
     }
 
-    return 'starter'; // Default to starter plan
+    // Log warning when price ID doesn't match - this could indicate:
+    // 1. Price ID from wrong environment (dev vs stg vs prd)
+    // 2. New price ID not added to config
+    // 3. Subscription created with an old/legacy price ID
+    console.warn(`⚠️ [SubscriptionService] Unknown price ID: ${priceId}`);
+    console.warn(`⚠️ [SubscriptionService] Check if this price ID exists in config/stripe/price-ids.*.json`);
+
+    return null; // Return null instead of defaulting - let caller decide what to do
   }
 
   /**

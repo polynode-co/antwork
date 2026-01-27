@@ -210,9 +210,13 @@ export function PostsTable({
 
     setIsUnscheduling(post.id)
     try {
+      const token = await user.getIdToken()
       const response = await fetch('/api/posts/disapprove', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
         body: JSON.stringify({ postIds: [post.id], userId: user.uid })
       })
 
@@ -250,9 +254,13 @@ export function PostsTable({
       const scheduledDateTime = new Date()
       scheduledDateTime.setMinutes(scheduledDateTime.getMinutes() + 1)
 
+      const updateToken = await user.getIdToken()
       const response = await fetch('/api/posts/update', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${updateToken}`,
+        },
         body: JSON.stringify({
           postId: post.id,
           scheduledFor: scheduledDateTime.toISOString(),

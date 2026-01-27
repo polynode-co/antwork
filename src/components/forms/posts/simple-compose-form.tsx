@@ -507,10 +507,12 @@ export function SimpleComposeForm({
 
     setIsGeneratingImage(true)
     try {
+      const token = await user?.getIdToken()
       const response = await fetch('/api/ai/generate-image', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
           workspaceId: currentWorkspace.id,
@@ -844,11 +846,13 @@ export function SimpleComposeForm({
           imageSize: existingImageBase64?.length,
           mimeType: existingImageMimeType,
         })
-        
+
+        const imageToken = await user?.getIdToken()
         const response = await fetch('/api/ai/generate-image', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'Authorization': `Bearer ${imageToken}`,
           },
           body: JSON.stringify(requestBody)
         })
@@ -907,10 +911,12 @@ export function SimpleComposeForm({
           }
         }
         
+        const generateImageToken = await user?.getIdToken()
         const imageResponse = await fetch('/api/posts/generate-image', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'Authorization': `Bearer ${generateImageToken}`,
           },
           body: JSON.stringify({
             workspaceId: currentWorkspace.id,
@@ -1175,10 +1181,12 @@ export function SimpleComposeForm({
       }
 
       // Call the API to create the post
+      const createToken = await user.getIdToken()
       const response = await fetch('/api/posts/create', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${createToken}`,
         },
         body: JSON.stringify({
           userId: user.uid,
@@ -1228,7 +1236,7 @@ export function SimpleComposeForm({
     } finally {
       setIsSubmitting(false)
     }
-  }, [user?.uid, currentWorkspace, campaigns, mediaFiles, socialAccounts, onSuccess, setContent, setMediaFiles, setScheduledDate, setScheduledTime, setSelectedCampaign, setSelectedPlatforms, tToasts])
+  }, [user, currentWorkspace, campaigns, mediaFiles, socialAccounts, onSuccess, setContent, setMediaFiles, setScheduledDate, setScheduledTime, setSelectedCampaign, setSelectedPlatforms, tToasts])
 
   // Expose publish handler to parent - use refs to avoid infinite loops
   const onPublishReadyRef = useRef(onPublishReady)

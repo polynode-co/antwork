@@ -117,9 +117,14 @@ export default function MediaPage() {
   const loadMediaFiles = async () => {
     try {
       setLoading(true)
-      
+
       // 1. Load uploaded media from Firestore
-      const response = await fetch(`/api/workspace/${workspaceId}/media`)
+      const token = await user?.getIdToken()
+      const response = await fetch(`/api/workspace/${workspaceId}/media`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      })
       const uploadedMediaFiles: MediaFile[] = []
       
       if (response.ok) {
@@ -339,9 +344,13 @@ export default function MediaPage() {
         }
         
         // Save metadata to Firestore
+        const token = await user.getIdToken()
         await fetch(`/api/workspace/${workspaceId}/media`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
           body: JSON.stringify({
             url,
             name: file.name,
@@ -384,8 +393,12 @@ export default function MediaPage() {
       
       // Delete from Firestore if it's an uploaded media file
       if (mediaFile.source === 'uploaded') {
+        const token = await user?.getIdToken()
         await fetch(`/api/workspace/${workspaceId}/media?mediaId=${mediaFile.id}`, {
-          method: 'DELETE'
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
         })
       }
       
