@@ -467,13 +467,20 @@ export class SubscriptionService {
    * Map Stripe price ID to subscription plan
    */
   static mapStripePriceToPlan(priceId: string): UserSubscription['plan'] {
-    
+
     // Use centralized price ID lookup
     const plan = getPlanFromPriceId(priceId);
-    
+
     if (plan) {
       return plan;
     }
+
+    // FIX: Log warning when price ID doesn't match - this could indicate:
+    // 1. Price ID from wrong environment (dev vs stg vs prd)
+    // 2. New price ID not added to config
+    // 3. Subscription created with an old/legacy price ID
+    console.warn(`⚠️ [SubscriptionService] Unknown price ID: ${priceId} - defaulting to 'starter' plan`);
+    console.warn(`⚠️ [SubscriptionService] Check if this price ID exists in config/stripe/price-ids.*.json`);
 
     return 'starter'; // Default to starter plan
   }
