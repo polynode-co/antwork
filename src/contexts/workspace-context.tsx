@@ -15,6 +15,7 @@ interface WorkspaceContextType {
   setCurrentCampaign: (campaign: Campaign | null) => void;
   refreshData: () => Promise<void>;
   refreshPosts: () => Promise<void>;
+  updateWorkspaceSearchConfig: (searchConfig: Workspace['searchConfig']) => void;
   loading: boolean;
   campaignsLoading: boolean;
 }
@@ -141,6 +142,18 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     // This function is kept for potential future use cases where we need to track the current campaign
   }, []);
 
+  // Update searchConfig in the current workspace (used when datastore status changes)
+  const updateWorkspaceSearchConfig = useCallback((searchConfig: Workspace['searchConfig']) => {
+    setCurrentWorkspaceState(prev => {
+      if (!prev) return prev;
+      return { ...prev, searchConfig };
+    });
+    // Also update in workspaces list
+    setWorkspaces(prev => prev.map(ws =>
+      ws.id === currentWorkspace?.id ? { ...ws, searchConfig } : ws
+    ));
+  }, [currentWorkspace?.id]);
+
   // Initial data fetch - only run once when user changes
   useEffect(() => {
     if (user?.uid) {
@@ -161,6 +174,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         setCurrentCampaign,
         refreshData,
         refreshPosts,
+        updateWorkspaceSearchConfig,
         loading,
         campaignsLoading,
       }}

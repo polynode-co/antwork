@@ -912,22 +912,24 @@ export default function BrandSetupPage() {
 
           {/* Right Content Area */}
           <div className="flex-1 flex flex-col min-h-screen bg-palette-dark">
-            <div className="flex-1 px-4 sm:px-6 md:px-12 pt-6 md:pt-12 overflow-y-auto">
-              <div className="max-w-4xl mx-auto pb-8">
-                <div className="mb-12 text-center">
-                  <h2 className="text-4xl font-bold text-white mb-4">
+            <div className="flex-1 flex items-center justify-center px-4 sm:px-6 md:px-12 py-6 md:py-12 overflow-y-auto">
+              <div className="w-full max-w-2xl">
+                {/* Header */}
+                <div className="mb-8 text-center">
+                  <h2 className="text-3xl md:text-4xl font-bold text-white mb-3">
                     {brandReviewSubStep === 'basic-info' && t('review.subSteps.basicInfo')}
                     {brandReviewSubStep === 'colors' && t('review.subSteps.colors')}
                     {brandReviewSubStep === 'typography' && t('review.subSteps.typography')}
                   </h2>
-                  <p className="text-lg text-gray-300">
+                  <p className="text-base text-gray-400">
                     {brandReviewSubStep === 'basic-info' && t('review.subSteps.basicInfoDescription')}
                     {brandReviewSubStep === 'colors' && t('review.subSteps.colorsDescription')}
                     {brandReviewSubStep === 'typography' && t('review.subSteps.typographyDescription')}
                   </p>
                 </div>
-                
-                <div className="w-full">
+
+                {/* Content Card */}
+                <div className="bg-palette-dark-lighter/50 border border-palette-cream/10 rounded-2xl p-6 md:p-8">
                   {brandReviewSubStep === 'basic-info' && (
                     <BasicInformationStep
                       data={{
@@ -965,7 +967,7 @@ export default function BrandSetupPage() {
 
             {/* Footer Navigation - Sticky at bottom */}
             <div className="mt-auto border-t border-palette-cream/10 bg-palette-dark px-4 sm:px-6 md:px-12 py-4 md:py-6">
-              <div className="max-w-4xl mx-auto flex justify-between">
+              <div className="max-w-2xl mx-auto flex justify-between">
                 {brandReviewSubStep !== 'basic-info' ? (
                   <Button
                     variant="ghost"
@@ -1131,25 +1133,26 @@ export default function BrandSetupPage() {
 
           {/* Right Content Area - Full Screen */}
           <div className="flex-1 flex flex-col min-h-screen bg-palette-dark">
-            <div className="flex-1 px-4 sm:px-6 md:px-12 pt-6 md:pt-12 overflow-y-auto">
-              <div className="max-w-4xl mx-auto pb-8">
-                <div className="mb-12 text-center">
-                  <h2 className="text-4xl font-bold text-white mb-4">
+            <div className="flex-1 flex items-center justify-center px-4 sm:px-6 md:px-12 py-6 md:py-12 overflow-y-auto">
+              <div className="w-full max-w-2xl">
+                {/* Header */}
+                <div className="mb-8 text-center">
+                  <h2 className="text-3xl md:text-4xl font-bold text-white mb-3">
                     {currentStep === 'content-goals' && t('contentSteps.goals.title')}
                     {currentStep === 'content-tone' && t('contentSteps.tone.title')}
                     {currentStep === 'content-audience' && t('contentSteps.audience.title')}
                     {currentStep === 'content-guidelines' && t('contentSteps.guidelines.title')}
                   </h2>
-                  <p className="text-lg text-gray-300">
+                  <p className="text-base text-gray-400">
                     {currentStep === 'content-goals' && t('contentSteps.goals.description')}
                     {currentStep === 'content-tone' && t('contentSteps.tone.description')}
                     {currentStep === 'content-audience' && t('contentSteps.audience.description')}
                     {currentStep === 'content-guidelines' && t('contentSteps.guidelines.description')}
                   </p>
                 </div>
-                
-                {/* Full Screen Content - No Card */}
-                <div className="w-full">
+
+                {/* Content Card */}
+                <div className="bg-palette-dark-lighter/50 border border-palette-cream/10 rounded-2xl p-6 md:p-8">
                   {currentStep === 'content-goals' && (
                     <MainGoalsStep
                       data={contentGuidelinesData}
@@ -1200,7 +1203,7 @@ export default function BrandSetupPage() {
 
             {/* Footer Navigation - Sticky at bottom */}
             <div className="mt-auto border-t border-palette-cream/10 bg-palette-dark px-4 sm:px-6 md:px-12 py-4 md:py-6">
-              <div className="max-w-4xl mx-auto flex justify-between">
+              <div className="max-w-2xl mx-auto flex justify-between">
                 {currentStep === 'content-goals' ? (
                   <Button
                     variant="ghost"

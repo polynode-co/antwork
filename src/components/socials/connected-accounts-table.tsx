@@ -493,7 +493,7 @@ export function ConnectedAccountsTable({
                               className={cn(
                                 'object-contain w-full h-full',
                                 account.platform === 'tiktok' ? 'brightness-0 invert' : '',
-                                account.platform === 'pinterest' ? 'brightness-0 invert' : ''
+                                ''
                               )}
                             />
                           ) : (
@@ -543,7 +543,7 @@ export function ConnectedAccountsTable({
                             className={cn(
                               'object-contain w-full h-full',
                               account.platform === 'tiktok' ? 'brightness-0 invert' : '',
-                              account.platform === 'pinterest' ? 'brightness-0 invert' : ''
+                              ''
                             )}
                           />
                         ) : (

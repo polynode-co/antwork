@@ -46,6 +46,7 @@ function OnboardingPageContent() {
   // Always initialize at step 1 to avoid hydration mismatch (server doesn't have window)
   // We'll check OAuth params after mount and update step accordingly
   const [currentStep, setCurrentStep] = useState(1);
+  const [hasInitializedStep, setHasInitializedStep] = useState(false); // Track if we've determined the correct initial step
   const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([1])); // Track visited steps
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [isCreatingWorkspace, setIsCreatingWorkspace] = useState(false);
@@ -326,33 +327,34 @@ function OnboardingPageContent() {
   }, [user, userProfile, router, isRecoveryMode, searchParams, updateUserProfile]);
 
   // Check for existing workspace on mount (database is single source of truth)
+  // If no workspace exists, create one immediately so it's available for all steps
   useEffect(() => {
-    const checkExistingWorkspace = async () => {
+    const checkOrCreateWorkspace = async () => {
       if (!user?.uid) {
         return;
       }
-      
+
       // Don't check workspaces if user has completed onboarding - they should be redirected
       if (userProfile?.onboardingCompleted) {
         console.log('[Onboarding] User has completed onboarding, skipping workspace check');
         return;
       }
-      
+
       // Prevent multiple simultaneous checks (React Strict Mode + re-renders)
       if (hasCheckedWorkspace.current) {
         console.log('[Onboarding] Workspace check already performed, skipping...');
         return;
       }
-      
+
       hasCheckedWorkspace.current = true;
-      
+
       console.log('[Onboarding] Checking for existing workspaces in database...');
-      
+
       try {
         // Check database for existing workspaces
         const existingWorkspaces = await DatabaseService.getWorkspacesByUser(user.uid);
         console.log('[Onboarding] Found existing workspaces:', existingWorkspaces.length);
-        
+
         if (existingWorkspaces.length > 0) {
           // Use the first existing workspace
           const firstWorkspace = existingWorkspaces[0];
@@ -365,21 +367,27 @@ function OnboardingPageContent() {
             return prev;
           });
         } else {
-          console.log('[Onboarding] No existing workspace found. Will create when user proceeds from Step 1.');
-          setWorkspaceId(prev => {
-            // Only update if different to prevent unnecessary re-renders
-            if (prev !== null) {
-              return null;
-            }
-            return prev;
-          });
+          // Create workspace immediately so it's available for all onboarding steps
+          // This ensures social account connections work even if user skips Step 1
+          console.log('[Onboarding] No existing workspace found. Creating workspace now...');
+          try {
+            const newWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
+              name: 'My Workspace',
+              description: ''
+            });
+            console.log('[Onboarding] Successfully created workspace:', newWorkspaceId);
+            setWorkspaceId(newWorkspaceId);
+          } catch (createError) {
+            console.error('[Onboarding] Error creating workspace:', createError);
+            // Don't set workspaceId to null - leave it undefined so we can retry
+          }
         }
       } catch (error) {
         console.error('[Onboarding] Error checking workspaces:', error);
       }
     };
 
-    checkExistingWorkspace();
+    checkOrCreateWorkspace();
   }, [user, userProfile]);
 
   // Load initial website from URL params or localStorage on first mount
@@ -611,10 +619,11 @@ function OnboardingPageContent() {
   }, [currentStep]);
 
   // Check if returning from OAuth (success or error) - run this ASAP after mount
+  // This determines the initial step to prevent flash of step 1 when returning from OAuth
   useEffect(() => {
     const success = searchParams.get('success');
     const error = searchParams.get('error');
-    
+
     // If we have OAuth params, immediately navigate to step 2 (don't wait for user)
     // This happens on client-side only after hydration, avoiding SSR mismatch
     const isReturningFromOAuth = success || error;
@@ -622,11 +631,18 @@ function OnboardingPageContent() {
       console.log('[Onboarding] Returning from OAuth, navigating to Step 2');
       setCurrentStep(2);
       setVisitedSteps(prev => new Set([...Array.from(prev), 2]));
+      // Mark step as initialized so UI can render step 2 immediately
+      setHasInitializedStep(true);
       return; // Early return - don't process toast/cleanup yet
     }
-    
+
+    // Mark step as initialized for non-OAuth cases (normal page load)
+    if (!hasInitializedStep) {
+      setHasInitializedStep(true);
+    }
+
     if (!user?.uid) return;
-    
+
     // Check if there's a success message from social connection
     if (success) {
       // Map success codes to platform names
@@ -640,22 +656,22 @@ function OnboardingPageContent() {
         'tiktok_connected': 'TikTok',
         'pinterest_connected': 'Pinterest',
       };
-      
+
       const platformName = platformNames[success] || 'Social account';
       toast.success(`${platformName} connected successfully! 🎉`);
-      
+
       // Clean URL immediately to prevent duplicate toasts on re-render
       const newUrl = new URL(window.location.href);
       newUrl.searchParams.delete('success');
       window.history.replaceState({}, '', newUrl.pathname);
-      
+
       // Reload accounts if workspaceId is available
       if (workspaceId) {
         console.log('[Onboarding] Reloading connected accounts after OAuth success');
         loadConnectedAccounts();
       }
     }
-    
+
     // Check if there's an error message from social connection
     if (error) {
       // Map error codes to user-friendly messages
@@ -674,18 +690,18 @@ function OnboardingPageContent() {
         'social_limit_reached': 'You have reached the maximum number of social accounts allowed during onboarding. Please complete setup to upgrade your plan.',
         'account_limit_reached': 'You have reached the limit of 5 social accounts during onboarding. You can connect more accounts after completing setup from your workspace settings.',
       };
-      
+
       const errorMessage = errorMessages[error] || 'Failed to connect social account. Please try again.';
       console.log('[Onboarding] Showing error toast:', errorMessage);
       toast.error(errorMessage);
-      
+
       // Clean URL
       const newUrl = new URL(window.location.href);
       newUrl.searchParams.delete('error');
       window.history.replaceState({}, '', newUrl.pathname);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, currentStep, user?.uid, workspaceId, loadConnectedAccounts]);
+  }, [searchParams, currentStep, user?.uid, workspaceId, loadConnectedAccounts, hasInitializedStep]);
 
   const handleChange = async (field: string, value: string) => {
     // Prevent console errors from browser extensions by using try-catch
@@ -1217,8 +1233,15 @@ function OnboardingPageContent() {
         {/* Main Content */}
         <div className="flex-1 flex px-4 sm:px-6 md:px-12 pb-12 pt-6 md:pt-12 items-center justify-center">
           <div className={`w-full ${currentStep === 3 ? 'max-w-7xl' : currentStep === 2 ? 'max-w-5xl' : 'max-w-2xl'}`}>
+            {/* Show loading state until we've determined the correct initial step (prevents flash when returning from OAuth) */}
+            {!hasInitializedStep && (
+              <div className="flex items-center justify-center py-12">
+                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-palette-gold"></div>
+              </div>
+            )}
+
             {/* Step 1: Website */}
-            {currentStep === 1 && (
+            {hasInitializedStep && currentStep === 1 && (
               <div className="animate-in fade-in duration-300">
                 <div className="flex items-center gap-2 mb-3">
                   <h2 className="text-2xl md:text-3xl font-bold text-palette-cream">{t('steps.step3.title')}</h2>
@@ -1356,7 +1379,7 @@ function OnboardingPageContent() {
             )}
 
             {/* Step 2: Social Media Accounts (previously step 3) */}
-            {currentStep === 2 && (
+            {hasInitializedStep && currentStep === 2 && (
               <div className="animate-in fade-in duration-300">
                 <div className="mb-4 md:mb-6 p-3 md:p-4 bg-palette-dark border border-palette-cream/10 rounded-lg">
                   <p className="text-xs md:text-sm text-palette-cream/80">
@@ -1442,7 +1465,7 @@ function OnboardingPageContent() {
             )}
 
             {/* Step 3: Choose Plan (previously step 4) */}
-            {currentStep === 3 && (
+            {hasInitializedStep && currentStep === 3 && (
               <div className="animate-in fade-in duration-300 mt-4 md:mt-20">
                 <h2 className="text-2xl md:text-3xl font-bold text-palette-cream mb-2">{t('steps.step5.subtitle')}</h2>
                 <p className="text-palette-cream/70 mb-6 md:mb-8 text-sm md:text-base">
