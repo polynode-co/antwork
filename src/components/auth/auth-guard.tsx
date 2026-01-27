@@ -96,30 +96,23 @@ export function AuthGuard({ children }: AuthGuardProps) {
       return { status: 'email_not_verified' };
     }
 
-    // Payment method not collected
-    if (userProfile && !userProfile.paymentMethodCollected) {
-      return { status: 'payment_required' };
-    }
-
     // Subscription fetch error - allow graceful degradation
     if (subscriptionError && !subscription) {
       return { status: 'subscription_error' };
     }
 
-    // Check subscription status using memoized values
-    if (subscription) {
-      if (subscriptionStatus.isExpired) {
-        return { status: 'subscription_expired' };
-      }
-      if (subscriptionStatus.isPastDue) {
-        return { status: 'subscription_past_due' };
-      }
+    // No subscription = needs to complete onboarding/payment
+    // This is the single source of truth - no separate flags needed
+    if (!subscription) {
+      return { status: 'payment_required' };
     }
 
-    // Edge case: payment collected but no subscription exists
-    if (userProfile?.paymentMethodCollected && !subscription && !subscriptionLoading) {
-      debugLog('⚠️ AuthGuard: Payment collected but no subscription found');
-      // Allow access - subscription might be being created
+    // Check subscription status using memoized values
+    if (subscriptionStatus.isExpired) {
+      return { status: 'subscription_expired' };
+    }
+    if (subscriptionStatus.isPastDue) {
+      return { status: 'subscription_past_due' };
     }
 
     return { status: 'authorized' };

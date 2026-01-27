@@ -299,7 +299,12 @@ export default function ComposePage() {
       // Post not found in current workspace posts, try fetching from API
       if (!user?.uid) return
       
-      fetch(`/api/posts/${postIdFromUrl}?workspaceId=${workspaceId}&userId=${user.uid}`)
+      user.getIdToken().then(token => {
+        fetch(`/api/posts/${postIdFromUrl}?workspaceId=${workspaceId}&userId=${user.uid}`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+        })
         .then(async (response) => {
           if (!response.ok) {
             if (response.status === 404) {
@@ -332,6 +337,7 @@ export default function ComposePage() {
           console.error('Error fetching post:', error)
           toast.error(tToasts('failedToLoadPost'))
         })
+      })
       return
     }
 
@@ -570,9 +576,13 @@ export default function ComposePage() {
       }
       
       // Save metadata to Firestore media collection
+      const token = await user.getIdToken()
       await fetch(`/api/workspace/${workspaceId}/media`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
         body: JSON.stringify({
           url,
           name: mediaFile.file.name,
@@ -594,7 +604,7 @@ export default function ComposePage() {
       .map(file => file.preview!)
     
     return [...existingUrls, ...newUrls]
-  }, [user?.uid, workspaceId])
+  }, [user, workspaceId])
 
   // Load a specific draft (with unsaved changes check)
   const loadDraft = useCallback(async (draftPost: ScheduledPost) => {
@@ -1340,9 +1350,13 @@ export default function ComposePage() {
 
       // Call API endpoint to create post and Cloud Tasks
       // Pass account IDs directly, not platform names
+      const token = await user.getIdToken()
       const response = await fetch('/api/posts/create', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
         body: JSON.stringify({
           userId: user.uid,
           workspaceId,
@@ -1399,7 +1413,7 @@ export default function ComposePage() {
     } finally {
       setIsPublishing(false)
     }
-  }, [user?.uid, workspaceId, content, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs])
+  }, [user, workspaceId, content, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs])
 
   // Handle schedule action
   const handleSchedule = useCallback(async () => {
@@ -1521,9 +1535,13 @@ export default function ComposePage() {
 
       // Call API endpoint to create post and Cloud Tasks
       // Pass account IDs directly, not platform names
+      const token = await user.getIdToken()
       const response = await fetch('/api/posts/create', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
         body: JSON.stringify({
           userId: user.uid,
           workspaceId,
@@ -1595,7 +1613,7 @@ export default function ComposePage() {
     } finally {
       setIsSaving(false)
     }
-  }, [user?.uid, workspaceId, content, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs])
+  }, [user, workspaceId, content, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs])
 
   // Early return check must come AFTER all hooks are called
   if (!currentWorkspace) {

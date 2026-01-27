@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { BrandedLoading } from '@/components/ui/branded-loading';
@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Building2, User, CheckCircle2, Video } from 'lucide-react';
 import Image from 'next/image';
+import { useAuth } from '@/components/auth/auth-context';
 
 type Platform = 'youtube' | 'facebook' | 'linkedin';
 type AccountType = 'personal' | 'organization' | 'page';
@@ -129,6 +130,7 @@ export default function SocialAccountSelectPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const params = useParams();
+  const { user, loading: authLoading } = useAuth();
   const workspaceId = params.workspaceId as string;
   const platform = params.platform as Platform;
 
@@ -138,17 +140,33 @@ export default function SocialAccountSelectPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const [isOnboarding, setIsOnboarding] = useState(false);
+  const isOnboardingRef = useRef(false);
 
   // Validate platform
   const isValidPlatform = platform && ['youtube', 'facebook', 'linkedin'].includes(platform);
   const config = isValidPlatform ? PLATFORM_CONFIGS[platform as Platform] : null;
 
+  useEffect(() => {
+    isOnboardingRef.current = isOnboarding;
+  }, [isOnboarding]);
+
   const fetchAccountData = useCallback(async (sessionId: string) => {
     if (!config) return; // Guard against null config
-    
+    if (!user) {
+      toast.error('Authentication required. Please log in again.');
+      router.push('/login');
+      return;
+    }
+
     try {
       setLoading(true);
-      const response = await fetch(`/api/socials/${platform}/accounts?sessionId=${sessionId}`);
+      const token = await user.getIdToken();
+      const response = await fetch(`/api/socials/${platform}/accounts?sessionId=${sessionId}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
       
       if (!response.ok) {
         throw new Error('Failed to fetch account data');
@@ -181,7 +199,10 @@ export default function SocialAccountSelectPage() {
       });
       
       setAccounts(accountsWithStatus);
-      
+
+      // Track onboarding mode
+      setIsOnboarding(data.onboarding || false);
+
       // Pre-select all non-connected accounts by default
       const nonConnectedIds = new Set<string>(
         accountsWithStatus
@@ -192,11 +213,12 @@ export default function SocialAccountSelectPage() {
     } catch (error) {
       console.error('Error fetching account data:', error);
       toast.error(`Failed to load ${config.accountLabelPlural.toLowerCase()}. Please try connecting again.`);
-      router.push(`/workspace/${workspaceId}/socials`);
+      // Redirect based on onboarding mode
+      router.push(isOnboardingRef.current ? '/onboarding' : `/workspace/${workspaceId}/socials`);
     } finally {
       setLoading(false);
     }
-  }, [router, workspaceId, platform, config]);
+  }, [router, workspaceId, platform, config, user]);
 
   // useEffect hooks must be called before any early returns
   useEffect(() => {
@@ -208,7 +230,8 @@ export default function SocialAccountSelectPage() {
 
   useEffect(() => {
     if (!config) return; // Don't fetch if platform is invalid
-    
+    if (!user) return; // Wait for user to be available
+
     const sessionIdParam = searchParams.get('sessionId');
     if (!sessionIdParam) {
       toast.error('Invalid session. Please try connecting again.');
@@ -217,7 +240,7 @@ export default function SocialAccountSelectPage() {
     }
     setSessionId(sessionIdParam);
     fetchAccountData(sessionIdParam);
-  }, [searchParams, workspaceId, router, fetchAccountData, config]);
+  }, [searchParams, workspaceId, router, fetchAccountData, config, user]);
 
   // Early return after all hooks are called
   if (!isValidPlatform || !config) {
@@ -247,12 +270,19 @@ export default function SocialAccountSelectPage() {
       return;
     }
 
+    if (!user) {
+      toast.error('Authentication required. Please log in again.');
+      return;
+    }
+
     try {
       setSaving(true);
+      const token = await user.getIdToken();
       const response = await fetch(`/api/socials/${platform}/select`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
           sessionId,
@@ -282,7 +312,7 @@ export default function SocialAccountSelectPage() {
     }
   };
 
-  if (loading) {
+  if (authLoading || loading) {
     return <BrandedLoading message={`Loading ${config.accountLabelPlural.toLowerCase()}...`} />;
   }
 
@@ -295,8 +325,8 @@ export default function SocialAccountSelectPage() {
             <p className="text-muted-foreground mt-2">{config.noAccountsMessage}</p>
           </div>
           <div className="mt-8 flex justify-center">
-            <Button onClick={() => router.push(`/workspace/${workspaceId}/socials`)}>
-              Back to Social Accounts
+            <Button onClick={() => router.push(isOnboarding ? '/onboarding' : `/workspace/${workspaceId}/socials`)}>
+              {isOnboarding ? 'Back to Onboarding' : 'Back to Social Accounts'}
             </Button>
           </div>
         </div>
@@ -456,11 +486,11 @@ export default function SocialAccountSelectPage() {
           <Button
             variant="outline"
             size="lg"
-            onClick={() => router.push(`/workspace/${workspaceId}/socials`)}
+            onClick={() => router.push(isOnboarding ? '/onboarding' : `/workspace/${workspaceId}/socials`)}
             disabled={saving}
             className="px-8 shadow-md bg-white dark:bg-palette-dark hover:bg-gray-50 dark:hover:bg-palette-cream/5 border-gray-300 dark:border-palette-cream/20"
           >
-            Cancel
+            {isOnboarding ? 'Back to Onboarding' : 'Cancel'}
           </Button>
           <Button
             size="lg"

@@ -283,13 +283,14 @@ export async function GET(request: NextRequest) {
 
     // Redirect to account selection page (onboarding or workspace)
     const isOnboarding = stateData.onboarding || false;
-    
-    // During onboarding, automatically connect the first account
-    if (isOnboarding && accounts.length > 0) {
+
+    // During onboarding, automatically connect the first account ONLY if there's just one account
+    // If there are multiple accounts (personal + company pages), redirect to select page
+    if (isOnboarding && accounts.length === 1) {
       try {
         const firstAccount = accounts[0];
         const accountId = String(firstAccount.id);
-        
+
         // Check if account already exists
         const existingAccounts = await adminDb.collection('social_accounts')
           .where('workspaceId', '==', workspaceId)
@@ -351,8 +352,9 @@ export async function GET(request: NextRequest) {
         return NextResponse.redirect(`${process.env.APP_URL}/onboarding?error=linkedin_connection_failed`);
       }
     }
-    
-    // For workspace flow, redirect to select page
+
+    // For workspace flow OR onboarding with multiple accounts, redirect to select page
+    // The select page will redirect back to onboarding after selection if onboarding flag is set
     const redirectPath = `/workspace/${workspaceId}/socials/linkedin/select?sessionId=${sessionId}`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {

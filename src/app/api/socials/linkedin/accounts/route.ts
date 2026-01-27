@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { verifyAuthAndSubscription } from '@/lib/api-auth';
+import { verifyAuthOrRespond } from '@/lib/api-auth';
 
 const adminDb = getAdminDb();
 
 export async function GET(request: NextRequest) {
   // Verify authentication
-  const authResult = await verifyAuthAndSubscription(request);
+  // Use verifyAuthOrRespond instead of verifyAuthAndSubscription
+  // because users connect social accounts during onboarding BEFORE they have a subscription
+  const authResult = await verifyAuthOrRespond(request);
   if (authResult instanceof NextResponse) {
     return authResult;
   }

@@ -354,8 +354,12 @@ export default function CampaignReviewPage() {
       planFetchControllerRef.current = abortController
       
       try {
+        const token = await user?.getIdToken()
         const response = await fetch(`/api/campaigns/${campaignId}/plan`, {
-          signal: abortController.signal
+          signal: abortController.signal,
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
         })
         
         // Check if request was aborted
@@ -395,7 +399,7 @@ export default function CampaignReviewPage() {
         fetchingCampaignIdRef.current = null
       }
     }
-  }, [campaignId, campaign, campaignsLoading])
+  }, [campaignId, campaign, campaignsLoading, user])
   
 
 
@@ -982,9 +986,13 @@ export default function CampaignReviewPage() {
             }
             
             // Save metadata to Firestore media collection
+            const mediaToken = await user.getIdToken()
             await fetch(`/api/workspace/${workspaceId}/media`, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${mediaToken}`,
+              },
               body: JSON.stringify({
                 url,
                 name: mediaFile.file.name,
@@ -1777,6 +1785,9 @@ export default function CampaignReviewPage() {
       return
     }
 
+    // Get auth token for API calls
+    const deleteToken = await user?.getIdToken()
+
     // Auto-discard similar posts for approved posts that don't have discarded counterparts
     const autoDiscardedPosts = new Set<string>()
     
@@ -1800,7 +1811,10 @@ export default function CampaignReviewPage() {
             deletePromises.push(
               fetch('/api/posts/delete', {
                 method: 'DELETE',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${deleteToken}`,
+                },
                 body: JSON.stringify({ postId: post.id, userId: user?.uid })
               }).then(response => {
                 if (!response.ok) {
@@ -1947,7 +1961,10 @@ export default function CampaignReviewPage() {
 
       const response = await fetch('/api/posts/finish-review', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${deleteToken}`,
+        },
         body: JSON.stringify({
           toApprove,
           toKeepAsDraft,

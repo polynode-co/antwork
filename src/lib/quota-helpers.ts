@@ -33,22 +33,32 @@ async function isUserTrialing(userId: string): Promise<boolean> {
 }
 
 /**
+ * Check if user has completed onboarding (has a subscription)
+ * Subscription existence is the single source of truth for onboarding completion
+ */
+async function hasCompletedOnboarding(userId: string): Promise<boolean> {
+  const adminDb = getAdminDb();
+  const userDoc = await adminDb.collection('users').doc(userId).get();
+  const userData = userDoc.data();
+
+  // User has completed onboarding if they have a subscription status (set by Stripe webhook)
+  const subscriptionStatus = userData?.subscriptionStatus as string | undefined;
+  return subscriptionStatus === 'active' || subscriptionStatus === 'trialing';
+}
+
+/**
  * Check if user can create a new social account
  * @throws Error if limit is reached
  */
 export async function checkSocialAccountLimit(userId: string): Promise<void> {
   const adminDb = getAdminDb();
-  
-  // Get user's onboarding status
-  const userDoc = await adminDb.collection('users').doc(userId).get();
-  const userData = userDoc.data();
-  
-  const onboardingCompleted =
-    Boolean(userData?.onboardingCompleted) || Boolean(userData?.paymentMethodCollected);
-  
+
+  // Check if user has a subscription (single source of truth for onboarding completion)
+  const hasSubscription = await hasCompletedOnboarding(userId);
+
   // During onboarding (before plan selection), allow up to 5 social accounts
   // This matches the "starter" plan limit and allows users to connect accounts before choosing a plan
-  if (!onboardingCompleted) {
+  if (!hasSubscription) {
     const accountsSnapshot = await adminDb
       .collection('social_accounts')
       .where('ownerId', '==', userId)

@@ -531,12 +531,14 @@ export function ComposeActions({
     }
     
     setIsCreatingBoard(true)
-    
+
     try {
+      const token = await user.getIdToken()
       const response = await fetch('/api/socials/pinterest/boards/create', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
           workspaceId: workspaceId,

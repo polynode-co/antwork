@@ -2,10 +2,10 @@
 
 import { useAuth } from '@/components/auth/auth-context';
 import { useWorkspace } from '@/contexts/workspace-context';
+import { useSubscription } from '@/hooks/use-subscription';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useCallback, useRef, Suspense } from 'react';
-import { UserProfileUpdate } from '@/types/user';
 import { DatabaseService } from '@/services/database-service';
 import { getWorkspaceRedirectUrl } from '@/services/workspace-setup-service';
 import { toast } from 'sonner';
@@ -36,8 +36,9 @@ import { PLANS } from '@/components/pricing/plan-data';
 import { PlanComparisonTable } from '@/components/pricing/plan-comparison-table';
 
 function OnboardingPageContent() {
-  const { user, userProfile, updateUserProfile } = useAuth();
+  const { user, userProfile } = useAuth();
   const { refreshData } = useWorkspace();
+  const { subscription, loading: subscriptionLoading } = useSubscription();
   const router = useRouter();
   const searchParams = useSearchParams();
   const isRecoveryMode = searchParams.get('recovery') === 'true';
@@ -66,7 +67,7 @@ function OnboardingPageContent() {
   });
   const [websiteError, setWebsiteError] = useState<string | null>(null);
   const websiteValidationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  
+
   const totalSteps = 3;
 
   // Website URL validation
@@ -114,23 +115,12 @@ function OnboardingPageContent() {
       return;
     }
     
-    // Mark onboarding as completed - payment setup is the final step
-    console.log('[Onboarding] Marking onboarding as completed after payment success...');
+    // Payment success - the webhook will set the subscription which is the source of truth
+    console.log('[Onboarding] Payment success - webhook will handle subscription setup');
     isCompletingOnboarding.current = true;
     hasCompletedRef.current = true;
-    
+
     try {
-      // Update user profile in the background (don't await) to avoid re-render before redirect
-      // The redirect needs to happen immediately to prevent showing "Redirecting..." screen
-      // Set both flags together - paymentMethodCollected is used by guards, onboardingCompleted for legacy
-      updateUserProfile({
-        onboardingCompleted: true,
-        paymentMethodCollected: true
-      } as UserProfileUpdate).catch((error) => {
-        console.error('[Onboarding] Error updating user profile:', error);
-      });
-      
-      console.log('[Onboarding] Onboarding completed successfully');
       
       // Try to get website from formData, or load from brand profile if workspace exists
       let websiteToExtract = formData.website?.trim();
@@ -242,7 +232,7 @@ function OnboardingPageContent() {
       toast.error('Setup complete, but something went wrong. Please refresh.');
       isCompletingOnboarding.current = false;
     }
-  }, [user, workspaceId, formData.website, updateUserProfile, normalizeWebsiteUrl]);
+  }, [user, workspaceId, formData.website, normalizeWebsiteUrl]);
 
   // Cleanup validation timeout on unmount
   useEffect(() => {
@@ -260,22 +250,11 @@ function OnboardingPageContent() {
     // Skip redirect if in recovery mode (user is being sent back to fix missing workspace)
     if (isRecoveryMode) {
       console.log('[Onboarding] Recovery mode detected, allowing workspace recreation');
-      
-      // Reset onboardingCompleted to false to allow user to complete onboarding again
-      // This handles the edge case where the user's database was wiped but their auth account still exists
-      if (user?.uid && userProfile?.onboardingCompleted) {
-        console.log('[Onboarding] Resetting onboardingCompleted flag in recovery mode');
-        updateUserProfile({
-          onboardingCompleted: false
-        } as UserProfileUpdate).catch((error) => {
-          console.error('[Onboarding] Error resetting onboardingCompleted flag:', error);
-        });
-        
-        // Clear any redirect flags
+      // Clear any redirect flags
+      if (user?.uid) {
         sessionStorage.removeItem(`onboarding_completed_redirect_${user.uid}`);
         sessionStorage.removeItem(`onboarding_loop_detected_${user.uid}`);
       }
-      
       return;
     }
     
@@ -304,27 +283,23 @@ function OnboardingPageContent() {
       if (isOnOnboardingPage) {
         router.push('/login');
       }
-    } else if (userProfile?.onboardingCompleted && !hasRedirectedCompleted.current && !hasRedirectedToHome && !redirectLoopCheck && isOnOnboardingPage) {
-      // Only redirect to home if user EXPLICITLY lands on onboarding page with already completed onboarding
+    } else if (subscription && !subscriptionLoading && !hasRedirectedCompleted.current && !hasRedirectedToHome && !redirectLoopCheck && isOnOnboardingPage) {
+      // Only redirect to home if user has subscription (completed onboarding)
       // Don't redirect if they're just passing through during payment flow
       // Don't redirect if we've detected a redirect loop
-      // Use forceful redirect and ref guard to prevent loop
-      console.log('[Onboarding] User has completed onboarding, redirecting to home');
+      console.log('[Onboarding] User has subscription, redirecting to home');
       hasRedirectedCompleted.current = true;
       // Persist that we've redirected to /home to prevent re-triggering
       if (user?.uid) {
         sessionStorage.setItem(`onboarding_completed_redirect_${user.uid}`, 'true');
-        // Set a flag to detect if we get redirected back (indicates a loop)
         sessionStorage.setItem(`onboarding_loop_detected_${user.uid}`, 'true');
       }
       window.location.href = '/home';
-    } else if (redirectLoopCheck && userProfile?.onboardingCompleted && isOnOnboardingPage) {
+    } else if (redirectLoopCheck && subscription && isOnOnboardingPage) {
       // We've detected a redirect loop - don't redirect, show the onboarding form
-      // DO NOT clear the flags here - they must persist so the render check can see them
-      // The flags will be cleared when the user successfully reaches a workspace dashboard
       console.log('[Onboarding] Redirect loop detected - showing onboarding form instead of redirecting');
     }
-  }, [user, userProfile, router, isRecoveryMode, searchParams, updateUserProfile]);
+  }, [user, router, isRecoveryMode, searchParams, subscription, subscriptionLoading]);
 
   // Check for existing workspace on mount (database is single source of truth)
   // If no workspace exists, create one immediately so it's available for all steps
@@ -334,9 +309,9 @@ function OnboardingPageContent() {
         return;
       }
 
-      // Don't check workspaces if user has completed onboarding - they should be redirected
-      if (userProfile?.onboardingCompleted) {
-        console.log('[Onboarding] User has completed onboarding, skipping workspace check');
+      // Don't check workspaces if user has subscription - they should be redirected
+      if (subscription && !subscriptionLoading) {
+        console.log('[Onboarding] User has subscription, skipping workspace check');
         return;
       }
 
@@ -388,7 +363,7 @@ function OnboardingPageContent() {
     };
 
     checkOrCreateWorkspace();
-  }, [user, userProfile]);
+  }, [user, subscription, subscriptionLoading]);
 
   // Load initial website from URL params or localStorage on first mount
   useEffect(() => {
@@ -861,18 +836,53 @@ function OnboardingPageContent() {
       const { getMonthlyPriceId } = await import('@/lib/stripe-price-ids');
       const priceId = getMonthlyPriceId(plan as 'starter' | 'growth' | 'business' | 'agency');
 
+      // Get auth token for API call
+      const token = await user.getIdToken();
+
+      // Determine the success redirect URL
+      // If website is provided, go directly to brand setup; otherwise go directly to dashboard
+      // Both bypass the onboarding page to avoid the brief flash
+      const websiteToUse = formData.website?.trim() ? normalizeWebsiteUrl(formData.website.trim()) : '';
+      const successRedirectUrl = websiteToUse
+        ? `${window.location.origin}/workspace/${workspaceId}/brand-setup?from=onboarding`
+        : `${window.location.origin}/workspace/${workspaceId}/dashboard?from=onboarding`;
+
+      // IMPORTANT: Save website to Brand DNA BEFORE checkout
+      // This ensures brand-setup page can trigger datastore creation when user returns from Stripe
+      if (websiteToUse) {
+        try {
+          console.log('[Onboarding] Saving website to Brand DNA before checkout:', websiteToUse);
+          const brandDnaRef = doc(db, 'brand_dna', workspaceId);
+          await setDoc(
+            brandDnaRef,
+            {
+              workspaceId,
+              brandIdentity: {
+                website: websiteToUse,
+              },
+              updatedAt: Timestamp.now(),
+            },
+            { merge: true }
+          );
+          console.log('[Onboarding] Website saved to Brand DNA before checkout');
+        } catch (error) {
+          console.error('[Onboarding] Error saving website to Brand DNA:', error);
+          // Don't block checkout - brand-setup can still work without this
+        }
+      }
+
       // Create Stripe Checkout session
       const response = await fetch('/api/stripe/create-checkout-session', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
           priceId,
-          customerId: user.uid,
           userEmail: user.email,
           userName: user.displayName || (userProfile ? `${userProfile.firstName || ''} ${userProfile.lastName || ''}`.trim() : '') || '',
-          successUrl: `${window.location.origin}/onboarding?success=true`,
+          successUrl: successRedirectUrl,
           cancelUrl: `${window.location.origin}/onboarding?canceled=true`,
           metadata: {
             workspaceId,
@@ -890,14 +900,9 @@ function OnboardingPageContent() {
           console.log('[Onboarding] User already has an active subscription, skipping payment step');
           toast.success('You already have an active subscription! Continuing with setup...');
           setIsLoadingPayment(false);
-          
-          // Mark payment as collected and skip to completion
-          await updateUserProfile({
-            paymentMethodCollected: true
-          } as UserProfileUpdate);
-          
-          // Complete onboarding
-          handleComplete();
+
+          // Subscription already exists - redirect to home (auth guard will route appropriately)
+          window.location.href = '/home';
           return;
         }
         
@@ -953,13 +958,7 @@ function OnboardingPageContent() {
       const finalWorkspaceId = workspaceId;
       console.log('[Onboarding] Using workspace:', finalWorkspaceId);
       
-      // Step 1: Mark onboarding as completed in users collection
-      // Set both flags together - paymentMethodCollected is used by guards, onboardingCompleted for legacy
-      console.log('[Onboarding] Marking onboarding as completed...');
-      await updateUserProfile({
-        onboardingCompleted: true,
-        paymentMethodCollected: true
-      } as UserProfileUpdate);
+      // Subscription existence (set by Stripe webhook) is the single source of truth
       
       // Step 2: Create/update brand profile with all collected data
       console.log('[Onboarding] Saving brand profile...');
@@ -1112,7 +1111,7 @@ function OnboardingPageContent() {
     if (!isReturningFromOAuth) {
       return <BrandedLoading message={t('loading.redirecting')} size="sm" />;
     }
-  } else if (userProfile?.onboardingCompleted && !loopWasDetected && !isRecoveryMode) {
+  } else if (subscription && !subscriptionLoading && !loopWasDetected && !isRecoveryMode) {
     // Only show redirecting if loop was NOT detected and NOT in recovery mode
     return <BrandedLoading message={t('loading.redirecting')} size="sm" />;
   }

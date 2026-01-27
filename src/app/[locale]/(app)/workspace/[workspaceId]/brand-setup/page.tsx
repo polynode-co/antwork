@@ -1,7 +1,7 @@
 'use client'
 
 import { useAuth } from '@/components/auth/auth-context';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import React, { useEffect, useState, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { db } from '@/lib/firebase';
@@ -19,14 +19,15 @@ import {
   TypographyStep,
   type BrandReviewStepData
 } from '@/components/forms/brand-dna/brand-review-steps';
-import { 
-  ToneOfVoiceStep, 
-  TargetAudienceStep, 
+import {
+  ToneOfVoiceStep,
+  TargetAudienceStep,
   ContentGuidelinesStep,
   MainGoalsStep,
-  type ContentGuidelinesStepData 
+  type ContentGuidelinesStepData
 } from '@/components/forms/brand-dna/content-guidelines-steps';
 import { useTranslations } from 'next-intl';
+import { createDatastore } from '@/services/workspace-setup-service';
 
 // No longer need ExtractedBrandData - using BrandDNA interface from database types
 
@@ -55,13 +56,23 @@ function getBrandNameFromDomain(websiteUrl: string): string {
 }
 
 export default function BrandSetupPage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const params = useParams();
+  const searchParams = useSearchParams();
   const { refreshData } = useWorkspace();
   const workspaceId = params.workspaceId as string;
   const t = useTranslations('brandSetup');
   const tToasts = useTranslations('toasts.common');
+
+  // Debug log on every render to track page state
+  console.log('[Brand Setup] Page render:', {
+    url: typeof window !== 'undefined' ? window.location.href : 'server',
+    searchParamsFrom: searchParams.get('from'),
+    workspaceId,
+    hasUser: !!user,
+    authLoading
+  });
 
   const [currentStep, setCurrentStep] = useState<SetupStep>('loading');
   const [brandReviewSubStep, setBrandReviewSubStep] = useState<BrandReviewSubStep>('basic-info');
@@ -84,7 +95,9 @@ export default function BrandSetupPage() {
   const extractionInProgress = useRef(false);
   // Ref to track if content guidelines have been initialized (prevent overwriting user input)
   const contentGuidelinesInitialized = useRef(false);
-  
+  // Track if component has mounted (for search params hydration)
+  const [isMounted, setIsMounted] = useState(false);
+
   // Get locale from params
   const locale = params.locale as string;
   
@@ -92,6 +105,95 @@ export default function BrandSetupPage() {
   const navigationKey = `brand-setup-navigating-${workspaceId}`;
   const navigationTimestampKey = `brand-setup-nav-time-${workspaceId}`;
 
+  // Handle from=onboarding query param (complete onboarding after payment redirect)
+  const hasCompletedOnboardingRef = useRef(false);
+
+  // Set mounted state on client-side hydration
+  useEffect(() => {
+    console.log('[Brand Setup] Component mounted');
+    setIsMounted(true);
+  }, []);
+
+  useEffect(() => {
+    // Wait for client-side hydration before reading search params
+    if (!isMounted) {
+      console.log('[Brand Setup] Waiting for component to mount...');
+      return;
+    }
+
+    const fromOnboarding = searchParams.get('from') === 'onboarding';
+
+    console.log('[Brand Setup] Onboarding check:', {
+      fromOnboarding,
+      hasUser: !!user,
+      authLoading,
+      hasCompleted: hasCompletedOnboardingRef.current,
+      isMounted
+    });
+
+    // Wait for auth to finish loading before checking
+    if (authLoading) {
+      console.log('[Brand Setup] Auth still loading, waiting...');
+      return;
+    }
+
+    if (!fromOnboarding || !user || hasCompletedOnboardingRef.current) {
+      console.log('[Brand Setup] Skipping onboarding completion:', { fromOnboarding, hasUser: !!user, hasCompleted: hasCompletedOnboardingRef.current });
+      return;
+    }
+
+    // Handle onboarding completion - subscription is the source of truth (set by webhook)
+    // Trigger datastore creation which is needed for the workspace
+    const completeOnboarding = async () => {
+      console.log('[Brand Setup] Running completeOnboarding...');
+      hasCompletedOnboardingRef.current = true;
+      toast.success('Payment complete! Setting up your workspace...');
+
+      try {
+        // Trigger datastore creation in the background (same as onboarding page used to do)
+        // This is needed because the direct redirect to brand-setup bypasses the onboarding page
+        try {
+          const token = await user.getIdToken();
+
+          // Get website from brand DNA to trigger datastore creation
+          const brandDnaRef = doc(db, 'brand_dna', workspaceId);
+          const brandDnaSnap = await getDoc(brandDnaRef);
+          const websiteFromDb = brandDnaSnap.exists() ? brandDnaSnap.data()?.brandIdentity?.website?.trim() : '';
+
+          console.log('[Brand Setup] Website from Brand DNA:', websiteFromDb || '(empty)');
+
+          if (websiteFromDb) {
+            console.log('[Brand Setup] Triggering datastore creation for website:', websiteFromDb);
+
+            // Don't await - let it run in background
+            createDatastore(workspaceId, token)
+              .then(() => {
+                console.log('[Brand Setup] Datastore creation initiated successfully');
+              })
+              .catch((error) => {
+                console.warn('[Brand Setup] Datastore creation failed:', error);
+              });
+          } else {
+            console.log('[Brand Setup] No website configured, skipping datastore creation');
+          }
+        } catch (error) {
+          console.error('[Brand Setup] Error triggering datastore creation:', error);
+          // Don't block - datastore creation is a background task
+        }
+
+        // Clean up query param from URL (without page reload)
+        if (typeof window !== 'undefined') {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('from');
+          window.history.replaceState({}, '', url.pathname + (url.search || ''));
+        }
+      } catch (error) {
+        console.error('[Brand Setup] Error completing onboarding:', error);
+      }
+    };
+
+    completeOnboarding();
+  }, [user, authLoading, searchParams, workspaceId, isMounted]);
 
   // Load existing brand data from Brand DNA
   useEffect(() => {

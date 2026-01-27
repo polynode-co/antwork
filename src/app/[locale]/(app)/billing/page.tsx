@@ -50,8 +50,8 @@ export default function BillingPage() {
               const { url } = await StripeService.createCustomerPortalSession({
                 customerId: subscription.stripeCustomerId,
                 returnUrl: `${window.location.origin}/home`,
-              });
-              
+              }, token);
+
               window.location.href = url;
             } catch (error) {
               console.error('Error opening customer portal:', error);

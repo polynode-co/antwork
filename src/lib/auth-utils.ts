@@ -102,19 +102,26 @@ export function isAuthOnlyRoute(pathname: string | null): boolean {
 /**
  * Check if a route is part of the onboarding flow
  * These routes have special handling and should not trigger standard guards
- * 
+ *
  * @param pathname - The pathname to check (with or without locale prefix)
  * @returns true if the route is part of onboarding flow, false otherwise
  */
 export function isOnboardingFlowRoute(pathname: string | null): boolean {
   if (!pathname) return false;
-  
+
   const pathnameWithoutLocale = stripLocalePrefix(pathname);
   if (!pathnameWithoutLocale) return false;
-  
+
   // Check if the route is a workspace brand-setup page (part of onboarding flow)
   // Pattern: /workspace/[workspaceId]/brand-setup
-  return pathnameWithoutLocale.includes('/brand-setup');
+  if (pathnameWithoutLocale.includes('/brand-setup')) return true;
+
+  // Check if the route is a social account select page (part of onboarding flow)
+  // Pattern: /workspace/[workspaceId]/socials/[platform]/select
+  // Users need to select accounts during onboarding Step 2 before payment
+  if (pathnameWithoutLocale.includes('/socials/') && pathnameWithoutLocale.includes('/select')) return true;
+
+  return false;
 }
 
 /**

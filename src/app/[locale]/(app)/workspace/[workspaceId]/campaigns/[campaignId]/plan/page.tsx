@@ -1547,10 +1547,12 @@ export default function CampaignPlanPage() {
       await savePlan(false)
       
       // Mark plan as approved
+      const approveToken = await user?.getIdToken()
       await fetch(`/api/campaigns/${campaignId}/plan/approve`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${approveToken}`,
         },
       })
       

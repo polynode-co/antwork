@@ -194,10 +194,12 @@ export default function CampaignsPage() {
 
     try {
       // Use API endpoint to delete campaign (handles Cloud Tasks cancellation and uses Admin SDK)
+      const token = await user.getIdToken()
       const response = await fetch(`/api/campaigns/${deletingCampaign.id}/delete`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
           userId: user.uid,
