@@ -183,6 +183,30 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Post Generation Jobs collection
+    // Used for tracking background post generation jobs
+    match /post_generation_jobs/{jobId} {
+      // Allow read if user is a member of the campaign
+      allow read: if isAuthenticated() &&
+        request.auth.uid in get(/databases/$(database)/documents/campaigns/$(resource.data.campaignId)).data.members;
+
+      // Only server (via Admin SDK) can create, update, or delete jobs
+      // This ensures proper job management and prevents users from manipulating jobs directly
+      allow write: if false;
+    }
+
+    // Campaign Plans collection
+    // Stores AI-generated campaign plans
+    match /campaign_plans/{campaignId} {
+      // Allow read if user is a member of the campaign
+      allow read: if isAuthenticated() &&
+        request.auth.uid in get(/databases/$(database)/documents/campaigns/$(campaignId)).data.members;
+
+      // Only server (via Admin SDK) can create, update, or delete plans
+      // This ensures proper validation and prevents users from manipulating plans directly
+      allow write: if false;
+    }
+
     // AI Chat History collection
     // Chat history has a 1:1 relationship with posts (or drafts)
     match /ai_chat_history/{chatId} {
