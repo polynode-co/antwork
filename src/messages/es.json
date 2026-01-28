@@ -3778,6 +3778,10 @@
         "validation": {
           "invalidUrl": "Por favor ingresa una URL válida de sitio web (ej., ejemplo.com o www.ejemplo.com)",
           "invalidDomain": "Por favor ingresa una URL válida de sitio web con un dominio y extensión",
+          "domainNotFound": "No encontramos este dominio. Por favor verifica la URL.",
+          "websiteTimeout": "El sitio web existe pero no responde. Puedes continuar de todos modos.",
+          "websiteUnreachable": "El sitio web existe pero no está accesible ahora. Puedes continuar de todos modos.",
+          "sslError": "El sitio web existe pero tiene problemas de certificado SSL. Puedes continuar de todos modos.",
           "looksGood": "¡Se ve bien! Usaremos esto para personalizar tu experiencia."
         }
       },
@@ -3811,6 +3815,7 @@
       "back": "Atrás",
       "skip": "Omitir",
       "continue": "Continuar",
+      "validating": "Validando...",
       "creatingWorkspace": "Creando espacio de trabajo..."
     },
     "payment": {

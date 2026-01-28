@@ -34,6 +34,7 @@ import { ConnectedSocialAccount } from '@/components/socials/connected-social-ac
 import { PlanCard } from '@/components/pricing/plan-card';
 import { PLANS } from '@/components/pricing/plan-data';
 import { PlanComparisonTable } from '@/components/pricing/plan-comparison-table';
+import { validateWebsiteFormat, normalizeWebsiteUrl } from '@/lib/website-validation';
 
 function OnboardingPageContent() {
   const { user, userProfile } = useAuth();
@@ -66,47 +67,64 @@ function OnboardingPageContent() {
     website: userProfile?.website || '',
   });
   const [websiteError, setWebsiteError] = useState<string | null>(null);
+  const [isValidatingWebsite, setIsValidatingWebsite] = useState(false);
+  const [websiteServerValidated, setWebsiteServerValidated] = useState(false);
   const websiteValidationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const totalSteps = 3;
 
-  // Website URL validation
+  // Client-side website URL validation (instant feedback)
   const validateWebsite = (url: string): string | null => {
-    if (!url || url.trim() === '') {
-      return null; // Empty is allowed (optional field)
+    const errorKey = validateWebsiteFormat(url);
+    if (errorKey) {
+      // Website is collected in Step 3 of onboarding copy
+      return t(`steps.step3.validation.${errorKey}`);
     }
-
-    // Remove any leading/trailing whitespace
-    const trimmedUrl = url.trim();
-    
-    // Check for valid domain format
-    // Allow domains with or without protocol, with optional www
-    const domainPattern = /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)$/;
-    
-    if (!domainPattern.test(trimmedUrl)) {
-      return t('steps.step1.validation.invalidUrl');
-    }
-
-    // Additional check: must have at least a domain and TLD
-    const urlWithoutProtocol = trimmedUrl.replace(/^https?:\/\//, '').replace(/^www\./, '');
-    const parts = urlWithoutProtocol.split('.');
-    
-    if (parts.length < 2 || parts[parts.length - 1].length < 2) {
-      return t('steps.step1.validation.invalidDomain');
-    }
-
     return null;
   };
 
-  // Normalize website URL for storage (remove https:// prefix since it's shown in UI)
-  const normalizeWebsiteUrl = useCallback((url: string): string => {
+  // Server-side website validation (checks if domain exists)
+  const validateWebsiteServer = useCallback(async (url: string): Promise<{ valid: boolean; error?: string; warning?: string }> => {
     if (!url || url.trim() === '') {
-      return '';
+      return { valid: true }; // Empty is allowed
     }
-    const trimmed = url.trim();
-    // Remove https:// or http:// prefix if user entered it
-    return trimmed.replace(/^https?:\/\//, '');
-  }, []);
+
+    try {
+      const response = await fetch('/api/validate-website', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ website: url }),
+      });
+
+      const data = await response.json();
+
+      if (!data.valid) {
+        // Only block for DNS errors (domain doesn't exist)
+        // Other errors (timeout, ssl, reachability) are warnings - domain exists but not reachable
+        switch (data.errorType) {
+          case 'dns':
+            return { valid: false, error: t('steps.step3.validation.domainNotFound') };
+          case 'timeout':
+            return { valid: true, warning: t('steps.step3.validation.websiteTimeout') };
+          case 'ssl':
+            return { valid: true, warning: t('steps.step3.validation.sslError') };
+          case 'reachability':
+            return { valid: true, warning: t('steps.step3.validation.websiteUnreachable') };
+          case 'format':
+            return { valid: false, error: t('steps.step3.validation.invalidUrl') };
+          default:
+            // Unknown errors - allow to proceed
+            return { valid: true };
+        }
+      }
+
+      return { valid: true };
+    } catch {
+      // Network error - don't block the user
+      console.warn('[Onboarding] Failed to validate website server-side');
+      return { valid: true };
+    }
+  }, [t]);
 
   const handlePaymentSuccess = useCallback(async () => {
     if (!user?.uid || !workspaceId) {
@@ -232,7 +250,7 @@ function OnboardingPageContent() {
       toast.error('Setup complete, but something went wrong. Please refresh.');
       isCompletingOnboarding.current = false;
     }
-  }, [user, workspaceId, formData.website, normalizeWebsiteUrl]);
+  }, [user, workspaceId, formData.website]);
 
   // Cleanup validation timeout on unmount
   useEffect(() => {
@@ -699,6 +717,9 @@ function OnboardingPageContent() {
 
     // Validate website URL with debouncing
     if (field === 'website') {
+      // Reset server validation when website changes
+      setWebsiteServerValidated(false);
+
       // Clear previous timeout
       if (websiteValidationTimeoutRef.current) {
         clearTimeout(websiteValidationTimeoutRef.current);
@@ -737,29 +758,50 @@ function OnboardingPageContent() {
 
   const handleNext = async () => {
     if (!canProceedStep() || currentStep >= totalSteps) return;
-    
+
     // Handle step 1: website entry - ensure workspace exists and save website
     if (currentStep === 1) {
       if (!user?.uid) {
         toast.error(tToasts('userNotAuthenticated'));
         return;
       }
-      
+
       // Prevent multiple concurrent workspace creation attempts
       if (isCreatingWorkspace) {
         console.log('[Onboarding] Workspace setup already in progress');
         return;
       }
-      
+
+      // Server-side website validation if website is provided
+      if (formData.website && !websiteServerValidated) {
+        setIsValidatingWebsite(true);
+        const validationResult = await validateWebsiteServer(formData.website);
+        setIsValidatingWebsite(false);
+
+        if (!validationResult.valid) {
+          // Block only for actual errors (e.g., domain not found)
+          setWebsiteError(validationResult.error || t('steps.step3.validation.invalidUrl'));
+          return;
+        }
+
+        // Show warning as toast but allow proceeding
+        if (validationResult.warning) {
+          toast.info(validationResult.warning);
+        }
+
+        setWebsiteServerValidated(true);
+        setWebsiteError(null); // Clear any previous errors
+      }
+
       setIsCreatingWorkspace(true);
-      
+
       try {
         // ALWAYS check database first to prevent duplicates
         console.log('[Onboarding] Checking database for existing workspace...');
         const existingWorkspaces = await DatabaseService.getWorkspacesByUser(user.uid);
-        
+
         let targetWorkspaceId: string;
-        
+
         if (existingWorkspaces.length > 0) {
           // Use existing workspace
           targetWorkspaceId = existingWorkspaces[0].id;
@@ -768,7 +810,7 @@ function OnboardingPageContent() {
         } else {
           // Create new workspace only if none exists
           console.log('[Onboarding] No existing workspace found, creating new workspace...');
-          
+
           targetWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
             name: 'My Workspace',
             description: ''
@@ -776,7 +818,7 @@ function OnboardingPageContent() {
           console.log('[Onboarding] Successfully created workspace:', targetWorkspaceId);
           setWorkspaceId(prev => prev !== targetWorkspaceId ? targetWorkspaceId : prev);
         }
-        
+
         // Save website to brand DNA if provided
         if (formData.website) {
           const brandDnaData: Partial<BrandDNA> = {
@@ -786,7 +828,7 @@ function OnboardingPageContent() {
               website: normalizeWebsiteUrl(formData.website)
             }
           };
-          
+
           console.log('[Onboarding] Saving brand DNA data:', brandDnaData);
           const brandDnaRef = doc(db, 'brand_dna', targetWorkspaceId);
           await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true });
@@ -801,19 +843,13 @@ function OnboardingPageContent() {
         setIsCreatingWorkspace(false);
       }
     }
-    
+
     setCurrentStep(currentStep + 1);
   };
 
   const handleBack = () => {
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1);
-    }
-  };
-
-  const handleSkip = () => {
-    if (currentStep < totalSteps) {
-      setCurrentStep(currentStep + 1);
     }
   };
 
@@ -1336,52 +1372,48 @@ function OnboardingPageContent() {
                         const error = validateWebsite(e.target.value);
                         setWebsiteError(error);
                       }}
-                      className={`bg-palette-dark border-2 border-palette-cream/10 transition-all duration-200 h-14 pl-24 pr-14 text-base rounded-xl shadow-sm hover:shadow-md focus:shadow-lg overflow-hidden ${
-                        websiteError 
-                          ? 'border-red-500/50 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' 
-                          : !websiteError && formData.website
-                          ? 'border-green-500/50 focus:border-green-500 focus:ring-2 focus:ring-green-500/20'
-                          : 'focus:border-palette-orange focus:ring-2 focus:ring-palette-orange/20 hover:border-palette-orange/50'
-                      } ${
-                        formData.website 
-                          ? 'font-semibold text-palette-cream' 
-                          : 'font-normal text-palette-cream/70 placeholder:text-palette-cream/40'
-                      }`}
+                      className={`bg-palette-dark-lighter border border-gray-700/50 transition-colors h-12 pl-24 pr-12 text-base rounded-lg ${
+                        websiteError
+                          ? 'border-red-500/50 focus:border-red-500 focus:ring-red-500/20'
+                          : formData.website
+                          ? 'border-green-500/50 focus:border-green-500 focus:ring-green-500/20'
+                          : 'focus:border-palette-orange/60 focus:ring-palette-orange/20'
+                      } text-palette-cream placeholder:text-gray-500`}
                     />
                     
                     {/* Status icon on the right */}
                     {websiteError && (
                       <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none animate-in fade-in">
-                        <div className="flex items-center justify-center w-6 h-6 rounded-full bg-red-100">
-                          <AlertCircle className="w-4 h-4 text-red-500" />
+                        <div className="flex items-center justify-center w-6 h-6 rounded-full bg-red-500/20">
+                          <AlertCircle className="w-4 h-4 text-red-400" />
                         </div>
                       </div>
                     )}
                     {!websiteError && formData.website && (
                       <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none animate-in fade-in">
-                        <div className="flex items-center justify-center w-6 h-6 rounded-full bg-green-100">
-                          <CheckCircle2 className="w-4 h-4 text-green-500" />
+                        <div className="flex items-center justify-center w-6 h-6 rounded-full bg-green-500/20">
+                          <CheckCircle2 className="w-4 h-4 text-green-400" />
                         </div>
                       </div>
                     )}
                   </div>
                   
                   {websiteError && (
-                    <div className="flex items-start gap-3 p-4 bg-red-50 border-2 border-red-200 rounded-xl shadow-sm animate-in fade-in slide-in-from-top-1">
+                    <div className="flex items-start gap-3 p-3 bg-red-500/10 border border-red-500/30 rounded-lg animate-in fade-in slide-in-from-top-1">
                       <div className="flex-shrink-0 mt-0.5">
-                        <AlertCircle className="w-5 h-5 text-red-600" />
+                        <AlertCircle className="w-4 h-4 text-red-400" />
                       </div>
-                      <p className="text-sm text-red-700 leading-relaxed font-medium">
+                      <p className="text-sm text-red-300 leading-relaxed">
                         {websiteError}
                       </p>
                     </div>
                   )}
                   {!websiteError && formData.website && (
-                    <div className="flex items-start gap-3 p-4 bg-green-50 border-2 border-green-200 rounded-xl shadow-sm animate-in fade-in slide-in-from-top-1">
+                    <div className="flex items-start gap-3 p-3 bg-green-500/10 border border-green-500/30 rounded-lg animate-in fade-in slide-in-from-top-1">
                       <div className="flex-shrink-0 mt-0.5">
-                        <CheckCircle2 className="w-5 h-5 text-green-600" />
+                        <CheckCircle2 className="w-4 h-4 text-green-400" />
                       </div>
-                      <p className="text-sm text-green-700 leading-relaxed font-medium">
+                      <p className="text-sm text-green-300 leading-relaxed">
                         {t('steps.step3.validation.looksGood')}
                       </p>
                     </div>
@@ -1555,45 +1587,28 @@ function OnboardingPageContent() {
         </div>
 
         {/* Footer Navigation - Fixed on mobile, static on desktop */}
-        <div className="fixed md:relative bottom-0 left-0 right-0 md:bottom-auto md:left-auto md:right-auto border-t border-palette-cream/10 bg-palette-dark px-4 sm:px-6 md:px-12 py-3 md:py-6 z-40 safe-area-bottom">
-          <div className="max-w-2xl mx-auto flex items-center justify-between gap-2">
-            <div className="flex-shrink-0">
-              {currentStep > 1 ? (
-                <Button
-                  variant="ghost"
-                  onClick={handleBack}
-                  className="text-palette-cream hover:bg-palette-cream/10 hover:text-palette-cream gap-1 md:gap-2 h-10 md:h-9 px-3 md:px-4"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  <span className="text-sm">{t('navigation.back')}</span>
-                </Button>
-              ) : (
-                <div className="w-20 md:w-auto"></div>
-              )}
-            </div>
+        <div className="fixed md:relative bottom-0 left-0 right-0 md:bottom-auto md:left-auto md:right-auto border-t border-palette-cream/10 bg-palette-dark px-4 sm:px-6 md:px-12 py-3 md:py-4 z-40 safe-area-bottom">
+          <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
+            <Button
+              variant="ghost"
+              onClick={handleBack}
+              disabled={currentStep === 1}
+              className="flex-1 text-palette-cream hover:bg-palette-cream/10 hover:text-palette-cream gap-1 h-11 md:h-10 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span className="text-sm font-medium">{t('navigation.back')}</span>
+            </Button>
 
-            <div className="flex items-center gap-2">
-              {(currentStep === 1 || currentStep === 2) && (
-                <Button
-                  variant="ghost"
-                  onClick={handleSkip}
-                  className="text-palette-cream/60 hover:bg-palette-cream/10 hover:text-palette-cream/80 h-10 md:h-9 px-3 md:px-4 text-sm"
-                >
-                  {t('navigation.skip')}
-                </Button>
-              )}
-
-              {/* Only show Continue button for steps 1-3 (step 4 has plan buttons) */}
-              {currentStep >= 1 && currentStep < totalSteps && (
-                <Button
-                  onClick={handleNext}
-                  disabled={!canProceedStep() || isCreatingWorkspace}
-                  className="bg-palette-navy text-white hover:bg-palette-navy/90 px-4 md:px-6 font-semibold disabled:opacity-50 disabled:cursor-not-allowed h-10 md:h-9 text-sm"
-                >
-                  {isCreatingWorkspace ? t('navigation.creatingWorkspace') : t('navigation.continue')}
-                </Button>
-              )}
-            </div>
+            {/* Only show Continue button for steps 1-2 (step 3 has plan buttons) */}
+            {currentStep < totalSteps && (
+              <Button
+                onClick={handleNext}
+                disabled={!canProceedStep() || isValidatingWebsite || isCreatingWorkspace}
+                className="flex-1 bg-palette-orange text-white hover:bg-palette-orange/90 font-semibold disabled:opacity-50 disabled:cursor-not-allowed h-11 md:h-10 text-sm"
+              >
+                {isValidatingWebsite ? t('navigation.validating') : t('navigation.continue')}
+              </Button>
+            )}
           </div>
         </div>
       </div>

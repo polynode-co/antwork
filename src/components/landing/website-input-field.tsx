@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Globe } from "lucide-react";
 import Image from "next/image";
+import { extractDomain, isValidDomainFormat } from "@/lib/website-validation";
 
 interface WebsiteInputFieldProps {
   value: string;
@@ -12,9 +13,9 @@ interface WebsiteInputFieldProps {
   showHttpsPrefix?: boolean;
 }
 
-export default function WebsiteInputField({ 
-  value, 
-  onChange, 
+export default function WebsiteInputField({
+  value,
+  onChange,
   placeholder = "website.com",
   className = "",
   showHttpsPrefix = false
@@ -24,7 +25,7 @@ export default function WebsiteInputField({
 
   // Fetch favicon when website URL changes
   useEffect(() => {
-    if (!value || value.length < 5) {
+    if (!value || value.length < 4) {
       setFaviconUrl(null);
       setFaviconError(false);
       return;
@@ -33,57 +34,24 @@ export default function WebsiteInputField({
     // Debounce the favicon fetch
     const timeoutId = setTimeout(() => {
       try {
-        // Normalize the URL
-        let normalizedUrl = value.trim().toLowerCase();
-        
-        // Remove http:// or https:// if present
-        normalizedUrl = normalizedUrl.replace(/^https?:\/\//, '');
-        
-        // Remove trailing slash
-        normalizedUrl = normalizedUrl.replace(/\/$/, '');
-        
-        // Extract domain (remove path if any)
-        const domain = normalizedUrl.split('/')[0];
-        
-        // Common TLDs for validation
-        const commonTLDs = [
-          'com', 'org', 'net', 'edu', 'gov', 'mil', 'int',
-          'io', 'co', 'ai', 'app', 'dev', 'tech', 'online',
-          'us', 'uk', 'ca', 'au', 'de', 'fr', 'it', 'es', 'nl', 'jp', 'cn', 'br', 'in', 'ru',
-          'info', 'biz', 'name', 'pro', 'tel', 'mobi', 'asia', 'cat', 'jobs', 'travel',
-          'xxx', 'xyz', 'top', 'site', 'club', 'shop', 'store', 'blog', 'news', 'media'
-        ];
-        
-        // Strict domain validation
-        const parts = domain.split('.');
-        const tld = parts[parts.length - 1];
-        
-        const isValidDomain = 
-          domain &&
-          parts.length >= 2 && // At least domain.tld
-          parts.every(part => part.length > 0) && // No empty parts
-          tld.length >= 2 && // TLD has at least 2 chars
-          !domain.startsWith('.') && // Doesn't start with dot
-          !domain.endsWith('.') && // Doesn't end with dot
-          /^[a-z0-9.-]+$/.test(domain) && // Only valid domain characters
-          commonTLDs.includes(tld); // TLD must be in common list
-        
-        if (!isValidDomain) {
+        const domain = extractDomain(value);
+
+        if (!domain || !isValidDomainFormat(domain)) {
           setFaviconUrl(null);
           setFaviconError(false);
           return;
         }
-        
-        // Use Google's favicon service
+
+        // Use Google's favicon service - works for any valid domain
         const favicon = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
-        
+
         setFaviconUrl(favicon);
         setFaviconError(false);
       } catch {
         setFaviconUrl(null);
         setFaviconError(false);
       }
-    }, 700); // 700ms debounce
+    }, 500); // 500ms debounce
 
     return () => clearTimeout(timeoutId);
   }, [value]);

@@ -28,10 +28,11 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   const pathname = useSafePathname()
   const workspaceId = params.workspaceId as string
   
-  // Check if we're on plan or review page - these pages will render their own sidebar
+  // Check if we're on plan, review, or select page - these pages will render their own sidebar or don't need it
   const isPlanPage = pathname?.includes('/plan')
   const isReviewPage = pathname?.includes('/review')
-  const shouldHideAppSidebar = isPlanPage || isReviewPage
+  const isSelectPage = pathname?.includes('/socials/') && pathname?.includes('/select')
+  const shouldHideAppSidebar = isPlanPage || isReviewPage || isSelectPage
 
   useEffect(() => {
     setMounted(true)
@@ -74,6 +75,17 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   
   const isFullWidthPage = isCalendarPage || isComposePage || isCampaignPlanOrReviewPage
   
+  // Select page should render without any workspace chrome (sidebar, header, mobile nav)
+  if (isSelectPage) {
+    return (
+      <WorkspaceErrorBoundary>
+        <div className="min-h-screen bg-white dark:bg-background">
+          {children}
+        </div>
+      </WorkspaceErrorBoundary>
+    )
+  }
+
   return (
     <WorkspaceErrorBoundary>
       <CampaignSidebarProvider>
@@ -86,7 +98,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
           <SidebarInset className="bg-white dark:bg-background">
             {/* Workspace Header - shown for all pages except compose, calendar, plan, and review */}
             {mounted && !isComposePage && !isCalendarPage && !isPlanPage && !isReviewPage && <WorkspaceHeader showCampaignSidebar={shouldHideAppSidebar} />}
-            
+
             <div className={`flex flex-1 flex-col ${isFullWidthPage ? 'overflow-hidden h-screen' : 'overflow-auto'} w-full pb-16 md:pb-0 bg-white dark:bg-background`}>
               {isFullWidthPage ? (
                 children

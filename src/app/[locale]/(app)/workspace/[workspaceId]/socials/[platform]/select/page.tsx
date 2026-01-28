@@ -318,14 +318,17 @@ export default function SocialAccountSelectPage() {
 
   if (accounts.length === 0) {
     return (
-      <div className="min-h-screen bg-white dark:bg-background">
+      <div className={`min-h-screen bg-white dark:bg-palette-dark ${isOnboarding ? 'dark' : ''}`}>
         <div className="container mx-auto px-4 py-8">
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-palette-navy dark:text-palette-cream">{config.noAccountsTitle}</h1>
-            <p className="text-muted-foreground mt-2">{config.noAccountsMessage}</p>
+            <p className="text-muted-foreground dark:text-palette-cream/70 mt-2">{config.noAccountsMessage}</p>
           </div>
           <div className="mt-8 flex justify-center">
-            <Button onClick={() => router.push(isOnboarding ? '/onboarding' : `/workspace/${workspaceId}/socials`)}>
+            <Button
+              onClick={() => router.push(isOnboarding ? '/onboarding' : `/workspace/${workspaceId}/socials`)}
+              className={isOnboarding ? 'bg-palette-orange hover:bg-palette-orange/90 text-white' : ''}
+            >
               {isOnboarding ? 'Back to Onboarding' : 'Back to Social Accounts'}
             </Button>
           </div>
@@ -379,7 +382,7 @@ export default function SocialAccountSelectPage() {
         <div className="flex items-center gap-4">
           {account.isConnected ? (
             <div className="flex-shrink-0">
-              <CheckCircle2 className="w-6 h-6 text-green-600" />
+              <CheckCircle2 className="w-6 h-6 text-green-600 dark:text-green-400" />
             </div>
           ) : (
             <Checkbox
@@ -390,7 +393,7 @@ export default function SocialAccountSelectPage() {
             />
           )}
           {account.profileImageUrl ? (
-            <div className="relative w-14 h-14 rounded-full overflow-hidden border-2 border-gray-300 flex-shrink-0 shadow-sm">
+            <div className="relative w-14 h-14 rounded-full overflow-hidden border-2 border-gray-300 dark:border-palette-cream/30 flex-shrink-0 shadow-sm">
               <Image
                 src={account.profileImageUrl}
                 alt={account.name}
@@ -413,7 +416,7 @@ export default function SocialAccountSelectPage() {
           </div>
           {account.isConnected && (
             <div className="flex-shrink-0">
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-300">
                 Connected
               </span>
             </div>
@@ -424,7 +427,7 @@ export default function SocialAccountSelectPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-palette-dark">
+    <div className={`min-h-screen bg-white dark:bg-palette-dark ${isOnboarding ? 'dark' : ''}`}>
       <div className="container mx-auto px-4 py-12 max-w-4xl">
         {/* Header */}
         <div className="mb-10 text-center">
@@ -432,7 +435,7 @@ export default function SocialAccountSelectPage() {
             {config.headerIcon}
           </div>
           <h1 className="text-4xl font-bold text-palette-navy dark:text-palette-cream mb-3">Select {config.name} {config.accountLabelPlural}</h1>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-lg text-muted-foreground dark:text-palette-cream/70 max-w-2xl mx-auto">
             {platform === 'linkedin' 
               ? 'Choose your personal profile and/or business pages to connect to your workspace. Already connected accounts will be shown below.'
               : `Choose which ${config.name} ${config.accountLabelPlural.toLowerCase()} you'd like to connect to your workspace. Already connected ${config.accountLabelPlural.toLowerCase()} will be shown below.`
