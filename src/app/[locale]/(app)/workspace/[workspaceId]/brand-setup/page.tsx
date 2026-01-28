@@ -1069,37 +1069,24 @@ export default function BrandSetupPage() {
             </div>
 
             {/* Footer Navigation - Fixed on mobile, static on desktop */}
-            <div className="fixed md:relative bottom-0 left-0 right-0 md:bottom-auto md:left-auto md:right-auto mt-auto border-t border-palette-cream/10 bg-palette-dark px-4 sm:px-6 md:px-12 py-3 md:py-6 z-40 safe-area-bottom">
-              <div className="max-w-2xl mx-auto flex justify-between items-center gap-2">
-                {brandReviewSubStep !== 'basic-info' ? (
-                  <Button
-                    variant="ghost"
-                    onClick={handleBrandReviewBack}
-                    className="text-palette-cream/70 hover:text-palette-cream hover:bg-palette-cream/10 h-10 md:h-9 px-3 md:px-4 text-sm gap-1"
-                  >
-                    <ChevronRight className="w-4 h-4 rotate-180" />
-                    <span>{t('common.back')}</span>
-                  </Button>
-                ) : (
-                  <div className="w-20"></div>
-                )}
-                {brandReviewSubStep === 'typography' ? (
-                  <Button
-                    onClick={handleBrandReviewSave}
-                    className="bg-palette-orange text-white hover:bg-palette-orange/90 gap-1 md:gap-2 h-10 md:h-9 px-4 md:px-6 text-sm"
-                  >
-                    <span>{t('common.continue')}</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </Button>
-                ) : (
-                  <Button
-                    onClick={handleBrandReviewNext}
-                    className="bg-palette-orange text-white hover:bg-palette-orange/90 gap-1 md:gap-2 h-10 md:h-9 px-4 md:px-6 text-sm"
-                  >
-                    <span>{t('common.next')}</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </Button>
-                )}
+            <div className="fixed md:relative bottom-0 left-0 right-0 md:bottom-auto md:left-auto md:right-auto mt-auto border-t border-palette-cream/10 bg-palette-dark px-4 sm:px-6 md:px-12 py-3 md:py-4 z-40 safe-area-bottom">
+              <div className="max-w-2xl mx-auto flex justify-between items-center gap-3">
+                <Button
+                  variant="ghost"
+                  onClick={handleBrandReviewBack}
+                  disabled={brandReviewSubStep === 'basic-info'}
+                  className="flex-1 text-palette-cream/70 hover:text-palette-cream hover:bg-palette-cream/10 h-11 md:h-10 text-sm gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <ChevronRight className="w-4 h-4 rotate-180" />
+                  <span className="font-medium">{t('common.back')}</span>
+                </Button>
+                <Button
+                  onClick={brandReviewSubStep === 'typography' ? handleBrandReviewSave : handleBrandReviewNext}
+                  className="flex-1 bg-palette-orange text-white hover:bg-palette-orange/90 gap-1 h-11 md:h-10 text-sm font-medium"
+                >
+                  <span>{brandReviewSubStep === 'typography' ? t('common.continue') : t('common.next')}</span>
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
               </div>
             </div>
           </div>
@@ -1307,20 +1294,20 @@ export default function BrandSetupPage() {
             </div>
 
             {/* Footer Navigation - Fixed on mobile, static on desktop */}
-            <div className="fixed md:relative bottom-0 left-0 right-0 md:bottom-auto md:left-auto md:right-auto mt-auto border-t border-palette-cream/10 bg-palette-dark px-4 sm:px-6 md:px-12 py-3 md:py-6 z-40 safe-area-bottom">
-              <div className="max-w-2xl mx-auto flex justify-between items-center gap-2">
+            <div className="fixed md:relative bottom-0 left-0 right-0 md:bottom-auto md:left-auto md:right-auto mt-auto border-t border-palette-cream/10 bg-palette-dark px-4 sm:px-6 md:px-12 py-3 md:py-4 z-40 safe-area-bottom">
+              <div className="max-w-2xl mx-auto flex justify-between items-center gap-3">
                 <Button
                   variant="ghost"
                   onClick={handleContentGuidelinesStepBack}
-                  className="text-palette-cream/70 hover:text-palette-cream hover:bg-palette-cream/10 h-10 md:h-9 px-3 md:px-4 text-sm gap-1"
+                  className="flex-1 text-palette-cream/70 hover:text-palette-cream hover:bg-palette-cream/10 h-11 md:h-10 text-sm gap-1"
                 >
                   <ChevronRight className="w-4 h-4 rotate-180" />
-                  <span>{t('common.back')}</span>
+                  <span className="font-medium">{t('common.back')}</span>
                 </Button>
                 {currentStep === 'content-guidelines' ? (
                   <Button
                     onClick={handleContentGuidelinesSave}
-                    className="bg-palette-orange text-white hover:bg-palette-orange/90 gap-1 md:gap-2 h-10 md:h-9 px-4 md:px-6 text-sm"
+                    className="flex-1 bg-palette-orange text-white hover:bg-palette-orange/90 gap-1 h-11 md:h-10 text-sm font-medium"
                     disabled={!contentGuidelinesData.mainGoals.length || !contentGuidelinesData.toneOfVoice.length || !contentGuidelinesData.targetAudience.length}
                   >
                     <span>{t('common.completeSetup')}</span>
@@ -1329,7 +1316,7 @@ export default function BrandSetupPage() {
                 ) : (
                   <Button
                     onClick={handleContentGuidelinesStepNext}
-                    className="bg-palette-orange text-white hover:bg-palette-orange/90 gap-1 md:gap-2 h-10 md:h-9 px-4 md:px-6 text-sm"
+                    className="flex-1 bg-palette-orange text-white hover:bg-palette-orange/90 gap-1 h-11 md:h-10 text-sm font-medium"
                     disabled={
                       (currentStep === 'content-goals' && !contentGuidelinesData.mainGoals.length) ||
                       (currentStep === 'content-tone' && !contentGuidelinesData.toneOfVoice.length) ||
