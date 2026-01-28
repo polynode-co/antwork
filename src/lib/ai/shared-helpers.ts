@@ -18,7 +18,14 @@ let vertexAIInstance: VertexAI | null = null;
  */
 export function getVertexAI(): VertexAI {
   if (!vertexAIInstance) {
-    const PROJECT_ID = process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01';
+    // Determine project ID based on environment
+    // GOOGLE_CLOUD_PROJECT is automatically set by Cloud Run
+    const PROJECT_ID = process.env.GOOGLE_CLOUD_PROJECT
+      || process.env.NEXT_PUBLIC_PROJECT_ID
+      || 'antwork-app-dev-01';
+
+    process.stderr.write(`[Vertex AI] Initializing with project: ${PROJECT_ID}\n`);
+
     vertexAIInstance = new VertexAI({
       project: PROJECT_ID,
       location: 'global',

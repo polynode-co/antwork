@@ -130,9 +130,12 @@ function calculatePostingDates(
   const dates: Date[] = [];
   const start = new Date(startDate);
   const end = new Date(endDate);
-  
+
   // Calculate total days in campaign
   const totalDays = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+
+  // Log inputs for debugging
+  process.stderr.write(`[calculatePostingDates] Input: start=${start.toISOString()}, end=${end.toISOString()}, freq=${postingFrequency}, totalDays=${totalDays}\n`);
   
   // Parse posting frequency to determine number of posts
   const freqLower = postingFrequency.toLowerCase();
@@ -188,7 +191,15 @@ function calculatePostingDates(
   
   // Sort dates chronologically
   dates.sort((a, b) => a.getTime() - b.getTime());
-  
+
+  // Safety check: ensure at least one date is returned
+  if (dates.length === 0) {
+    process.stderr.write(`[Campaign Plan] WARNING: No posting dates calculated! Adding start date as fallback. start=${start.toISOString()}, end=${end.toISOString()}, totalDays=${totalDays}, numberOfPosts=${numberOfPosts}\n`);
+    const fallbackDate = new Date(start);
+    fallbackDate.setHours(9, 0, 0, 0);
+    dates.push(fallbackDate);
+  }
+
   return dates;
 }
 
@@ -344,12 +355,8 @@ export async function POST(
       ? campaign.endDate
       : (campaign.endDate as { toDate?: () => Date })?.toDate?.() || new Date(campaign.endDate as string);
 
-    console.log('[Campaign Plan] Calculating posting dates:', {
-      startDate: startDate.toISOString(),
-      endDate: endDate.toISOString(),
-      postingFrequency,
-      campaignSettings: JSON.stringify(campaign.settings || {}).substring(0, 500),
-    });
+    // Log campaign date info using stderr for Cloud Run visibility
+    process.stderr.write(`[Campaign Plan] Campaign dates: start=${startDate.toISOString()}, end=${endDate.toISOString()}, freq=${postingFrequency}\n`);
 
     const postingDates = calculatePostingDates(
       startDate,
@@ -357,7 +364,11 @@ export async function POST(
       postingFrequency
     );
 
-    console.log('[Campaign Plan] Posting dates calculated:', postingDates.length, 'dates');
+    // Log posting dates calculation (use stderr for Cloud Run visibility)
+    process.stderr.write(`[Campaign Plan] Posting dates calculated: ${postingDates.length} dates, frequency: ${postingFrequency}\n`);
+    if (postingDates.length === 0) {
+      process.stderr.write(`[Campaign Plan] WARNING: No posting dates! startDate=${startDate}, endDate=${endDate}\n`);
+    }
 
     // Get existing scheduled posts to avoid conflicts
     const existingPostsQuery = await adminDb
@@ -730,12 +741,18 @@ IMPORTANT REQUIREMENTS:
     // Use retry with exponential backoff for Vertex AI calls
     const result = await retryWithBackoff(
       async () => {
-        const res = await model.generateContent(generateConfig);
-        const text = res.response.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        if (!text) {
-          throw new Error('No content generated from Gemini');
+        try {
+          const res = await model.generateContent(generateConfig);
+          const text = res.response.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          if (!text) {
+            process.stderr.write(`[Campaign Plan] Vertex AI returned empty response. Candidates: ${JSON.stringify(res.response.candidates || []).substring(0, 500)}\n`);
+            throw new Error('No content generated from Gemini');
+          }
+          return res;
+        } catch (err) {
+          process.stderr.write(`[Campaign Plan] Vertex AI error: ${err instanceof Error ? err.message : String(err)}\n`);
+          throw err;
         }
-        return res;
       },
       {
         maxRetries: 3,
@@ -766,13 +783,24 @@ IMPORTANT REQUIREMENTS:
     const response = result.response;
     const generatedText = response.candidates?.[0]?.content?.parts?.[0]?.text || '';
 
+    // Log AI response metadata for debugging
+    process.stderr.write(`[Campaign Plan] AI response received - candidates: ${response.candidates?.length || 0}, text length: ${generatedText.length}\n`);
+    if (!generatedText) {
+      process.stderr.write(`[Campaign Plan] WARNING: Empty AI response! Full response: ${JSON.stringify(response).substring(0, 500)}\n`);
+    }
+
     // Extract token usage for credit calculation
     const usageMetadata = response.usageMetadata;
     const promptTokens = usageMetadata?.promptTokenCount || 0;
     const outputTokens = usageMetadata?.candidatesTokenCount || 0;
+    process.stderr.write(`[Campaign Plan] Token usage - prompt: ${promptTokens}, output: ${outputTokens}\n`);
     const creditsUsed = calculateCreditsFromTokens(promptTokens, outputTokens);
 
     const text = generatedText;
+
+    // Log raw AI response for debugging (use stderr to ensure it appears in Cloud Run logs)
+    process.stderr.write(`[Campaign Plan] Raw AI response length: ${text.length} chars\n`);
+    process.stderr.write(`[Campaign Plan] Raw AI response (first 500 chars): ${text.substring(0, 500)}\n`);
 
     // Parse JSON from response (may have markdown code blocks)
     let planJson: CampaignPlan;
@@ -780,11 +808,30 @@ IMPORTANT REQUIREMENTS:
       // Try to extract JSON from markdown code blocks if present
       const jsonMatch = text.match(/```(?:json)?\s*(\{[\s\S]*\})\s*```/) || text.match(/(\{[\s\S]*\})/);
       const jsonString = jsonMatch ? jsonMatch[1] : text;
+      process.stderr.write(`[Campaign Plan] JSON string length: ${jsonString?.length || 0}\n`);
       planJson = JSON.parse(jsonString);
-      console.log('[Campaign Plan] Parsed AI response - posts count:', planJson.posts?.length || 0, 'description length:', planJson.description?.length || 0);
+      // Log all top-level keys to see what structure AI returned
+      process.stderr.write(`[Campaign Plan] Parsed JSON keys: ${Object.keys(planJson).join(', ')}\n`);
+      process.stderr.write(`[Campaign Plan] Parsed AI response - posts count: ${planJson.posts?.length || 0}, description length: ${planJson.description?.length || 0}\n`);
+      // If posts is missing but there's another array, try to use it
+      if (!planJson.posts || planJson.posts.length === 0) {
+        const planRecord = planJson as unknown as Record<string, unknown>;
+        const arrayKeys = Object.keys(planJson).filter(k => Array.isArray(planRecord[k]));
+        process.stderr.write(`[Campaign Plan] WARNING: No posts! Array fields found: ${arrayKeys.join(', ') || 'none'}\n`);
+        // Try common alternative key names
+        const altKeys = ['scheduled_posts', 'scheduledPosts', 'content', 'items', 'schedule'];
+        for (const key of altKeys) {
+          const altValue = planRecord[key];
+          if (Array.isArray(altValue) && altValue.length > 0) {
+            process.stderr.write(`[Campaign Plan] Found posts under alternative key '${key}' with ${altValue.length} items\n`);
+            planJson.posts = altValue as typeof planJson.posts;
+            break;
+          }
+        }
+      }
     } catch (parseError) {
-      console.error('[Campaign Plan] Failed to parse Gemini response:', parseError);
-      console.error('[Campaign Plan] Raw response text (first 500 chars):', text.substring(0, 500));
+      process.stderr.write(`[Campaign Plan] Failed to parse Gemini response: ${parseError}\n`);
+      process.stderr.write(`[Campaign Plan] Raw response text (first 500 chars): ${text.substring(0, 500)}\n`);
       // Fallback: create a basic plan structure with labels
       
       // Include custom purpose values from campaign settings
@@ -867,8 +914,9 @@ IMPORTANT REQUIREMENTS:
     const purposesToDistribute = campaignGoals
     
     // Ensure posts array exists and has items - also handle empty array case
+    process.stderr.write(`[Campaign Plan] Checking posts array: exists=${!!planJson.posts}, isArray=${Array.isArray(planJson.posts)}, length=${planJson.posts?.length || 0}\n`);
     if (!planJson.posts || !Array.isArray(planJson.posts) || planJson.posts.length === 0) {
-      console.log('[Campaign Plan] AI returned no posts, generating fallback posts for', postingDates.length, 'dates');
+      process.stderr.write(`[Campaign Plan] AI returned no posts, generating fallback for ${postingDates.length} dates\n`);
       planJson.posts = postingDates.map((date, idx) => ({
         scheduledFor: date.toISOString(),
         suggestedTime: '09:00',
@@ -885,7 +933,11 @@ IMPORTANT REQUIREMENTS:
         postFocus: undefined, // Will be generated by AI in normal flow
         topics: undefined, // Will be generated by AI in normal flow
       }));
+      process.stderr.write(`[Campaign Plan] Fallback created ${planJson.posts.length} posts\n`);
     }
+
+    // Final check before processing
+    process.stderr.write(`[Campaign Plan] Posts after fallback check: ${planJson.posts?.length || 0}\n`);
 
     // Ensure all posts have required fields with proper structure
     planJson.posts = planJson.posts.map((post, idx) => {
@@ -997,12 +1049,9 @@ IMPORTANT REQUIREMENTS:
     planJson.estimatedPosts = planJson.posts.length;
     planJson.description = planJson.description || campaign.description || 'Campaign focusing on engaging the target audience.';
 
-    console.log('[Campaign Plan] Final plan to save:', {
-      postsCount: planJson.posts.length,
-      estimatedPosts: planJson.estimatedPosts,
-      descriptionLength: planJson.description?.length || 0,
-      firstPostSample: planJson.posts[0] ? JSON.stringify(planJson.posts[0]).substring(0, 300) : 'NO POSTS',
-    });
+    // Use stderr to ensure logging appears in Cloud Run
+    process.stderr.write(`[Campaign Plan] Final plan to save: postsCount=${planJson.posts.length}, estimatedPosts=${planJson.estimatedPosts}, descriptionLength=${planJson.description?.length || 0}\n`);
+    process.stderr.write(`[Campaign Plan] First post sample: ${planJson.posts[0] ? JSON.stringify(planJson.posts[0]).substring(0, 300) : 'NO POSTS'}\n`);
 
     // Save plan to Firestore
     await adminDb.collection('campaign_plans').doc(campaignId).set({
