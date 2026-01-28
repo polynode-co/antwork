@@ -64,12 +64,12 @@ export function ReusableTable<T extends TableRowData>({
 
   if (isLoading) {
     return (
-      <Card className="border-palette-cream/10 dark:border-palette-cream/10 bg-palette-dark-lighter dark:bg-palette-dark-lighter shadow-sm">
+      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter shadow-sm">
         {(title || showCheckboxes) && (
-          <CardHeader className="border-b border-palette-cream/10 dark:border-palette-cream/10 bg-palette-dark-lighter dark:bg-palette-dark-lighter">
+          <CardHeader className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
             <div className="flex items-center justify-between">
               {title && (
-                <CardTitle className="text-lg font-semibold text-palette-cream dark:text-palette-cream">
+                <CardTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">
                   {title}
                 </CardTitle>
               )}
@@ -79,12 +79,12 @@ export function ReusableTable<T extends TableRowData>({
                     checked={allSelected}
                     onCheckedChange={onSelectAll}
                   />
-                  <span className="text-sm text-palette-cream/70 dark:text-palette-cream/70 font-medium">Select All</span>
+                  <span className="text-sm text-gray-600 dark:text-palette-cream/70 font-medium">Select All</span>
                 </div>
               )}
             </div>
             {description && (
-              <CardDescription className="text-sm text-palette-cream/70 dark:text-palette-cream/70 mt-1">
+              <CardDescription className="text-sm text-gray-600 dark:text-palette-cream/70 mt-1">
                 {description}
               </CardDescription>
             )}
@@ -104,12 +104,12 @@ export function ReusableTable<T extends TableRowData>({
 
   if (data.length === 0 && emptyState) {
     return (
-      <Card className="border-palette-cream/10 dark:border-palette-cream/10 bg-palette-dark-lighter dark:bg-palette-dark-lighter shadow-sm">
+      <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter shadow-sm">
         {(title || showCheckboxes) && (
-          <CardHeader className="border-b border-palette-cream/10 dark:border-palette-cream/10 bg-palette-dark-lighter dark:bg-palette-dark-lighter">
+          <CardHeader className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
             <div className="flex items-center justify-between">
               {title && (
-                <CardTitle className="text-lg font-semibold text-palette-cream dark:text-palette-cream">
+                <CardTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">
                   {title}
                 </CardTitle>
               )}
@@ -119,18 +119,18 @@ export function ReusableTable<T extends TableRowData>({
                     checked={allSelected}
                     onCheckedChange={onSelectAll}
                   />
-                  <span className="text-sm text-palette-cream/70 dark:text-palette-cream/70 font-medium">Select All</span>
+                  <span className="text-sm text-gray-600 dark:text-palette-cream/70 font-medium">Select All</span>
                 </div>
               )}
             </div>
             {description && (
-              <CardDescription className="text-sm text-palette-cream/70 dark:text-palette-cream/70 mt-1">
+              <CardDescription className="text-sm text-gray-600 dark:text-palette-cream/70 mt-1">
                 {description}
               </CardDescription>
             )}
           </CardHeader>
         )}
-        <CardContent className="p-8 text-center text-palette-cream/60 dark:text-palette-cream/60">
+        <CardContent className="p-8 text-center text-gray-500 dark:text-palette-cream/60">
           {emptyState.icon}
           <p className="mt-4">{emptyState.message}</p>
         </CardContent>
@@ -139,12 +139,12 @@ export function ReusableTable<T extends TableRowData>({
   }
 
   return (
-    <Card className="border-palette-cream/10 dark:border-palette-cream/10 bg-palette-dark-lighter dark:bg-palette-dark-lighter shadow-sm">
+    <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter shadow-sm">
       {(title || showCheckboxes) && (
-        <CardHeader className="border-b border-palette-cream/10 dark:border-palette-cream/10 bg-palette-dark-lighter dark:bg-palette-dark-lighter">
+        <CardHeader className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
           <div className="flex items-center justify-between">
             {title && (
-              <CardTitle className="text-lg font-semibold text-palette-cream dark:text-palette-cream">
+              <CardTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">
                 {title}
               </CardTitle>
             )}
@@ -154,12 +154,12 @@ export function ReusableTable<T extends TableRowData>({
                   checked={allSelected}
                   onCheckedChange={onSelectAll}
                 />
-                <span className="text-sm text-palette-cream/70 dark:text-palette-cream/70 font-medium">Select All</span>
+                <span className="text-sm text-gray-600 dark:text-palette-cream/70 font-medium">Select All</span>
               </div>
             )}
           </div>
           {description && (
-            <CardDescription className="text-sm text-palette-cream/70 dark:text-palette-cream/70 mt-1">
+            <CardDescription className="text-sm text-gray-600 dark:text-palette-cream/70 mt-1">
               {description}
             </CardDescription>
           )}
@@ -169,7 +169,7 @@ export function ReusableTable<T extends TableRowData>({
         {customHeaders ? (
           customHeaders
         ) : headers && headers.length > 0 ? (
-          <div className="border-b border-palette-cream/10 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
+          <div className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
             <div className="px-5 py-3 flex items-center gap-4">
               {headers.map((header, index) => (
                 <div
@@ -177,7 +177,7 @@ export function ReusableTable<T extends TableRowData>({
                   className={header.className || 'flex-shrink-0'}
                   style={header.width ? { width: header.width } : undefined}
                 >
-                  <span className="font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider">
+                  <span className="font-semibold text-gray-900 dark:text-palette-cream text-xs uppercase tracking-wider">
                     {header.label}
                   </span>
                 </div>
@@ -185,14 +185,14 @@ export function ReusableTable<T extends TableRowData>({
             </div>
           </div>
         ) : null}
-        <div className="divide-y divide-palette-cream/10 dark:divide-palette-cream/10">
+        <div className="divide-y divide-gray-100 dark:divide-palette-cream/10">
           {data.map((row, index) => {
             const isSelected = selectedItems.has(row.id)
-            const className = rowClassName 
+            const className = rowClassName
               ? rowClassName(row, index)
               : `group relative p-5 transition-all duration-200 ${
-                  isSelected 
-                    ? 'bg-palette-orange/10 border-l-4 border-palette-orange dark:bg-palette-orange/10 dark:border-palette-orange' 
+                  isSelected
+                    ? 'bg-palette-orange/10 border-l-4 border-palette-orange dark:bg-palette-orange/10 dark:border-palette-orange'
                     : 'hover:bg-gray-50 dark:hover:bg-palette-dark border-l-4 border-transparent'
                 } ${index === 0 ? 'rounded-t-lg' : ''} ${index === data.length - 1 ? 'rounded-b-lg' : ''}`
 
@@ -220,7 +220,7 @@ export function ReusableTable<T extends TableRowData>({
                       />
                     </div>
                   )}
-                  
+
                   <div className={`flex-1 ${onRowClick ? 'cursor-pointer' : ''} min-w-0 ${!showCheckboxes ? 'ml-0' : ''}`}>
                     <div className="flex items-start justify-between gap-4">
                       {columns.map((column) => (

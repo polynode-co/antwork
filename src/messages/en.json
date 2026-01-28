@@ -2277,6 +2277,9 @@
       "plannedPostsPlural": "{count} planned posts",
       "planAlreadyApproved": "Plan Already Approved",
       "planAlreadyApprovedDescription": "This campaign plan has already been approved and posts have been generated. You cannot modify it.",
+      "approvedPlanSummary": "{approved} posts approved, {discarded} discarded",
+      "approvedPostsTitle": "Approved Posts",
+      "viewGeneratedPosts": "View Generated Posts",
       "sidebar": {
         "title": "Campaign Plan",
         "summary": "Summary",
@@ -2320,7 +2323,8 @@
         "planSaved": "Plan saved successfully",
         "planSaveError": "Failed to save plan",
         "noPostsToGenerate": "No posts to generate. Please accept at least one post.",
-        "platformsRemoved": "{count} platform(s) that require media were removed."
+        "platformsRemoved": "{count} platform(s) that require media were removed.",
+        "postGenerationStarted": "Post generation started! You can track progress on the campaign page."
       },
       "actions": {
         "approvePlan": "Approve Plan & Generate Posts",
@@ -2392,6 +2396,12 @@
       "noPostsDescription": "There are no draft or scheduled posts for this campaign yet.",
       "backToCampaign": "Back to Campaign",
       "viewCampaign": "View Campaign",
+      "generatingPosts": "Generating Posts",
+      "generatingPostsProgress": "{current} of {total} posts generated",
+      "generatingPostsHint": "This page will automatically update when generation completes.",
+      "postGenerationFailed": "Post Generation Failed",
+      "postGenerationFailedDescription": "You can retry post generation from the campaign plan page.",
+      "goToPlan": "Go to Plan",
       "approve": "Approve",
       "draft": "Save as Draft",
       "discard": "Discard",
@@ -2513,6 +2523,7 @@
       "contentTheme": "Content Theme",
       "notSet": "Not set",
       "noPostsYet": "No posts yet",
+      "noPostsYetDescription": "Posts will appear here once they are generated from your campaign plan.",
       "reviewGeneratedPosts": "Review and approve your generated posts",
       "viewCampaignPlan": "View your campaign plan to manage posts",
       "scheduleFirstPost": "Schedule your first post for this campaign to get started",
@@ -2530,7 +2541,45 @@
         "campaignDeleted": "Campaign deleted successfully!",
         "campaignDeletedWithPosts": "Campaign and {count} associated posts deleted successfully!",
         "campaignDeleteFailed": "Failed to delete campaign"
-      }
+      },
+      "planGenerationInProgress": "Generating campaign plan...",
+      "planGenerationFailed": "Plan generation failed",
+      "planGenerationStarted": "Plan generation started",
+      "planGenerationCompleted": "Campaign plan generated successfully!",
+      "retryPlanGeneration": "Retry",
+      "retrying": "Retrying...",
+      "viewPlan": "View Plan",
+      "postGenerationInProgress": "Generating posts ({current}/{total})...",
+      "postGenerationFailed": "Post generation failed",
+      "postGenerationCompleted": "All posts generated successfully!",
+      "retryPostGeneration": "Retry",
+      "viewReview": "View Posts",
+      "retry": "Retry",
+      "processing": "Processing...",
+      "planCard": {
+        "title": "Campaign Plan",
+        "generating": "Generating plan...",
+        "failed": "Plan generation failed",
+        "completed": "Plan ready",
+        "idle": "No plan generated"
+      },
+      "postCard": {
+        "title": "Post Generation",
+        "generating": "Generating posts...",
+        "generatingProgress": "Generating post {current} of {total}...",
+        "failed": "Post generation failed",
+        "completed": "Posts ready",
+        "idle": "No posts generated"
+      },
+      "dateRange": "Date Range",
+      "day": "day",
+      "days": "days",
+      "platformsAndSchedule": "Platforms & Schedule",
+      "platforms": "Platforms",
+      "audienceAndGoals": "Audience & Goals",
+      "goals": "Goals",
+      "more": "more",
+      "noAudienceOrGoals": "No audience or goals defined"
     }
   },
   "posts": {

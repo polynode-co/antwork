@@ -105,12 +105,21 @@ export default function EditCampaignPage() {
 
         // Populate form with campaign data
         const settings = foundCampaign.settings || {}
-        const startDate = foundCampaign.startDate instanceof Date 
-          ? foundCampaign.startDate.toISOString().split('T')[0]
-          : new Date(foundCampaign.startDate).toISOString().split('T')[0]
-        const endDate = foundCampaign.endDate instanceof Date
-          ? foundCampaign.endDate.toISOString().split('T')[0]
-          : new Date(foundCampaign.endDate).toISOString().split('T')[0]
+
+        // Helper to convert Firestore Timestamp/string/Date to YYYY-MM-DD string
+        const toDateString = (date: unknown): string => {
+          if (!date) return '';
+          if (date instanceof Date) return date.toISOString().split('T')[0];
+          if (typeof date === 'string') return new Date(date).toISOString().split('T')[0];
+          // Firestore Timestamp has toDate() method
+          if (typeof date === 'object' && 'toDate' in date && typeof (date as { toDate: () => Date }).toDate === 'function') {
+            return (date as { toDate: () => Date }).toDate().toISOString().split('T')[0];
+          }
+          return '';
+        };
+
+        const startDate = toDateString(foundCampaign.startDate);
+        const endDate = toDateString(foundCampaign.endDate);
 
         setFormData({
           name: foundCampaign.name || '',

@@ -125,7 +125,7 @@ export function CampaignPostsSidebar({
               variant="ghost"
               size="sm"
               onClick={onBack}
-              className="text-sidebar-foreground hover:bg-black/5 hover:shadow-sm w-full justify-start"
+              className="text-sidebar-foreground hover:bg-gray-100 hover:text-black dark:hover:bg-black/5 dark:hover:text-palette-cream hover:shadow-sm w-full justify-start"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
               {backLabel}

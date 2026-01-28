@@ -339,7 +339,7 @@ export function PostsTableView({
     <Table>
           <TableHeader>
             {/* Status Tabs Row */}
-            <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
+            <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:bg-white dark:hover:bg-palette-dark-lighter">
               <TableHead colSpan={8} className="px-5 py-3">
                 <div className="flex items-center justify-between gap-4">
                   <Tabs value={statusTab} onValueChange={(value) => onStatusTabChange?.(value as 'draft' | 'scheduled' | 'published' | 'failed' | 'all')}>
@@ -415,12 +415,14 @@ export function PostsTableView({
             </TableRow>
 
             {/* Column Headers Row */}
-            <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-              <TableHead 
-                className="w-[120px] px-5 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-all duration-200 select-none font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
-                onClick={() => handleHeaderClick('status')}
+            <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:bg-white dark:hover:bg-palette-dark-lighter">
+              <TableHead
+                className="w-[120px] px-5 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
               >
-                <div className="flex items-center gap-2">
+                <div
+                  className="flex items-center gap-2 cursor-pointer hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-all duration-200 select-none px-2 py-1 rounded -mx-2 -my-1"
+                  onClick={() => handleHeaderClick('status')}
+                >
                   <span>{t('status')}</span>
                   {getSortIcon('status', sortBy, sortOrder)}
                 </div>
@@ -521,20 +523,24 @@ export function PostsTableView({
                   )}
                 </div>
               </TableHead>
-              <TableHead 
-                className="w-[180px] px-5 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-all duration-200 select-none font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
-                onClick={() => handleHeaderClick('created')}
+              <TableHead
+                className="w-[180px] px-5 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
               >
-                <div className="flex items-center gap-2">
+                <div
+                  className="flex items-center gap-2 cursor-pointer hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-all duration-200 select-none px-2 py-1 rounded -mx-2 -my-1"
+                  onClick={() => handleHeaderClick('created')}
+                >
                   <span>{t('created')}</span>
                   {getSortIcon('created', sortBy, sortOrder)}
                 </div>
               </TableHead>
-              <TableHead 
-                className="w-[180px] px-5 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-all duration-200 select-none font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
-                onClick={() => handleHeaderClick('date')}
+              <TableHead
+                className="w-[180px] px-5 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
               >
-                <div className="flex items-center gap-2">
+                <div
+                  className="flex items-center gap-2 cursor-pointer hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-all duration-200 select-none px-2 py-1 rounded -mx-2 -my-1"
+                  onClick={() => handleHeaderClick('date')}
+                >
                   <span>Date</span>
                   {getSortIcon('date', sortBy, sortOrder)}
                 </div>

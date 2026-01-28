@@ -210,7 +210,7 @@ export function CampaignsTableView({
     <Table>
       <TableHeader>
         {/* Status Tabs Row */}
-        <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
+        <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:bg-white dark:hover:bg-palette-dark-lighter">
           <TableHead colSpan={8} className="px-5 py-3">
             <div className="flex items-center justify-between gap-4">
               <Tabs value={statusTab} onValueChange={(value) => onStatusTabChange?.(value as 'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'paused' | 'all')}>
@@ -302,7 +302,7 @@ export function CampaignsTableView({
         </TableRow>
 
         {/* Column Headers Row */}
-        <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
+        <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:bg-white dark:hover:bg-palette-dark-lighter">
           <TableHead 
             className="w-[120px] px-5 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-all duration-200 select-none font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
             onClick={() => handleHeaderClick('status')}

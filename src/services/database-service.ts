@@ -193,6 +193,7 @@ export class DatabaseService {
       createdAt: Timestamp.now(),
       updatedAt: Timestamp.now(),
       status,
+      planGenerationStatus: 'pending', // Initial status for background plan generation
       settings: {
         ...data.settings
       }

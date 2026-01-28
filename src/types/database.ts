@@ -227,6 +227,13 @@ export interface Campaign {
   updatedAt: Date;
   status: 'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'paused';
   reviewCompletedAt?: Date; // Timestamp when campaign review was completed (prevents returning to review page)
+  // Plan generation status for background processing
+  planGenerationStatus?: 'pending' | 'generating' | 'completed' | 'failed';
+  planGenerationError?: string; // Error message if plan generation failed
+  // Post generation status for background processing (from plan approval)
+  postGenerationStatus?: 'idle' | 'pending' | 'generating' | 'completed' | 'failed';
+  postGenerationError?: string; // Error message if post generation failed
+  postGenerationProgress?: { current: number; total: number }; // Progress tracking
   settings: {
     targetAudience?: string;
     contentTheme?: string;
