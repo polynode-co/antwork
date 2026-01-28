@@ -13,6 +13,7 @@ import { checkAICredits } from '@/lib/quota-helpers';
 import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
+import { retryWithBackoff } from '@/lib/utils/retry';
 
 const adminDb = getAdminDb();
 
@@ -296,11 +297,24 @@ export async function POST(
     // Validate campaign settings completeness (campaign plan uses ONLY campaign settings, not Brand DNA)
     const campaignValidationError = validateCampaignSettings(campaign);
     if (campaignValidationError) {
+      // Update campaign status to failed
+      await adminDb.collection('campaigns').doc(campaignId).update({
+        planGenerationStatus: 'failed',
+        planGenerationError: campaignValidationError,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
       return NextResponse.json(
         { error: campaignValidationError },
         { status: 400 }
       );
     }
+
+    // Update campaign status to 'generating'
+    await adminDb.collection('campaigns').doc(campaignId).update({
+      planGenerationStatus: 'generating',
+      planGenerationError: null, // Clear any previous error
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
 
     // Check if workspace has Vertex AI Search configured for grounding
     let useGrounding = false;
@@ -352,12 +366,24 @@ export async function POST(
     
     const finalPlatforms = requestedPlatformsList
 
+    // Helper to convert Firestore Timestamp/string/Date to ISO string
+    const toISOString = (date: unknown): string => {
+      if (!date) return new Date().toISOString();
+      if (date instanceof Date) return date.toISOString();
+      if (typeof date === 'string') return new Date(date).toISOString();
+      // Firestore Timestamp has toDate() method
+      if (typeof date === 'object' && 'toDate' in date && typeof (date as { toDate: () => Date }).toDate === 'function') {
+        return (date as { toDate: () => Date }).toDate().toISOString();
+      }
+      return new Date().toISOString();
+    };
+
     // Prepare context for Gemini - include all form data
     const campaignContext = {
       name: campaign.name,
       description: campaign.description || '',
-      startDate: campaign.startDate.toISOString(),
-      endDate: campaign.endDate.toISOString(),
+      startDate: toISOString(campaign.startDate),
+      endDate: toISOString(campaign.endDate),
       targetAudience: campaign.settings?.targetAudience || '',
       // Demographics
       ageRange: Array.isArray(campaign.settings?.ageRange) 
@@ -683,14 +709,44 @@ IMPORTANT REQUIREMENTS:
       );
     }
 
-    const result = await model.generateContent(generateConfig);
+    // Use retry with exponential backoff for Vertex AI calls
+    const result = await retryWithBackoff(
+      async () => {
+        const res = await model.generateContent(generateConfig);
+        const text = res.response.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (!text) {
+          throw new Error('No content generated from Gemini');
+        }
+        return res;
+      },
+      {
+        maxRetries: 3,
+        initialDelayMs: 2000,
+        maxDelayMs: 30000,
+        backoffMultiplier: 2,
+        retryableErrors: (error: unknown) => {
+          if (error instanceof Error) {
+            const message = error.message.toLowerCase();
+            return (
+              message.includes('429') ||
+              message.includes('rate limit') ||
+              message.includes('resource exhausted') ||
+              message.includes('too many requests') ||
+              message.includes('quota exceeded') ||
+              message.includes('500') ||
+              message.includes('502') ||
+              message.includes('503') ||
+              message.includes('internal server error') ||
+              message.includes('service unavailable')
+            );
+          }
+          return false;
+        },
+      }
+    );
 
     const response = result.response;
     const generatedText = response.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    
-    if (!generatedText) {
-      throw new Error('No content generated from Gemini');
-    }
 
     // Extract token usage for credit calculation
     const usageMetadata = response.usageMetadata;
@@ -929,6 +985,13 @@ IMPORTANT REQUIREMENTS:
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     }, { merge: true });
 
+    // Update campaign status to 'completed'
+    await adminDb.collection('campaigns').doc(campaignId).update({
+      planGenerationStatus: 'completed',
+      planGenerationError: null,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+
     // Prepare response data first (before recording credits)
     const responseData = {
       success: true,
@@ -971,6 +1034,19 @@ IMPORTANT REQUIREMENTS:
     return NextResponse.json(responseData);
   } catch (error) {
     console.error('Error generating campaign plan:', error);
+
+    // Update campaign status to 'failed'
+    try {
+      const campaignId = params.campaignId;
+      await adminDb.collection('campaigns').doc(campaignId).update({
+        planGenerationStatus: 'failed',
+        planGenerationError: error instanceof Error ? error.message : 'Failed to generate campaign plan',
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+    } catch (updateError) {
+      console.error('Error updating campaign status to failed:', updateError);
+    }
+
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Failed to generate campaign plan' },
       { status: 500 }
@@ -998,10 +1074,14 @@ export async function GET(
     
     // Check if plan has been approved
     if (planData?.planApprovedAt) {
+      // Return the plan data along with the approved status for read-only display
       return NextResponse.json(
-        { 
+        {
           error: 'Plan has already been approved',
+          planApproved: true,
           planApprovedAt: planData.planApprovedAt.toDate ? planData.planApprovedAt.toDate().toISOString() : planData.planApprovedAt,
+          plan: planData?.plan,
+          postDecisions: planData?.postDecisions,
         },
         { status: 403 }
       );

@@ -2267,6 +2267,9 @@
       "plannedPostsPlural": "{count} posts planificados",
       "planAlreadyApproved": "Plan Ya Aprobado",
       "planAlreadyApprovedDescription": "Este plan de campaña ya ha sido aprobado y los posts han sido generados. No puedes modificarlo.",
+      "approvedPlanSummary": "{approved} posts aprobados, {discarded} descartados",
+      "approvedPostsTitle": "Posts Aprobados",
+      "viewGeneratedPosts": "Ver Posts Generados",
       "sidebar": {
         "title": "Plan de Campaña",
         "summary": "Resumen",
@@ -2310,7 +2313,8 @@
         "planSaved": "Plan guardado exitosamente",
         "planSaveError": "Error al guardar el plan",
         "noPostsToGenerate": "No hay posts para generar. Por favor acepta al menos un post.",
-        "platformsRemoved": "{count} plataforma(s) que requieren medios fueron eliminadas."
+        "platformsRemoved": "{count} plataforma(s) que requieren medios fueron eliminadas.",
+        "postGenerationStarted": "¡Generación de posts iniciada! Puedes seguir el progreso en la página de la campaña."
       },
       "actions": {
         "approvePlan": "Aprobar Plan y Generar Posts",
@@ -2382,6 +2386,12 @@
       "noPostsDescription": "Aún no hay posts en borrador o programados para esta campaña.",
       "backToCampaign": "Volver a la Campaña",
       "viewCampaign": "Ver Campaña",
+      "generatingPosts": "Generando Posts",
+      "generatingPostsProgress": "{current} de {total} posts generados",
+      "generatingPostsHint": "Esta página se actualizará automáticamente cuando la generación se complete.",
+      "postGenerationFailed": "Error al Generar Posts",
+      "postGenerationFailedDescription": "Puedes reintentar la generación de posts desde la página del plan de campaña.",
+      "goToPlan": "Ir al Plan",
       "approve": "Aprobar",
       "draft": "Guardar como Borrador",
       "discard": "Descartar",
@@ -2503,6 +2513,7 @@
       "contentTheme": "Tema de Contenido",
       "notSet": "No establecido",
       "noPostsYet": "Aún no hay posts",
+      "noPostsYetDescription": "Los posts aparecerán aquí una vez que se generen desde tu plan de campaña.",
       "reviewGeneratedPosts": "Revisa y aprueba tus posts generados",
       "viewCampaignPlan": "Ver tu plan de campaña para gestionar posts",
       "scheduleFirstPost": "Programa tu primer post para esta campaña para comenzar",
@@ -2520,7 +2531,45 @@
         "campaignDeleted": "¡Campaña eliminada exitosamente!",
         "campaignDeletedWithPosts": "¡Campaña y {count} posts asociados eliminados exitosamente!",
         "campaignDeleteFailed": "Error al eliminar la campaña"
-      }
+      },
+      "planGenerationInProgress": "Generando plan de campaña...",
+      "planGenerationFailed": "Error al generar el plan",
+      "planGenerationStarted": "Generación del plan iniciada",
+      "planGenerationCompleted": "¡Plan de campaña generado exitosamente!",
+      "retryPlanGeneration": "Reintentar",
+      "retrying": "Reintentando...",
+      "viewPlan": "Ver Plan",
+      "postGenerationInProgress": "Generando posts ({current}/{total})...",
+      "postGenerationFailed": "Error al generar posts",
+      "postGenerationCompleted": "¡Todos los posts generados exitosamente!",
+      "retryPostGeneration": "Reintentar",
+      "viewReview": "Ver Posts",
+      "retry": "Reintentar",
+      "processing": "Procesando...",
+      "planCard": {
+        "title": "Plan de Campaña",
+        "generating": "Generando plan...",
+        "failed": "Error al generar plan",
+        "completed": "Plan listo",
+        "idle": "Sin plan generado"
+      },
+      "postCard": {
+        "title": "Generación de Posts",
+        "generating": "Generando posts...",
+        "generatingProgress": "Generando post {current} de {total}...",
+        "failed": "Error al generar posts",
+        "completed": "Posts listos",
+        "idle": "Sin posts generados"
+      },
+      "dateRange": "Rango de Fechas",
+      "day": "día",
+      "days": "días",
+      "platformsAndSchedule": "Plataformas y Horario",
+      "platforms": "Plataformas",
+      "audienceAndGoals": "Audiencia y Objetivos",
+      "goals": "Objetivos",
+      "more": "más",
+      "noAudienceOrGoals": "Sin audiencia ni objetivos definidos"
     }
   },
   "posts": {

@@ -1,7 +1,6 @@
 "use client"
 
 import React from 'react'
-import { flushSync } from 'react-dom'
 import { useAuth } from '@/components/auth/auth-context'
 import Link from 'next/link'
 import { toast } from 'sonner'
@@ -16,7 +15,6 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PlatformSelector, useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { Sparkles, CalendarDays, Target, FileText, Megaphone, Repeat, Calendar, ChevronRight, ChevronLeft, Info } from 'lucide-react'
-import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
 import Image from 'next/image'
 import { 
   calculateBrandDnaCompletion
@@ -107,11 +105,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
   })
   
   const [isSubmitting, setIsSubmitting] = React.useState(false)
-  const [isGeneratingPlan, setIsGeneratingPlan] = React.useState(false)
-  const [genOpen, setGenOpen] = React.useState(false)
-  const [genTotal] = React.useState(1)
-  const [genCount] = React.useState(0)
-  const genIntervalRef = React.useRef<number | null>(null)
 
   // Check for brand DNA and prefill form
   React.useEffect(() => {
@@ -306,16 +299,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     }
   }
 
-  // Cleanup interval on unmount
-  React.useEffect(() => {
-    const intervalId = genIntervalRef.current
-    return () => {
-      if (intervalId) {
-        window.clearInterval(intervalId)
-      }
-    }
-  }, [])
-
   // Reset form when modal closes
   React.useEffect(() => {
     if (!open) {
@@ -331,8 +314,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       })
       // Content guidelines will be repopulated from brand DNA when modal opens
       setIsSubmitting(false)
-      setGenOpen(false)
-      setIsGeneratingPlan(false)
     }
   }, [open, locale])
 
@@ -363,19 +344,13 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       return
     }
 
-    // Show loading modal IMMEDIATELY before any async operations
-    flushSync(() => {
-      setGenOpen(true)
-      setIsGeneratingPlan(true)
-      setIsSubmitting(true)
-    })
+    // Set submitting state
+    setIsSubmitting(true)
 
     try {
       if (!campaignDetails.startDate || !campaignDetails.endDate) {
         toast.error(t('errors.selectDates'))
         setIsSubmitting(false)
-        setGenOpen(false)
-        setIsGeneratingPlan(false)
         return
       }
       
@@ -385,8 +360,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       if (startDate >= endDate) {
         toast.error(t('errors.endDateAfterStart'))
         setIsSubmitting(false)
-        setGenOpen(false)
-        setIsGeneratingPlan(false)
         return
       }
 
@@ -403,16 +376,12 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       if (startDateOnly > maxDate) {
         toast.error(t('errors.startDateTooFar'))
         setIsSubmitting(false)
-        setGenOpen(false)
-        setIsGeneratingPlan(false)
         return
       }
-      
+
       if (endDateOnly > maxDate) {
         toast.error(t('errors.endDateTooFar'))
         setIsSubmitting(false)
-        setGenOpen(false)
-        setIsGeneratingPlan(false)
         return
       }
 
@@ -465,8 +434,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       if (platforms.length === 0) {
         toast.error(t('errors.noValidPlatforms'))
         setIsSubmitting(false)
-        setGenOpen(false)
-        setIsGeneratingPlan(false)
         return
       }
 
@@ -489,9 +456,10 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       
       setIsSubmitting(false)
 
-      // Start plan generation immediately after campaign creation
+      // Start plan generation in the background (fire and forget)
+      // The campaign details page will show progress via real-time status listener
       const token = await user.getIdToken()
-      const planGenerationPromise = fetch(`/api/ai/campaigns/${campaignId}/plan`, {
+      fetch(`/api/ai/campaigns/${campaignId}/plan`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -502,34 +470,20 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
           workspaceId,
           platforms: platforms,
         }),
+      }).catch((error) => {
+        // Log error but don't block - user will see status on campaign details page
+        console.error('Error starting plan generation:', error)
       })
 
-      // Wait for plan generation
-      try {
-        const planResponse = await planGenerationPromise
-
-        if (!planResponse.ok) {
-          const errorData = await planResponse.json().catch(() => ({ error: 'Unknown error' }))
-          throw new Error(errorData.error || 'Failed to generate plan')
-        }
-
-        // Close modal and redirect to plan page
-        onOpenChange(false)
-        window.location.href = `/workspace/${workspaceId}/campaigns/${campaignId}/plan`
-      } catch (error) {
-        console.error('Error generating plan:', error)
-        toast.error(error instanceof Error ? error.message : t('errors.failedToGeneratePlan'))
-        // Still redirect to plan page so user can generate manually
-        onOpenChange(false)
-        window.location.href = `/workspace/${workspaceId}/campaigns/${campaignId}/plan`
-      }
+      // Close modal and redirect to campaign details page immediately
+      // User will see real-time progress there
+      onOpenChange(false)
+      window.location.href = `/workspace/${workspaceId}/campaigns/${campaignId}`
       
     } catch (error) {
       console.error('Error creating campaign:', error)
       toast.error(t('errors.failedToCreate'))
       setIsSubmitting(false)
-      setGenOpen(false)
-      setIsGeneratingPlan(false)
     }
   }
 
@@ -546,23 +500,23 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
 
 
 
-          {isLoadingBrandDna || isGeneratingPlan ? (
+          {isLoadingBrandDna ? (
             <div className="flex items-center justify-center py-12">
               <div className="flex flex-col items-center justify-center space-y-6">
                 <div className="relative w-24 h-24">
                   <div className="absolute inset-0 w-24 h-24 border-4 border-palette-gold border-t-transparent rounded-full animate-spin"></div>
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <Image 
-                      src="/logo.svg" 
-                      alt="antwork" 
-                      width={64} 
-                      height={64} 
-                      className="w-16 h-16 opacity-90" 
+                    <Image
+                      src="/logo.svg"
+                      alt="antwork"
+                      width={64}
+                      height={64}
+                      className="w-16 h-16 opacity-90"
                     />
                   </div>
                 </div>
                 <p className="text-palette-navy dark:text-palette-cream font-medium text-xl">
-                  {isGeneratingPlan ? tLoaders('generatingCampaignPlan') : tLoaders('loading')}
+                  {tLoaders('loading')}
                 </p>
               </div>
             </div>
@@ -675,7 +629,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                               <Button
                                 id="startDate"
                                 variant="outline"
-                                className="w-full justify-start text-left font-normal bg-gray-100 dark:bg-palette-dark-lighter border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-palette-orange focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-palette-orange/20 transition-all h-10 text-palette-navy dark:text-palette-cream"
+                                className="w-full justify-start text-left font-normal !bg-gray-100 dark:!bg-palette-dark-lighter border-2 border-gray-200 dark:border-palette-cream/10 hover:!bg-gray-200 dark:hover:!bg-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-palette-orange focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-palette-orange/20 transition-all h-10 text-palette-navy dark:text-palette-cream"
                               >
                                 <Calendar className="h-4 w-4 mr-2 text-gray-600 dark:text-palette-cream/70" />
                                 {campaignDetails.startDate ? (
@@ -741,7 +695,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                               <Button
                                 id="endDate"
                                 variant="outline"
-                                className="w-full justify-start text-left font-normal bg-gray-100 dark:bg-palette-dark-lighter border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-palette-orange focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-palette-orange/20 transition-all h-10 text-palette-navy dark:text-palette-cream"
+                                className="w-full justify-start text-left font-normal !bg-gray-100 dark:!bg-palette-dark-lighter border-2 border-gray-200 dark:border-palette-cream/10 hover:!bg-gray-200 dark:hover:!bg-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-palette-orange focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-palette-orange/20 transition-all h-10 text-palette-navy dark:text-palette-cream"
                               >
                                 <Calendar className="h-4 w-4 mr-2 text-gray-600 dark:text-palette-cream/70" />
                                 {campaignDetails.endDate ? (
@@ -1057,13 +1011,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         </DialogContent>
       </Dialog>
 
-      <CampaignGenerationOverlay
-        open={genOpen}
-        totalPosts={genTotal}
-        currentCount={genCount}
-        message={tLoaders('generatingCampaignPlanMessage')}
-      />
-      
       {/* Workspace Settings Modal */}
       <WorkspaceSettingsModal
         open={workspaceSettingsModalOpen}

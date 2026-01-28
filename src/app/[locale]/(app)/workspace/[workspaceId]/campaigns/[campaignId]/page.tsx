@@ -5,12 +5,11 @@ import { useParams, useRouter } from 'next/navigation'
 import { useTranslations, useLocale } from 'next-intl'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import { ArrowLeft, Calendar, CalendarDays, Repeat, FileText, Clock, CheckCircle2, AlertCircle, Target, Sparkles, Edit, Trash2, MoreVertical } from 'lucide-react'
+import { ArrowLeft, FileText, Sparkles, Edit, Trash2, MoreVertical } from 'lucide-react'
 import Image from 'next/image'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
 import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
@@ -23,7 +22,6 @@ import {
 } from '@/components/posts/shared/table-utils'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ScheduledPost, SocialAccount } from '@/types/database'
-import { POST_STATUS_COLORS } from '@/lib/status-constants'
 import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
 import {
   AlertDialog,
@@ -43,7 +41,10 @@ import {
 
 import { getCampaignStatus } from '@/lib/campaign-status'
 import { useActiveCampaignJob } from '@/hooks/use-active-campaign-job'
+import { useCampaignPlanStatus } from '@/hooks/use-campaign-plan-status'
 import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
+import { CampaignGenerationStatus } from '@/components/campaigns/campaign-generation-status'
+import { CampaignOverview } from '@/components/campaigns/campaign-overview'
 
 export default function CampaignDetailsPage() {
   const params = useParams()
@@ -87,7 +88,59 @@ export default function CampaignDetailsPage() {
   
   // Check for active post generation job
   const { activeJob } = useActiveCampaignJob(campaignId)
-  
+
+  // Check for plan and post generation status (for background generation)
+  const {
+    planGenerationStatus,
+    planGenerationError,
+    isPlanGenerating,
+    hasPlanFailed,
+    isPlanCompleted,
+    // Post generation
+    postGenerationStatus,
+    postGenerationError,
+    postGenerationProgress,
+    isPostGenerating,
+    hasPostFailed,
+    isPostCompleted,
+  } = useCampaignPlanStatus(campaignId)
+
+  // Track previous generation states to detect transitions (not just current state)
+  const prevPlanGeneratingRef = React.useRef(false)
+  const prevPostGeneratingRef = React.useRef(false)
+
+  // Show toast when plan generation completes successfully (only on transition)
+  React.useEffect(() => {
+    // Only show toast if we were previously generating and now completed
+    if (prevPlanGeneratingRef.current && isPlanCompleted) {
+      toast.success(t('planGenerationCompleted'), {
+        action: {
+          label: t('viewPlan'),
+          onClick: () => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
+        }
+      })
+    }
+    // Track the current generating state for next render
+    prevPlanGeneratingRef.current = isPlanGenerating
+  }, [isPlanCompleted, isPlanGenerating, router, workspaceId, campaignId, t])
+
+  // Show toast when post generation completes successfully (only on transition)
+  React.useEffect(() => {
+    // Only show toast if we were previously generating and now completed
+    if (prevPostGeneratingRef.current && isPostCompleted) {
+      toast.success(t('postGenerationCompleted'), {
+        action: {
+          label: t('viewReview'),
+          onClick: () => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
+        }
+      })
+      // Refresh posts data
+      refreshPosts?.()
+    }
+    // Track the current generating state for next render
+    prevPostGeneratingRef.current = isPostGenerating
+  }, [isPostCompleted, isPostGenerating, router, workspaceId, campaignId, t, refreshPosts])
+
   const campaign = campaigns.find(c => c.id === campaignId)
   const campaignPosts = scheduledPosts.filter(post => post.campaignId === campaignId)
   
@@ -442,7 +495,7 @@ export default function CampaignDetailsPage() {
                 variant="ghost"
                 size="sm"
                 onClick={() => router.push(`/workspace/${workspaceId}/campaigns`)}
-                className="text-palette-navy dark:text-palette-cream hover:bg-palette-gold/10 dark:hover:bg-palette-dark-lighter/50"
+                className="text-palette-navy dark:text-palette-cream hover:bg-gray-100 hover:text-black dark:hover:bg-palette-dark-lighter/50 dark:hover:text-palette-cream"
               >
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 {t('backToCampaigns')}
@@ -493,7 +546,7 @@ export default function CampaignDetailsPage() {
               )}
             </div>
             <div className="flex items-center gap-2">
-              {campaignStatus.status === 'planning' && (
+              {campaignStatus.status === 'planning' && !isPlanGenerating && isPlanCompleted && (
                 <Button
                   onClick={() => {
                     router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
@@ -548,152 +601,31 @@ export default function CampaignDetailsPage() {
           </div>
         </div>
 
-        {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
-          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-white dark:bg-gray-900/30 rounded-lg flex items-center justify-center border border-gray-200 dark:border-palette-cream/10">
-                  <FileText className="h-6 w-6 text-palette-navy dark:text-palette-cream" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{campaignPosts.length}</p>
-                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">{t('total')}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 ${POST_STATUS_COLORS.draft.bg} dark:bg-gray-900/30 rounded-lg flex items-center justify-center`}>
-                  <FileText className={`h-6 w-6 ${POST_STATUS_COLORS.draft.icon} dark:text-palette-cream`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{campaignPosts.filter(post => post.status === 'draft').length}</p>
-                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">{t('drafts')}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 ${POST_STATUS_COLORS.scheduled.bg} dark:bg-blue-900/30 rounded-lg flex items-center justify-center`}>
-                  <Clock className={`h-6 w-6 ${POST_STATUS_COLORS.scheduled.icon} dark:text-blue-500`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{campaignPosts.filter(post => post.status === 'scheduled' && post.scheduledFor > new Date()).length}</p>
-                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">{t('scheduled')}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 ${POST_STATUS_COLORS.published.bg} dark:bg-green-900/30 rounded-lg flex items-center justify-center`}>
-                  <CheckCircle2 className={`h-6 w-6 ${POST_STATUS_COLORS.published.icon} dark:text-green-500`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{campaignPosts.filter(post => post.status === 'published' || (post.scheduledFor <= new Date() && post.status === 'scheduled')).length}</p>
-                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">{t('published')}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+        {/* Campaign Overview Cards */}
+        <CampaignOverview
+          campaign={campaign}
+          socialAccounts={socialAccounts}
+          locale={locale}
+          t={t}
+        />
 
-          <Card className="border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 ${POST_STATUS_COLORS.failed.bg} dark:bg-red-900/30 rounded-lg flex items-center justify-center`}>
-                  <AlertCircle className={`h-6 w-6 ${POST_STATUS_COLORS.failed.icon} dark:text-red-500`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-palette-navy dark:text-palette-cream">{campaignPosts.filter(post => post.status === 'failed').length}</p>
-                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">{t('failed')}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Campaign Details (Unified) */}
-        <Card className="mb-6 border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-          <CardHeader>
-            <CardTitle className="text-lg text-palette-navy dark:text-palette-cream">{t('campaignDetails')}</CardTitle>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 bg-blue-50 dark:bg-blue-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
-                <CalendarDays className="h-4 w-4 text-blue-600 dark:text-blue-500" />
-              </div>
-              <div>
-                <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/70 mb-1">{t('startDate')}</p>
-                <p className="text-sm text-palette-navy dark:text-palette-cream">
-                  {campaign.startDate ? new Date(campaign.startDate).toLocaleDateString(locale, { 
-                    weekday: 'long', 
-                    year: 'numeric', 
-                    month: 'long', 
-                    day: 'numeric' 
-                  }) : t('notSet')}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 bg-orange-50 dark:bg-orange-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
-                <Calendar className="h-4 w-4 text-orange-600 dark:text-orange-500" />
-              </div>
-              <div>
-                <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/70 mb-1">{t('endDate')}</p>
-                <p className="text-sm text-palette-navy dark:text-palette-cream">
-                  {campaign.endDate ? new Date(campaign.endDate).toLocaleDateString(locale, { 
-                    weekday: 'long', 
-                    year: 'numeric', 
-                    month: 'long', 
-                    day: 'numeric' 
-                  }) : t('notSet')}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 bg-green-50 dark:bg-green-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
-                <Repeat className="h-4 w-4 text-green-600 dark:text-green-500" />
-              </div>
-              <div>
-                <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/70 mb-1">{t('postFrequency')}</p>
-                <p className="text-sm text-palette-navy dark:text-palette-cream capitalize">
-                  {campaign.postFrequency?.replace('-', ' ') || t('notSet')}
-                </p>
-              </div>
-            </div>
-            {campaign.settings.targetAudience && (
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 bg-purple-50 dark:bg-purple-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <Target className="h-4 w-4 text-purple-600 dark:text-purple-500" />
-                </div>
-                <div>
-                  <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/70 mb-1">{t('targetAudience')}</p>
-                  <p className="text-sm text-palette-navy dark:text-palette-cream">{campaign.settings.targetAudience}</p>
-                </div>
-              </div>
-            )}
-            {campaign.settings.contentTheme && (
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <FileText className="h-4 w-4 text-indigo-600 dark:text-indigo-500" />
-                </div>
-                <div>
-                  <p className="text-xs font-medium text-gray-500 dark:text-palette-cream/70 mb-1">{t('contentTheme')}</p>
-                  <p className="text-sm text-palette-navy dark:text-palette-cream">{campaign.settings.contentTheme}</p>
-            </div>
-          </div>
-            )}
-          </CardContent>
-        </Card>
+        {/* Campaign Generation Status Cards */}
+        <CampaignGenerationStatus
+          campaign={campaign}
+          workspaceId={workspaceId}
+          planGenerationStatus={planGenerationStatus}
+          planGenerationError={planGenerationError}
+          isPlanGenerating={isPlanGenerating}
+          hasPlanFailed={hasPlanFailed}
+          isPlanCompleted={isPlanCompleted}
+          postGenerationStatus={postGenerationStatus}
+          postGenerationError={postGenerationError}
+          postGenerationProgress={postGenerationProgress}
+          isPostGenerating={isPostGenerating}
+          hasPostFailed={hasPostFailed}
+          isPostCompleted={isPostCompleted}
+          t={t}
+        />
 
         {/* Posts Table with Integrated Filters */}
         {/* Always show table if loading, has rows, or filters are applied - this keeps headers visible */}
@@ -719,28 +651,7 @@ export default function CampaignDetailsPage() {
           <EmptyState
             icon={FileText}
             title={t('noPostsYet')}
-            description={
-              campaignStatus.status === 'in_review' 
-                ? t('reviewGeneratedPosts')
-                : campaignStatus.status === 'planning'
-                ? t('viewCampaignPlan')
-                : t('scheduleFirstPost')
-            }
-            action={
-              campaignStatus.status === 'in_review' || campaignStatus.status === 'planning'
-                ? {
-                    label: campaignStatus.status === 'in_review' ? t('viewCampaignReview') : t('viewCampaignPlanButton'),
-                    onClick: () => {
-                      if (campaignStatus.status === 'in_review') {
-                        router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
-                      } else {
-                        router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
-                      }
-                    },
-                    icon: Sparkles,
-                  }
-                : undefined
-            }
+            description={t('noPostsYetDescription')}
           />
         )}
 

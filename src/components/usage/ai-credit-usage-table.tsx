@@ -78,7 +78,7 @@ export function AICreditUsageTable({
       <div className="flex items-center gap-4 px-5">
         {/* Date & Time */}
         <div className="flex-shrink-0" style={{ width: '200px' }}>
-          <span className="text-sm text-palette-cream dark:text-palette-cream">
+          <span className="text-sm text-gray-900 dark:text-palette-cream">
             {formatDate(record.createdAt)}
           </span>
         </div>
@@ -86,24 +86,24 @@ export function AICreditUsageTable({
         {/* Workspace */}
         <div className="flex-shrink-0" style={{ width: '200px' }}>
           {record.workspaceName ? (
-            <span className="text-sm text-palette-cream dark:text-palette-cream">
+            <span className="text-sm text-gray-900 dark:text-palette-cream">
               {record.workspaceName}
             </span>
           ) : (
-            <span className="text-sm text-palette-cream/50 dark:text-palette-cream/50">—</span>
+            <span className="text-sm text-gray-400 dark:text-palette-cream/50">—</span>
           )}
         </div>
 
         {/* Operation */}
         <div className="flex-shrink-0" style={{ width: '200px' }}>
-          <span className="text-sm text-palette-cream dark:text-palette-cream">
+          <span className="text-sm text-gray-900 dark:text-palette-cream">
             {operationName}
           </span>
         </div>
 
         {/* Credits */}
         <div className="flex-shrink-0" style={{ width: '120px' }}>
-          <span className="text-sm font-semibold text-palette-cream dark:text-palette-cream">
+          <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream">
             {record.creditsUsed} {record.creditsUsed === 1 ? 'credit' : 'credits'}
           </span>
         </div>
@@ -111,11 +111,11 @@ export function AICreditUsageTable({
         {/* Tokens */}
         <div className="flex-shrink-0" style={{ width: '120px' }}>
           {record.tokenUsage ? (
-            <span className="text-sm text-palette-cream/70 dark:text-palette-cream/70">
+            <span className="text-sm text-gray-600 dark:text-palette-cream/70">
               {record.tokenUsage.totalTokens.toLocaleString()}
             </span>
           ) : (
-            <span className="text-sm text-palette-cream/50 dark:text-palette-cream/50">—</span>
+            <span className="text-sm text-gray-400 dark:text-palette-cream/50">—</span>
           )}
         </div>
       </div>
@@ -123,7 +123,7 @@ export function AICreditUsageTable({
   }
 
   const rowClassName = (record: AICreditUsageRecord, index: number) => {
-    return `group relative py-5 transition-all duration-200 hover:bg-gray-50 dark:hover:bg-palette-dark border-l-4 border-transparent ${
+    return `group relative py-5 transition-all duration-200 bg-white dark:bg-palette-dark-lighter hover:bg-gray-50 dark:hover:bg-palette-dark border-l-4 border-transparent ${
       index === 0 ? 'rounded-t-lg' : ''
     } ${index === records.length - 1 ? 'rounded-b-lg' : ''}`
   }

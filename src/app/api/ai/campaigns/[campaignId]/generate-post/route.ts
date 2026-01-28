@@ -71,59 +71,84 @@ async function generateAIContent(
       headers['X-Internal-User-Id'] = userId;
     }
     
-    const textResponse = await fetch(`${baseUrl}/api/ai/generate-text`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        workspaceId: brandContext.workspaceId,
-        brandName: brandContext.brandName,
-        campaign: {
-          name: campaign.name,
-          description: campaign.description,
-        },
-        targetAudience: planDetails?.targetAudience || campaign.settings?.targetAudience,
-        goal: planDetails?.goal,
-        postFocus: planDetails?.postFocus,
-        voice: planDetails?.voice,
-        includeHashtags: includeHashtags || campaign.settings?.includeHashtags,
-        format: ['Text-only'], // Always generate text first
-        previouslyGeneratedPosts: previouslyGeneratedPosts || [], // Pass previously generated posts
-        language: language || campaign.settings?.language || 'en', // Pass language for content generation
-        userPrompt: planDetails?.additionalInstructions || undefined, // Pass additional instructions as userPrompt (takes highest priority)
-      }),
-    });
+    // Use retry logic for text generation to handle rate limits and transient errors
+    const textResponse = await retryWithBackoff(
+      async () => {
+        const response = await fetch(`${baseUrl}/api/ai/generate-text`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            workspaceId: brandContext.workspaceId,
+            brandName: brandContext.brandName,
+            campaign: {
+              name: campaign.name,
+              description: campaign.description,
+            },
+            targetAudience: planDetails?.targetAudience || campaign.settings?.targetAudience,
+            goal: planDetails?.goal,
+            postFocus: planDetails?.postFocus,
+            voice: planDetails?.voice,
+            includeHashtags: includeHashtags || campaign.settings?.includeHashtags,
+            format: ['Text-only'], // Always generate text first
+            previouslyGeneratedPosts: previouslyGeneratedPosts || [], // Pass previously generated posts
+            language: language || campaign.settings?.language || 'en', // Pass language for content generation
+            userPrompt: planDetails?.additionalInstructions || undefined, // Pass additional instructions as userPrompt (takes highest priority)
+          }),
+        });
 
-    if (!textResponse.ok) {
-      const contentType = textResponse.headers.get('content-type') || '';
-      const errorText = await textResponse.text();
-      
-      // Check if we got an HTML error page (e.g., from ngrok offline page)
-      if (contentType.includes('text/html') || errorText.trim().startsWith('<!DOCTYPE html>')) {
-        // Try to extract meaningful error from HTML
-        let errorMessage = 'AI service is unavailable';
-        
-        // Check for ngrok-specific errors
-        if (errorText.includes('ngrok') || errorText.includes('ERR_NGROK')) {
-          errorMessage = 'AI service endpoint is offline. Please check your service configuration.';
-        } else if (errorText.includes('offline') || errorText.includes('Not Found')) {
-          errorMessage = 'AI service endpoint is not available. Please verify the service is running.';
+        if (!response.ok) {
+          const contentType = response.headers.get('content-type') || '';
+          const errorText = await response.text();
+
+          // Check if we got an HTML error page (e.g., from ngrok offline page)
+          if (contentType.includes('text/html') || errorText.trim().startsWith('<!DOCTYPE html>')) {
+            let errorMessage = 'AI service is unavailable';
+            if (errorText.includes('ngrok') || errorText.includes('ERR_NGROK')) {
+              errorMessage = 'AI service endpoint is offline. Please check your service configuration.';
+            } else if (errorText.includes('offline') || errorText.includes('Not Found')) {
+              errorMessage = 'AI service endpoint is not available. Please verify the service is running.';
+            }
+            throw new Error(`AI generation failed: ${errorMessage} (HTTP ${response.status})`);
+          }
+
+          // Try to parse as JSON if it's not HTML
+          try {
+            const errorJson = JSON.parse(errorText);
+            const errorMessage = errorJson.details || errorJson.message || errorJson.error || response.statusText;
+            throw new Error(`AI generation failed: ${errorMessage}`);
+          } catch {
+            const truncatedError = errorText.length > 200 ? errorText.substring(0, 200) + '...' : errorText;
+            throw new Error(`AI generation failed: ${response.statusText} - ${truncatedError}`);
+          }
         }
-        
-        throw new Error(`AI generation failed: ${errorMessage} (HTTP ${textResponse.status})`);
+
+        return response;
+      },
+      {
+        maxRetries: 3,
+        initialDelayMs: 2000,
+        maxDelayMs: 30000,
+        backoffMultiplier: 2,
+        retryableErrors: (error: unknown) => {
+          if (error instanceof Error) {
+            const message = error.message.toLowerCase();
+            return (
+              message.includes('429') ||
+              message.includes('rate limit') ||
+              message.includes('resource exhausted') ||
+              message.includes('too many requests') ||
+              message.includes('quota exceeded') ||
+              message.includes('500') ||
+              message.includes('502') ||
+              message.includes('503') ||
+              message.includes('internal server error') ||
+              message.includes('service unavailable')
+            );
+          }
+          return false;
+        },
       }
-      
-      // Try to parse as JSON if it's not HTML
-      try {
-        const errorJson = JSON.parse(errorText);
-        // Prioritize detailed message or details over generic error
-        const errorMessage = errorJson.details || errorJson.message || errorJson.error || textResponse.statusText;
-        throw new Error(`AI generation failed: ${errorMessage}`);
-      } catch {
-        // If parsing fails, use the text as-is but truncate if too long
-        const truncatedError = errorText.length > 200 ? errorText.substring(0, 200) + '...' : errorText;
-        throw new Error(`AI generation failed: ${textResponse.statusText} - ${truncatedError}`);
-      }
-    }
+    );
 
     // Check content type before parsing JSON
     const contentType = textResponse.headers.get('content-type') || '';
@@ -153,13 +178,19 @@ async function generateAIContent(
       try {
         // Removed: random delay - not needed with proper rate limiting
         // Use retry logic for image generation to handle 429 rate limit errors
+        // Build headers with internal user ID for server-to-server auth
+        const imageHeaders: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+        if (userId && userId.trim() !== '') {
+          imageHeaders['X-Internal-User-Id'] = userId;
+        }
+
         const imageResponse = await retryWithBackoff(
           async () => {
             const response = await fetch(`${baseUrl}/api/ai/generate-image`, {
               method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
+              headers: imageHeaders,
                 body: JSON.stringify({
                   workspaceId: brandContext.workspaceId,
                   brandName: brandContext.brandName,
@@ -708,15 +739,21 @@ export async function POST(
         try {
           // Add additional delay before image generation to space out requests
           await new Promise(resolve => setTimeout(resolve, 1000 + (postIndex * 1000)));
-          
+
+          // Build headers with internal user ID for server-to-server auth
+          const deadCodeImageHeaders: Record<string, string> = {
+            'Content-Type': 'application/json',
+          };
+          if (userId && userId.trim() !== '') {
+            deadCodeImageHeaders['X-Internal-User-Id'] = userId;
+          }
+
           // Generate image using the image endpoint with retry
           const imageResponse = await retryWithBackoff(
             async () => {
               const response = await fetch(`${baseUrl}/api/ai/generate-image`, {
                 method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
+                headers: deadCodeImageHeaders,
                 body: JSON.stringify({
                   workspaceId,
                   brandName,

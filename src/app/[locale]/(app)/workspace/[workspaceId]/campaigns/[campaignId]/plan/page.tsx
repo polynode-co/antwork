@@ -34,6 +34,7 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 import { PostHoverPreviewWrapper } from '@/components/posts/previews/post-hover-preview'
 import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
 import { ScheduledPost, Campaign } from '@/types/database'
+import { useCampaignPlanStatus } from '@/hooks/use-campaign-plan-status'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
 import { Textarea } from '@/components/ui/textarea'
@@ -340,13 +341,14 @@ export default function CampaignPlanPage() {
   
   const { campaigns, scheduledPosts, loading: workspaceLoading } = useWorkspace()
   const { user } = useAuth()
+
+  // Check for plan generation status (for background plan generation)
+  const { isPlanGenerating, hasPlanFailed, planGenerationError } = useCampaignPlanStatus(campaignId)
   
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [plan, setPlan] = useState<CampaignPlan | null>(null)
   const [campaign, setCampaign] = useState<Campaign | null>(null)
-  const [generatingPosts, setGeneratingPosts] = useState(false)
-  const [generationProgress, setGenerationProgress] = useState({ current: 0, total: 0 })
   const [generatingPlan, setGeneratingPlan] = useState(false)
   const [planApproved, setPlanApproved] = useState(false)
   const hasLoadedPlan = React.useRef(false)
@@ -492,8 +494,25 @@ export default function CampaignPlanPage() {
           },
         })
         if (response.status === 403) {
-          // Plan has been approved - block access
+          // Plan has been approved - show read-only summary
+          const data = await response.json()
           setPlanApproved(true)
+          // Load plan data for read-only display
+          if (data.plan) {
+            setPlan(data.plan)
+            // Load saved postDecisions if they exist
+            if (data.postDecisions) {
+              const decisionsMap = new Map<number, 'accept' | 'discard'>()
+              Object.entries(data.postDecisions).forEach(([indexStr, decision]) => {
+                const index = parseInt(indexStr, 10)
+                if (!isNaN(index) && (decision === 'accept' || decision === 'discard')) {
+                  decisionsMap.set(index, decision as 'accept' | 'discard')
+                }
+              })
+              setPostDecisions(decisionsMap)
+              setSavedPostDecisions(decisionsMap)
+            }
+          }
           setLoading(false)
           return
         }
@@ -695,20 +714,22 @@ export default function CampaignPlanPage() {
 
   // Check if there are unsaved changes
   const hasUnsavedChanges = React.useMemo(() => {
+    // Plan is read-only when approved - no unsaved changes possible
+    if (planApproved) return false
     if (!plan) return false
-    
+
     // Check if description changed
     if (plan.description !== savedDescription) return true
-    
+
     // Check if postDecisions changed
     if (postDecisions.size !== savedPostDecisions.size) return true
-    
+
     for (const [index, decision] of Array.from(postDecisions.entries())) {
       if (savedPostDecisions.get(index) !== decision) return true
     }
-    
+
     return false
-  }, [plan, postDecisions, savedPostDecisions, savedDescription])
+  }, [plan, postDecisions, savedPostDecisions, savedDescription, planApproved])
 
   // Autosave function with debouncing
   const autoSave = React.useCallback(async () => {
@@ -1527,25 +1548,21 @@ export default function CampaignPlanPage() {
 
     try {
       setSaving(true)
-      setGeneratingPosts(true)
-      
+
       // Filter to only include accepted posts (exclude discarded ones)
-      const acceptedPosts = plan.posts
-        .map((planPost, index) => ({ planPost, index }))
-        .filter(({ index }) => postDecisions.get(index) === 'accept')
-      
-      if (acceptedPosts.length === 0) {
+      const acceptedPostIndices = plan.posts
+        .map((_, index) => index)
+        .filter((index) => postDecisions.get(index) === 'accept')
+
+      if (acceptedPostIndices.length === 0) {
         toast.error(tToasts('noPostsToGenerate'))
         setSaving(false)
-        setGeneratingPosts(false)
         return
       }
-      
-      setGenerationProgress({ current: 0, total: acceptedPosts.length })
-      
+
       // Save plan first (without toast)
       await savePlan(false)
-      
+
       // Mark plan as approved
       const approveToken = await user?.getIdToken()
       await fetch(`/api/campaigns/${campaignId}/plan/approve`, {
@@ -1555,145 +1572,35 @@ export default function CampaignPlanPage() {
           'Authorization': `Bearer ${approveToken}`,
         },
       })
-      
-      // Generate posts in parallel for better performance, with progress tracking
-      const progressRef = { completed: 0, success: 0, errors: 0 }
-      const errors: string[] = []
 
-      // Create generation promises only for accepted posts
-      // Use concurrency limit to avoid 429 Resource Exhausted errors
-      // Server-side rate limiting handles the actual API throttling, but we still limit client-side
-      // to avoid overwhelming the server with too many simultaneous requests
-      const MAX_CONCURRENCY = 1; // Process 1 post at a time (server handles rate limiting)
-      
-      const processPost = async ({ planPost, index }: { planPost: PlannedPost, index: number }) => {
-        try {
-          // Log what we're sending for debugging
-          console.log(`📤 Sending planPost ${index + 1}:`, {
-            postStructure: planPost.postStructure,
-            theme: planPost.theme,
-            postFocus: planPost.postFocus,
-            goal: planPost.goal,
-            voice: planPost.voice,
-            length: planPost.length,
-            targetAudience: planPost.targetAudience,
-            platforms: planPost.platforms,
-            scheduledFor: planPost.scheduledFor,
-            // Legacy fields for backward compatibility
-            primaryPurpose: planPost.primaryPurpose,
-            toneOfVoice: planPost.toneOfVoice,
-          })
+      // Start background post generation (fire and forget)
+      // The review page will show progress via Firestore listener
+      const generateToken = await user?.getIdToken()
+      fetch(`/api/ai/campaigns/${campaignId}/posts/generate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${generateToken}`,
+        },
+        body: JSON.stringify({
+          userId: user.uid,
+          workspaceId,
+          postIndices: acceptedPostIndices,
+        }),
+      }).catch((error) => {
+        // Log error but don't block - user will see status on campaign page
+        console.error('Error starting post generation:', error)
+      })
 
-          const generateToken = await user?.getIdToken()
-          const response = await fetch(`/api/ai/campaigns/${campaignId}/generate-post`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${generateToken}`,
-            },
-            body: JSON.stringify({
-              userId: user.uid,
-              workspaceId,
-              planPost, // Pass single planned post with all its details
-              postIndex: index, // Pass index for logging
-            }),
-          })
+      toast.success(tToasts('postGenerationStarted'))
 
-          if (!response.ok) {
-            const error = await response.json()
-            throw new Error(error.error || error.message || `Failed to generate post ${index + 1}`)
-          }
-
-          // Update progress as each post completes
-          progressRef.completed++
-          progressRef.success++
-          setGenerationProgress({ current: progressRef.completed, total: acceptedPosts.length })
-          
-          return { success: true, index }
-        } catch (error) {
-          // Update progress even on error
-          progressRef.completed++
-          progressRef.errors++
-          errors.push(`Post ${index + 1}: ${error instanceof Error ? error.message : 'Unknown error'}`)
-          setGenerationProgress({ current: progressRef.completed, total: acceptedPosts.length })
-          console.error(`Error generating post ${index + 1}:`, error)
-          return { success: false, index, error }
-        }
-      };
-
-      // Helper for concurrency
-      const processWithConcurrency = async <T, R>(
-        items: T[],
-        concurrency: number,
-        fn: (item: T) => Promise<R>
-      ): Promise<R[]> => {
-        const executing = new Set<Promise<R>>();
-        const promises: Promise<R>[] = [];
-        
-        for (const item of items) {
-          const p = fn(item);
-          promises.push(p);
-          executing.add(p);
-          
-          const clean = () => executing.delete(p);
-          p.then(clean).catch(clean);
-          
-          if (executing.size >= concurrency) {
-            await Promise.race(executing);
-          }
-        }
-        
-        return Promise.all(promises);
-      };
-
-      // Execute with concurrency limit
-      await processWithConcurrency(acceptedPosts, MAX_CONCURRENCY, processPost);
-      
-      const successCount = progressRef.success
-      const errorCount = progressRef.errors
-
-      // Final progress update
-      setGenerationProgress({ current: acceptedPosts.length, total: acceptedPosts.length })
-      
-      setGeneratingPosts(false)
-      
-      if (successCount > 0) {
-        const successMessage = successCount === acceptedPosts.length
-          ? `Successfully generated all ${successCount} accepted posts!`
-          : `Generated ${successCount} out of ${acceptedPosts.length} accepted posts${errorCount > 0 ? ` (${errorCount} failed)` : ''}`
-        
-        toast.success(successMessage)
-        
-        if (errors.length > 0) {
-          console.warn('Some posts failed to generate:', errors)
-          // Show detailed error messages
-          errors.forEach((errorMsg, idx) => {
-            if (idx < 3) { // Show first 3 errors to avoid spam
-              toast.error(errorMsg)
-            }
-          })
-          if (errors.length > 3) {
-            toast.error(`... and ${errors.length - 3} more errors. Check console for details.`)
-          }
-        }
-        
-        // Small delay to show final progress
-        await new Promise(resolve => setTimeout(resolve, 500))
-        
-        // Redirect to review page (no unsaved changes check needed as we just saved)
-        router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
-      } else {
-        // Show all errors if all posts failed
-        const errorMessage = errors.length > 0 
-          ? errors[0] // Show first error as main message
-          : 'Failed to generate any posts'
-        throw new Error(errorMessage)
-      }
+      // Redirect to campaign details page immediately
+      // User will see real-time progress there
+      router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)
     } catch (error) {
       console.error('Error approving plan:', error)
       const errorMessage = error instanceof Error ? error.message : 'Failed to approve plan'
       toast.error(errorMessage)
-      setGeneratingPosts(false)
     } finally {
       setSaving(false)
     }
@@ -1903,32 +1810,133 @@ export default function CampaignPlanPage() {
   ])
 
   if (planApproved) {
+    // Calculate approved posts count
+    const approvedPosts = plan?.posts?.filter((_, index) => postDecisions.get(index) === 'accept') || []
+    const discardedPosts = plan?.posts?.filter((_, index) => postDecisions.get(index) === 'discard') || []
+
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-8 max-w-4xl">
         <Button
           variant="ghost"
-          onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns`)}
-          className="mb-4"
+          onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
+          className="mb-4 text-palette-navy dark:text-palette-cream hover:bg-gray-100 hover:text-black dark:hover:bg-palette-dark-lighter/50 dark:hover:text-palette-cream"
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Campaigns
+          {t('backToCampaign')}
         </Button>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="text-center space-y-4">
-              <h2 className="text-2xl font-bold text-sidebar-foreground">{t('planAlreadyApproved')}</h2>
-              <p className="text-sidebar-foreground/70">
-                {t('planAlreadyApprovedDescription')}
-              </p>
-              <Button
-                onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns?create=true`)}
-                className="bg-palette-navy text-white hover:bg-palette-navy/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90"
-              >
-                Create New Campaign
-              </Button>
+
+        {/* Status Banner */}
+        <Card className="border-green-200 dark:border-green-800/50 bg-green-50/50 dark:bg-green-900/10 mb-6">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
+              </div>
+              <div>
+                <h2 className="font-semibold text-green-800 dark:text-green-200">{t('planAlreadyApproved')}</h2>
+                <p className="text-sm text-green-600 dark:text-green-400">
+                  {t('approvedPlanSummary', { approved: approvedPosts.length, discarded: discardedPosts.length })}
+                </p>
+              </div>
             </div>
           </CardContent>
         </Card>
+
+        {/* Campaign Description */}
+        {plan?.description && (
+          <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter mb-6">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg text-palette-navy dark:text-palette-cream flex items-center gap-2">
+                <FileText className="h-5 w-5" />
+                {tDescription('title')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-gray-600 dark:text-palette-cream/70">{plan.description}</p>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Approved Posts Summary */}
+        {approvedPosts.length > 0 && (
+          <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter mb-6">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg text-palette-navy dark:text-palette-cream flex items-center gap-2">
+                <CheckCheck className="h-5 w-5" />
+                {t('approvedPostsTitle')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {plan?.posts?.map((post, index) => {
+                if (postDecisions.get(index) !== 'accept') return null
+                const date = new Date(post.scheduledFor)
+                return (
+                  <div
+                    key={index}
+                    className="p-3 rounded-lg border border-gray-100 dark:border-palette-cream/5 bg-gray-50/50 dark:bg-palette-dark/50"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Calendar className="h-4 w-4 text-gray-400" />
+                          <span className="text-sm font-medium text-palette-navy dark:text-palette-cream">
+                            {date.toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric' })}
+                          </span>
+                          <span className="text-sm text-gray-500 dark:text-palette-cream/60">
+                            {post.suggestedTime || '09:00'}
+                          </span>
+                        </div>
+                        {post.postFocus && (
+                          <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-2">
+                            {post.postFocus}
+                          </p>
+                        )}
+                        <div className="flex flex-wrap gap-1.5">
+                          {post.platforms?.map((platform) => (
+                            <span
+                              key={platform}
+                              className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300"
+                            >
+                              {platform}
+                            </span>
+                          ))}
+                          {(post.goal || post.primaryPurpose?.[0]) && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300">
+                              {post.goal || post.primaryPurpose?.[0]}
+                            </span>
+                          )}
+                          {(post.voice || post.toneOfVoice?.[0]) && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300">
+                              {post.voice || post.toneOfVoice?.[0]}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Action Buttons */}
+        <div className="flex flex-wrap gap-3 justify-center">
+          <Button
+            onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)}
+            className="bg-gray-900 dark:bg-palette-orange text-white hover:bg-black dark:hover:bg-palette-orange/90"
+          >
+            <FileText className="h-4 w-4 mr-2" />
+            {t('viewGeneratedPosts')}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
+            className="border-gray-200 dark:border-palette-cream/20"
+          >
+            {t('backToCampaign')}
+          </Button>
+        </div>
       </div>
     )
   }
@@ -1938,6 +1946,71 @@ export default function CampaignPlanPage() {
   }
 
   if (!plan || !campaign) {
+    // Show generating state if plan is being generated in background
+    if (isPlanGenerating) {
+      return (
+        <div className="container mx-auto px-4 py-8">
+          <Button
+            variant="ghost"
+            onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
+            className="mb-4 text-sidebar-foreground hover:text-sidebar-foreground/80"
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            {t('backToCampaign', { defaultValue: 'Back to Campaign' })}
+          </Button>
+          <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
+            <CardContent className="pt-6">
+              <div className="text-center space-y-4">
+                <div className="flex justify-center">
+                  <div className="w-16 h-16 border-4 border-palette-gold border-t-transparent rounded-full animate-spin"></div>
+                </div>
+                <h2 className="text-xl font-semibold text-sidebar-foreground">{tLoaders('generatingCampaignPlan')}</h2>
+                <p className="text-sidebar-foreground/70">{tLoaders('generatingCampaignPlanMessage')}</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )
+    }
+
+    // Show error state if plan generation failed
+    if (hasPlanFailed) {
+      return (
+        <div className="container mx-auto px-4 py-8">
+          <Button
+            variant="ghost"
+            onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
+            className="mb-4 text-sidebar-foreground hover:text-sidebar-foreground/80"
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            {t('backToCampaign', { defaultValue: 'Back to Campaign' })}
+          </Button>
+          <Card className="border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20">
+            <CardContent className="pt-6">
+              <div className="text-center space-y-4">
+                <div className="flex justify-center">
+                  <div className="w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center">
+                    <XCircle className="h-8 w-8 text-red-600 dark:text-red-400" />
+                  </div>
+                </div>
+                <h2 className="text-xl font-semibold text-red-800 dark:text-red-200">{t('planGenerationFailed', { defaultValue: 'Plan Generation Failed' })}</h2>
+                {planGenerationError && (
+                  <p className="text-sm text-red-600 dark:text-red-400">{planGenerationError}</p>
+                )}
+                <p className="text-sidebar-foreground/70">{t('planGenerationFailedDescription', { defaultValue: 'You can retry plan generation from the campaign details page.' })}</p>
+                <Button
+                  onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
+                  className="bg-red-600 text-white hover:bg-red-700"
+                >
+                  {t('goToCampaignDetails', { defaultValue: 'Go to Campaign Details' })}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )
+    }
+
     return (
       <div className="container mx-auto px-4 py-8">
         <Button
@@ -2637,14 +2710,6 @@ export default function CampaignPlanPage() {
         currentCount={0}
         title={tLoaders('generatingCampaignPlan')}
         message={tLoaders('generatingCampaignPlanMessage')}
-      />
-
-      {/* Generating Posts Modal */}
-      <CampaignGenerationOverlay
-        open={generatingPosts}
-        totalPosts={plan?.posts?.length || 0}
-        currentCount={generationProgress.current}
-        message={tLoaders('generatingPost', { current: generationProgress.current + 1, total: generationProgress.total })}
       />
 
       {/* Unsaved Changes Warning Dialog */}

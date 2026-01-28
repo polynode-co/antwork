@@ -38,8 +38,10 @@ import { useCampaignSidebar } from '@/components/workspace/campaign-sidebar-prov
 import { BulkActionConfirmationDialog } from '@/components/ui/bulk-action-confirmation-dialog'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
 import { useActiveCampaignJob } from '@/hooks/use-active-campaign-job'
+import { useCampaignPlanStatus } from '@/hooks/use-campaign-plan-status'
 import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
 import { useTranslations, useLocale } from 'next-intl'
+import { AlertTriangle } from 'lucide-react'
 
 // Types for text suggestions
 type TextChunkType = 'unchanged' | 'added' | 'removed'
@@ -260,7 +262,15 @@ export default function CampaignReviewPage() {
   
   // Check for active post generation job - block access if job is running
   const { activeJob, loading: jobLoading } = useActiveCampaignJob(campaignId)
-  
+
+  // Check for post generation status (for background post generation)
+  const {
+    postGenerationProgress,
+    postGenerationError,
+    isPostGenerating,
+    hasPostFailed,
+  } = useCampaignPlanStatus(campaignId)
+
   const [selectedPosts, setSelectedPosts] = React.useState<Set<string>>(new Set())
   // Track review decisions: 'approve', 'draft', or 'discard'
   const [reviewDecisions, setReviewDecisions] = React.useState<Map<string, 'approve' | 'draft' | 'discard'>>(new Map())
@@ -294,7 +304,7 @@ export default function CampaignReviewPage() {
   const [isGeneratingAI] = React.useState<Map<string, boolean>>(new Map()) // Post ID -> is generating
   const [refinementModes] = React.useState<Map<string, 'text' | 'image'>>(new Map()) // Post ID -> refinement mode
   const [textSuggestions, setTextSuggestions] = React.useState<Map<string, { original: string, refined: string, chunks: TextChunk[], platformKey?: string }>>(new Map()) // Post ID -> text suggestions with diff chunks
-  const [currentView, setCurrentView] = React.useState<'summary' | 'calendar' | 'post'>('calendar')
+  const [currentView, setCurrentView] = React.useState<'summary' | 'calendar' | 'post'>('summary')
   
   // Convert Map to serializable format to force React to track changes
   const textSuggestionsSerialized = React.useMemo(() => {
@@ -2098,6 +2108,88 @@ export default function CampaignReviewPage() {
     )
   }
 
+  // Show generating state if posts are being generated in background
+  if (isPostGenerating) {
+    return (
+      <div className="flex-1 overflow-auto bg-white dark:bg-background">
+        <div className="max-w-7xl mx-auto p-6 md:p-8">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
+            className="mb-4 text-palette-navy dark:text-palette-cream hover:bg-palette-gold/10 dark:hover:bg-palette-gold/10"
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            {t('backToCampaign', { defaultValue: 'Back to Campaign' })}
+          </Button>
+
+          <Card className="border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-900/20">
+            <CardContent className="flex flex-col items-center justify-center py-12">
+              <div className="w-16 h-16 border-4 border-purple-500 dark:border-purple-400 border-t-transparent rounded-full animate-spin mb-4"></div>
+              <h3 className="text-lg font-semibold text-purple-800 dark:text-purple-200 mb-2">
+                {t('generatingPosts', { defaultValue: 'Generating Posts' })}
+              </h3>
+              <p className="text-purple-700 dark:text-purple-300 text-sm text-center max-w-sm mb-4">
+                {t('generatingPostsProgress', {
+                  current: postGenerationProgress?.current || 0,
+                  total: postGenerationProgress?.total || 0,
+                  defaultValue: `${postGenerationProgress?.current || 0} of ${postGenerationProgress?.total || 0} posts generated`
+                })}
+              </p>
+              <p className="text-purple-600 dark:text-purple-400 text-xs text-center">
+                {t('generatingPostsHint', { defaultValue: 'This page will automatically update when generation completes.' })}
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    )
+  }
+
+  // Show error state if post generation failed
+  if (hasPostFailed && reviewPosts.length === 0) {
+    return (
+      <div className="flex-1 overflow-auto bg-white dark:bg-background">
+        <div className="max-w-7xl mx-auto p-6 md:p-8">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
+            className="mb-4 text-palette-navy dark:text-palette-cream hover:bg-palette-gold/10 dark:hover:bg-palette-gold/10"
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            {t('backToCampaign', { defaultValue: 'Back to Campaign' })}
+          </Button>
+
+          <Card className="border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20">
+            <CardContent className="flex flex-col items-center justify-center py-12">
+              <div className="w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mb-4">
+                <AlertTriangle className="h-8 w-8 text-red-600 dark:text-red-400" />
+              </div>
+              <h3 className="text-lg font-semibold text-red-800 dark:text-red-200 mb-2">
+                {t('postGenerationFailed', { defaultValue: 'Post Generation Failed' })}
+              </h3>
+              {postGenerationError && (
+                <p className="text-red-600 dark:text-red-400 text-sm text-center max-w-sm mb-4">
+                  {postGenerationError}
+                </p>
+              )}
+              <p className="text-palette-navy/60 dark:text-palette-cream/70 text-sm text-center max-w-sm mb-6">
+                {t('postGenerationFailedDescription', { defaultValue: 'You can retry post generation from the campaign plan page.' })}
+              </p>
+              <Button
+                className="bg-red-600 hover:bg-red-700 text-white"
+                onClick={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)}
+              >
+                {t('goToPlan', { defaultValue: 'Go to Plan' })}
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    )
+  }
+
   if (reviewPosts.length === 0) {
     return (
       <div className="flex-1 overflow-auto bg-white dark:bg-background">
@@ -2123,7 +2215,7 @@ export default function CampaignReviewPage() {
               <p className="text-palette-navy/60 dark:text-palette-cream/70 text-sm text-center max-w-sm mb-6">
                 {t('noPostsDescription', { defaultValue: 'There are no draft or scheduled posts for this campaign yet.' })}
               </p>
-              <Button 
+              <Button
                 className="bg-palette-dark hover:bg-palette-dark/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white"
                 onClick={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
               >
