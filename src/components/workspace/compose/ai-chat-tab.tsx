@@ -1013,11 +1013,15 @@ export function AIChatTab({
         
         // Upload to Firebase Storage
         const firebaseUrl = await StorageService.uploadWorkspaceMedia(workspaceId, file)
-        
+
         // Save metadata to Firestore
+        const mediaToken = await auth.currentUser?.getIdToken()
         await fetch(`/api/workspace/${workspaceId}/media`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${mediaToken}`,
+          },
           body: JSON.stringify({
             url: firebaseUrl,
             name: file.name,

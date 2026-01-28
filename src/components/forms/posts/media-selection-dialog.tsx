@@ -25,38 +25,47 @@ function VideoThumbnail({ url }: { url: string }) {
   useEffect(() => {
     // Reset error state when URL changes
     setHasError(false)
-    
+
     // Fetch signed URL for Firebase Storage videos to avoid CORS issues
     if (url.startsWith('https://firebasestorage.googleapis.com')) {
       setIsLoading(true)
       const abortController = new AbortController()
-      
-      fetch(`/api/media/signed-url?url=${encodeURIComponent(url)}`, {
-        signal: abortController.signal,
-      })
-        .then(res => {
+
+      // Use IIFE to handle async token retrieval
+      ;(async () => {
+        try {
+          const { getAuth } = await import('firebase/auth')
+          const auth = getAuth()
+          const token = await auth.currentUser?.getIdToken()
+
+          const res = await fetch(`/api/media/signed-url?url=${encodeURIComponent(url)}`, {
+            signal: abortController.signal,
+            headers: {
+              'Authorization': `Bearer ${token}`,
+            },
+          })
+
           if (!res.ok) {
             throw new Error(`HTTP error! status: ${res.status}`)
           }
-          return res.json()
-        })
-        .then(data => {
+
+          const data = await res.json()
           if (!abortController.signal.aborted && data.signedUrl) {
             setVideoUrl(data.signedUrl)
           }
-        })
-        .catch(err => {
-          if (err.name !== 'AbortError' && !abortController.signal.aborted) {
+        } catch (err: unknown) {
+          const error = err as Error
+          if (error.name !== 'AbortError' && !abortController.signal.aborted) {
             console.warn('Failed to get signed URL for video:', err)
             setVideoUrl(url) // Fallback to original URL
           }
-        })
-        .finally(() => {
+        } finally {
           if (!abortController.signal.aborted) {
             setIsLoading(false)
           }
-        })
-      
+        }
+      })()
+
       return () => {
         abortController.abort()
       }
@@ -145,7 +154,14 @@ export function MediaSelectionDialog({
   const loadWorkspaceMedia = useCallback(async () => {
     try {
       setLoadingMedia(true)
-      const response = await fetch(`/api/workspace/${workspaceId}/media`)
+      const { getAuth } = await import('firebase/auth')
+      const auth = getAuth()
+      const token = await auth.currentUser?.getIdToken()
+      const response = await fetch(`/api/workspace/${workspaceId}/media`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      })
       if (response.ok) {
         const { media } = await response.json()
         setWorkspaceMedia(media || [])
@@ -593,20 +609,29 @@ function PreviewContent({ item, onClose }: { item: WorkspaceMediaItem; onClose: 
   useEffect(() => {
     if (item.type === 'video' && item.url.startsWith('https://firebasestorage.googleapis.com')) {
       setIsLoadingVideo(true)
-      fetch(`/api/media/signed-url?url=${encodeURIComponent(item.url)}`)
-        .then(res => res.json())
-        .then(data => {
+      // Use IIFE to handle async token retrieval
+      ;(async () => {
+        try {
+          const { getAuth } = await import('firebase/auth')
+          const auth = getAuth()
+          const token = await auth.currentUser?.getIdToken()
+
+          const res = await fetch(`/api/media/signed-url?url=${encodeURIComponent(item.url)}`, {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+            },
+          })
+          const data = await res.json()
           if (data.signedUrl) {
             setVideoUrl(data.signedUrl)
           }
-        })
-        .catch(err => {
+        } catch (err) {
           console.warn('Failed to get signed URL for video:', err)
           setVideoUrl(item.url) // Fallback to original URL
-        })
-        .finally(() => {
+        } finally {
           setIsLoadingVideo(false)
-        })
+        }
+      })()
     } else {
       setVideoUrl(item.url)
     }

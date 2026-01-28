@@ -99,9 +99,19 @@ export function SortableMediaItem({
   useEffect(() => {
     if (isVideo && url.startsWith('https://firebasestorage.googleapis.com')) {
       setIsLoadingVideo(true)
-      fetch(`/api/media/signed-url?url=${encodeURIComponent(url)}`)
-        .then(res => res.json())
-        .then(data => {
+      // Use IIFE to handle async token retrieval
+      ;(async () => {
+        try {
+          const { getAuth } = await import('firebase/auth')
+          const auth = getAuth()
+          const token = await auth.currentUser?.getIdToken()
+
+          const res = await fetch(`/api/media/signed-url?url=${encodeURIComponent(url)}`, {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+            },
+          })
+          const data = await res.json()
           // Check if we got a real signed URL or if it's just the original URL
           if (data.signedUrl && data.signedUrl !== url && !data.isOriginalUrl) {
             setVideoUrl(data.signedUrl)
@@ -111,16 +121,15 @@ export function SortableMediaItem({
             const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`
             setVideoUrl(proxyUrl)
           }
-        })
-        .catch(err => {
+        } catch (err) {
           console.warn('Failed to get signed URL for video:', err)
           // Use proxy endpoint as fallback to avoid CORS issues
           const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`
           setVideoUrl(proxyUrl)
-        })
-        .finally(() => {
+        } finally {
           setIsLoadingVideo(false)
-        })
+        }
+      })()
     } else {
       setVideoUrl(url)
     }

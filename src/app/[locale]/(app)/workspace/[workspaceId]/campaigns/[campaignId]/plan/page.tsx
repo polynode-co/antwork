@@ -1583,11 +1583,13 @@ export default function CampaignPlanPage() {
             primaryPurpose: planPost.primaryPurpose,
             toneOfVoice: planPost.toneOfVoice,
           })
-          
+
+          const generateToken = await user?.getIdToken()
           const response = await fetch(`/api/ai/campaigns/${campaignId}/generate-post`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
+              'Authorization': `Bearer ${generateToken}`,
             },
             body: JSON.stringify({
               userId: user.uid,

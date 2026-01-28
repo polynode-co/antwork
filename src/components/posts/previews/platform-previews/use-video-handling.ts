@@ -147,13 +147,22 @@ export function useVideoHandling(
     const fetchSignedUrls = async () => {
       const newSignedUrls = new Map<string, string>()
       const loadingStates = new Map<string, boolean>()
-      
+
+      // Get auth token for API calls
+      const { getAuth } = await import('firebase/auth')
+      const auth = getAuth()
+      const token = await auth.currentUser?.getIdToken()
+
       for (const url of videoUrls) {
         // Only fetch signed URLs for Firebase Storage URLs (not blob URLs)
         if (url.startsWith('https://firebasestorage.googleapis.com')) {
           loadingStates.set(url, true)
           try {
-            const response = await fetch(`/api/media/signed-url?url=${encodeURIComponent(url)}`)
+            const response = await fetch(`/api/media/signed-url?url=${encodeURIComponent(url)}`, {
+              headers: {
+                'Authorization': `Bearer ${token}`,
+              },
+            })
             if (response.ok) {
               const data = await response.json()
               // Check if we got a real signed URL or if it's just the original URL
