@@ -916,3 +916,8 @@ body:has([data-background-jobs-tracker]) [data-sonner-toaster][data-y-position="
   bottom: 180px !important;
   /* Position toasts above the tracker with reasonable spacing */
 }
+
+/* Safe area padding for iOS devices with home indicator */
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}

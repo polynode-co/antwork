@@ -119,7 +119,7 @@ export default async function LandingPage({
             <div className="flex flex-col items-center gap-3 md:gap-4 mb-4 md:mb-6 w-full">
               <p className="text-palette-cream/70 font-normal text-xs md:text-sm tracking-wide">{t('hero.platforms')}</p>
               <div className="w-full max-w-5xl mx-auto flex items-center justify-center">
-                <div className="flex flex-wrap justify-center items-center gap-4 sm:gap-5 md:gap-6 lg:gap-8">
+                <div className="flex flex-wrap justify-center items-center gap-2 sm:gap-5 md:gap-6 lg:gap-8">
                   {[
                     { name: "LinkedIn", logo: "/linkedin-logo.svg" },
                     { name: "X", logo: "/x-logo.svg" },
@@ -138,13 +138,13 @@ export default async function LandingPage({
                         <div className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center group-hover:scale-110 transition-all duration-200 relative">
                           {isThreads ? (
                             // Threads: invert colors to make white
-                            <Image 
-                              src={platform.logo} 
-                              alt={platform.name} 
-                              width={48} 
-                              height={48} 
+                            <Image
+                              src={platform.logo}
+                              alt={platform.name}
+                              width={48}
+                              height={48}
                               className="object-contain w-full h-full transition-all duration-200"
-                              style={{ 
+                              style={{
                                 aspectRatio: 'auto',
                                 filter: 'invert(1) opacity(0.7)'
                               }}
@@ -152,18 +152,18 @@ export default async function LandingPage({
                               unoptimized
                             />
                           ) : (
-                            <Image 
-                              src={platform.logo} 
-                              alt={platform.name} 
-                              width={48} 
-                              height={48} 
+                            <Image
+                              src={platform.logo}
+                              alt={platform.name}
+                              width={48}
+                              height={48}
                               className="object-contain w-full h-full transition-all duration-200 brightness-0 invert opacity-70"
                               style={{ aspectRatio: 'auto' }}
                               loading="eager"
                             />
                           )}
                         </div>
-                        <span className="text-[10px] sm:text-xs md:text-sm font-normal text-palette-cream/70 transition-colors duration-200 whitespace-nowrap">
+                        <span className="hidden sm:block text-xs md:text-sm font-normal text-palette-cream/70 transition-colors duration-200 whitespace-nowrap">
                           {platform.name}
                         </span>
                       </div>

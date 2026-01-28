@@ -1247,8 +1247,8 @@ function OnboardingPageContent() {
 
       {/* Right Content Area */}
       <div className="flex-1 flex flex-col">
-        {/* Main Content */}
-        <div className="flex-1 flex px-4 sm:px-6 md:px-12 pb-12 pt-6 md:pt-12 items-center justify-center">
+        {/* Main Content - Add padding bottom on mobile for fixed footer */}
+        <div className="flex-1 flex px-4 sm:px-6 md:px-12 pb-24 md:pb-12 pt-6 md:pt-12 items-start md:items-center justify-center overflow-y-auto">
           <div className={`w-full ${currentStep === 3 ? 'max-w-7xl' : currentStep === 2 ? 'max-w-5xl' : 'max-w-2xl'}`}>
             {/* Show loading state until we've determined the correct initial step (prevents flash when returning from OAuth) */}
             {!hasInitializedStep && (
@@ -1554,42 +1554,41 @@ function OnboardingPageContent() {
           </div>
         </div>
 
-        {/* Footer Navigation */}
-        <div className="border-t border-palette-cream/10 bg-palette-dark px-4 sm:px-6 md:px-12 py-4 md:py-6">
-          <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
-            <div>
-              {currentStep > 1 && (
+        {/* Footer Navigation - Fixed on mobile, static on desktop */}
+        <div className="fixed md:relative bottom-0 left-0 right-0 md:bottom-auto md:left-auto md:right-auto border-t border-palette-cream/10 bg-palette-dark px-4 sm:px-6 md:px-12 py-3 md:py-6 z-40 safe-area-bottom">
+          <div className="max-w-2xl mx-auto flex items-center justify-between gap-2">
+            <div className="flex-shrink-0">
+              {currentStep > 1 ? (
                 <Button
                   variant="ghost"
                   onClick={handleBack}
-                  className="text-palette-cream hover:bg-palette-cream/10 hover:text-palette-cream gap-2 text-sm md:text-base"
-                  size="sm"
+                  className="text-palette-cream hover:bg-palette-cream/10 hover:text-palette-cream gap-1 md:gap-2 h-10 md:h-9 px-3 md:px-4"
                 >
                   <ChevronLeft className="w-4 h-4" />
-                  <span className="hidden sm:inline">{t('navigation.back')}</span>
+                  <span className="text-sm">{t('navigation.back')}</span>
                 </Button>
+              ) : (
+                <div className="w-20 md:w-auto"></div>
               )}
             </div>
 
-            <div className="flex items-center gap-2 md:gap-3">
+            <div className="flex items-center gap-2">
               {(currentStep === 1 || currentStep === 2) && (
                 <Button
                   variant="ghost"
                   onClick={handleSkip}
-                  className="text-palette-cream/60 hover:bg-palette-cream/10 hover:text-palette-cream/80 text-sm md:text-base"
-                  size="sm"
+                  className="text-palette-cream/60 hover:bg-palette-cream/10 hover:text-palette-cream/80 h-10 md:h-9 px-3 md:px-4 text-sm"
                 >
                   {t('navigation.skip')}
                 </Button>
               )}
-              
+
               {/* Only show Continue button for steps 1-3 (step 4 has plan buttons) */}
               {currentStep >= 1 && currentStep < totalSteps && (
                 <Button
                   onClick={handleNext}
                   disabled={!canProceedStep() || isCreatingWorkspace}
-                  className="bg-palette-navy text-white hover:bg-palette-navy/90 px-4 md:px-8 font-semibold disabled:opacity-50 disabled:cursor-not-allowed text-sm md:text-base"
-                  size="sm"
+                  className="bg-palette-navy text-white hover:bg-palette-navy/90 px-4 md:px-6 font-semibold disabled:opacity-50 disabled:cursor-not-allowed h-10 md:h-9 text-sm"
                 >
                   {isCreatingWorkspace ? t('navigation.creatingWorkspace') : t('navigation.continue')}
                 </Button>

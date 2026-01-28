@@ -59,21 +59,21 @@ export default function WebsiteInputCta() {
           </div>
         </div>
         {/* Reassurance text - spans below both input and button */}
-        <div className="mt-3 sm:mt-4 md:mt-5 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs md:text-sm text-palette-cream/70 px-2">
+        <div className="mt-3 sm:mt-4 md:mt-5 flex flex-row flex-wrap items-center justify-center gap-x-2 gap-y-1 sm:gap-3 text-[10px] sm:text-xs md:text-sm text-palette-cream/70 px-2">
           <span className="flex items-center gap-1">
-            <svg className="w-3 h-3 text-palette-orange flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-palette-orange flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
             {t('noSignup')}
           </span>
           <span className="flex items-center gap-1">
-            <svg className="w-3 h-3 text-palette-orange flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-palette-orange flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
             {t('takesSeconds')}
           </span>
           <span className="flex items-center gap-1">
-            <svg className="w-3 h-3 text-palette-orange flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-palette-orange flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
             {t('noCreditCard')}
