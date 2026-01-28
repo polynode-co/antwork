@@ -120,7 +120,7 @@ export function BrandedLoading({
 
   // Default: fullscreen
   return (
-    <div className={cn('h-screen w-screen bg-white dark:bg-background flex items-center justify-center', className)}>
+    <div className={cn('h-screen w-full bg-white dark:bg-background flex items-center justify-center', className)}>
       <div className="text-center space-y-6">
         {spinnerElement}
         {textElement}

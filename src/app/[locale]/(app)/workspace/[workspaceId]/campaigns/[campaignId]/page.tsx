@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useTranslations, useLocale } from 'next-intl'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import { ArrowLeft, FileText, Sparkles, Edit, Trash2, MoreVertical } from 'lucide-react'
+import { ArrowLeft, FileText, Sparkles, Trash2, MoreVertical } from 'lucide-react'
 import Image from 'next/image'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { toast } from 'sonner'
@@ -456,10 +456,6 @@ export default function CampaignDetailsPage() {
     }
   }
 
-  const handleEditCampaign = () => {
-    router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/edit`)
-  }
-
   // Get platform logo path
   const getPlatformLogo = (platform: string): string | null => {
     switch (platform) {
@@ -581,13 +577,6 @@ export default function CampaignDetailsPage() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10">
-                  <DropdownMenuItem
-                    onClick={handleEditCampaign}
-                    className="cursor-pointer text-palette-dark dark:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50"
-                  >
-                    <Edit className="h-4 w-4 mr-2" />
-                    {t('editCampaign')}
-                  </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => setShowDeleteCampaignDialog(true)}
                     className="cursor-pointer text-red-600 dark:text-red-500 focus:text-red-600 dark:focus:text-red-500 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50"

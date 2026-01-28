@@ -230,10 +230,6 @@ export default function CampaignsPage() {
     router.push(`/workspace/${workspaceId}/campaigns/${campaign.id}`)
   }
 
-  const handleEditCampaign = (campaign: Campaign) => {
-    router.push(`/workspace/${workspaceId}/campaigns/${campaign.id}/edit`)
-  }
-
   const handleDeleteCampaignClick = (campaign: Campaign) => {
     setDeletingCampaign({ id: campaign.id, name: campaign.name })
   }
@@ -289,7 +285,6 @@ export default function CampaignsPage() {
             sortOrder={sortOrder}
             onSortChange={handleSortChange}
             onCampaignClick={handleCampaignClick}
-            onEditCampaign={handleEditCampaign}
             onDeleteCampaign={handleDeleteCampaignClick}
             platformFilter={platformFilter}
             statusTab={statusTab}
