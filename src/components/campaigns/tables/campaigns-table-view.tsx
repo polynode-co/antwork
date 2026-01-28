@@ -49,7 +49,6 @@ interface CampaignsTableViewProps {
   sortOrder: 'asc' | 'desc'
   onSortChange: (column: 'name' | 'date' | 'status' | 'created') => void
   onCampaignClick?: (campaign: Campaign) => void
-  onEditCampaign?: (campaign: Campaign) => void
   onDeleteCampaign?: (campaign: Campaign) => void
   platformFilter?: string[]
   statusFilter?: string[]
@@ -161,7 +160,6 @@ export function CampaignsTableView({
   sortOrder,
   onSortChange,
   onCampaignClick,
-  onEditCampaign,
   onDeleteCampaign,
   platformFilter = [],
   statusTab = 'all',
@@ -614,29 +612,6 @@ export function CampaignsTableView({
                         <p>{tTable('view')}</p>
                       </TooltipContent>
                     </Tooltip>
-
-                    {/* Edit Campaign (hidden on mobile) */}
-                    {!isMobile && onEditCampaign && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-palette-dark-lighter/50 hover:text-palette-orange dark:hover:bg-palette-dark-lighter/50 dark:hover:text-palette-orange rounded-md"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              onEditCampaign(campaign)
-                            }}
-                            title={tTable('edit')}
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>{tTable('edit')}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    )}
 
                     {/* Delete Campaign (hidden on mobile) */}
                     {!isMobile && onDeleteCampaign && (
