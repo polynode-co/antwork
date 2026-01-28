@@ -455,8 +455,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         postFrequency,
         settings: campaignSettings
       })
-      
-      setIsSubmitting(false)
 
       // Start plan generation in the background (fire and forget)
       // The campaign details page will show progress via real-time status listener
@@ -477,10 +475,10 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         console.error('Error starting plan generation:', error)
       })
 
-      // Close modal and redirect to campaign details page immediately
-      // User will see real-time progress there
+      // Close modal and redirect to campaign details page
       onOpenChange(false)
-      router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)
+      // Use window.location for reliable navigation
+      window.location.href = `/workspace/${workspaceId}/campaigns/${campaignId}`
       
     } catch (error) {
       console.error('Error creating campaign:', error)
