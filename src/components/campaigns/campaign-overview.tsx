@@ -15,6 +15,32 @@ import {
 } from 'lucide-react'
 import { Campaign, SocialAccount } from '@/types/database'
 
+// Helper to parse Firestore dates (handles various formats)
+const parseFirestoreDate = (date: unknown): Date | null => {
+  if (!date) return null
+  if (date instanceof Date) return date
+  // Check for toDate() method (Firestore Timestamp)
+  if (typeof date === 'object' && date !== null && 'toDate' in date && typeof (date as { toDate: () => Date }).toDate === 'function') {
+    return (date as { toDate: () => Date }).toDate()
+  }
+  // Check for seconds property (Firestore Timestamp serialized)
+  if (typeof date === 'object' && date !== null && 'seconds' in date) {
+    const ts = date as { seconds: number; nanoseconds?: number }
+    return new Date(ts.seconds * 1000 + (ts.nanoseconds || 0) / 1000000)
+  }
+  // Check for _seconds property (Admin SDK format)
+  if (typeof date === 'object' && date !== null && '_seconds' in date) {
+    const ts = date as { _seconds: number; _nanoseconds?: number }
+    return new Date(ts._seconds * 1000 + (ts._nanoseconds || 0) / 1000000)
+  }
+  // Try parsing as string or number
+  if (typeof date === 'string' || typeof date === 'number') {
+    const parsed = new Date(date)
+    if (!isNaN(parsed.getTime())) return parsed
+  }
+  return null
+}
+
 // Platform icon helper
 const getPlatformIconInfo = (platform: string) => {
   switch (platform.toLowerCase()) {
@@ -77,8 +103,8 @@ export function CampaignOverview({
   t,
 }: CampaignOverviewProps) {
   // Calculate campaign duration
-  const startDate = campaign.startDate ? new Date(campaign.startDate) : null
-  const endDate = campaign.endDate ? new Date(campaign.endDate) : null
+  const startDate = parseFirestoreDate(campaign.startDate)
+  const endDate = parseFirestoreDate(campaign.endDate)
   const durationDays = startDate && endDate
     ? Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1
     : null
