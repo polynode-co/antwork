@@ -499,7 +499,13 @@ export default function CampaignPlanPage() {
           setPlanApproved(true)
           // Load plan data for read-only display
           if (data.plan) {
-            setPlan(data.plan)
+            // Ensure posts is always an array for approved plans too
+            const approvedPlan = {
+              ...data.plan,
+              posts: Array.isArray(data.plan.posts) ? data.plan.posts : [],
+            }
+            console.log('[Plan Page] Loaded approved plan with', approvedPlan.posts.length, 'posts')
+            setPlan(approvedPlan)
             // Load saved postDecisions if they exist
             if (data.postDecisions) {
               const decisionsMap = new Map<number, 'accept' | 'discard'>()
@@ -520,11 +526,15 @@ export default function CampaignPlanPage() {
           const data = await response.json()
           if (data.plan) {
             // Normalize plan data: convert arrays to single values for single-selection fields
+            // Ensure posts is always an array
+            const rawPosts = Array.isArray(data.plan.posts) ? data.plan.posts : []
+            console.log('[Plan Page] Loaded plan with', rawPosts.length, 'posts')
+
             const normalizedPlan = {
               ...data.plan,
               // Handle backward compatibility: use description if available, fallback to strategy
               description: data.plan.description || data.plan.strategy || '',
-              posts: data.plan.posts.map((post: {
+              posts: rawPosts.map((post: {
                 scheduledFor: string;
                 suggestedTime?: string;
                 postStructure?: string | string[];

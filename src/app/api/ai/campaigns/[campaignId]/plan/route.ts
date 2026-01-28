@@ -335,11 +335,29 @@ export async function POST(
 
     // Calculate posting dates based on posting frequency from settings or postFrequency
     const postingFrequency = campaign.settings?.postingFrequency || campaign.postFrequency || 'weekly'
+
+    // Handle Firestore Timestamps for startDate and endDate
+    const startDate = campaign.startDate instanceof Date
+      ? campaign.startDate
+      : (campaign.startDate as { toDate?: () => Date })?.toDate?.() || new Date(campaign.startDate as string);
+    const endDate = campaign.endDate instanceof Date
+      ? campaign.endDate
+      : (campaign.endDate as { toDate?: () => Date })?.toDate?.() || new Date(campaign.endDate as string);
+
+    console.log('[Campaign Plan] Calculating posting dates:', {
+      startDate: startDate.toISOString(),
+      endDate: endDate.toISOString(),
+      postingFrequency,
+      campaignSettings: JSON.stringify(campaign.settings || {}).substring(0, 500),
+    });
+
     const postingDates = calculatePostingDates(
-      campaign.startDate,
-      campaign.endDate,
+      startDate,
+      endDate,
       postingFrequency
     );
+
+    console.log('[Campaign Plan] Posting dates calculated:', postingDates.length, 'dates');
 
     // Get existing scheduled posts to avoid conflicts
     const existingPostsQuery = await adminDb
@@ -978,6 +996,13 @@ IMPORTANT REQUIREMENTS:
 
     planJson.estimatedPosts = planJson.posts.length;
     planJson.description = planJson.description || campaign.description || 'Campaign focusing on engaging the target audience.';
+
+    console.log('[Campaign Plan] Final plan to save:', {
+      postsCount: planJson.posts.length,
+      estimatedPosts: planJson.estimatedPosts,
+      descriptionLength: planJson.description?.length || 0,
+      firstPostSample: planJson.posts[0] ? JSON.stringify(planJson.posts[0]).substring(0, 300) : 'NO POSTS',
+    });
 
     // Save plan to Firestore
     await adminDb.collection('campaign_plans').doc(campaignId).set({
