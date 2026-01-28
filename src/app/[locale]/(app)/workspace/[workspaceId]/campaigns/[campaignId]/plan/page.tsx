@@ -2617,7 +2617,42 @@ export default function CampaignPlanPage() {
                             type="button"
                             variant="ghost"
                             size="sm"
-                            onClick={() => updatePost(index, { includeImage: !post.includeImage })}
+                            onClick={() => {
+                              // Clear any pending debounce timers to prevent race conditions
+                              const additionalTimerKey = `${index}-additionalInstructions`
+                              const imageTimerKey = `${index}-imageInstructions`
+                              const existingAdditionalTimer = textFieldDebounceTimers.current.get(additionalTimerKey)
+                              const existingImageTimer = textFieldDebounceTimers.current.get(imageTimerKey)
+                              if (existingAdditionalTimer) {
+                                clearTimeout(existingAdditionalTimer)
+                                textFieldDebounceTimers.current.delete(additionalTimerKey)
+                              }
+                              if (existingImageTimer) {
+                                clearTimeout(existingImageTimer)
+                                textFieldDebounceTimers.current.delete(imageTimerKey)
+                              }
+
+                              // Preserve current textarea values before toggling
+                              const additionalKey = `${index}-additionalInstructions`
+                              const imageKey = `${index}-imageInstructions`
+                              const additionalTextarea = textareaRefs.current.get(additionalKey)
+                              const imageTextarea = textareaRefs.current.get(imageKey)
+
+                              // Get current values from textareas (they may have unsaved changes)
+                              const currentAdditional = additionalTextarea?.value ?? localTextValuesRef.current.get(additionalKey) ?? post.additionalInstructions ?? ''
+                              const currentImage = imageTextarea?.value ?? localTextValuesRef.current.get(imageKey) ?? post.imageInstructions ?? ''
+
+                              // Save to local refs
+                              localTextValuesRef.current.set(additionalKey, currentAdditional)
+                              localTextValuesRef.current.set(imageKey, currentImage)
+
+                              // Update post with preserved values and toggled includeImage
+                              updatePost(index, {
+                                includeImage: !post.includeImage,
+                                additionalInstructions: currentAdditional,
+                                imageInstructions: currentImage
+                              })
+                            }}
                             disabled={isBlocked}
                             className={`h-8 w-8 p-0 ${post.includeImage ? 'bg-palette-orange/20 text-palette-orange hover:bg-palette-orange/30' : 'hover:bg-gray-100 dark:hover:bg-gray-800'}`}
                             title={post.includeImage ? 'Disable image generation' : 'Enable image generation'}
@@ -2633,6 +2668,7 @@ export default function CampaignPlanPage() {
                                 Post Instructions
                               </label>
                               <Textarea
+                                key={`${index}-additionalInstructions-with-image`}
                                 ref={(el) => {
                                   const key = `${index}-additionalInstructions`
                                   textareaRefs.current.set(key, el)
@@ -2654,6 +2690,7 @@ export default function CampaignPlanPage() {
                                 Image Instructions
                               </label>
                               <Textarea
+                                key={`${index}-imageInstructions`}
                                 ref={(el) => {
                                   const key = `${index}-imageInstructions`
                                   textareaRefs.current.set(key, el)
@@ -2672,6 +2709,7 @@ export default function CampaignPlanPage() {
                           </div>
                         ) : (
                           <Textarea
+                            key={`${index}-additionalInstructions-no-image`}
                             ref={(el) => {
                               const key = `${index}-additionalInstructions`
                               textareaRefs.current.set(key, el)
