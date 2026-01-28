@@ -263,11 +263,18 @@ export async function POST(
     }
 
     const campaignData = campaignDoc.data();
+
+    // Log raw date data BEFORE any conversion to debug staging issues
+    process.stderr.write(`[Campaign Plan] Raw campaignData.startDate: type=${typeof campaignData?.startDate}, value=${JSON.stringify(campaignData?.startDate)?.substring(0, 200)}\n`);
+    process.stderr.write(`[Campaign Plan] Raw campaignData.endDate: type=${typeof campaignData?.endDate}, value=${JSON.stringify(campaignData?.endDate)?.substring(0, 200)}\n`);
+    process.stderr.write(`[Campaign Plan] startDate has toDate: ${typeof campaignData?.startDate?.toDate}, has _seconds: ${'_seconds' in (campaignData?.startDate || {})}, has seconds: ${'seconds' in (campaignData?.startDate || {})}\n`);
+
     const campaign = {
       id: campaignDoc.id,
       ...campaignData,
-      startDate: campaignData?.startDate?.toDate ? campaignData.startDate.toDate() : campaignData?.startDate,
-      endDate: campaignData?.endDate?.toDate ? campaignData.endDate.toDate() : campaignData?.endDate,
+      // Don't convert here - let parseFirestoreDate handle all conversions for consistency
+      startDate: campaignData?.startDate,
+      endDate: campaignData?.endDate,
     } as Campaign & { id: string };
 
     // Fetch brand DNA
@@ -357,12 +364,63 @@ export async function POST(
     const postingFrequency = campaign.settings?.postingFrequency || campaign.postFrequency || 'weekly'
 
     // Handle Firestore Timestamps for startDate and endDate
-    const startDate = campaign.startDate instanceof Date
-      ? campaign.startDate
-      : (campaign.startDate as { toDate?: () => Date })?.toDate?.() || new Date(campaign.startDate as string);
-    const endDate = campaign.endDate instanceof Date
-      ? campaign.endDate
-      : (campaign.endDate as { toDate?: () => Date })?.toDate?.() || new Date(campaign.endDate as string);
+    // Admin SDK Timestamps have _seconds/_nanoseconds or toDate() method
+    const parseFirestoreDate = (date: unknown, fieldName: string = 'unknown'): Date => {
+      if (!date) {
+        process.stderr.write(`[parseFirestoreDate] ${fieldName}: Date is null/undefined\n`);
+        return new Date();
+      }
+      if (date instanceof Date) {
+        process.stderr.write(`[parseFirestoreDate] ${fieldName}: Already a Date instance, value=${date.toISOString()}\n`);
+        return date;
+      }
+      // Check for toDate() method (Firestore Timestamp)
+      if (typeof date === 'object' && date !== null && 'toDate' in date && typeof (date as { toDate: () => Date }).toDate === 'function') {
+        const result = (date as { toDate: () => Date }).toDate();
+        process.stderr.write(`[parseFirestoreDate] ${fieldName}: Used toDate() method, result=${result.toISOString()}\n`);
+        return result;
+      }
+      // Check for _seconds property (Admin SDK Timestamp serialized)
+      if (typeof date === 'object' && date !== null && '_seconds' in date) {
+        const ts = date as { _seconds: number; _nanoseconds?: number };
+        const result = new Date(ts._seconds * 1000 + (ts._nanoseconds || 0) / 1000000);
+        process.stderr.write(`[parseFirestoreDate] ${fieldName}: Used _seconds property, _seconds=${ts._seconds}, result=${result.toISOString()}\n`);
+        return result;
+      }
+      // Check for seconds property (another Timestamp format)
+      if (typeof date === 'object' && date !== null && 'seconds' in date) {
+        const ts = date as { seconds: number; nanoseconds?: number };
+        const result = new Date(ts.seconds * 1000 + (ts.nanoseconds || 0) / 1000000);
+        process.stderr.write(`[parseFirestoreDate] ${fieldName}: Used seconds property, seconds=${ts.seconds}, result=${result.toISOString()}\n`);
+        return result;
+      }
+      // Try parsing as string
+      if (typeof date === 'string') {
+        const parsed = new Date(date);
+        if (!isNaN(parsed.getTime())) {
+          process.stderr.write(`[parseFirestoreDate] ${fieldName}: Parsed from string, input="${date}", result=${parsed.toISOString()}\n`);
+          return parsed;
+        }
+        process.stderr.write(`[parseFirestoreDate] ${fieldName}: String parse failed, input="${date}"\n`);
+      }
+      // Try parsing as number (timestamp)
+      if (typeof date === 'number') {
+        const result = new Date(date);
+        process.stderr.write(`[parseFirestoreDate] ${fieldName}: Used number as timestamp, input=${date}, result=${result.toISOString()}\n`);
+        return result;
+      }
+      // Log all keys if it's an object to help debug unknown formats
+      if (typeof date === 'object' && date !== null) {
+        const keys = Object.keys(date as object);
+        process.stderr.write(`[parseFirestoreDate] ${fieldName}: Unknown object format, keys=[${keys.join(', ')}], value=${JSON.stringify(date).substring(0, 200)}\n`);
+      } else {
+        process.stderr.write(`[parseFirestoreDate] ${fieldName}: Unable to parse, type=${typeof date}, value=${JSON.stringify(date).substring(0, 100)}\n`);
+      }
+      return new Date();
+    };
+
+    const startDate = parseFirestoreDate(campaign.startDate, 'startDate');
+    const endDate = parseFirestoreDate(campaign.endDate, 'endDate');
 
     // Log campaign date info using stderr for Cloud Run visibility
     const startStr = startDate instanceof Date && !isNaN(startDate.getTime()) ? startDate.toISOString() : String(startDate);
