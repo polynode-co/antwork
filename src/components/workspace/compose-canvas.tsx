@@ -929,17 +929,23 @@ export function ComposeCanvas({
       if (newMediaFile) {
         try {
           const uploadedUrl = await StorageService.uploadWorkspaceMedia(workspaceId, newMediaFile.file)
-          
+
           let fileType: 'image' | 'video' | 'other' = 'other'
           if (newMediaFile.file.type.startsWith('image/')) {
             fileType = 'image'
           } else if (newMediaFile.file.type.startsWith('video/')) {
             fileType = 'video'
           }
-          
+
+          const { getAuth: getAuthForMedia } = await import('firebase/auth')
+          const authForMedia = getAuthForMedia()
+          const mediaToken = await authForMedia.currentUser?.getIdToken()
           await fetch(`/api/workspace/${workspaceId}/media`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${mediaToken}`,
+            },
             body: JSON.stringify({
               url: uploadedUrl,
               name: newMediaFile.file.name,
@@ -977,15 +983,21 @@ export function ComposeCanvas({
 
             // Update draft if in compose mode
             if (mode === 'compose' && onDraftUpdate && draftPost) {
-              await onDraftUpdate({ 
+              await onDraftUpdate({
                 content: { ...draftPost.content, mediaUrls: updatedUrls }
               })
             } else if (mode === 'review' && post) {
               // In review mode, save the refined image to the post via API
               try {
+                const { getAuth } = await import('firebase/auth')
+                const auth = getAuth()
+                const updateToken = await auth.currentUser?.getIdToken()
                 const response = await fetch('/api/posts/update', {
                   method: 'PUT',
-                  headers: { 'Content-Type': 'application/json' },
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${updateToken}`,
+                  },
                   body: JSON.stringify({
                     postId: post.id,
                     content: {
@@ -1011,15 +1023,21 @@ export function ComposeCanvas({
             setKeptMediaUrls(updatedUrls)
             
             if (mode === 'compose' && onDraftUpdate && draftPost) {
-              await onDraftUpdate({ 
+              await onDraftUpdate({
                 content: { ...draftPost.content, mediaUrls: updatedUrls }
               })
             } else if (mode === 'review' && post) {
               // In review mode, save the new image to the post via API
               try {
+                const { getAuth } = await import('firebase/auth')
+                const auth = getAuth()
+                const updateToken = await auth.currentUser?.getIdToken()
                 const response = await fetch('/api/posts/update', {
                   method: 'PUT',
-                  headers: { 'Content-Type': 'application/json' },
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${updateToken}`,
+                  },
                   body: JSON.stringify({
                     postId: post.id,
                     content: {
@@ -1112,9 +1130,15 @@ export function ComposeCanvas({
     } else if (mode === 'review') {
       // In review mode, save to post
       try {
+        const { getAuth } = await import('firebase/auth')
+        const auth = getAuth()
+        const updateToken = await auth.currentUser?.getIdToken()
         const response = await fetch('/api/posts/update', {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${updateToken}`,
+          },
           body: JSON.stringify({
             postId,
             content: {
@@ -1177,9 +1201,15 @@ export function ComposeCanvas({
     } else if (mode === 'review') {
       // In review mode, save to post
       try {
+        const { getAuth } = await import('firebase/auth')
+        const auth = getAuth()
+        const updateToken = await auth.currentUser?.getIdToken()
         const response = await fetch('/api/posts/update', {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${updateToken}`,
+          },
           body: JSON.stringify({
             postId,
             content: {
@@ -1349,32 +1379,42 @@ export function ComposeCanvas({
           const mediaUrls = editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
             ? keptMediaUrls
             : (displayPost?.content?.mediaUrls || [])
-          
-          fetch('/api/posts/update', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              postId,
-              content: {
-                text: rebuiltEditableText.trim(),
-                mediaUrls: mediaUrls
-              },
-              textSuggestions: null,
-              userId: user?.uid
-            })
-          }).then(async () => {
-            await refreshPosts()
-            setTimeout(() => {
-              setTextSuggestions(prev => {
-                const finalMap = new Map(prev)
-                finalMap.delete(postId)
-                return finalMap
+
+          // Use IIFE to handle async token retrieval
+          ;(async () => {
+            try {
+              const { getAuth } = await import('firebase/auth')
+              const auth = getAuth()
+              const updateToken = await auth.currentUser?.getIdToken()
+              await fetch('/api/posts/update', {
+                method: 'PUT',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${updateToken}`,
+                },
+                body: JSON.stringify({
+                  postId,
+                  content: {
+                    text: rebuiltEditableText.trim(),
+                    mediaUrls: mediaUrls
+                  },
+                  textSuggestions: null,
+                  userId: user?.uid
+                })
               })
-            }, 100)
-          }).catch((error) => {
-            console.error('Error updating post:', error)
-            toast.error('Failed to save changes')
-          })
+              await refreshPosts()
+              setTimeout(() => {
+                setTextSuggestions(prev => {
+                  const finalMap = new Map(prev)
+                  finalMap.delete(postId)
+                  return finalMap
+                })
+              }, 100)
+            } catch (error) {
+              console.error('Error updating post:', error)
+              toast.error('Failed to save changes')
+            }
+          })()
         }
       }
 
@@ -1477,9 +1517,15 @@ export function ComposeCanvas({
     scheduledFor.setHours(parseInt(hours), parseInt(minutes), 0, 0)
 
     try {
+      const { getAuth } = await import('firebase/auth')
+      const auth = getAuth()
+      const updateToken = await auth.currentUser?.getIdToken()
       const response = await fetch('/api/posts/update', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${updateToken}`,
+        },
         body: JSON.stringify({
           postId,
           scheduledFor: scheduledFor.toISOString(),
@@ -1950,11 +1996,16 @@ export function ComposeCanvas({
           if (blobFilesToUpload.length > 0 && user?.uid && workspaceId) {
             try {
               toast.info(`Uploading ${blobFilesToUpload.length} media file(s)...`)
-              
+
+              // Get auth token for media API calls
+              const { getAuth: getAuthForUpload } = await import('firebase/auth')
+              const authForUpload = getAuthForUpload()
+              const uploadToken = await authForUpload.currentUser?.getIdToken()
+
               const uploadPromises = blobFilesToUpload.map(async (mediaFile) => {
                 // Upload to workspace media storage
                 const firebaseUrl = await StorageService.uploadWorkspaceMedia(workspaceId, mediaFile.file)
-                
+
                 // Determine file type
                 let fileType: 'image' | 'video' | 'pdf' | 'other' = 'other'
                 if (mediaFile.file.type.startsWith('image/')) {
@@ -1964,11 +2015,14 @@ export function ComposeCanvas({
                 } else if (mediaFile.file.type === 'application/pdf') {
                   fileType = 'pdf'
                 }
-                
+
                 // Save metadata to Firestore media collection
                 await fetch(`/api/workspace/${workspaceId}/media`, {
                   method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${uploadToken}`,
+                  },
                   body: JSON.stringify({
                     url: firebaseUrl,
                     name: mediaFile.file.name,
@@ -1978,10 +2032,10 @@ export function ComposeCanvas({
                     tags: ['compose'] // Tag media from compose page
                   })
                 })
-                
+
                 // Revoke blob URL to free memory
                 URL.revokeObjectURL(mediaFile.preview)
-                
+
                 return firebaseUrl
               })
               
