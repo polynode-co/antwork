@@ -50,26 +50,26 @@ export function BulkActionConfirmationDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="bg-white border border-gray-300">
+      <AlertDialogContent className="bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
         <AlertDialogHeader>
-          <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy">
+          <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy dark:text-palette-cream">
             {isApprove ? (
-              <CheckCircle2 className="h-5 w-5 text-green-600" />
+              <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-500" />
             ) : isClear ? (
-              <XCircle className="h-5 w-5 text-gray-600" />
+              <XCircle className="h-5 w-5 text-gray-600 dark:text-gray-400" />
             ) : (
-              <XCircle className="h-5 w-5 text-red-600" />
+              <XCircle className="h-5 w-5 text-red-600 dark:text-red-500" />
             )}
             {actionTextCapitalized}
           </AlertDialogTitle>
-          <AlertDialogDescription className="text-sm text-gray-600 pt-2">
+          <AlertDialogDescription className="text-sm text-gray-600 dark:text-palette-cream/70 pt-2">
             {description}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel 
+          <AlertDialogCancel
             disabled={isProcessing}
-            className="border-gray-300 hover:bg-gray-50"
+            className="border-gray-300 dark:border-palette-cream/20 hover:bg-gray-50 dark:hover:bg-palette-dark dark:text-palette-cream"
           >
             {t('bulkActions.cancel')}
           </AlertDialogCancel>
@@ -84,7 +84,7 @@ export function BulkActionConfirmationDialog({
                 : 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-600'
             }
           >
-            {isProcessing 
+            {isProcessing
               ? (isApprove ? t('bulkActions.approveAllButton') + '...' : isClear ? t('bulkActions.clearing') : t('bulkActions.discarding'))
               : (isApprove ? t('bulkActions.approveAllButton') : isClear ? t('bulkActions.clearAllButton') : t('bulkActions.discardAllButton'))
             }
