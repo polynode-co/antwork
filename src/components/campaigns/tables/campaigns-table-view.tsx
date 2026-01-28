@@ -8,7 +8,6 @@ import {
   CalendarDays,
   Repeat,
   FileText,
-  Edit,
   Trash2,
   Eye,
   ArrowUp,
