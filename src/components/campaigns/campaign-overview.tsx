@@ -208,31 +208,29 @@ export function CampaignOverview({
             {/* Platforms */}
             <div>
               <p className="text-xs text-gray-500 dark:text-palette-cream/60 mb-2">{t('platforms')}</p>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap items-center gap-3">
                 {uniquePlatforms.length > 0 ? (
                   uniquePlatforms.map(platform => {
                     const iconInfo = getPlatformIconInfo(platform)
                     return (
-                      <Badge
+                      <div
                         key={platform}
-                        variant="outline"
-                        className="bg-gray-50 dark:bg-palette-dark border-gray-200 dark:border-palette-cream/15 text-palette-navy dark:text-palette-cream py-1 px-2 font-normal"
+                        title={getPlatformName(platform)}
+                        className="flex items-center justify-center"
                       >
                         {iconInfo.isImage ? (
                           <Image
                             src={iconInfo.icon}
                             alt={platform}
-                            width={14}
-                            height={14}
-                            className="mr-1.5"
+                            width={20}
+                            height={20}
                           />
                         ) : (
-                          <span className="w-3.5 h-3.5 mr-1.5 flex items-center justify-center text-xs font-medium">
+                          <span className="w-5 h-5 flex items-center justify-center text-sm font-medium text-palette-navy dark:text-palette-cream">
                             {iconInfo.icon}
                           </span>
                         )}
-                        <span>{getPlatformName(platform)}</span>
-                      </Badge>
+                      </div>
                     )
                   })
                 ) : (

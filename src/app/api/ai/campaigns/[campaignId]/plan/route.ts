@@ -131,6 +131,15 @@ function calculatePostingDates(
   const start = new Date(startDate);
   const end = new Date(endDate);
 
+  // Validate dates
+  if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+    process.stderr.write(`[calculatePostingDates] ERROR: Invalid dates! start=${startDate}, end=${endDate}\n`);
+    // Return a single date for today as fallback
+    const fallback = new Date();
+    fallback.setHours(9, 0, 0, 0);
+    return [fallback];
+  }
+
   // Calculate total days in campaign
   const totalDays = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
 
@@ -194,7 +203,7 @@ function calculatePostingDates(
 
   // Safety check: ensure at least one date is returned
   if (dates.length === 0) {
-    process.stderr.write(`[Campaign Plan] WARNING: No posting dates calculated! Adding start date as fallback. start=${start.toISOString()}, end=${end.toISOString()}, totalDays=${totalDays}, numberOfPosts=${numberOfPosts}\n`);
+    process.stderr.write(`[calculatePostingDates] WARNING: No posting dates calculated! Adding start date as fallback. totalDays=${totalDays}, numberOfPosts=${numberOfPosts}\n`);
     const fallbackDate = new Date(start);
     fallbackDate.setHours(9, 0, 0, 0);
     dates.push(fallbackDate);
@@ -356,7 +365,9 @@ export async function POST(
       : (campaign.endDate as { toDate?: () => Date })?.toDate?.() || new Date(campaign.endDate as string);
 
     // Log campaign date info using stderr for Cloud Run visibility
-    process.stderr.write(`[Campaign Plan] Campaign dates: start=${startDate.toISOString()}, end=${endDate.toISOString()}, freq=${postingFrequency}\n`);
+    const startStr = startDate instanceof Date && !isNaN(startDate.getTime()) ? startDate.toISOString() : String(startDate);
+    const endStr = endDate instanceof Date && !isNaN(endDate.getTime()) ? endDate.toISOString() : String(endDate);
+    process.stderr.write(`[Campaign Plan] Campaign dates: start=${startStr}, end=${endStr}, freq=${postingFrequency}\n`);
 
     const postingDates = calculatePostingDates(
       startDate,
@@ -366,9 +377,6 @@ export async function POST(
 
     // Log posting dates calculation (use stderr for Cloud Run visibility)
     process.stderr.write(`[Campaign Plan] Posting dates calculated: ${postingDates.length} dates, frequency: ${postingFrequency}\n`);
-    if (postingDates.length === 0) {
-      process.stderr.write(`[Campaign Plan] WARNING: No posting dates! startDate=${startDate}, endDate=${endDate}\n`);
-    }
 
     // Get existing scheduled posts to avoid conflicts
     const existingPostsQuery = await adminDb
@@ -395,24 +403,41 @@ export async function POST(
     
     const finalPlatforms = requestedPlatformsList
 
-    // Helper to convert Firestore Timestamp/string/Date to ISO string
-    const toISOString = (date: unknown): string => {
-      if (!date) return new Date().toISOString();
-      if (date instanceof Date) return date.toISOString();
-      if (typeof date === 'string') return new Date(date).toISOString();
-      // Firestore Timestamp has toDate() method
-      if (typeof date === 'object' && 'toDate' in date && typeof (date as { toDate: () => Date }).toDate === 'function') {
-        return (date as { toDate: () => Date }).toDate().toISOString();
+    // Helper to convert Firestore Timestamp/string/Date to ISO string (with validation)
+    const safeToISOString = (date: unknown): string => {
+      try {
+        if (!date) return new Date().toISOString();
+
+        let dateObj: Date;
+        if (date instanceof Date) {
+          dateObj = date;
+        } else if (typeof date === 'string') {
+          dateObj = new Date(date);
+        } else if (typeof date === 'object' && 'toDate' in date && typeof (date as { toDate: () => Date }).toDate === 'function') {
+          dateObj = (date as { toDate: () => Date }).toDate();
+        } else {
+          return new Date().toISOString();
+        }
+
+        // Validate the date is valid before calling toISOString
+        if (isNaN(dateObj.getTime())) {
+          process.stderr.write(`[Campaign Plan] WARNING: Invalid date encountered: ${String(date)}\n`);
+          return new Date().toISOString();
+        }
+
+        return dateObj.toISOString();
+      } catch {
+        process.stderr.write(`[Campaign Plan] WARNING: Error converting date: ${String(date)}\n`);
+        return new Date().toISOString();
       }
-      return new Date().toISOString();
     };
 
     // Prepare context for Gemini - include all form data
     const campaignContext = {
       name: campaign.name,
       description: campaign.description || '',
-      startDate: toISOString(campaign.startDate),
-      endDate: toISOString(campaign.endDate),
+      startDate: safeToISOString(campaign.startDate),
+      endDate: safeToISOString(campaign.endDate),
       targetAudience: campaign.settings?.targetAudience || '',
       // Demographics
       ageRange: Array.isArray(campaign.settings?.ageRange) 
@@ -589,10 +614,10 @@ PLATFORM MEDIA SPECIFICATIONS (CRITICAL - Use this to determine platform distrib
 ${platformMediaSpecs}
 
 POSTING DATES (${postingDates.length} dates):
-${postingDates.map((date, idx) => `${idx + 1}. ${date.toISOString()}`).join('\n')}
+${postingDates.map((date, idx) => `${idx + 1}. ${safeToISOString(date)}`).join('\n')}
 
 EXISTING POSTS (to avoid conflicts):
-${existingPosts.map((post, idx) => `${idx + 1}. ${post.scheduledFor.toISOString()} on ${post.platforms.join(', ')}`).join('\n')}
+${existingPosts.map((post, idx) => `${idx + 1}. ${safeToISOString(post.scheduledFor)} on ${post.platforms.join(', ')}`).join('\n')}
 
 Create a strategic campaign plan with the following structure:
 
