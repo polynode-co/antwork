@@ -1,6 +1,7 @@
 "use client"
 
 import React from 'react'
+import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth/auth-context'
 import Link from 'next/link'
 import { toast } from 'sonner'
@@ -45,6 +46,7 @@ interface CreateCampaignModalProps {
 }
 
 export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateCampaignModalProps) {
+  const router = useRouter()
   const { user } = useAuth()
   const t = useTranslations('campaigns.modal')
   const tLoaders = useTranslations('loaders')
@@ -478,7 +480,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       // Close modal and redirect to campaign details page immediately
       // User will see real-time progress there
       onOpenChange(false)
-      window.location.href = `/workspace/${workspaceId}/campaigns/${campaignId}`
+      router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)
       
     } catch (error) {
       console.error('Error creating campaign:', error)

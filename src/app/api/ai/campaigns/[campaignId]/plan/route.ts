@@ -763,8 +763,10 @@ IMPORTANT REQUIREMENTS:
       const jsonMatch = text.match(/```(?:json)?\s*(\{[\s\S]*\})\s*```/) || text.match(/(\{[\s\S]*\})/);
       const jsonString = jsonMatch ? jsonMatch[1] : text;
       planJson = JSON.parse(jsonString);
-    } catch {
-      console.error('Failed to parse Gemini response:', text);
+      console.log('[Campaign Plan] Parsed AI response - posts count:', planJson.posts?.length || 0, 'description length:', planJson.description?.length || 0);
+    } catch (parseError) {
+      console.error('[Campaign Plan] Failed to parse Gemini response:', parseError);
+      console.error('[Campaign Plan] Raw response text (first 500 chars):', text.substring(0, 500));
       // Fallback: create a basic plan structure with labels
       
       // Include custom purpose values from campaign settings
@@ -846,7 +848,9 @@ IMPORTANT REQUIREMENTS:
     // campaignGoals was calculated earlier before the prompt
     const purposesToDistribute = campaignGoals
     
-    if (!planJson.posts || !Array.isArray(planJson.posts)) {
+    // Ensure posts array exists and has items - also handle empty array case
+    if (!planJson.posts || !Array.isArray(planJson.posts) || planJson.posts.length === 0) {
+      console.log('[Campaign Plan] AI returned no posts, generating fallback posts for', postingDates.length, 'dates');
       planJson.posts = postingDates.map((date, idx) => ({
         scheduledFor: date.toISOString(),
         suggestedTime: '09:00',
