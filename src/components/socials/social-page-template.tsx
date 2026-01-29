@@ -49,7 +49,7 @@ export function SocialPageTemplate({
 }: SocialPageProps) {
   const router = useRouter();
   const { user } = useAuth();
-  const t = useTranslations('socials.template');
+  const t = useTranslations('publicSocials.template');
 
   const handleCTA = () => {
     if (user) {
