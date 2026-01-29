@@ -58,43 +58,45 @@ interface CampaignsTableViewProps {
   isRefreshing?: boolean
 }
 
-const getStatusIcon = (campaign: Campaign) => {
+const getStatusDisplay = (campaign: Campaign, tStatus: (key: string) => string) => {
   const status = getCampaignStatus(campaign)
-  
-  switch (status.status) {
-    case 'planning':
-      return (
-        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-yellow-100 dark:bg-yellow-900/30 group-hover:bg-yellow-200 dark:group-hover:bg-yellow-900/50 transition-colors">
-          <Lightbulb className="h-5 w-5 text-yellow-600 dark:text-yellow-500" />
-        </div>
-      )
-    case 'in_review':
-      return (
-        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-purple-100 dark:bg-purple-900/30 group-hover:bg-purple-200 dark:group-hover:bg-purple-900/50 transition-colors">
-          <Eye className="h-5 w-5 text-purple-600 dark:text-purple-500" />
-        </div>
-      )
-    case 'scheduled':
-      return (
-        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/30 group-hover:bg-blue-200 dark:group-hover:bg-blue-900/50 transition-colors">
-          <Clock className="h-5 w-5 text-blue-600 dark:text-blue-500" />
-        </div>
-      )
-    case 'running':
-      return (
-        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-orange-100 dark:bg-orange-900/30 group-hover:bg-orange-200 dark:group-hover:bg-orange-900/50 transition-colors">
-          <PlayCircle className="h-5 w-5 text-orange-600 dark:text-orange-500" />
-        </div>
-      )
-    case 'published':
-      return (
-        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-green-100 dark:bg-green-900/30 group-hover:bg-green-200 dark:group-hover:bg-green-900/50 transition-colors">
-          <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-500" />
-        </div>
-      )
-    default:
-      return <div className="h-8 w-8" />
+
+  const statusConfig: Record<string, { icon: React.ReactNode; iconClass: string; label: string }> = {
+    planning: {
+      icon: <Lightbulb className="h-3.5 w-3.5" />,
+      iconClass: 'text-yellow-600 dark:text-yellow-500',
+      label: tStatus('planning')
+    },
+    in_review: {
+      icon: <Eye className="h-3.5 w-3.5" />,
+      iconClass: 'text-purple-600 dark:text-purple-500',
+      label: tStatus('inReview')
+    },
+    scheduled: {
+      icon: <Clock className="h-3.5 w-3.5" />,
+      iconClass: 'text-blue-600 dark:text-blue-500',
+      label: tStatus('scheduled')
+    },
+    running: {
+      icon: <PlayCircle className="h-3.5 w-3.5" />,
+      iconClass: 'text-orange-600 dark:text-orange-500',
+      label: tStatus('running')
+    },
+    published: {
+      icon: <CheckCircle2 className="h-3.5 w-3.5" />,
+      iconClass: 'text-green-600 dark:text-green-500',
+      label: tStatus('published')
+    }
   }
+
+  const config = statusConfig[status.status] || statusConfig.planning
+
+  return (
+    <div className="inline-flex items-center gap-1.5 text-xs font-medium">
+      <span className={config.iconClass}>{config.icon}</span>
+      <span className="text-palette-dark dark:text-palette-cream">{config.label}</span>
+    </div>
+  )
 }
 
 const getSortIcon = (column: 'name' | 'date' | 'status' | 'created', sortBy: 'name' | 'date' | 'status' | 'created', sortOrder: 'asc' | 'desc') => {
@@ -483,26 +485,21 @@ export function CampaignsTableView({
                 )}
                 onClick={onCampaignClick ? () => onCampaignClick(campaign) : undefined}
               >
-                <TableCell className="pl-2 pr-2 py-2.5">
-                  <div className="flex items-center justify-center">
-                    {getStatusIcon(campaign)}
+                <TableCell className="px-5 py-2.5">
+                  <div className="flex items-center">
+                    {getStatusDisplay(campaign, tStatus)}
                   </div>
                 </TableCell>
                 <TableCell className="px-5 py-2.5">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-gradient-to-br from-palette-gold/20 via-blue-400/20 to-purple-400/20 rounded-lg flex items-center justify-center border border-gray-200 dark:border-palette-cream/10 flex-shrink-0">
-                      <Megaphone className="h-4 w-4 text-palette-navy dark:text-palette-cream" />
+                  <div>
+                    <div className="text-sm font-semibold text-palette-dark dark:text-palette-cream transition-colors">
+                      {campaign.name}
                     </div>
-                    <div>
-                      <div className="text-sm font-semibold text-palette-dark dark:text-palette-cream transition-colors">
-                        {campaign.name}
+                    {campaign.description && (
+                      <div className="text-xs text-palette-dark/70 dark:text-palette-cream/70 line-clamp-1 max-w-[300px]">
+                        {campaign.description}
                       </div>
-                      {campaign.description && (
-                        <div className="text-xs text-palette-dark/70 dark:text-palette-cream/70 line-clamp-1 max-w-[300px]">
-                          {campaign.description}
-                        </div>
-                      )}
-                    </div>
+                    )}
                   </div>
                 </TableCell>
                 <TableCell className="px-5 py-2.5">
@@ -555,7 +552,7 @@ export function CampaignsTableView({
                 <TableCell className="px-5 py-2.5">
                   <div className="flex items-center gap-1.5 text-sm text-palette-dark/70 dark:text-palette-cream/70">
                     <Repeat className="h-3.5 w-3.5 text-green-600 dark:text-green-500" />
-                    <span className="capitalize">{campaign.postFrequency?.replace('-', ' ') || 'N/A'}</span>
+                    <span>{campaign.settings?.postingFrequency || campaign.postFrequency?.replace('-', ' ') || 'N/A'}</span>
                   </div>
                 </TableCell>
                 <TableCell className="px-5 py-2.5">

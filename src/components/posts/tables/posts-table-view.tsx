@@ -82,22 +82,43 @@ interface PostsTableViewProps {
   isRefreshing?: boolean
 }
 
-const getStatusIcon = (post: ScheduledPost, platformAccounts?: Array<{ platform: string; account: SocialAccount | null }>) => {
+const getStatusDisplay = (
+  post: ScheduledPost,
+  tStatus: (key: string) => string,
+  platformAccounts?: Array<{ platform: string; account: SocialAccount | null }>
+) => {
   // Pass platformAccounts to getPostOverallStatus so it checks ALL target accounts
   const status = getPostOverallStatus(post, undefined, platformAccounts)
-  
-  if (status === 'success') {
-    return (
-      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-green-100 group-hover:bg-green-200 transition-colors">
-        <CheckCircle2 className="h-5 w-5 text-green-600" />
-      </div>
-    )
+
+  const statusConfig: Record<string, { icon: React.ReactNode; iconClass: string; labelKey: string }> = {
+    success: {
+      icon: <CheckCircle2 className="h-3.5 w-3.5" />,
+      iconClass: 'text-green-600 dark:text-green-500',
+      labelKey: 'published'
+    },
+    draft: {
+      icon: <FileText className="h-3.5 w-3.5" />,
+      iconClass: 'text-gray-500 dark:text-palette-cream/70',
+      labelKey: 'draft'
+    },
+    scheduled: {
+      icon: <Clock className="h-3.5 w-3.5" />,
+      iconClass: 'text-blue-600 dark:text-blue-500',
+      labelKey: 'scheduled'
+    },
+    failed: {
+      icon: <AlertCircle className="h-3.5 w-3.5" />,
+      iconClass: 'text-red-600 dark:text-red-500',
+      labelKey: 'failed'
+    }
   }
-  
+
+  const config = statusConfig[status] || statusConfig.draft
+
+  // For failed status, add tooltip with error details
   if (status === 'failed') {
-    // Collect all failed platform errors
     const failedPlatforms: Array<{ platform: string; error: PlatformError }> = []
-    
+
     if (post.platformStatus) {
       Object.entries(post.platformStatus).forEach(([platform, platformStatus]) => {
         if (typeof platformStatus === 'object' && platformStatus !== null && 'status' in platformStatus && platformStatus.status === 'failed') {
@@ -106,7 +127,6 @@ const getStatusIcon = (post: ScheduledPost, platformAccounts?: Array<{ platform:
             error: platformStatus as PlatformError
           })
         } else if (platformStatus === 'failed') {
-          // Handle string 'failed' status - create a basic error object
           failedPlatforms.push({
             platform,
             error: {
@@ -118,36 +138,36 @@ const getStatusIcon = (post: ScheduledPost, platformAccounts?: Array<{ platform:
         }
       })
     }
-    
-    // Build tooltip content
+
     let tooltipContent = ''
     if (failedPlatforms.length > 0) {
       const errorMessages = failedPlatforms.map(({ platform, error }) => {
         const platformName = getPlatformDisplayName(platform)
         const errorMsg = error.errorMessage || 'Failed to publish'
         const advice = error.actionableAdvice || ''
-        
+
         if (advice) {
           return `${platformName}:\n${errorMsg}\n${advice}`
         }
         return `${platformName}: ${errorMsg}`
       })
-      
+
       tooltipContent = errorMessages.join('\n\n')
     } else {
       tooltipContent = 'Failed to publish'
     }
-    
+
     return (
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>
-            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-red-100 group-hover:bg-red-200 transition-colors cursor-help">
-              <AlertCircle className="h-5 w-5 text-red-600" />
+            <div className="inline-flex items-center gap-1.5 text-xs font-medium cursor-help">
+              <span className={config.iconClass}>{config.icon}</span>
+              <span className="text-palette-dark dark:text-palette-cream">{tStatus(config.labelKey)}</span>
             </div>
           </TooltipTrigger>
-          <TooltipContent 
-            side="right" 
+          <TooltipContent
+            side="right"
             className="max-w-xs bg-white dark:bg-palette-dark-lighter text-palette-dark dark:text-palette-cream border-gray-200 dark:border-palette-cream/10"
           >
             <div className="whitespace-pre-line text-xs">
@@ -158,24 +178,13 @@ const getStatusIcon = (post: ScheduledPost, platformAccounts?: Array<{ platform:
       </TooltipProvider>
     )
   }
-  
-  if (status === 'draft') {
-    return (
-      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gray-100 dark:bg-palette-dark-lighter group-hover:bg-gray-200 dark:group-hover:bg-palette-dark-lighter/80 transition-colors">
-        <FileText className="h-5 w-5 text-palette-dark/70 dark:text-palette-cream/70" />
-      </div>
-    )
-  }
-  
-  if (status === 'scheduled') {
-    return (
-      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-50 group-hover:bg-blue-100 dark:bg-blue-900/30 dark:group-hover:bg-blue-900/50 transition-colors">
-        <Clock className="h-5 w-5 text-blue-600 dark:text-blue-500" />
-      </div>
-    )
-  }
-  
-  return <div className="h-8 w-8" />
+
+  return (
+    <div className="inline-flex items-center gap-1.5 text-xs font-medium">
+      <span className={config.iconClass}>{config.icon}</span>
+      <span className="text-palette-dark dark:text-palette-cream">{tStatus(config.labelKey)}</span>
+    </div>
+  )
 }
 
 const getSortIcon = (column: 'date' | 'status' | 'platform' | 'created', sortBy: 'date' | 'status' | 'platform' | 'created', sortOrder: 'asc' | 'desc') => {
@@ -695,9 +704,9 @@ export function PostsTableView({
                     )}
                     onClick={onRowClick ? () => onRowClick(post) : undefined}
                   >
-                    <TableCell className="pl-2 pr-2 py-2.5">
-                      <div className="flex items-center justify-center">
-                        {getStatusIcon(post, platformAccounts)}
+                    <TableCell className="px-5 py-2.5">
+                      <div className="flex items-center">
+                        {getStatusDisplay(post, tStatus, platformAccounts)}
                       </div>
                     </TableCell>
                     <TableCell className="px-5 py-2.5">
