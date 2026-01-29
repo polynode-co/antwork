@@ -2365,7 +2365,9 @@
           "postFocus": "Post Focus",
           "goal": "Goal",
           "voice": "Voice",
-          "opinionStrength": "Opinion Strength"
+          "opinionStrength": "Opinion Strength",
+          "regenerateIdea": "Regenerate",
+          "regeneratingIdea": "Regenerating..."
         },
         "placeholders": {
           "selectStructure": "Select structure...",
@@ -2758,7 +2760,10 @@
       "failedToPost": "Failed to post: {error}",
       "mustBeLoggedInToSchedule": "You must be logged in to schedule",
       "selectDateAndTime": "Please select a date and time",
-      "failedToSchedulePost": "Failed to schedule post: {error}"
+      "failedToSchedulePost": "Failed to schedule post: {error}",
+      "contentOptimizedSuccessfully": "Content optimized for all platforms!",
+      "contentAndImageGenerated": "Content and image generated successfully!",
+      "failedToOptimizeContent": "Failed to optimize content. Please try again."
     },
     "draftSelection": {
       "title": "Load Draft",
@@ -2883,6 +2888,64 @@
         "requiresImageOrVideo": "{platform} requires either an image or video. Add media to make your post more engaging.",
         "requiresMedia": "{platform} requires media to be attached. Add an image or video to complete your post."
       }
+    },
+    "platformOptimization": {
+      "toggle": "Optimize for each platform",
+      "toggleDescription": "Customize content for each platform",
+      "generateWithAI": "Generate with AI",
+      "optimizing": "Optimizing content...",
+      "placeholder": "Write optimized content for this platform...",
+      "customized": "Customized",
+      "overLimit": "Over character limit",
+      "textRequired": "Text required"
+    },
+    "postIdea": {
+      "title": "Post Idea",
+      "subtitle": "Get AI-generated post ideas based on your brand",
+      "generateIdea": "Generate Idea",
+      "regenerate": "Regenerate",
+      "generating": "Generating idea...",
+      "accept": "Accept",
+      "discard": "Discard",
+      "focus": "Focus",
+      "topics": "Topics",
+      "noIdea": "No idea generated yet",
+      "generateHint": "Click generate to get an AI-powered post idea",
+      "useIdea": "Use This Idea",
+      "generateContent": "Generate Content",
+      "ideaAccepted": "Idea accepted",
+      "ideaDiscarded": "Idea discarded",
+      "failedToGenerate": "Failed to generate idea. Please try again."
+    },
+    "aiContentModal": {
+      "title": "AI Content Generation",
+      "description": "Configure your post settings and let AI generate content for you",
+      "postFocus": "Post Focus",
+      "postFocusPlaceholder": "What should this post be about? (e.g., 'Share insights about industry trends' or 'Promote our new feature')",
+      "postFocusRequired": "Post focus is required",
+      "regenerate": "Regenerate",
+      "regenerateTooltip": "Generate a new post idea",
+      "generateWithAI": "Generate with AI",
+      "goal": "Goal",
+      "selectGoal": "Select goal...",
+      "audience": "Audience",
+      "selectAudience": "Select audience...",
+      "voice": "Voice",
+      "selectVoice": "Select voice...",
+      "hashtags": "Hashtags",
+      "hashtagsAlways": "Always include",
+      "hashtagsSometimes": "Include if appropriate",
+      "hashtagsNever": "Never include",
+      "additionalInstructions": "Additional Instructions (optional)",
+      "additionalInstructionsPlaceholder": "Any specific instructions or context for the AI...",
+      "optimizePerPlatform": "Optimize for each platform",
+      "optimizePerPlatformDescription": "Generate unique content tailored for each selected platform",
+      "generateImage": "Generate attached image",
+      "generateImageTooltip": "If no specific instructions are provided, the AI will generate an image that relates to your post content",
+      "imageInstructions": "Image Instructions (optional)",
+      "imageInstructionsPlaceholder": "Describe the image you want (e.g., 'modern office setting', 'abstract tech pattern')...",
+      "generate": "Generate Content",
+      "generating": "Generating..."
     },
     "editor": {
       "postContent": {

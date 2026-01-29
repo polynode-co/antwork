@@ -14,6 +14,11 @@ export interface TextSuggestions {
   refined: string
   chunks: TextChunk[]
   platformKey?: string
+  // Context for platform optimization mode
+  platformOptimizationContext?: {
+    isPlatformOptimized: boolean
+    activePlatformTab: string
+  }
 }
 
 // Helper function to add spacing between chunks if needed

@@ -95,6 +95,15 @@ interface ComposeCanvasProps {
   // YouTube configuration props
   youtubeConfigs?: Record<string, { privacyStatus?: string }>
   onYoutubeConfigChange?: (accountId: string, config: { privacyStatus?: string }) => void
+  // Platform optimization props
+  isPlatformOptimized?: boolean
+  onPlatformOptimizedChange?: (enabled: boolean) => void
+  platformTexts?: Record<string, string>
+  onPlatformTextsChange?: (texts: Record<string, string>) => void
+  activePlatformTab?: string | null
+  onActivePlatformTabChange?: (platformId: string) => void
+  onAIOptimizeAll?: () => void
+  isOptimizingPlatforms?: boolean
 }
 
 export function ComposeCanvas({
@@ -163,6 +172,15 @@ export function ComposeCanvas({
   // YouTube configuration props
   youtubeConfigs = {},
   onYoutubeConfigChange,
+  // Platform optimization props
+  isPlatformOptimized = false,
+  onPlatformOptimizedChange,
+  platformTexts = {},
+  onPlatformTextsChange,
+  activePlatformTab = null,
+  onActivePlatformTabChange,
+  onAIOptimizeAll,
+  isOptimizingPlatforms = false,
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
@@ -551,9 +569,9 @@ export function ComposeCanvas({
       }
       
       // Always update media when loading a new draft, otherwise only if it changed
-      // Filter out blob URLs - all media should be Firebase URLs
-      const draftMediaUrls = (draftPost.content?.mediaUrls || []).filter(url => 
-        !url.startsWith('blob:') && (url.startsWith('http') || url.startsWith('https'))
+      // Include both Firebase URLs (http/https) and blob URLs (temporary local uploads like AI-generated images)
+      const draftMediaUrls = (draftPost.content?.mediaUrls || []).filter(url =>
+        url.startsWith('blob:') || url.startsWith('http') || url.startsWith('https')
       )
       const currentMediaStr = [...keptMediaUrls].sort().join(',')
       const draftMediaStr = [...draftMediaUrls].sort().join(',')
@@ -1098,10 +1116,29 @@ export function ComposeCanvas({
     // Build final text by accepting all pending chunks
     const finalText = rebuildTextFromChunks(suggestions.chunks)
 
+    // Check if this was a platform-optimized suggestion
+    const platformContext = suggestions.platformOptimizationContext
 
-    // Update editContent immediately
+    if (platformContext?.isPlatformOptimized && platformContext.activePlatformTab && onPlatformTextsChange) {
+      // Update the platform-specific text instead of base content
+      // Platform texts are handled by the parent component, no need to save draft here
+      const updatedPlatformTexts = {
+        ...platformTexts,
+        [platformContext.activePlatformTab]: finalText.trim()
+      }
+      onPlatformTextsChange(updatedPlatformTexts)
+
+      // Clear suggestions and return (platform text changes handled by parent)
+      setTextSuggestions(prev => {
+        const newMap = new Map(prev)
+        newMap.delete(postId)
+        return newMap
+      })
+      return
+    }
+
+    // Update editContent immediately (base content)
     setEditContent(finalText.trim())
-
 
     // Clear suggestions
     setTextSuggestions(prev => {
@@ -1111,13 +1148,13 @@ export function ComposeCanvas({
     })
 
     // Get current media URLs
-    const mediaUrls = mode === 'compose' 
+    const mediaUrls = mode === 'compose'
       ? (keptMediaUrls.length > 0 ? keptMediaUrls : (draftPost?.content?.mediaUrls || []))
       : (editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
           ? keptMediaUrls
           : (displayPost?.content?.mediaUrls || []))
 
-    // Update draft if in compose mode
+    // Update draft if in compose mode (base content only)
     if (mode === 'compose' && onDraftUpdate && draftPost) {
       try {
         await onDraftUpdate({
@@ -1161,7 +1198,7 @@ export function ComposeCanvas({
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, tToasts])
+  }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, tToasts, onPlatformTextsChange, platformTexts])
 
   // Handle discard all changes
   const handleDiscardAll = React.useCallback(async (postId: string) => {
@@ -1171,6 +1208,9 @@ export function ComposeCanvas({
     // Get original text
     const originalText = suggestions.original
 
+    // Check if this was a platform-optimized suggestion
+    const platformContext = suggestions.platformOptimizationContext
+
     // Clear suggestions
     setTextSuggestions(prev => {
       const newMap = new Map(prev)
@@ -1178,17 +1218,28 @@ export function ComposeCanvas({
       return newMap
     })
 
-    // Restore original text
+    if (platformContext?.isPlatformOptimized && platformContext.activePlatformTab && onPlatformTextsChange) {
+      // Restore the platform-specific text to original
+      // Platform texts are handled by the parent component, no need to save draft here
+      const updatedPlatformTexts = {
+        ...platformTexts,
+        [platformContext.activePlatformTab]: originalText
+      }
+      onPlatformTextsChange(updatedPlatformTexts)
+      return // Platform text changes are handled by parent, skip draft save
+    }
+
+    // Restore original text (base content)
     setEditContent(originalText)
 
     // Get current media URLs
-    const mediaUrls = mode === 'compose' 
+    const mediaUrls = mode === 'compose'
       ? (keptMediaUrls.length > 0 ? keptMediaUrls : (draftPost?.content?.mediaUrls || []))
       : (editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
           ? keptMediaUrls
           : (displayPost?.content?.mediaUrls || []))
 
-    // Update draft if in compose mode
+    // Update draft if in compose mode (base content only)
     if (mode === 'compose' && onDraftUpdate && draftPost) {
       try {
         await onDraftUpdate({
@@ -1231,7 +1282,7 @@ export function ComposeCanvas({
         toast.error(tToasts('failedDiscardChanges'))
       }
     }
-  }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, tToasts])
+  }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, tToasts, onPlatformTextsChange, platformTexts])
 
   // Handle media updates from AI chat (image generation)
   const handleMediaUpdate = React.useCallback((mediaUrls: string[]) => {
@@ -1255,10 +1306,14 @@ export function ComposeCanvas({
   
   const handleAcceptAISuggestion = React.useCallback(async (text: string) => {
     handleAcceptAISuggestionCallCountRef.current += 1;
-    
+
     const postId = displayPost?.id || draftPost?.id || 'draft-preview'
     const trimmedText = text.trim()
-    const originalText = editContent
+
+    // Use platform-specific text as original when platform optimization is enabled
+    const originalText = isPlatformOptimized && activePlatformTab && activePlatformTab in platformTexts
+      ? platformTexts[activePlatformTab]
+      : editContent
 
 
     // Create text diff to show suggestions
@@ -1269,6 +1324,11 @@ export function ComposeCanvas({
       original: originalText,
       refined: trimmedText,
       chunks: chunks,
+      // Store context for platform optimization
+      platformOptimizationContext: isPlatformOptimized && activePlatformTab ? {
+        isPlatformOptimized: true,
+        activePlatformTab: activePlatformTab
+      } : undefined
     }
 
     // Update text suggestions to show the diff with modify suggestions
@@ -1283,8 +1343,8 @@ export function ComposeCanvas({
     // This function ONLY creates the diff view for the user to review
     // The user must explicitly click "Apply All Changes" to update the content
     // This prevents AI suggestions from being auto-saved to localStorage before user approval
-    
-  }, [displayPost, draftPost, editContent])
+
+  }, [displayPost, draftPost, editContent, isPlatformOptimized, activePlatformTab, platformTexts])
 
   // Handle chunk discard
   const handleDiscardChunk = React.useCallback(async (postId: string, chunkId: string) => {
@@ -1661,6 +1721,8 @@ export function ComposeCanvas({
               platformTexts={displayPost?.platformTexts}
               onValidationChange={(hasErrors) => setIsContentValid(!hasErrors)}
               reelsPlatforms={reelsPlatforms}
+              isPlatformOptimized={isPlatformOptimized}
+              optimizedPlatformTexts={platformTexts}
             />
           )}
 
@@ -1763,6 +1825,17 @@ export function ComposeCanvas({
                     onSaveDraft={mode === 'compose' ? onSaveDraft : undefined}
                     isSavingDraft={mode === 'compose' ? isSavingDraft : false}
                     isLoadingDrafts={mode === 'compose' ? isLoadingDrafts : false}
+                    // Platform optimization - only show in compose mode
+                    isPlatformOptimized={mode === 'compose' ? isPlatformOptimized : false}
+                    onPlatformOptimizedChange={mode === 'compose' ? onPlatformOptimizedChange : undefined}
+                    platformTexts={mode === 'compose' ? platformTexts : {}}
+                    onPlatformTextsChange={mode === 'compose' ? onPlatformTextsChange : undefined}
+                    activePlatformTab={mode === 'compose' ? activePlatformTab : null}
+                    onActivePlatformTabChange={mode === 'compose' ? onActivePlatformTabChange : undefined}
+                    selectedPlatforms={editPlatforms}
+                    socialAccounts={socialAccounts}
+                    onAIOptimizeAll={mode === 'compose' ? onAIOptimizeAll : undefined}
+                    isOptimizingPlatforms={mode === 'compose' ? isOptimizingPlatforms : false}
                   />
                   </div>
                 )
@@ -1899,6 +1972,9 @@ export function ComposeCanvas({
           onMediaUpdate={handleMediaUpdate}
           onAcceptAllSuggestions={(postId) => handleAcceptAll(postId)}
           onDiscardAllSuggestions={(postId) => handleDiscardAll(postId)}
+          isPlatformOptimized={isPlatformOptimized}
+          optimizedPlatformTexts={platformTexts}
+          activePlatformTab={activePlatformTab}
           pinterestBoardIds={pinterestBoardIds}
           onPinterestBoardChange={onPinterestBoardChange}
           pinterestPinTitles={pinterestPinTitles}

@@ -9,10 +9,11 @@ import { MediaFile } from '@/components/ui/media-upload'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
-import { ScheduledPost } from '@/types/database'
+import { ScheduledPost, BrandDNA } from '@/types/database'
 import { toast } from 'sonner'
 import { Save } from 'lucide-react'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
+import { AIContentModal, ImageGenerationOptions } from '@/components/workspace/compose/ai-content-modal'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -85,6 +86,9 @@ export default function ComposePage() {
     instagramReelConfigs?: Record<string, { postToGrid?: boolean }>
     instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
     youtubeConfigs?: Record<string, { privacyStatus?: string }>
+    isPlatformOptimized?: boolean
+    platformTexts?: Record<string, string>
+    activePlatformTab?: string | null
   }, currentDraftId?: string | null) => {
     if (typeof window === 'undefined') return
     try {
@@ -134,6 +138,7 @@ export default function ComposePage() {
   const persistedState = loadPersistedState()
   const [composeMode, setComposeMode] = useState<'reels-shorts' | 'posts'>(persistedState?.composeMode || 'posts')
   const [content, setContent] = useState(persistedState?.content || '')
+
   const [mediaFiles, setMediaFiles] = useState<MediaFile[]>(() => {
     if (!persistedState?.mediaFiles) return []
     // Reconstruct MediaFile objects from persisted data
@@ -215,7 +220,7 @@ export default function ComposePage() {
 
   // YouTube configuration state (accountId -> { privacyStatus })
   const [youtubeConfigs, setYoutubeConfigs] = useState<Record<string, { privacyStatus?: string }>>(persistedState?.youtubeConfigs || {})
-  
+
   const handleYoutubeConfigChange = useCallback((accountId: string, config: { privacyStatus?: string }) => {
     setYoutubeConfigs(prev => ({
       ...prev,
@@ -225,6 +230,188 @@ export default function ComposePage() {
       }
     }))
   }, [])
+
+  // Platform optimization state
+  const [isPlatformOptimized, setIsPlatformOptimized] = useState(persistedState?.isPlatformOptimized || false)
+  const [platformTexts, setPlatformTexts] = useState<Record<string, string>>(persistedState?.platformTexts || {})
+  const [activePlatformTab, setActivePlatformTab] = useState<string | null>(persistedState?.activePlatformTab || null)
+  const [isOptimizingPlatforms] = useState(false)
+
+  // AI Content Modal state
+  const [showAIContentModal, setShowAIContentModal] = useState(false)
+  const [brandDna, setBrandDna] = useState<BrandDNA | null>(null)
+
+  // Fetch brand DNA on mount
+  useEffect(() => {
+    const fetchBrandDna = async () => {
+      if (!workspaceId) return
+      try {
+        // Fetch directly by document ID (workspaceId is the document ID)
+        const brandDnaDoc = await DatabaseService.getDoc(`brand_dna/${workspaceId}`)
+
+        if (brandDnaDoc.exists()) {
+          setBrandDna(brandDnaDoc.data() as BrandDNA)
+        }
+      } catch (error) {
+        console.error('Error fetching brand DNA:', error)
+      }
+    }
+    fetchBrandDna()
+  }, [workspaceId])
+
+  // Handler to open AI content modal
+  const handleAIOptimizeAll = useCallback(() => {
+    setShowAIContentModal(true)
+  }, [])
+
+  // Handler for when single content is generated from AI modal
+  // Uploads generated images to Firebase Storage (same approach as AI chat tab)
+  const handleAIGenerateContent = useCallback(async (generatedContent: string, imageOptions?: ImageGenerationOptions) => {
+    setContent(generatedContent)
+
+    // Handle generated image if present - upload to Firebase Storage first (like AI chat tab)
+    if (imageOptions?.generatedImage) {
+      try {
+        const { base64Data, mimeType } = imageOptions.generatedImage
+
+        if (!user?.uid) {
+          throw new Error('Not authenticated')
+        }
+
+        toast.info('Uploading image...')
+
+        // Convert base64 to File (same pattern as AI chat tab)
+        const byteCharacters = atob(base64Data)
+        const byteNumbers = new Array(byteCharacters.length)
+        for (let i = 0; i < byteCharacters.length; i++) {
+          byteNumbers[i] = byteCharacters.charCodeAt(i)
+        }
+        const byteArray = new Uint8Array(byteNumbers)
+        const blob = new Blob([byteArray], { type: mimeType })
+        const extension = mimeType.split('/')[1] || 'png'
+        const file = new File([blob], `ai-generated-${Date.now()}.${extension}`, { type: mimeType })
+
+        // Upload to Firebase Storage (same as AI chat tab)
+        const firebaseUrl = await StorageService.uploadWorkspaceMedia(workspaceId, file)
+
+        // Save metadata to Firestore (same as AI chat tab)
+        const { getAuth } = await import('firebase/auth')
+        const auth = getAuth()
+        const token = await auth.currentUser?.getIdToken()
+
+        await fetch(`/api/workspace/${workspaceId}/media`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            url: firebaseUrl,
+            name: file.name,
+            type: 'image',
+            size: file.size,
+            userId: user.uid,
+            tags: ['ai-generated', 'compose']
+          })
+        })
+
+        // Add the Firebase URL to workspaceMediaUrls (which feeds into draftPostForCanvas)
+        setWorkspaceMediaUrls(prev => [...prev, firebaseUrl])
+
+        toast.success(tToasts('contentAndImageGenerated'))
+      } catch (error) {
+        console.error('Error uploading generated image:', error)
+        toast.success(tToasts('contentOptimizedSuccessfully'))
+        toast.error('Failed to upload generated image')
+      }
+    } else {
+      toast.success(tToasts('contentOptimizedSuccessfully'))
+    }
+  }, [tToasts, user?.uid, workspaceId])
+
+  // Handler for when platform-specific content is generated from AI modal
+  // Uploads generated images to Firebase Storage (same approach as AI chat tab)
+  const handleAIGeneratePlatformContent = useCallback(async (generatedPlatformTexts: Record<string, string>, imageOptions?: ImageGenerationOptions) => {
+    // Map the platform-keyed texts to account IDs
+    const newPlatformTexts: Record<string, string> = {}
+    selectedPlatforms.forEach(accountId => {
+      const account = socialAccounts.find(a => a.id === accountId)
+      if (account) {
+        const platformKey = account.platform.toLowerCase()
+        if (generatedPlatformTexts[platformKey]) {
+          newPlatformTexts[accountId] = generatedPlatformTexts[platformKey]
+        }
+      }
+    })
+
+    // Enable platform optimization and set the texts
+    setIsPlatformOptimized(true)
+    setPlatformTexts(newPlatformTexts)
+
+    // Set base content to first platform's content if empty
+    if (!content.trim() && Object.values(newPlatformTexts).length > 0) {
+      setContent(Object.values(newPlatformTexts)[0])
+    }
+
+    // Handle generated image if present - upload to Firebase Storage first (like AI chat tab)
+    if (imageOptions?.generatedImage) {
+      try {
+        const { base64Data, mimeType } = imageOptions.generatedImage
+
+        if (!user?.uid) {
+          throw new Error('Not authenticated')
+        }
+
+        toast.info('Uploading image...')
+
+        // Convert base64 to File (same pattern as AI chat tab)
+        const byteCharacters = atob(base64Data)
+        const byteNumbers = new Array(byteCharacters.length)
+        for (let i = 0; i < byteCharacters.length; i++) {
+          byteNumbers[i] = byteCharacters.charCodeAt(i)
+        }
+        const byteArray = new Uint8Array(byteNumbers)
+        const blob = new Blob([byteArray], { type: mimeType })
+        const extension = mimeType.split('/')[1] || 'png'
+        const file = new File([blob], `ai-generated-${Date.now()}.${extension}`, { type: mimeType })
+
+        // Upload to Firebase Storage (same as AI chat tab)
+        const firebaseUrl = await StorageService.uploadWorkspaceMedia(workspaceId, file)
+
+        // Save metadata to Firestore (same as AI chat tab)
+        const { getAuth } = await import('firebase/auth')
+        const auth = getAuth()
+        const token = await auth.currentUser?.getIdToken()
+
+        await fetch(`/api/workspace/${workspaceId}/media`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            url: firebaseUrl,
+            name: file.name,
+            type: 'image',
+            size: file.size,
+            userId: user.uid,
+            tags: ['ai-generated', 'compose']
+          })
+        })
+
+        // Add the Firebase URL to workspaceMediaUrls (which feeds into draftPostForCanvas)
+        setWorkspaceMediaUrls(prev => [...prev, firebaseUrl])
+
+        toast.success(tToasts('contentAndImageGenerated'))
+      } catch (error) {
+        console.error('Error uploading generated image:', error)
+        toast.success(tToasts('contentOptimizedSuccessfully'))
+        toast.error('Failed to upload generated image')
+      }
+    } else {
+      toast.success(tToasts('contentOptimizedSuccessfully'))
+    }
+  }, [selectedPlatforms, socialAccounts, content, tToasts, user?.uid, workspaceId])
 
   // Initialize campaign from URL query parameter if present
   useEffect(() => {
@@ -749,12 +936,15 @@ export default function ComposePage() {
         tiktokConfigs,
         instagramReelConfigs,
         instagramFacebookPostConfigs,
-        youtubeConfigs
+        youtubeConfigs,
+        isPlatformOptimized,
+        platformTexts,
+        activePlatformTab
       }, draftId)
     }, 500) // Save after 500ms of no changes
 
     return () => clearTimeout(timeoutId)
-  }, [composeMode, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, draftId, savePersistedState])
+  }, [composeMode, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, isPlatformOptimized, platformTexts, activePlatformTab, draftId, savePersistedState])
 
   // Load drafts when component mounts or when draft IDs change (using string to avoid infinite loops)
   useEffect(() => {
@@ -1033,7 +1223,7 @@ export default function ComposePage() {
     const blobUrls = mediaFiles
       .map(file => file.preview)
       .filter((url): url is string => !!url && url.startsWith('blob:'))
-    
+
     // Combine blob URLs with workspace media Firebase URLs
     const previewMediaUrls = [...workspaceMediaUrls, ...blobUrls]
 
@@ -1362,13 +1552,25 @@ export default function ComposePage() {
           workspaceId,
           campaignId: selectedCampaign || null,
           content: {
-            text: content,
+            text: isPlatformOptimized && Object.keys(platformTexts).length > 0
+              ? (platformTexts[selectedPlatforms[0]] || content)
+              : content,
             ...(finalMediaUrls.length > 0 && { mediaUrls: finalMediaUrls })
           },
           platforms: selectedPlatforms, // Save account IDs, not platform names
           scheduledFor: scheduledFor.toISOString(),
           status: 'scheduled',
-          ...(Object.keys(platformMetadata).length > 0 && { platformMetadata })
+          ...(Object.keys(platformMetadata).length > 0 && { platformMetadata }),
+          // Include platform-optimized texts if enabled
+          ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
+            platformTexts: Object.fromEntries(
+              Object.entries(platformTexts).map(([accountId, text]) => {
+                const account = socialAccounts.find(a => a.id === accountId)
+                const platformKey = account?.platform.toLowerCase() || accountId
+                return [platformKey, text]
+              })
+            )
+          })
         })
       })
 
@@ -1413,7 +1615,7 @@ export default function ComposePage() {
     } finally {
       setIsPublishing(false)
     }
-  }, [user, workspaceId, content, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs])
+  }, [user, workspaceId, content, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, isPlatformOptimized, platformTexts])
 
   // Handle schedule action
   const handleSchedule = useCallback(async () => {
@@ -1547,13 +1749,25 @@ export default function ComposePage() {
           workspaceId,
           campaignId: selectedCampaign || null,
           content: {
-            text: content,
+            text: isPlatformOptimized && Object.keys(platformTexts).length > 0
+              ? (platformTexts[selectedPlatforms[0]] || content)
+              : content,
             mediaUrls: finalMediaUrls
           },
           platforms: selectedPlatforms, // Save account IDs, not platform names
           scheduledFor: scheduledFor.toISOString(),
           status: 'scheduled',
-          ...(Object.keys(platformMetadata).length > 0 && { platformMetadata })
+          ...(Object.keys(platformMetadata).length > 0 && { platformMetadata }),
+          // Include platform-optimized texts if enabled
+          ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
+            platformTexts: Object.fromEntries(
+              Object.entries(platformTexts).map(([accountId, text]) => {
+                const account = socialAccounts.find(a => a.id === accountId)
+                const platformKey = account?.platform.toLowerCase() || accountId
+                return [platformKey, text]
+              })
+            )
+          })
         })
       })
 
@@ -1562,7 +1776,7 @@ export default function ComposePage() {
           const contentType = response.headers.get('content-type')
           if (contentType && contentType.includes('application/json')) {
             const errorData = await response.json()
-            
+
             // Check if this is a token validation error with specific accounts
             if (errorData.failedAccounts && Array.isArray(errorData.failedAccounts) && errorData.failedAccounts.length > 0) {
               const platformNames = errorData.failedAccounts
@@ -1613,7 +1827,7 @@ export default function ComposePage() {
     } finally {
       setIsSaving(false)
     }
-  }, [user, workspaceId, content, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs])
+  }, [user, workspaceId, content, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, isPlatformOptimized, platformTexts])
 
   // Early return check must come AFTER all hooks are called
   if (!currentWorkspace) {
@@ -1686,6 +1900,15 @@ export default function ComposePage() {
               onInstagramFacebookPostConfigChange={handleInstagramFacebookPostConfigChange}
               youtubeConfigs={youtubeConfigs}
               onYoutubeConfigChange={handleYoutubeConfigChange}
+              // Platform optimization props
+              isPlatformOptimized={isPlatformOptimized}
+              onPlatformOptimizedChange={setIsPlatformOptimized}
+              platformTexts={platformTexts}
+              onPlatformTextsChange={setPlatformTexts}
+              activePlatformTab={activePlatformTab}
+              onActivePlatformTabChange={setActivePlatformTab}
+              onAIOptimizeAll={handleAIOptimizeAll}
+              isOptimizingPlatforms={isOptimizingPlatforms}
             />
         </div>
       </div>
@@ -1731,6 +1954,20 @@ export default function ComposePage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* AI Content Generation Modal */}
+      <AIContentModal
+        open={showAIContentModal}
+        onOpenChange={setShowAIContentModal}
+        workspaceId={workspaceId}
+        brandDna={brandDna}
+        selectedPlatforms={selectedPlatforms.map(accountId => {
+          const account = socialAccounts.find(a => a.id === accountId)
+          return account?.platform.toLowerCase() || accountId
+        })}
+        onGenerateContent={handleAIGenerateContent}
+        onGeneratePlatformContent={handleAIGeneratePlatformContent}
+      />
     </div>
   )
 }

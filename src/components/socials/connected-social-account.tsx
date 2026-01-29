@@ -27,11 +27,13 @@ interface ConnectedSocialAccountProps {
   selected?: boolean;
   onSelect?: (accountId: string) => void;
   size?: 'sm' | 'md' | 'lg';
+  badgeSize?: 'sm' | 'md' | 'lg'; // Override badge size independently of avatar size
   showConnectedDate?: boolean;
   hideAccountInfo?: boolean;
   disabled?: boolean;
   disabledReason?: string;
   borderColor?: string; // Custom border color class (e.g., 'border-palette-gold')
+  hideSelectedIndicator?: boolean; // Hide the built-in selected checkmark indicator
   workspaceId?: string; // Workspace ID for API calls
   userId?: string; // User ID for API calls
 }
@@ -75,11 +77,13 @@ export function ConnectedSocialAccount({
   selected = false,
   onSelect,
   size = 'md',
+  badgeSize,
   showConnectedDate = true,
   hideAccountInfo = false,
   disabled = false,
   disabledReason,
   borderColor,
+  hideSelectedIndicator = false,
 }: ConnectedSocialAccountProps) {
   const platformIcon = getPlatformIcon(account.platform);
 
@@ -115,6 +119,8 @@ export function ConnectedSocialAccount({
   };
 
   const sizes = sizeClasses[size];
+  // Allow badge size to be overridden independently
+  const badgeSizes = badgeSize ? sizeClasses[badgeSize] : sizes;
 
   const handleClick = () => {
     if (selectable && onSelect && !disabled) {
@@ -184,10 +190,10 @@ export function ConnectedSocialAccount({
         <div
           className={cn(
             `absolute -bottom-1 -right-1 rounded-full flex items-center justify-center border-2 border-white dark:border-palette-dark shadow-md transition-all`,
-            sizes.badge,
+            badgeSizes.badge,
             platformIcon.isImage ? 'p-0.5' : ''
           )}
-          style={{ 
+          style={{
             backgroundColor: account.platform === 'linkedin' ? '#0A66C2' :
                            account.platform === 'youtube' ? '#FFFFFF' :
                            account.platform === 'facebook' ? '#1877F2' :
@@ -206,8 +212,8 @@ export function ConnectedSocialAccount({
             <Image
               src={platformIcon.icon}
               alt={account.platform}
-              width={sizes.badgeImageSize}
-              height={sizes.badgeImageSize}
+              width={badgeSizes.badgeImageSize}
+              height={badgeSizes.badgeImageSize}
               className={cn(
                 'object-contain w-full h-full',
                 account.platform === 'tiktok' ? 'brightness-0 invert' : '',
@@ -217,7 +223,7 @@ export function ConnectedSocialAccount({
           ) : (
             <span className={cn(
               'font-bold',
-              sizes.badgeText,
+              badgeSizes.badgeText,
               'text-white'
             )}>
               {platformIcon.icon}
@@ -225,7 +231,7 @@ export function ConnectedSocialAccount({
           )}
         </div>
         {/* Selected indicator */}
-        {(selectable && selected) || borderColor ? (
+        {!hideSelectedIndicator && ((selectable && selected) || borderColor) ? (
           <div className={cn(
             "absolute top-0 right-0 rounded-full flex items-center justify-center border-2 border-white shadow-md z-10",
             "w-5 h-5 bg-palette-orange dark:bg-palette-orange"

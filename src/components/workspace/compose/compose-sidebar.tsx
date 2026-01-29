@@ -76,6 +76,10 @@ interface ComposeSidebarProps {
   onMediaUpdate?: (mediaUrls: string[]) => void
   onAcceptAllSuggestions?: (postId: string) => void
   onDiscardAllSuggestions?: (postId: string) => void
+  // Platform optimization context for AI chat
+  isPlatformOptimized?: boolean
+  optimizedPlatformTexts?: Record<string, string>
+  activePlatformTab?: string | null
   // Pinterest board selection props
   pinterestBoardIds?: Record<string, string>
   onPinterestBoardChange?: (accountId: string, boardId: string) => void
@@ -155,6 +159,10 @@ export function ComposeSidebar({
   onMediaUpdate,
   onAcceptAllSuggestions,
   onDiscardAllSuggestions,
+  // Platform optimization context for AI chat
+  isPlatformOptimized = false,
+  optimizedPlatformTexts = {},
+  activePlatformTab,
   pinterestBoardIds,
   onPinterestBoardChange,
   pinterestPinTitles,
@@ -176,7 +184,14 @@ export function ComposeSidebar({
   // Build preview text from suggestions if available
   const postId = post?.id || draftPost?.id || 'draft-preview'
   const suggestions = textSuggestions.get(postId)
-  let previewText = editContent
+
+  // Determine base text: use platform-specific text when optimization is enabled
+  let basePreviewText = editContent
+  if (isPlatformOptimized && activePlatformTab && activePlatformTab in optimizedPlatformTexts) {
+    basePreviewText = optimizedPlatformTexts[activePlatformTab]
+  }
+
+  let previewText = basePreviewText
   if (suggestions && suggestions.chunks.length > 0) {
     previewText = rebuildTextFromChunks(suggestions.chunks)
   }
@@ -368,10 +383,16 @@ export function ComposeSidebar({
                 </div>
               ) : (
                 <div className="space-y-16">
-                  {selectedAccounts.map((account, index) => {
+                  {(() => {
+                    // When platform optimization is enabled, only show the active platform preview
+                    const accountsToPreview = isPlatformOptimized && activePlatformTab
+                      ? selectedAccounts.filter(acc => acc.id === activePlatformTab)
+                      : selectedAccounts
+
+                    return accountsToPreview.map((account, index) => {
                     const iconInfo = getPlatformIconInfo(account.platform)
                     const displayName = account.accountName || iconInfo.displayName
-                    const isLast = index === selectedAccounts.length - 1
+                    const isLast = index === accountsToPreview.length - 1
                     const isActive = activePreviewIds.has(account.id)
                     
                     return (
@@ -471,7 +492,8 @@ export function ComposeSidebar({
                         )}
                       </PreviewWrapper>
                     )
-                  })}
+                  })
+                  })()}
                 </div>
               )}
             </div>
@@ -483,7 +505,11 @@ export function ComposeSidebar({
             <AIChatTab
               workspaceId={workspaceId}
               postId={mode === 'review' ? displayPost?.id : draftPost?.id}
-              currentPost={editContent}
+              currentPost={
+                isPlatformOptimized && activePlatformTab && activePlatformTab in optimizedPlatformTexts
+                  ? optimizedPlatformTexts[activePlatformTab]
+                  : editContent
+              }
               onAcceptSuggestion={onAcceptAISuggestion}
               onApplySuggestionWithDiff={onAcceptAISuggestion}
               onMediaUpdate={onMediaUpdate}

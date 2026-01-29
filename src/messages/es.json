@@ -2355,7 +2355,9 @@
           "postFocus": "Enfoque del Post",
           "goal": "Objetivo",
           "voice": "Voz",
-          "opinionStrength": "Fuerza de Opinión"
+          "opinionStrength": "Fuerza de Opinión",
+          "regenerateIdea": "Regenerar",
+          "regeneratingIdea": "Regenerando..."
         },
         "placeholders": {
           "selectStructure": "Seleccionar estructura...",
@@ -2748,7 +2750,10 @@
       "failedToPost": "Error al publicar: {error}",
       "mustBeLoggedInToSchedule": "Debes iniciar sesión para programar",
       "selectDateAndTime": "Por favor selecciona una fecha y hora",
-      "failedToSchedulePost": "Error al programar el post: {error}"
+      "failedToSchedulePost": "Error al programar el post: {error}",
+      "contentOptimizedSuccessfully": "¡Contenido optimizado para todas las plataformas!",
+      "contentAndImageGenerated": "¡Contenido e imagen generados exitosamente!",
+      "failedToOptimizeContent": "Error al optimizar el contenido. Por favor, inténtalo de nuevo."
     },
     "aiChat": {
       "welcome": "Bienvenido al Chat de IA",
@@ -2873,6 +2878,64 @@
         "requiresImageOrVideo": "{platform} requiere una imagen o video. Agrega medios para hacer tu post más atractivo.",
         "requiresMedia": "{platform} requiere que se adjunte un archivo multimedia. Agrega una imagen o video para completar tu post."
       }
+    },
+    "platformOptimization": {
+      "toggle": "Optimizar para cada plataforma",
+      "toggleDescription": "Personalizar contenido para cada plataforma",
+      "generateWithAI": "Generar con IA",
+      "optimizing": "Optimizando contenido...",
+      "placeholder": "Escribe contenido optimizado para esta plataforma...",
+      "customized": "Personalizado",
+      "overLimit": "Excede el límite de caracteres",
+      "textRequired": "Texto requerido"
+    },
+    "postIdea": {
+      "title": "Idea de Post",
+      "subtitle": "Obtén ideas de posts generadas por IA basadas en tu marca",
+      "generateIdea": "Generar Idea",
+      "regenerate": "Regenerar",
+      "generating": "Generando idea...",
+      "accept": "Aceptar",
+      "discard": "Descartar",
+      "focus": "Enfoque",
+      "topics": "Temas",
+      "noIdea": "Aún no se ha generado ninguna idea",
+      "generateHint": "Haz clic en generar para obtener una idea de post con IA",
+      "useIdea": "Usar Esta Idea",
+      "generateContent": "Generar Contenido",
+      "ideaAccepted": "Idea aceptada",
+      "ideaDiscarded": "Idea descartada",
+      "failedToGenerate": "Error al generar la idea. Por favor, inténtalo de nuevo."
+    },
+    "aiContentModal": {
+      "title": "Generación de Contenido con IA",
+      "description": "Configura los ajustes de tu post y deja que la IA genere contenido para ti",
+      "postFocus": "Enfoque del Post",
+      "postFocusPlaceholder": "¿De qué debería tratar este post? (ej., 'Compartir insights sobre tendencias de la industria' o 'Promocionar nuestra nueva función')",
+      "postFocusRequired": "El enfoque del post es requerido",
+      "regenerate": "Regenerar",
+      "regenerateTooltip": "Generar una nueva idea de post",
+      "generateWithAI": "Generar con IA",
+      "goal": "Objetivo",
+      "selectGoal": "Seleccionar objetivo...",
+      "audience": "Audiencia",
+      "selectAudience": "Seleccionar audiencia...",
+      "voice": "Voz",
+      "selectVoice": "Seleccionar voz...",
+      "hashtags": "Hashtags",
+      "hashtagsAlways": "Siempre incluir",
+      "hashtagsSometimes": "Incluir si es apropiado",
+      "hashtagsNever": "Nunca incluir",
+      "additionalInstructions": "Instrucciones Adicionales (opcional)",
+      "additionalInstructionsPlaceholder": "Cualquier instrucción o contexto específico para la IA...",
+      "optimizePerPlatform": "Optimizar para cada plataforma",
+      "optimizePerPlatformDescription": "Generar contenido único adaptado para cada plataforma seleccionada",
+      "generateImage": "Generar imagen adjunta",
+      "generateImageTooltip": "Si no se proporcionan instrucciones específicas, la IA generará una imagen relacionada con el contenido de tu post",
+      "imageInstructions": "Instrucciones de Imagen (opcional)",
+      "imageInstructionsPlaceholder": "Describe la imagen que deseas (ej., 'oficina moderna', 'patrón tecnológico abstracto')...",
+      "generate": "Generar Contenido",
+      "generating": "Generando..."
     },
     "editor": {
       "postContent": {
