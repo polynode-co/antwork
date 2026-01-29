@@ -2296,7 +2296,9 @@
         "placeholder": "Describe tu campaña y enfoque..."
       },
       "calendar": {
-        "title": "Vista General del Calendario"
+        "title": "Vista General del Calendario",
+        "scheduled": "Programado",
+        "pendingReview": "Pendiente de Revisión"
       },
       "toasts": {
         "planGenerated": "Plan de campaña generado exitosamente",
@@ -2471,6 +2473,9 @@
       "calendar": {
         "title": "Vista de Calendario"
       },
+      "scheduled": "Programado",
+      "pendingReview": "Pendiente de Revisión",
+      "calendarDescription": "Ve los posts de tu campaña junto con otro contenido programado",
       "toasts": {
         "postDiscarded": "Post marcado como descartado",
         "noPendingToApprove": "No hay posts pendientes para aprobar",
@@ -2554,7 +2559,17 @@
         "generating": "Generando plan...",
         "failed": "Error al generar plan",
         "completed": "Plan listo",
+        "pendingReview": "Plan pendiente de revisión",
+        "approved": "Plan aprobado",
         "idle": "Sin plan generado"
+      },
+      "reviewPlan": "Revisar Plan",
+      "viewPlanSummary": "Ver Resumen",
+      "planSummaryModal": {
+        "title": "Resumen del Plan Aprobado",
+        "description": "Descripción de la Campaña",
+        "plannedPosts": "{count} Posts Planificados",
+        "noData": "No hay datos del plan disponibles"
       },
       "postCard": {
         "title": "Generación de Posts",
@@ -2562,8 +2577,11 @@
         "generatingProgress": "Generando post {current} de {total}...",
         "failed": "Error al generar posts",
         "completed": "Posts listos",
+        "pendingReview": "Posts pendientes de revisión",
+        "reviewed": "Posts revisados",
         "idle": "Sin posts generados"
       },
+      "reviewPosts": "Revisar Posts",
       "dateRange": "Rango de Fechas",
       "day": "día",
       "days": "días",

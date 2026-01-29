@@ -4,13 +4,11 @@ import React, { useState, useEffect, useCallback, startTransition } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import { 
-  ArrowLeft, 
+import {
+  ArrowLeft,
   Calendar,
   Sparkles,
   CheckCheck,
-  ChevronLeft,
-  ChevronRight,
   Twitter,
   Linkedin,
   Facebook,
@@ -31,7 +29,6 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { PostHoverPreviewWrapper } from '@/components/posts/previews/post-hover-preview'
 import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
 import { ScheduledPost, Campaign } from '@/types/database'
 import { useCampaignPlanStatus } from '@/hooks/use-campaign-plan-status'
@@ -58,6 +55,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useTranslations, useLocale } from 'next-intl'
 import { ChatbotInput } from '@/components/ui/chatbot-input'
 import { ErrorSuppression } from '@/components/common/error-suppression'
+import { FullCalendar, FullCalendarTranslations } from '@/components/calendar/full-calendar'
+import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
 
 // Wrapper component to manage ChatbotInput state locally and avoid parent re-renders
 const DebouncedChatbotInput = React.memo(({ 
@@ -121,186 +120,6 @@ interface CampaignPlan {
   estimatedPosts: number
 }
 
-// Calendar component (reused from review page)
-function ScheduleOverviewCalendar({ 
-  posts, 
-  plannedPosts, 
-  campaigns, 
-  campaignId, 
-  className = '',
-  locale = 'en'
-}: { 
-  posts: ScheduledPost[]
-  plannedPosts: PlannedPost[]
-  campaigns: Campaign[]
-  campaignId: string
-  className?: string
-  locale?: string
-}) {
-  const allPosts = React.useMemo(() => [
-    ...posts.map(p => ({ ...p, isPlanned: false })),
-    ...plannedPosts.map(pp => ({
-      id: `planned-${pp.scheduledFor}`,
-      scheduledFor: new Date(pp.scheduledFor),
-      platforms: pp.platforms,
-      campaignId,
-      isPlanned: true,
-    }))
-  ] as Array<ScheduledPost & { isPlanned?: boolean }>, [posts, plannedPosts, campaignId])
-
-  const firstDate = allPosts[0]?.scheduledFor ?? new Date()
-  const [monthDate, setMonthDate] = useState(new Date(firstDate.getFullYear(), firstDate.getMonth(), 1))
-
-  const goPrev = () => setMonthDate(new Date(monthDate.getFullYear(), monthDate.getMonth() - 1, 1))
-  const goNext = () => setMonthDate(new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 1))
-
-  const campaignColors = React.useMemo(() => {
-    const colors = ['bg-palette-gold', 'bg-blue-400', 'bg-green-400', 'bg-purple-400', 'bg-pink-400', 'bg-orange-400', 'bg-indigo-400', 'bg-teal-400']
-    const map = new Map<string, string>()
-    map.set(campaignId, colors[0])
-    const otherCampaigns = campaigns.filter(c => c.id !== campaignId)
-    otherCampaigns.forEach((campaign, index) => {
-      map.set(campaign.id, colors[(index + 1) % colors.length])
-    })
-    return map
-  }, [campaigns, campaignId])
-
-  const daysInMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).getDate()
-  const firstWeekday = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1).getDay()
-
-  const postsByDay = React.useMemo(() => {
-    const map = new Map<string, Array<ScheduledPost & { isPlanned?: boolean }>>()
-    allPosts.forEach(p => {
-      const d = new Date(p.scheduledFor)
-      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
-      const prev = map.get(key) || []
-      prev.push(p)
-      map.set(key, prev)
-    })
-    return map
-  }, [allPosts])
-
-  const isSameDay = (a: Date, y: number, m: number, d: number) => a.getFullYear() === y && a.getMonth() === m && a.getDate() === d
-  const today = new Date()
-
-  const monthLabel = monthDate.toLocaleString(locale, { month: 'long', year: 'numeric' })
-  const weeks: Array<Array<{ day?: number }>> = []
-  let currentWeek: Array<{ day?: number }> = []
-  for (let i = 0; i < firstWeekday; i++) currentWeek.push({})
-  for (let d = 1; d <= daysInMonth; d++) {
-    currentWeek.push({ day: d })
-    if (currentWeek.length === 7) { weeks.push(currentWeek); currentWeek = [] }
-  }
-  if (currentWeek.length) { while (currentWeek.length < 7) currentWeek.push({}); weeks.push(currentWeek) }
-
-  const campaignsWithPosts = React.useMemo(() => {
-    const campaignIds = new Set(allPosts.map(p => p.campaignId).filter(Boolean))
-    const result = campaigns.filter(c => campaignIds.has(c.id))
-    if (!result.find(c => c.id === campaignId) && campaigns.find(c => c.id === campaignId)) {
-      result.unshift(campaigns.find(c => c.id === campaignId)!)
-    }
-    const hasNoCampaignPosts = allPosts.some(p => !p.campaignId)
-    return { campaigns: result, hasNoCampaignPosts }
-  }, [allPosts, campaigns, campaignId])
-
-  return (
-    <Card className={`border-0 border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter shadow-none ${className}`}>
-      <CardHeader className="py-3">
-        <CardTitle className="text-base text-gray-900 dark:text-palette-cream flex items-center justify-between">
-          <button aria-label="Previous month" onClick={goPrev} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 border border-gray-200 dark:border-palette-cream/10">
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <span>{monthLabel}</span>
-          <button aria-label="Next month" onClick={goNext} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 border border-gray-200 dark:border-palette-cream/10">
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="pt-0 pb-4">
-        <div className="grid grid-cols-7 text-xs text-gray-500 dark:text-palette-cream/70 mb-2">
-          {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => (
-            <div key={d} className="text-center py-1 font-medium">{d}</div>
-          ))}
-        </div>
-        <div className="grid grid-cols-7 gap-0 border-t border-gray-200 dark:border-palette-cream/10">
-          {weeks.map((week, wi) => (
-            <React.Fragment key={wi}>
-              {week.map((cell, ci) => {
-                const y = monthDate.getFullYear(); const m = monthDate.getMonth();
-                const key = cell.day ? `${y}-${m}-${cell.day}` : `${y}-${m}-x-${wi}-${ci}`
-                const dayPosts = cell.day ? (postsByDay.get(key) || []) : []
-                const isToday = cell.day ? isSameDay(today, y, m, cell.day) : false
-                const rightBorder = ci === 6 ? '' : 'border-r'
-                return (
-                  <div
-                    key={key}
-                    className={`h-16 border-b ${rightBorder} border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter flex flex-col items-center justify-between p-1 ${isToday ? 'ring-1 ring-palette-orange' : ''}`}
-                  >
-                    <div className="self-start text-[10px] text-gray-500 dark:text-palette-cream/70">{cell.day || ''}</div>
-                    {dayPosts.length > 0 ? (
-                      <div className="flex items-center justify-center gap-1 flex-wrap">
-                        {dayPosts.slice(0, 8).map(p => {
-                          const postColor = p.isPlanned 
-                            ? 'bg-accent dark:bg-accent' 
-                            : (p.campaignId ? (campaignColors.get(p.campaignId) || 'bg-gray-400') : 'bg-gray-400')
-                          const isCurrentCampaign = p.campaignId === campaignId
-                          const postDot = (
-                            <div
-                              title={p.isPlanned ? 'Planned post' : 'Scheduled post'}
-                              className={`h-2.5 w-2.5 rounded-full shadow ${postColor} ${p.isPlanned ? 'ring-2 ring-gray-700 dark:ring-gray-700' : isCurrentCampaign ? 'ring-2 ring-palette-gold' : ''} ${p.isPlanned ? '' : 'cursor-pointer'}`}
-                            />
-                          )
-                          
-                          // Don't show hover preview for planned posts
-                          if (p.isPlanned) {
-                            return <React.Fragment key={p.id}>{postDot}</React.Fragment>
-                          }
-                          
-                          return (
-                            <PostHoverPreviewWrapper
-                              key={p.id}
-                              post={p}
-                              campaignName={campaigns.find(c => c.id === p.campaignId)?.name}
-                            >
-                              {postDot}
-                            </PostHoverPreviewWrapper>
-                          )
-                        })}
-                        {dayPosts.length > 8 && (
-                          <span className="text-[10px] text-gray-500 dark:text-palette-cream/70 ml-1">+{dayPosts.length - 8}</span>
-                        )}
-                      </div>
-                    ) : <div />}
-                  </div>
-                )
-              })}
-            </React.Fragment>
-          ))}
-        </div>
-        
-        {/* Legend */}
-        <div className="flex items-center gap-4 flex-wrap mt-4 pt-4 border-t border-gray-100 dark:border-palette-cream/10">
-          {campaignsWithPosts.campaigns.map(campaign => {
-            const isCurrentCampaign = campaign.id === campaignId
-            return (
-              <div key={campaign.id} className="flex items-center gap-1.5">
-                <div className={`h-2.5 w-2.5 rounded-full shadow ${campaignColors.get(campaign.id) || 'bg-gray-400'} ${isCurrentCampaign ? 'ring-2 ring-palette-orange' : ''}`} />
-                <span className="text-xs text-gray-900 dark:text-palette-cream font-medium">{campaign.name}</span>
-              </div>
-            )
-          })}
-          {campaignsWithPosts.hasNoCampaignPosts && (
-            <div className="flex items-center gap-1.5">
-              <div className="h-2.5 w-2.5 rounded-full shadow bg-gray-400" />
-              <span className="text-xs text-gray-900 dark:text-palette-cream font-medium">No Campaign</span>
-            </div>
-          )}
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
 const PLATFORM_OPTIONS = [
   { value: 'x', label: 'X (Twitter)', icon: Twitter },
   { value: 'linkedin', label: 'LinkedIn', icon: Linkedin },
@@ -330,7 +149,6 @@ export default function CampaignPlanPage() {
   const tSidebar = useTranslations('campaigns.plan.sidebar')
   const tSummary = useTranslations('campaigns.plan.summary')
   const tDescription = useTranslations('campaigns.plan.description')
-  const tCalendar = useTranslations('campaigns.plan.calendar')
   const tToasts = useTranslations('campaigns.plan.toasts')
   const tActions = useTranslations('campaigns.plan.actions')
   const tPostLabels = useTranslations('campaigns.plan.postPreview.labels')
@@ -338,6 +156,7 @@ export default function CampaignPlanPage() {
   const tPostTooltips = useTranslations('campaigns.plan.postPreview.tooltips')
   const tPostToasts = useTranslations('campaigns.plan.postPreview.toasts')
   const tLoaders = useTranslations('loaders')
+  const tCalendarPage = useTranslations('calendarPage')
   
   const { campaigns, scheduledPosts, loading: workspaceLoading } = useWorkspace()
   const { user } = useAuth()
@@ -359,7 +178,8 @@ export default function CampaignPlanPage() {
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
   const [selectedPostIndex, setSelectedPostIndex] = React.useState<number | null>(null)
   const [currentView, setCurrentView] = React.useState<'summary' | 'calendar' | 'post'>('summary')
-  
+  const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
+
   // Use refs instead of state for debounced text fields to avoid re-renders on every keystroke
   const textareaRefs = React.useRef<Map<string, HTMLTextAreaElement | null>>(new Map())
   const chatbotInputRefs = React.useRef<Map<number, { getValue: () => string, setValue: (val: string) => void } | null>>(new Map())
@@ -427,6 +247,24 @@ export default function CampaignPlanPage() {
     }
     return []
   }, [campaign?.settings?.targetAudience])
+
+  // Create planned posts as ScheduledPost format for FullCalendar
+  // Show all posts that haven't been discarded (pending and accepted)
+  const plannedPostsForCalendar = React.useMemo(() => {
+    if (!plan?.posts) return []
+    return plan.posts
+      .map((pp, index) => ({ pp, originalIndex: index }))
+      .filter(({ originalIndex }) => postDecisions.get(originalIndex) !== 'discard')
+      .map(({ pp, originalIndex }) => ({
+        id: `planned-${originalIndex}`,
+        scheduledFor: new Date(pp.scheduledFor),
+        platforms: pp.platforms as ScheduledPost['platforms'],
+        campaignId,
+        workspaceId,
+        content: { text: pp.postFocus || '' },
+        status: 'draft' as const,
+      })) as ScheduledPost[]
+  }, [plan?.posts, postDecisions, campaignId, workspaceId])
 
   // Reset hasLoadedPlan when campaignId changes
   useEffect(() => {
@@ -2045,21 +1883,25 @@ export default function CampaignPlanPage() {
   }
 
   return (
-    <div ref={scrollContainerRef} className="flex-1 h-full overflow-y-auto bg-white dark:bg-background md:ml-[20rem]">
+    <div ref={scrollContainerRef} className="flex-1 h-full overflow-hidden bg-white dark:bg-background md:ml-[20rem]">
       <ErrorSuppression />
-      <div className="px-16 xl:px-20 2xl:px-24 py-8 pb-32">
-          {/* Header */}
-          <div className="mb-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-3xl font-bold text-sidebar-foreground mb-2">{t('title')}</h1>
-                <p className="text-sidebar-foreground/70">{campaign.name}</p>
+
+      {/* Summary View */}
+      {currentView === 'summary' && (
+        <div className="h-full overflow-y-auto">
+          <div className="px-16 xl:px-20 2xl:px-24 py-8 pb-32">
+            {/* Header */}
+            <div className="mb-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h1 className="text-3xl font-bold text-sidebar-foreground mb-2">{t('title')}</h1>
+                  <p className="text-sidebar-foreground/70">{campaign.name}</p>
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Summary Section */}
-          <div ref={summaryRef} className="space-y-6">
+            {/* Summary Section */}
+            <div ref={summaryRef} className="space-y-6">
               {/* Scorecards Section */}
               <div>
                 {(() => {
@@ -2183,53 +2025,60 @@ export default function CampaignPlanPage() {
               </div>
             </div>
 
-          {/* Calendar View */}
-          <div ref={calendarRef} className="space-y-6 mt-8">
-            <div className="pb-3">
-              <h2 className="flex items-center gap-2 text-lg font-bold text-gray-900 dark:text-palette-cream">
-                <Calendar className="h-5 w-5 text-gray-900 dark:text-palette-cream" />
-                {tCalendar('title')}
-              </h2>
-            </div>
-            <ScheduleOverviewCalendar
-              posts={scheduledPosts.filter(p => p.workspaceId === workspaceId && p.campaignId !== campaignId)}
-              plannedPosts={plan.posts.filter((_, index) => postDecisions.get(index) === 'accept')}
-              campaigns={campaigns.filter(c => c.workspaceId === workspaceId)}
-              campaignId={campaignId}
-              className=""
-              locale={locale}
-            />
-          </div>
+          {/* Posts are now shown in Post view, not Summary */}
 
-          {/* Posts Section */}
-          <div ref={postsRef} className="space-y-6 mt-8">
-            <div className="pb-3">
-              <h2 className="flex items-center gap-2 text-lg font-bold text-gray-900 dark:text-palette-cream">
-                <FileText className="h-5 w-5 text-gray-900 dark:text-palette-cream" />
-                Posts ({plan.posts.length})
-              </h2>
+            {/* Fixed Action Button for Summary View */}
+            {areAllPostsResolved() && hasAcceptedPosts() && (
+              <FixedActionButton
+                onClick={approveAndGenerate}
+                disabled={saving || !plan || plan.posts.length === 0 || !isPlanValid()}
+                loading={saving}
+                icon={<CheckCheck className="h-6 w-6" />}
+                title={
+                  !isPlanValid()
+                    ? (getPlanValidationError() || "Please fill in all required fields for accepted posts")
+                    : tActions('approvePlanTitle')
+                }
+              >
+                {saving ? tActions('processing') : `${tActions('approvePlan')} (${plan?.posts.filter((_, idx) => postDecisions.get(idx) === 'accept').length || 0})`}
+              </FixedActionButton>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Post View - Show ALL posts with scroll-to-selected functionality */}
+      {currentView === 'post' && (
+        <div className="h-full overflow-y-auto">
+          <div className="px-16 xl:px-20 2xl:px-24 py-8 pb-32">
+            {/* Header */}
+            <div className="mb-6">
+              <h1 className="text-3xl font-bold text-sidebar-foreground mb-2">{t('title')}</h1>
+              <p className="text-sidebar-foreground/70">{campaign.name} • {plan.posts.length} posts</p>
             </div>
-            <div className="space-y-6">
+
+            {/* All Posts */}
+            <div ref={postsRef} className="space-y-6">
               {plan.posts.map((post, index) => {
                 const isAccepted = postDecisions.get(index) === 'accept'
                 const isDiscarded = postDecisions.get(index) === 'discard'
                 const isBlocked = isAccepted || isDiscarded
 
                 return (
-                  <Card 
-                    key={index} 
+                  <Card
+                    key={index}
                     ref={el => {
                       if (el) {
                         postRefs.current[index] = el
                       }
                     }}
-                    className={`border-2 border-gray-200 dark:border-palette-cream/10 bg-sidebar shadow-md hover:shadow-lg transition-all duration-200 relative`}>
+                    className={`border-2 border-gray-200 dark:border-palette-cream/10 bg-sidebar shadow-md hover:shadow-lg transition-all duration-200 relative ${selectedPostIndex === index ? 'ring-2 ring-palette-orange' : ''}`}>
                     {/* Post Number Badge */}
                     <div className={`absolute -top-3 -left-3 rounded-full min-w-[2rem] h-8 px-2 flex items-center justify-center font-bold text-sm shadow-md border-2 border-gray-200 dark:border-palette-cream/10 z-10 ${
-                      isAccepted 
-                        ? 'bg-green-500 text-white' 
-                        : isDiscarded 
-                        ? 'bg-red-500 text-white' 
+                      isAccepted
+                        ? 'bg-green-500 text-white'
+                        : isDiscarded
+                        ? 'bg-red-500 text-white'
                         : 'bg-palette-orange text-white'
                     }`}>
                       {isAccepted ? (
@@ -2732,28 +2581,119 @@ export default function CampaignPlanPage() {
                       </div>
                     </CardContent>
                   </Card>
-                )
+                );
               })}
+
+              {/* Fixed Action Button for Post View */}
+              {areAllPostsResolved() && hasAcceptedPosts() && (
+                <FixedActionButton
+                  onClick={approveAndGenerate}
+                  disabled={saving || !plan || plan.posts.length === 0 || !isPlanValid()}
+                  loading={saving}
+                  icon={<CheckCheck className="h-6 w-6" />}
+                  title={
+                    !isPlanValid()
+                      ? (getPlanValidationError() || "Please fill in all required fields for accepted posts")
+                      : tActions('approvePlanTitle')
+                  }
+                >
+                  {saving ? tActions('processing') : `${tActions('approvePlan')} (${plan?.posts.filter((_, idx) => postDecisions.get(idx) === 'accept').length || 0})`}
+                </FixedActionButton>
+              )}
             </div>
           </div>
-
-          {/* Fixed Action Button */}
-      {areAllPostsResolved() && hasAcceptedPosts() && (
-        <FixedActionButton
-          onClick={approveAndGenerate}
-          disabled={saving || plan.posts.length === 0 || !isPlanValid()}
-          loading={saving}
-          icon={<CheckCheck className="h-6 w-6" />}
-          title={
-            !isPlanValid() 
-              ? (getPlanValidationError() || "Please fill in all required fields for accepted posts")
-              : tActions('approvePlanTitle')
-          }
-        >
-          {saving ? tActions('processing') : `${tActions('approvePlan')} (${plan.posts.filter((_, index) => postDecisions.get(index) === 'accept').length})`}
-        </FixedActionButton>
-      )}
         </div>
+      )}
+
+      {/* Calendar View - full width and height */}
+      {currentView === 'calendar' && (
+        <div className="w-full h-full pr-4 py-4">
+          <FullCalendar
+            posts={scheduledPosts.filter(p => p.workspaceId === workspaceId && p.campaignId !== campaignId && p.status !== 'draft')}
+            draftPosts={plannedPostsForCalendar}
+            campaigns={campaigns.filter(c => c.workspaceId === workspaceId)}
+            socialAccounts={socialAccounts}
+            currentCampaignId={campaignId}
+            locale={locale}
+            readOnly={true}
+            initialDate={plannedPostsForCalendar[0]?.scheduledFor || new Date()}
+            t={{
+              viewModes: {
+                month: tCalendarPage('viewModes.month'),
+                week: tCalendarPage('viewModes.week'),
+              },
+              aggregationMode: {
+                aggregated: tCalendarPage('aggregationMode.aggregated'),
+                publications: tCalendarPage('aggregationMode.publications'),
+              },
+              weekOf: tCalendarPage('weekOf'),
+              legend: {
+                status: tCalendarPage('legend.status'),
+                platforms: tCalendarPage('legend.platforms'),
+              },
+              status: {
+                published: tCalendarPage('status.published'),
+                failed: tCalendarPage('status.failed'),
+                scheduled: tCalendarPage('status.scheduled'),
+              },
+              platforms: {
+                x: tCalendarPage('platforms.x'),
+                linkedin: tCalendarPage('platforms.linkedin'),
+                facebook: tCalendarPage('platforms.facebook'),
+                threads: tCalendarPage('platforms.threads'),
+                youtube: tCalendarPage('platforms.youtube'),
+                instagram: tCalendarPage('platforms.instagram'),
+                tiktok: tCalendarPage('platforms.tiktok'),
+                pinterest: tCalendarPage('platforms.pinterest'),
+              },
+              clickToHide: tCalendarPage('clickToHide'),
+              clickToShow: tCalendarPage('clickToShow'),
+              toasts: {
+                cannotReschedulePast: tCalendarPage('toasts.cannotReschedulePast'),
+                postRescheduled: tCalendarPage('toasts.postRescheduled'),
+                failedToReschedule: tCalendarPage('toasts.failedToReschedule'),
+              },
+              months: {
+                january: tCalendarPage('months.january'),
+                february: tCalendarPage('months.february'),
+                march: tCalendarPage('months.march'),
+                april: tCalendarPage('months.april'),
+                may: tCalendarPage('months.may'),
+                june: tCalendarPage('months.june'),
+                july: tCalendarPage('months.july'),
+                august: tCalendarPage('months.august'),
+                september: tCalendarPage('months.september'),
+                october: tCalendarPage('months.october'),
+                november: tCalendarPage('months.november'),
+                december: tCalendarPage('months.december'),
+              },
+              daysOfWeek: {
+                monday: tCalendarPage('daysOfWeek.monday'),
+                tuesday: tCalendarPage('daysOfWeek.tuesday'),
+                wednesday: tCalendarPage('daysOfWeek.wednesday'),
+                thursday: tCalendarPage('daysOfWeek.thursday'),
+                friday: tCalendarPage('daysOfWeek.friday'),
+                saturday: tCalendarPage('daysOfWeek.saturday'),
+                sunday: tCalendarPage('daysOfWeek.sunday'),
+              },
+              scheduled: t('calendar.scheduled'),
+              pendingReview: t('calendar.pendingReview'),
+            } as FullCalendarTranslations}
+            onPostClick={(p) => {
+              // Find the post index if it's a planned post
+              const match = p.id.match(/^planned-(\d+)/)
+              if (match) {
+                const idx = parseInt(match[1], 10)
+                setSelectedPostIndex(idx)
+                setCurrentView('post')
+              } else {
+                // For scheduled posts, show the post details modal
+                setSelectedPostForPreview(p)
+              }
+            }}
+          />
+        </div>
+      )}
 
       {/* Generating Plan Modal */}
       <CampaignGenerationOverlay
@@ -2792,6 +2732,21 @@ export default function CampaignPlanPage() {
         action={bulkActionDialog.action}
         count={bulkActionDialog.count}
       />
+
+      {/* Post Details Modal for scheduled posts */}
+      {selectedPostForPreview && (
+        <PostDetailsModal
+          post={selectedPostForPreview}
+          campaign={campaigns.find(c => c.id === selectedPostForPreview.campaignId)}
+          socialAccounts={socialAccounts}
+          open={!!selectedPostForPreview}
+          onOpenChange={(open) => {
+            if (!open) {
+              setSelectedPostForPreview(null)
+            }
+          }}
+        />
+      )}
     </div>
   )
 }

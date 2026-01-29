@@ -5,12 +5,11 @@ import { useParams, useRouter } from 'next/navigation'
 import { useTranslations, useLocale } from 'next-intl'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import { ArrowLeft, FileText, Sparkles, Trash2, MoreVertical } from 'lucide-react'
+import { ArrowLeft, FileText, Trash2, MoreVertical, Lightbulb, Eye, Clock, PlayCircle, CheckCircle2 } from 'lucide-react'
 import Image from 'next/image'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
 import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
 import { PostsTableView } from '@/components/posts/tables/posts-table-view'
@@ -502,12 +501,38 @@ export default function CampaignDetailsPage() {
               <div className="flex-1">
                 <div className="flex items-center gap-3 mb-2">
                   <h1 className="text-4xl font-bold text-palette-navy dark:text-palette-cream">{campaign.name}</h1>
-                  <Badge 
-                    variant="secondary" 
-                    className={`${campaignStatus.color} border-gray-200 dark:border-palette-cream/10`}
-                  >
-                    {campaignStatus.label}
-                  </Badge>
+                  <div className="inline-flex items-center gap-1.5 text-sm font-medium">
+                    {campaignStatus.status === 'planning' && (
+                      <>
+                        <Lightbulb className="h-4 w-4 text-yellow-600 dark:text-yellow-500" />
+                        <span className="text-yellow-600 dark:text-yellow-500">{campaignStatus.label}</span>
+                      </>
+                    )}
+                    {campaignStatus.status === 'in_review' && (
+                      <>
+                        <Eye className="h-4 w-4 text-purple-600 dark:text-purple-500" />
+                        <span className="text-purple-600 dark:text-purple-500">{campaignStatus.label}</span>
+                      </>
+                    )}
+                    {campaignStatus.status === 'scheduled' && (
+                      <>
+                        <Clock className="h-4 w-4 text-blue-600 dark:text-blue-500" />
+                        <span className="text-blue-600 dark:text-blue-500">{campaignStatus.label}</span>
+                      </>
+                    )}
+                    {campaignStatus.status === 'running' && (
+                      <>
+                        <PlayCircle className="h-4 w-4 text-orange-600 dark:text-orange-500" />
+                        <span className="text-orange-600 dark:text-orange-500">{campaignStatus.label}</span>
+                      </>
+                    )}
+                    {campaignStatus.status === 'published' && (
+                      <>
+                        <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-500" />
+                        <span className="text-green-600 dark:text-green-500">{campaignStatus.label}</span>
+                      </>
+                    )}
+                  </div>
                 </div>
                 {campaign.description && (
                   <p className="text-lg text-palette-navy/70 dark:text-palette-cream/70">{campaign.description}</p>
@@ -542,30 +567,6 @@ export default function CampaignDetailsPage() {
               )}
             </div>
             <div className="flex items-center gap-2">
-              {campaignStatus.status === 'planning' && !isPlanGenerating && isPlanCompleted && (
-                <Button
-                  onClick={() => {
-                    router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
-                  }}
-                  className="bg-palette-dark hover:bg-palette-dark/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white font-semibold"
-                >
-                  <Sparkles className="h-4 w-4 mr-2" />
-                  {t('editPlan')}
-                </Button>
-              )}
-              {campaignStatus.status === 'in_review' && (
-                <Button
-                  onClick={() => {
-                    router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
-                  }}
-                  disabled={!!activeJob}
-                  className="bg-palette-navy hover:bg-palette-navy/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
-                  title={activeJob ? 'Please wait for post generation to complete' : undefined}
-                >
-                  <Sparkles className="h-4 w-4 mr-2" />
-                  {t('viewCampaignReview')}
-                </Button>
-              )}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button

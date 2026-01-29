@@ -4,15 +4,17 @@ import { initializeAdmin, admin } from '@/lib/firebase-admin';
 export const dynamic = 'force-dynamic';
 
 /**
- * Proxy endpoint for Firebase Storage media (images and videos)
- * Generates signed URLs or proxies content for Firebase Storage media to avoid authentication issues
- * Usage: /api/image/proxy?url=https://firebasestorage.googleapis.com/...
+ * Proxy endpoint for Firebase Storage and Google Cloud Storage media (images and videos)
+ * Generates signed URLs or proxies content for storage media to avoid authentication issues
+ * Usage:
+ *   /api/image/proxy?url=https://firebasestorage.googleapis.com/...
+ *   /api/image/proxy?url=https://storage.googleapis.com/...
  */
 export async function GET(request: NextRequest) {
   try {
     // Initialize Firebase Admin
     initializeAdmin();
-    
+
     const { searchParams } = new URL(request.url);
     let imageUrl = searchParams.get('url');
 
@@ -23,7 +25,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Handle old proxy URLs that contain nested Firebase Storage URLs
+    // Handle old proxy URLs that contain nested Storage URLs
     // Example: https://ngrok.../api/image/proxy?url=https://firebasestorage.googleapis.com/...
     if (imageUrl.includes('/api/image/proxy')) {
       try {
@@ -33,25 +35,34 @@ export async function GET(request: NextRequest) {
           imageUrl = nestedUrlParam;
         }
       } catch {
-        // If URL parsing fails, try to extract Firebase Storage URL from the string
-        const firebaseUrlMatch = imageUrl.match(/https:\/\/firebasestorage\.googleapis\.com\/[^\s&]+/);
-        if (firebaseUrlMatch) {
-          imageUrl = firebaseUrlMatch[0];
+        // If URL parsing fails, try to extract Storage URL from the string
+        const storageUrlMatch = imageUrl.match(/https:\/\/(firebasestorage|storage)\.googleapis\.com\/[^\s&]+/);
+        if (storageUrlMatch) {
+          imageUrl = storageUrlMatch[0];
         }
       }
     }
 
-    // Extract the path from Firebase Storage URL
+    let path: string;
+
+    // Check if it's a Firebase Storage URL
     // Format: https://firebasestorage.googleapis.com/v0/b/bucket-name/o/path%2Fto%2Ffile.webp?alt=media&token=...
-    const pathMatch = imageUrl.match(/\/o\/(.+?)(\?|$)/);
-    if (!pathMatch || !pathMatch[1]) {
+    const firebasePathMatch = imageUrl.match(/firebasestorage\.googleapis\.com\/v0\/b\/[^/]+\/o\/(.+?)(\?|$)/);
+
+    // Check if it's a Google Cloud Storage URL
+    // Format: https://storage.googleapis.com/bucket-name/path/to/file.webp
+    const gcsPathMatch = imageUrl.match(/storage\.googleapis\.com\/[^/]+\/(.+?)(\?|$)/);
+
+    if (firebasePathMatch && firebasePathMatch[1]) {
+      path = decodeURIComponent(firebasePathMatch[1]);
+    } else if (gcsPathMatch && gcsPathMatch[1]) {
+      path = decodeURIComponent(gcsPathMatch[1]);
+    } else {
       return NextResponse.json(
-        { error: 'Invalid Firebase Storage URL format' },
+        { error: 'Invalid Storage URL format. Expected Firebase Storage or Google Cloud Storage URL.' },
         { status: 400 }
       );
     }
-
-    const path = decodeURIComponent(pathMatch[1]);
     
     // Get file from Firebase Storage
     const bucket = admin.storage().bucket();
