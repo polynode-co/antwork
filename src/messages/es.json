@@ -2111,8 +2111,7 @@
       "inReview": "En Revisión",
       "scheduled": "Programadas",
       "running": "En Ejecución",
-      "published": "Publicadas",
-      "paused": "Pausadas"
+      "published": "Publicadas"
     },
     "table": {
       "name": "Nombre",
@@ -2129,6 +2128,10 @@
       "dateRange": "Rango de Fechas",
       "frequency": "Frecuencia",
       "allPlatforms": "Todas las Plataformas"
+    },
+    "pagination": {
+      "showing": "Mostrando {start} a {end} de {total} campañas",
+      "rowsPerPage": "Filas por página:"
     },
     "modal": {
       "title": "Crear Nueva Campaña",

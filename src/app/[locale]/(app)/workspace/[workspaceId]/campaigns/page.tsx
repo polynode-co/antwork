@@ -28,6 +28,23 @@ import { ScheduledPost } from '@/types/database'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { getCampaignStatus } from '@/lib/campaign-status'
 import { CreateCampaignModal } from '@/components/campaigns/create-campaign-modal'
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { cn } from '@/lib/utils'
 
 
 export default function CampaignsPage() {
@@ -59,9 +76,11 @@ export default function CampaignsPage() {
   const [searchQuery] = React.useState('')
   const [statusFilter, setStatusFilter] = React.useState<string[]>([])
   const [platformFilter, setPlatformFilter] = React.useState<string[]>([])
-  const [sortBy, setSortBy] = React.useState<'name' | 'date' | 'status' | 'created'>('name')
-  const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('asc')
-  const [statusTab, setStatusTab] = React.useState<'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'paused' | 'all'>('all')
+  const [sortBy, setSortBy] = React.useState<'name' | 'date' | 'status' | 'created'>('created')
+  const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('desc')
+  const [statusTab, setStatusTab] = React.useState<'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'all'>('all')
+  const [currentPage, setCurrentPage] = React.useState(1)
+  const [rowsPerPage, setRowsPerPage] = React.useState(25)
 
   // Get all posts for a campaign
   const getCampaignPosts = React.useCallback((campaignId: string) => {
@@ -173,7 +192,18 @@ export default function CampaignsPage() {
   }
   
   const filteredCampaigns = getFilteredCampaigns()
-  
+
+  // Reset to first page when filters change
+  React.useEffect(() => {
+    setCurrentPage(1)
+  }, [statusTab, statusFilter, platformFilter, searchQuery, sortBy, sortOrder])
+
+  // Pagination calculations
+  const totalPages = Math.ceil(filteredCampaigns.length / rowsPerPage)
+  const startIndex = (currentPage - 1) * rowsPerPage
+  const endIndex = startIndex + rowsPerPage
+  const paginatedCampaigns = filteredCampaigns.slice(startIndex, endIndex)
+
   // Calculate stats for status tabs
   const stats = React.useMemo(() => {
     return {
@@ -182,7 +212,6 @@ export default function CampaignsPage() {
       scheduled: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'scheduled').length,
       running: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'running').length,
       published: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'published').length,
-      paused: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'paused').length,
     }
   }, [workspaceCampaigns])
 
@@ -276,23 +305,155 @@ export default function CampaignsPage() {
 
         {/* Campaigns Table */}
         {campaignsLoading || filteredCampaigns.length > 0 || statusTab !== 'all' || statusFilter.length > 0 || platformFilter.length > 0 || searchQuery.trim().length > 0 ? (
-          <CampaignsTableView
-            campaigns={filteredCampaigns}
-            scheduledPosts={scheduledPosts}
-            socialAccounts={socialAccounts}
-            loading={campaignsLoading}
-            sortBy={sortBy}
-            sortOrder={sortOrder}
-            onSortChange={handleSortChange}
-            onCampaignClick={handleCampaignClick}
-            onDeleteCampaign={handleDeleteCampaignClick}
-            platformFilter={platformFilter}
-            statusTab={statusTab}
-            stats={stats}
-            onPlatformFilterChange={setPlatformFilter}
-            onStatusTabChange={setStatusTab}
-            onRefresh={handleRefresh}
-          />
+          <>
+            <CampaignsTableView
+              campaigns={paginatedCampaigns}
+              scheduledPosts={scheduledPosts}
+              socialAccounts={socialAccounts}
+              loading={campaignsLoading}
+              sortBy={sortBy}
+              sortOrder={sortOrder}
+              onSortChange={handleSortChange}
+              onCampaignClick={handleCampaignClick}
+              onDeleteCampaign={handleDeleteCampaignClick}
+              platformFilter={platformFilter}
+              statusTab={statusTab}
+              stats={stats}
+              onPlatformFilterChange={setPlatformFilter}
+              onStatusTabChange={setStatusTab}
+              onRefresh={handleRefresh}
+            />
+
+            {/* Pagination */}
+            {!campaignsLoading && filteredCampaigns.length > 0 && (
+              <div className="mt-6 flex items-center justify-between gap-4">
+                {/* Rows per page selector */}
+                <div className="flex items-center gap-2 text-sm text-palette-dark/70 dark:text-palette-cream/70">
+                  <span>{t('pagination.rowsPerPage')}</span>
+                  <Select
+                    value={rowsPerPage.toString()}
+                    onValueChange={(value) => {
+                      setRowsPerPage(Number(value))
+                      setCurrentPage(1)
+                    }}
+                  >
+                    <SelectTrigger className="w-[70px] h-8 text-sm bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10">
+                      {[10, 25, 50, 100].map((value) => (
+                        <SelectItem key={value} value={value.toString()} className="text-palette-dark dark:text-palette-cream">
+                          {value}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <span className="ml-2">
+                    {t('pagination.showing', {
+                      start: filteredCampaigns.length === 0 ? 0 : startIndex + 1,
+                      end: Math.min(endIndex, filteredCampaigns.length),
+                      total: filteredCampaigns.length
+                    })}
+                  </span>
+                </div>
+
+                {totalPages > 1 && (
+                  <div className="flex items-center">
+                    <Pagination>
+                    <PaginationContent>
+                      <PaginationItem>
+                        <PaginationPrevious
+                          href="#"
+                          onClick={(e) => {
+                            e.preventDefault()
+                            if (currentPage > 1) setCurrentPage(currentPage - 1)
+                          }}
+                          className={cn(
+                            currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer',
+                            "text-palette-dark dark:text-palette-cream hover:bg-gray-100 dark:hover:bg-accent"
+                          )}
+                        />
+                      </PaginationItem>
+
+                      {(() => {
+                        const pages: (number | 'ellipsis')[] = []
+
+                        // Always show first page
+                        pages.push(1)
+
+                        // Add ellipsis if there's a gap after page 1
+                        if (currentPage > 3) {
+                          pages.push('ellipsis')
+                        }
+
+                        // Add pages around current page
+                        for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
+                          if (i !== 1 && i !== totalPages) {
+                            pages.push(i)
+                          }
+                        }
+
+                        // Add ellipsis if there's a gap before last page
+                        if (currentPage < totalPages - 2) {
+                          pages.push('ellipsis')
+                        }
+
+                        // Always show last page if there's more than one page
+                        if (totalPages > 1) {
+                          pages.push(totalPages)
+                        }
+
+                        return pages.map((page, idx) => {
+                          if (page === 'ellipsis') {
+                            return (
+                              <PaginationItem key={`ellipsis-${idx}`}>
+                                <PaginationEllipsis className="text-palette-dark/70 dark:text-palette-cream/70" />
+                              </PaginationItem>
+                            )
+                          }
+                          return (
+                            <PaginationItem key={page}>
+                              <PaginationLink
+                                href="#"
+                                onClick={(e) => {
+                                  e.preventDefault()
+                                  setCurrentPage(page)
+                                }}
+                                isActive={currentPage === page}
+                                className={cn(
+                                  "cursor-pointer",
+                                  currentPage === page
+                                    ? "bg-palette-orange text-white dark:text-palette-cream border-0 shadow-sm hover:bg-palette-orange/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 font-semibold"
+                                    : "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter text-palette-dark/70 dark:text-palette-cream/70"
+                                )}
+                              >
+                                {page}
+                              </PaginationLink>
+                            </PaginationItem>
+                          )
+                        })
+                      })()}
+
+                      <PaginationItem>
+                        <PaginationNext
+                          href="#"
+                          onClick={(e) => {
+                            e.preventDefault()
+                            if (currentPage < totalPages) setCurrentPage(currentPage + 1)
+                          }}
+                          className={cn(
+                            currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer',
+                            "text-palette-dark dark:text-palette-cream hover:bg-gray-100 dark:hover:bg-accent"
+                          )}
+                        />
+                      </PaginationItem>
+                    </PaginationContent>
+                    </Pagination>
+                  </div>
+                )}
+              </div>
+            )}
+          </>
         ) : campaigns.length === 0 ? (
           <EmptyState
             icon={Megaphone}

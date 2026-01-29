@@ -225,7 +225,7 @@ export interface Campaign {
   postFrequency: 'daily' | 'weekly' | 'bi-weekly' | 'monthly' | 'custom'; // How often to post
   createdAt: Date;
   updatedAt: Date;
-  status: 'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'paused';
+  status: 'planning' | 'in_review' | 'scheduled' | 'running' | 'published';
   reviewCompletedAt?: Date; // Timestamp when campaign review was completed (prevents returning to review page)
   // Plan generation status for background processing
   planGenerationStatus?: 'pending' | 'generating' | 'completed' | 'failed';
