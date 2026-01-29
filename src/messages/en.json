@@ -2306,7 +2306,9 @@
         "placeholder": "Describe your campaign and approach..."
       },
       "calendar": {
-        "title": "Calendar Overview"
+        "title": "Calendar Overview",
+        "scheduled": "Scheduled",
+        "pendingReview": "Pending Review"
       },
       "toasts": {
         "planGenerated": "Campaign plan generated successfully",
@@ -2481,6 +2483,9 @@
       "calendar": {
         "title": "Calendar View"
       },
+      "scheduled": "Scheduled",
+      "pendingReview": "Pending Review",
+      "calendarDescription": "View your campaign posts alongside other scheduled content",
       "toasts": {
         "postDiscarded": "Post marked as discarded",
         "noPendingToApprove": "No pending posts to approve",
@@ -2564,7 +2569,17 @@
         "generating": "Generating plan...",
         "failed": "Plan generation failed",
         "completed": "Plan ready",
+        "pendingReview": "Plan pending review",
+        "approved": "Plan approved",
         "idle": "No plan generated"
+      },
+      "reviewPlan": "Review Plan",
+      "viewPlanSummary": "View Summary",
+      "planSummaryModal": {
+        "title": "Approved Plan Summary",
+        "description": "Campaign Description",
+        "plannedPosts": "{count} Planned Posts",
+        "noData": "No plan data available"
       },
       "postCard": {
         "title": "Post Generation",
@@ -2572,8 +2587,11 @@
         "generatingProgress": "Generating post {current} of {total}...",
         "failed": "Post generation failed",
         "completed": "Posts ready",
+        "pendingReview": "Posts pending review",
+        "reviewed": "Posts reviewed",
         "idle": "No posts generated"
       },
+      "reviewPosts": "Review Posts",
       "dateRange": "Date Range",
       "day": "day",
       "days": "days",

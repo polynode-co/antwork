@@ -270,7 +270,7 @@ export function CampaignOverview({
               <p className="text-xs text-gray-500 dark:text-palette-cream/60 mb-2">{t('postFrequency')}</p>
               <span className="inline-flex items-center text-sm text-palette-navy dark:text-palette-cream">
                 <Repeat className="h-3.5 w-3.5 mr-1.5 text-purple-400 dark:text-purple-400" />
-                {formatFrequency(campaign.postFrequency)}
+                {formatFrequency(campaign.settings?.postingFrequency || campaign.postFrequency)}
               </span>
             </div>
           </div>

@@ -4,25 +4,22 @@ import React, { useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import { 
-  ArrowLeft, 
+import {
+  ArrowLeft,
   CheckCircle2,
   Clock,
   CheckCheck,
   XCircle,
   FileText,
-  ChevronLeft,
-  ChevronRight,
   Users,
   Calendar as CalendarIcon
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
+import { ScheduledPost, SocialAccount } from '@/types/database'
 import { canEditOrDeletePost as canEditOrDeletePostUtil } from '@/lib/utils'
-import { PostHoverPreviewWrapper } from '@/components/posts/previews/post-hover-preview'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { MediaFile } from '@/components/ui/media-upload'
@@ -42,6 +39,8 @@ import { useCampaignPlanStatus } from '@/hooks/use-campaign-plan-status'
 import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
 import { useTranslations, useLocale } from 'next-intl'
 import { AlertTriangle } from 'lucide-react'
+import { FullCalendar, FullCalendarTranslations } from '@/components/calendar/full-calendar'
+import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
 
 // Types for text suggestions
 type TextChunkType = 'unchanged' | 'added' | 'removed'
@@ -86,162 +85,6 @@ function addSpacingBetweenChunks(prevText: string, nextText: string): string {
 }
 
 
-// Small monthly calendar showing expected publish dates
-function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = '', onOpenPost, locale = 'en' }: { posts: ScheduledPost[]; campaigns: Campaign[]; campaignId: string; className?: string; onOpenPost: (post: ScheduledPost) => void; locale?: string }) {
-  const firstDate = posts[0]?.scheduledFor ?? new Date()
-  const [monthDate, setMonthDate] = React.useState(new Date(firstDate.getFullYear(), firstDate.getMonth(), 1))
-
-  const goPrev = () => setMonthDate(new Date(monthDate.getFullYear(), monthDate.getMonth() - 1, 1))
-  const goNext = () => setMonthDate(new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 1))
-
-  // Color palette for campaigns (gold for current campaign, then other colors)
-  const campaignColors = React.useMemo(() => {
-    const colors = ['bg-palette-gold', 'bg-blue-400', 'bg-green-400', 'bg-purple-400', 'bg-pink-400', 'bg-orange-400', 'bg-indigo-400', 'bg-teal-400']
-    const map = new Map<string, string>()
-    
-    // Always assign gold to current campaign
-    map.set(campaignId, colors[0])
-    
-    // Assign other colors to remaining campaigns
-    const otherCampaigns = campaigns.filter(c => c.id !== campaignId)
-    otherCampaigns.forEach((campaign, index) => {
-      map.set(campaign.id, colors[(index + 1) % colors.length])
-    })
-    
-    return map
-  }, [campaigns, campaignId])
-
-  const daysInMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).getDate()
-  const firstWeekday = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1).getDay()
-
-  const postsByDay = React.useMemo(() => {
-    const map = new Map<string, ScheduledPost[]>()
-    posts.forEach(p => {
-      const d = new Date(p.scheduledFor)
-      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
-      const prev = map.get(key) || []
-      prev.push(p)
-      map.set(key, prev)
-    })
-    return map
-  }, [posts])
-
-  const isSameDay = (a: Date, y: number, m: number, d: number) => a.getFullYear() === y && a.getMonth() === m && a.getDate() === d
-  const today = new Date()
-
-  const monthLabel = monthDate.toLocaleString(locale, { month: 'long', year: 'numeric' })
-  const weeks: Array<Array<{ day?: number }>> = []
-  let currentWeek: Array<{ day?: number }> = []
-  for (let i = 0; i < firstWeekday; i++) currentWeek.push({})
-  for (let d = 1; d <= daysInMonth; d++) {
-    currentWeek.push({ day: d })
-    if (currentWeek.length === 7) { weeks.push(currentWeek); currentWeek = [] }
-  }
-  if (currentWeek.length) { while (currentWeek.length < 7) currentWeek.push({}); weeks.push(currentWeek) }
-
-  // Get campaigns that have posts in the date range
-  const campaignsWithPosts = React.useMemo(() => {
-    const campaignIds = new Set(posts.map(p => p.campaignId).filter(Boolean))
-    const result = campaigns.filter(c => campaignIds.has(c.id))
-    // Add current campaign if it has posts or if we're viewing it
-    if (!result.find(c => c.id === campaignId) && campaigns.find(c => c.id === campaignId)) {
-      result.unshift(campaigns.find(c => c.id === campaignId)!)
-    }
-    // Check if there are posts without campaign
-    const hasNoCampaignPosts = posts.some(p => !p.campaignId)
-    
-    return { campaigns: result, hasNoCampaignPosts }
-  }, [posts, campaigns, campaignId])
-
-  return (
-    <Card className={`border-none bg-white dark:bg-palette-dark-lighter shadow-none ${className}`}>
-      <CardHeader className="py-3 bg-white dark:bg-palette-dark-lighter">
-        <CardTitle className="text-base text-palette-navy dark:text-palette-cream flex items-center justify-between">
-          <button aria-label="Previous month" onClick={goPrev} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-palette-cream/10 border border-gray-200 dark:border-palette-cream/10">
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <span>{monthLabel}</span>
-          <button aria-label="Next month" onClick={goNext} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-palette-cream/10 border border-gray-200 dark:border-palette-cream/10">
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="pt-0 pb-4 bg-white dark:bg-palette-dark-lighter">
-        <div className="w-full overflow-hidden bg-white dark:bg-palette-dark-lighter">
-          <div className="grid grid-cols-7 text-xs text-gray-600 dark:text-palette-cream/70 mb-2 bg-white dark:bg-palette-dark-lighter">
-            {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => (
-              <div key={d} className="text-center py-1 font-medium min-w-0">{d}</div>
-            ))}
-          </div>
-          <div className="grid grid-cols-7 gap-0 border-t border-gray-200 dark:border-palette-cream/10 w-full bg-white dark:bg-palette-dark-lighter">
-            {weeks.map((week, wi) => (
-              <React.Fragment key={wi}>
-                {week.map((cell, ci) => {
-                  const y = monthDate.getFullYear(); const m = monthDate.getMonth();
-                  const key = cell.day ? `${y}-${m}-${cell.day}` : `${y}-${m}-x-${wi}-${ci}`
-                  const dayPosts = cell.day ? (postsByDay.get(key) || []) : []
-                  const isToday = cell.day ? isSameDay(today, y, m, cell.day) : false
-                  const rightBorder = ci === 6 ? '' : 'border-r'
-                  return (
-                    <div
-                      key={key}
-                      className={`h-16 border-b ${rightBorder} border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter flex flex-col p-2 min-w-0 ${isToday ? 'ring-1 ring-palette-gold' : ''}`}
-                    >
-                      <div className="text-xs text-gray-700 dark:text-palette-cream font-medium leading-none mb-1.5">{cell.day || ''}</div>
-                      {dayPosts.length > 0 ? (
-                        <div className="flex items-center justify-start gap-1 flex-wrap mt-auto pt-0.5">
-                          {dayPosts.slice(0, 8).map(p => {
-                            const postColor = p.campaignId ? (campaignColors.get(p.campaignId) || 'bg-gray-400') : 'bg-gray-400'
-                            const postCampaign = campaigns.find(c => c.id === p.campaignId)
-                            return (
-                              <PostHoverPreviewWrapper
-                                key={p.id}
-                                post={p}
-                                campaignName={postCampaign?.name}
-                              >
-                                <button
-                                  onClick={() => onOpenPost(p)}
-                                  title={p.content?.text?.slice(0, 60) || 'Post'}
-                                  className={`h-2.5 w-2.5 rounded-full shadow ${postColor} hover:ring-2 hover:ring-palette-gold transition flex-shrink-0`}
-                                />
-                              </PostHoverPreviewWrapper>
-                            )
-                          })}
-                          {dayPosts.length > 8 && (
-                            <span className="text-[10px] text-gray-600 dark:text-palette-cream/70 ml-1 flex-shrink-0">+{dayPosts.length - 8}</span>
-                          )}
-                        </div>
-                      ) : null}
-                    </div>
-                  )
-                })}
-              </React.Fragment>
-            ))}
-          </div>
-        </div>
-        
-        {/* Legend */}
-        {campaignsWithPosts.campaigns.length > 0 || campaignsWithPosts.hasNoCampaignPosts ? (
-          <div className="flex items-center gap-4 flex-wrap mt-4 pt-4 border-t border-gray-200 dark:border-palette-cream/10">
-            {campaignsWithPosts.campaigns.map(campaign => (
-              <div key={campaign.id} className="flex items-center gap-1.5">
-                <div className={`h-2.5 w-2.5 rounded-full shadow ${campaignColors.get(campaign.id) || 'bg-gray-400'}`} />
-                <span className="text-xs text-gray-700 dark:text-palette-cream font-medium">{campaign.name}</span>
-              </div>
-            ))}
-            {campaignsWithPosts.hasNoCampaignPosts && (
-              <div className="flex items-center gap-1.5">
-                <div className="h-2.5 w-2.5 rounded-full shadow bg-gray-400" />
-                <span className="text-xs text-gray-700 dark:text-palette-cream font-medium">No Campaign</span>
-              </div>
-            )}
-          </div>
-        ) : null}
-      </CardContent>
-    </Card>
-  )
-}
-
 export default function CampaignReviewPage() {
   const params = useParams()
   const router = useRouter()
@@ -251,9 +94,9 @@ export default function CampaignReviewPage() {
   const t = useTranslations('campaigns.review')
   const tSidebar = useTranslations('campaigns.review.sidebar')
   const tSummary = useTranslations('campaigns.review.summary')
-  const tCalendar = useTranslations('campaigns.review.calendar')
   const tToasts = useTranslations('campaigns.review.toasts')
   const tLoaders = useTranslations('loaders')
+  const tCalendarPage = useTranslations('calendarPage')
   
   const { campaigns, scheduledPosts, refreshPosts, refreshData, currentWorkspace, campaignsLoading } = useWorkspace()
   const { user } = useAuth()
@@ -305,7 +148,8 @@ export default function CampaignReviewPage() {
   const [refinementModes] = React.useState<Map<string, 'text' | 'image'>>(new Map()) // Post ID -> refinement mode
   const [textSuggestions, setTextSuggestions] = React.useState<Map<string, { original: string, refined: string, chunks: TextChunk[], platformKey?: string }>>(new Map()) // Post ID -> text suggestions with diff chunks
   const [currentView, setCurrentView] = React.useState<'summary' | 'calendar' | 'post'>('summary')
-  
+  const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
+
   // Convert Map to serializable format to force React to track changes
   const textSuggestionsSerialized = React.useMemo(() => {
     return JSON.stringify(Array.from(textSuggestions.entries()).map(([id, data]) => ({
@@ -2249,10 +2093,9 @@ export default function CampaignReviewPage() {
     <div className="flex-1 overflow-hidden bg-white dark:bg-background h-full">
       {/* Main Content */}
       <div className={`flex-1 h-full ${currentView === 'post' ? 'overflow-hidden relative' : 'overflow-auto'}`}>
-      {/* Use different wrappers based on current view */}
-      {(currentView === 'summary' || currentView === 'calendar') ? (
+      {/* Summary View - with constrained width */}
+      {currentView === 'summary' && (
         <div className="max-w-7xl mx-auto px-6 md:px-8 pt-6 md:pt-8 pb-0">
-        {/* Summary View */}
         {currentView === 'summary' && (
           <div className="flex flex-col items-center w-full">
             <div className="w-full max-w-6xl space-y-6">
@@ -2330,24 +2173,54 @@ export default function CampaignReviewPage() {
                 </Card>
               </div>
 
-              {/* Additional Metrics Row */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {/* Date Range */}
+              {/* Schedule & Content Details */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {/* Left Column: Schedule Overview */}
                 <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
                   <CardContent className="p-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-2">
-                        <CalendarIcon className="h-5 w-5 text-gray-600 dark:text-palette-cream/70" />
-                        <p className="text-sm font-semibold text-gray-700 dark:text-palette-cream">{tSummary('dateRange')}</p>
+                    <div className="flex items-center gap-2 mb-5">
+                      <div className="p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                        <CalendarIcon className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                       </div>
+                      <h3 className="text-base font-semibold text-gray-900 dark:text-palette-cream">{tSummary('dateRange')}</h3>
                     </div>
+
                     {summaryMetrics.dateRange.minDate && summaryMetrics.dateRange.maxDate ? (
-                      <div>
-                        <p className="text-lg font-bold text-gray-900 dark:text-palette-cream">
-                          {summaryMetrics.dateRange.minDate.toLocaleDateString(locale, { month: 'short', day: 'numeric' })} - {summaryMetrics.dateRange.maxDate.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' })}
-                        </p>
-                        <p className="text-sm text-gray-500 dark:text-palette-cream/70 mt-1">{summaryMetrics.dateRange.daysSpan === 1 ? tSummary('days', { count: summaryMetrics.dateRange.daysSpan }) : tSummary('daysPlural', { count: summaryMetrics.dateRange.daysSpan })}</p>
-                        <p className="text-xs text-gray-400 dark:text-palette-cream/50 mt-2">{tSummary('avgPostsPerDay', { count: summaryMetrics.avgPostsPerDay })}</p>
+                      <div className="space-y-4">
+                        {/* Date Range with Timeline */}
+                        <div className="flex items-center justify-between">
+                          <div className="text-center">
+                            <p className="text-xs text-gray-500 dark:text-palette-cream/60 mb-1">Start</p>
+                            <p className="text-lg font-bold text-gray-900 dark:text-palette-cream">
+                              {summaryMetrics.dateRange.minDate.toLocaleDateString(locale, { month: 'short', day: 'numeric' })}
+                            </p>
+                          </div>
+                          <div className="flex-1 mx-4 flex items-center">
+                            <div className="h-1 flex-1 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full" />
+                          </div>
+                          <div className="text-center">
+                            <p className="text-xs text-gray-500 dark:text-palette-cream/60 mb-1">End</p>
+                            <p className="text-lg font-bold text-gray-900 dark:text-palette-cream">
+                              {summaryMetrics.dateRange.maxDate.toLocaleDateString(locale, { month: 'short', day: 'numeric' })}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Stats Row */}
+                        <div className="grid grid-cols-3 gap-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10">
+                          <div className="text-center">
+                            <p className="text-2xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.dateRange.daysSpan}</p>
+                            <p className="text-xs text-gray-500 dark:text-palette-cream/60">{summaryMetrics.dateRange.daysSpan === 1 ? 'day' : 'days'}</p>
+                          </div>
+                          <div className="text-center border-x border-gray-100 dark:border-palette-cream/10">
+                            <p className="text-2xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.avgPostsPerDay}</p>
+                            <p className="text-xs text-gray-500 dark:text-palette-cream/60">posts/day</p>
+                          </div>
+                          <div className="text-center">
+                            <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{summaryMetrics.scheduledPostsCount}</p>
+                            <p className="text-xs text-gray-500 dark:text-palette-cream/60">scheduled</p>
+                          </div>
+                        </div>
                       </div>
                     ) : (
                       <p className="text-sm text-gray-500 dark:text-palette-cream/70">{tSummary('noDatesScheduled')}</p>
@@ -2355,215 +2228,172 @@ export default function CampaignReviewPage() {
                   </CardContent>
                 </Card>
 
-                {/* Posts with Media */}
+                {/* Right Column: Platforms & Content */}
                 <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
                   <CardContent className="p-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-2">
-                        <ImageIcon className="h-5 w-5 text-gray-600 dark:text-palette-cream/70" />
-                        <p className="text-sm font-semibold text-gray-700 dark:text-palette-cream">Media Coverage</p>
+                    <div className="flex items-center gap-2 mb-5">
+                      <div className="p-2 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
+                        <Users className="h-5 w-5 text-purple-600 dark:text-purple-400" />
                       </div>
+                      <h3 className="text-base font-semibold text-gray-900 dark:text-palette-cream">Platforms & Content</h3>
                     </div>
-                    <div className="space-y-2">
-                      <div className="flex items-baseline gap-2">
-                        <p className="text-3xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.postsWithMedia}</p>
-                        <p className="text-sm text-gray-500 dark:text-palette-cream/70">{tSummary('withMedia')}</p>
-                      </div>
-                      <div className="flex items-baseline gap-2">
-                        <p className="text-lg font-semibold text-gray-600 dark:text-palette-cream/70">{summaryMetrics.postsWithoutMedia}</p>
-                        <p className="text-xs text-gray-500 dark:text-palette-cream/70">{tSummary('withoutMedia')}</p>
-                      </div>
-                      <p className="text-xs text-gray-400 dark:text-palette-cream/50 mt-1">
-                        {tSummary('percentWithMedia', { percent: summaryMetrics.totalPosts > 0 
-                          ? Math.round((summaryMetrics.postsWithMedia / summaryMetrics.totalPosts) * 100) 
-                          : 0 })}
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
 
-                {/* Total Publications */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-                  <CardContent className="p-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-2">
-                        <Users className="h-5 w-5 text-gray-600 dark:text-palette-cream/70" />
-                        <p className="text-sm font-semibold text-gray-700 dark:text-palette-cream">{tSummary('totalPublications')}</p>
-                      </div>
-                    </div>
-                    <p className="text-3xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.totalPublications}</p>
-                    <p className="text-sm text-gray-500 dark:text-palette-cream/70 mt-1">
-                      {summaryMetrics.totalPosts === 1 ? tSummary('acrossPosts', { count: summaryMetrics.totalPosts }) : tSummary('acrossPostsPlural', { count: summaryMetrics.totalPosts })}
-                    </p>
-                    <p className="text-xs text-gray-400 dark:text-palette-cream/50 mt-2">
-                      {tSummary('avgPlatformsPerPost', { count: summaryMetrics.totalPosts > 0 ? (summaryMetrics.totalPublications / summaryMetrics.totalPosts).toFixed(1) : '0' })}
-                    </p>
-                  </CardContent>
-                </Card>
-              </div>
+                    <div className="space-y-4">
+                      {/* Platform Pills */}
+                      {summaryMetrics.platformCounts.length > 0 ? (
+                        <div className="flex flex-wrap gap-2">
+                          {summaryMetrics.platformCounts.map(({ platform, count }) => (
+                            <div
+                              key={platform}
+                              className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 dark:bg-palette-dark rounded-full border border-gray-200 dark:border-palette-cream/10"
+                            >
+                              <span className="text-sm font-medium text-gray-700 dark:text-palette-cream capitalize">{platform}</span>
+                              <span className="text-xs font-bold text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/30 px-1.5 py-0.5 rounded-full">{count}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-sm text-gray-500 dark:text-palette-cream/70">No platforms assigned</p>
+                      )}
 
-              {/* Detailed Metrics Row */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* Platform Distribution */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-                  <CardContent className="p-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-2">
-                        <Users className="h-5 w-5 text-gray-600 dark:text-palette-cream/70" />
-                        <p className="text-sm font-semibold text-gray-700 dark:text-palette-cream">Platforms</p>
-                      </div>
-                    </div>
-                    {summaryMetrics.platformCounts.length > 0 ? (
-                      <div className="space-y-2">
-                        {summaryMetrics.platformCounts.map(({ platform, count }) => (
-                          <div key={platform} className="flex items-center justify-between">
-                            <span className="text-sm text-gray-600 dark:text-palette-cream/70 capitalize">{platform}</span>
-                            <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream">{count}</span>
+                      {/* Content Stats Row */}
+                      <div className="grid grid-cols-3 gap-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10">
+                        <div className="text-center">
+                          <p className="text-2xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.totalPublications}</p>
+                          <p className="text-xs text-gray-500 dark:text-palette-cream/60">publications</p>
+                        </div>
+                        <div className="text-center border-x border-gray-100 dark:border-palette-cream/10">
+                          <p className="text-2xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.avgCharactersPerPost.toLocaleString()}</p>
+                          <p className="text-xs text-gray-500 dark:text-palette-cream/60">avg chars</p>
+                        </div>
+                        <div className="text-center">
+                          <div className="flex items-center justify-center gap-1">
+                            <ImageIcon className="h-4 w-4 text-gray-400" />
+                            <p className="text-2xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.postsWithMedia}</p>
                           </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-sm text-gray-500 dark:text-palette-cream/70">No platforms assigned</p>
-                    )}
-                  </CardContent>
-                </Card>
-
-                {/* Average Characters */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-                  <CardContent className="p-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-2">
-                        <FileText className="h-5 w-5 text-gray-600 dark:text-palette-cream/70" />
-                        <p className="text-sm font-semibold text-gray-700 dark:text-palette-cream">{tSummary('avgCharacters')}</p>
+                          <p className="text-xs text-gray-500 dark:text-palette-cream/60">with media</p>
+                        </div>
                       </div>
                     </div>
-                    <p className="text-3xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.avgCharactersPerPost.toLocaleString()}</p>
-                    <p className="text-xs text-gray-400 dark:text-palette-cream/50 mt-2">{tSummary('perPost')}</p>
-                  </CardContent>
-                </Card>
-
-                {/* Scheduled Posts */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-                  <CardContent className="p-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-5 w-5 text-gray-600 dark:text-palette-cream/70" />
-                        <p className="text-sm font-semibold text-gray-700 dark:text-palette-cream">{tSummary('scheduled')}</p>
-                      </div>
-                    </div>
-                    <p className="text-3xl font-bold text-blue-600 dark:text-blue-400">{summaryMetrics.scheduledPostsCount}</p>
-                    <p className="text-xs text-gray-400 dark:text-palette-cream/50 mt-2">{tSummary('alreadyScheduled')}</p>
-                  </CardContent>
-                </Card>
-
-                {/* Completion Rate */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-                  <CardContent className="p-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="h-5 w-5 text-gray-600 dark:text-palette-cream/70" />
-                        <p className="text-sm font-semibold text-gray-700 dark:text-palette-cream">Progress</p>
-                      </div>
-                    </div>
-                    <p className="text-3xl font-bold text-green-600 dark:text-green-400">{summaryMetrics.completionRate}%</p>
-                    <p className="text-xs text-gray-400 dark:text-palette-cream/50 mt-2">review complete</p>
                   </CardContent>
                 </Card>
               </div>
 
-              {/* Campaign Info */}
-              {campaign && (
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-                  <CardHeader>
-                    <CardTitle className="text-lg font-semibold text-gray-900 dark:text-palette-cream">Campaign Details</CardTitle>
-                  </CardHeader>
-                  <CardContent className="pt-0">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div>
-                        <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-1 font-medium">Campaign Name</p>
-                        <p className="text-base font-semibold text-gray-900 dark:text-palette-cream">{campaign.name}</p>
-                      </div>
-                      {campaign.description && (
-                        <div>
-                          <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-1 font-medium">Description</p>
-                          <p className="text-base text-gray-700 dark:text-palette-cream leading-relaxed">{campaign.description}</p>
-                        </div>
-                      )}
-                      {campaign.startDate && (
-                        <div>
-                          <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-1 font-medium">Start Date</p>
-                          <p className="text-base text-gray-700 dark:text-palette-cream">
-                            {new Date(campaign.startDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
-                          </p>
-                        </div>
-                      )}
-                      {campaign.endDate && (
-                        <div>
-                          <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-1 font-medium">End Date</p>
-                          <p className="text-base text-gray-700 dark:text-palette-cream">
-                            {new Date(campaign.endDate).toLocaleDateString(locale, { month: 'long', day: 'numeric', year: 'numeric' })}
-                          </p>
-                        </div>
-                      )}
-                      <div>
-                        <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-1 font-medium">Campaign Duration</p>
-                        <p className="text-base text-gray-700 dark:text-palette-cream">
-                          {campaign.startDate && campaign.endDate ? (
-                            (() => {
-                              const start = new Date(campaign.startDate)
-                              const end = new Date(campaign.endDate)
-                              const days = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1
-                              return `${days} day${days !== 1 ? 's' : ''}`
-                            })()
-                          ) : 'N/A'}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-1 font-medium">Post Schedule</p>
-                        <p className="text-base text-gray-700 dark:text-palette-cream">
-                          {summaryMetrics.dateRange.daysSpan > 0 
-                            ? `${summaryMetrics.totalPosts} posts over ${summaryMetrics.dateRange.daysSpan} day${summaryMetrics.dateRange.daysSpan !== 1 ? 's' : ''}`
-                            : 'No posts scheduled'}
-                        </p>
-                      </div>
+              {/* Review Progress Bar */}
+              <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
+                <CardContent className="p-5">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
+                      <h3 className="text-base font-semibold text-gray-900 dark:text-palette-cream">Review Progress</h3>
                     </div>
-                  </CardContent>
-                </Card>
-              )}
+                    <span className="text-2xl font-bold text-green-600 dark:text-green-400">{summaryMetrics.completionRate}%</span>
+                  </div>
+                  <div className="h-3 bg-gray-100 dark:bg-palette-dark rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-green-500 to-emerald-500 rounded-full transition-all duration-500"
+                      style={{ width: `${summaryMetrics.completionRate}%` }}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between mt-2 text-xs text-gray-500 dark:text-palette-cream/60">
+                    <span>{summaryMetrics.approvedPosts} of {summaryMetrics.totalPosts} posts reviewed</span>
+                    <span>{summaryMetrics.pendingReview} pending</span>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
-          </div>
-        )}
-
-        {/* Calendar View */}
-        {currentView === 'calendar' && (
-          <div className="mb-6 w-full">
-            {/* Page Title */}
-            <div className="mb-6">
-              <h1 className="text-3xl font-bold text-palette-navy dark:text-palette-cream">{tCalendar('title')}</h1>
-              <p className="text-gray-600 dark:text-palette-cream/70 mt-1">
-                {campaign?.name && `${campaign.name} • `}
-                Schedule overview and post timeline
-              </p>
-            </div>
-            
-            <ScheduleOverviewCalendar 
-              posts={scheduledPosts} 
-              campaigns={campaigns}
-              campaignId={campaignId}
-              locale={locale}
-              onOpenPost={(p) => {
-                // Also select the post in sidebar
-                const postIndex = reviewPosts.findIndex(post => post.id === p.id)
-                if (postIndex >= 0) {
-                  handlePostSelect(p.id)
-                }
-              }}
-              className="mt-6 mb-6" 
-            />
           </div>
         )}
         </div>
-      ) : null}
+      )}
+
+      {/* Calendar View - full width and height, with sidebar offset */}
+      {currentView === 'calendar' && (
+        <div className="w-full h-full pl-[calc(20rem+1rem)] pr-4 py-4">
+          <FullCalendar
+              posts={scheduledPosts.filter(p => p.status !== 'draft')}
+              draftPosts={reviewPosts}
+              campaigns={campaigns}
+              socialAccounts={socialAccounts}
+              currentCampaignId={campaignId}
+              locale={locale}
+              readOnly={true}
+              initialDate={reviewPosts[0]?.scheduledFor}
+              t={{
+                viewModes: {
+                  month: tCalendarPage('viewModes.month'),
+                  week: tCalendarPage('viewModes.week'),
+                },
+                aggregationMode: {
+                  aggregated: tCalendarPage('aggregationMode.aggregated'),
+                  publications: tCalendarPage('aggregationMode.publications'),
+                },
+                weekOf: tCalendarPage('weekOf'),
+                legend: {
+                  status: tCalendarPage('legend.status'),
+                  platforms: tCalendarPage('legend.platforms'),
+                },
+                status: {
+                  published: tCalendarPage('status.published'),
+                  failed: tCalendarPage('status.failed'),
+                  scheduled: tCalendarPage('status.scheduled'),
+                },
+                platforms: {
+                  x: tCalendarPage('platforms.x'),
+                  linkedin: tCalendarPage('platforms.linkedin'),
+                  facebook: tCalendarPage('platforms.facebook'),
+                  threads: tCalendarPage('platforms.threads'),
+                  youtube: tCalendarPage('platforms.youtube'),
+                  instagram: tCalendarPage('platforms.instagram'),
+                  tiktok: tCalendarPage('platforms.tiktok'),
+                  pinterest: tCalendarPage('platforms.pinterest'),
+                },
+                clickToHide: tCalendarPage('clickToHide'),
+                clickToShow: tCalendarPage('clickToShow'),
+                toasts: {
+                  cannotReschedulePast: tCalendarPage('toasts.cannotReschedulePast'),
+                  postRescheduled: tCalendarPage('toasts.postRescheduled'),
+                  failedToReschedule: tCalendarPage('toasts.failedToReschedule'),
+                },
+                months: {
+                  january: tCalendarPage('months.january'),
+                  february: tCalendarPage('months.february'),
+                  march: tCalendarPage('months.march'),
+                  april: tCalendarPage('months.april'),
+                  may: tCalendarPage('months.may'),
+                  june: tCalendarPage('months.june'),
+                  july: tCalendarPage('months.july'),
+                  august: tCalendarPage('months.august'),
+                  september: tCalendarPage('months.september'),
+                  october: tCalendarPage('months.october'),
+                  november: tCalendarPage('months.november'),
+                  december: tCalendarPage('months.december'),
+                },
+                daysOfWeek: {
+                  monday: tCalendarPage('daysOfWeek.monday'),
+                  tuesday: tCalendarPage('daysOfWeek.tuesday'),
+                  wednesday: tCalendarPage('daysOfWeek.wednesday'),
+                  thursday: tCalendarPage('daysOfWeek.thursday'),
+                  friday: tCalendarPage('daysOfWeek.friday'),
+                  saturday: tCalendarPage('daysOfWeek.saturday'),
+                  sunday: tCalendarPage('daysOfWeek.sunday'),
+                },
+                scheduled: t('scheduled', { defaultValue: 'Scheduled' }),
+                pendingReview: t('pendingReview', { defaultValue: 'Pending Review' }),
+              } as FullCalendarTranslations}
+              onPostClick={(p) => {
+                // Select the post in sidebar if it's a review post
+                const postIndex = reviewPosts.findIndex(post => post.id === p.id)
+                if (postIndex >= 0) {
+                  handlePostSelect(p.id)
+                } else {
+                  // For other scheduled posts, show the post details modal
+                  setSelectedPostForPreview(p)
+                }
+              }}
+            />
+        </div>
+      )}
       
       {/* Single Post View - Using ComposeCanvas with compose page layout */}
       {currentView === 'post' && selectedPost ? (
@@ -2613,6 +2443,21 @@ export default function CampaignReviewPage() {
         >
           {isFinishingReview ? 'Processing...' : `Finish Review (${pendingDecisionsCount} decision${pendingDecisionsCount === 1 ? '' : 's'})`}
         </FixedActionButton>
+      )}
+
+      {/* Post Details Modal for scheduled posts from other campaigns */}
+      {selectedPostForPreview && (
+        <PostDetailsModal
+          post={selectedPostForPreview}
+          campaign={campaigns.find(c => c.id === selectedPostForPreview.campaignId)}
+          socialAccounts={socialAccounts}
+          open={!!selectedPostForPreview}
+          onOpenChange={(open) => {
+            if (!open) {
+              setSelectedPostForPreview(null)
+            }
+          }}
+        />
       )}
       </div>
     </div>

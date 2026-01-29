@@ -12,13 +12,13 @@
  */
 export function getImageUrl(url: string | undefined | null): string | undefined {
   if (!url) return undefined
-  
-  // Check if it's a Firebase Storage URL
-  if (url.includes('firebasestorage.googleapis.com')) {
+
+  // Check if it's a Firebase Storage or Google Cloud Storage URL
+  if (url.includes('firebasestorage.googleapis.com') || url.includes('storage.googleapis.com')) {
     // Use proxy endpoint to handle authentication
     return `/api/image/proxy?url=${encodeURIComponent(url)}`
   }
-  
+
   // For external URLs (Instagram, TikTok, etc.), return original URL
   // The browser will handle CORS/authentication, and components can use error handling
   // to show fallback if needed

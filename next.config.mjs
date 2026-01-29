@@ -233,9 +233,10 @@ const nextConfig = {
       'graph.facebook.com',
       'www.googletagmanager.com',
       'www.google-analytics.com',
-      // Firebase Storage URLs should use /api/image/proxy endpoint with unoptimized prop
+      // Firebase/Cloud Storage URLs should use /api/image/proxy endpoint with unoptimized prop
       // Keeping in allowed domains for compatibility, but optimization will fail
       'firebasestorage.googleapis.com',
+      'storage.googleapis.com',
       'yt3.ggpht.com',
       's.pinimg.com',
       'i.pinimg.com',
@@ -288,6 +289,10 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: 'firebasestorage.googleapis.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'storage.googleapis.com',
       },
       {
         protocol: 'https',
