@@ -3,7 +3,7 @@
 import React from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
-import { 
+import {
   Megaphone,
   CalendarDays,
   Repeat,
@@ -19,8 +19,7 @@ import {
   Lightbulb,
   Clock,
   CheckCircle2,
-  PlayCircle,
-  PauseCircle
+  PlayCircle
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -51,10 +50,10 @@ interface CampaignsTableViewProps {
   onDeleteCampaign?: (campaign: Campaign) => void
   platformFilter?: string[]
   statusFilter?: string[]
-  statusTab?: 'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'paused' | 'all'
-  stats?: { planning: number; in_review: number; scheduled: number; running: number; published: number; paused: number }
+  statusTab?: 'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'all'
+  stats?: { planning: number; in_review: number; scheduled: number; running: number; published: number }
   onPlatformFilterChange?: (selected: string[]) => void
-  onStatusTabChange?: (tab: 'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'paused' | 'all') => void
+  onStatusTabChange?: (tab: 'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'all') => void
   onRefresh?: () => void
   isRefreshing?: boolean
 }
@@ -91,12 +90,6 @@ const getStatusIcon = (campaign: Campaign) => {
       return (
         <div className="flex items-center justify-center w-8 h-8 rounded-full bg-green-100 dark:bg-green-900/30 group-hover:bg-green-200 dark:group-hover:bg-green-900/50 transition-colors">
           <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-500" />
-        </div>
-      )
-    case 'paused':
-      return (
-        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-red-100 dark:bg-red-900/30 group-hover:bg-red-200 dark:group-hover:bg-red-900/50 transition-colors">
-          <PauseCircle className="h-5 w-5 text-red-600 dark:text-red-500" />
         </div>
       )
     default:
@@ -162,7 +155,7 @@ export function CampaignsTableView({
   onDeleteCampaign,
   platformFilter = [],
   statusTab = 'all',
-  stats = { planning: 0, in_review: 0, scheduled: 0, running: 0, published: 0, paused: 0 },
+  stats = { planning: 0, in_review: 0, scheduled: 0, running: 0, published: 0 },
   onPlatformFilterChange,
   onStatusTabChange,
   onRefresh,
@@ -210,13 +203,13 @@ export function CampaignsTableView({
         <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:bg-white dark:hover:bg-palette-dark-lighter">
           <TableHead colSpan={8} className="px-5 py-3">
             <div className="flex items-center justify-between gap-4">
-              <Tabs value={statusTab} onValueChange={(value) => onStatusTabChange?.(value as 'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'paused' | 'all')}>
+              <Tabs value={statusTab} onValueChange={(value) => onStatusTabChange?.(value as 'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'all')}>
                 <TabsList className="bg-transparent border-0 w-full md:w-auto h-auto p-1">
-                  <TabsTrigger 
-                    value="all" 
+                  <TabsTrigger
+                    value="all"
                     className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-palette-orange dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
                   >
-                    {tStatus('all')} ({stats.planning + stats.in_review + stats.scheduled + stats.running + stats.published + stats.paused})
+                    {tStatus('all')} ({stats.planning + stats.in_review + stats.scheduled + stats.running + stats.published})
                   </TabsTrigger>
                   <TabsTrigger 
                     value="planning" 
@@ -261,15 +254,6 @@ export function CampaignsTableView({
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-500" />
                       <span>{tStatus('published')} ({stats.published})</span>
-                    </div>
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="paused" 
-                    className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-palette-orange dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
-                  >
-                    <div className="flex items-center gap-2">
-                      <PauseCircle className="h-4 w-4 text-red-600 dark:text-red-500" />
-                      <span>{tStatus('paused')} ({stats.paused})</span>
                     </div>
                   </TabsTrigger>
                 </TabsList>
@@ -583,7 +567,7 @@ export function CampaignsTableView({
                 <TableCell className="px-5 py-2.5">
                   <div className="text-sm text-palette-dark/70 dark:text-palette-cream/70">
                     {campaign.createdAt ? (
-                      new Date(campaign.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                      `${new Date(campaign.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} at ${new Date(campaign.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`
                     ) : (
                       <span className="text-palette-dark/50 dark:text-palette-cream/50">—</span>
                     )}

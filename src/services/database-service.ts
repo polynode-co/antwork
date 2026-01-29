@@ -30,6 +30,32 @@ import {
   ChatMessage
 } from '@/types/database';
 
+// Helper to parse Firestore dates (handles various formats including serialized timestamps from Cloud Run)
+function parseFirestoreDate(date: unknown): Date | undefined {
+  if (!date) return undefined;
+  if (date instanceof Date) return date;
+  // Check for toDate() method (Firestore Timestamp)
+  if (typeof date === 'object' && date !== null && 'toDate' in date && typeof (date as { toDate: () => Date }).toDate === 'function') {
+    return (date as { toDate: () => Date }).toDate();
+  }
+  // Check for seconds property (Firestore Timestamp serialized)
+  if (typeof date === 'object' && date !== null && 'seconds' in date) {
+    const ts = date as { seconds: number; nanoseconds?: number };
+    return new Date(ts.seconds * 1000 + (ts.nanoseconds || 0) / 1000000);
+  }
+  // Check for _seconds property (Admin SDK format)
+  if (typeof date === 'object' && date !== null && '_seconds' in date) {
+    const ts = date as { _seconds: number; _nanoseconds?: number };
+    return new Date(ts._seconds * 1000 + (ts._nanoseconds || 0) / 1000000);
+  }
+  // Try parsing as string or number
+  if (typeof date === 'string' || typeof date === 'number') {
+    const parsed = new Date(date);
+    if (!isNaN(parsed.getTime())) return parsed;
+  }
+  return undefined;
+}
+
 // Helper function to remove undefined values from objects (recursively)
 function removeUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
   const result: Partial<T> = {};
@@ -102,8 +128,8 @@ export class DatabaseService {
       return {
         id: doc.id,
         ...data,
-        createdAt: data.createdAt?.toDate?.() || new Date(),
-        updatedAt: data.updatedAt?.toDate?.() || new Date(),
+        createdAt: parseFirestoreDate(data.createdAt) || new Date(),
+        updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
         memberDetails: data.memberDetails?.map((m: {
           userId: string;
           role: string;
@@ -131,8 +157,8 @@ export class DatabaseService {
     return {
       id: docSnap.id,
       ...data,
-      createdAt: data.createdAt?.toDate?.() || new Date(),
-      updatedAt: data.updatedAt?.toDate?.() || new Date(),
+      createdAt: parseFirestoreDate(data.createdAt) || new Date(),
+      updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
       memberDetails: data.memberDetails?.map((m: {
         userId: string;
         role: string;
@@ -154,7 +180,7 @@ export class DatabaseService {
   static async createCampaign(userId: string, data: CreateCampaignData): Promise<string> {
     // New campaigns always start in 'planning' status
     // Status will be updated to 'in_review' when plan is approved and posts are generated
-    const status: 'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'paused' = 'planning'
+    const status: 'planning' | 'in_review' | 'scheduled' | 'running' | 'published' = 'planning'
 
     // Validate that dates are within 30 days from today (same as compose page schedule functionality)
     if (data.startDate || data.endDate) {
@@ -217,10 +243,10 @@ export class DatabaseService {
       return {
         id: doc.id,
         ...data,
-        startDate: data.startDate?.toDate?.() || undefined,
-        endDate: data.endDate?.toDate?.() || undefined,
-        createdAt: data.createdAt?.toDate?.() || new Date(),
-        updatedAt: data.updatedAt?.toDate?.() || new Date()
+        startDate: parseFirestoreDate(data.startDate),
+        endDate: parseFirestoreDate(data.endDate),
+        createdAt: parseFirestoreDate(data.createdAt) || new Date(),
+        updatedAt: parseFirestoreDate(data.updatedAt) || new Date()
       } as Campaign;
     });
 
@@ -240,10 +266,10 @@ export class DatabaseService {
     for (const campaign of campaigns) {
       if (!campaign.startDate || !campaign.endDate) continue
 
-      // Don't update workflow states (planning, in_review) or manually paused campaigns
+      // Don't update workflow states (planning, in_review)
       // Only 'scheduled' and 'running' campaigns should be auto-updated based on dates
       // 'scheduled' campaigns should transition to 'running' when start date arrives
-      if (campaign.status === 'planning' || campaign.status === 'in_review' || campaign.status === 'paused') {
+      if (campaign.status === 'planning' || campaign.status === 'in_review') {
         continue
       }
 
@@ -293,8 +319,8 @@ export class DatabaseService {
     return {
       id: docSnap.id,
       ...data,
-      createdAt: data.createdAt?.toDate?.() || new Date(),
-      updatedAt: data.updatedAt?.toDate?.() || new Date()
+      createdAt: parseFirestoreDate(data.createdAt) || new Date(),
+      updatedAt: parseFirestoreDate(data.updatedAt) || new Date()
     } as Campaign;
   }
 
@@ -325,10 +351,10 @@ export class DatabaseService {
       return {
         id: doc.id,
         ...data,
-        scheduledFor: data.scheduledFor?.toDate?.() || new Date(),
-        createdAt: data.createdAt?.toDate?.() || new Date(),
-        updatedAt: data.updatedAt?.toDate?.() || new Date(),
-        publishedAt: data.publishedAt?.toDate?.()
+        scheduledFor: parseFirestoreDate(data.scheduledFor) || new Date(),
+        createdAt: parseFirestoreDate(data.createdAt) || new Date(),
+        updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
+        publishedAt: parseFirestoreDate(data.publishedAt)
       } as ScheduledPost;
     });
   }
@@ -348,10 +374,10 @@ export class DatabaseService {
       return {
         id: doc.id,
         ...data,
-        scheduledFor: data.scheduledFor?.toDate?.() || new Date(),
-        createdAt: data.createdAt?.toDate?.() || new Date(),
-        updatedAt: data.updatedAt?.toDate?.() || new Date(),
-        publishedAt: data.publishedAt?.toDate?.()
+        scheduledFor: parseFirestoreDate(data.scheduledFor) || new Date(),
+        createdAt: parseFirestoreDate(data.createdAt) || new Date(),
+        updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
+        publishedAt: parseFirestoreDate(data.publishedAt)
       } as ScheduledPost;
     });
     console.log('[DatabaseService] Returning posts:', posts);
@@ -375,10 +401,10 @@ export class DatabaseService {
         return {
           id: doc.id,
           ...data,
-          scheduledFor: data.scheduledFor?.toDate?.() || new Date(),
-          createdAt: data.createdAt?.toDate?.() || new Date(),
-          updatedAt: data.updatedAt?.toDate?.() || new Date(),
-          publishedAt: data.publishedAt?.toDate?.()
+          scheduledFor: parseFirestoreDate(data.scheduledFor) || new Date(),
+          createdAt: parseFirestoreDate(data.createdAt) || new Date(),
+          updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
+          publishedAt: parseFirestoreDate(data.publishedAt)
         } as ScheduledPost;
       });
       callback(posts);
@@ -645,10 +671,10 @@ export class DatabaseService {
     return {
       id: docSnap.id,
       ...data,
-      scheduledFor: data.scheduledFor?.toDate?.() || new Date(),
-      createdAt: data.createdAt?.toDate?.() || new Date(),
-      updatedAt: data.updatedAt?.toDate?.() || new Date(),
-      publishedAt: data.publishedAt?.toDate?.()
+      scheduledFor: parseFirestoreDate(data.scheduledFor) || new Date(),
+      createdAt: parseFirestoreDate(data.createdAt) || new Date(),
+      updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
+      publishedAt: parseFirestoreDate(data.publishedAt)
     } as ScheduledPost;
   }
 
@@ -667,10 +693,10 @@ export class DatabaseService {
       return {
         id: doc.id,
         ...data,
-        scheduledFor: data.scheduledFor?.toDate?.() || new Date(),
-        createdAt: data.createdAt?.toDate?.() || new Date(),
-        updatedAt: data.updatedAt?.toDate?.() || new Date(),
-        publishedAt: data.publishedAt?.toDate?.()
+        scheduledFor: parseFirestoreDate(data.scheduledFor) || new Date(),
+        createdAt: parseFirestoreDate(data.createdAt) || new Date(),
+        updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
+        publishedAt: parseFirestoreDate(data.publishedAt)
       } as ScheduledPost;
     });
   }

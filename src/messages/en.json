@@ -2121,8 +2121,7 @@
       "inReview": "In Review",
       "scheduled": "Scheduled",
       "running": "Running",
-      "published": "Published",
-      "paused": "Paused"
+      "published": "Published"
     },
     "table": {
       "name": "Name",
@@ -2139,6 +2138,10 @@
       "dateRange": "Date Range",
       "frequency": "Frequency",
       "allPlatforms": "All Platforms"
+    },
+    "pagination": {
+      "showing": "Showing {start} to {end} of {total} campaigns",
+      "rowsPerPage": "Rows per page:"
     },
     "modal": {
       "title": "Create New Campaign",

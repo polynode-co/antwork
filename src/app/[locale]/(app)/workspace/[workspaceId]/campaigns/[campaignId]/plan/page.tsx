@@ -1390,9 +1390,13 @@ export default function CampaignPlanPage() {
 
   const addPost = useCallback(() => {
     if (!plan || !campaign) return
-    
+
+    // Safely get start date, fallback to today if not set
+    const startDate = campaign.startDate ? new Date(campaign.startDate) : new Date()
+    const scheduledFor = !isNaN(startDate.getTime()) ? startDate.toISOString() : new Date().toISOString()
+
     const newPost: PlannedPost = {
-      scheduledFor: new Date(campaign.startDate).toISOString(),
+      scheduledFor,
       suggestedTime: '09:00',
       postStructure: '', // Empty
       format: '', // Empty
@@ -2762,18 +2766,18 @@ export default function CampaignPlanPage() {
 
       {/* Unsaved Changes Warning Dialog */}
       <AlertDialog open={showUnsavedChangesDialog} onOpenChange={setShowUnsavedChangesDialog}>
-        <AlertDialogContent>
+        <AlertDialogContent className="bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10">
           <AlertDialogHeader>
-            <AlertDialogTitle>Unsaved Changes</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle className="text-palette-navy dark:text-palette-cream">Unsaved Changes</AlertDialogTitle>
+            <AlertDialogDescription className="text-gray-600 dark:text-palette-cream/70">
               You have unsaved changes to your campaign plan. Would you like to save them before leaving?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={handleDiscardAndNavigate}>
+            <AlertDialogCancel onClick={handleDiscardAndNavigate} className="border-gray-200 dark:border-palette-cream/20 dark:bg-transparent dark:text-palette-cream dark:hover:bg-palette-cream/10">
               Discard Changes
             </AlertDialogCancel>
-            <AlertDialogAction onClick={handleSaveAndNavigate} className="bg-palette-navy text-white hover:bg-palette-navy/90">
+            <AlertDialogAction onClick={handleSaveAndNavigate} className="bg-palette-navy dark:bg-palette-orange text-white hover:bg-palette-navy/90 dark:hover:bg-palette-orange/90">
               Save Changes
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -1303,6 +1303,26 @@ export async function GET(
       }
     }
     
+    // Defensive fix: If plan exists but status is still 'generating', update it to 'completed'
+    // This handles cases where the status update failed or was interrupted
+    try {
+      const campaignDoc = await adminDb.collection('campaigns').doc(campaignId).get();
+      if (campaignDoc.exists) {
+        const campaignData = campaignDoc.data();
+        if (campaignData?.planGenerationStatus === 'generating' || campaignData?.planGenerationStatus === 'pending') {
+          await adminDb.collection('campaigns').doc(campaignId).update({
+            planGenerationStatus: 'completed',
+            planGenerationError: null,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+          console.log(`[Campaign Plan GET] Fixed stale planGenerationStatus for campaign ${campaignId}`);
+        }
+      }
+    } catch (statusError) {
+      // Don't fail the request if status update fails, just log it
+      console.error('Error fixing stale planGenerationStatus:', statusError);
+    }
+
     return NextResponse.json({
       success: true,
       plan: planData?.plan,
