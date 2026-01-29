@@ -287,10 +287,24 @@
           "description": "Content goes live across LinkedIn, X, Instagram, TikTok, and all the platforms you actually use. Done."
         }
       },
+      "identity": {
+        "title": "Identity"
+      },
       "voice": {
+        "title": "Tone of Voice",
         "professional": "Professional",
         "clear": "Clear",
         "direct": "Direct"
+      },
+      "goals": {
+        "title": "Goals",
+        "item1": "Grow social presence",
+        "item2": "Drive engagement"
+      },
+      "audience": {
+        "title": "Audience",
+        "item1": "Marketing teams",
+        "item2": "SaaS founders"
       },
       "cta": "Try It Free for 7 Days"
     },

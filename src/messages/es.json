@@ -287,10 +287,24 @@
           "description": "El contenido se publica en LinkedIn, X, Instagram, TikTok y todas las plataformas que realmente usas. Listo."
         }
       },
+      "identity": {
+        "title": "Identidad"
+      },
       "voice": {
+        "title": "Tono de Voz",
         "professional": "Profesional",
         "clear": "Claro",
         "direct": "Directo"
+      },
+      "goals": {
+        "title": "Objetivos",
+        "item1": "Crecer presencia social",
+        "item2": "Impulsar engagement"
+      },
+      "audience": {
+        "title": "Audiencia",
+        "item1": "Equipos de marketing",
+        "item2": "Fundadores de SaaS"
       },
       "cta": "Pruébalo Gratis por 7 Días"
     },

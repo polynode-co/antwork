@@ -3,8 +3,7 @@
 import React from "react";
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { Badge } from "@/components/ui/badge";
-import { Globe, Sparkles, Wand2, Calendar, Rocket, ArrowRight, CheckCircle2, X, Edit3, Link2 } from "lucide-react";
+import { Globe, Sparkles, Wand2, Calendar, Rocket, ArrowRight, CheckCircle2, X, Edit3, Link2, Target, Users, Palette, MessageCircle } from "lucide-react";
 import { motion } from "framer-motion";
 import Image from "next/image";
 
@@ -64,69 +63,105 @@ export default function HowItWorksSection() {
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5, delay: 0.2 }}
-          className="space-y-3"
         >
-          {/* Logo + Brand Colors + Voice Badges on same row */}
-          <div className="flex items-center gap-3 flex-wrap">
-            {/* Logo */}
-            <motion.div
-              initial={{ scale: 0, rotate: -180 }}
-              whileInView={{ scale: 1, rotate: 0 }}
-              viewport={{ once: true }}
-              transition={{ 
-                delay: 0.25,
-                type: "spring",
-                stiffness: 200
-              }}
-              className="w-12 h-12 flex items-center justify-center flex-shrink-0"
-            >
-              <Image 
-                src="/logo.svg" 
-                alt="Logo" 
-                width={48} 
-                height={48}
-                className="brightness-0 invert opacity-90"
-              />
-            </motion.div>
-            
-            {/* Brand Colors */}
-            <div className="flex gap-2">
-              {["#FF6D1F", "#222222", "#F5E7C6"].map((color, idx) => (
+          {/* 2x2 Grid layout */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
+            {/* Row 1: Identity | Goals */}
+            {/* Identity */}
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <Palette className="w-3.5 h-3.5 text-palette-orange" />
+                <span className="text-xs text-palette-cream/60 font-medium">{t('identity.title')}</span>
+              </div>
+              <div className="flex items-center gap-2">
                 <motion.div
-                  key={idx}
                   initial={{ scale: 0, rotate: -180 }}
                   whileInView={{ scale: 1, rotate: 0 }}
                   viewport={{ once: true }}
-                  transition={{ 
-                    delay: 0.3 + idx * 0.1,
-                    type: "spring",
-                    stiffness: 200
-                  }}
-                  className="w-12 h-12 rounded-lg shadow-lg border-2 border-palette-cream/20"
-                  style={{ backgroundColor: color }}
-                />
-              ))}
-            </div>
-            
-            {/* Voice Badges on the right */}
-            <div className="flex gap-2 flex-wrap ml-auto">
-              {[
-                { key: "professional", label: t('voice.professional') },
-                { key: "clear", label: t('voice.clear') },
-                { key: "direct", label: t('voice.direct') }
-              ].map((tone, idx) => (
-                <motion.div
-                  key={tone.key}
-                  initial={{ opacity: 0, y: 10 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: 0.5 + idx * 0.1 }}
+                  transition={{ delay: 0.25, type: "spring", stiffness: 200 }}
+                  className="w-9 h-9 flex items-center justify-center flex-shrink-0"
                 >
-                  <Badge className="bg-palette-orange/10 text-palette-orange border-palette-orange/20 text-xs">
-                    {tone.label}
-                  </Badge>
+                  <Image src="/logo.svg" alt="Logo" width={36} height={36} className="brightness-0 invert opacity-90" />
                 </motion.div>
-              ))}
+                {["#FF6D1F", "#222222", "#F5E7C6"].map((color, idx) => (
+                  <motion.div
+                    key={idx}
+                    initial={{ scale: 0, rotate: -180 }}
+                    whileInView={{ scale: 1, rotate: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: 0.3 + idx * 0.1, type: "spring", stiffness: 200 }}
+                    className="w-9 h-9 rounded-lg shadow-lg border-2 border-palette-cream/20"
+                    style={{ backgroundColor: color }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Goals */}
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <Target className="w-3.5 h-3.5 text-palette-blue" />
+                <span className="text-xs text-palette-cream/60 font-medium">{t('goals.title')}</span>
+              </div>
+              <div className="space-y-1.5">
+                {[t('goals.item1'), t('goals.item2')].map((goal, idx) => (
+                  <motion.div
+                    key={idx}
+                    initial={{ opacity: 0, x: 10 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: 0.4 + idx * 0.1 }}
+                    className="text-xs text-palette-cream/70 bg-palette-blue/10 px-2 py-1.5 rounded-md border border-palette-blue/20"
+                  >
+                    {goal}
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+
+            {/* Row 2: Tone of Voice | Audience */}
+            {/* Tone of Voice */}
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <MessageCircle className="w-3.5 h-3.5 text-purple-500" />
+                <span className="text-xs text-palette-cream/60 font-medium">{t('voice.title')}</span>
+              </div>
+              <div className="flex gap-1.5 flex-wrap">
+                {[t('voice.professional'), t('voice.clear'), t('voice.direct')].map((tone, idx) => (
+                  <motion.div
+                    key={idx}
+                    initial={{ opacity: 0, y: 10 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: 0.5 + idx * 0.1 }}
+                    className="text-xs text-palette-cream/70 bg-purple-500/10 px-2 py-1.5 rounded-md border border-purple-500/20"
+                  >
+                    {tone}
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+
+            {/* Audience */}
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <Users className="w-3.5 h-3.5 text-green-500" />
+                <span className="text-xs text-palette-cream/60 font-medium">{t('audience.title')}</span>
+              </div>
+              <div className="space-y-1.5">
+                {[t('audience.item1'), t('audience.item2')].map((audience, idx) => (
+                  <motion.div
+                    key={idx}
+                    initial={{ opacity: 0, x: 10 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: 0.6 + idx * 0.1 }}
+                    className="text-xs text-palette-cream/70 bg-green-500/10 px-2 py-1.5 rounded-md border border-green-500/20"
+                  >
+                    {audience}
+                  </motion.div>
+                ))}
+              </div>
             </div>
           </div>
         </motion.div>
