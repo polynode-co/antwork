@@ -477,8 +477,8 @@ export default function PostsPage() {
                             isActive={currentPage === page}
                             className={cn(
                               "cursor-pointer",
-                              currentPage === page 
-                                ? "bg-palette-orange text-white dark:text-palette-cream border-0 shadow-sm hover:bg-palette-orange/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 font-semibold" 
+                              currentPage === page
+                                ? "bg-palette-dark text-white dark:bg-palette-orange dark:text-palette-cream border-0 shadow-sm hover:bg-palette-dark/90 dark:hover:bg-palette-orange/90 font-semibold"
                                 : "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter text-palette-dark/70 dark:text-palette-cream/70"
                             )}
                           >

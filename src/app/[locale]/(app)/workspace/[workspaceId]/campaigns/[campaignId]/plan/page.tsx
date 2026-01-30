@@ -58,6 +58,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Calendar as CalendarComponent } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslations, useLocale } from 'next-intl'
+import { useAICreditToast } from '@/hooks/use-ai-credit-toast'
 import { ChatbotInput } from '@/components/ui/chatbot-input'
 import { ErrorSuppression } from '@/components/common/error-suppression'
 import { FullCalendar, FullCalendarTranslations } from '@/components/calendar/full-calendar'
@@ -167,6 +168,7 @@ export default function CampaignPlanPage() {
   
   const { campaigns, scheduledPosts, loading: workspaceLoading } = useWorkspace()
   const { user } = useAuth()
+  const { showCreditErrorToast } = useAICreditToast()
 
   // Check for plan generation status (for background plan generation)
   const { isPlanGenerating, hasPlanFailed, planGenerationError } = useCampaignPlanStatus(campaignId)
@@ -542,7 +544,14 @@ export default function CampaignPlanPage() {
           } catch (planError) {
             console.error('Error generating plan:', planError)
             const errorMessage = planError instanceof Error ? planError.message : 'Failed to generate campaign plan'
-            toast.error(errorMessage)
+            // Check if it's a credits error - show persistent toast with Pay as you go action
+            const isCreditsError = errorMessage.toLowerCase().includes('credit')
+            if (isCreditsError) {
+              const isTrialing = errorMessage.toLowerCase().includes('trial')
+              showCreditErrorToast({ isTrialing })
+            } else {
+              toast.error(errorMessage)
+            }
             // Reset flag on error so user can retry
             hasLoadedPlan.current = false
             throw planError // Re-throw to be caught by outer catch
@@ -559,7 +568,15 @@ export default function CampaignPlanPage() {
         }
       } catch (error) {
         console.error('Error loading plan:', error)
-        toast.error(error instanceof Error ? error.message : tToasts('loadError'))
+        const errorMessage = error instanceof Error ? error.message : tToasts('loadError')
+        // Check if it's a credits error - show persistent toast with Pay as you go action
+        const isCreditsError = errorMessage.toLowerCase().includes('credit')
+        if (isCreditsError) {
+          const isTrialing = errorMessage.toLowerCase().includes('trial')
+          showCreditErrorToast({ isTrialing })
+        } else {
+          toast.error(errorMessage)
+        }
         setLoading(false)
         // Reset flag on error so user can retry
         hasLoadedPlan.current = false
@@ -1185,6 +1202,7 @@ export default function CampaignPlanPage() {
         availableGoals,
         availableAudiences,
         availableVoices,
+        locale, // Pass locale for content generation in user's language
       })
 
       if (result) {
@@ -1219,7 +1237,7 @@ export default function CampaignPlanPage() {
     } finally {
       setGeneratingPostIndex(null)
     }
-  }, [plan, generatingPostIndex, generateIdea, workspaceId, campaignId, availableGoals, availableAudiences, availableVoices, updatePost, tPostToasts])
+  }, [plan, generatingPostIndex, generateIdea, workspaceId, campaignId, availableGoals, availableAudiences, availableVoices, updatePost, tPostToasts, locale])
 
   // Memoize the dependency string to avoid recreating it on every render
   const postFieldsKey = React.useMemo(() => {
@@ -1514,7 +1532,14 @@ export default function CampaignPlanPage() {
     } catch (error) {
       console.error('Error approving plan:', error)
       const errorMessage = error instanceof Error ? error.message : 'Failed to approve plan'
-      toast.error(errorMessage)
+      // Check if it's a credits error - show persistent toast with Pay as you go action
+      const isCreditsError = errorMessage.toLowerCase().includes('credit')
+      if (isCreditsError) {
+        const isTrialing = errorMessage.toLowerCase().includes('trial')
+        showCreditErrorToast({ isTrialing })
+      } else {
+        toast.error(errorMessage)
+      }
     } finally {
       setSaving(false)
     }
@@ -2602,7 +2627,7 @@ export default function CampaignPlanPage() {
                                   <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
                                 </TooltipTrigger>
                                 <TooltipContent side="top" className="max-w-[250px]">
-                                  <p className="text-xs">{tPostLabels('generateImageTooltip') || 'AI will create a custom image to accompany your post based on the content and any image instructions you provide'}</p>
+                                  <p className="text-xs">{tPostLabels('generateImageTooltip') || 'AI will create a custom image using your Brand DNA (colors, typography, brand name) along with the post content and any additional image instructions'}</p>
                                 </TooltipContent>
                               </Tooltip>
                             </TooltipProvider>
@@ -2654,7 +2679,7 @@ export default function CampaignPlanPage() {
                           <div className="mt-3">
                             <label className="text-xs font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5 mb-1.5">
                               <ImageIcon className="h-3.5 w-3.5" />
-                              Image Instructions
+                              {tPostLabels('imageInstructions') || 'Image Instructions'}
                             </label>
                             <Textarea
                               key={`${index}-imageInstructions`}
@@ -2668,7 +2693,7 @@ export default function CampaignPlanPage() {
                                   updatePostDebounced(index, 'imageInstructions', e.target.value)
                                 })
                               }}
-                              placeholder="Add specific instructions for the image (e.g., 'use brand colors', 'include product photo', 'minimalist style')"
+                              placeholder={tPostPlaceholders('imageInstructionsPlaceholder') || 'Add specific instructions for the image...'}
                               disabled={isBlocked}
                               className="min-h-[80px] text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream placeholder:text-gray-500 dark:placeholder:text-gray-400 resize-none"
                             />

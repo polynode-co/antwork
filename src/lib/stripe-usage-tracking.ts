@@ -10,6 +10,7 @@ import { SubscriptionService } from '@/services/subscription-service';
 import { getPlanLimits, PlanType } from '@/lib/plan-limits';
 import { getAdminDb, admin } from './firebase-admin';
 import { getAICreditsMeteredPriceId } from './stripe-price-ids';
+import { TRIAL_AI_CREDITS } from './subscription-limits';
 
 /**
  * Initialize Stripe client
@@ -76,7 +77,7 @@ async function ensureMeteredPriceItem(
 
 /**
  * Check if user has exceeded their monthly AI credit allocation
- * Trial users get 300 AI credits regardless of their chosen plan
+ * Trial users get TRIAL_AI_CREDITS regardless of their chosen plan
  */
 export async function hasExceededMonthlyAllocation(
   userId: string,
@@ -94,9 +95,9 @@ export async function hasExceededMonthlyAllocation(
     const effectivePlan = await SubscriptionService.getEffectivePlan(userId);
     const limits = getPlanLimits(effectivePlan as PlanType);
     
-    // Trial users get fixed 300 credits, non-trial users get their plan's credits
+    // Trial users get fixed trial credits, non-trial users get their plan's credits
     const isTrialing = subscription.subscriptionStatus === 'trialing';
-    const monthlyAllocation = isTrialing ? 300 : limits.aiCredits;
+    const monthlyAllocation = isTrialing ? TRIAL_AI_CREDITS : limits.aiCredits;
     
     // Get current credits used from Firestore
     const adminDb = getAdminDb();
@@ -114,7 +115,7 @@ export async function hasExceededMonthlyAllocation(
 
 /**
  * Get the number of credits that exceed the monthly allocation (overage)
- * Trial users get 300 AI credits regardless of their chosen plan
+ * Trial users get TRIAL_AI_CREDITS regardless of their chosen plan
  */
 export async function getOverageCredits(
   userId: string,
@@ -131,9 +132,9 @@ export async function getOverageCredits(
     const effectivePlan = await SubscriptionService.getEffectivePlan(userId);
     const limits = getPlanLimits(effectivePlan as PlanType);
     
-    // Trial users get fixed 300 credits, non-trial users get their plan's credits
+    // Trial users get fixed trial credits, non-trial users get their plan's credits
     const isTrialing = subscription.subscriptionStatus === 'trialing';
-    const monthlyAllocation = isTrialing ? 300 : limits.aiCredits;
+    const monthlyAllocation = isTrialing ? TRIAL_AI_CREDITS : limits.aiCredits;
     
     // Get current credits used from Firestore
     const adminDb = getAdminDb();
@@ -255,14 +256,21 @@ export async function recordAICreditUsage(
 ): Promise<void> {
   try {
     const adminDb = getAdminDb();
-    
+
+    // Check if this usage will exceed monthly allocation BEFORE incrementing
+    // This determines if this specific usage is overage
+    const overageCredits = await getOverageCredits(userId, creditsUsed);
+    const isOverage = overageCredits > 0;
+
     // Always deduct credits from Firestore for tracking
     await SubscriptionService.incrementAICredits(userId, creditsUsed);
-    
-    // Store transaction history
+
+    // Store transaction history with overage flag
     const transactionData: {
       userId: string;
       creditsUsed: number;
+      isOverage: boolean;
+      overageCredits: number;
       workspaceId?: string;
       workspaceName?: string;
       operation?: string;
@@ -277,6 +285,8 @@ export async function recordAICreditUsage(
     } = {
       userId,
       creditsUsed,
+      isOverage,
+      overageCredits, // How many of these credits are overage (could be partial)
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     };
 
@@ -291,12 +301,9 @@ export async function recordAICreditUsage(
 
     // Store in ai_credit_usage collection
     await adminDb.collection('ai_credit_usage').add(transactionData);
-    
-    // Check if user has exceeded monthly allocation
-    const hasExceeded = await hasExceededMonthlyAllocation(userId, creditsUsed);
-    
-    if (hasExceeded) {
-      // Record overage to Stripe for billing
+
+    // If there's overage, record to Stripe for billing
+    if (isOverage) {
       await recordUsageToStripe(userId, creditsUsed);
     }
   } catch (error) {

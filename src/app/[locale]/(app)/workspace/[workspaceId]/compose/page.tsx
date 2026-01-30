@@ -1961,6 +1961,7 @@ export default function ComposePage() {
         onOpenChange={setShowAIContentModal}
         workspaceId={workspaceId}
         brandDna={brandDna}
+        campaign={selectedCampaignObj}
         selectedPlatforms={selectedPlatforms.map(accountId => {
           const account = socialAccounts.find(a => a.id === accountId)
           return account?.platform.toLowerCase() || accountId

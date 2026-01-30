@@ -48,9 +48,10 @@ export function PlatformContentTabs({
     .map(platformId => socialAccounts.find(acc => acc.id === platformId))
     .filter((acc): acc is SocialAccount => acc !== undefined)
 
-  // Get active account
+  // Get active account - could be by account ID or platform name
   const activeAccount = activePlatformTab
-    ? socialAccounts.find(acc => acc.id === activePlatformTab)
+    ? socialAccounts.find(acc => acc.id === activePlatformTab) ||
+      socialAccounts.find(acc => acc.platform.toLowerCase() === activePlatformTab.toLowerCase())
     : selectedAccounts[0]
 
   // Get platform for active tab
@@ -60,9 +61,11 @@ export function PlatformContentTabs({
   const maxLength = activePlatform ? PLATFORM_TEXT_LIMITS[activePlatform] || 3000 : 3000
 
   // Get current text for active platform
-  // Check if key exists (not just truthy) to allow empty strings
-  const currentText = activePlatformTab && activePlatformTab in platformTexts
-    ? platformTexts[activePlatformTab]
+  // platformTexts uses platform names as keys, but activePlatformTab could be account ID or platform name
+  // So we need to resolve to platform name for lookup
+  const platformKey = activePlatform || activePlatformTab?.toLowerCase()
+  const currentText = platformKey && platformKey in platformTexts
+    ? platformTexts[platformKey]
     : baseContent
 
   // Character count
@@ -72,8 +75,11 @@ export function PlatformContentTabs({
   const isOverLimit = characterCount > maxLength
 
   // Check if platform has custom text (different from base)
+  // platformId could be account ID, so we need to resolve to platform name for lookup
   const hasCustomText = (platformId: string) => {
-    const text = platformTexts[platformId]
+    const account = socialAccounts.find(acc => acc.id === platformId)
+    const platformName = account?.platform.toLowerCase() || platformId.toLowerCase()
+    const text = platformTexts[platformName]
     return text !== undefined && text !== baseContent
   }
 
@@ -83,8 +89,9 @@ export function PlatformContentTabs({
   // Handle emoji insertion
   const handleEmojiSelect = (emoji: string) => {
     if (isOptimizing) return
-    const platformId = activePlatformTab || selectedAccounts[0]?.id
-    if (!platformId) return
+    // Use platform name as key since platformTexts uses platform names
+    const platformName = activePlatform || selectedAccounts[0]?.platform.toLowerCase()
+    if (!platformName) return
 
     const position = cursorPosition
     const beforeCursor = currentText.substring(0, position)
@@ -92,7 +99,7 @@ export function PlatformContentTabs({
     const newContent = `${beforeCursor}${emoji}${afterCursor}`
 
     if (newContent.length <= maxLength) {
-      onPlatformTextChange(platformId, newContent)
+      onPlatformTextChange(platformName, newContent)
       // Update cursor position
       setTimeout(() => {
         if (textareaRef.current) {
@@ -129,12 +136,15 @@ export function PlatformContentTabs({
       <div className="flex items-center gap-2 flex-wrap">
         <TooltipProvider delayDuration={300}>
           {selectedAccounts.map((account) => {
+            // Check if this account's tab is active - could match by ID or platform name
             const isActive = activePlatformTab === account.id ||
+              activePlatformTab?.toLowerCase() === account.platform.toLowerCase() ||
               (!activePlatformTab && selectedAccounts[0]?.id === account.id)
             const hasCustom = hasCustomText(account.id)
             const platform = account.platform.toLowerCase() as Platform
             const limit = PLATFORM_TEXT_LIMITS[platform] || 3000
-            const text = account.id in platformTexts ? platformTexts[account.id] : baseContent
+            // Use platform name for lookup since platformTexts uses platform names as keys
+            const text = platform in platformTexts ? platformTexts[platform] : baseContent
             const isOver = text.length > limit
             const isEmpty = !text || text.trim().length === 0
             const hasError = isOver || isEmpty
@@ -204,9 +214,10 @@ export function PlatformContentTabs({
             ref={textareaRef}
             value={currentText}
             onChange={(e) => {
-              if (activePlatformTab || selectedAccounts[0]) {
-                const platformId = activePlatformTab || selectedAccounts[0].id
-                onPlatformTextChange(platformId, e.target.value)
+              if (activePlatform || selectedAccounts[0]) {
+                // Use platform name as key since platformTexts uses platform names
+                const platformName = activePlatform || selectedAccounts[0].platform.toLowerCase()
+                onPlatformTextChange(platformName, e.target.value)
               }
             }}
             onSelect={handleSelectionChange}

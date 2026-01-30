@@ -12,6 +12,15 @@
     "completeSetup": "Completar Configuración",
     "loading": "Cargando...",
     "loadingDashboard": "Cargando tu panel...",
+    "verifyingAccess": "Verificando acceso...",
+    "redirectingToLogin": "Redirigiendo al inicio de sesión...",
+    "emailVerificationRequired": "Verificación de correo requerida...",
+    "redirectingToOnboarding": "Redirigiendo a la configuración inicial...",
+    "subscriptionExpired": "Suscripción expirada. Redirigiendo a facturación...",
+    "paymentIssueDetected": "Problema de pago detectado. Redirigiendo a facturación...",
+    "verifyingResetLink": "Verificando enlace de recuperación...",
+    "loadingAccounts": "Cargando {accountType}...",
+    "redirecting": "Redirigiendo...",
     "error": "Error",
     "success": "Éxito",
     "popular": "Popular",
@@ -37,6 +46,26 @@
       "discardAllButton": "Descartar Todas",
       "post": "publicación",
       "posts": "publicaciones"
+    },
+    "aiCredits": {
+      "insufficientCredits": "Créditos de IA Agotados",
+      "creditsExhausted": "Se han agotado tus créditos de IA. Activa Pago por uso para continuar usando funciones de IA, o espera a tu próximo ciclo de facturación.",
+      "trialCreditsExhausted": "Has usado todos tus créditos de IA de prueba. Activa tu suscripción ahora para obtener más créditos y desbloquear todas las funciones.",
+      "enablePayAsYouGo": "Activar Pago por uso",
+      "activateSubscription": "Activar Suscripción",
+      "viewUsage": "Ver Uso",
+      "payAsYouGoEnabled": "¡Pago por uso activado!",
+      "payAsYouGoEnabledDescription": "Ahora puedes continuar usando funciones de IA. Los créditos adicionales se facturarán a €0.02 por crédito.",
+      "lowCreditsTitle": "Créditos de IA Bajos",
+      "lowCreditsDescription": "Te quedan {remaining} créditos ({percentage}%). Considera activar Pago por uso para evitar interrupciones.",
+      "trialNotAllowed": "El pago por uso no está disponible durante el período de prueba. Por favor espera a que tu suscripción se active.",
+      "enablePayAsYouGoError": "Error al activar el pago por uso",
+      "activatingSubscription": "Activando suscripción...",
+      "subscriptionActivated": "¡Suscripción Activada!",
+      "subscriptionActivatedDescription": "Tu período de prueba ha terminado y tu suscripción está activa. ¡Disfruta de todas las funciones!",
+      "activateSubscriptionError": "Error al activar la suscripción. Por favor, inténtalo de nuevo.",
+      "notOnTrial": "No estás actualmente en un período de prueba.",
+      "noSubscription": "No se encontró ninguna suscripción. Por favor, suscríbete primero."
     }
   },
   "commandPalette": {
@@ -123,9 +152,15 @@
       "cancel": "Cancelar",
       "create": "Crear Espacio de Trabajo",
       "creating": "Creando...",
+      "validating": "Validando...",
       "errors": {
         "invalidUrl": "Por favor ingresa una URL válida (ej: ejemplo.com o www.ejemplo.com)",
-        "invalidUrlWithExtension": "Por favor ingresa una URL válida con un dominio y extensión"
+        "invalidDomain": "Por favor ingresa un dominio válido con una extensión correcta (ej: .com, .org, .io)",
+        "invalidUrlWithExtension": "Por favor ingresa una URL válida con un dominio y extensión",
+        "domainNotFound": "Este dominio no existe. Por favor verifica la URL e intenta de nuevo.",
+        "websiteTimeout": "El sitio web está tardando demasiado en responder. Puedes continuar, pero la extracción de marca podría no funcionar.",
+        "sslError": "El sitio web tiene un problema con el certificado SSL. Puedes continuar, pero la extracción de marca podría no funcionar.",
+        "websiteUnreachable": "El sitio web no está disponible actualmente. Puedes continuar, pero la extracción de marca podría no funcionar."
       }
     }
   },
@@ -2072,6 +2107,7 @@
       "title": "Créditos de IA",
       "description": "Créditos de generación de IA disponibles",
       "credits": "créditos",
+      "available": "Créditos Disponibles",
       "used": "Usados: {count} créditos este ciclo de facturación",
       "resetsOn": "Se restablece el {date}",
       "overage": "Exceso: {count} créditos más allá de tu plan",
@@ -2079,7 +2115,16 @@
       "exceeded": "Has excedido tu asignación mensual. Los créditos adicionales se facturan a €0.02 por crédito.",
       "exceededWithCharge": "Has excedido tu asignación mensual. Los créditos adicionales se facturan a €0.02 por crédito. Cargo estimado este ciclo: €{amount}.",
       "allUsed": "Has usado todos tus créditos de IA. Actualiza para más créditos o espera al próximo ciclo de facturación.",
-      "runningLow": "Te estás quedando sin créditos de IA. Los créditos adicionales más allá de tu plan se facturarán a €0.02 por crédito."
+      "allUsedTrial": "Has usado todos tus créditos de IA de prueba. Activa tu suscripción para continuar usando las funciones de IA.",
+      "runningLow": "Te estás quedando sin créditos de IA. Los créditos adicionales más allá de tu plan se facturarán a €0.02 por crédito.",
+      "activateSubscription": "Activar Suscripción"
+    },
+    "payAsYouGo": {
+      "title": "Pago por uso",
+      "tooltip": "Cuando está activado, puedes continuar usando funciones de IA después de agotar tus créditos mensuales. El uso adicional se facturará a €0.02 por crédito al final de tu ciclo de facturación.",
+      "trialTooltip": "El pago por uso no está disponible durante tu período de prueba. Estará disponible una vez que tu suscripción esté activa.",
+      "enabled": "Pago por uso activado. Los créditos de IA adicionales se facturarán a €0.02 por crédito.",
+      "disabled": "Pago por uso desactivado. Las funciones de IA no estarán disponibles cuando se agoten los créditos."
     },
     "workspaces": {
       "title": "Espacios de Trabajo",
@@ -2090,7 +2135,30 @@
     "aiCreditHistory": {
       "title": "Historial de Uso de Créditos de IA",
       "description": "Operaciones recientes que consumieron créditos de IA",
-      "noRecords": "Aún no se ha registrado ningún uso de créditos de IA"
+      "noRecords": "Aún no se ha registrado ningún uso de créditos de IA",
+      "headers": {
+        "dateTime": "Fecha y Hora",
+        "workspace": "Espacio de Trabajo",
+        "operation": "Operación",
+        "credits": "Créditos",
+        "tokens": "Tokens"
+      },
+      "filters": {
+        "allWorkspaces": "Todos los Espacios",
+        "allOperations": "Todas las Operaciones"
+      },
+      "credit": "crédito",
+      "credits": "créditos",
+      "type": {
+        "header": "Tipo",
+        "included": "Incluido",
+        "payAsYouGo": "Pago por uso"
+      }
+    },
+    "trialBanner": {
+      "title": "Período de Prueba - Plan {plan} con 300 Créditos de IA:",
+      "description": "Durante tu período de prueba, tienes acceso a los límites del plan {plan} mostrados a continuación, con 300 créditos de IA. Después de que termine tu prueba y se confirme el pago, obtendrás la asignación completa de créditos de IA de tu plan {plan}.",
+      "daysLeft": "Aún tienes {days} días restantes en tu período de prueba."
     },
     "pagination": {
       "showing": "Mostrando {start} a {end} de {total} {record}",
@@ -2361,7 +2429,9 @@
         "planSaveError": "Error al guardar el plan",
         "noPostsToGenerate": "No hay posts para generar. Por favor acepta al menos un post.",
         "platformsRemoved": "{count} plataforma(s) que requieren medios fueron eliminadas.",
-        "postGenerationStarted": "¡Generación de posts iniciada! Puedes seguir el progreso en la página de la campaña."
+        "postGenerationStarted": "¡Generación de posts iniciada! Puedes seguir el progreso en la página de la campaña.",
+        "viewUsage": "Ver Uso",
+        "creditsError": "Créditos de IA insuficientes. Activa Pago por uso para continuar, actualiza tu plan, o espera al próximo ciclo de facturación."
       },
       "actions": {
         "approvePlan": "Aprobar Plan y Generar Posts",
@@ -2389,10 +2459,11 @@
           "generateWithAI": "Generar con IA",
           "generatingWithAI": "Generando...",
           "generateImage": "Generar imagen adjunta",
-          "generateImageTooltip": "La IA creará una imagen personalizada para acompañar tu publicación basándose en el contenido y las instrucciones de imagen que proporciones",
+          "generateImageTooltip": "La IA creará una imagen personalizada usando tu Brand DNA (colores, tipografía, nombre de marca) junto con el contenido del post y cualquier instrucción adicional de imagen",
           "optimizePerPlatform": "Optimizar por plataforma",
           "optimizePerPlatformDescription": "Generar contenido único para cada plataforma",
-          "optimizePerPlatformTooltip": "Cuando está activado, la IA adaptará el contenido específicamente para cada plataforma (tono, longitud, hashtags). Cuando está desactivado, se usará el mismo contenido en todas las plataformas seleccionadas."
+          "optimizePerPlatformTooltip": "Cuando está activado, la IA adaptará el contenido específicamente para cada plataforma (tono, longitud, hashtags). Cuando está desactivado, se usará el mismo contenido en todas las plataformas seleccionadas.",
+          "imageInstructions": "Instrucciones de Imagen"
         },
         "placeholders": {
           "selectStructure": "Seleccionar estructura...",
@@ -2409,7 +2480,8 @@
           "postFocus": "Una idea sobre cómo los fundadores malutilizan las herramientas de IA",
           "selectGoal": "Seleccionar objetivo...",
           "selectVoice": "Seleccionar voz...",
-          "whatsThisPostAbout": "¿De qué trata este post?"
+          "whatsThisPostAbout": "¿De qué trata este post?",
+          "imageInstructionsPlaceholder": "Agregar instrucciones específicas para la imagen..."
         },
         "hashtags": {
           "yes": "Sí",
@@ -2635,6 +2707,8 @@
         "idle": "Sin posts generados"
       },
       "reviewPosts": "Revisar Posts",
+      "viewUsage": "Ver Uso",
+      "creditsError": "Créditos de IA insuficientes. Activa Pago por uso para continuar, actualiza tu plan, o espera al próximo ciclo de facturación.",
       "dateRange": "Rango de Fechas",
       "day": "día",
       "days": "días",
@@ -2806,7 +2880,8 @@
       "imageAdded": "Imagen agregada al post",
       "clearChat": "Limpiar chat",
       "clearChatConfirm": "¿Estás seguro de que quieres limpiar el historial de conversación?",
-      "conversationCleared": "Conversación limpiada"
+      "conversationCleared": "Conversación limpiada",
+      "viewUsage": "Ver Uso"
     },
     "draftSelection": {
       "title": "Cargar Borrador",
@@ -2968,11 +3043,12 @@
       "optimizePerPlatform": "Optimizar para cada plataforma",
       "optimizePerPlatformDescription": "Generar contenido único adaptado para cada plataforma seleccionada",
       "generateImage": "Generar imagen adjunta",
-      "generateImageTooltip": "Si no se proporcionan instrucciones específicas, la IA generará una imagen relacionada con el contenido de tu post",
+      "generateImageTooltip": "La IA creará una imagen personalizada usando tu Brand DNA (colores, tipografía, nombre de marca) junto con el contenido del post y cualquier instrucción adicional de imagen",
       "imageInstructions": "Instrucciones de Imagen (opcional)",
       "imageInstructionsPlaceholder": "Describe la imagen que deseas (ej., 'oficina moderna', 'patrón tecnológico abstracto')...",
       "generate": "Generar Contenido",
-      "generating": "Generando..."
+      "generating": "Generando...",
+      "viewUsage": "Ver Uso"
     },
     "editor": {
       "postContent": {

@@ -1,9 +1,10 @@
 "use client"
 
 import React from 'react'
-import { BrandDNA } from '@/types/database'
+import { BrandDNA, resolveBilingualArray, resolveBilingualString } from '@/types/database'
 import { ContentGuidelinesForm, type ContentGuidelinesFormData } from './content-guidelines-form'
 import { BrandIdentityStep } from './brand-identity-step'
+import { useParams } from 'next/navigation'
 
 interface BrandDnaFormContentProps {
   brandDna: BrandDNA
@@ -26,40 +27,51 @@ export function BrandDnaFormContent({
   websiteError,
   disableAutosave = false
 }: BrandDnaFormContentProps) {
-  // Parse content guidelines data
-  const parseValues = (value: string | string[] | undefined): string[] => {
-    if (!value) return []
-    if (Array.isArray(value)) return value
-    return value.split(',').map(v => v.trim()).filter(v => v)
-  }
+  // Get current locale for bilingual resolution
+  const params = useParams()
+  const locale = (params?.locale as string) || 'en'
 
+  // Use bilingual resolution helpers - they handle both legacy and bilingual formats
   const contentGuidelinesFormData: ContentGuidelinesFormData = {
-    mainGoals: Array.isArray(brandDna.contentGuidelines?.mainGoals) ? brandDna.contentGuidelines.mainGoals : [],
-    toneOfVoice: parseValues(brandDna.contentGuidelines?.toneOfVoice),
-    additionalGuidance: brandDna.contentGuidelines?.additionalGuidance || brandDna.contentGuidelines?.doNotMention || '', // Fallback to doNotMention for backward compatibility
-    targetAudience: Array.isArray(brandDna.contentGuidelines?.targetAudience) ? brandDna.contentGuidelines.targetAudience : [],
+    mainGoals: resolveBilingualArray(brandDna.contentGuidelines?.mainGoals, locale),
+    toneOfVoice: resolveBilingualArray(brandDna.contentGuidelines?.toneOfVoice, locale),
+    additionalGuidance: resolveBilingualString(brandDna.contentGuidelines?.additionalGuidance, locale) ||
+                       brandDna.contentGuidelines?.doNotMention || '', // Fallback to doNotMention for backward compatibility
+    targetAudience: resolveBilingualArray(brandDna.contentGuidelines?.targetAudience, locale),
   }
 
   const handleContentGuidelinesChange = (data: ContentGuidelinesFormData) => {
     // Only include fields that have values to avoid undefined in Firestore
+    // Save in bilingual format for language switching support
     const contentGuidelines: Partial<BrandDNA['contentGuidelines']> = {}
-    
+
+    // Helper to create bilingual structure from user-edited content
+    const toBilingualArray = (values: string[]) => ({
+      en: values,
+      es: values,
+    })
+
+    const toBilingualString = (value: string) => ({
+      en: value,
+      es: value,
+    })
+
     if (data.mainGoals && data.mainGoals.length > 0) {
-      contentGuidelines.mainGoals = data.mainGoals
+      contentGuidelines.mainGoals = toBilingualArray(data.mainGoals)
     }
-    
+
     if (data.toneOfVoice && data.toneOfVoice.length > 0) {
-      contentGuidelines.toneOfVoice = data.toneOfVoice
+      contentGuidelines.toneOfVoice = toBilingualArray(data.toneOfVoice)
     }
-    
+
     if (data.targetAudience && data.targetAudience.length > 0) {
-      contentGuidelines.targetAudience = data.targetAudience
+      contentGuidelines.targetAudience = toBilingualArray(data.targetAudience)
     }
-    
+
     if (data.additionalGuidance && data.additionalGuidance.trim()) {
-      contentGuidelines.additionalGuidance = data.additionalGuidance.trim()
+      contentGuidelines.additionalGuidance = toBilingualString(data.additionalGuidance.trim())
     }
-    
+
     const updatedBrandDna: BrandDNA = {
       ...brandDna,
       contentGuidelines

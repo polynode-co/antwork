@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { BrandDNA, Workspace, Campaign } from '@/types/database';
+import { BrandDNA, Workspace, Campaign, resolveBilingualArray } from '@/types/database';
 import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { checkAICredits } from '@/lib/quota-helpers';
 import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
@@ -170,13 +170,19 @@ Generate something fresh and distinctly different while still being relevant to 
 `
       : '';
 
+    // Determine language for content generation
+    const outputLanguage = locale === 'es' ? 'Spanish' : 'English';
+
     const prompt = `You are a creative social media strategist. Your task is to generate a single compelling post focus idea for a brand.
+
+=== LANGUAGE REQUIREMENT ===
+CRITICAL: Generate ALL content (postFocus and topics) in ${outputLanguage}. The entire response must be in ${outputLanguage}.
 
 === BRAND CONTEXT ===
 - Brand Name: ${brandContext.brandName}
 ${brandContext.keyMessages ? `- Key Messages: ${brandContext.keyMessages}` : ''}
-${brandDna.contentGuidelines?.toneOfVoice ? `- Brand Voice: ${brandDna.contentGuidelines.toneOfVoice.join(', ')}` : ''}
-${brandDna.contentGuidelines?.targetAudience ? `- Primary Audience: ${brandDna.contentGuidelines.targetAudience.join(', ')}` : ''}
+${brandDna.contentGuidelines?.toneOfVoice ? `- Brand Voice: ${resolveBilingualArray(brandDna.contentGuidelines.toneOfVoice, locale).join(', ')}` : ''}
+${brandDna.contentGuidelines?.targetAudience ? `- Primary Audience: ${resolveBilingualArray(brandDna.contentGuidelines.targetAudience, locale).join(', ')}` : ''}
 ${brandSearchInstructions}
 ${campaignContext}
 === REQUEST CONTEXT ===
@@ -215,6 +221,7 @@ Respond with a valid JSON object:
 
 CRITICAL:
 - Output ONLY the JSON object, no additional text
+- ALL content (postFocus and topics) MUST be in ${outputLanguage}
 - postFocus should be 1-2 sentences, clear and specific
 - topics should be an array of 3-5 specific items
 - suggestedGoal: Pick the BEST FIT for this specific post from: ${availableGoals?.length ? availableGoals.join(', ') : 'Educate, Inspire, Entertain, Promote, Engage, Inform'}

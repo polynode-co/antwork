@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { BrandDNA } from '@/types/database';
+import { BrandDNA, isBilingualStringArray } from '@/types/database';
 import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { checkAICredits } from '@/lib/quota-helpers';
 import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
@@ -37,9 +37,12 @@ function validateBrandDNA(brandDna: BrandDNA, toneOfVoiceParam?: string): string
   
   // Content Guidelines tone of voice is required UNLESS provided as parameter
   // This allows campaigns to override the Brand DNA tone of voice
-  const hasToneInBrandDna = brandDna.contentGuidelines?.toneOfVoice && 
-                            Array.isArray(brandDna.contentGuidelines.toneOfVoice) && 
-                            brandDna.contentGuidelines.toneOfVoice.length > 0;
+  // Handles both legacy array format and bilingual format
+  const toneOfVoice = brandDna.contentGuidelines?.toneOfVoice;
+  const hasToneInBrandDna = toneOfVoice && (
+    (Array.isArray(toneOfVoice) && toneOfVoice.length > 0) ||
+    (isBilingualStringArray(toneOfVoice) && (toneOfVoice.en.length > 0 || toneOfVoice.es.length > 0))
+  );
   const hasToneParam = toneOfVoiceParam && toneOfVoiceParam.trim().length > 0;
   
   if (!hasToneInBrandDna && !hasToneParam) {

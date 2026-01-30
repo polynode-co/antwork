@@ -16,6 +16,8 @@ import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useTranslations } from 'next-intl'
 import { getSubscriptionLimits } from '@/lib/subscription-limits'
+import { validateWebsiteFormat, normalizeWebsiteUrl, extractDomain, isValidDomainFormat } from '@/lib/website-validation'
+import Image from 'next/image'
 
 interface CreateWorkspaceDialogProps {
   trigger: React.ReactNode
@@ -32,55 +34,118 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
   const [noWebsite, setNoWebsite] = React.useState(false)
   const [workspaceName, setWorkspaceName] = React.useState('')
   const [websiteError, setWebsiteError] = React.useState<string | null>(null)
+  const [isValidatingWebsite, setIsValidatingWebsite] = React.useState(false)
+  const [websiteServerValidated, setWebsiteServerValidated] = React.useState(false)
+  const [faviconUrl, setFaviconUrl] = React.useState<string | null>(null)
+  const [faviconError, setFaviconError] = React.useState(false)
   const dialogCloseRef = React.useRef<((open: boolean) => void) | null>(null)
   const websiteValidationTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
+  const faviconTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
 
-  // Cleanup timeout on unmount
+  // Cleanup timeouts on unmount
   React.useEffect(() => {
     return () => {
       if (websiteValidationTimeoutRef.current) {
         clearTimeout(websiteValidationTimeoutRef.current)
       }
+      if (faviconTimeoutRef.current) {
+        clearTimeout(faviconTimeoutRef.current)
+      }
     }
   }, [])
 
-  // Website URL validation (same as onboarding)
+  // Fetch favicon when website URL changes
+  React.useEffect(() => {
+    if (!website || website.length < 4) {
+      setFaviconUrl(null)
+      setFaviconError(false)
+      return
+    }
+
+    // Clear previous timeout
+    if (faviconTimeoutRef.current) {
+      clearTimeout(faviconTimeoutRef.current)
+    }
+
+    // Debounce the favicon fetch
+    faviconTimeoutRef.current = setTimeout(() => {
+      try {
+        const domain = extractDomain(website)
+
+        if (!domain || !isValidDomainFormat(domain)) {
+          setFaviconUrl(null)
+          setFaviconError(false)
+          return
+        }
+
+        // Use Google's favicon service
+        const favicon = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`
+        setFaviconUrl(favicon)
+        setFaviconError(false)
+      } catch {
+        setFaviconUrl(null)
+        setFaviconError(false)
+      }
+    }, 500)
+
+    return () => {
+      if (faviconTimeoutRef.current) {
+        clearTimeout(faviconTimeoutRef.current)
+      }
+    }
+  }, [website])
+
+  // Website URL validation (same as onboarding - uses centralized validation)
   const validateWebsite = (url: string): string | null => {
-    if (!url || url.trim() === '') {
-      return null; // Empty is allowed (optional field)
+    const errorKey = validateWebsiteFormat(url);
+    if (errorKey) {
+      return t(`errors.${errorKey}`);
     }
-
-    // Remove any leading/trailing whitespace
-    const trimmedUrl = url.trim();
-    
-    // Check for valid domain format
-    // Allow domains with or without protocol, with optional www
-    const domainPattern = /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)$/;
-    
-    if (!domainPattern.test(trimmedUrl)) {
-      return t('errors.invalidUrl');
-    }
-
-    // Additional check: must have at least a domain and TLD
-    const urlWithoutProtocol = trimmedUrl.replace(/^https?:\/\//, '').replace(/^www\./, '');
-    const parts = urlWithoutProtocol.split('.');
-    
-    if (parts.length < 2 || parts[parts.length - 1].length < 2) {
-      return t('errors.invalidUrlWithExtension');
-    }
-
     return null;
   };
 
-  // Normalize website URL for storage (remove https:// prefix since it's shown in UI)
-  const normalizeWebsiteUrl = (url: string): string => {
+  // Server-side website validation (checks if domain exists and is reachable)
+  const validateWebsiteServer = React.useCallback(async (url: string): Promise<{ valid: boolean; error?: string; warning?: string }> => {
     if (!url || url.trim() === '') {
-      return '';
+      return { valid: true }; // Empty is allowed
     }
-    const trimmed = url.trim();
-    // Remove https:// or http:// prefix if user entered it
-    return trimmed.replace(/^https?:\/\//, '');
-  };
+
+    try {
+      const response = await fetch('/api/validate-website', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ website: url }),
+      });
+
+      const data = await response.json();
+
+      if (!data.valid) {
+        // Only block for DNS errors (domain doesn't exist)
+        // Other errors (timeout, ssl, reachability) are warnings - domain exists but not reachable
+        switch (data.errorType) {
+          case 'dns':
+            return { valid: false, error: t('errors.domainNotFound') };
+          case 'timeout':
+            return { valid: true, warning: t('errors.websiteTimeout') };
+          case 'ssl':
+            return { valid: true, warning: t('errors.sslError') };
+          case 'reachability':
+            return { valid: true, warning: t('errors.websiteUnreachable') };
+          case 'format':
+            return { valid: false, error: t('errors.invalidUrl') };
+          default:
+            // Unknown errors - allow to proceed
+            return { valid: true };
+        }
+      }
+
+      return { valid: true };
+    } catch {
+      // Network error - don't block the user
+      console.warn('[Create Workspace] Failed to validate website server-side');
+      return { valid: true };
+    }
+  }, [t]);
 
   const handleNoWebsiteChange = (checked: boolean | 'indeterminate') => {
     const isChecked = checked === true
@@ -96,11 +161,14 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       setNoWebsite(false)
     }
 
+    // Reset server validation when website changes
+    setWebsiteServerValidated(false)
+
     // Clear previous timeout
     if (websiteValidationTimeoutRef.current) {
       clearTimeout(websiteValidationTimeoutRef.current)
     }
-    
+
     // Set new timeout for validation (debounce)
     websiteValidationTimeoutRef.current = setTimeout(() => {
       const error = validateWebsite(value)
@@ -117,13 +185,36 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       return
     }
 
-    // Validate website input
+    // Validate website input (client-side)
     if (!noWebsite && website.trim()) {
       const error = validateWebsite(website.trim())
       if (error) {
+        // Show error in modal and prevent dialog from closing
         setWebsiteError(error)
-        toast.error(error)
-        return
+        throw new Error(error) // Throw to prevent ActionDialog from closing
+      }
+
+      // Server-side validation (check if domain exists and is reachable)
+      if (!websiteServerValidated) {
+        setIsValidatingWebsite(true)
+        const validationResult = await validateWebsiteServer(website.trim())
+        setIsValidatingWebsite(false)
+
+        if (!validationResult.valid) {
+          // Block only for actual errors (e.g., domain not found)
+          // Show error in modal and prevent dialog from closing
+          const errorMsg = validationResult.error || t('errors.invalidUrl')
+          setWebsiteError(errorMsg)
+          throw new Error(errorMsg) // Throw to prevent ActionDialog from closing
+        }
+
+        // Show warning as toast but allow proceeding
+        if (validationResult.warning) {
+          toast.info(validationResult.warning)
+        }
+
+        setWebsiteServerValidated(true)
+        setWebsiteError(null) // Clear any previous errors
       }
     }
 
@@ -198,7 +289,11 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       setNoWebsite(false)
       setWorkspaceName('')
       setWebsiteError(null)
-      
+      setIsValidatingWebsite(false)
+      setWebsiteServerValidated(false)
+      setFaviconUrl(null)
+      setFaviconError(false)
+
       // Refresh workspace context and wait for it to complete before redirecting
       console.log('[Create Workspace] Refreshing workspace data...')
       try {
@@ -235,6 +330,10 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       setNoWebsite(false)
       setWorkspaceName('')
       setWebsiteError(null)
+      setIsValidatingWebsite(false)
+      setWebsiteServerValidated(false)
+      setFaviconUrl(null)
+      setFaviconError(false)
     }
   }
 
@@ -266,13 +365,30 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
               </div>
               <div className="space-y-2">
               <div className="relative">
-                  {/* Globe icon */}
-                  <div className={`absolute left-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none z-10 transition-colors ${
-                    websiteError 
-                      ? 'text-red-400 dark:text-red-400' 
-                      : 'text-palette-navy dark:text-palette-cream'
-                  }`}>
-                    <Globe className="w-5 h-5" />
+                  {/* Globe icon or Favicon */}
+                  <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none z-10">
+                    {faviconUrl && !faviconError && !websiteError ? (
+                      <div className="w-5 h-5 relative flex items-center justify-center">
+                        <Image
+                          src={faviconUrl}
+                          alt="Website favicon"
+                          width={20}
+                          height={20}
+                          className="w-full h-full object-contain rounded-sm"
+                          onError={() => {
+                            setFaviconError(true)
+                            setFaviconUrl(null)
+                          }}
+                          unoptimized
+                        />
+                      </div>
+                    ) : (
+                      <Globe className={`w-5 h-5 transition-colors ${
+                        websiteError
+                          ? 'text-red-400 dark:text-red-400'
+                          : 'text-palette-navy dark:text-palette-cream'
+                      }`} />
+                    )}
                   </div>
                   
                   {/* https:// prefix */}
@@ -326,7 +442,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                       </div>
                     </div>
                   )}
-                  {!websiteError && website && !noWebsite && (
+                  {!websiteError && website && !noWebsite && websiteServerValidated && (
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none animate-in fade-in">
                       <div className="flex items-center justify-center w-5 h-5 rounded-full bg-green-100 dark:bg-green-900/30">
                         <CheckCircle2 className="w-3.5 h-3.5 text-green-500 dark:text-green-400" />
@@ -407,13 +523,18 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
               >
                 {t('cancel')}
               </Button>
-              <Button 
+              <Button
                 type="button"
-                onClick={submit} 
+                onClick={submit}
                 className="bg-palette-navy dark:bg-palette-gold text-white dark:text-white hover:bg-palette-navy/90 dark:hover:bg-palette-gold/90 gap-2 px-6 shadow-sm"
-                disabled={isLoading || (noWebsite && !workspaceName.trim())}
+                disabled={isLoading || isValidatingWebsite || (noWebsite && !workspaceName.trim())}
               >
-                {isLoading ? (
+                {isValidatingWebsite ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    {t('validating')}
+                  </>
+                ) : isLoading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
                     {t('creating')}

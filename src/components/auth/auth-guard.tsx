@@ -7,6 +7,7 @@ import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useSafePathname } from '@/hooks/use-safe-pathname';
 import { useSubscription } from '@/hooks/use-subscription';
 import { isExemptFromPaymentGuard } from '@/lib/auth-utils';
+import { useTranslations } from 'next-intl';
 
 const DEBUG = process.env.NODE_ENV === 'development';
 
@@ -61,6 +62,7 @@ export function AuthGuard({ children }: AuthGuardProps) {
   const router = useRouter();
   const pathname = useSafePathname();
   const isMountedRef = useRef(true);
+  const t = useTranslations('common');
 
   // During SSR (server-side), pathname will be null and we should render immediately
   // to allow search engines to crawl public pages. Guards only apply on-client-side.
@@ -159,26 +161,26 @@ export function AuthGuard({ children }: AuthGuardProps) {
   const renderContent = useMemo(() => {
     switch (authState.status) {
       case 'loading':
-        return <BrandedLoading message="Verifying access..." size="sm" />;
+        return <BrandedLoading message={t('verifyingAccess')} size="sm" />;
 
       case 'exempt':
       case 'authorized':
         return <>{children}</>;
 
       case 'not_authenticated':
-        return <BrandedLoading message="Redirecting to login..." size="sm" />;
+        return <BrandedLoading message={t('redirectingToLogin')} size="sm" />;
 
       case 'email_not_verified':
-        return <BrandedLoading message="Email verification required..." size="sm" />;
+        return <BrandedLoading message={t('emailVerificationRequired')} size="sm" />;
 
       case 'payment_required':
-        return <BrandedLoading message="Redirecting to onboarding..." size="sm" />;
+        return <BrandedLoading message={t('redirectingToOnboarding')} size="sm" />;
 
       case 'subscription_expired':
-        return <BrandedLoading message="Subscription expired. Redirecting to billing..." size="sm" />;
+        return <BrandedLoading message={t('subscriptionExpired')} size="sm" />;
 
       case 'subscription_past_due':
-        return <BrandedLoading message="Payment issue detected. Redirecting to billing..." size="sm" />;
+        return <BrandedLoading message={t('paymentIssueDetected')} size="sm" />;
 
       case 'subscription_error':
         // Graceful degradation: allow access but log the error
@@ -188,7 +190,7 @@ export function AuthGuard({ children }: AuthGuardProps) {
       default:
         return <>{children}</>;
     }
-  }, [authState.status, children]);
+  }, [authState.status, children, t]);
 
   return renderContent;
 }

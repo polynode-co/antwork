@@ -7,15 +7,13 @@ import { Progress } from '@/components/ui/progress';
 import { PageHeader } from '@/components/ui/page-header';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { 
-  Users, 
-  Calendar, 
-  Sparkles, 
+import {
+  Users,
+  Calendar,
   Briefcase,
   TrendingUp,
   AlertCircle,
   Crown,
-  Clock,
   Info
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -84,6 +82,10 @@ export default function UsagePage() {
   const [operationFilter, setOperationFilter] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(25);
+  const [payAsYouGoEnabled, setPayAsYouGoEnabled] = useState(false);
+  const [isTogglingPayAsYouGo, setIsTogglingPayAsYouGo] = useState(false);
+  const [isEndingTrial, setIsEndingTrial] = useState(false);
+  const tAiCredits = useTranslations('common.aiCredits');
 
   // Ensure component is mounted (client-side only)
   useEffect(() => {
@@ -93,7 +95,7 @@ export default function UsagePage() {
   useEffect(() => {
     // Wait for component to mount and auth to finish loading
     if (!mounted || authLoading) return;
-    
+
     if (!user) {
       router.push('/login?returnUrl=/usage');
       return;
@@ -101,6 +103,7 @@ export default function UsagePage() {
 
     fetchUsageData();
     fetchAICreditUsageHistory();
+    fetchPayAsYouGoStatus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, router, authLoading, mounted]);
 
@@ -156,6 +159,100 @@ export default function UsagePage() {
       // Don't show error toast for usage history - it's not critical
     } finally {
       setIsLoadingUsageHistory(false);
+    }
+  };
+
+  const fetchPayAsYouGoStatus = async () => {
+    if (!user) return;
+
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch('/api/user/pay-as-you-go', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setPayAsYouGoEnabled(data.payAsYouGoEnabled || false);
+      }
+    } catch (error) {
+      console.error('Error fetching pay-as-you-go status:', error);
+    }
+  };
+
+  const handlePayAsYouGoChange = async (enabled: boolean) => {
+    if (!user) return;
+
+    setIsTogglingPayAsYouGo(true);
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch('/api/user/pay-as-you-go', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({ enabled }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to update pay-as-you-go');
+      }
+
+      setPayAsYouGoEnabled(enabled);
+      toast.success(data.message);
+    } catch (error) {
+      console.error('Error updating pay-as-you-go:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to update pay-as-you-go');
+    } finally {
+      setIsTogglingPayAsYouGo(false);
+    }
+  };
+
+  const handleEndTrialEarly = async () => {
+    if (!user) return;
+
+    setIsEndingTrial(true);
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch('/api/stripe/end-trial', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        if (data.errorCode === 'NOT_ON_TRIAL') {
+          toast.error(tAiCredits('notOnTrial'));
+          return;
+        }
+        if (data.errorCode === 'NO_SUBSCRIPTION') {
+          toast.error(tAiCredits('noSubscription'));
+          return;
+        }
+        throw new Error(data.error || 'Failed to activate subscription');
+      }
+
+      toast.success(tAiCredits('subscriptionActivated'), {
+        description: tAiCredits('subscriptionActivatedDescription'),
+      });
+
+      // Reload the page to refresh subscription state
+      setTimeout(() => {
+        window.location.reload();
+      }, 1500);
+    } catch (error) {
+      console.error('Error ending trial:', error);
+      toast.error(tAiCredits('activateSubscriptionError'));
+    } finally {
+      setIsEndingTrial(false);
     }
   };
 
@@ -311,14 +408,56 @@ export default function UsagePage() {
           <Alert className="mb-6 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20">
             <AlertCircle className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             <AlertDescription className="text-sm text-blue-800 dark:text-blue-300">
-              <strong>Trial Period - {getPlanDisplayName(plan)} Plan with 300 AI Credits:</strong>{' '}
-              During your trial, you have access to your {getPlanDisplayName(plan)} plan limits shown below, with 300 AI credits. After your trial ends and payment is confirmed, you&apos;ll get the full AI credit allocation for your {getPlanDisplayName(plan)} plan. You still have {Math.ceil((new Date(trialEnd).getTime() - Date.now()) / (1000 * 60 * 60 * 24))} days left in your trial.
+              <strong>{t('trialBanner.title', { plan: getPlanDisplayName(plan) })}</strong>{' '}
+              {t('trialBanner.description', { plan: getPlanDisplayName(plan) })} {t('trialBanner.daysLeft', { days: Math.ceil((new Date(trialEnd).getTime() - Date.now()) / (1000 * 60 * 60 * 24)) })}
             </AlertDescription>
           </Alert>
         )}
 
         {/* Usage Cards */}
-        <div className="grid gap-4 md:gap-5 lg:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-6">
+        <div className="grid gap-4 md:gap-5 lg:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 mb-6">
+          {/* Workspaces */}
+          <Card className="group bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-gray-700 shadow-sm hover:shadow-md transition-all duration-300 hover:border-palette-navy/30 dark:hover:border-palette-orange/30">
+            <CardHeader className="border-b border-gray-200 dark:border-gray-700 bg-gradient-to-br from-palette-cream/40 dark:from-palette-orange/15 via-palette-cream/20 dark:via-palette-orange/10 to-transparent pb-5">
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-gradient-to-br from-palette-navy/10 to-palette-navy/5 dark:from-palette-orange/20 dark:to-palette-orange/10 shadow-sm group-hover:scale-110 transition-transform duration-300">
+                    <Briefcase className="w-5 h-5 text-palette-navy dark:text-palette-orange" />
+                  </div>
+                  <CardTitle className="text-xl font-bold text-palette-navy dark:text-palette-cream leading-tight">{t('workspaces.title')}</CardTitle>
+                </div>
+                <CardDescription className="text-sm leading-relaxed dark:text-palette-cream/70 line-clamp-2">
+                  {t('workspaces.description')}
+                </CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-5">
+              <div className="space-y-4">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-4xl font-bold text-palette-navy dark:text-palette-cream tracking-tight">
+                    {usage.workspaces.current}
+                  </span>
+                  <span className="text-sm text-palette-navy/60 dark:text-palette-cream/60 font-medium">
+                    / {usage.workspaces.limit} {t('workspaces.workspaces')}
+                  </span>
+                </div>
+                <Progress
+                  value={getUsagePercentage(usage.workspaces.current, usage.workspaces.limit)}
+                  className="h-2.5 rounded-full"
+                  indicatorClassName={`${getUsageColor(getUsagePercentage(usage.workspaces.current, usage.workspaces.limit))} rounded-full transition-all duration-500`}
+                />
+                {usage.workspaces.current >= usage.workspaces.limit && (
+                  <Alert variant="destructive" className="mt-3 py-2">
+                    <AlertCircle className="h-3.5 w-3.5" />
+                    <AlertDescription className="text-xs">
+                      {t('workspaces.limitReached')}
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Social Accounts */}
           <Card className="group bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-gray-700 shadow-sm hover:shadow-md transition-all duration-300 hover:border-palette-navy/30 dark:hover:border-palette-orange/30">
             <CardHeader className="border-b border-gray-200 dark:border-gray-700 bg-gradient-to-br from-palette-cream/40 dark:from-palette-orange/15 via-palette-cream/20 dark:via-palette-orange/10 to-transparent pb-5">
@@ -358,8 +497,8 @@ export default function UsagePage() {
                     / {usage.socialAccounts.limit} {t('socialAccounts.accounts')}
                   </span>
                 </div>
-                <Progress 
-                  value={getUsagePercentage(usage.socialAccounts.current, usage.socialAccounts.limit)} 
+                <Progress
+                  value={getUsagePercentage(usage.socialAccounts.current, usage.socialAccounts.limit)}
                   className="h-2.5 rounded-full"
                   indicatorClassName={`${getUsageColor(getUsagePercentage(usage.socialAccounts.current, usage.socialAccounts.limit))} rounded-full transition-all duration-500`}
                 />
@@ -416,8 +555,8 @@ export default function UsagePage() {
                 </div>
                 {usage.scheduledPosts.limit !== null ? (
                   <>
-                    <Progress 
-                      value={getUsagePercentage(usage.scheduledPosts.current, usage.scheduledPosts.limit)} 
+                    <Progress
+                      value={getUsagePercentage(usage.scheduledPosts.current, usage.scheduledPosts.limit)}
                       className="h-2.5 rounded-full"
                       indicatorClassName={`${getUsageColor(getUsagePercentage(usage.scheduledPosts.current, usage.scheduledPosts.limit))} rounded-full transition-all duration-500`}
                     />
@@ -440,155 +579,6 @@ export default function UsagePage() {
               </div>
             </CardContent>
           </Card>
-
-          {/* AI Credits */}
-          <Card className="group bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-gray-700 shadow-sm hover:shadow-md transition-all duration-300 hover:border-palette-navy/30 dark:hover:border-palette-orange/30">
-            <CardHeader className="border-b border-gray-200 dark:border-gray-700 bg-gradient-to-br from-palette-cream/40 dark:from-palette-orange/15 via-palette-cream/20 dark:via-palette-orange/10 to-transparent pb-5">
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-gradient-to-br from-palette-navy/10 to-palette-navy/5 dark:from-palette-orange/20 dark:to-palette-orange/10 shadow-sm group-hover:scale-110 transition-transform duration-300">
-                    <Sparkles className="w-5 h-5 text-palette-navy dark:text-palette-orange" />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <CardTitle className="text-xl font-bold text-palette-navy dark:text-palette-cream leading-tight">{t('aiCredits.title')}</CardTitle>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Info className="h-4 w-4 text-gray-400 dark:text-palette-cream/50 cursor-help" />
-                        </TooltipTrigger>
-                        <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-                          <p className="text-sm text-gray-700 dark:text-palette-cream">
-                            {usage.aiCredits.overage && usage.aiCredits.overage > 0 ? 
-                              t('tooltips.aiCreditsOverage') :
-                              usageData.billingCycleResetDate ? 
-                                t('tooltips.aiCredits', { date: new Date(usageData.billingCycleResetDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) }) :
-                                t('tooltips.aiCredits', { date: 'your billing cycle date' })}
-                          </p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </div>
-                </div>
-                <CardDescription className="text-sm leading-relaxed dark:text-palette-cream/70 line-clamp-2">
-                  {t('aiCredits.description')}
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent className="pt-5">
-              <div className="space-y-4">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-4xl font-bold text-palette-navy dark:text-palette-cream tracking-tight">
-                    {(usage.aiCredits.limit - usage.aiCredits.current).toLocaleString()}
-                  </span>
-                  <span className="text-sm text-palette-navy/60 dark:text-palette-cream/60 font-medium">
-                    / {usage.aiCredits.limit.toLocaleString()} {t('aiCredits.credits')}
-                  </span>
-                </div>
-                <Progress 
-                  value={getUsagePercentage(usage.aiCredits.current, usage.aiCredits.limit)} 
-                  className="h-2.5 rounded-full"
-                  indicatorClassName={`${getUsageColor(getUsagePercentage(usage.aiCredits.current, usage.aiCredits.limit))} rounded-full transition-all duration-500`}
-                />
-                <div className="space-y-1.5">
-                  <div className="text-xs text-palette-navy/60 dark:text-palette-cream/60 font-medium">
-                    {t('aiCredits.used', { count: usage.aiCredits.current.toLocaleString() })}
-                  </div>
-                  {usageData.billingCycleResetDate && (
-                    <div className="text-xs text-palette-navy/60 dark:text-palette-cream/60 flex items-center gap-1.5">
-                      <Clock className="w-3 h-3" />
-                      {t('aiCredits.resetsOn', { 
-                        date: new Date(usageData.billingCycleResetDate).toLocaleDateString(undefined, { 
-                          month: 'short', 
-                          day: 'numeric', 
-                          year: 'numeric' 
-                        })
-                      })}
-                    </div>
-                  )}
-                  {usage.aiCredits.overage && usage.aiCredits.overage > 0 && (
-                    <div className="space-y-1">
-                      <div className="text-xs font-semibold text-orange-600 dark:text-orange-400">
-                        {t('aiCredits.overage', { count: usage.aiCredits.overage.toLocaleString() })}
-                      </div>
-                      {usage.aiCredits.estimatedCharge !== undefined && usage.aiCredits.estimatedCharge > 0 && (
-                        <div className="text-xs text-palette-navy/60 dark:text-palette-cream/60">
-                          {t('aiCredits.estimatedCharge', { amount: usage.aiCredits.estimatedCharge.toFixed(2) })}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-                {usage.aiCredits.current >= usage.aiCredits.limit && (
-                  <Alert variant="destructive" className="mt-3 py-2">
-                    <AlertCircle className="h-3.5 w-3.5" />
-                    <AlertDescription className="text-xs">
-                      {usage.aiCredits.overage && usage.aiCredits.overage > 0 ? (
-                        <>
-                          {usage.aiCredits.estimatedCharge !== undefined && usage.aiCredits.estimatedCharge > 0 ? (
-                            t('aiCredits.exceededWithCharge', { amount: usage.aiCredits.estimatedCharge.toFixed(2) })
-                          ) : (
-                            t('aiCredits.exceeded')
-                          )}
-                        </>
-                      ) : (
-                        t('aiCredits.allUsed')
-                      )}
-                    </AlertDescription>
-                  </Alert>
-                )}
-                {usage.aiCredits.current >= usage.aiCredits.limit * 0.9 && usage.aiCredits.current < usage.aiCredits.limit && (
-                  <Alert className="mt-3 py-2 border-yellow-200 dark:border-orange-700 bg-yellow-50 dark:bg-orange-900/20">
-                    <AlertCircle className="h-3.5 w-3.5 text-yellow-600 dark:text-orange-400" />
-                    <AlertDescription className="text-xs text-yellow-800 dark:text-orange-400">
-                      {t('aiCredits.runningLow')}
-                    </AlertDescription>
-                  </Alert>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Workspaces */}
-          <Card className="group bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-gray-700 shadow-sm hover:shadow-md transition-all duration-300 hover:border-palette-navy/30 dark:hover:border-palette-orange/30">
-            <CardHeader className="border-b border-gray-200 dark:border-gray-700 bg-gradient-to-br from-palette-cream/40 dark:from-palette-orange/15 via-palette-cream/20 dark:via-palette-orange/10 to-transparent pb-5">
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-gradient-to-br from-palette-navy/10 to-palette-navy/5 dark:from-palette-orange/20 dark:to-palette-orange/10 shadow-sm group-hover:scale-110 transition-transform duration-300">
-                    <Briefcase className="w-5 h-5 text-palette-navy dark:text-palette-orange" />
-                  </div>
-                  <CardTitle className="text-xl font-bold text-palette-navy dark:text-palette-cream leading-tight">{t('workspaces.title')}</CardTitle>
-                </div>
-                <CardDescription className="text-sm leading-relaxed dark:text-palette-cream/70 line-clamp-2">
-                  {t('workspaces.description')}
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent className="pt-5">
-              <div className="space-y-4">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-4xl font-bold text-palette-navy dark:text-palette-cream tracking-tight">
-                    {usage.workspaces.current}
-                  </span>
-                  <span className="text-sm text-palette-navy/60 dark:text-palette-cream/60 font-medium">
-                    / {usage.workspaces.limit} {t('workspaces.workspaces')}
-                  </span>
-                </div>
-                <Progress 
-                  value={getUsagePercentage(usage.workspaces.current, usage.workspaces.limit)} 
-                  className="h-2.5 rounded-full"
-                  indicatorClassName={`${getUsageColor(getUsagePercentage(usage.workspaces.current, usage.workspaces.limit))} rounded-full transition-all duration-500`}
-                />
-                {usage.workspaces.current >= usage.workspaces.limit && (
-                  <Alert variant="destructive" className="mt-3 py-2">
-                    <AlertCircle className="h-3.5 w-3.5" />
-                    <AlertDescription className="text-xs">
-                      {t('workspaces.limitReached')}
-                    </AlertDescription>
-                  </Alert>
-                )}
-              </div>
-            </CardContent>
-          </Card>
         </div>
 
         {/* AI Credit Usage History */}
@@ -604,6 +594,14 @@ export default function UsagePage() {
             onOperationFilterChange={setOperationFilter}
             availableWorkspaces={availableWorkspaces}
             availableOperations={availableOperations}
+            aiCredits={usage.aiCredits}
+            billingCycleResetDate={usageData.billingCycleResetDate}
+            payAsYouGoEnabled={payAsYouGoEnabled}
+            isTrialing={isTrialing}
+            isTogglingPayAsYouGo={isTogglingPayAsYouGo}
+            onPayAsYouGoChange={handlePayAsYouGoChange}
+            isEndingTrial={isEndingTrial}
+            onEndTrialEarly={handleEndTrialEarly}
           />
 
           {/* Pagination */}
@@ -715,8 +713,8 @@ export default function UsagePage() {
                                 isActive={currentPage === page}
                                 className={cn(
                                   "cursor-pointer",
-                                  currentPage === page 
-                                    ? "bg-palette-orange text-white dark:text-palette-cream border-0 shadow-sm hover:bg-palette-orange/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 font-semibold" 
+                                  currentPage === page
+                                    ? "bg-palette-dark text-white dark:bg-palette-orange dark:text-palette-cream border-0 shadow-sm hover:bg-palette-dark/90 dark:hover:bg-palette-orange/90 font-semibold"
                                     : "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter text-palette-dark/70 dark:text-palette-cream/70"
                                 )}
                               >

@@ -484,31 +484,32 @@ export function ComposeCanvas({
         })
         if (firstAccount) {
           setSelectedPlatformForView(prev => {
-            const newMap = new Map(prev)
-            if (!newMap.has(displayPost.id)) {
-              newMap.set(displayPost.id, firstAccount)
+            // Return same reference if already set - prevents infinite loops
+            if (prev.has(displayPost.id)) {
+              return prev
             }
+            const newMap = new Map(prev)
+            newMap.set(displayPost.id, firstAccount)
             return newMap
           })
         }
       }
     }
-  }, [displayPost?.id, displayPost, getPostText, socialAccounts, mode, editContent.length, textSuggestions.size])
+  }, [displayPost?.id, getPostText, socialAccounts, mode]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sync editContent when platform selection changes for viewing platform-specific text
+  // Serialize the selected value for this post to avoid Map reference comparison issues
+  const selectedPlatformValue = displayPost?.id ? selectedPlatformForView.get(displayPost.id) : undefined
   React.useEffect(() => {
-    if (!displayPost || !displayPost.platformTexts) return
-    
-    const selectedValue = selectedPlatformForView.get(displayPost.id)
-    if (selectedValue) {
-      const account = socialAccounts.find(acc => acc.id === selectedValue)
-      const platformKey = account ? account.platform.toLowerCase() : selectedValue.toLowerCase()
-      if (displayPost.platformTexts[platformKey]) {
-        const platformText = displayPost.platformTexts[platformKey]
-        setEditContent(platformText)
-      }
+    if (!displayPost || !displayPost.platformTexts || !selectedPlatformValue) return
+
+    const account = socialAccounts.find(acc => acc.id === selectedPlatformValue)
+    const platformKey = account ? account.platform.toLowerCase() : selectedPlatformValue.toLowerCase()
+    if (displayPost.platformTexts[platformKey]) {
+      const platformText = displayPost.platformTexts[platformKey]
+      setEditContent(platformText)
     }
-  }, [selectedPlatformForView, displayPost?.id, displayPost?.platformTexts, displayPost, socialAccounts])
+  }, [selectedPlatformValue, displayPost?.id, socialAccounts.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Track previous draftPost.id to detect when a new draft is loaded
   const prevDraftPostIdRef = React.useRef<string | undefined>(undefined)
@@ -597,10 +598,12 @@ export function ComposeCanvas({
           // Defer state update to avoid React warning about updating during render
           setTimeout(() => {
             setSelectedPlatformForView(prev => {
-              const newMap = new Map(prev)
-              if (!newMap.has(draftPost.id)) {
-                newMap.set(draftPost.id, firstAccount)
+              // Return same reference if already set - prevents infinite loops
+              if (prev.has(draftPost.id)) {
+                return prev
               }
+              const newMap = new Map(prev)
+              newMap.set(draftPost.id, firstAccount)
               return newMap
             })
           }, 0)
@@ -1990,6 +1993,10 @@ export function ComposeCanvas({
           onPlatformSelect={(platformId) => {
             const postId = displayPost?.id || draftPost?.id || 'draft-preview'
             setSelectedPlatformForView(prev => {
+              // Return same reference if already set to same value
+              if (prev.get(postId) === platformId) {
+                return prev
+              }
               const newMap = new Map(prev)
               newMap.set(postId, platformId)
               return newMap

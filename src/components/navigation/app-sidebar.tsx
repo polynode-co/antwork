@@ -192,7 +192,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     <>
     <Sidebar collapsible="icon" {...props}>
       <TooltipProvider delayDuration={0}>
-        <SidebarHeader className="relative flex flex-row items-center gap-2 p-4 border-b border-gray-200 dark:border-sidebar-border">
+        <SidebarHeader className="relative flex flex-row items-center gap-2 p-4 h-20 border-b border-gray-200 dark:border-palette-cream/10">
           {/* Workspace Selector */}
           <div className="flex-1 min-w-0">
             <DropdownMenu>

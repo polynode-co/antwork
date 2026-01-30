@@ -215,6 +215,7 @@ function getAlternateUrl(url: string): string | null {
 
 /**
  * Generate content guidelines suggestions using Google Search and website content
+ * Returns bilingual content (English and Spanish) for all AI-extracted fields
  */
 async function generateContentGuidelinesSuggestions(
   brandName: string,
@@ -223,17 +224,12 @@ async function generateContentGuidelinesSuggestions(
   language: string = 'en'
 ): Promise<Partial<ContentGuidelines>> {
   try {
-    console.log('[Brand Setup] Generating content guidelines suggestions for:', brandName, 'in language:', language);
-    
-    // Determine language instruction
-    const languageInstruction = language === 'es' 
-      ? 'IMPORTANTE: Responde SOLO en ESPAÑOL. Todos los valores deben estar en español.'
-      : 'IMPORTANT: Respond in ENGLISH only. All values must be in English.';
-    
-    // Build prompt for AI to generate dynamic, brand-specific suggestions
+    console.log('[Brand Setup] Generating bilingual content guidelines suggestions for:', brandName, 'primary language:', language);
+
+    // Build prompt for AI to generate bilingual, brand-specific suggestions
     const prompt = `You are a brand strategist analyzing ${brandName} (${website}) to define their content guidelines.
 
-${languageInstruction}
+IMPORTANT: You must provide ALL content in BOTH English AND Spanish.
 
 ${websiteContent ? `WEBSITE CONTENT (from Firecrawl):
 ${websiteContent}
@@ -251,20 +247,33 @@ CRITICAL: Generate suggestions that are SPECIFIC to this brand, not generic. Bas
 3. Their industry, market position, and customer base
 4. Their actual communication style and brand personality
 
-Return ONLY a valid JSON object with no markdown formatting:
+Return ONLY a valid JSON object with no markdown formatting. Each field must have BOTH "en" (English) and "es" (Spanish) versions:
 {
-  "mainGoals": ["array of 2-5 specific main goals for creating social media content based on their business objectives and industry (e.g., '${language === 'es' ? 'Aumentar el reconocimiento de marca' : 'Increase brand awareness'}', '${language === 'es' ? 'Generar tráfico al sitio web' : 'Drive website traffic'}', '${language === 'es' ? 'Generar leads' : 'Generate leads'}', '${language === 'es' ? 'Construir comunidad' : 'Build community'}', '${language === 'es' ? 'Educar a la audiencia' : 'Educate audience'}') - IN ${language === 'es' ? 'SPANISH' : 'ENGLISH'}"],
-  "toneOfVoice": ["array of 2-5 specific tone descriptors that accurately reflect this brand's actual communication style - be specific and brand-appropriate - IN ${language === 'es' ? 'SPANISH' : 'ENGLISH'}"],
-  "targetAudience": ["array of 2-5 specific audience segments that actually match this brand's real customers/users - be precise and relevant - IN ${language === 'es' ? 'SPANISH' : 'ENGLISH'}"],
-  "additionalGuidance": "CATCH-ALL field for any important brand guidance not already captured in mainGoals, toneOfVoice, or targetAudience. This is the place to capture brand-specific nuances, rules, or context that will help generate relevant content. Examples: topics to avoid, specific communication preferences, brand values to emphasize, content do's and don'ts, industry-specific sensitivities, or any other important guidelines. Write 2-4 sentences with concrete, actionable guidance. Leave empty string if nothing specific beyond the other fields is identified. - IN ${language === 'es' ? 'SPANISH' : 'ENGLISH'}"
+  "mainGoals": {
+    "en": ["array of 2-5 specific main goals IN ENGLISH (e.g., 'Increase brand awareness', 'Drive website traffic', 'Generate leads', 'Build community', 'Educate audience')"],
+    "es": ["array of 2-5 specific main goals IN SPANISH (e.g., 'Aumentar el reconocimiento de marca', 'Generar tráfico al sitio web', 'Generar leads', 'Construir comunidad', 'Educar a la audiencia')"]
+  },
+  "toneOfVoice": {
+    "en": ["array of 2-5 specific tone descriptors IN ENGLISH that accurately reflect this brand's actual communication style"],
+    "es": ["array of 2-5 specific tone descriptors IN SPANISH that accurately reflect this brand's actual communication style"]
+  },
+  "targetAudience": {
+    "en": ["array of 2-5 specific audience segments IN ENGLISH that actually match this brand's real customers/users"],
+    "es": ["array of 2-5 specific audience segments IN SPANISH that actually match this brand's real customers/users"]
+  },
+  "additionalGuidance": {
+    "en": "CATCH-ALL field IN ENGLISH for any important brand guidance not already captured. Write 2-4 sentences with concrete, actionable guidance. Leave empty string if nothing specific.",
+    "es": "CATCH-ALL field IN SPANISH for any important brand guidance not already captured. Write 2-4 sentences with concrete, actionable guidance. Leave empty string if nothing specific."
+  }
 }
 
-IMPORTANT:
-- ALL TEXT VALUES MUST BE IN ${language === 'es' ? 'SPANISH' : 'ENGLISH'}
-- mainGoals: Analyze their business model, industry, and website content to determine their PRIMARY social media objectives (e.g., B2B SaaS might focus on '${language === 'es' ? 'Generar leads' : 'Generate leads'}' and '${language === 'es' ? 'Establecer liderazgo de pensamiento' : 'Establish thought leadership'}', while e-commerce might focus on '${language === 'es' ? 'Aumentar ventas' : 'Increase sales'}' and '${language === 'es' ? 'Mostrar productos' : 'Showcase products'}')
-- toneOfVoice: Use descriptors that match their ACTUAL voice from the website and research (e.g., if they're technical, use "${language === 'es' ? 'técnico' : 'technical'}" not "${language === 'es' ? 'casual' : 'casual'}")
-- targetAudience: Use SPECIFIC segments that match their REAL customers (e.g., "${language === 'es' ? 'Fundadores de startups SaaS' : 'SaaS startup founders'}" not "${language === 'es' ? 'Emprendedores' : 'Entrepreneurs'}")
-- additionalGuidance: This is a CATCH-ALL field for important brand-specific guidance NOT already captured in the other fields (mainGoals, toneOfVoice, targetAudience). Look for: brand nuances, content rules, topics to avoid, communication preferences, industry sensitivities, or any context that helps generate relevant content. Write 2-4 actionable sentences. Examples: "${language === 'es' ? 'Enfócate en soluciones prácticas. Evita lenguaje técnico excesivo. Siempre menciona beneficios para el usuario antes que características.' : 'Focus on practical solutions. Avoid overly technical language. Always mention user benefits before features.'}" or "${language === 'es' ? 'Mantén un tono profesional pero accesible. No menciones competidores directamente. Enfatiza la innovación y la experiencia del usuario.' : 'Keep a professional yet approachable tone. Avoid mentioning competitors directly. Emphasize innovation and user experience.'}" Only populate if you find guidance beyond what's already in the other fields.
+IMPORTANT REQUIREMENTS:
+- EVERY field MUST have both "en" and "es" keys with equivalent content in each language
+- The Spanish translations should be natural, not literal translations - adapt to how a native Spanish speaker would phrase it
+- mainGoals: Analyze their business model, industry, and website content to determine their PRIMARY social media objectives
+- toneOfVoice: Use descriptors that match their ACTUAL voice from the website and research
+- targetAudience: Use SPECIFIC segments that match their REAL customers
+- additionalGuidance: Important brand-specific guidance NOT already captured in the other fields. Look for: brand nuances, content rules, topics to avoid, communication preferences, industry sensitivities
 - Be specific and brand-appropriate, not generic
 - Return ONLY valid JSON, no explanations or markdown`;
 
@@ -774,22 +783,66 @@ export async function POST(
       // Save content guidelines suggestions (prepopulated, user will confirm/edit)
       if (contentGuidelinesSuggestions && Object.keys(contentGuidelinesSuggestions).length > 0) {
         // Validate and clean the content guidelines before saving
+        // Supports both bilingual format { en: [...], es: [...] } and legacy format [...]
         const cleanedGuidelines: Partial<ContentGuidelines> = {};
-        
-        if (contentGuidelinesSuggestions.mainGoals && Array.isArray(contentGuidelinesSuggestions.mainGoals) && contentGuidelinesSuggestions.mainGoals.length > 0) {
-          cleanedGuidelines.mainGoals = contentGuidelinesSuggestions.mainGoals.filter(goal => goal && typeof goal === 'string' && goal.trim().length > 0);
+
+        // Helper to clean bilingual array
+        const cleanBilingualArray = (value: unknown): { en: string[]; es: string[] } | string[] | undefined => {
+          // Check if it's bilingual format
+          if (value && typeof value === 'object' && !Array.isArray(value) && 'en' in value && 'es' in value) {
+            const bilingual = value as { en: unknown; es: unknown };
+            const en = Array.isArray(bilingual.en) ? bilingual.en.filter((v: unknown) => v && typeof v === 'string' && (v as string).trim().length > 0) as string[] : [];
+            const es = Array.isArray(bilingual.es) ? bilingual.es.filter((v: unknown) => v && typeof v === 'string' && (v as string).trim().length > 0) as string[] : [];
+            if (en.length > 0 || es.length > 0) {
+              return { en, es };
+            }
+            return undefined;
+          }
+          // Legacy array format
+          if (Array.isArray(value)) {
+            const cleaned = value.filter((v: unknown) => v && typeof v === 'string' && (v as string).trim().length > 0) as string[];
+            return cleaned.length > 0 ? cleaned : undefined;
+          }
+          return undefined;
+        };
+
+        // Helper to clean bilingual string
+        const cleanBilingualString = (value: unknown): { en: string; es: string } | string | undefined => {
+          // Check if it's bilingual format
+          if (value && typeof value === 'object' && 'en' in value && 'es' in value) {
+            const bilingual = value as { en: unknown; es: unknown };
+            const en = typeof bilingual.en === 'string' ? bilingual.en.trim() : '';
+            const es = typeof bilingual.es === 'string' ? bilingual.es.trim() : '';
+            if (en.length > 0 || es.length > 0) {
+              return { en, es };
+            }
+            return undefined;
+          }
+          // Legacy string format
+          if (typeof value === 'string' && value.trim().length > 0) {
+            return value.trim();
+          }
+          return undefined;
+        };
+
+        const cleanedMainGoals = cleanBilingualArray(contentGuidelinesSuggestions.mainGoals);
+        if (cleanedMainGoals) {
+          cleanedGuidelines.mainGoals = cleanedMainGoals;
         }
-        
-        if (contentGuidelinesSuggestions.toneOfVoice && Array.isArray(contentGuidelinesSuggestions.toneOfVoice) && contentGuidelinesSuggestions.toneOfVoice.length > 0) {
-          cleanedGuidelines.toneOfVoice = contentGuidelinesSuggestions.toneOfVoice.filter(tone => tone && typeof tone === 'string' && tone.trim().length > 0);
+
+        const cleanedToneOfVoice = cleanBilingualArray(contentGuidelinesSuggestions.toneOfVoice);
+        if (cleanedToneOfVoice) {
+          cleanedGuidelines.toneOfVoice = cleanedToneOfVoice;
         }
-        
-        if (contentGuidelinesSuggestions.targetAudience && Array.isArray(contentGuidelinesSuggestions.targetAudience) && contentGuidelinesSuggestions.targetAudience.length > 0) {
-          cleanedGuidelines.targetAudience = contentGuidelinesSuggestions.targetAudience.filter(audience => audience && typeof audience === 'string' && audience.trim().length > 0);
+
+        const cleanedTargetAudience = cleanBilingualArray(contentGuidelinesSuggestions.targetAudience);
+        if (cleanedTargetAudience) {
+          cleanedGuidelines.targetAudience = cleanedTargetAudience;
         }
-        
-        if (contentGuidelinesSuggestions.additionalGuidance && typeof contentGuidelinesSuggestions.additionalGuidance === 'string' && contentGuidelinesSuggestions.additionalGuidance.trim().length > 0) {
-          cleanedGuidelines.additionalGuidance = contentGuidelinesSuggestions.additionalGuidance.trim();
+
+        const cleanedAdditionalGuidance = cleanBilingualString(contentGuidelinesSuggestions.additionalGuidance);
+        if (cleanedAdditionalGuidance) {
+          cleanedGuidelines.additionalGuidance = cleanedAdditionalGuidance;
         }
 
         // Always save the detected language

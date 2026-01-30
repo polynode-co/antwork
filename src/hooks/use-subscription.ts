@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '@/components/auth/auth-context';
-import { getSubscriptionLimits, SubscriptionLimits } from '@/lib/subscription-limits';
+import { getSubscriptionLimits, SubscriptionLimits, TRIAL_AI_CREDITS } from '@/lib/subscription-limits';
 
 // UserSubscription type - imported from service (types only, no runtime code)
 export type UserSubscription = {
@@ -102,7 +102,7 @@ export function useSubscription() {
   /**
    * Get the effective plan
    * Returns the user's actual chosen plan regardless of trial status
-   * (Trial users now get their chosen plan's limits, except AI credits which are fixed at 300)
+   * (Trial users now get their chosen plan's limits, except AI credits which use TRIAL_AI_CREDITS)
    */
   const getEffectivePlan = (): UserSubscription['plan'] => {
     // Return the user's actual chosen plan (trial users also get their plan's limits, except AI credits)
@@ -113,11 +113,11 @@ export function useSubscription() {
     // Get limits for the user's actual plan
     const planLimits = getSubscriptionLimits(getEffectivePlan());
     
-    // If user is trialing, override AI credits to 300
+    // If user is trialing, override AI credits to trial limit
     if (subscription?.subscriptionStatus === 'trialing') {
       return {
         ...planLimits,
-        maxAICredits: 300,
+        maxAICredits: TRIAL_AI_CREDITS,
       };
     }
     

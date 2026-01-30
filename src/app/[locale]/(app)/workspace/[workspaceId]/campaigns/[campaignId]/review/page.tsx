@@ -1066,6 +1066,10 @@ export default function CampaignReviewPage() {
         const defaultSelection = firstAccount?.id || selectedPost.platforms[0] || null
         if (defaultSelection) {
           setSelectedPlatformForView(prev => {
+            // Return same reference if already set to same value - prevents infinite loops
+            if (prev.get(selectedPost.id) === defaultSelection) {
+              return prev
+            }
             const newMap = new Map(prev)
             newMap.set(selectedPost.id, defaultSelection)
             return newMap
@@ -1200,23 +1204,22 @@ export default function CampaignReviewPage() {
   }, [editingPost?.id, textSuggestionsSerialized, buildEditableText]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sync editContent when platform selection changes for viewing platform-specific text
+  // Serialize the selected value for this post to avoid Map reference comparison issues
+  const selectedPlatformValue = editingPost?.id ? selectedPlatformForView.get(editingPost.id) : undefined
   React.useEffect(() => {
-    if (!editingPost || !editingPost.platformTexts) return
-    
-    const selectedValue = selectedPlatformForView.get(editingPost.id)
-    if (selectedValue) {
-      // Check if it's an account ID or platform key
-      const account = socialAccounts.find(acc => acc.id === selectedValue)
-      const platformKey = account ? account.platform.toLowerCase() : selectedValue.toLowerCase()
-      if (editingPost.platformTexts[platformKey]) {
-        const platformText = editingPost.platformTexts[platformKey]
-        
-        // Always update to platform-specific text when platform selection changes
-        // This allows users to switch between platform texts while editing
-        setEditContent(platformText)
-      }
+    if (!editingPost || !editingPost.platformTexts || !selectedPlatformValue) return
+
+    // Check if it's an account ID or platform key
+    const account = socialAccounts.find(acc => acc.id === selectedPlatformValue)
+    const platformKey = account ? account.platform.toLowerCase() : selectedPlatformValue.toLowerCase()
+    if (editingPost.platformTexts[platformKey]) {
+      const platformText = editingPost.platformTexts[platformKey]
+
+      // Always update to platform-specific text when platform selection changes
+      // This allows users to switch between platform texts while editing
+      setEditContent(platformText)
     }
-  }, [selectedPlatformForView, editingPost?.id, editingPost?.platformTexts, buildEditableText]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedPlatformValue, editingPost?.id, socialAccounts.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sync editContent after applying changes and refresh completes
   // This ensures the textarea shows the correct text from the refreshed post

@@ -5,7 +5,7 @@ import { useAuth } from '@/components/auth/auth-context'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { DatabaseService } from '@/services/database-service'
-import { Campaign, BrandDNA } from '@/types/database'
+import { Campaign, BrandDNA, resolveBilingualArray, resolveBilingualString } from '@/types/database'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
 import { collection, query, where, getDocs } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
@@ -74,12 +74,14 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
 
   // Campaign goals options - use workspace-defined goals from Brand DNA
   // Falls back to empty array if no goals are defined in workspace settings
+  // Uses bilingual resolution to get the correct language based on current locale
   const workspaceGoalsOptions = React.useMemo(() => {
-    if (brandDna?.contentGuidelines?.mainGoals && Array.isArray(brandDna.contentGuidelines.mainGoals)) {
-      return brandDna.contentGuidelines.mainGoals.filter((g): g is string => typeof g === 'string' && g.trim() !== '')
+    if (brandDna?.contentGuidelines?.mainGoals) {
+      const resolved = resolveBilingualArray(brandDna.contentGuidelines.mainGoals, locale)
+      return resolved.filter((g): g is string => typeof g === 'string' && g.trim() !== '')
     }
     return []
-  }, [brandDna])
+  }, [brandDna, locale])
 
   // Step 1: Campaign Details
   const [campaignDetails, setCampaignDetails] = React.useState({
@@ -143,37 +145,29 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
   // Populate content guidelines from Brand DNA when brand DNA is loaded
   // This happens once when brand DNA is first loaded, and the user can then edit these values
   // without affecting the brand DNA
+  // Uses bilingual resolution to get the correct language based on current locale
   React.useEffect(() => {
     if (!brandDna) return
-    
+
     // Always populate content guidelines from Brand DNA
     if (brandDna.contentGuidelines) {
       const contentGuidelines = brandDna.contentGuidelines
-      
-      const mainGoals: string[] = Array.isArray(contentGuidelines.mainGoals)
-        ? contentGuidelines.mainGoals
-        : []
-      
-      const toneOfVoice: string[] = Array.isArray(contentGuidelines.toneOfVoice) 
-        ? contentGuidelines.toneOfVoice 
-        : typeof contentGuidelines.toneOfVoice === 'string'
-        ? (contentGuidelines.toneOfVoice as string).split(',').map((t: string) => t.trim()).filter((t: string) => t)
-        : []
-      
-      const targetAudience: string[] = Array.isArray(contentGuidelines.targetAudience)
-        ? contentGuidelines.targetAudience
-        : typeof contentGuidelines.targetAudience === 'string'
-        ? (contentGuidelines.targetAudience as string).split(',').map((t: string) => t.trim()).filter((t: string) => t.length > 0)
-        : []
-      
+
+      // Use bilingual resolution helpers - they handle both legacy and bilingual formats
+      const mainGoals: string[] = resolveBilingualArray(contentGuidelines.mainGoals, locale)
+      const toneOfVoice: string[] = resolveBilingualArray(contentGuidelines.toneOfVoice, locale)
+      const targetAudience: string[] = resolveBilingualArray(contentGuidelines.targetAudience, locale)
+      const additionalGuidance = resolveBilingualString(contentGuidelines.additionalGuidance, locale) ||
+                                contentGuidelines.doNotMention || '' // Fallback to doNotMention for backward compatibility
+
       setContentGuidelinesData({
         mainGoals,
         toneOfVoice,
-        additionalGuidance: contentGuidelines.additionalGuidance || contentGuidelines.doNotMention || '', // Fallback to doNotMention for backward compatibility
+        additionalGuidance,
         targetAudience,
       })
     }
-  }, [brandDna])
+  }, [brandDna, locale])
 
   // Get available social accounts
   const { socialAccounts } = useSocialAccounts()
@@ -452,6 +446,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
 
       // Start plan generation in the background (fire and forget)
       // The campaign details page will show progress via real-time status listener
+      // IMPORTANT: keepalive: true ensures the request continues even after page navigation
       const token = await user.getIdToken()
       fetch(`/api/ai/campaigns/${campaignId}/plan`, {
         method: 'POST',
@@ -464,6 +459,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
           workspaceId,
           platforms: platforms,
         }),
+        keepalive: true, // Keep request alive during page navigation
       }).catch((error) => {
         // Log error but don't block - user will see status on campaign details page
         console.error('Error starting plan generation:', error)

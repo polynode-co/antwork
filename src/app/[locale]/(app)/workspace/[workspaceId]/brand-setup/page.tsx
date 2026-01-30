@@ -7,6 +7,7 @@ import { flushSync } from 'react-dom';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import type { BrandDNA } from '@/types/database';
+import { resolveBilingualArray, resolveBilingualString } from '@/types/database';
 import { Button } from '@/components/ui/button';
 import { Globe, Sparkles, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -408,13 +409,15 @@ export default function BrandSetupPage() {
               }
               
               // Store content guidelines suggestions if available
+              // Resolve bilingual content to the current locale for display
               if (result.data.contentGuidelinesSuggestions) {
                 const suggestions = result.data.contentGuidelinesSuggestions;
                 setContentGuidelinesSuggestions({
-                  mainGoals: Array.isArray(suggestions.mainGoals) ? suggestions.mainGoals : [],
-                  toneOfVoice: Array.isArray(suggestions.toneOfVoice) ? suggestions.toneOfVoice : [],
-                  targetAudience: Array.isArray(suggestions.targetAudience) ? suggestions.targetAudience : [],
-                  additionalGuidance: suggestions.additionalGuidance || suggestions.doNotMention || '', // Fallback to doNotMention for backward compatibility
+                  mainGoals: resolveBilingualArray(suggestions.mainGoals, locale),
+                  toneOfVoice: resolveBilingualArray(suggestions.toneOfVoice, locale),
+                  targetAudience: resolveBilingualArray(suggestions.targetAudience, locale),
+                  additionalGuidance: resolveBilingualString(suggestions.additionalGuidance, locale) ||
+                                     suggestions.doNotMention || '', // Fallback to doNotMention for backward compatibility
                   language: suggestions.language || 'en',
                 });
               }
@@ -551,6 +554,7 @@ export default function BrandSetupPage() {
 
   // Initialize content guidelines data from brand DNA or suggestions
   // Only run once to avoid overwriting user input
+  // Uses locale to resolve bilingual content to the correct language
   React.useEffect(() => {
     // Skip if already initialized to preserve user input
     if (contentGuidelinesInitialized.current) {
@@ -558,32 +562,29 @@ export default function BrandSetupPage() {
     }
 
     if (brandDna?.contentGuidelines) {
-      const parseValues = (value: string | string[] | undefined): string[] => {
-        if (!value) return []
-        if (Array.isArray(value)) return value
-        return value.split(',').map(v => v.trim()).filter(v => v)
-      }
-      
+      // Use bilingual resolution helpers - they handle both legacy and bilingual formats
       setContentGuidelinesData({
-        mainGoals: parseValues(brandDna.contentGuidelines.mainGoals),
-        toneOfVoice: parseValues(brandDna.contentGuidelines.toneOfVoice),
-        additionalGuidance: brandDna.contentGuidelines.additionalGuidance || brandDna.contentGuidelines.doNotMention || '', // Fallback to doNotMention for backward compatibility
-        targetAudience: parseValues(brandDna.contentGuidelines.targetAudience),
+        mainGoals: resolveBilingualArray(brandDna.contentGuidelines.mainGoals, locale),
+        toneOfVoice: resolveBilingualArray(brandDna.contentGuidelines.toneOfVoice, locale),
+        additionalGuidance: resolveBilingualString(brandDna.contentGuidelines.additionalGuidance, locale) ||
+                           (brandDna.contentGuidelines.doNotMention || ''), // Fallback to doNotMention for backward compatibility
+        targetAudience: resolveBilingualArray(brandDna.contentGuidelines.targetAudience, locale),
         language: brandDna.contentGuidelines.language || 'en',
       });
       contentGuidelinesInitialized.current = true;
     } else if (contentGuidelinesSuggestions) {
       // Use suggestions if brand DNA doesn't have content guidelines yet
+      // Suggestions from API are already resolved to arrays/strings by the extraction response handler
       setContentGuidelinesData({
         mainGoals: contentGuidelinesSuggestions.mainGoals || [],
         toneOfVoice: contentGuidelinesSuggestions.toneOfVoice || [],
-        additionalGuidance: contentGuidelinesSuggestions.additionalGuidance || '', // Already converted from doNotMention when suggestions were loaded
+        additionalGuidance: contentGuidelinesSuggestions.additionalGuidance || '',
         targetAudience: contentGuidelinesSuggestions.targetAudience || [],
         language: contentGuidelinesSuggestions.language || 'en',
       });
       contentGuidelinesInitialized.current = true;
     }
-  }, [brandDna, contentGuidelinesSuggestions]);
+  }, [brandDna, contentGuidelinesSuggestions, locale]);
 
   const handleContentGuidelinesStepChange = (updates: Partial<ContentGuidelinesStepData>) => {
     setContentGuidelinesData(prev => ({ ...prev, ...updates }));
@@ -649,22 +650,35 @@ export default function BrandSetupPage() {
       }
 
       // Step 2: Build content guidelines from step data
+      // Save in bilingual format to support language switching
       const contentGuidelines: Partial<BrandDNA['contentGuidelines']> = {};
-      
+
+      // Helper to create bilingual structure from user-edited content
+      // When user edits, we save their content to both languages to maintain consistency
+      const toBilingualArray = (values: string[]) => ({
+        en: values,
+        es: values,
+      });
+
+      const toBilingualString = (value: string) => ({
+        en: value,
+        es: value,
+      });
+
       if (contentGuidelinesData.mainGoals && contentGuidelinesData.mainGoals.length > 0) {
-        contentGuidelines.mainGoals = contentGuidelinesData.mainGoals;
+        contentGuidelines.mainGoals = toBilingualArray(contentGuidelinesData.mainGoals);
       }
-      
+
       if (contentGuidelinesData.toneOfVoice && contentGuidelinesData.toneOfVoice.length > 0) {
-        contentGuidelines.toneOfVoice = contentGuidelinesData.toneOfVoice;
+        contentGuidelines.toneOfVoice = toBilingualArray(contentGuidelinesData.toneOfVoice);
       }
-      
+
       if (contentGuidelinesData.targetAudience && contentGuidelinesData.targetAudience.length > 0) {
-        contentGuidelines.targetAudience = contentGuidelinesData.targetAudience;
+        contentGuidelines.targetAudience = toBilingualArray(contentGuidelinesData.targetAudience);
       }
-      
+
       if (contentGuidelinesData.additionalGuidance && contentGuidelinesData.additionalGuidance.trim()) {
-        contentGuidelines.additionalGuidance = contentGuidelinesData.additionalGuidance.trim();
+        contentGuidelines.additionalGuidance = toBilingualString(contentGuidelinesData.additionalGuidance.trim());
       }
 
       // Always save the language (default to 'en' if not set)

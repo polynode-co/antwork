@@ -86,11 +86,11 @@ export function getSubscriptionLimits(plan: SubscriptionPlan): SubscriptionLimit
 /**
  * Fixed AI credits for trial users regardless of their chosen plan
  */
-export const TRIAL_AI_CREDITS = 300;
+export const TRIAL_AI_CREDITS = 200;
 
 /**
  * Get effective subscription limits based on plan and trial status
- * Trial users get their chosen plan's limits EXCEPT AI credits, which are fixed at 300
+ * Trial users get their chosen plan's limits EXCEPT AI credits, which use TRIAL_AI_CREDITS
  * This is a pure function that can be safely used in client components
  */
 export function getEffectiveSubscriptionLimits(

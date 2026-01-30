@@ -12,10 +12,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Loader2, Lock, Eye, EyeOff } from 'lucide-react';
 import { BrandedLoading } from '@/components/ui/branded-loading';
+import { useTranslations } from 'next-intl';
 
 function ResetPasswordPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const t = useTranslations('common');
   const [code, setCode] = useState<string | null>(null);
   const [email, setEmail] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState('');
@@ -119,7 +121,7 @@ function ResetPasswordPageContent() {
   if (loading) {
     return (
       <div className="min-h-screen bg-palette-dark flex items-center justify-center">
-        <BrandedLoading message="Verifying reset link..." />
+        <BrandedLoading message={t('verifyingResetLink')} />
       </div>
     );
   }
@@ -287,9 +289,14 @@ function ResetPasswordPageContent() {
   );
 }
 
+function ResetPasswordPageFallback() {
+  const t = useTranslations('common');
+  return <BrandedLoading message={t('loading')} />;
+}
+
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<BrandedLoading message="Loading..." />}>
+    <Suspense fallback={<ResetPasswordPageFallback />}>
       <ResetPasswordPageContent />
     </Suspense>
   );

@@ -14,14 +14,6 @@ interface BrandContext {
   userId?: string; // Optional userId for internal calls
 }
 
-interface PlatformGuidelines {
-  toneOfVoice?: string[];
-  postStructure?: string[];
-  contentLength?: string;
-  contentFormats?: string[];
-  includeHashtags?: string;
-}
-
 async function generateAIContent(
   campaign: Campaign,
   brandContext: BrandContext,
@@ -606,44 +598,36 @@ export async function POST(
       );
     }
 
-    // Always use single generation endpoint (platform optimization removed)
-    // Platform optimization removed - always generate single post text
-    if (false) {
+    // Use platform optimization if enabled and multiple platforms are selected
+    const shouldOptimizePerPlatform = planPost.optimizePerPlatform === true && postPlatforms.length > 1;
+    if (shouldOptimizePerPlatform) {
       // Collect unique platform names from postPlatforms (could be account IDs or platform names)
       const uniquePlatformNames = new Set<string>();
-      const platformGuidelinesMap: Record<string, PlatformGuidelines> = {};
 
       for (const platformOrId of postPlatforms) {
         let platformName: string;
         const account = socialAccounts.find(acc => acc.id === platformOrId);
         if (account) {
-          platformName = account!.platform;
+          platformName = account.platform;
         } else if (supportedPlatforms.includes(platformOrId as string)) {
           platformName = platformOrId;
         } else {
           console.warn(`Skipping unknown platform/account: ${platformOrId}`);
           continue;
         }
-
-        uniquePlatformNames.add(platformName);
-        
-        // Collect platform-specific guidelines
-        const platformGuidelines = campaign.settings?.platformGuidelines?.[platformName.toLowerCase()];
-        if (platformGuidelines) {
-          platformGuidelinesMap[platformName.toLowerCase()] = platformGuidelines as PlatformGuidelines;
-        }
+        uniquePlatformNames.add(platformName.toLowerCase());
       }
 
       const platformsArray = Array.from(uniquePlatformNames);
 
-      // Use plan details for the combined generation (platform optimization removed)
+      // Use plan details for content generation
       const basePlanDetails = {
         postFocus: planPost.postFocus || undefined,
         goal: planPost.goal || (Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose) || undefined,
         voice: planPost.voice || (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice) || undefined,
-        targetAudience: Array.isArray(planPost.targetAudience) 
+        targetAudience: Array.isArray(planPost.targetAudience)
           ? planPost.targetAudience.filter((aud: unknown): aud is string => typeof aud === 'string')
-          : planPost.targetAudience 
+          : planPost.targetAudience
           ? [planPost.targetAudience].filter((aud: unknown): aud is string => typeof aud === 'string')
           : undefined,
         additionalInstructions: planPost.additionalInstructions || undefined,
@@ -651,194 +635,96 @@ export async function POST(
         includeImage: planPost.includeImage === true,
       };
 
-      const includeHashtags = typeof planPost.includeHashtags === 'boolean' 
+      const includeHashtags = typeof planPost.includeHashtags === 'boolean'
         ? (planPost.includeHashtags ? 'always' : 'never')
         : campaign.settings?.includeHashtags || 'sometimes';
 
       console.log(`📋 Generating base post and optimizing for ${platformsArray.length} platforms:`, platformsArray);
 
-      // Call the combined endpoint (single API call for base post + platform optimization)
-      const port = process.env.PORT || '3000';
-      const baseUrl = `http://localhost:${port}`;
-      
-      // Add delay to prevent rate limiting when generating multiple posts
-      // Stagger requests: each post waits (index * delay) milliseconds
-      const postIndex = body.postIndex ?? 0; // Pass postIndex from caller (defaults to 0)
-      const staggerDelay = postIndex * 2000; // 2 seconds between each post
-      if (staggerDelay > 0) {
-        console.log(`⏳ Staggering request by ${staggerDelay}ms to prevent rate limiting`);
-        await new Promise(resolve => setTimeout(resolve, staggerDelay));
-      }
-      
-      const combinedResponse = await retryWithBackoff(
-        async () => {
-          const response = await fetch(`${baseUrl}/api/posts/generate-and-optimize`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              workspaceId,
-              brandName,
-              platforms: platformsArray,
-              platformGuidelines: platformGuidelinesMap,
-              campaign: {
-                name: campaign.name,
-                description: campaign.description,
-              },
-              targetAudience: basePlanDetails.targetAudience?.[0] || campaign.settings?.targetAudience,
-              goal: basePlanDetails.goal,
-              postFocus: basePlanDetails.postFocus,
-              voice: basePlanDetails.voice,
-              includeHashtags,
-            }),
-          });
+      // Extract brand default language from contentGuidelines
+      const optimizeContentGuidelines = brandDna?.contentGuidelines as { language?: string } | undefined;
+      const optimizeBrandDefaultLanguage = optimizeContentGuidelines?.language || 'en';
 
-          if (!response.ok) {
-            const errorText = await response.text();
-            throw new Error(`Combined generation failed: ${errorText}`);
-          }
-
-          return response;
-        },
-        {
-          maxRetries: 5,
-          initialDelayMs: 5000,
-          maxDelayMs: 60000,
-          backoffMultiplier: 2.5,
-          retryableErrors: (error: unknown) => {
-            if (error instanceof Error) {
-              const message = error.message.toLowerCase();
-              return (
-                message.includes('429') ||
-                message.includes('rate limit') ||
-                message.includes('resource exhausted') ||
-                message.includes('too many requests') ||
-                message.includes('500') ||
-                message.includes('503') ||
-                message.includes('502')
-              );
-            }
-            return false;
-          },
-        }
+      // Step 1: Generate base content first
+      const baseResult = await generateAIContent(
+        campaign,
+        brandContext,
+        userId,
+        basePlanDetails,
+        includeHashtags,
+        undefined,
+        campaign.settings?.language || optimizeBrandDefaultLanguage
       );
 
-      const combinedData = await combinedResponse.json();
-      
-      if (!combinedData.success || !combinedData.basePost || !combinedData.optimizedTexts) {
-        throw new Error('Invalid response from combined generation');
-      }
+      let totalCreditsUsed = baseResult.tokenUsage.creditsUsed;
+      const basePostText = baseResult.content;
+      const sharedImageUrl = baseResult.imageUrl;
 
-      const basePostText = combinedData.basePost;
-      const platformTexts = combinedData.optimizedTexts;
-      let totalCreditsUsed = combinedData.tokenUsage?.creditsUsed || 0;
-      const combinedTokenUsage = combinedData.tokenUsage;
+      // Step 2: Optimize for each platform using the existing endpoint
+      const port = process.env.PORT || '3000';
+      const baseUrl = `http://localhost:${port}`;
 
-      // Generate image if needed (after text is ready)
-      let sharedImageUrl: string | undefined;
-      const needsImage = basePlanDetails.includeImage === true;
-      
-      if (needsImage && basePostText) {
-        try {
-          // Add additional delay before image generation to space out requests
-          await new Promise(resolve => setTimeout(resolve, 1000 + (postIndex * 1000)));
+      let platformTexts: Record<string, string> = {};
 
-          // Build headers with internal user ID for server-to-server auth
-          const deadCodeImageHeaders: Record<string, string> = {
-            'Content-Type': 'application/json',
-          };
-          if (userId && userId.trim() !== '') {
-            deadCodeImageHeaders['X-Internal-User-Id'] = userId;
-          }
-
-          // Generate image using the image endpoint with retry
-          const imageResponse = await retryWithBackoff(
-            async () => {
-              const response = await fetch(`${baseUrl}/api/ai/generate-image`, {
-                method: 'POST',
-                headers: deadCodeImageHeaders,
-                body: JSON.stringify({
-                  workspaceId,
-                  brandName,
-                  postText: basePostText,
-                  goal: basePlanDetails.goal,
-                  postFocus: basePlanDetails.postFocus,
-                  voice: basePlanDetails.voice,
-                  targetAudience: basePlanDetails.targetAudience?.[0] || campaign.settings?.targetAudience,
-                  imageInstructions: basePlanDetails.imageInstructions || undefined,
-                }),
-              });
-
-              if (!response.ok) {
-                const errorText = await response.text();
-                throw new Error(`Image generation failed: ${errorText}`);
-              }
-
-              return response;
-            },
-            {
-              maxRetries: 5,
-              initialDelayMs: 5000,
-              maxDelayMs: 60000,
-              backoffMultiplier: 2.5,
-              retryableErrors: (error: unknown) => {
-                if (error instanceof Error) {
-                  const message = error.message.toLowerCase();
-                  return (
-                    message.includes('429') ||
-                    message.includes('rate limit') ||
-                    message.includes('resource exhausted') ||
-                    message.includes('too many requests') ||
-                    message.includes('500') ||
-                    message.includes('503') ||
-                    message.includes('502')
-                  );
-                }
-                return false;
+      try {
+        const optimizeResponse = await retryWithBackoff(
+          async () => {
+            const response = await fetch(`${baseUrl}/api/ai/optimize-for-platforms`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': request.headers.get('Authorization') || '',
               },
-            }
-          );
+              body: JSON.stringify({
+                workspaceId,
+                baseContent: basePostText,
+                platforms: platformsArray,
+              }),
+            });
 
-          if (imageResponse.ok) {
-            const imageData = await imageResponse.json();
-            if (imageData.success && imageData.image?.base64Data) {
-              // Upload image to Firebase Storage (reuse existing logic)
-              const bucket = admin.storage().bucket();
-              let base64Data = imageData.image.base64Data;
-              if (base64Data.includes(',')) {
-                base64Data = base64Data.split(',')[1];
-              }
-              const imageBuffer = Buffer.from(base64Data, 'base64');
-              const fileName = `generated-image-${Date.now()}.png`;
-              const filePath = `workspaces/${workspaceId}/media/${fileName}`;
-              const file = bucket.file(filePath);
-              await file.save(imageBuffer, {
-                metadata: {
-                  contentType: imageData.image.mimeType || 'image/png',
-                  generatedBy: 'gemini-2.5-flash-image',
-                  workspaceId,
-                },
-              });
-              
-              try {
-                await file.makePublic();
-                sharedImageUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(filePath)}`;
-              } catch {
-                const encodedPath = encodeURIComponent(filePath);
-                sharedImageUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodedPath}?alt=media`;
-              }
-              
-              totalCreditsUsed += imageData.tokenUsage?.creditsUsed || 0;
+            if (!response.ok) {
+              const errorText = await response.text();
+              throw new Error(`Platform optimization failed: ${errorText}`);
             }
+
+            return response;
+          },
+          {
+            maxRetries: 3,
+            initialDelayMs: 2000,
+            maxDelayMs: 30000,
+            backoffMultiplier: 2,
+            retryableErrors: (error: unknown) => {
+              if (error instanceof Error) {
+                const message = error.message.toLowerCase();
+                return (
+                  message.includes('429') ||
+                  message.includes('rate limit') ||
+                  message.includes('resource exhausted') ||
+                  message.includes('500') ||
+                  message.includes('503') ||
+                  message.includes('502')
+                );
+              }
+              return false;
+            },
           }
-        } catch (imageError) {
-          console.error('Error generating image:', imageError);
-          // Don't fail the entire request if image generation fails
-        }
-      }
+        );
 
-      console.log(`✅ Generated base post and optimized for ${Object.keys(platformTexts).length} platforms`);
+        const optimizeData = await optimizeResponse.json();
+
+        if (optimizeData.success && optimizeData.platformTexts) {
+          platformTexts = optimizeData.platformTexts;
+          totalCreditsUsed += optimizeData.tokenUsage?.creditsUsed || 0;
+          console.log(`✅ Optimized content for ${Object.keys(platformTexts).length} platforms`);
+        }
+      } catch (optimizeError) {
+        console.error('Error optimizing for platforms:', optimizeError);
+        // Fall back to using base text for all platforms
+        platformsArray.forEach(platform => {
+          platformTexts[platform] = basePostText;
+        });
+      }
 
       // Create a single post with platform-specific text variations
       const defaultText = platformTexts[platformsArray[0]?.toLowerCase()] || basePostText;
@@ -871,6 +757,8 @@ export async function POST(
         voice,
         targetAudience,
         platformTexts: platformTexts, // Store platform-specific text variations
+        optimizePerPlatform: true, // Flag to indicate this post has platform-specific content
+        planPostNumber: typeof body.postIndex === 'number' ? body.postIndex + 1 : null, // Convert 0-based index to 1-based post number
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         createdBy: userId,
@@ -900,10 +788,10 @@ export async function POST(
             operation: 'generate-post',
             campaignId,
             postId,
-            tokenUsage: combinedTokenUsage ? {
-              promptTokens: combinedTokenUsage.promptTokens || 0,
-              outputTokens: combinedTokenUsage.outputTokens || 0,
-              totalTokens: (combinedTokenUsage.promptTokens || 0) + (combinedTokenUsage.outputTokens || 0),
+            tokenUsage: baseResult.tokenUsage ? {
+              promptTokens: baseResult.tokenUsage.promptTokens || 0,
+              outputTokens: baseResult.tokenUsage.outputTokens || 0,
+              totalTokens: baseResult.tokenUsage.totalTokens || 0,
             } : undefined,
           });
         } catch (error) {
@@ -1042,6 +930,7 @@ export async function POST(
       targetAudience,
       // Store plan post number to maintain consistency with plan page
       planPostNumber: typeof body.postIndex === 'number' ? body.postIndex + 1 : null, // Convert 0-based index to 1-based post number
+      optimizePerPlatform: false, // Single content for all platforms
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       createdBy: userId,
