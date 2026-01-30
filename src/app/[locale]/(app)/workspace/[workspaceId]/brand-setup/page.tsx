@@ -24,6 +24,7 @@ import {
   TargetAudienceStep,
   ContentGuidelinesStep,
   MainGoalsStep,
+  LanguageStep,
   type ContentGuidelinesStepData
 } from '@/components/forms/brand-dna/content-guidelines-steps';
 import { useTranslations } from 'next-intl';
@@ -31,7 +32,7 @@ import { createDatastore } from '@/services/workspace-setup-service';
 
 // No longer need ExtractedBrandData - using BrandDNA interface from database types
 
-type SetupStep = 'loading' | 'brand-review' | 'content-goals' | 'content-tone' | 'content-audience' | 'content-guidelines' | 'complete';
+type SetupStep = 'loading' | 'brand-review' | 'content-goals' | 'content-tone' | 'content-audience' | 'content-guidelines' | 'content-language' | 'complete';
 type BrandReviewSubStep = 'basic-info' | 'colors' | 'typography';
 
 /**
@@ -87,6 +88,7 @@ export default function BrandSetupPage() {
     toneOfVoice: [],
     additionalGuidance: '',
     targetAudience: [],
+    language: 'en',
   });
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -413,6 +415,7 @@ export default function BrandSetupPage() {
                   toneOfVoice: Array.isArray(suggestions.toneOfVoice) ? suggestions.toneOfVoice : [],
                   targetAudience: Array.isArray(suggestions.targetAudience) ? suggestions.targetAudience : [],
                   additionalGuidance: suggestions.additionalGuidance || suggestions.doNotMention || '', // Fallback to doNotMention for backward compatibility
+                  language: suggestions.language || 'en',
                 });
               }
               
@@ -566,6 +569,7 @@ export default function BrandSetupPage() {
         toneOfVoice: parseValues(brandDna.contentGuidelines.toneOfVoice),
         additionalGuidance: brandDna.contentGuidelines.additionalGuidance || brandDna.contentGuidelines.doNotMention || '', // Fallback to doNotMention for backward compatibility
         targetAudience: parseValues(brandDna.contentGuidelines.targetAudience),
+        language: brandDna.contentGuidelines.language || 'en',
       });
       contentGuidelinesInitialized.current = true;
     } else if (contentGuidelinesSuggestions) {
@@ -575,6 +579,7 @@ export default function BrandSetupPage() {
         toneOfVoice: contentGuidelinesSuggestions.toneOfVoice || [],
         additionalGuidance: contentGuidelinesSuggestions.additionalGuidance || '', // Already converted from doNotMention when suggestions were loaded
         targetAudience: contentGuidelinesSuggestions.targetAudience || [],
+        language: contentGuidelinesSuggestions.language || 'en',
       });
       contentGuidelinesInitialized.current = true;
     }
@@ -591,11 +596,15 @@ export default function BrandSetupPage() {
       setCurrentStep('content-audience');
     } else if (currentStep === 'content-audience') {
       setCurrentStep('content-guidelines');
+    } else if (currentStep === 'content-guidelines') {
+      setCurrentStep('content-language');
     }
   };
 
   const handleContentGuidelinesStepBack = () => {
-    if (currentStep === 'content-guidelines') {
+    if (currentStep === 'content-language') {
+      setCurrentStep('content-guidelines');
+    } else if (currentStep === 'content-guidelines') {
       setCurrentStep('content-audience');
     } else if (currentStep === 'content-audience') {
       setCurrentStep('content-tone');
@@ -657,6 +666,9 @@ export default function BrandSetupPage() {
       if (contentGuidelinesData.additionalGuidance && contentGuidelinesData.additionalGuidance.trim()) {
         contentGuidelines.additionalGuidance = contentGuidelinesData.additionalGuidance.trim();
       }
+
+      // Always save the language (default to 'en' if not set)
+      contentGuidelines.language = contentGuidelinesData.language || 'en';
 
       // Step 3: Build complete brand DNA with logo (excluding undefined values for Firestore)
       const branding = {
@@ -752,6 +764,7 @@ export default function BrandSetupPage() {
     { number: 5, title: t('steps.toneOfVoice'), step: 'content-tone' as SetupStep },
     { number: 6, title: t('steps.targetAudience'), step: 'content-audience' as SetupStep },
     { number: 7, title: t('steps.contentGuidelines'), step: 'content-guidelines' as SetupStep },
+    { number: 8, title: t('steps.language'), step: 'content-language' as SetupStep },
   ];
 
   const getCurrentStepNumber = () => {
@@ -768,7 +781,8 @@ export default function BrandSetupPage() {
       case 'content-tone': return 5;
       case 'content-audience': return 6;
       case 'content-guidelines': return 7;
-      case 'complete': return 7;
+      case 'content-language': return 8;
+      case 'complete': return 8;
       default: return 0;
     }
   };
@@ -1094,7 +1108,7 @@ export default function BrandSetupPage() {
       )}
 
       {/* Content Guidelines Steps */}
-      {(currentStep === 'content-goals' || currentStep === 'content-tone' || currentStep === 'content-audience' || currentStep === 'content-guidelines') && brandDna && (
+      {(currentStep === 'content-goals' || currentStep === 'content-tone' || currentStep === 'content-audience' || currentStep === 'content-guidelines' || currentStep === 'content-language') && brandDna && (
         <div className="min-h-screen flex flex-col md:flex-row bg-palette-dark">
           {/* Left Sidebar - Navy Blue with Progress */}
           <div className="hidden md:flex w-[400px] bg-palette-navy text-white p-8 flex-col relative overflow-hidden border-r border-palette-cream/10">
@@ -1234,12 +1248,14 @@ export default function BrandSetupPage() {
                     {currentStep === 'content-tone' && t('contentSteps.tone.title')}
                     {currentStep === 'content-audience' && t('contentSteps.audience.title')}
                     {currentStep === 'content-guidelines' && t('contentSteps.guidelines.title')}
+                    {currentStep === 'content-language' && t('contentSteps.language.title')}
                   </h2>
                   <p className="text-sm md:text-base text-gray-400">
                     {currentStep === 'content-goals' && t('contentSteps.goals.description')}
                     {currentStep === 'content-tone' && t('contentSteps.tone.description')}
                     {currentStep === 'content-audience' && t('contentSteps.audience.description')}
                     {currentStep === 'content-guidelines' && t('contentSteps.guidelines.description')}
+                    {currentStep === 'content-language' && t('contentSteps.language.description')}
                   </p>
                 </div>
 
@@ -1286,6 +1302,17 @@ export default function BrandSetupPage() {
                       onNext={handleContentGuidelinesStepNext}
                       onBack={handleContentGuidelinesStepBack}
                       isFirst={false}
+                      isLast={false}
+                    />
+                  )}
+                  {currentStep === 'content-language' && (
+                    <LanguageStep
+                      data={contentGuidelinesData}
+                      suggestions={contentGuidelinesSuggestions || undefined}
+                      onChange={handleContentGuidelinesStepChange}
+                      onNext={handleContentGuidelinesStepNext}
+                      onBack={handleContentGuidelinesStepBack}
+                      isFirst={false}
                       isLast={true}
                     />
                   )}
@@ -1304,7 +1331,7 @@ export default function BrandSetupPage() {
                   <ChevronRight className="w-4 h-4 rotate-180" />
                   <span className="font-medium">{t('common.back')}</span>
                 </Button>
-                {currentStep === 'content-guidelines' ? (
+                {currentStep === 'content-language' ? (
                   <Button
                     onClick={handleContentGuidelinesSave}
                     className="flex-1 bg-palette-orange text-white hover:bg-palette-orange/90 gap-1 h-11 md:h-10 text-sm font-medium"

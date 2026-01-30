@@ -64,10 +64,6 @@ export default function FounderSection() {
                 <p className="text-lg leading-relaxed text-palette-cream/90">
                   {t('story.paragraph3')}
                 </p>
-
-                <p className="text-palette-cream/80 italic text-lg mt-6">
-                  &quot;{t('quote')}&quot;
-                </p>
               </div>
             </div>
           </div>

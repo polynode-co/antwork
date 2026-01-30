@@ -91,7 +91,7 @@ async function generateAIContent(
             includeHashtags: includeHashtags || campaign.settings?.includeHashtags,
             format: ['Text-only'], // Always generate text first
             previouslyGeneratedPosts: previouslyGeneratedPosts || [], // Pass previously generated posts
-            language: language || campaign.settings?.language || 'en', // Pass language for content generation
+            language: language || campaign.settings?.language || 'en', // Language passed to generateAIContent already has fallback applied
             userPrompt: planDetails?.additionalInstructions || undefined, // Pass additional instructions as userPrompt (takes highest priority)
           }),
         });
@@ -504,6 +504,10 @@ export async function POST(
       workspaceId,
       brandName,
     };
+
+    // Extract brand default language from contentGuidelines
+    const contentGuidelines = brandDna?.contentGuidelines as { language?: string } | undefined;
+    const brandDefaultLanguage = contentGuidelines?.language || 'en';
 
     // Parse the plan post
     const scheduledDate = new Date(planPost.scheduledFor);
@@ -990,7 +994,7 @@ export async function POST(
       planDetails,
       includeHashtags,
       undefined, // Removed: previouslyGeneratedPosts - no longer needed
-      campaign.settings?.language || 'en' // Pass language from campaign settings
+      campaign.settings?.language || brandDefaultLanguage // Pass language: campaign > brandDNA > 'en'
     );
 
     // Create the post in Firestore as DRAFT

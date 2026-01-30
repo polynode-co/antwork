@@ -142,6 +142,11 @@ export default function CampaignReviewPage() {
   const [bulkActionDialog, setBulkActionDialog] = React.useState<{ open: boolean; action: 'approve' | 'discard' | 'clear'; count: number }>({ open: false, action: 'approve', count: 0 })
   // Track selected platform for viewing platform-specific text (key: postId, value: platform name)
   const [selectedPlatformForView, setSelectedPlatformForView] = React.useState<Map<string, string>>(new Map())
+  // Platform optimization state
+  const [isPlatformOptimized, setIsPlatformOptimized] = React.useState(false)
+  const [platformTexts, setPlatformTexts] = React.useState<Record<string, string>>({})
+  const [activePlatformTab, setActivePlatformTab] = React.useState<string | null>(null)
+  const [isOptimizingPlatforms, setIsOptimizingPlatforms] = React.useState(false)
   // Preview mode state
   const [selectedPostId, setSelectedPostId] = React.useState<string | null>(null) // null = calendar, string = post ID
   const [isGeneratingAI] = React.useState<Map<string, boolean>>(new Map()) // Post ID -> is generating
@@ -1862,8 +1867,23 @@ export default function CampaignReviewPage() {
     setSelectedPostId(postId)
     if (postId) {
       setCurrentView('post')
+      // Initialize platform optimization state from the selected post
+      const post = reviewPosts.find(p => p.id === postId)
+      if (post) {
+        // Check if post has platform texts or if campaign has optimizeByPlatform enabled
+        const hasOptimization = post.platformTexts && Object.keys(post.platformTexts).length > 0
+        setIsPlatformOptimized(hasOptimization || false)
+        setPlatformTexts(post.platformTexts || {})
+        // Set the first platform as active tab if there are platform-specific texts
+        if (hasOptimization && post.platformTexts) {
+          const firstPlatform = Object.keys(post.platformTexts)[0]
+          setActivePlatformTab(firstPlatform || null)
+        } else {
+          setActivePlatformTab(null)
+        }
+      }
     }
-  }, [])
+  }, [reviewPosts])
 
   // Handle calendar selection
   const handleCalendarSelect = React.useCallback(() => {
@@ -1878,6 +1898,56 @@ export default function CampaignReviewPage() {
       setSelectedPostId(null)
     }
   }, [])
+
+  // Handle AI optimize all platforms - generates platform-specific content for all selected platforms
+  const handleAIOptimizeAll = React.useCallback(async () => {
+    if (!selectedPostId || !user?.uid) return
+
+    const post = reviewPosts.find(p => p.id === selectedPostId)
+    if (!post) return
+
+    setIsOptimizingPlatforms(true)
+
+    try {
+      const token = await user.getIdToken()
+      const response = await fetch('/api/ai/optimize-for-platforms', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          workspaceId,
+          baseContent: post.content?.text || '',
+          platforms: post.platforms || [],
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to optimize content for platforms')
+      }
+
+      const data = await response.json()
+
+      if (data.platformTexts) {
+        setPlatformTexts(data.platformTexts)
+        setIsPlatformOptimized(true)
+
+        // Set the first platform as active tab
+        const firstPlatform = Object.keys(data.platformTexts)[0]
+        if (firstPlatform) {
+          setActivePlatformTab(firstPlatform)
+        }
+
+        toast.success('Content optimized for each platform')
+      }
+    } catch (error) {
+      console.error('Error optimizing content for platforms:', error)
+      toast.error('Failed to optimize content for platforms')
+    } finally {
+      setIsOptimizingPlatforms(false)
+    }
+  }, [selectedPostId, user, reviewPosts, workspaceId])
 
   // Update sidebar props whenever relevant state changes
   React.useEffect(() => {
@@ -2418,6 +2488,15 @@ export default function CampaignReviewPage() {
             onMarkAsDraft={selectedPostId ? () => handleMarkPostAsDraft(selectedPostId) : undefined}
             onDiscard={selectedPostId ? () => handleMarkPostForDiscard(selectedPostId) : undefined}
             onClearDecision={selectedPostId ? () => handleClearDecision(selectedPostId) : undefined}
+            // Platform optimization props
+            isPlatformOptimized={isPlatformOptimized}
+            onPlatformOptimizedChange={setIsPlatformOptimized}
+            platformTexts={platformTexts}
+            onPlatformTextsChange={setPlatformTexts}
+            activePlatformTab={activePlatformTab}
+            onActivePlatformTabChange={setActivePlatformTab}
+            onAIOptimizeAll={handleAIOptimizeAll}
+            isOptimizingPlatforms={isOptimizingPlatforms}
           />
         </div>
       ) : null}

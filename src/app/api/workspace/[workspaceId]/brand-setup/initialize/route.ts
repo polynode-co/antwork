@@ -1,21 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
-import { 
-  getFirecrawl, 
-  withTimeout, 
+import {
+  getFirecrawl,
+  withTimeout,
   withRetry,
   normalizeUrl,
   handleExtractionError,
   isInsufficientCreditsError
 } from '@/app/api/ai/brand/extract/shared';
 import { initializeAdmin, adminDb, admin } from '@/lib/firebase-admin';
-import { 
-  getVertexAIModel, 
-  buildToolsForGeneration, 
+import {
+  getVertexAIModel,
+  buildToolsForGeneration,
   buildBaseSystemInstruction,
-  TEXT_MODEL 
+  TEXT_MODEL
 } from '@/lib/ai/shared-helpers';
 import type { ContentGuidelines } from '@/types/database';
+import { SUPPORTED_LANGUAGES } from '@/lib/languages';
 
 interface QuickBrandingInfo {
   logo?: string;
@@ -685,8 +686,34 @@ export async function POST(
     } : undefined;
     
     // Get user's language preference from Accept-Language header
+    // Parse Accept-Language header and match against SUPPORTED_LANGUAGES
     const acceptLanguage = request.headers.get('accept-language') || 'en';
-    const userLanguage = acceptLanguage.startsWith('es') ? 'es' : 'en';
+    const supportedCodes = SUPPORTED_LANGUAGES.map(lang => lang.code);
+
+    // Parse Accept-Language header (e.g., "es-ES,es;q=0.9,en;q=0.8")
+    const parsedLanguages = acceptLanguage.split(',').map(lang => {
+      const [code] = lang.trim().split(';');
+      return code.trim().toLowerCase();
+    });
+
+    // Find first matching supported language (check both full code like 'es-ES' and base code like 'es')
+    let detectedLanguage = 'en'; // Default to English
+    for (const langCode of parsedLanguages) {
+      // Try exact match first
+      if (supportedCodes.includes(langCode)) {
+        detectedLanguage = langCode;
+        break;
+      }
+      // Try base language (e.g., 'es' from 'es-ES')
+      const baseLang = langCode.split('-')[0];
+      if (supportedCodes.includes(baseLang)) {
+        detectedLanguage = baseLang;
+        break;
+      }
+    }
+
+    console.log('[Brand Setup] Detected language from Accept-Language:', detectedLanguage);
+    const userLanguage = detectedLanguage;
     
     // Generate content guidelines suggestions
     let contentGuidelinesSuggestions: Partial<ContentGuidelines> = {};
@@ -764,7 +791,10 @@ export async function POST(
         if (contentGuidelinesSuggestions.additionalGuidance && typeof contentGuidelinesSuggestions.additionalGuidance === 'string' && contentGuidelinesSuggestions.additionalGuidance.trim().length > 0) {
           cleanedGuidelines.additionalGuidance = contentGuidelinesSuggestions.additionalGuidance.trim();
         }
-        
+
+        // Always save the detected language
+        cleanedGuidelines.language = detectedLanguage;
+
         if (Object.keys(cleanedGuidelines).length > 0) {
           updateData['contentGuidelines'] = cleanedGuidelines;
           console.log('[Brand Setup] Saving cleaned content guidelines:', cleanedGuidelines);
@@ -772,7 +802,9 @@ export async function POST(
           console.warn('[Brand Setup] Content guidelines suggestions were empty after cleaning, not saving');
         }
       } else {
-        console.warn('[Brand Setup] No content guidelines suggestions to save');
+        // Even if no content guidelines suggestions, save the detected language
+        updateData['contentGuidelines'] = { language: detectedLanguage };
+        console.log('[Brand Setup] Saving detected language to content guidelines:', detectedLanguage);
       }
       
       // Only save if we have data to save
@@ -789,12 +821,18 @@ export async function POST(
       // Continue anyway - client can still use the returned data
     }
     
+    // Include detected language in suggestions response
+    const suggestionsWithLanguage = {
+      ...contentGuidelinesSuggestions,
+      language: detectedLanguage,
+    };
+
     return NextResponse.json({
       success: true,
       data: {
         branding: cleanBrandingOnly, // logo, colors, typography (cleaned, no undefined values)
         ...(brandData ? { brandData } : {}),
-        ...(Object.keys(contentGuidelinesSuggestions).length > 0 ? { contentGuidelinesSuggestions } : {}),
+        contentGuidelinesSuggestions: suggestionsWithLanguage,
       },
       extractionTime: duration,
     });

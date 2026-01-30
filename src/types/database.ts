@@ -78,6 +78,9 @@ export interface ContentGuidelines {
   includeHashtags?: string; // e.g., 'always', 'sometimes', 'never'
   contentPurpose?: string[]; // e.g., ['Educate', 'Entertain', 'Inspire', 'Promote']
   postStructure?: string[]; // e.g., ['Hook', 'Body', 'CTA']
+
+  // Default language for AI-generated content
+  language?: string; // Language code from SUPPORTED_LANGUAGES (e.g., 'en', 'es', 'fr')
 }
 
 // Page indexing status for Vertex AI datastore

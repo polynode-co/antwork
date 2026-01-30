@@ -65,26 +65,22 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     t('step1.postingFrequencyOptions.varies')
   ]
 
-  // Campaign goals options - aligned with plan page GOAL_OPTIONS
-  // These are per-post goals that will be distributed across posts in the campaign plan
-  const CAMPAIGN_GOALS_OPTIONS = [
-    'Educate',
-    'Start a conversation',
-    'Build authority',
-    'Sell',
-    'Build community',
-    'Build brand awareness',
-    'Generate leads',
-    'Showcase products',
-  ]
-
   // Brand profile state
   const [, setIsProfileComplete] = React.useState<boolean>(false)
   const [, setProfileCompletion] = React.useState<number>(0)
   const [isLoadingBrandDna, setIsLoadingBrandDna] = React.useState(true)
   const [brandDna, setBrandDna] = React.useState<BrandDNA | null>(null)
   const [workspaceSettingsModalOpen, setWorkspaceSettingsModalOpen] = React.useState(false)
-  
+
+  // Campaign goals options - use workspace-defined goals from Brand DNA
+  // Falls back to empty array if no goals are defined in workspace settings
+  const workspaceGoalsOptions = React.useMemo(() => {
+    if (brandDna?.contentGuidelines?.mainGoals && Array.isArray(brandDna.contentGuidelines.mainGoals)) {
+      return brandDna.contentGuidelines.mainGoals.filter((g): g is string => typeof g === 'string' && g.trim() !== '')
+    }
+    return []
+  }, [brandDna])
+
   // Step 1: Campaign Details
   const [campaignDetails, setCampaignDetails] = React.useState({
     name: '',
@@ -841,42 +837,43 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                           </TooltipProvider>
                         </Label>
                         
-                        {/* Predefined purposes as selectable chips */}
-                        <div className="mb-3">
-                          <p className="text-xs text-gray-600 dark:text-palette-cream/70 mb-2 font-medium">{t('step1.quickAdd')}</p>
-                          <div className="flex flex-wrap gap-2">
-                            {CAMPAIGN_GOALS_OPTIONS.map((purpose) => {
-                              const isSelected = campaignDetails.campaignGoals.includes(purpose)
-                              return (
-                                <button
-                                  key={purpose}
-                                  type="button"
-                                  onClick={() => {
-                                    if (isSelected) {
-                                      setCampaignDetails({
-                                        ...campaignDetails,
-                                        campaignGoals: campaignDetails.campaignGoals.filter(g => g !== purpose)
-                                      })
-                                    } else {
-                                      setCampaignDetails({
-                                        ...campaignDetails,
-                                        campaignGoals: [...campaignDetails.campaignGoals, purpose]
-                                      })
-                                    }
-                                  }}
-                                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all border ${
-                                    isSelected
-                                      ? 'bg-palette-navy dark:bg-palette-orange text-white border-palette-navy dark:border-palette-orange hover:bg-palette-navy/90 dark:hover:bg-palette-orange/90'
-                                      : 'bg-white dark:bg-palette-dark-lighter text-gray-700 dark:text-palette-cream border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 hover:bg-gray-50 dark:hover:bg-[#333333]'
-                                  }`}
-                                >
-                                  {purpose}
-                                </button>
-                              )
-                            })}
+                        {/* Predefined purposes as selectable chips - only show if workspace has defined goals */}
+                        {workspaceGoalsOptions.length > 0 && (
+                          <div className="mb-3">
+                            <div className="flex flex-wrap gap-2">
+                              {workspaceGoalsOptions.map((purpose) => {
+                                const isSelected = campaignDetails.campaignGoals.includes(purpose)
+                                return (
+                                  <button
+                                    key={purpose}
+                                    type="button"
+                                    onClick={() => {
+                                      if (isSelected) {
+                                        setCampaignDetails({
+                                          ...campaignDetails,
+                                          campaignGoals: campaignDetails.campaignGoals.filter(g => g !== purpose)
+                                        })
+                                      } else {
+                                        setCampaignDetails({
+                                          ...campaignDetails,
+                                          campaignGoals: [...campaignDetails.campaignGoals, purpose]
+                                        })
+                                      }
+                                    }}
+                                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all border ${
+                                      isSelected
+                                        ? 'bg-palette-navy dark:bg-palette-orange text-white border-palette-navy dark:border-palette-orange hover:bg-palette-navy/90 dark:hover:bg-palette-orange/90'
+                                        : 'bg-white dark:bg-palette-dark-lighter text-gray-700 dark:text-palette-cream border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 hover:bg-gray-50 dark:hover:bg-[#333333]'
+                                    }`}
+                                  >
+                                    {purpose}
+                                  </button>
+                                )
+                              })}
+                            </div>
                           </div>
-                        </div>
-                        
+                        )}
+
                         <div className="bg-gray-100 dark:bg-palette-dark-lighter border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus-within:border-blue-500 dark:focus-within:border-palette-orange focus-within:ring-2 focus-within:ring-blue-500/20 dark:focus-within:ring-palette-orange/20 transition-all rounded-md min-h-[100px]">
                           <ChipInput
                             value={campaignDetails.campaignGoals}
@@ -885,9 +882,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                             className="border-0 shadow-none"
                           />
                         </div>
-                        <p className="text-xs text-gray-500 dark:text-palette-cream/70">
-                          {t('step1.goalsHelp')}
-                        </p>
                       </div>
                     </div>
                   </div>

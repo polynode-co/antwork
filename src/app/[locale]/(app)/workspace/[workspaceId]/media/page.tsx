@@ -1,23 +1,21 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import { useParams } from 'next/navigation'
 import Image from 'next/image'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import { 
-  Image as ImageIcon, 
-  Upload, 
+import {
+  Image as ImageIcon,
+  Upload,
   Trash2,
   Download,
-  X,
   FileVideo,
   File
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
@@ -26,13 +24,12 @@ import { FiltersSearch } from '@/components/ui/filters-search'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { StorageService } from '@/services/storage-service'
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogDescription, 
-  DialogFooter, 
-  DialogHeader, 
-  DialogTitle 
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
 } from '@/components/ui/dialog'
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
 import { Label } from '@/components/ui/label'
@@ -74,7 +71,6 @@ export default function MediaPage() {
   const tSort = useTranslations('media.sort')
   const tPagination = useTranslations('media.pagination')
   const tEmpty = useTranslations('media.empty')
-  const tUpload = useTranslations('media.upload')
   const tDetails = useTranslations('media.details')
   const tBadge = useTranslations('media.badge')
   const tActions = useTranslations('media.actions')
@@ -93,15 +89,13 @@ export default function MediaPage() {
   const [typeFilter, setTypeFilter] = useState<string[]>([])
   const [sortBy, setSortBy] = useState<'date' | 'name' | 'size'>('date')
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
-  const [uploadDialogOpen, setUploadDialogOpen] = useState(false)
   const [uploading, setUploading] = useState(false)
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([])
+  const fileInputRef = useRef<HTMLInputElement>(null)
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [selectedMedia, setSelectedMedia] = useState<MediaFile | null>(null)
   const [viewDialogOpen, setViewDialogOpen] = useState(false)
   const [previewMediaUrls, setPreviewMediaUrls] = useState<string[] | null>(null)
   const [previewMediaIndex, setPreviewMediaIndex] = useState<number>(0)
-  const [uploadTags, setUploadTags] = useState<string>('')
   const [tagFilter, setTagFilter] = useState<string[]>([])
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage, setItemsPerPage] = useState(25)
@@ -283,10 +277,17 @@ export default function MediaPage() {
     setCurrentPage(1)
   }, [searchQuery, typeFilter, tagFilter, sortBy, sortOrder, itemsPerPage])
 
-  // Handle file upload
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Handle file upload - directly upload when files are selected
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || [])
-    
+
+    // Reset the input so the same file can be selected again
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+
+    if (files.length === 0) return
+
     // Validate files
     const validFiles = files.filter(file => {
       const isImage = file.type.startsWith('image/')
@@ -306,35 +307,22 @@ export default function MediaPage() {
       return true
     })
 
-    setSelectedFiles(validFiles)
-  }
+    if (validFiles.length === 0) return
 
-  const handleUpload = async () => {
     if (!user?.uid) {
       toast.error(tToasts('mustBeLoggedIn'))
       return
     }
 
-    if (selectedFiles.length === 0) {
-      toast.error(tToasts('selectFiles'))
-      return
-    }
-
     setUploading(true)
     try {
-      toast.info(tToasts('uploading', { count: selectedFiles.length }))
-      
-      // Parse tags
-      const tags = uploadTags
-        .split(',')
-        .map(tag => tag.trim())
-        .filter(tag => tag.length > 0)
-      
+      toast.info(tToasts('uploading', { count: validFiles.length }))
+
       // Upload files to Firebase Storage and save metadata to Firestore
-      const uploadPromises = selectedFiles.map(async (file) => {
+      const uploadPromises = validFiles.map(async (file) => {
         // Upload to storage
         const url = await StorageService.uploadWorkspaceMedia(workspaceId, file)
-        
+
         // Determine file type
         let fileType: 'image' | 'video' | 'other' = 'other'
         if (file.type.startsWith('image/')) {
@@ -342,7 +330,7 @@ export default function MediaPage() {
         } else if (file.type.startsWith('video/')) {
           fileType = 'video'
         }
-        
+
         // Save metadata to Firestore
         const token = await user.getIdToken()
         await fetch(`/api/workspace/${workspaceId}/media`, {
@@ -357,20 +345,17 @@ export default function MediaPage() {
             type: fileType,
             size: file.size,
             userId: user.uid,
-            tags: tags.length > 0 ? tags : []
+            tags: []
           })
         })
-        
+
         return url
       })
-      
+
       await Promise.all(uploadPromises)
-      
+
       toast.success(tToasts('uploadSuccess'))
-      setSelectedFiles([])
-      setUploadTags('')
-      setUploadDialogOpen(false)
-      
+
       // Reload media files
       await loadMediaFiles()
     } catch (error) {
@@ -379,6 +364,11 @@ export default function MediaPage() {
     } finally {
       setUploading(false)
     }
+  }
+
+  // Trigger file input click
+  const handleUploadClick = () => {
+    fileInputRef.current?.click()
   }
 
   const handleDelete = async (mediaFile: MediaFile) => {
@@ -485,8 +475,10 @@ export default function MediaPage() {
           subtitle={t('subtitle', { workspace: currentWorkspace.name })}
           icon={ImageIcon}
           action={
-            <CorporateButton 
-              onClick={() => setUploadDialogOpen(true)}
+            <CorporateButton
+              onClick={handleUploadClick}
+              disabled={uploading}
+              loading={uploading}
             >
               <Upload className="w-4 h-4 mr-2" />
               {t('uploadMedia')}
@@ -844,7 +836,7 @@ export default function MediaPage() {
               !searchQuery && typeFilter.length === 0
                 ? {
                     label: tEmpty('uploadFirst'),
-                    onClick: () => setUploadDialogOpen(true),
+                    onClick: handleUploadClick,
                     icon: Upload,
                   }
                 : undefined
@@ -853,99 +845,15 @@ export default function MediaPage() {
         )}
       </div>
 
-      {/* Upload Dialog */}
-      <Dialog open={uploadDialogOpen} onOpenChange={setUploadDialogOpen}>
-        <DialogContent className="bg-white dark:bg-palette-dark border-gray-300 dark:border-border">
-          <DialogHeader>
-            <DialogTitle className="text-palette-navy dark:text-palette-cream">{tUpload('title')}</DialogTitle>
-            <DialogDescription>
-              {tUpload('description')}
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="space-y-4 py-4">
-            <div>
-              <Label htmlFor="media-upload" className="text-palette-navy dark:text-palette-cream mb-2 block">
-                {tUpload('selectFiles')}
-              </Label>
-              <Input
-                id="media-upload"
-                type="file"
-                multiple
-                accept="image/jpeg,image/jpg,image/png,image/gif,image/avif,image/apng,video/*"
-                onChange={handleFileSelect}
-                className="border-gray-300 dark:border-border"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="tags" className="text-palette-navy dark:text-palette-cream mb-2 block">
-                {tUpload('tags')}
-              </Label>
-              <Input
-                id="tags"
-                type="text"
-                value={uploadTags}
-                onChange={(e) => setUploadTags(e.target.value)}
-                placeholder={tUpload('tagsPlaceholder')}
-                className="border-gray-300 dark:border-border"
-              />
-              <p className="text-xs text-gray-500 dark:text-muted-foreground mt-1">
-                {tUpload('tagsHelp')}
-              </p>
-            </div>
-
-            {selectedFiles.length > 0 && (
-              <div className="space-y-2">
-                <Label className="text-palette-navy dark:text-palette-cream">{tUpload('selectedFiles', { count: selectedFiles.length })}</Label>
-                <div className="max-h-48 overflow-y-auto space-y-2">
-                  {selectedFiles.map((file, index) => (
-                    <div key={index} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-muted rounded border border-gray-200 dark:border-border">
-                      <div className="flex items-center gap-2 flex-1 min-w-0">
-                        {file.type.startsWith('image/') ? (
-                          <ImageIcon className="h-4 w-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />
-                        ) : (
-                          <FileVideo className="h-4 w-4 text-purple-600 dark:text-purple-400 flex-shrink-0" />
-                        )}
-                        <span className="text-sm text-palette-navy dark:text-palette-cream truncate">{file.name}</span>
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => setSelectedFiles(selectedFiles.filter((_, i) => i !== index))}
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setUploadDialogOpen(false)
-                setSelectedFiles([])
-                setUploadTags('')
-              }}
-              disabled={uploading}
-              className="border-gray-300 dark:border-border"
-            >
-              {tUpload('cancel')}
-            </Button>
-            <CorporateButton
-              onClick={handleUpload}
-              disabled={uploading || selectedFiles.length === 0}
-              loading={uploading}
-            >
-              {uploading ? tUpload('uploading') : tUpload('uploadFiles')}
-            </CorporateButton>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Hidden file input for direct upload */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        accept="image/jpeg,image/jpg,image/png,image/gif,image/avif,image/apng,video/*"
+        onChange={handleFileSelect}
+        className="hidden"
+      />
 
       {/* View Media Dialog - Details Only */}
       {selectedMedia && (
@@ -1028,7 +936,7 @@ export default function MediaPage() {
               
               <Button
                 onClick={() => setViewDialogOpen(false)}
-                className="bg-palette-orange hover:bg-palette-orange/90"
+                className="bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/80 dark:hover:bg-palette-orange/90"
               >
                 {tDetails('close')}
               </Button>

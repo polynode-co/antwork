@@ -24,6 +24,9 @@ interface ValidationBarProps {
   onValidationChange?: (hasErrors: boolean) => void // Callback to report validation status
   className?: string
   reelsPlatforms?: string[] // Account IDs of platforms selected in reels/shorts section
+  // Platform optimization mode props
+  isPlatformOptimized?: boolean // When true, platformTexts are keyed by account ID
+  optimizedPlatformTexts?: Record<string, string> // Account-ID-keyed texts when isPlatformOptimized is true
 }
 
 interface PlatformValidation {
@@ -49,6 +52,8 @@ export function ValidationBar({
   onValidationChange,
   className,
   reelsPlatforms = [],
+  isPlatformOptimized = false,
+  optimizedPlatformTexts = {},
 }: ValidationBarProps) {
   const t = useTranslations('compose.validation')
   
@@ -129,7 +134,16 @@ export function ValidationBar({
       const displayName = specs?.displayName || account.accountName || account.platform
 
       // Get platform-specific text if available, otherwise use base text
-      const platformText = platformTexts?.[platformName] ?? textToValidate
+      // When isPlatformOptimized is true, check optimizedPlatformTexts (keyed by account ID) first
+      // Use 'in' operator to check key existence (allows empty strings)
+      let platformText: string
+      if (isPlatformOptimized && platformId in optimizedPlatformTexts) {
+        platformText = optimizedPlatformTexts[platformId]
+      } else if (platformTexts && platformName in platformTexts) {
+        platformText = platformTexts[platformName]
+      } else {
+        platformText = textToValidate
+      }
 
       // Check if text is empty (required for all platforms)
       const textIsEmpty = !platformText || platformText.trim().length === 0
@@ -214,7 +228,7 @@ export function ValidationBar({
         overallValid,
       }
     })
-  }, [selectedPlatforms, socialAccounts, textToValidate, mediaUrls, platformTexts, hasImageMedia, hasVideoMedia, reelsPlatforms, t])
+  }, [selectedPlatforms, socialAccounts, textToValidate, mediaUrls, platformTexts, hasImageMedia, hasVideoMedia, reelsPlatforms, t, isPlatformOptimized, optimizedPlatformTexts])
 
   const allValid = validations.length > 0 ? validations.every(v => v.overallValid) : true
   

@@ -125,7 +125,7 @@ export function CampaignPostsSidebar({
               variant="ghost"
               size="sm"
               onClick={onBack}
-              className="text-sidebar-foreground hover:bg-gray-100 hover:text-black dark:hover:bg-black/5 dark:hover:text-palette-cream hover:shadow-sm w-full justify-start"
+              className="text-sidebar-foreground hover:bg-gray-100 dark:hover:bg-black/5 hover:shadow-sm w-full justify-start"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
               {backLabel}
@@ -170,7 +170,7 @@ export function CampaignPostsSidebar({
             <Button
               onClick={onAddPost}
               size="sm"
-              className="w-full bg-palette-orange text-white hover:bg-palette-orange/90 font-semibold shadow-sm hover:shadow-md transition-all"
+              className="w-full bg-palette-dark dark:bg-palette-orange text-white hover:bg-palette-dark/80 dark:hover:bg-palette-orange/90 font-semibold shadow-sm hover:shadow-md transition-all"
             >
               <Plus className="h-4 w-4 mr-2" />
               {tSidebar('addPost')}
@@ -230,8 +230,8 @@ export function CampaignPostsSidebar({
             >
               <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                 currentView === 'summary' && selectedPostId === null
-                  ? 'bg-sidebar-primary text-sidebar-primary-foreground' 
-                  : 'bg-palette-orange/20 text-palette-orange'
+                  ? 'bg-sidebar-primary text-sidebar-primary-foreground'
+                  : 'bg-palette-dark dark:bg-palette-orange/20 text-white dark:text-palette-orange'
               }`}>
                 <Sparkles className="h-4 w-4" />
               </div>
@@ -257,8 +257,8 @@ export function CampaignPostsSidebar({
               >
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                   currentView === 'calendar' && selectedPostId === null
-                    ? 'bg-sidebar-primary text-sidebar-primary-foreground' 
-                    : 'bg-palette-orange/20 text-palette-orange'
+                    ? 'bg-sidebar-primary text-sidebar-primary-foreground'
+                    : 'bg-palette-dark dark:bg-palette-orange/20 text-white dark:text-palette-orange'
                 }`}>
                   <Calendar className="h-4 w-4" />
                 </div>
@@ -287,8 +287,8 @@ export function CampaignPostsSidebar({
             >
               <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                 selectedPostId === null
-                  ? 'bg-sidebar-primary text-sidebar-primary-foreground' 
-                  : 'bg-palette-orange/20 text-palette-orange'
+                  ? 'bg-sidebar-primary text-sidebar-primary-foreground'
+                  : 'bg-palette-dark dark:bg-palette-orange/20 text-white dark:text-palette-orange'
               }`}>
                 <Calendar className="h-4 w-4" />
               </div>
@@ -332,14 +332,14 @@ export function CampaignPostsSidebar({
                 >
                   <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all flex-shrink-0 ${
                     isSelected
-                      ? 'bg-sidebar-primary text-sidebar-primary-foreground' 
+                      ? 'bg-sidebar-primary text-sidebar-primary-foreground'
                       : decision === 'approve'
                       ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
                       : decision === 'discard'
                       ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
                       : decision === 'draft'
-                      ? 'bg-palette-orange/20 dark:bg-palette-orange/30 text-palette-orange dark:text-palette-orange'
-                      : 'bg-palette-orange/20 text-palette-orange'
+                      ? 'bg-palette-dark dark:bg-palette-orange/30 text-white dark:text-palette-orange'
+                      : 'bg-palette-dark dark:bg-palette-orange/20 text-white dark:text-palette-orange'
                   }`}>
                     {decision === 'approve' ? (
                       <CheckCircle2 className="h-3 w-3" />

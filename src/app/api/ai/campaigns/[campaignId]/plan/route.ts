@@ -147,33 +147,70 @@ function calculatePostingDates(
   process.stderr.write(`[calculatePostingDates] Input: start=${start.toISOString()}, end=${end.toISOString()}, freq=${postingFrequency}, totalDays=${totalDays}\n`);
   
   // Parse posting frequency to determine number of posts
+  // Supports both English and Spanish frequency terms
   const freqLower = postingFrequency.toLowerCase();
   let numberOfPosts = 1;
-  
-  if (freqLower.includes('multiple times per day') || freqLower.includes('multiple')) {
+
+  if (
+    freqLower.includes('multiple times per day') ||
+    freqLower.includes('multiple') ||
+    freqLower.includes('varias veces al día') ||
+    freqLower.includes('múltiples veces')
+  ) {
     // 2 posts per day
     numberOfPosts = totalDays * 2;
-  } else if (freqLower.includes('once per day') || freqLower.includes('daily')) {
+  } else if (
+    freqLower.includes('once per day') ||
+    freqLower.includes('daily') ||
+    freqLower.includes('una vez al día') ||
+    freqLower.includes('diario') ||
+    freqLower.includes('diariamente')
+  ) {
     // 1 post per day
     numberOfPosts = totalDays;
-  } else if (freqLower.includes('3-5 times per week') || freqLower.includes('3-5')) {
+  } else if (
+    freqLower.includes('3-5 times per week') ||
+    freqLower.includes('3-5') ||
+    freqLower.includes('3-5 veces por semana')
+  ) {
     // ~4 posts per week
     numberOfPosts = Math.ceil((totalDays / 7) * 4);
-  } else if (freqLower.includes('2-3 times per week') || freqLower.includes('2-3')) {
+  } else if (
+    freqLower.includes('2-3 times per week') ||
+    freqLower.includes('2-3') ||
+    freqLower.includes('2-3 veces por semana')
+  ) {
     // ~2.5 posts per week
     numberOfPosts = Math.ceil((totalDays / 7) * 2.5);
-  } else if (freqLower.includes('once per week') || freqLower.includes('weekly')) {
+  } else if (
+    freqLower.includes('once per week') ||
+    freqLower.includes('weekly') ||
+    freqLower.includes('una vez por semana') ||
+    freqLower.includes('semanal') ||
+    freqLower.includes('semanalmente')
+  ) {
     // 1 post per week
     numberOfPosts = Math.max(1, Math.ceil(totalDays / 7));
-  } else if (freqLower.includes('few times per month') || freqLower.includes('monthly')) {
+  } else if (
+    freqLower.includes('few times per month') ||
+    freqLower.includes('monthly') ||
+    freqLower.includes('veces al mes') ||
+    freqLower.includes('mensual') ||
+    freqLower.includes('mensualmente')
+  ) {
     // ~3 posts per month
     numberOfPosts = Math.ceil((totalDays / 30) * 3);
-  } else if (freqLower.includes('bi-weekly')) {
+  } else if (
+    freqLower.includes('bi-weekly') ||
+    freqLower.includes('quincenal') ||
+    freqLower.includes('cada dos semanas')
+  ) {
     // 1 post every 2 weeks
     numberOfPosts = Math.max(1, Math.ceil(totalDays / 14));
   } else {
-    // Default: weekly
-    numberOfPosts = Math.max(1, Math.ceil(totalDays / 7));
+    // Default: daily (more reasonable default for social media campaigns)
+    process.stderr.write(`[calculatePostingDates] WARNING: Unrecognized frequency "${postingFrequency}", defaulting to daily\n`);
+    numberOfPosts = totalDays;
   }
   
   // Ensure at least 1 post
@@ -210,6 +247,19 @@ function calculatePostingDates(
   }
 
   return dates;
+}
+
+// Helper function to generate varied posting times based on index
+// This creates a mix of morning, midday, and evening times
+function getVariedPostingTime(index: number): string {
+  const timeSlots = [
+    '08:00', '08:30', '09:00', '09:30',  // Morning slots
+    '12:00', '12:30', '13:00', '13:30',  // Midday slots
+    '17:00', '17:30', '18:00', '18:30',  // Evening slots
+    '07:00', '07:30', '10:00', '14:00',  // Additional variety
+    '19:00', '19:30', '11:00', '11:30',  // More variety
+  ];
+  return timeSlots[index % timeSlots.length];
 }
 
 export async function POST(
@@ -341,10 +391,11 @@ export async function POST(
       );
     }
 
-    // Update campaign status to 'generating'
+    // Update campaign status to 'generating' with timestamp for timeout detection
     await adminDb.collection('campaigns').doc(campaignId).update({
       planGenerationStatus: 'generating',
       planGenerationError: null, // Clear any previous error
+      planGenerationStartedAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
@@ -535,6 +586,7 @@ export async function POST(
       postingFrequency: campaign.settings?.postingFrequency || campaign.postFrequency || 'weekly',
       platforms: finalPlatforms.length > 0 ? finalPlatforms : (requestedPlatformsList || campaign.settings?.platforms || []),
       numberOfPosts: postingDates.length,
+      language: campaign.settings?.language || 'en', // Content generation language
     };
 
     // Try to fetch website content for additional brand context using shared helper
@@ -625,6 +677,17 @@ ${websiteContent?.source === 'vertex_search' && websiteContent.dataStoreId ? `
 
 CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ', the website content/tool provided above' : ''}, and Google Search results. DO NOT invent, fabricate, or make up ANY information including: target audience characteristics, products, customers, metrics, news, or content themes. Use Google Search to find current, relevant information to enhance the campaign plan.
 
+=== LANGUAGE REQUIREMENT (CRITICAL) ===
+${campaignContext.language && campaignContext.language !== 'en' ? `
+ALL GENERATED CONTENT MUST BE IN ${campaignContext.language === 'es' ? 'SPANISH (Español)' : campaignContext.language === 'fr' ? 'FRENCH (Français)' : campaignContext.language === 'de' ? 'GERMAN (Deutsch)' : campaignContext.language === 'pt' ? 'PORTUGUESE (Português)' : campaignContext.language === 'it' ? 'ITALIAN (Italiano)' : campaignContext.language.toUpperCase()}.
+This includes:
+- Campaign description
+- Post focus descriptions (postFocus field)
+- Topics for each post (topics field)
+- Any other generated text content
+Do NOT generate content in English - use ${campaignContext.language === 'es' ? 'Spanish' : campaignContext.language === 'fr' ? 'French' : campaignContext.language === 'de' ? 'German' : campaignContext.language === 'pt' ? 'Portuguese' : campaignContext.language === 'it' ? 'Italian' : campaignContext.language} only.
+` : 'Generate all content in English.'}
+
 === BRAND IDENTITY (REQUIRED - USE ONLY THESE VALUES) ===
 - Brand Name: ${brandContext.brandName}
 
@@ -684,11 +747,29 @@ ${campaignContext.description ? `- Description: ${campaignContext.description}` 
 PLATFORM MEDIA SPECIFICATIONS (CRITICAL - Use this to determine platform distribution):
 ${platformMediaSpecs}
 
+OPTIMAL POSTING TIMES BY PLATFORM (CRITICAL - Vary times for each post):
+- LinkedIn: Best times are 7:00-8:00 (early morning commute), 12:00-13:00 (lunch break), 17:00-18:00 (end of workday). Weekdays perform better.
+- X/Twitter: Best times are 8:00-10:00 (morning), 12:00-13:00 (lunch), 17:00-19:00 (evening commute). Consistent throughout the week.
+- Facebook: Best times are 9:00-10:00 (morning), 13:00-14:00 (early afternoon), 18:00-19:00 (evening). Engagement peaks mid-week.
+- Threads: Best times are 7:00-9:00 (morning), 12:00-14:00 (midday), 19:00-21:00 (evening). Similar to Instagram patterns.
+- Instagram: Best times are 6:00-9:00 (early morning), 12:00-14:00 (lunch), 19:00-21:00 (evening relaxation).
+
+IMPORTANT TIME VARIATION RULES:
+1. NEVER use the same time (e.g., 09:00) for all posts - this looks robotic and reduces engagement
+2. Vary times across the day: mix morning (7:00-10:00), midday (11:00-14:00), and evening (17:00-20:00) slots
+3. Consider the platform(s) for each post when selecting optimal times
+4. Avoid scheduling at the exact same time as existing posts (see below)
+5. Use realistic times in 30-minute increments (e.g., 08:30, 12:00, 17:30)
+
 POSTING DATES (${postingDates.length} dates):
 ${postingDates.map((date, idx) => `${idx + 1}. ${safeToISOString(date)}`).join('\n')}
 
-EXISTING POSTS (to avoid conflicts):
-${existingPosts.map((post, idx) => `${idx + 1}. ${safeToISOString(post.scheduledFor)} on ${post.platforms.join(', ')}`).join('\n')}
+EXISTING SCHEDULED POSTS (AVOID these exact date/time combinations):
+${existingPosts.length > 0 ? existingPosts.map((post, idx) => {
+  const postDate = post.scheduledFor instanceof Date ? post.scheduledFor : new Date(post.scheduledFor);
+  const timeStr = postDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+  return `${idx + 1}. ${safeToISOString(post.scheduledFor)} (${timeStr}) on ${post.platforms.join(', ')}`;
+}).join('\n') : 'No existing posts - you have full flexibility with timing.'}
 
 Create a strategic campaign plan with the following structure:
 
@@ -742,9 +823,9 @@ Return your response as a JSON object with this exact structure:
   "description": "Overall campaign description...",
   "posts": [
     {
-      "scheduledFor": "2024-01-15T09:00:00.000Z",
-      "suggestedTime": "09:00",
-      "platforms": ["x", "linkedin"],
+      "scheduledFor": "2024-01-15T08:00:00.000Z",
+      "suggestedTime": "08:00",
+      "platforms": ["linkedin"],
       "targetAudience": ["Young professionals"],
       "primaryPurpose": ["Educate"],
       "toneOfVoice": ["Professional"],
@@ -780,11 +861,13 @@ IMPORTANT REQUIREMENTS:
   * Ensure variety - do NOT use the same purpose for all posts
   * If there are more purposes than posts, cycle through them evenly (e.g., 4 purposes across 8 posts = each purpose appears in 2 posts)
   * If there are fewer purposes than posts, cycle through them to ensure even distribution
-- Vary posting times based on platform best practices
+- CRITICAL: Vary posting times across all posts - DO NOT use 09:00 for every post. Use a mix of morning (07:00-10:00), midday (11:00-14:00), and evening (17:00-20:00) times based on each post's platforms
+- Avoid scheduling at the same time as existing posts listed above
 - Vary targetAudience segments to reach different parts of the main target audience
 - Each post must have a unique scheduledFor date matching one of the posting dates provided
 - All label arrays should have 1-2 items (except platforms which can have multiple)
 - Make sure each post has at least one platform assigned
+${campaignContext.language && campaignContext.language !== 'en' ? `- LANGUAGE: Generate ALL text content (description, postFocus, topics) in ${campaignContext.language === 'es' ? 'SPANISH' : campaignContext.language === 'fr' ? 'FRENCH' : campaignContext.language === 'de' ? 'GERMAN' : campaignContext.language === 'pt' ? 'PORTUGUESE' : campaignContext.language === 'it' ? 'ITALIAN' : campaignContext.language.toUpperCase()} - NOT in English` : ''}
 `;
 
     // Build tools using shared helper
@@ -958,7 +1041,7 @@ IMPORTANT REQUIREMENTS:
         description: campaign.description || 'Campaign focusing on engaging the target audience with varied content formats.',
         posts: postingDates.map((date, idx) => ({
           scheduledFor: date.toISOString(),
-          suggestedTime: '09:00',
+          suggestedTime: getVariedPostingTime(idx),
           platforms: requestedPlatforms || campaign.settings?.platforms || ['x'],
           targetAudience: (() => {
             // Handle targetAudience from campaign settings - can be string or array
@@ -1010,12 +1093,12 @@ IMPORTANT REQUIREMENTS:
     const purposesToDistribute = campaignGoals
     
     // Ensure posts array exists and has items - also handle empty array case
-    process.stderr.write(`[Campaign Plan] Checking posts array: exists=${!!planJson.posts}, isArray=${Array.isArray(planJson.posts)}, length=${planJson.posts?.length || 0}\n`);
+    process.stderr.write(`[Campaign Plan] Checking posts array: exists=${!!planJson.posts}, isArray=${Array.isArray(planJson.posts)}, length=${planJson.posts?.length || 0}, expected=${postingDates.length}\n`);
     if (!planJson.posts || !Array.isArray(planJson.posts) || planJson.posts.length === 0) {
       process.stderr.write(`[Campaign Plan] AI returned no posts, generating fallback for ${postingDates.length} dates\n`);
       planJson.posts = postingDates.map((date, idx) => ({
         scheduledFor: date.toISOString(),
-        suggestedTime: '09:00',
+        suggestedTime: getVariedPostingTime(idx),
         platforms: agreedPlatforms,
         targetAudience: [campaign.settings?.targetAudience || 'General audience'],
         primaryPurpose: [purposesToDistribute[idx % purposesToDistribute.length]],
@@ -1032,6 +1115,50 @@ IMPORTANT REQUIREMENTS:
       process.stderr.write(`[Campaign Plan] Fallback created ${planJson.posts.length} posts\n`);
     }
 
+    // If AI returned fewer posts than expected, pad with additional posts for remaining dates
+    if (planJson.posts.length < postingDates.length) {
+      process.stderr.write(`[Campaign Plan] AI returned ${planJson.posts.length} posts but expected ${postingDates.length}, adding ${postingDates.length - planJson.posts.length} more posts\n`);
+
+      // Find which dates are already covered by AI posts
+      const existingDates = new Set(
+        planJson.posts.map(post => {
+          const date = new Date(post.scheduledFor);
+          return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        })
+      );
+
+      // Add posts for dates that are missing
+      const startIdx = planJson.posts.length;
+      for (let i = 0; i < postingDates.length; i++) {
+        const date = postingDates[i];
+        const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+        if (!existingDates.has(dateKey)) {
+          const idx = startIdx + (planJson.posts.length - startIdx);
+          planJson.posts.push({
+            scheduledFor: date.toISOString(),
+            suggestedTime: getVariedPostingTime(idx),
+            platforms: agreedPlatforms,
+            targetAudience: [campaign.settings?.targetAudience || 'General audience'],
+            primaryPurpose: [purposesToDistribute[idx % purposesToDistribute.length]],
+            toneOfVoice: [defaultTones[idx % defaultTones.length]],
+            goal: campaignGoals.length > 0
+              ? campaignGoals[idx % campaignGoals.length]
+              : (purposesToDistribute[idx % purposesToDistribute.length] || ''),
+            voice: availableVoices.length > 0
+              ? availableVoices[idx % availableVoices.length]
+              : (defaultTones[idx % defaultTones.length] || ''),
+            postFocus: undefined,
+            topics: undefined,
+          });
+        }
+      }
+
+      // Sort posts by date to maintain chronological order
+      planJson.posts.sort((a, b) => new Date(a.scheduledFor).getTime() - new Date(b.scheduledFor).getTime());
+      process.stderr.write(`[Campaign Plan] After padding: ${planJson.posts.length} posts\n`);
+    }
+
     // Final check before processing
     process.stderr.write(`[Campaign Plan] Posts after fallback check: ${planJson.posts?.length || 0}\n`);
 
@@ -1044,7 +1171,7 @@ IMPORTANT REQUIREMENTS:
       
       return {
         scheduledFor: post.scheduledFor || postingDates[idx]?.toISOString() || new Date().toISOString(),
-        suggestedTime: post.suggestedTime || '09:00',
+        suggestedTime: post.suggestedTime || getVariedPostingTime(idx),
         platforms: postPlatforms.length > 0 ? postPlatforms : agreedPlatforms,
         targetAudience: (() => {
           // Use targetAudience from AI response if available
@@ -1228,6 +1355,9 @@ IMPORTANT REQUIREMENTS:
   }
 }
 
+// Timeout threshold for stuck generation (5 minutes)
+const GENERATION_TIMEOUT_MS = 5 * 60 * 1000;
+
 export async function GET(
   request: NextRequest,
   { params }: { params: { campaignId: string } }
@@ -1236,8 +1366,52 @@ export async function GET(
     const campaignId = params.campaignId;
 
     const planDoc = await adminDb.collection('campaign_plans').doc(campaignId).get();
-    
+
     if (!planDoc.exists) {
+      // Check if campaign is stuck in 'generating' status without a plan
+      // This can happen if the API timed out before saving the plan
+      try {
+        const campaignDoc = await adminDb.collection('campaigns').doc(campaignId).get();
+        if (campaignDoc.exists) {
+          const campaignData = campaignDoc.data();
+          const status = campaignData?.planGenerationStatus;
+          const startedAt = campaignData?.planGenerationStartedAt;
+
+          if (status === 'generating' || status === 'pending') {
+            // Check if it's been stuck for too long
+            let isStuck = false;
+            if (startedAt) {
+              const startTime = startedAt.toDate ? startedAt.toDate() : new Date(startedAt);
+              const elapsed = Date.now() - startTime.getTime();
+              isStuck = elapsed > GENERATION_TIMEOUT_MS;
+            } else {
+              // No start time recorded, consider it stuck after any reasonable time
+              isStuck = true;
+            }
+
+            if (isStuck) {
+              // Update status to failed since no plan was generated
+              await adminDb.collection('campaigns').doc(campaignId).update({
+                planGenerationStatus: 'failed',
+                planGenerationError: 'Generation timed out. Please try again.',
+                updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              });
+              console.log(`[Campaign Plan GET] Marked stuck campaign ${campaignId} as failed (no plan exists)`);
+
+              return NextResponse.json(
+                {
+                  error: 'Campaign plan generation timed out. Please try again.',
+                  timedOut: true,
+                },
+                { status: 408 }
+              );
+            }
+          }
+        }
+      } catch (statusError) {
+        console.error('Error checking stuck generation status:', statusError);
+      }
+
       return NextResponse.json(
         { error: 'Campaign plan not found' },
         { status: 404 }

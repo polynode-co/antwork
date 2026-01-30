@@ -23,7 +23,10 @@ import {
   Check,
   X,
   RotateCcw,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Loader2,
+  Layers,
+  Info
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -50,6 +53,8 @@ import {
 import { BulkActionConfirmationDialog } from '@/components/ui/bulk-action-confirmation-dialog'
 import { isMediaRequired, getRequiredMediaTypes } from '@/lib/platforms/common/media-specs'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Calendar as CalendarComponent } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslations, useLocale } from 'next-intl'
@@ -57,6 +62,7 @@ import { ChatbotInput } from '@/components/ui/chatbot-input'
 import { ErrorSuppression } from '@/components/common/error-suppression'
 import { FullCalendar, FullCalendarTranslations } from '@/components/calendar/full-calendar'
 import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
+import { useGeneratePostIdea } from '@/hooks/use-generate-post-idea'
 
 // Wrapper component to manage ChatbotInput state locally and avoid parent re-renders
 const DebouncedChatbotInput = React.memo(({ 
@@ -112,6 +118,7 @@ interface PlannedPost {
   additionalInstructions?: string // User-provided additional instructions for AI
   includeImage?: boolean // Whether to create an associated image for this post
   imageInstructions?: string // Additional instructions for image generation
+  optimizePerPlatform?: boolean // Whether to generate platform-specific content
 }
 
 interface CampaignPlan {
@@ -179,6 +186,10 @@ export default function CampaignPlanPage() {
   const [selectedPostIndex, setSelectedPostIndex] = React.useState<number | null>(null)
   const [currentView, setCurrentView] = React.useState<'summary' | 'calendar' | 'post'>('summary')
   const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
+  const [generatingPostIndex, setGeneratingPostIndex] = React.useState<number | null>(null)
+
+  // Hook for generating post ideas with AI
+  const { generateIdea } = useGeneratePostIdea()
 
   // Use refs instead of state for debounced text fields to avoid re-renders on every keystroke
   const textareaRefs = React.useRef<Map<string, HTMLTextAreaElement | null>>(new Map())
@@ -1158,7 +1169,58 @@ export default function CampaignPlanPage() {
     
     textFieldDebounceTimers.current.set(timerKey, timer)
   }, [updatePost])
-  
+
+  // Handler for generating post idea with AI
+  const handleGenerateWithAI = React.useCallback(async (index: number) => {
+    if (!plan || generatingPostIndex !== null) return
+
+    setGeneratingPostIndex(index)
+
+    try {
+      const result = await generateIdea({
+        workspaceId,
+        campaignId,
+        platforms: plan.posts[index].platforms,
+        currentIdea: plan.posts[index].postFocus,
+        availableGoals,
+        availableAudiences,
+        availableVoices,
+      })
+
+      if (result) {
+        // Update the post with generated values
+        const updates: Partial<PlannedPost> = {
+          postFocus: result.postFocus,
+        }
+
+        // Only update goal/audience/voice if AI suggested values that exist in available options
+        if (result.suggestedGoal && availableGoals.includes(result.suggestedGoal)) {
+          updates.goal = result.suggestedGoal
+        }
+        if (result.suggestedAudience && availableAudiences.includes(result.suggestedAudience)) {
+          updates.targetAudience = [result.suggestedAudience]
+        }
+        if (result.suggestedVoice && availableVoices.includes(result.suggestedVoice)) {
+          updates.voice = result.suggestedVoice
+        }
+
+        updatePost(index, updates)
+
+        // Update the textarea directly for immediate visual feedback
+        const textarea = textareaRefs.current.get(`${index}-postFocus`)
+        if (textarea) {
+          textarea.value = result.postFocus
+        }
+
+        toast.success(tPostToasts('ideaGenerated') || 'Post idea generated!')
+      }
+    } catch {
+      toast.error(tPostToasts('ideaGenerationFailed') || 'Failed to generate post idea')
+    } finally {
+      setGeneratingPostIndex(null)
+    }
+  }, [plan, generatingPostIndex, generateIdea, workspaceId, campaignId, availableGoals, availableAudiences, availableVoices, updatePost, tPostToasts])
+
   // Memoize the dependency string to avoid recreating it on every render
   const postFieldsKey = React.useMemo(() => {
     if (!plan) return ''
@@ -2079,7 +2141,7 @@ export default function CampaignPlanPage() {
                         ? 'bg-green-500 text-white'
                         : isDiscarded
                         ? 'bg-red-500 text-white'
-                        : 'bg-palette-orange text-white'
+                        : 'bg-palette-dark dark:bg-palette-orange text-white'
                     }`}>
                       {isAccepted ? (
                         <Check className="h-4 w-4 font-bold" strokeWidth={3} />
@@ -2294,6 +2356,22 @@ export default function CampaignPlanPage() {
                         </div>
 
                         <div className="flex items-center gap-2 ml-auto">
+                          {/* Generate with AI Button */}
+                          <Button
+                            size="sm"
+                            onClick={() => handleGenerateWithAI(index)}
+                            disabled={isBlocked || generatingPostIndex !== null}
+                            className="h-8 px-3 text-xs gap-1.5 bg-gray-900 hover:bg-gray-800 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white rounded-lg transition-all"
+                          >
+                            {generatingPostIndex === index ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Sparkles className="h-3.5 w-3.5" />
+                            )}
+                            {generatingPostIndex === index
+                              ? tPostLabels('generatingWithAI')
+                              : tPostLabels('generateWithAI')}
+                          </Button>
                           <Button
                             size="icon"
                             variant="ghost"
@@ -2358,22 +2436,30 @@ export default function CampaignPlanPage() {
                               {tPostLabels('postFocus') || 'Post Focus'}
                               <span className="text-red-500">*</span>
                             </label>
-                            <Textarea
-                              ref={(el) => {
-                                const key = `${index}-postFocus`
-                                textareaRefs.current.set(key, el)
-                              }}
-                              defaultValue={post.postFocus || ''}
-                              onChange={(e) => {
-                                startTransition(() => {
-                                  updatePostDebounced(index, 'postFocus', e.target.value)
-                                })
-                              }}
-                              placeholder={tPostPlaceholders('postFocus') || 'An insight about how founders misuse AI tools'}
-                              className="min-h-[60px] text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream resize-none"
-                              disabled={isBlocked}
-                              maxLength={300}
-                            />
+                            {generatingPostIndex === index ? (
+                              <div className="min-h-[60px] rounded-md border border-gray-300 dark:border-palette-cream/10 bg-gray-50 dark:bg-palette-dark-lighter p-3 space-y-2">
+                                <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-full" />
+                                <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-5/6" />
+                                <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-4/6" />
+                              </div>
+                            ) : (
+                              <Textarea
+                                ref={(el) => {
+                                  const key = `${index}-postFocus`
+                                  textareaRefs.current.set(key, el)
+                                }}
+                                defaultValue={post.postFocus || ''}
+                                onChange={(e) => {
+                                  startTransition(() => {
+                                    updatePostDebounced(index, 'postFocus', e.target.value)
+                                  })
+                                }}
+                                placeholder={tPostPlaceholders('postFocus') || 'An insight about how founders misuse AI tools'}
+                                className="min-h-[60px] text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream resize-none"
+                                disabled={isBlocked}
+                                maxLength={300}
+                              />
+                            )}
                           </div>
 
                           {/* Goal, Audience, and Voice on the same row */}
@@ -2386,20 +2472,26 @@ export default function CampaignPlanPage() {
                                   {tPostLabels('goal') || 'Goal'}
                                   <span className="text-red-500">*</span>
                                 </span>
-                                <Select
-                                  value={post.goal || (Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || '')}
-                                  onValueChange={(value: string) => updatePost(index, { goal: value })}
-                                  disabled={isBlocked}
-                                >
-                                  <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
-                                    <SelectValue placeholder={tPostPlaceholders('selectGoal') || 'Select goal...'} />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {availableGoals.map(goal => (
-                                      <SelectItem key={goal} value={goal}>{goal}</SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
+                                {generatingPostIndex === index ? (
+                                  <div className="flex-1 h-9 rounded-md border border-gray-300 dark:border-palette-cream/10 bg-gray-50 dark:bg-palette-dark-lighter px-3 flex items-center">
+                                    <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-full" />
+                                  </div>
+                                ) : (
+                                  <Select
+                                    value={post.goal || (Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || '')}
+                                    onValueChange={(value: string) => updatePost(index, { goal: value })}
+                                    disabled={isBlocked}
+                                  >
+                                    <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
+                                      <SelectValue placeholder={tPostPlaceholders('selectGoal') || 'Select goal...'} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {availableGoals.map(goal => (
+                                        <SelectItem key={goal} value={goal}>{goal}</SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                )}
                               </div>
 
                               {/* Audience (Required) - dropdown */}
@@ -2409,22 +2501,28 @@ export default function CampaignPlanPage() {
                                   {tPostLabels('audience')}
                                   <span className="text-red-500">*</span>
                                 </span>
-                                <Select
-                                  value={post.targetAudience && post.targetAudience.length > 0 
-                                    ? post.targetAudience[0] 
-                                    : ''}
-                                  onValueChange={(value: string) => updatePost(index, { targetAudience: [value] })}
-                                  disabled={isBlocked}
-                                >
-                                  <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
-                                    <SelectValue placeholder={tPostPlaceholders('selectAudience') || 'Select audience...'} />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {availableAudiences.map(audience => (
-                                      <SelectItem key={audience} value={audience}>{audience}</SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
+                                {generatingPostIndex === index ? (
+                                  <div className="flex-1 h-9 rounded-md border border-gray-300 dark:border-palette-cream/10 bg-gray-50 dark:bg-palette-dark-lighter px-3 flex items-center">
+                                    <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-full" />
+                                  </div>
+                                ) : (
+                                  <Select
+                                    value={post.targetAudience && post.targetAudience.length > 0
+                                      ? post.targetAudience[0]
+                                      : ''}
+                                    onValueChange={(value: string) => updatePost(index, { targetAudience: [value] })}
+                                    disabled={isBlocked}
+                                  >
+                                    <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
+                                      <SelectValue placeholder={tPostPlaceholders('selectAudience') || 'Select audience...'} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {availableAudiences.map(audience => (
+                                        <SelectItem key={audience} value={audience}>{audience}</SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                )}
                               </div>
 
                               {/* Voice (Required) - replaces Tone */}
@@ -2434,20 +2532,26 @@ export default function CampaignPlanPage() {
                                   {tPostLabels('voice') || 'Voice'}
                                   <span className="text-red-500">*</span>
                                 </span>
-                                <Select
-                                  value={post.voice || (Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || '')}
-                                  onValueChange={(value: string) => updatePost(index, { voice: value })}
-                                  disabled={isBlocked}
-                                >
-                                  <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
-                                    <SelectValue placeholder={tPostPlaceholders('selectVoice') || 'Select voice...'} />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {availableVoices.map(voice => (
-                                      <SelectItem key={voice} value={voice}>{voice}</SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
+                                {generatingPostIndex === index ? (
+                                  <div className="flex-1 h-9 rounded-md border border-gray-300 dark:border-palette-cream/10 bg-gray-50 dark:bg-palette-dark-lighter px-3 flex items-center">
+                                    <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-full" />
+                                  </div>
+                                ) : (
+                                  <Select
+                                    value={post.voice || (Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || '')}
+                                    onValueChange={(value: string) => updatePost(index, { voice: value })}
+                                    disabled={isBlocked}
+                                  >
+                                    <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
+                                      <SelectValue placeholder={tPostPlaceholders('selectVoice') || 'Select voice...'} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {availableVoices.map(voice => (
+                                        <SelectItem key={voice} value={voice}>{voice}</SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                )}
                               </div>
                             </div>
 
@@ -2457,20 +2561,55 @@ export default function CampaignPlanPage() {
                         </div>
                       </div>
 
-                      {/* Additional Instructions */}
+                      {/* Additional Instructions - Above the line */}
+                      <div className={`mt-4 ${isBlocked ? 'pointer-events-none opacity-50' : ''}`}>
+                        <div className="mb-1.5">
+                          <label className="text-xs font-semibold text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
+                            <Sparkles className="h-3.5 w-3.5" />
+                            {tPostLabels('additionalInstructions') || 'Additional Instructions'}
+                          </label>
+                        </div>
+                        <Textarea
+                          key={`${index}-additionalInstructions`}
+                          ref={(el) => {
+                            const key = `${index}-additionalInstructions`
+                            textareaRefs.current.set(key, el)
+                          }}
+                          defaultValue={post.additionalInstructions || ''}
+                          onChange={(e) => {
+                            startTransition(() => {
+                              updatePostDebounced(index, 'additionalInstructions', e.target.value)
+                            })
+                          }}
+                          placeholder={tPostPlaceholders('additionalInstructionsPlaceholder') || 'Add specific instructions for this post...'}
+                          disabled={isBlocked}
+                          className="min-h-[80px] text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream placeholder:text-gray-500 dark:placeholder:text-gray-400 resize-none"
+                        />
+                      </div>
+
+                      {/* Image & Platform Options - Below the line */}
                       <div className={`mt-4 pt-4 border-t border-gray-100 dark:border-palette-cream/10 ${isBlocked ? 'pointer-events-none opacity-50' : ''}`}>
-                        <div className="mb-2 flex items-center justify-between">
-                          <div>
-                            <label className="text-xs font-semibold text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
-                              <Sparkles className="h-3.5 w-3.5" />
-                              {tPostLabels('additionalInstructions') || 'Additional Instructions'}
-                            </label>
+                        {/* Generate Image Toggle */}
+                        <div className="flex items-center justify-between p-2.5 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
+                          <div className="flex items-center gap-2">
+                            <ImageIcon className="h-4 w-4 text-palette-orange" />
+                            <p className="text-xs font-medium text-palette-navy dark:text-palette-cream">
+                              {tPostLabels('generateImage') || 'Generate attached image'}
+                            </p>
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="max-w-[250px]">
+                                  <p className="text-xs">{tPostLabels('generateImageTooltip') || 'AI will create a custom image to accompany your post based on the content and any image instructions you provide'}</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
                           </div>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
+                          <Switch
+                            checked={post.includeImage || false}
+                            onCheckedChange={(checked) => {
                               // Clear any pending debounce timers to prevent race conditions
                               const additionalTimerKey = `${index}-additionalInstructions`
                               const imageTimerKey = `${index}-imageInstructions`
@@ -2501,82 +2640,73 @@ export default function CampaignPlanPage() {
 
                               // Update post with preserved values and toggled includeImage
                               updatePost(index, {
-                                includeImage: !post.includeImage,
+                                includeImage: checked,
                                 additionalInstructions: currentAdditional,
                                 imageInstructions: currentImage
                               })
                             }}
                             disabled={isBlocked}
-                            className={`h-8 w-8 p-0 ${post.includeImage ? 'bg-palette-orange/20 text-palette-orange hover:bg-palette-orange/30' : 'hover:bg-gray-100 dark:hover:bg-gray-800'}`}
-                            title={post.includeImage ? 'Disable image generation' : 'Enable image generation'}
-                          >
-                            <ImageIcon className="h-4 w-4" />
-                          </Button>
-                        </div>
-                        {post.includeImage ? (
-                          <div className="grid grid-cols-2 gap-3 mt-2">
-                            <div className="space-y-1.5">
-                              <label className="text-xs font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5 h-5">
-                                <span className="w-3.5" />
-                                Post Instructions
-                              </label>
-                              <Textarea
-                                key={`${index}-additionalInstructions-with-image`}
-                                ref={(el) => {
-                                  const key = `${index}-additionalInstructions`
-                                  textareaRefs.current.set(key, el)
-                                }}
-                                defaultValue={post.additionalInstructions || ''}
-                                onChange={(e) => {
-                                  startTransition(() => {
-                                    updatePostDebounced(index, 'additionalInstructions', e.target.value)
-                                  })
-                                }}
-                                placeholder={tPostPlaceholders('additionalInstructionsPlaceholder') || 'Add specific instructions for this post...'}
-                                disabled={isBlocked}
-                                className="min-h-[80px] text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream placeholder:text-gray-500 dark:placeholder:text-gray-400 resize-none"
-                              />
-                            </div>
-                            <div className="space-y-1.5">
-                              <label className="text-xs font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5 h-5">
-                                <ImageIcon className="h-3.5 w-3.5" />
-                                Image Instructions
-                              </label>
-                              <Textarea
-                                key={`${index}-imageInstructions`}
-                                ref={(el) => {
-                                  const key = `${index}-imageInstructions`
-                                  textareaRefs.current.set(key, el)
-                                }}
-                                defaultValue={post.imageInstructions || ''}
-                                onChange={(e) => {
-                                  startTransition(() => {
-                                    updatePostDebounced(index, 'imageInstructions', e.target.value)
-                                  })
-                                }}
-                                placeholder="Add specific instructions for the image (e.g., 'use brand colors', 'include product photo', 'minimalist style')"
-                                disabled={isBlocked}
-                                className="min-h-[80px] text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream placeholder:text-gray-500 dark:placeholder:text-gray-400 resize-none"
-                              />
-                            </div>
-                          </div>
-                        ) : (
-                          <Textarea
-                            key={`${index}-additionalInstructions-no-image`}
-                            ref={(el) => {
-                              const key = `${index}-additionalInstructions`
-                              textareaRefs.current.set(key, el)
-                            }}
-                            defaultValue={post.additionalInstructions || ''}
-                            onChange={(e) => {
-                              startTransition(() => {
-                                updatePostDebounced(index, 'additionalInstructions', e.target.value)
-                              })
-                            }}
-                            placeholder={tPostPlaceholders('additionalInstructionsPlaceholder') || 'Add specific instructions for this post...'}
-                            disabled={isBlocked}
-                            className="mt-2 min-h-[80px] text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream placeholder:text-gray-500 dark:placeholder:text-gray-400 resize-none"
                           />
+                        </div>
+
+                        {/* Image Instructions - only show when image toggle is enabled */}
+                        {post.includeImage && (
+                          <div className="mt-3">
+                            <label className="text-xs font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5 mb-1.5">
+                              <ImageIcon className="h-3.5 w-3.5" />
+                              Image Instructions
+                            </label>
+                            <Textarea
+                              key={`${index}-imageInstructions`}
+                              ref={(el) => {
+                                const key = `${index}-imageInstructions`
+                                textareaRefs.current.set(key, el)
+                              }}
+                              defaultValue={post.imageInstructions || ''}
+                              onChange={(e) => {
+                                startTransition(() => {
+                                  updatePostDebounced(index, 'imageInstructions', e.target.value)
+                                })
+                              }}
+                              placeholder="Add specific instructions for the image (e.g., 'use brand colors', 'include product photo', 'minimalist style')"
+                              disabled={isBlocked}
+                              className="min-h-[80px] text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream placeholder:text-gray-500 dark:placeholder:text-gray-400 resize-none"
+                            />
+                          </div>
+                        )}
+
+                        {/* Optimize Per Platform Toggle - only show when multiple platforms selected */}
+                        {post.platforms.length > 1 && (
+                          <div className="flex items-center justify-between p-2.5 bg-gray-50 dark:bg-gray-800/50 rounded-lg mt-3">
+                            <div className="flex items-center gap-2">
+                              <Layers className="h-4 w-4 text-palette-orange" />
+                              <div>
+                                <p className="text-xs font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
+                                  {tPostLabels('optimizePerPlatform') || 'Optimize per platform'}
+                                  <TooltipProvider>
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                                      </TooltipTrigger>
+                                      <TooltipContent side="top" className="max-w-[250px]">
+                                        <p className="text-xs">{tPostLabels('optimizePerPlatformTooltip') || 'When enabled, AI will tailor the content specifically for each platform (tone, length, hashtags). When disabled, the same content will be used across all selected platforms.'}</p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  </TooltipProvider>
+                                </p>
+                                <p className="text-[10px] text-gray-500 dark:text-gray-400">
+                                  {tPostLabels('optimizePerPlatformDescription') || 'Generate unique content for each platform'}
+                                </p>
+                              </div>
+                            </div>
+                            <Switch
+                              checked={post.optimizePerPlatform || false}
+                              onCheckedChange={(checked) => {
+                                updatePost(index, { optimizePerPlatform: checked })
+                              }}
+                              disabled={isBlocked}
+                            />
+                          </div>
                         )}
                       </div>
                     </CardContent>

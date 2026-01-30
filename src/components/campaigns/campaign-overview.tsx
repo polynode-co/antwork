@@ -45,21 +45,25 @@ const parseFirestoreDate = (date: unknown): Date | null => {
 const getPlatformIconInfo = (platform: string) => {
   switch (platform.toLowerCase()) {
     case 'linkedin':
-      return { icon: 'in', isImage: false }
+      return { icon: '/linkedin-logo.svg', isImage: true }
     case 'x':
-      return { icon: '𝕏', isImage: false }
+      return { icon: '/x-logo.svg', isImage: true }
     case 'facebook':
-      return { icon: 'f', isImage: false }
+      return { icon: '/facebook-logo.svg', isImage: true }
     case 'threads':
       return { icon: '/threads-logo.webp', isImage: true }
     case 'youtube':
       return { icon: '/youtube-logo.svg', isImage: true }
     case 'instagram':
-      return { icon: '/instagram-logo.png', isImage: true }
+      return { icon: '/instagram-logo.svg', isImage: true }
     case 'tiktok':
       return { icon: '/tiktok-logo.svg', isImage: true }
     case 'pinterest':
       return { icon: '/pinterest-logo.svg', isImage: true }
+    case 'reddit':
+      return { icon: '/reddit-logo.svg', isImage: true }
+    case 'discord':
+      return { icon: '/discord-logo.svg', isImage: true }
     default:
       return { icon: platform.charAt(0).toUpperCase(), isImage: false }
   }

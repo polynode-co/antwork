@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import {
@@ -35,14 +36,15 @@ interface CommandPaletteProps {
   trigger: React.ReactNode
 }
 
-export function CommandPalette({ 
-  open, 
-  onOpenChange, 
+export function CommandPalette({
+  open,
+  onOpenChange,
   searchQuery,
   onSearchQueryChange,
   trigger
 }: CommandPaletteProps) {
   const router = useRouter()
+  const t = useTranslations('commandPalette')
   const { currentWorkspace } = useWorkspace()
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
@@ -174,13 +176,13 @@ export function CommandPalette({
 
   const getPostPreview = (post: ScheduledPost) => {
     const text = post.content?.text || ''
-    return text.length > 60 ? text.substring(0, 60) + '...' : text || 'No content'
+    return text.length > 60 ? text.substring(0, 60) + '...' : text || t('noContent')
   }
 
   const getCampaignPreview = (campaign: Campaign) => {
     return campaign.description && campaign.description.length > 60
       ? campaign.description.substring(0, 60) + '...'
-      : campaign.description || 'No description'
+      : campaign.description || t('noDescription')
   }
 
   const hasResults = filteredCampaigns.length > 0 || 
@@ -223,14 +225,14 @@ export function CommandPalette({
               <>
                 {!loading && !hasResults && (
                   <CommandEmpty className="text-gray-600 dark:text-palette-cream/70">
-                    {searchQuery.trim() ? 'No results found.' : 'Start typing to search...'}
+                    {searchQuery.trim() ? t('noResults') : t('startTyping')}
                   </CommandEmpty>
                 )}
 
                 {/* Campaigns */}
                 {filteredCampaigns.length > 0 && (
                   <>
-                    <CommandGroup heading="Campaigns">
+                    <CommandGroup heading={t('campaigns')}>
                       {filteredCampaigns.map((campaign) => (
                         <CommandItem
                           key={campaign.id}
@@ -260,7 +262,7 @@ export function CommandPalette({
                 {/* Posts */}
                 {filteredPosts.length > 0 && (
                   <>
-                    <CommandGroup heading="Posts">
+                    <CommandGroup heading={t('posts')}>
                       {filteredPosts.map((post) => (
                         <CommandItem
                           key={post.id}
@@ -272,8 +274,8 @@ export function CommandPalette({
                             <span className="text-sm truncate text-gray-900 dark:text-palette-cream">{getPostPreview(post)}</span>
                             <span className="text-xs text-gray-500 dark:text-palette-cream/70">
                               {post.status === 'scheduled' && post.scheduledFor
-                                ? `Scheduled for ${new Date(post.scheduledFor).toLocaleDateString()}`
-                                : post.status}
+                                ? t('scheduledFor', { date: new Date(post.scheduledFor).toLocaleDateString() })
+                                : t(`status.${post.status}`)}
                             </span>
                           </div>
                         </CommandItem>

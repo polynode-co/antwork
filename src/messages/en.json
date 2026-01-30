@@ -39,6 +39,21 @@
       "posts": "posts"
     }
   },
+  "commandPalette": {
+    "campaigns": "Campaigns",
+    "posts": "Posts",
+    "noDescription": "No description",
+    "noContent": "No content",
+    "noResults": "No results found.",
+    "startTyping": "Start typing to search...",
+    "scheduledFor": "Scheduled for {date}",
+    "status": {
+      "draft": "Draft",
+      "scheduled": "Scheduled",
+      "published": "Published",
+      "failed": "Failed"
+    }
+  },
   "errors": {
     "missing_fields": "Missing required fields",
     "not_found": "Not found",
@@ -144,7 +159,8 @@
       "mainGoals": "🎯 Main Goals",
       "toneOfVoice": "💬 Tone of Voice",
       "targetAudience": "👥 Target Audience",
-      "contentGuidelines": "📝 Additional Guidance"
+      "contentGuidelines": "📝 Additional Guidance",
+      "language": "🌐 Content Language"
     },
     "review": {
       "title": "Review Your Brand",
@@ -198,6 +214,12 @@
         "suggestedBanner": "Suggested based on your brand research:",
         "suggestedEdit": "You can edit or remove this suggestion",
         "optional": "This step is optional. You can skip it if you don't have any additional guidance."
+      },
+      "language": {
+        "title": "🌐 Default Content Language",
+        "description": "Select the default language for AI-generated content. This can be overridden per campaign.",
+        "aiExtractedNote": "Detected from your browser language preference",
+        "fieldTitle": "Default Language"
       }
     },
     "navigation": {
@@ -287,10 +309,24 @@
           "description": "Content goes live across LinkedIn, X, Instagram, TikTok, and all the platforms you actually use. Done."
         }
       },
+      "identity": {
+        "title": "Identity"
+      },
       "voice": {
+        "title": "Tone of Voice",
         "professional": "Professional",
         "clear": "Clear",
         "direct": "Direct"
+      },
+      "goals": {
+        "title": "Goals",
+        "item1": "Grow social presence",
+        "item2": "Drive engagement"
+      },
+      "audience": {
+        "title": "Audience",
+        "item1": "Marketing teams",
+        "item2": "SaaS founders"
       },
       "cta": "Try It Free for 7 Days"
     },
@@ -644,8 +680,7 @@
         "paragraph1": "I've spent years building systems for big companies and startups. The kind that need to scale, be reliable, and actually work. Along the way, I worked with a lot of founders and marketing teams.",
         "paragraph2": "And I kept seeing the same thing everywhere: generic AI content that all sounds the same. Everyone's using ChatGPT, copy-pasting prompts, getting the same robotic output. It doesn't sound like them. It doesn't feel human. It's just... noise.",
         "paragraph3": "So I built something different. Something that actually learns your voice from your website and creates content that sounds like you wrote it. Not because I thought it would be a business. But because I was tired of seeing people struggle with something that should be simple."
-      },
-      "quote": "I built this because I was tired of watching founders put out content that doesn't sound like them."
+      }
     },
     "socialProof": {
       "trustedBy": "Trusted by",
@@ -1888,7 +1923,14 @@
             "textImageDescription": "The image will relate to the post content, or the text will reference the image."
           },
           "targetAudience": {
+            "title": "Target Audience",
+            "placeholder": "Type and press Enter to add a target audience...",
             "tooltip": "Who are you creating content for? Be specific: 'Small business owners' or 'Fitness enthusiasts aged 25-35'. The more specific you are, the better AI can tailor content to your audience."
+          },
+          "language": {
+            "title": "Default Content Language",
+            "placeholder": "Select a language",
+            "tooltip": "The default language for AI-generated content. This can be overridden per campaign."
           },
           "guidelines": {
             "title": "Content Guidelines",
@@ -2351,7 +2393,16 @@
           "postFocus": "Post Focus",
           "goal": "Goal",
           "voice": "Voice",
-          "opinionStrength": "Opinion Strength"
+          "opinionStrength": "Opinion Strength",
+          "regenerateIdea": "Regenerate",
+          "regeneratingIdea": "Regenerating...",
+          "generateWithAI": "Generate with AI",
+          "generatingWithAI": "Generating...",
+          "generateImage": "Generate attached image",
+          "generateImageTooltip": "AI will create a custom image to accompany your post based on the content and any image instructions you provide",
+          "optimizePerPlatform": "Optimize per platform",
+          "optimizePerPlatformDescription": "Generate unique content for each platform",
+          "optimizePerPlatformTooltip": "When enabled, AI will tailor the content specifically for each platform (tone, length, hashtags). When disabled, the same content will be used across all selected platforms."
         },
         "placeholders": {
           "selectStructure": "Select structure...",
@@ -2388,7 +2439,9 @@
         },
         "toasts": {
           "platformRequiresMedia": "{platform} requires media. Please select a format with media (Text+Image or Video) to use this platform.",
-          "platformsRemovedMedia": "Some platforms require media and were removed. Please select a format with media or choose different platforms."
+          "platformsRemovedMedia": "Some platforms require media and were removed. Please select a format with media or choose different platforms.",
+          "ideaGenerated": "Post idea generated!",
+          "ideaGenerationFailed": "Failed to generate post idea"
         }
       }
     },
@@ -2744,7 +2797,10 @@
       "failedToPost": "Failed to post: {error}",
       "mustBeLoggedInToSchedule": "You must be logged in to schedule",
       "selectDateAndTime": "Please select a date and time",
-      "failedToSchedulePost": "Failed to schedule post: {error}"
+      "failedToSchedulePost": "Failed to schedule post: {error}",
+      "contentOptimizedSuccessfully": "Content optimized for all platforms!",
+      "contentAndImageGenerated": "Content and image generated successfully!",
+      "failedToOptimizeContent": "Failed to optimize content. Please try again."
     },
     "draftSelection": {
       "title": "Load Draft",
@@ -2869,6 +2925,64 @@
         "requiresImageOrVideo": "{platform} requires either an image or video. Add media to make your post more engaging.",
         "requiresMedia": "{platform} requires media to be attached. Add an image or video to complete your post."
       }
+    },
+    "platformOptimization": {
+      "toggle": "Optimize for each platform",
+      "toggleDescription": "Customize content for each platform",
+      "generateWithAI": "Generate with AI",
+      "optimizing": "Optimizing content...",
+      "placeholder": "Write optimized content for this platform...",
+      "customized": "Customized",
+      "overLimit": "Over character limit",
+      "textRequired": "Text required"
+    },
+    "postIdea": {
+      "title": "Post Idea",
+      "subtitle": "Get AI-generated post ideas based on your brand",
+      "generateIdea": "Generate Idea",
+      "regenerate": "Regenerate",
+      "generating": "Generating idea...",
+      "accept": "Accept",
+      "discard": "Discard",
+      "focus": "Focus",
+      "topics": "Topics",
+      "noIdea": "No idea generated yet",
+      "generateHint": "Click generate to get an AI-powered post idea",
+      "useIdea": "Use This Idea",
+      "generateContent": "Generate Content",
+      "ideaAccepted": "Idea accepted",
+      "ideaDiscarded": "Idea discarded",
+      "failedToGenerate": "Failed to generate idea. Please try again."
+    },
+    "aiContentModal": {
+      "title": "AI Content Generation",
+      "description": "Configure your post settings and let AI generate content for you",
+      "postFocus": "Post Focus",
+      "postFocusPlaceholder": "What should this post be about? (e.g., 'Share insights about industry trends' or 'Promote our new feature')",
+      "postFocusRequired": "Post focus is required",
+      "regenerate": "Regenerate",
+      "regenerateTooltip": "Generate a new post idea",
+      "generateWithAI": "Generate with AI",
+      "goal": "Goal",
+      "selectGoal": "Select goal...",
+      "audience": "Audience",
+      "selectAudience": "Select audience...",
+      "voice": "Voice",
+      "selectVoice": "Select voice...",
+      "hashtags": "Hashtags",
+      "hashtagsAlways": "Always include",
+      "hashtagsSometimes": "Include if appropriate",
+      "hashtagsNever": "Never include",
+      "additionalInstructions": "Additional Instructions (optional)",
+      "additionalInstructionsPlaceholder": "Any specific instructions or context for the AI...",
+      "optimizePerPlatform": "Optimize for each platform",
+      "optimizePerPlatformDescription": "Generate unique content tailored for each selected platform",
+      "generateImage": "Generate attached image",
+      "generateImageTooltip": "If no specific instructions are provided, the AI will generate an image that relates to your post content",
+      "imageInstructions": "Image Instructions (optional)",
+      "imageInstructionsPlaceholder": "Describe the image you want (e.g., 'modern office setting', 'abstract tech pattern')...",
+      "generate": "Generate Content",
+      "generating": "Generating..."
     },
     "editor": {
       "postContent": {
