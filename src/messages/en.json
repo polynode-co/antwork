@@ -39,6 +39,21 @@
       "posts": "posts"
     }
   },
+  "commandPalette": {
+    "campaigns": "Campaigns",
+    "posts": "Posts",
+    "noDescription": "No description",
+    "noContent": "No content",
+    "noResults": "No results found.",
+    "startTyping": "Start typing to search...",
+    "scheduledFor": "Scheduled for {date}",
+    "status": {
+      "draft": "Draft",
+      "scheduled": "Scheduled",
+      "published": "Published",
+      "failed": "Failed"
+    }
+  },
   "errors": {
     "missing_fields": "Missing required fields",
     "not_found": "Not found",
@@ -144,7 +159,8 @@
       "mainGoals": "🎯 Main Goals",
       "toneOfVoice": "💬 Tone of Voice",
       "targetAudience": "👥 Target Audience",
-      "contentGuidelines": "📝 Additional Guidance"
+      "contentGuidelines": "📝 Additional Guidance",
+      "language": "🌐 Content Language"
     },
     "review": {
       "title": "Review Your Brand",
@@ -198,6 +214,12 @@
         "suggestedBanner": "Suggested based on your brand research:",
         "suggestedEdit": "You can edit or remove this suggestion",
         "optional": "This step is optional. You can skip it if you don't have any additional guidance."
+      },
+      "language": {
+        "title": "🌐 Default Content Language",
+        "description": "Select the default language for AI-generated content. This can be overridden per campaign.",
+        "aiExtractedNote": "Detected from your browser language preference",
+        "fieldTitle": "Default Language"
       }
     },
     "navigation": {
@@ -658,8 +680,7 @@
         "paragraph1": "I've spent years building systems for big companies and startups. The kind that need to scale, be reliable, and actually work. Along the way, I worked with a lot of founders and marketing teams.",
         "paragraph2": "And I kept seeing the same thing everywhere: generic AI content that all sounds the same. Everyone's using ChatGPT, copy-pasting prompts, getting the same robotic output. It doesn't sound like them. It doesn't feel human. It's just... noise.",
         "paragraph3": "So I built something different. Something that actually learns your voice from your website and creates content that sounds like you wrote it. Not because I thought it would be a business. But because I was tired of seeing people struggle with something that should be simple."
-      },
-      "quote": "I built this because I was tired of watching founders put out content that doesn't sound like them."
+      }
     },
     "socialProof": {
       "trustedBy": "Trusted by",
@@ -1902,7 +1923,14 @@
             "textImageDescription": "The image will relate to the post content, or the text will reference the image."
           },
           "targetAudience": {
+            "title": "Target Audience",
+            "placeholder": "Type and press Enter to add a target audience...",
             "tooltip": "Who are you creating content for? Be specific: 'Small business owners' or 'Fitness enthusiasts aged 25-35'. The more specific you are, the better AI can tailor content to your audience."
+          },
+          "language": {
+            "title": "Default Content Language",
+            "placeholder": "Select a language",
+            "tooltip": "The default language for AI-generated content. This can be overridden per campaign."
           },
           "guidelines": {
             "title": "Content Guidelines",
@@ -2367,7 +2395,14 @@
           "voice": "Voice",
           "opinionStrength": "Opinion Strength",
           "regenerateIdea": "Regenerate",
-          "regeneratingIdea": "Regenerating..."
+          "regeneratingIdea": "Regenerating...",
+          "generateWithAI": "Generate with AI",
+          "generatingWithAI": "Generating...",
+          "generateImage": "Generate attached image",
+          "generateImageTooltip": "AI will create a custom image to accompany your post based on the content and any image instructions you provide",
+          "optimizePerPlatform": "Optimize per platform",
+          "optimizePerPlatformDescription": "Generate unique content for each platform",
+          "optimizePerPlatformTooltip": "When enabled, AI will tailor the content specifically for each platform (tone, length, hashtags). When disabled, the same content will be used across all selected platforms."
         },
         "placeholders": {
           "selectStructure": "Select structure...",
@@ -2404,7 +2439,9 @@
         },
         "toasts": {
           "platformRequiresMedia": "{platform} requires media. Please select a format with media (Text+Image or Video) to use this platform.",
-          "platformsRemovedMedia": "Some platforms require media and were removed. Please select a format with media or choose different platforms."
+          "platformsRemovedMedia": "Some platforms require media and were removed. Please select a format with media or choose different platforms.",
+          "ideaGenerated": "Post idea generated!",
+          "ideaGenerationFailed": "Failed to generate post idea"
         }
       }
     },

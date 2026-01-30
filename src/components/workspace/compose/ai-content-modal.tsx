@@ -662,7 +662,7 @@ export function AIContentModal({
             disabled={isGenerating || !postFocus.trim()}
             className={cn(
               'gap-2',
-              'bg-palette-orange hover:bg-palette-orange/90 text-white'
+              'bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/80 dark:hover:bg-palette-orange/90 text-white'
             )}
           >
             {isGenerating ? (

@@ -15,6 +15,7 @@ import {
   type MediaType,
 } from '@/lib/platforms/client'
 import { useTranslations } from 'next-intl'
+import { useWorkspace } from '@/contexts/workspace-context'
 
 // Video thumbnail component for workspace media
 function VideoThumbnail({ url }: { url: string }) {
@@ -144,6 +145,7 @@ export function MediaSelectionDialog({
 }: MediaSelectionDialogProps) {
   const t = useTranslations('mediaSelection')
   const tCommon = useTranslations('common')
+  const { scheduledPosts } = useWorkspace()
   const [workspaceMedia, setWorkspaceMedia] = useState<WorkspaceMediaItem[]>([])
   const [loadingMedia, setLoadingMedia] = useState(false)
   const [selectedWorkspaceItems, setSelectedWorkspaceItems] = useState<Set<string>>(new Set())
@@ -162,17 +164,92 @@ export function MediaSelectionDialog({
           'Authorization': `Bearer ${token}`,
         },
       })
+
+      const uploadedMediaFiles: WorkspaceMediaItem[] = []
+
       if (response.ok) {
         const { media } = await response.json()
-        setWorkspaceMedia(media || [])
+        if (media) {
+          media.forEach((m: WorkspaceMediaItem) => {
+            uploadedMediaFiles.push({
+              id: m.id,
+              url: m.url,
+              name: m.name,
+              type: m.type,
+              size: m.size || 0,
+              uploadedAt: m.uploadedAt,
+              uploadedBy: m.uploadedBy,
+              tags: m.tags || []
+            })
+          })
+        }
       }
+
+      // Also extract media from posts (similar to media page)
+      const workspacePosts = scheduledPosts.filter(p => p.workspaceId === workspaceId)
+      const mediaUrlsMap = new Map<string, { count: number; post: typeof scheduledPosts[0] }>()
+
+      workspacePosts.forEach(post => {
+        if (post.content?.mediaUrls) {
+          post.content.mediaUrls.forEach(url => {
+            const existing = mediaUrlsMap.get(url)
+            if (existing) {
+              existing.count++
+            } else {
+              mediaUrlsMap.set(url, { count: 1, post })
+            }
+          })
+        }
+      })
+
+      // Remove media URLs that are already in uploaded media
+      uploadedMediaFiles.forEach(file => {
+        mediaUrlsMap.delete(file.url)
+      })
+
+      // Add remaining media from posts
+      const postMediaFiles: WorkspaceMediaItem[] = []
+      const remainingMedia = Array.from(mediaUrlsMap.entries())
+      for (const [url, data] of remainingMedia) {
+        try {
+          // Extract filename from URL
+          const pathMatch = url.match(/\/o\/(.+?)\?/)
+          const path = pathMatch ? decodeURIComponent(pathMatch[1]) : ''
+          const fileName = path.split('/').pop() || 'unknown'
+
+          // Determine file type from URL or extension
+          let fileType: 'image' | 'video' | 'other' = 'other'
+          if (url.includes('image') || /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName)) {
+            fileType = 'image'
+          } else if (url.includes('video') || /\.(mp4|mov|avi|webm)$/i.test(fileName)) {
+            fileType = 'video'
+          }
+
+          postMediaFiles.push({
+            id: url, // Use URL as ID for post media
+            url,
+            name: fileName,
+            type: fileType,
+            size: 0,
+            uploadedAt: (data.post.createdAt instanceof Date ? data.post.createdAt : new Date()).toISOString(),
+            uploadedBy: data.post.ownerId || data.post.createdBy || 'unknown',
+            tags: []
+          })
+        } catch (error) {
+          console.error('Error processing media file:', error)
+        }
+      }
+
+      // Combine both sources
+      const allMedia = [...uploadedMediaFiles, ...postMediaFiles]
+      setWorkspaceMedia(allMedia)
     } catch (error) {
       console.error('Error loading workspace media:', error)
       toast.error(t('errors.loadFailed'))
     } finally {
       setLoadingMedia(false)
     }
-  }, [workspaceId, t])
+  }, [workspaceId, t, scheduledPosts])
 
   // Load workspace media when dialog opens
   useEffect(() => {
@@ -575,7 +652,7 @@ export function MediaSelectionDialog({
           <Button
             onClick={handleConfirm}
             disabled={!hasSelection}
-            className="px-6 py-2.5 bg-palette-orange dark:bg-palette-orange hover:bg-palette-orange/90 dark:hover:bg-palette-orange/90 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm hover:shadow-md font-medium"
+            className="px-6 py-2.5 bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/80 dark:hover:bg-palette-orange/90 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm hover:shadow-md font-medium"
           >
             {t('addButton')} {selectedWorkspaceItems.size + uploadFiles.length > 0 && `(${selectedWorkspaceItems.size + uploadFiles.length})`}
           </Button>

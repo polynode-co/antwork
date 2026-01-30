@@ -186,7 +186,7 @@ export function SchedulePostModal({
           <Button
             onClick={handleSchedule}
             disabled={!selectedDate || !selectedTime || isScheduling}
-            className="bg-palette-orange hover:bg-palette-orange/90 text-white"
+            className="bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/80 dark:hover:bg-palette-orange/90 text-white"
           >
             {isScheduling ? t('scheduling') : t('schedule')}
           </Button>

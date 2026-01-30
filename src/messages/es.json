@@ -17,7 +17,7 @@
     "popular": "Popular",
     "selectDate": "Seleccionar fecha",
     "search": "Buscar",
-    "searchPlaceholder": "Buscar...",
+    "searchPlaceholder": "Buscar posts, campañas, medios...",
     "submit": "Enviar",
     "characters": "caracteres",
     "submitting": "Enviando...",
@@ -37,6 +37,21 @@
       "discardAllButton": "Descartar Todas",
       "post": "publicación",
       "posts": "publicaciones"
+    }
+  },
+  "commandPalette": {
+    "campaigns": "Campañas",
+    "posts": "Publicaciones",
+    "noDescription": "Sin descripción",
+    "noContent": "Sin contenido",
+    "noResults": "No se encontraron resultados.",
+    "startTyping": "Escribe para buscar...",
+    "scheduledFor": "Programado para {date}",
+    "status": {
+      "draft": "Borrador",
+      "scheduled": "Programado",
+      "published": "Publicado",
+      "failed": "Fallido"
     }
   },
   "errors": {
@@ -144,7 +159,8 @@
       "mainGoals": "🎯 Objetivos Principales",
       "toneOfVoice": "💬 Tono y Voz",
       "targetAudience": "👥 Audiencia Objetivo",
-      "contentGuidelines": "📝 Orientación Adicional"
+      "contentGuidelines": "📝 Orientación Adicional",
+      "language": "🌐 Idioma del Contenido"
     },
     "review": {
       "title": "Revisar Tu Marca",
@@ -198,6 +214,12 @@
         "suggestedBanner": "Sugerido basado en tu investigación de marca:",
         "suggestedEdit": "Puedes editar o eliminar esta sugerencia",
         "optional": "Este paso es opcional. Puedes omitirlo si no tienes orientación adicional."
+      },
+      "language": {
+        "title": "🌐 Idioma Predeterminado del Contenido",
+        "description": "Selecciona el idioma predeterminado para el contenido generado por IA. Esto se puede cambiar por campaña.",
+        "aiExtractedNote": "Detectado a partir de la preferencia de idioma de tu navegador",
+        "fieldTitle": "Idioma Predeterminado"
       }
     },
     "navigation": {
@@ -648,8 +670,7 @@
         "paragraph1": "He pasado años construyendo sistemas para grandes empresas y startups. Del tipo que necesitan escalar, ser confiables y funcionar de verdad. En el camino, trabajé con muchos fundadores y equipos de marketing.",
         "paragraph2": "Y seguía viendo lo mismo en todas partes: contenido genérico de IA que suena igual. Todo el mundo usa ChatGPT, copia y pega prompts, obtiene el mismo resultado robótico. No suena como ellos. No se siente humano. Es solo... ruido.",
         "paragraph3": "Así que construí algo diferente. Algo que realmente aprende tu voz desde tu sitio web y crea contenido que suena como si lo hubieras escrito tú. No porque pensara que sería un negocio. Sino porque estaba cansado de ver a la gente luchar con algo que debería ser simple."
-      },
-      "quote": "Construí esto porque estaba cansado de ver a fundadores publicar contenido que no suena como ellos."
+      }
     },
     "socialProof": {
       "trustedBy": "Confiado por",
@@ -1892,7 +1913,14 @@
             "textImageDescription": "La imagen se relacionará con el contenido del post, o el texto hará referencia a la imagen."
           },
           "targetAudience": {
+            "title": "Audiencia Objetivo",
+            "placeholder": "Escribe y presiona Enter para añadir una audiencia...",
             "tooltip": "¿Para quién estás creando contenido? Sé específico: 'Pequeños empresarios' o 'Entusiastas del fitness de 25-35 años'. Cuanto más específico seas, mejor la IA puede adaptar el contenido a tu audiencia."
+          },
+          "language": {
+            "title": "Idioma de Contenido Predeterminado",
+            "placeholder": "Selecciona un idioma",
+            "tooltip": "El idioma predeterminado para el contenido generado por IA. Esto se puede cambiar por campaña."
           },
           "guidelines": {
             "title": "Pautas de Contenido",
@@ -2357,7 +2385,14 @@
           "voice": "Voz",
           "opinionStrength": "Fuerza de Opinión",
           "regenerateIdea": "Regenerar",
-          "regeneratingIdea": "Regenerando..."
+          "regeneratingIdea": "Regenerando...",
+          "generateWithAI": "Generar con IA",
+          "generatingWithAI": "Generando...",
+          "generateImage": "Generar imagen adjunta",
+          "generateImageTooltip": "La IA creará una imagen personalizada para acompañar tu publicación basándose en el contenido y las instrucciones de imagen que proporciones",
+          "optimizePerPlatform": "Optimizar por plataforma",
+          "optimizePerPlatformDescription": "Generar contenido único para cada plataforma",
+          "optimizePerPlatformTooltip": "Cuando está activado, la IA adaptará el contenido específicamente para cada plataforma (tono, longitud, hashtags). Cuando está desactivado, se usará el mismo contenido en todas las plataformas seleccionadas."
         },
         "placeholders": {
           "selectStructure": "Seleccionar estructura...",
@@ -2394,7 +2429,9 @@
         },
         "toasts": {
           "platformRequiresMedia": "{platform} requiere medios. Por favor selecciona un formato con medios (Texto+Imagen o Video) para usar esta plataforma.",
-          "platformsRemovedMedia": "Algunas plataformas requieren medios y fueron eliminadas. Por favor selecciona un formato con medios o elige diferentes plataformas."
+          "platformsRemovedMedia": "Algunas plataformas requieren medios y fueron eliminadas. Por favor selecciona un formato con medios o elige diferentes plataformas.",
+          "ideaGenerated": "¡Idea de post generada!",
+          "ideaGenerationFailed": "Error al generar idea de post"
         }
       }
     },

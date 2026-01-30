@@ -156,6 +156,9 @@ export async function POST(request: NextRequest) {
     // Try to fetch website content for additional brand context
     const websiteContent = await fetchWebsiteContent(workspaceId);
 
+    // Determine effective language using fallback chain: param > brandDNA > 'en'
+    const effectiveLanguage = language || brandDna.contentGuidelines?.language || 'en';
+
     // Build brand context from Brand DNA using shared helper
     const brandContext = buildBrandContext(brandDna, brandName);
 
@@ -280,7 +283,7 @@ ${includeHashtags === 'always' ? 'INCLUDE HASHTAGS: Yes, add relevant hashtags\n
 
 ${primaryUserRequest ? '' : 'Create an engaging social media post that aligns with the brand voice and guidelines. Make it authentic, valuable, and appropriate for the target audience. Use ONLY the information provided in Brand DNA section above. Before using any value, verify it exists in the provided section above.'}
 
-${language && language !== 'en' ? `CRITICAL LANGUAGE REQUIREMENT: Generate the post content entirely in the language with code "${language}". All text, including hashtags if included, must be in this language. Do NOT mix languages.` : ''}
+${effectiveLanguage && effectiveLanguage !== 'en' ? `CRITICAL LANGUAGE REQUIREMENT: Generate the post content entirely in the language with code "${effectiveLanguage}". All text, including hashtags if included, must be in this language. Do NOT mix languages.` : ''}
 
 CRITICAL: Output ONLY the post text content as plain text. Do NOT include any markdown formatting (no asterisks *, no bold **text**, no headers #, no bullet points with *, no code blocks). Do NOT include any explanations, headers, labels, or formatting like "Here's a social media post" or "**Post Copy:**" or "**Image/Video Suggestion:**". Return ONLY plain text that can be directly used in the social media post. Use regular line breaks for paragraphs, but no markdown syntax whatsoever.
 

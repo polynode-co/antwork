@@ -1193,7 +1193,7 @@ export function AIChatTab({
             <div
               className={`max-w-[85%] rounded-lg px-4 py-3 relative ${
                 message.role === 'user'
-                  ? 'bg-palette-orange text-white'
+                  ? 'bg-palette-dark dark:bg-palette-orange text-white'
                   : 'bg-gray-100 dark:bg-palette-dark text-gray-900 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10'
               }`}
             >

@@ -234,7 +234,7 @@ export function ConnectedSocialAccount({
         {!hideSelectedIndicator && ((selectable && selected) || borderColor) ? (
           <div className={cn(
             "absolute top-0 right-0 rounded-full flex items-center justify-center border-2 border-white shadow-md z-10",
-            "w-5 h-5 bg-palette-orange dark:bg-palette-orange"
+            "w-5 h-5 bg-palette-dark dark:bg-palette-orange"
           )}>
             <Check className="w-3 h-3 text-white" />
           </div>

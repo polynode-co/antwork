@@ -4,9 +4,11 @@ import React from 'react'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
 import { MultiSelectChips } from './multi-select-chips'
-import { Sparkles, Info } from 'lucide-react'
+import { Sparkles, Info, Globe } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SUPPORTED_LANGUAGES } from '@/lib/languages'
 
 // Removed selection limit - users can add as many as needed
 
@@ -15,10 +17,11 @@ export interface ContentGuidelinesStepData {
   toneOfVoice: string[]
   additionalGuidance: string
   targetAudience: string[]
+  language?: string
 }
 
 export interface ContentGuidelinesStepProps {
-  step: 'goals' | 'tone' | 'audience' | 'guidelines'
+  step: 'goals' | 'tone' | 'audience' | 'guidelines' | 'language'
   data: ContentGuidelinesStepData
   suggestions?: Partial<ContentGuidelinesStepData>
   onChange: (updates: Partial<ContentGuidelinesStepData>) => void
@@ -396,6 +399,81 @@ export function ContentGuidelinesStep({
         <p className="text-sm text-gray-400">
           {tSetup('optional')}
         </p>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Step 5: Default Content Language
+ */
+export function LanguageStep({
+  data,
+  suggestions,
+  onChange,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onNext: _onNext,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onBack: _onBack,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  isFirst: _isFirst = false,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  isLast: _isLast = false
+}: Omit<ContentGuidelinesStepProps, 'step'>) {
+  const tSetup = useTranslations('brandSetup.contentSteps.language')
+
+  // Initialize with suggestions if available and data is empty
+  React.useEffect(() => {
+    if (suggestions?.language && !data.language) {
+      onChange({ language: suggestions.language })
+    }
+  }, [suggestions, data.language, onChange])
+
+  // Default to 'en' if no language is set
+  const currentLanguage = data.language || 'en'
+
+  return (
+    <div className="space-y-8 w-full">
+      {/* Header with tooltip */}
+      <div className="flex items-center gap-2 mb-4">
+        <div className="p-2 bg-gradient-to-br from-teal-900/30 to-teal-800/30 rounded-lg">
+          <Globe className="h-5 w-5 text-teal-400" />
+        </div>
+        <h3 className="text-lg font-semibold text-white">
+          {tSetup('fieldTitle')}
+        </h3>
+      </div>
+
+      {suggestions?.language && (
+        <div className="flex items-center gap-2 text-sm text-gray-400 mb-2">
+          <Sparkles className="w-4 h-4 text-blue-400" />
+          <span>{tSetup('aiExtractedNote')}</span>
+        </div>
+      )}
+
+      <div className="space-y-6">
+        <Select
+          value={currentLanguage}
+          onValueChange={(value) => onChange({ language: value })}
+        >
+          <SelectTrigger className="w-full !border-gray-600 dark:!border-gray-600 bg-gray-800/50 dark:bg-gray-800/50 focus:!border-teal-500 dark:focus:!border-teal-500 focus-visible:!border-teal-500 dark:focus-visible:!border-teal-500 focus:ring-2 focus-visible:ring-2 focus:ring-teal-500/20 dark:focus:ring-teal-500/20 dark:focus-visible:ring-teal-500/20 transition-all duration-200 text-white dark:text-white h-12 text-base">
+            <SelectValue placeholder="Select a language" />
+          </SelectTrigger>
+          <SelectContent className="bg-gray-800 border-gray-700 max-h-[300px]">
+            {SUPPORTED_LANGUAGES.map((lang) => (
+              <SelectItem
+                key={lang.code}
+                value={lang.code}
+                className="text-white hover:bg-gray-700 focus:bg-gray-700 cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <span>{lang.nativeName}</span>
+                  <span className="text-gray-400">({lang.name})</span>
+                </span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
     </div>
   )

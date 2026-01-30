@@ -1825,17 +1825,17 @@ export function ComposeCanvas({
                     onSaveDraft={mode === 'compose' ? onSaveDraft : undefined}
                     isSavingDraft={mode === 'compose' ? isSavingDraft : false}
                     isLoadingDrafts={mode === 'compose' ? isLoadingDrafts : false}
-                    // Platform optimization - only show in compose mode
-                    isPlatformOptimized={mode === 'compose' ? isPlatformOptimized : false}
-                    onPlatformOptimizedChange={mode === 'compose' ? onPlatformOptimizedChange : undefined}
-                    platformTexts={mode === 'compose' ? platformTexts : {}}
-                    onPlatformTextsChange={mode === 'compose' ? onPlatformTextsChange : undefined}
-                    activePlatformTab={mode === 'compose' ? activePlatformTab : null}
-                    onActivePlatformTabChange={mode === 'compose' ? onActivePlatformTabChange : undefined}
+                    // Platform optimization - show in compose and review modes
+                    isPlatformOptimized={isPlatformOptimized}
+                    onPlatformOptimizedChange={onPlatformOptimizedChange}
+                    platformTexts={platformTexts}
+                    onPlatformTextsChange={onPlatformTextsChange}
+                    activePlatformTab={activePlatformTab}
+                    onActivePlatformTabChange={onActivePlatformTabChange}
                     selectedPlatforms={editPlatforms}
                     socialAccounts={socialAccounts}
-                    onAIOptimizeAll={mode === 'compose' ? onAIOptimizeAll : undefined}
-                    isOptimizingPlatforms={mode === 'compose' ? isOptimizingPlatforms : false}
+                    onAIOptimizeAll={onAIOptimizeAll}
+                    isOptimizingPlatforms={isOptimizingPlatforms}
                   />
                   </div>
                 )
