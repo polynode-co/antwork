@@ -16,6 +16,8 @@ export interface GeneratePostIdeaParams {
   availableGoals?: string[];
   availableAudiences?: string[];
   availableVoices?: string[];
+  // Locale for content generation language
+  locale?: string;
 }
 
 export interface UseGeneratePostIdeaReturn {
@@ -62,6 +64,7 @@ export function useGeneratePostIdea(): UseGeneratePostIdeaReturn {
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
+          ...(params.locale && { 'x-locale': params.locale }),
         },
         body: JSON.stringify(params),
       });

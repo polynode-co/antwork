@@ -1,9 +1,48 @@
-import { BrandDNA } from '@/types/database'
+import { BrandDNA, isBilingualStringArray, isBilingualString } from '@/types/database'
+
+/**
+ * Helper to check if a bilingual or legacy array field has content
+ */
+function hasArrayContent(value: unknown): boolean {
+  if (!value) return false
+  // Check bilingual format
+  if (isBilingualStringArray(value as string[] | { en: string[]; es: string[] })) {
+    const bilingual = value as { en: string[]; es: string[] }
+    return (bilingual.en && bilingual.en.length > 0) || (bilingual.es && bilingual.es.length > 0)
+  }
+  // Check legacy array format
+  if (Array.isArray(value)) {
+    return value.length > 0
+  }
+  // Check legacy string format (comma-separated)
+  if (typeof value === 'string') {
+    return !!value.trim()
+  }
+  return false
+}
+
+/**
+ * Helper to check if a bilingual or legacy string field has content
+ */
+function hasStringContent(value: unknown): boolean {
+  if (!value) return false
+  // Check bilingual format
+  if (isBilingualString(value as string | { en: string; es: string })) {
+    const bilingual = value as { en: string; es: string }
+    return !!(bilingual.en?.trim() || bilingual.es?.trim())
+  }
+  // Check legacy string format
+  if (typeof value === 'string') {
+    return !!value.trim()
+  }
+  return false
+}
 
 /**
  * Calculate brand DNA completion percentage from raw data
  * This matches the calculation used in the brand DNA page
- * 
+ * Supports both legacy and bilingual content formats
+ *
  * @param brandDna - The brand DNA data
  * @returns Completion percentage (0-100)
  */
@@ -22,19 +61,12 @@ export function calculateBrandDnaCompletion(brandDna: BrandDNA): number {
 
   // Content Guidelines Section (weight: 50%)
   // Check all 5 fields that are used in the brand DNA page (contentPurpose and postingFrequency removed - set at campaign level)
+  // Use helpers that support both legacy and bilingual formats
   const contentGuidelinesFields = {
-    toneOfVoice: Array.isArray(contentGuidelines.toneOfVoice) 
-      ? contentGuidelines.toneOfVoice.length > 0 
-      : typeof (contentGuidelines.toneOfVoice as unknown) === 'string'
-      ? !!((contentGuidelines.toneOfVoice as unknown as string).trim())
-      : false,
+    toneOfVoice: hasArrayContent(contentGuidelines.toneOfVoice),
     postStructure: Array.isArray(contentGuidelines.postStructure) && contentGuidelines.postStructure.length > 0,
     contentLength: !!(contentGuidelines.length?.trim()), // Field is stored as 'length' not 'contentLength'
-    contentThemes: Array.isArray(contentGuidelines.contentThemes) 
-      ? contentGuidelines.contentThemes.length > 0 
-      : typeof (contentGuidelines.contentThemes as unknown) === 'string'
-      ? !!((contentGuidelines.contentThemes as unknown as string).trim())
-      : false,
+    contentThemes: hasStringContent(contentGuidelines.contentThemes),
     contentFormats: Array.isArray(contentGuidelines.formats) && contentGuidelines.formats.length > 0, // Field is stored as 'formats' not 'contentFormats'
   }
   const contentGuidelinesProgress = Object.values(contentGuidelinesFields).reduce((a, b) => a + (b ? 1 : 0), 0) / Object.keys(contentGuidelinesFields).length
@@ -67,24 +99,22 @@ export function calculateBrandIdentityCompletion(brandDna: BrandDNA): number {
 /**
  * Calculate Content Guidelines completion percentage
  * Only checks fields that are actually displayed in the content guidelines form
- * 
+ * Supports both legacy and bilingual content formats
+ *
  * @param brandDna - The brand DNA data
  * @returns Completion percentage (0-100)
  */
 export function calculateContentGuidelinesCompletion(brandDna: BrandDNA): number {
   const contentGuidelines = brandDna.contentGuidelines || {}
-  
+
   // Only check the 3 required fields that are actually in the form
   // (mainGoals, toneOfVoice, targetAudience)
   // additionalGuidance is optional and not counted
+  // Use helpers that support both legacy and bilingual formats
   const contentGuidelinesFields = {
-    mainGoals: Array.isArray(contentGuidelines.mainGoals) && contentGuidelines.mainGoals.length > 0,
-    toneOfVoice: Array.isArray(contentGuidelines.toneOfVoice) 
-      ? contentGuidelines.toneOfVoice.length > 0 
-      : typeof (contentGuidelines.toneOfVoice as unknown) === 'string'
-      ? !!((contentGuidelines.toneOfVoice as unknown as string).trim())
-      : false,
-    targetAudience: Array.isArray(contentGuidelines.targetAudience) && contentGuidelines.targetAudience.length > 0,
+    mainGoals: hasArrayContent(contentGuidelines.mainGoals),
+    toneOfVoice: hasArrayContent(contentGuidelines.toneOfVoice),
+    targetAudience: hasArrayContent(contentGuidelines.targetAudience),
   }
   const contentGuidelinesProgress = Object.values(contentGuidelinesFields).reduce((a, b) => a + (b ? 1 : 0), 0) / Object.keys(contentGuidelinesFields).length
 

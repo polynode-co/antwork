@@ -127,7 +127,7 @@
     /* Light mode using palette colors
      * Source of truth: src/lib/colors.ts
      * Colors: palette-cream (#FAF3E1), palette-warm-beige (#F5E7C6), palette-orange (#FF6D1F), palette-dark (#222222) */
-    --background: 45 67% 94%; /* palette-cream */
+    --background: 0 0% 100%; /* white */
     --foreground: 0 0% 13%; /* palette-dark */
     --card: 0 0% 100%;
     --card-foreground: 0 0% 13%; /* palette-dark */

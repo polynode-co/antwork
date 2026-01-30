@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Building2, User, CheckCircle2, Video } from 'lucide-react';
 import Image from 'next/image';
 import { useAuth } from '@/components/auth/auth-context';
+import { useTranslations } from 'next-intl';
 
 type Platform = 'youtube' | 'facebook' | 'linkedin';
 type AccountType = 'personal' | 'organization' | 'page';
@@ -133,6 +134,7 @@ export default function SocialAccountSelectPage() {
   const { user, loading: authLoading } = useAuth();
   const workspaceId = params.workspaceId as string;
   const platform = params.platform as Platform;
+  const t = useTranslations('common');
 
   // All hooks must be called before any early returns
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
@@ -244,7 +246,7 @@ export default function SocialAccountSelectPage() {
 
   // Early return after all hooks are called
   if (!isValidPlatform || !config) {
-    return <BrandedLoading message="Redirecting..." />;
+    return <BrandedLoading message={t('redirecting')} />;
   }
 
   const handleToggleAccount = (accountId: string, isConnected: boolean) => {
@@ -313,7 +315,7 @@ export default function SocialAccountSelectPage() {
   };
 
   if (authLoading || loading) {
-    return <BrandedLoading message={`Loading ${config.accountLabelPlural.toLowerCase()}...`} />;
+    return <BrandedLoading message={t('loadingAccounts', { accountType: config.accountLabelPlural.toLowerCase() })} />;
   }
 
   if (accounts.length === 0) {

@@ -12,6 +12,15 @@
     "completeSetup": "Complete Setup",
     "loading": "Loading...",
     "loadingDashboard": "Loading your dashboard...",
+    "verifyingAccess": "Verifying access...",
+    "redirectingToLogin": "Redirecting to login...",
+    "emailVerificationRequired": "Email verification required...",
+    "redirectingToOnboarding": "Redirecting to onboarding...",
+    "subscriptionExpired": "Subscription expired. Redirecting to billing...",
+    "paymentIssueDetected": "Payment issue detected. Redirecting to billing...",
+    "verifyingResetLink": "Verifying reset link...",
+    "loadingAccounts": "Loading {accountType}...",
+    "redirecting": "Redirecting...",
     "error": "Error",
     "success": "Success",
     "popular": "Popular",
@@ -37,6 +46,26 @@
       "discardAllButton": "Discard All",
       "post": "post",
       "posts": "posts"
+    },
+    "aiCredits": {
+      "insufficientCredits": "AI Credits Exhausted",
+      "creditsExhausted": "You've run out of AI credits. Enable Pay as you go to continue using AI features, or wait for your next billing cycle.",
+      "trialCreditsExhausted": "You've used all your trial AI credits. Activate your subscription now to get more credits and unlock all features.",
+      "enablePayAsYouGo": "Enable Pay as you go",
+      "activateSubscription": "Activate Subscription",
+      "viewUsage": "View Usage",
+      "payAsYouGoEnabled": "Pay as you go enabled!",
+      "payAsYouGoEnabledDescription": "You can now continue using AI features. Additional credits will be billed at €0.02 per credit.",
+      "lowCreditsTitle": "Running Low on AI Credits",
+      "lowCreditsDescription": "You have {remaining} credits remaining ({percentage}%). Consider enabling Pay as you go to avoid interruption.",
+      "trialNotAllowed": "Pay as you go is not available during trial. Please wait for your subscription to activate.",
+      "enablePayAsYouGoError": "Failed to enable pay as you go",
+      "activatingSubscription": "Activating subscription...",
+      "subscriptionActivated": "Subscription Activated!",
+      "subscriptionActivatedDescription": "Your trial has ended and your subscription is now active. Enjoy all the features!",
+      "activateSubscriptionError": "Failed to activate subscription. Please try again.",
+      "notOnTrial": "You're not currently on a trial.",
+      "noSubscription": "No subscription found. Please subscribe first."
     }
   },
   "commandPalette": {
@@ -123,9 +152,15 @@
       "cancel": "Cancel",
       "create": "Create Workspace",
       "creating": "Creating...",
+      "validating": "Validating...",
       "errors": {
         "invalidUrl": "Please enter a valid website URL (e.g., example.com or www.example.com)",
-        "invalidUrlWithExtension": "Please enter a valid website URL with a domain and extension"
+        "invalidDomain": "Please enter a valid domain with a proper extension (e.g., .com, .org, .io)",
+        "invalidUrlWithExtension": "Please enter a valid website URL with a domain and extension",
+        "domainNotFound": "This domain does not exist. Please check the URL and try again.",
+        "websiteTimeout": "The website is taking too long to respond. You can still proceed, but brand extraction may not work.",
+        "sslError": "The website has an SSL certificate issue. You can still proceed, but brand extraction may not work.",
+        "websiteUnreachable": "The website is currently unreachable. You can still proceed, but brand extraction may not work."
       }
     }
   },
@@ -2082,6 +2117,7 @@
       "title": "AI Credits",
       "description": "Available AI generation credits",
       "credits": "credits",
+      "available": "Available Credits",
       "used": "Used: {count} credits this billing cycle",
       "resetsOn": "Resets on {date}",
       "overage": "Overage: {count} credits beyond your plan",
@@ -2089,7 +2125,16 @@
       "exceeded": "You've exceeded your monthly allocation. Additional credits are being billed at €0.02 per credit.",
       "exceededWithCharge": "You've exceeded your monthly allocation. Additional credits are being billed at €0.02 per credit. Estimated charge this cycle: €{amount}.",
       "allUsed": "You've used all your AI credits. Upgrade for more credits or wait for next billing cycle.",
-      "runningLow": "You're running low on AI credits. Additional credits beyond your plan will be billed at €0.02 per credit."
+      "allUsedTrial": "You've used all your trial AI credits. Activate your subscription to continue using AI features.",
+      "runningLow": "You're running low on AI credits. Additional credits beyond your plan will be billed at €0.02 per credit.",
+      "activateSubscription": "Activate Subscription"
+    },
+    "payAsYouGo": {
+      "title": "Pay as you go",
+      "tooltip": "When enabled, you can continue using AI features after your monthly credits are exhausted. Additional usage will be billed at €0.02 per credit at the end of your billing cycle.",
+      "trialTooltip": "Pay as you go is not available during your trial period. It will be available once your subscription is active.",
+      "enabled": "Pay as you go enabled. Additional AI credits will be billed at €0.02 per credit.",
+      "disabled": "Pay as you go disabled. AI features will be unavailable when credits are exhausted."
     },
     "workspaces": {
       "title": "Workspaces",
@@ -2100,7 +2145,30 @@
     "aiCreditHistory": {
       "title": "AI Credit Usage History",
       "description": "Recent operations that consumed AI credits",
-      "noRecords": "No AI credit usage recorded yet"
+      "noRecords": "No AI credit usage recorded yet",
+      "headers": {
+        "dateTime": "Date & Time",
+        "workspace": "Workspace",
+        "operation": "Operation",
+        "credits": "Credits",
+        "tokens": "Tokens"
+      },
+      "filters": {
+        "allWorkspaces": "All Workspaces",
+        "allOperations": "All Operations"
+      },
+      "credit": "credit",
+      "credits": "credits",
+      "type": {
+        "header": "Type",
+        "included": "Included",
+        "payAsYouGo": "Pay as you go"
+      }
+    },
+    "trialBanner": {
+      "title": "Trial Period - {plan} Plan with 300 AI Credits:",
+      "description": "During your trial, you have access to your {plan} plan limits shown below, with 300 AI credits. After your trial ends and payment is confirmed, you'll get the full AI credit allocation for your {plan} plan.",
+      "daysLeft": "You still have {days} days left in your trial."
     },
     "pagination": {
       "showing": "Showing {start} to {end} of {total} {record}",
@@ -2371,7 +2439,9 @@
         "planSaveError": "Failed to save plan",
         "noPostsToGenerate": "No posts to generate. Please accept at least one post.",
         "platformsRemoved": "{count} platform(s) that require media were removed.",
-        "postGenerationStarted": "Post generation started! You can track progress on the campaign page."
+        "postGenerationStarted": "Post generation started! You can track progress on the campaign page.",
+        "viewUsage": "View Usage",
+        "creditsError": "Insufficient AI credits. Enable Pay as you go to continue, upgrade your plan, or wait for your next billing cycle."
       },
       "actions": {
         "approvePlan": "Approve Plan & Generate Posts",
@@ -2399,10 +2469,11 @@
           "generateWithAI": "Generate with AI",
           "generatingWithAI": "Generating...",
           "generateImage": "Generate attached image",
-          "generateImageTooltip": "AI will create a custom image to accompany your post based on the content and any image instructions you provide",
+          "generateImageTooltip": "AI will create a custom image using your Brand DNA (colors, typography, brand name) along with the post content and any additional image instructions",
           "optimizePerPlatform": "Optimize per platform",
           "optimizePerPlatformDescription": "Generate unique content for each platform",
-          "optimizePerPlatformTooltip": "When enabled, AI will tailor the content specifically for each platform (tone, length, hashtags). When disabled, the same content will be used across all selected platforms."
+          "optimizePerPlatformTooltip": "When enabled, AI will tailor the content specifically for each platform (tone, length, hashtags). When disabled, the same content will be used across all selected platforms.",
+          "imageInstructions": "Image Instructions"
         },
         "placeholders": {
           "selectStructure": "Select structure...",
@@ -2419,7 +2490,8 @@
           "postFocus": "An insight about how founders misuse AI tools",
           "selectGoal": "Select goal...",
           "selectVoice": "Select voice...",
-          "whatsThisPostAbout": "What's this post about?"
+          "whatsThisPostAbout": "What's this post about?",
+          "imageInstructionsPlaceholder": "Add specific instructions for the image..."
         },
         "hashtags": {
           "yes": "Yes",
@@ -2645,6 +2717,8 @@
         "idle": "No posts generated"
       },
       "reviewPosts": "Review Posts",
+      "viewUsage": "View Usage",
+      "creditsError": "Insufficient AI credits. Enable Pay as you go to continue, upgrade your plan, or wait for your next billing cycle.",
       "dateRange": "Date Range",
       "day": "day",
       "days": "days",
@@ -2904,7 +2978,8 @@
       "imageAdded": "Image added to post",
       "clearChat": "Clear chat",
       "clearChatConfirm": "Are you sure you want to clear the conversation history?",
-      "conversationCleared": "Conversation cleared"
+      "conversationCleared": "Conversation cleared",
+      "viewUsage": "View Usage"
     },
     "validation": {
       "validated": "Validated",
@@ -2978,11 +3053,12 @@
       "optimizePerPlatform": "Optimize for each platform",
       "optimizePerPlatformDescription": "Generate unique content tailored for each selected platform",
       "generateImage": "Generate attached image",
-      "generateImageTooltip": "If no specific instructions are provided, the AI will generate an image that relates to your post content",
+      "generateImageTooltip": "AI will create a custom image using your Brand DNA (colors, typography, brand name) along with the post content and any additional image instructions",
       "imageInstructions": "Image Instructions (optional)",
       "imageInstructionsPlaceholder": "Describe the image you want (e.g., 'modern office setting', 'abstract tech pattern')...",
       "generate": "Generate Content",
-      "generating": "Generating..."
+      "generating": "Generating...",
+      "viewUsage": "View Usage"
     },
     "editor": {
       "postContent": {

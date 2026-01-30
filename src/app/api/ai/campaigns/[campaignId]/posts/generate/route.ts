@@ -18,6 +18,7 @@ interface PlannedPost {
   additionalInstructions?: string;
   includeImage?: boolean;
   imageInstructions?: string;
+  optimizePerPlatform?: boolean;
 }
 
 /**

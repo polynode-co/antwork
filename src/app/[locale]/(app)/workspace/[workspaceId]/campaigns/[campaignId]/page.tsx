@@ -140,6 +140,37 @@ export default function CampaignDetailsPage() {
     prevPostGeneratingRef.current = isPostGenerating
   }, [isPostCompleted, isPostGenerating, router, workspaceId, campaignId, t, refreshPosts])
 
+  // Refresh posts in real-time as they are generated (only while user is viewing the page)
+  // Initialize with null to indicate "not yet tracking" - this prevents refreshes when navigating to the page
+  const prevProgressRef = React.useRef<number | null>(null)
+  React.useEffect(() => {
+    const currentProgress = postGenerationProgress?.current ?? 0
+
+    // If not generating, reset tracking so we start fresh next time
+    if (!isPostGenerating) {
+      prevProgressRef.current = null
+      return
+    }
+
+    // If this is our first observation while generating, just record it (don't refresh)
+    // This handles the case where user navigates to page mid-generation
+    if (prevProgressRef.current === null) {
+      prevProgressRef.current = currentProgress
+      return
+    }
+
+    // Only refresh if progress has increased (a new post was created while user is viewing)
+    if (currentProgress > prevProgressRef.current) {
+      console.log(`[CampaignDetails] New post generated (${currentProgress}/${postGenerationProgress?.total}), refreshing posts...`)
+      refreshPosts?.()
+    }
+
+    // Update the ref for next comparison
+    prevProgressRef.current = currentProgress
+    // postGenerationProgress is an object; we intentionally depend only on .current and .total (primitives)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [postGenerationProgress?.current, postGenerationProgress?.total, isPostGenerating, refreshPosts])
+
   const campaign = campaigns.find(c => c.id === campaignId)
   const campaignPosts = scheduledPosts.filter(post => post.campaignId === campaignId)
   

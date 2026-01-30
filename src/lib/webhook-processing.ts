@@ -357,6 +357,13 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
           console.error('❌ [Webhook] Error updating page limits:', error);
           // Don't fail the webhook - just log the error
         }
+
+        // Reset AI credits when trial ends - trial usage doesn't count against paid subscription
+        if (trialEnded) {
+          console.log(`🔄 [Webhook] Trial ended for user ${userId}, resetting AI credits`);
+          await SubscriptionService.resetAICredits(userId);
+          console.log(`✅ [Webhook] AI credits reset for user ${userId} (trial → active)`);
+        }
       }
       
       // Check if this is a new billing period (period start changed)

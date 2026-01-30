@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { BrandDNA, Workspace } from '@/types/database';
+import { BrandDNA, Workspace, resolveBilingualArray } from '@/types/database';
 import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { checkAICredits } from '@/lib/quota-helpers';
 import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
@@ -165,7 +165,7 @@ Search the brand knowledge base BEFORE generating content to ensure accuracy and
 === BRAND CONTEXT ===
 - Brand Name: ${brandContext.brandName}
 ${brandContext.keyMessages ? `- Key Messages: ${brandContext.keyMessages}` : ''}
-${brandDna.contentGuidelines?.toneOfVoice ? `- Brand Voice: ${brandDna.contentGuidelines.toneOfVoice.join(', ')}` : ''}
+${brandDna.contentGuidelines?.toneOfVoice ? `- Brand Voice: ${resolveBilingualArray(brandDna.contentGuidelines.toneOfVoice, locale).join(', ')}` : ''}
 ${brandSearchInstructions}
 === ORIGINAL CONTENT ===
 ${baseContent}

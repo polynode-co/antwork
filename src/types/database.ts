@@ -60,17 +60,55 @@ export interface BrandingInfo {
   typography?: BrandingTypography;
 }
 
+// Bilingual content types for AI-extracted fields
+// Supports both legacy (string/string[]) and new bilingual format
+export interface BilingualStringArray {
+  en: string[];
+  es: string[];
+}
+
+export interface BilingualString {
+  en: string;
+  es: string;
+}
+
+// Type guard to check if a value is bilingual
+export function isBilingualStringArray(value: string[] | BilingualStringArray | undefined): value is BilingualStringArray {
+  return value !== undefined && typeof value === 'object' && !Array.isArray(value) && 'en' in value && 'es' in value;
+}
+
+export function isBilingualString(value: string | BilingualString | undefined): value is BilingualString {
+  return value !== undefined && typeof value === 'object' && 'en' in value && 'es' in value;
+}
+
+// Helper to resolve bilingual value to current locale
+export function resolveBilingualArray(value: string[] | BilingualStringArray | undefined, locale: string): string[] {
+  if (!value) return [];
+  if (Array.isArray(value)) return value; // Legacy format
+  // Bilingual format - return the appropriate language, fallback to English
+  const lang = locale === 'es' ? 'es' : 'en';
+  return value[lang] || value.en || [];
+}
+
+export function resolveBilingualString(value: string | BilingualString | undefined, locale: string): string {
+  if (!value) return '';
+  if (typeof value === 'string') return value; // Legacy format
+  // Bilingual format - return the appropriate language, fallback to English
+  const lang = locale === 'es' ? 'es' : 'en';
+  return value[lang] || value.en || '';
+}
+
 // Content Guidelines structure
 export interface ContentGuidelines {
   // Content strategy
   keyMessages?: string;
   contentThemes?: string;
-  additionalGuidance?: string; // Catch-all field for additional brand guidance not captured in other structured fields - includes brand nuances, topics to avoid, communication preferences, content rules, industry sensitivities, or any other important context for AI content generation
+  additionalGuidance?: string | BilingualString; // Catch-all field for additional brand guidance - supports bilingual
   doNotMention?: string; // @deprecated - Use additionalGuidance instead. Kept for backward compatibility with existing data.
-  mainGoals?: string[]; // Main goals for social media content (e.g., ['Increase brand awareness', 'Drive website traffic', 'Generate leads'])
-  toneOfVoice?: string[]; // Brand tone of voice (moved from BrandIdentity) - array like other chip-based fields
-  targetAudience?: string[]; // e.g., ['Entrepreneurs', 'Small business owners', 'Marketing professionals']
-  
+  mainGoals?: string[] | BilingualStringArray; // Main goals for social media content - supports bilingual
+  toneOfVoice?: string[] | BilingualStringArray; // Brand tone of voice - supports bilingual
+  targetAudience?: string[] | BilingualStringArray; // Target audience segments - supports bilingual
+
   // Content format preferences
   formats?: string[]; // e.g., ['Image', 'Video', 'Carousel', 'Story', 'Reel']
   length?: string; // e.g., 'Short', 'Medium', 'Long'
@@ -292,9 +330,11 @@ export interface ScheduledPost {
   scheduledFor: Date;
   platforms: ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest')[];
   status: 'draft' | 'scheduled' | 'published' | 'failed';
-  // Platform-specific text optimizations (when optimizeByPlatform is enabled)
+  // Platform-specific text optimizations (when optimizePerPlatform is enabled)
   // Key is platform name (e.g., 'x', 'linkedin'), value is optimized text for that platform
   platformTexts?: Record<string, string>;
+  // Whether this post has platform-specific content optimizations
+  optimizePerPlatform?: boolean;
   cloudTaskName?: string; // Cloud Tasks task name for cancellation (deprecated - use cloudTaskNames)
   cloudTaskNames?: { [platform: string]: string }; // Cloud Tasks task names per platform
   createdAt: Date;
@@ -304,12 +344,16 @@ export interface ScheduledPost {
   publishedAt?: Date;
   errorMessage?: string;
   // Planning labels from campaign plan
-  primaryPurpose?: string; // e.g., "Attract more leads", "Educate", etc.
+  primaryPurpose?: string; // e.g., "Attract more leads", "Educate", etc. (legacy)
   postStructure?: string; // e.g., "Hook → Value → CTA"
   theme?: string; // e.g., "Product Education"
-  toneOfVoice?: string; // e.g., "Professional"
+  toneOfVoice?: string; // e.g., "Professional" (legacy, use voice instead)
   postFocus?: string; // Free text (1-2 sentences) describing the post focus
   planPostNumber?: number | null; // Post number from campaign plan (1-based) to maintain consistency with plan page
+  // New planning labels
+  goal?: string; // e.g., "Educate", "Entertain", "Start a conversation"
+  voice?: string; // e.g., "Expert", "Casual", "Bold / opinionated"
+  targetAudience?: string; // Target audience segment for this post
   // Per-platform publishing status
   platformStatus?: {
     x?: 'success' | 'failed' | PlatformError | PlatformSuccess;

@@ -39,8 +39,10 @@ import {
 } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
+import { useAICreditToast } from '@/hooks/use-ai-credit-toast'
 import { useGeneratePostIdea } from '@/hooks/use-generate-post-idea'
-import { BrandDNA } from '@/types/database'
+import { BrandDNA, Campaign, resolveBilingualArray } from '@/types/database'
+import { useParams } from 'next/navigation'
 
 export interface ImageGenerationOptions {
   generateImage: boolean
@@ -57,6 +59,7 @@ interface AIContentModalProps {
   onOpenChange: (open: boolean) => void
   workspaceId: string
   brandDna: BrandDNA | null
+  campaign?: Campaign | null // Campaign settings override Brand DNA when available
   selectedPlatforms: string[]
   onGenerateContent: (content: string, imageOptions?: ImageGenerationOptions) => void
   onGeneratePlatformContent: (platformTexts: Record<string, string>, imageOptions?: ImageGenerationOptions) => void
@@ -94,6 +97,7 @@ export function AIContentModal({
   onOpenChange,
   workspaceId,
   brandDna,
+  campaign,
   selectedPlatforms,
   onGenerateContent,
   onGeneratePlatformContent,
@@ -101,6 +105,7 @@ export function AIContentModal({
   const t = useTranslations('compose.aiContentModal')
   const tCommon = useTranslations('common')
   const { user } = useAuth()
+  const { showCreditErrorToast } = useAICreditToast()
 
   // Form state
   const [postFocus, setPostFocus] = useState('')
@@ -127,22 +132,37 @@ export function AIContentModal({
     clearIdea,
   } = useGeneratePostIdea()
 
+  // Get current locale for bilingual resolution
+  const params = useParams()
+  const locale = (params?.locale as string) || 'en'
+
   // Get available options from workspace settings (brand DNA content guidelines)
   // Falls back to defaults if workspace settings are empty
-  const filterValidStrings = (arr?: string[]) =>
-    arr?.filter((s): s is string => typeof s === 'string' && s.trim().length > 0) || []
+  // Uses bilingual resolution to get the correct language based on current locale
+  // Priority: Campaign settings > Brand DNA > Defaults
+  const filterValidStrings = (arr: string[]) =>
+    arr.filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
 
-  // Goals can be in mainGoals (from settings form) or contentPurpose (legacy)
-  const mainGoals = filterValidStrings(brandDna?.contentGuidelines?.mainGoals)
-  const contentPurpose = filterValidStrings(brandDna?.contentGuidelines?.contentPurpose)
-  const workspaceGoals = mainGoals.length > 0 ? mainGoals : contentPurpose
+  // Campaign settings (override Brand DNA when a campaign is selected)
+  const campaignGoals = filterValidStrings(campaign?.settings?.contentPurpose || [])
+  const campaignVoices = filterValidStrings(campaign?.settings?.toneOfVoice || [])
+  // Campaign targetAudience is a string, convert to array if present
+  const campaignAudiences = campaign?.settings?.targetAudience
+    ? filterValidStrings([campaign.settings.targetAudience])
+    : []
 
-  const workspaceVoices = filterValidStrings(brandDna?.contentGuidelines?.toneOfVoice)
-  const workspaceAudiences = filterValidStrings(brandDna?.contentGuidelines?.targetAudience)
+  // Brand DNA goals: mainGoals (from settings form) or contentPurpose (legacy)
+  const mainGoals = filterValidStrings(resolveBilingualArray(brandDna?.contentGuidelines?.mainGoals, locale))
+  const contentPurpose = filterValidStrings(brandDna?.contentGuidelines?.contentPurpose || [])
+  const brandDnaGoals = mainGoals.length > 0 ? mainGoals : contentPurpose
 
-  const baseGoals = workspaceGoals.length > 0 ? workspaceGoals : DEFAULT_GOALS
-  const baseVoices = workspaceVoices.length > 0 ? workspaceVoices : DEFAULT_VOICES
-  const baseAudiences = workspaceAudiences.length > 0 ? workspaceAudiences : DEFAULT_AUDIENCES
+  const brandDnaVoices = filterValidStrings(resolveBilingualArray(brandDna?.contentGuidelines?.toneOfVoice, locale))
+  const brandDnaAudiences = filterValidStrings(resolveBilingualArray(brandDna?.contentGuidelines?.targetAudience, locale))
+
+  // Resolve with priority: Campaign > Brand DNA > Defaults
+  const baseGoals = campaignGoals.length > 0 ? campaignGoals : (brandDnaGoals.length > 0 ? brandDnaGoals : DEFAULT_GOALS)
+  const baseVoices = campaignVoices.length > 0 ? campaignVoices : (brandDnaVoices.length > 0 ? brandDnaVoices : DEFAULT_VOICES)
+  const baseAudiences = campaignAudiences.length > 0 ? campaignAudiences : (brandDnaAudiences.length > 0 ? brandDnaAudiences : DEFAULT_AUDIENCES)
 
   // Include AI-suggested values in options so Select can display them
   // This ensures the suggested value appears even if it's not in the base options
@@ -214,12 +234,13 @@ export function AIContentModal({
       availableGoals: baseGoals,
       availableAudiences: baseAudiences,
       availableVoices: baseVoices,
+      locale, // Pass locale for content generation in user's language
     })
 
     if (result?.postFocus) {
       setPostFocus(result.postFocus)
     }
-  }, [generateIdea, workspaceId, selectedPlatforms, postFocus, baseGoals, baseAudiences, baseVoices])
+  }, [generateIdea, workspaceId, selectedPlatforms, postFocus, baseGoals, baseAudiences, baseVoices, locale])
 
   // Helper function to generate image
   const generateImageForContent = async (
@@ -391,7 +412,15 @@ export function AIContentModal({
         }
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred')
+      const errorMessage = err instanceof Error ? err.message : 'An error occurred'
+      setError(errorMessage)
+
+      // Show persistent toast for credits errors with pay-as-you-go option
+      const isCreditsError = errorMessage.toLowerCase().includes('credit')
+      if (isCreditsError) {
+        const isTrialing = errorMessage.toLowerCase().includes('trial')
+        showCreditErrorToast({ isTrialing })
+      }
     } finally {
       setIsGenerating(false)
     }

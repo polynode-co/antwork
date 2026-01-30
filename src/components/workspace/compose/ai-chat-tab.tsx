@@ -7,6 +7,7 @@ import { Loader2, Check, X, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { getAuth } from 'firebase/auth'
+import { useAICreditToast } from '@/hooks/use-ai-credit-toast'
 import Image from 'next/image'
 import {
   Dialog,
@@ -69,6 +70,7 @@ export function AIChatTab({
 }: AIChatTabProps) {
   const t = useTranslations('compose.aiChat')
   const { currentWorkspace } = useWorkspace()
+  const { showCreditErrorToast } = useAICreditToast()
   
   // Check if brand search (datastore) is active for this workspace
   const isBrandSearchEnabled = currentWorkspace?.searchConfig?.status === 'active'
@@ -805,7 +807,11 @@ export function AIChatTab({
         }),
       })
       if (!response.ok) {
-        throw new Error('Failed to get response')
+        const errorData = await response.json().catch(() => ({ error: 'Failed to get response' }))
+        const errorMessage = errorData.error || 'Failed to get response'
+        // Check if it's a credits error (403 status or message contains 'credit')
+        const isCreditsError = response.status === 403 || errorMessage.toLowerCase().includes('credit')
+        throw new Error(isCreditsError ? `CREDITS_ERROR:${errorMessage}` : errorMessage)
       }
 
       // Handle streaming response
@@ -951,7 +957,16 @@ export function AIChatTab({
       }
     } catch (error) {
       console.error('Error sending message:', error)
-      toast.error(error instanceof Error ? error.message : 'Failed to send message')
+      const errorMessage = error instanceof Error ? error.message : 'Failed to send message'
+
+      // Check if it's a credits error - show persistent toast with pay-as-you-go option
+      if (errorMessage.startsWith('CREDITS_ERROR:')) {
+        const actualMessage = errorMessage.replace('CREDITS_ERROR:', '')
+        const isTrialing = actualMessage.toLowerCase().includes('trial')
+        showCreditErrorToast({ isTrialing })
+      } else {
+        toast.error(errorMessage)
+      }
       setMessages(prev => prev.slice(0, -1))
     } finally {
       setIsGenerating(false)

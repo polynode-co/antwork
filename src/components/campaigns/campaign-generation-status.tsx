@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
 import { toast } from 'sonner'
+import { useAICreditToast } from '@/hooks/use-ai-credit-toast'
 import { Campaign } from '@/types/database'
 import {
   Dialog,
@@ -87,10 +88,60 @@ export function CampaignGenerationStatus({
 }: CampaignGenerationStatusProps) {
   const router = useRouter()
   const { user } = useAuth()
+  const { showCreditErrorToast } = useAICreditToast()
   const [isRetryingPlan, setIsRetryingPlan] = React.useState(false)
   const [planData, setPlanData] = React.useState<PlanData | null>(null)
   const [showPlanModal, setShowPlanModal] = React.useState(false)
   const [isLoadingPlanData, setIsLoadingPlanData] = React.useState(false)
+
+  // Track previous failure states to show toast only on transition to failed
+  const prevPlanFailedRef = React.useRef(hasPlanFailed)
+  const prevPostFailedRef = React.useRef(hasPostFailed)
+
+  // Helper to check if error is credits-related
+  const isCreditsError = (error: string | undefined) => {
+    return error?.toLowerCase().includes('credit') || false
+  }
+
+  // Get display message for error (translated for credits errors)
+  const getErrorDisplayMessage = React.useCallback(
+    (error: string | undefined) => {
+      if (!error) return ''
+      if (isCreditsError(error)) {
+        return t('creditsError')
+      }
+      return error
+    },
+    [t]
+  )
+
+  // Show toast when plan generation fails
+  React.useEffect(() => {
+    if (hasPlanFailed && !prevPlanFailedRef.current && planGenerationError) {
+      if (isCreditsError(planGenerationError)) {
+        const isTrialing = planGenerationError.toLowerCase().includes('trial')
+        showCreditErrorToast({ isTrialing })
+      } else {
+        const errorMessage = getErrorDisplayMessage(planGenerationError)
+        toast.error(errorMessage)
+      }
+    }
+    prevPlanFailedRef.current = hasPlanFailed
+  }, [hasPlanFailed, planGenerationError, t, showCreditErrorToast, getErrorDisplayMessage])
+
+  // Show toast when post generation fails
+  React.useEffect(() => {
+    if (hasPostFailed && !prevPostFailedRef.current && postGenerationError) {
+      if (isCreditsError(postGenerationError)) {
+        const isTrialing = postGenerationError.toLowerCase().includes('trial')
+        showCreditErrorToast({ isTrialing })
+      } else {
+        const errorMessage = getErrorDisplayMessage(postGenerationError)
+        toast.error(errorMessage)
+      }
+    }
+    prevPostFailedRef.current = hasPostFailed
+  }, [hasPostFailed, postGenerationError, t, showCreditErrorToast, getErrorDisplayMessage])
 
   // Check if plan has been approved by looking at campaign status OR post generation status
   // Plan is approved when:
@@ -175,7 +226,15 @@ export function CampaignGenerationStatus({
       toast.success(t('planGenerationStarted'))
     } catch (error) {
       console.error('Error retrying plan generation:', error)
-      toast.error(error instanceof Error ? error.message : t('planGenerationFailed'))
+      const errorMessage = error instanceof Error ? error.message : t('planGenerationFailed')
+      const errorIsCreditsError = isCreditsError(errorMessage)
+
+      if (errorIsCreditsError) {
+        const isTrialing = errorMessage.toLowerCase().includes('trial')
+        showCreditErrorToast({ isTrialing })
+      } else {
+        toast.error(errorMessage)
+      }
     } finally {
       setIsRetryingPlan(false)
     }
@@ -273,8 +332,8 @@ export function CampaignGenerationStatus({
                    t('planCard.idle')}
                 </p>
                 {planState === 'failed' && planGenerationError && (
-                  <p className="text-xs text-red-500 dark:text-red-400 mt-1 truncate">
-                    {planGenerationError}
+                  <p className="text-xs text-red-500 dark:text-red-400 mt-1 break-words">
+                    {getErrorDisplayMessage(planGenerationError)}
                   </p>
                 )}
               </div>
@@ -375,8 +434,8 @@ export function CampaignGenerationStatus({
                    t('postCard.idle')}
                 </p>
                 {postState === 'failed' && postGenerationError && (
-                  <p className="text-xs text-red-500 dark:text-red-400 mt-1 truncate">
-                    {postGenerationError}
+                  <p className="text-xs text-red-500 dark:text-red-400 mt-1 break-words">
+                    {getErrorDisplayMessage(postGenerationError)}
                   </p>
                 )}
               </div>

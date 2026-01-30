@@ -1,7 +1,7 @@
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import Stripe from 'stripe';
 import { getPlanFromPriceId } from '@/lib/stripe-price-ids';
-import { getSubscriptionLimits as getSubscriptionLimitsUtil, SubscriptionPlan } from '@/lib/subscription-limits';
+import { getSubscriptionLimits as getSubscriptionLimitsUtil, SubscriptionPlan, TRIAL_AI_CREDITS } from '@/lib/subscription-limits';
 import { validateStripeCustomerId, validateStripeSubscriptionId } from '@/lib/stripe-helpers';
 
 const adminDb = getAdminDb();
@@ -300,7 +300,7 @@ export class SubscriptionService {
   /**
    * Get user's effective plan
    * Returns the user's actual chosen plan regardless of trial status
-   * (Trial users now get their chosen plan's limits, except AI credits which are fixed at 300)
+   * (Trial users now get their chosen plan's limits, except AI credits which use TRIAL_AI_CREDITS)
    */
   static async getEffectivePlan(userId: string): Promise<UserSubscription['plan']> {
     try {
@@ -646,7 +646,7 @@ export class SubscriptionService {
   /**
    * Get AI credits remaining for a user
    * Uses Admin SDK for server-side operations
-   * Trial users get their chosen plan's limits except AI credits (fixed at 300)
+   * Trial users get their chosen plan's limits except AI credits (uses TRIAL_AI_CREDITS constant)
    */
   static async getAICreditsRemaining(userId: string): Promise<number> {
     try {
@@ -656,9 +656,9 @@ export class SubscriptionService {
       const plan: UserSubscription['plan'] = subscription?.plan || 'starter';
       const isTrialing = subscription?.subscriptionStatus === 'trialing';
       
-      // Get limits - trial users get their plan's limits but with 300 AI credits
+      // Get limits - trial users get their plan's limits but with fixed trial AI credits
       const limits = this.getSubscriptionLimits(plan);
-      const maxAICredits = isTrialing ? 300 : limits.maxAICredits;
+      const maxAICredits = isTrialing ? TRIAL_AI_CREDITS : limits.maxAICredits;
 
       const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
       const userDoc = await userRef.get();

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { PLAN_LIMITS } from '@/lib/plan-limits';
+import { TRIAL_AI_CREDITS } from '@/lib/subscription-limits';
 import { SubscriptionService } from '@/services/subscription-service';
 
 // Force dynamic rendering
@@ -54,9 +55,9 @@ export async function GET(request: NextRequest) {
     // Get plan limits based on effective plan
     const limits = PLAN_LIMITS[effectivePlan];
     
-    // Trial users get 300 AI credits, non-trial users get their plan's credits
+    // Trial users get fixed trial credits, non-trial users get their plan's credits
     const isTrialing = subscriptionStatus === 'trialing';
-    const monthlyAllocation = isTrialing ? 300 : limits.aiCredits;
+    const monthlyAllocation = isTrialing ? TRIAL_AI_CREDITS : limits.aiCredits;
     
     // Calculate overage credits (credits beyond monthly allocation)
     // Only count overage if user has an active subscription

@@ -15,6 +15,9 @@ import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { retryWithBackoff } from '@/lib/utils/retry';
 
+// Allow up to 5 minutes for AI plan generation
+export const maxDuration = 300;
+
 const adminDb = getAdminDb();
 
 /**
@@ -121,6 +124,29 @@ interface CampaignPlan {
 
 // Options are now loaded directly from campaign settings - no fixed options or mapping needed
 
+// Optimal posting time slots based on platform engagement research
+// Morning, midday, and evening slots for varied engagement
+const OPTIMAL_TIME_SLOTS = [
+  { hour: 7, minute: 0 },   // Early morning
+  { hour: 8, minute: 0 },   // Morning commute
+  { hour: 8, minute: 30 },  // Morning
+  { hour: 9, minute: 0 },   // Mid-morning
+  { hour: 9, minute: 30 },  // Mid-morning
+  { hour: 10, minute: 0 },  // Late morning
+  { hour: 11, minute: 0 },  // Pre-lunch
+  { hour: 12, minute: 0 },  // Lunch break
+  { hour: 12, minute: 30 }, // Lunch
+  { hour: 13, minute: 0 },  // Early afternoon
+  { hour: 13, minute: 30 }, // Afternoon
+  { hour: 14, minute: 0 },  // Mid-afternoon
+  { hour: 17, minute: 0 },  // End of workday
+  { hour: 17, minute: 30 }, // Evening commute
+  { hour: 18, minute: 0 },  // Early evening
+  { hour: 18, minute: 30 }, // Evening
+  { hour: 19, minute: 0 },  // Evening relaxation
+  { hour: 19, minute: 30 }, // Evening
+];
+
 // Helper function to calculate posting dates based on posting frequency
 function calculatePostingDates(
   startDate: Date,
@@ -136,7 +162,8 @@ function calculatePostingDates(
     process.stderr.write(`[calculatePostingDates] ERROR: Invalid dates! start=${startDate}, end=${endDate}\n`);
     // Return a single date for today as fallback
     const fallback = new Date();
-    fallback.setHours(9, 0, 0, 0);
+    const timeSlot = OPTIMAL_TIME_SLOTS[0];
+    fallback.setHours(timeSlot.hour, timeSlot.minute, 0, 0);
     return [fallback];
   }
 
@@ -145,7 +172,7 @@ function calculatePostingDates(
 
   // Log inputs for debugging
   process.stderr.write(`[calculatePostingDates] Input: start=${start.toISOString()}, end=${end.toISOString()}, freq=${postingFrequency}, totalDays=${totalDays}\n`);
-  
+
   // Parse posting frequency to determine number of posts
   // Supports both English and Spanish frequency terms
   const freqLower = postingFrequency.toLowerCase();
@@ -212,29 +239,40 @@ function calculatePostingDates(
     process.stderr.write(`[calculatePostingDates] WARNING: Unrecognized frequency "${postingFrequency}", defaulting to daily\n`);
     numberOfPosts = totalDays;
   }
-  
+
   // Ensure at least 1 post
   numberOfPosts = Math.max(1, numberOfPosts);
-  
-  // Distribute posts evenly across the date range
+
+  // Distribute posts evenly across the date range with varied optimal times
   if (numberOfPosts === 1) {
     // Single post in the middle of the campaign
     const midDate = new Date(start.getTime() + (end.getTime() - start.getTime()) / 2);
-    midDate.setHours(9, 0, 0, 0);
+    const timeSlot = OPTIMAL_TIME_SLOTS[0];
+    midDate.setHours(timeSlot.hour, timeSlot.minute, 0, 0);
     dates.push(midDate);
   } else {
     // Distribute posts evenly across the date range
     const interval = (end.getTime() - start.getTime()) / (numberOfPosts - 1);
+
+    // Create date-only comparisons (without time) for range checking
+    // This ensures posts on the last day are included even after setting optimal posting time
+    const startDateOnly = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    const endDateOnly = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+
     for (let i = 0; i < numberOfPosts; i++) {
       const postDate = new Date(start.getTime() + (interval * i));
-      postDate.setHours(9, 0, 0, 0);
-      // Only add if within date range
-      if (postDate >= start && postDate <= end) {
+      // Use varied optimal times - cycle through the time slots
+      const timeSlot = OPTIMAL_TIME_SLOTS[i % OPTIMAL_TIME_SLOTS.length];
+      postDate.setHours(timeSlot.hour, timeSlot.minute, 0, 0);
+
+      // Compare only the date part (ignore time) to include posts on the last day
+      const postDateOnly = new Date(postDate.getFullYear(), postDate.getMonth(), postDate.getDate());
+      if (postDateOnly >= startDateOnly && postDateOnly <= endDateOnly) {
         dates.push(postDate);
       }
     }
   }
-  
+
   // Sort dates chronologically
   dates.sort((a, b) => a.getTime() - b.getTime());
 
@@ -242,7 +280,8 @@ function calculatePostingDates(
   if (dates.length === 0) {
     process.stderr.write(`[calculatePostingDates] WARNING: No posting dates calculated! Adding start date as fallback. totalDays=${totalDays}, numberOfPosts=${numberOfPosts}\n`);
     const fallbackDate = new Date(start);
-    fallbackDate.setHours(9, 0, 0, 0);
+    const timeSlot = OPTIMAL_TIME_SLOTS[0];
+    fallbackDate.setHours(timeSlot.hour, timeSlot.minute, 0, 0);
     dates.push(fallbackDate);
   }
 
@@ -250,16 +289,12 @@ function calculatePostingDates(
 }
 
 // Helper function to generate varied posting times based on index
-// This creates a mix of morning, midday, and evening times
+// Uses the same optimal time slots defined above for consistency
 function getVariedPostingTime(index: number): string {
-  const timeSlots = [
-    '08:00', '08:30', '09:00', '09:30',  // Morning slots
-    '12:00', '12:30', '13:00', '13:30',  // Midday slots
-    '17:00', '17:30', '18:00', '18:30',  // Evening slots
-    '07:00', '07:30', '10:00', '14:00',  // Additional variety
-    '19:00', '19:30', '11:00', '11:30',  // More variety
-  ];
-  return timeSlots[index % timeSlots.length];
+  const timeSlot = OPTIMAL_TIME_SLOTS[index % OPTIMAL_TIME_SLOTS.length];
+  const hour = String(timeSlot.hour).padStart(2, '0');
+  const minute = String(timeSlot.minute).padStart(2, '0');
+  return `${hour}:${minute}`;
 }
 
 export async function POST(
@@ -909,9 +944,16 @@ ${campaignContext.language && campaignContext.language !== 'en' ? `- LANGUAGE: G
     try {
       await checkAICredits(userId, 10);
     } catch (error) {
+      // Update campaign status to 'failed' since we already set it to 'generating'
+      const creditError = error instanceof Error ? error.message : 'Insufficient AI credits';
+      await adminDb.collection('campaigns').doc(campaignId).update({
+        planGenerationStatus: 'failed',
+        planGenerationError: creditError,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
       return NextResponse.json(
-        { 
-          error: error instanceof Error ? error.message : 'Insufficient AI credits',
+        {
+          error: creditError,
         },
         { status: 403 }
       );
@@ -1162,16 +1204,101 @@ ${campaignContext.language && campaignContext.language !== 'en' ? `- LANGUAGE: G
     // Final check before processing
     process.stderr.write(`[Campaign Plan] Posts after fallback check: ${planJson.posts?.length || 0}\n`);
 
+    // Helper function to apply suggestedTime to a date
+    const applyTimeToDate = (dateStr: string, timeStr: string): string => {
+      try {
+        const date = new Date(dateStr);
+        if (isNaN(date.getTime())) return dateStr;
+
+        // Parse time string (HH:MM format)
+        const timeMatch = timeStr.match(/^(\d{1,2}):(\d{2})$/);
+        if (timeMatch) {
+          const hour = parseInt(timeMatch[1], 10);
+          const minute = parseInt(timeMatch[2], 10);
+          if (hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59) {
+            date.setHours(hour, minute, 0, 0);
+          }
+        }
+        return date.toISOString();
+      } catch {
+        return dateStr;
+      }
+    };
+
+    // Helper function to check if a time conflicts with existing posts
+    const hasTimeConflict = (dateStr: string, platforms: string[]): boolean => {
+      const postDate = new Date(dateStr);
+      if (isNaN(postDate.getTime())) return false;
+
+      // Check against existing scheduled posts
+      for (const existing of existingPosts) {
+        const existingDate = existing.scheduledFor instanceof Date
+          ? existing.scheduledFor
+          : new Date(existing.scheduledFor);
+
+        if (isNaN(existingDate.getTime())) continue;
+
+        // Check if same day and within 30 minutes
+        const timeDiff = Math.abs(postDate.getTime() - existingDate.getTime());
+        const thirtyMinutes = 30 * 60 * 1000;
+
+        if (timeDiff < thirtyMinutes) {
+          // Check if any platforms overlap
+          const platformsOverlap = platforms.some(p => existing.platforms.includes(p));
+          if (platformsOverlap) {
+            return true;
+          }
+        }
+      }
+      return false;
+    };
+
+    // Helper function to find a non-conflicting time
+    const findNonConflictingTime = (dateStr: string, platforms: string[], startIdx: number): string => {
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) return dateStr;
+
+      // Try different time slots until we find one without conflict
+      for (let i = 0; i < OPTIMAL_TIME_SLOTS.length; i++) {
+        const slotIdx = (startIdx + i) % OPTIMAL_TIME_SLOTS.length;
+        const timeSlot = OPTIMAL_TIME_SLOTS[slotIdx];
+        const testDate = new Date(date);
+        testDate.setHours(timeSlot.hour, timeSlot.minute, 0, 0);
+        const testDateStr = testDate.toISOString();
+
+        if (!hasTimeConflict(testDateStr, platforms)) {
+          return testDateStr;
+        }
+      }
+
+      // If all slots conflict, return original with a slight offset
+      return dateStr;
+    };
+
     // Ensure all posts have required fields with proper structure
     planJson.posts = planJson.posts.map((post, idx) => {
       // Use platforms from post or fallback to agreed platforms
       const postPlatforms = Array.isArray(post.platforms) && post.platforms.length > 0
         ? post.platforms.filter(p => agreedPlatforms.includes(p))
         : agreedPlatforms
-      
+
+      // Get the base scheduledFor date
+      let scheduledFor = post.scheduledFor || postingDates[idx]?.toISOString() || new Date().toISOString();
+      const suggestedTime = post.suggestedTime || getVariedPostingTime(idx);
+
+      // Apply the suggested time to the scheduledFor date
+      scheduledFor = applyTimeToDate(scheduledFor, suggestedTime);
+
+      // Check for conflicts and adjust if needed
+      const finalPlatforms = postPlatforms.length > 0 ? postPlatforms : agreedPlatforms;
+      if (hasTimeConflict(scheduledFor, finalPlatforms)) {
+        process.stderr.write(`[Campaign Plan] Time conflict detected for post ${idx}, finding alternative time\n`);
+        scheduledFor = findNonConflictingTime(scheduledFor, finalPlatforms, idx);
+      }
+
       return {
-        scheduledFor: post.scheduledFor || postingDates[idx]?.toISOString() || new Date().toISOString(),
-        suggestedTime: post.suggestedTime || getVariedPostingTime(idx),
+        scheduledFor,
+        suggestedTime,
         platforms: postPlatforms.length > 0 ? postPlatforms : agreedPlatforms,
         targetAudience: (() => {
           // Use targetAudience from AI response if available
@@ -1268,6 +1395,69 @@ ${campaignContext.language && campaignContext.language !== 'en' ? `- LANGUAGE: G
           : undefined,
       }
     });
+
+    // Post-processing: Check for conflicts between the newly generated posts themselves
+    // and adjust times if posts on the same day have overlapping times
+    const processedPosts = [...planJson.posts];
+    for (let i = 1; i < processedPosts.length; i++) {
+      const currentPost = processedPosts[i];
+      const currentDate = new Date(currentPost.scheduledFor);
+      if (isNaN(currentDate.getTime())) continue;
+
+      // Check against all previous posts in this plan
+      for (let j = 0; j < i; j++) {
+        const prevPost = processedPosts[j];
+        const prevDate = new Date(prevPost.scheduledFor);
+        if (isNaN(prevDate.getTime())) continue;
+
+        // Check if same day and within 30 minutes
+        const timeDiff = Math.abs(currentDate.getTime() - prevDate.getTime());
+        const thirtyMinutes = 30 * 60 * 1000;
+
+        if (timeDiff < thirtyMinutes) {
+          // Check if any platforms overlap
+          const platformsOverlap = currentPost.platforms.some(p => prevPost.platforms.includes(p));
+          if (platformsOverlap) {
+            process.stderr.write(`[Campaign Plan] Internal conflict detected between posts ${j} and ${i}, adjusting time\n`);
+
+            // Find a non-conflicting time for the current post
+            // Try different time slots
+            let foundNonConflicting = false;
+            for (let k = 0; k < OPTIMAL_TIME_SLOTS.length && !foundNonConflicting; k++) {
+              const slotIdx = (i + k) % OPTIMAL_TIME_SLOTS.length;
+              const timeSlot = OPTIMAL_TIME_SLOTS[slotIdx];
+              const testDate = new Date(currentDate);
+              testDate.setHours(timeSlot.hour, timeSlot.minute, 0, 0);
+
+              // Check if this new time conflicts with any previous post
+              let hasConflict = false;
+              for (let m = 0; m < i; m++) {
+                const checkDate = new Date(processedPosts[m].scheduledFor);
+                const checkDiff = Math.abs(testDate.getTime() - checkDate.getTime());
+                if (checkDiff < thirtyMinutes) {
+                  const checkPlatformsOverlap = currentPost.platforms.some(p => processedPosts[m].platforms.includes(p));
+                  if (checkPlatformsOverlap) {
+                    hasConflict = true;
+                    break;
+                  }
+                }
+              }
+
+              if (!hasConflict) {
+                processedPosts[i] = {
+                  ...currentPost,
+                  scheduledFor: testDate.toISOString(),
+                  suggestedTime: `${String(timeSlot.hour).padStart(2, '0')}:${String(timeSlot.minute).padStart(2, '0')}`,
+                };
+                foundNonConflicting = true;
+              }
+            }
+            break; // Move to next post after adjusting
+          }
+        }
+      }
+    }
+    planJson.posts = processedPosts;
 
     planJson.estimatedPosts = planJson.posts.length;
     planJson.description = planJson.description || campaign.description || 'Campaign focusing on engaging the target audience.';

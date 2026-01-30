@@ -7,6 +7,7 @@
 
 import { getAdminDb } from './firebase-admin';
 import { type PlanType, PLAN_LIMITS } from './plan-limits';
+import { TRIAL_AI_CREDITS } from './subscription-limits';
 
 /**
  * Get effective plan for a user
@@ -157,31 +158,61 @@ export async function checkScheduledPostLimit(userId: string): Promise<void> {
 }
 
 /**
+ * Check if user has pay-as-you-go enabled
+ */
+async function hasPayAsYouGoEnabled(userId: string): Promise<boolean> {
+  const adminDb = getAdminDb();
+  const userDoc = await adminDb.collection('users').doc(userId).get();
+  const userData = userDoc.data();
+  return userData?.payAsYouGoEnabled === true;
+}
+
+/**
  * Check if user has sufficient AI credits
- * Trial users get 300 AI credits regardless of their chosen plan
- * @throws Error if insufficient credits
+ * Trial users get TRIAL_AI_CREDITS regardless of their chosen plan
+ * If pay-as-you-go is enabled, allows overage (will be billed at €0.02/credit)
+ * @throws Error if insufficient credits and pay-as-you-go is disabled
  */
 export async function checkAICredits(userId: string, requiredCredits: number): Promise<void> {
   const adminDb = getAdminDb();
-  
+
   // Get user's plan and trial status
   const plan = await getEffectivePlan(userId);
   const isTrialing = await isUserTrialing(userId);
-  
-  // Get user's credits used
+
+  // Get user's credits used and pay-as-you-go status
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
   const creditsUsed = (userData?.aiCreditsUsed as number) || 0;
+  const payAsYouGoEnabled = userData?.payAsYouGoEnabled === true;
 
-  // Trial users get fixed 300 credits, non-trial users get their plan's credits
-  const totalCredits = isTrialing ? 300 : PLAN_LIMITS[plan].aiCredits;
+  // Trial users get fixed trial credits, non-trial users get their plan's credits
+  const totalCredits = isTrialing ? TRIAL_AI_CREDITS : PLAN_LIMITS[plan].aiCredits;
   const creditsRemaining = totalCredits - creditsUsed;
 
   if (creditsRemaining < requiredCredits) {
-    const planDisplay = isTrialing ? `${plan} trial` : `${plan} plan`;
+    // If pay-as-you-go is enabled, allow usage (will be billed as overage)
+    if (payAsYouGoEnabled && !isTrialing) {
+      // Allow - overage will be recorded by recordAICreditUsage
+      return;
+    }
+
+    // Trial users cannot enable pay-as-you-go
+    if (isTrialing) {
+      throw new Error(
+        `Insufficient AI credits. You've used all your trial credits. Please wait for your subscription to activate or upgrade your plan.`
+      );
+    }
+
+    // Pay-as-you-go not enabled - prompt user to enable it
     throw new Error(
-      `Insufficient AI credits. You need ${requiredCredits} credits but only have ${creditsRemaining} remaining on your ${planDisplay}. Please upgrade or wait for your next billing cycle.`
+      `Insufficient AI credits. Enable Pay as you go to continue using AI features at €0.02 per credit.`
     );
   }
 }
+
+/**
+ * Export helper for checking pay-as-you-go status (used by API routes)
+ */
+export { hasPayAsYouGoEnabled };
 
