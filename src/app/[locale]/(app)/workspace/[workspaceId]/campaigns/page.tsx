@@ -48,7 +48,7 @@ import { cn } from '@/lib/utils'
 
 
 export default function CampaignsPage() {
-  const { currentWorkspace, campaigns, campaignsLoading, scheduledPosts, refreshData } = useWorkspace()
+  const { currentWorkspace, campaigns, campaignsLoading, scheduledPosts, refreshPosts } = useWorkspace()
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
   const router = useRouter()
@@ -81,6 +81,7 @@ export default function CampaignsPage() {
   const [statusTab, setStatusTab] = React.useState<'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'all'>('all')
   const [currentPage, setCurrentPage] = React.useState(1)
   const [rowsPerPage, setRowsPerPage] = React.useState(25)
+  const [isRefreshing, setIsRefreshing] = React.useState(false)
 
   // Get all posts for a campaign
   const getCampaignPosts = React.useCallback((campaignId: string) => {
@@ -242,7 +243,7 @@ export default function CampaignsPage() {
 
       const result = await response.json()
       
-      await refreshData()
+      await refreshPosts()
       setDeletingCampaign(null)
       
       const successMessage = result.postsDeleted > 0 
@@ -273,7 +274,14 @@ export default function CampaignsPage() {
   }
 
   const handleRefresh = async () => {
-    await refreshData()
+    setIsRefreshing(true)
+    try {
+      await refreshPosts()
+    } catch (error) {
+      console.error('Error refreshing campaigns:', error)
+    } finally {
+      setIsRefreshing(false)
+    }
   }
 
   if (!currentWorkspace) {
@@ -310,7 +318,7 @@ export default function CampaignsPage() {
               campaigns={paginatedCampaigns}
               scheduledPosts={scheduledPosts}
               socialAccounts={socialAccounts}
-              loading={campaignsLoading}
+              loading={campaignsLoading || isRefreshing}
               sortBy={sortBy}
               sortOrder={sortOrder}
               onSortChange={handleSortChange}
@@ -322,6 +330,7 @@ export default function CampaignsPage() {
               onPlatformFilterChange={setPlatformFilter}
               onStatusTabChange={setStatusTab}
               onRefresh={handleRefresh}
+              isRefreshing={isRefreshing}
             />
 
             {/* Pagination */}
@@ -517,7 +526,7 @@ export default function CampaignsPage() {
           open={!!selectedPost}
           onOpenChange={(open) => !open && setSelectedPost(null)}
           onUpdate={async () => {
-            await refreshData()
+            await refreshPosts()
           }}
         />
       )}
