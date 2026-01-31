@@ -10,9 +10,10 @@ interface ChipInputProps {
   onChange: (value: string[]) => void;
   placeholder?: string;
   className?: string;
+  size?: "default" | "sm";
 }
 
-export function ChipInput({ value, onChange, placeholder, className }: ChipInputProps) {
+export function ChipInput({ value, onChange, placeholder, className, size = "default" }: ChipInputProps) {
   const [inputValue, setInputValue] = React.useState("");
   const inputRef = React.useRef<HTMLInputElement>(null);
 
@@ -45,7 +46,11 @@ export function ChipInput({ value, onChange, placeholder, className }: ChipInput
           <Badge
             key={index}
             variant="secondary"
-            className="bg-gray-200 dark:bg-palette-orange text-gray-800 dark:text-white hover:bg-gray-300 dark:hover:bg-palette-orange/90 pl-3.5 pr-2 py-2 text-sm md:text-base flex items-center gap-1.5 shadow-none rounded-lg"
+            className={`bg-gray-200 dark:bg-palette-orange text-gray-800 dark:text-white hover:bg-gray-300 dark:hover:bg-palette-orange/90 flex items-center shadow-none rounded-lg ${
+              size === "sm"
+                ? "pl-2.5 pr-1.5 py-1 text-xs md:text-sm gap-1"
+                : "pl-3.5 pr-2 py-2 text-sm md:text-base gap-1.5"
+            }`}
           >
             <span>{chip}</span>
             <button
@@ -54,9 +59,11 @@ export function ChipInput({ value, onChange, placeholder, className }: ChipInput
                 e.stopPropagation();
                 removeChip(index);
               }}
-              className="rounded-full hover:bg-gray-400 dark:hover:bg-white/20 p-0.5 ml-1"
+              className={`rounded-full hover:bg-gray-400 dark:hover:bg-white/20 ${
+                size === "sm" ? "p-0.5 ml-0.5" : "p-0.5 ml-1"
+              }`}
             >
-              <X className="h-4 w-4" />
+              <X className={size === "sm" ? "h-3 w-3" : "h-4 w-4"} />
             </button>
           </Badge>
         ))}

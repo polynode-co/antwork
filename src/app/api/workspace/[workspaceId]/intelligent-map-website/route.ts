@@ -1,15 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyIdToken } from '@/lib/firebase-admin';
 import Firecrawl from '@mendable/firecrawl-js';
-import { VertexAI } from '@google-cloud/vertexai';
+import { getVertexAIModel, TEXT_MODEL } from '@/lib/ai/shared-helpers';
 
-// Initialize Vertex AI for Gemini API
-const PROJECT_ID = process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01';
-const vertexAI = new VertexAI({
-  project: PROJECT_ID,
-  location: 'global',
-  apiEndpoint: 'aiplatform.googleapis.com',
-});
 
 // Lazy-initialize Firecrawl client
 let firecrawlInstance: Firecrawl | null = null;
@@ -105,9 +98,7 @@ OUTPUT FORMAT (JSON only, no markdown):
 
 CRITICAL: Return ONLY valid JSON. Do not include any markdown formatting, code blocks, or additional text.`;
 
-    const model = vertexAI.getGenerativeModel({
-      model: 'gemini-2.5-flash',
-    });
+    const model = getVertexAIModel(TEXT_MODEL);
 
     const result = await model.generateContent({
       contents: [{
@@ -116,12 +107,18 @@ CRITICAL: Return ONLY valid JSON. Do not include any markdown formatting, code b
       }],
       generationConfig: {
         temperature: 0.3, // Lower temperature for more focused selection
-        maxOutputTokens: 65535, // Maximum token limit to prevent truncation
+        maxOutputTokens: 65535, // Gemini 3 Flash supports up to 65535 output tokens
         topP: 0.95,
         topK: 40,
         responseMimeType: 'application/json', // Force JSON response
       },
-    });
+      // Use MINIMAL thinking for faster responses
+      // Gemini 3 Flash has thinking enabled by default at HIGH level
+      thinkingConfig: {
+        thinkingLevel: 'MINIMAL',
+      },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any);
 
     const response = result.response;
     const candidate = response.candidates?.[0];

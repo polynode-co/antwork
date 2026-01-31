@@ -9,7 +9,7 @@ import { doc, setDoc, getDoc } from 'firebase/firestore';
 import type { BrandDNA } from '@/types/database';
 import { resolveBilingualArray, resolveBilingualString } from '@/types/database';
 import { Button } from '@/components/ui/button';
-import { Globe, Sparkles, ChevronRight, CheckCircle2 } from 'lucide-react';
+import { Sparkles, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { DatabaseService } from '@/services/database-service';
 import { useWorkspace } from '@/contexts/workspace-context';
@@ -69,6 +69,19 @@ function getFaviconUrl(websiteUrl: string): string | null {
   }
 }
 
+/**
+ * Get clean domain name from website URL (without protocol and www)
+ * e.g., "https://www.example.com/page" -> "example.com"
+ */
+function getDomainFromUrl(websiteUrl: string): string {
+  try {
+    const url = new URL(websiteUrl.startsWith('http') ? websiteUrl : `https://${websiteUrl}`);
+    return url.hostname.replace(/^www\./, '');
+  } catch {
+    return websiteUrl;
+  }
+}
+
 export default function BrandSetupPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
@@ -104,6 +117,7 @@ export default function BrandSetupPage() {
   });
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [faviconError, setFaviconError] = useState(false);
   
   // Ref to prevent duplicate extraction calls (React Strict Mode runs effects twice)
   const extractionInProgress = useRef(false);
@@ -819,7 +833,7 @@ export default function BrandSetupPage() {
       {currentStep === 'loading' && (
         <div className="min-h-screen flex items-center justify-center bg-palette-dark">
           <div className="flex flex-col items-center max-w-md w-full px-6">
-            {/* Brand Logo/Favicon or Animated Globe */}
+            {/* Brand Logo/Favicon or Antwork Logo */}
             <div className="mb-6 relative">
               {logoPreview ? (
                 <div className="relative">
@@ -832,7 +846,7 @@ export default function BrandSetupPage() {
                     className="rounded-full object-contain bg-white/10 p-2 relative z-10"
                   />
                 </div>
-              ) : website && getFaviconUrl(website) ? (
+              ) : website && getFaviconUrl(website) && !faviconError ? (
                 <div className="relative">
                   <div className="absolute inset-0 animate-pulse rounded-full bg-palette-orange/20" style={{ transform: 'scale(1.3)' }} />
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -842,22 +856,27 @@ export default function BrandSetupPage() {
                     width={64}
                     height={64}
                     className="rounded-lg object-contain bg-white p-3 relative z-10"
+                    onError={() => setFaviconError(true)}
                   />
                 </div>
               ) : (
-                <>
-                  <div className="absolute inset-0 animate-ping opacity-20">
-                    <Globe className="w-16 h-16 text-palette-orange" />
-                  </div>
-                  <Globe className="w-16 h-16 text-palette-orange animate-pulse" />
-                </>
+                <div className="relative">
+                  <div className="absolute inset-0 animate-pulse rounded-full bg-palette-orange/20" style={{ transform: 'scale(1.3)' }} />
+                  <Image
+                    src="/logo.svg"
+                    alt="Antwork Logo"
+                    width={64}
+                    height={64}
+                    className="rounded-lg object-contain bg-white/10 p-3 relative z-10"
+                  />
+                </div>
               )}
             </div>
 
-            {/* Brand Name or Domain */}
-            {(brandDna?.brandIdentity?.brandName || website) && (
+            {/* Domain Name */}
+            {website && (
               <p className="text-palette-orange font-semibold text-lg mb-2 text-center">
-                {brandDna?.brandIdentity?.brandName || getBrandNameFromDomain(website)}
+                {getDomainFromUrl(website)}
               </p>
             )}
 

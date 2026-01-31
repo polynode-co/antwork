@@ -42,6 +42,7 @@ export function PlatformContentTabs({
 }: PlatformContentTabsProps) {
   const t = useTranslations('compose.platformOptimization')
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
+  const containerRef = React.useRef<HTMLDivElement>(null)
 
   // Get selected accounts
   const selectedAccounts = selectedPlatforms
@@ -61,11 +62,10 @@ export function PlatformContentTabs({
   const maxLength = activePlatform ? PLATFORM_TEXT_LIMITS[activePlatform] || 3000 : 3000
 
   // Get current text for active platform
-  // platformTexts uses platform names as keys, but activePlatformTab could be account ID or platform name
-  // So we need to resolve to platform name for lookup
-  const platformKey = activePlatform || activePlatformTab?.toLowerCase()
-  const currentText = platformKey && platformKey in platformTexts
-    ? platformTexts[platformKey]
+  // platformTexts is keyed by account ID when platform optimization is enabled
+  const activeAccountId = activeAccount?.id
+  const currentText = activeAccountId && activeAccountId in platformTexts
+    ? platformTexts[activeAccountId]
     : baseContent
 
   // Character count
@@ -75,11 +75,9 @@ export function PlatformContentTabs({
   const isOverLimit = characterCount > maxLength
 
   // Check if platform has custom text (different from base)
-  // platformId could be account ID, so we need to resolve to platform name for lookup
-  const hasCustomText = (platformId: string) => {
-    const account = socialAccounts.find(acc => acc.id === platformId)
-    const platformName = account?.platform.toLowerCase() || platformId.toLowerCase()
-    const text = platformTexts[platformName]
+  // platformTexts is keyed by account ID
+  const hasCustomText = (accountId: string) => {
+    const text = platformTexts[accountId]
     return text !== undefined && text !== baseContent
   }
 
@@ -89,9 +87,9 @@ export function PlatformContentTabs({
   // Handle emoji insertion
   const handleEmojiSelect = (emoji: string) => {
     if (isOptimizing) return
-    // Use platform name as key since platformTexts uses platform names
-    const platformName = activePlatform || selectedAccounts[0]?.platform.toLowerCase()
-    if (!platformName) return
+    // Use account ID as key since platformTexts is keyed by account ID
+    const accountId = activeAccount?.id || selectedAccounts[0]?.id
+    if (!accountId) return
 
     const position = cursorPosition
     const beforeCursor = currentText.substring(0, position)
@@ -99,7 +97,7 @@ export function PlatformContentTabs({
     const newContent = `${beforeCursor}${emoji}${afterCursor}`
 
     if (newContent.length <= maxLength) {
-      onPlatformTextChange(platformName, newContent)
+      onPlatformTextChange(accountId, newContent)
       // Update cursor position
       setTimeout(() => {
         if (textareaRef.current) {
@@ -131,7 +129,7 @@ export function PlatformContentTabs({
   }
 
   return (
-    <div className="flex flex-col gap-3 h-full">
+    <div className="flex flex-col gap-3 flex-1 min-h-0">
       {/* Platform Tabs */}
       <div className="flex items-center gap-2 flex-wrap">
         <TooltipProvider delayDuration={300}>
@@ -143,8 +141,8 @@ export function PlatformContentTabs({
             const hasCustom = hasCustomText(account.id)
             const platform = account.platform.toLowerCase() as Platform
             const limit = PLATFORM_TEXT_LIMITS[platform] || 3000
-            // Use platform name for lookup since platformTexts uses platform names as keys
-            const text = platform in platformTexts ? platformTexts[platform] : baseContent
+            // Use account ID for lookup since platformTexts is keyed by account ID
+            const text = account.id in platformTexts ? platformTexts[account.id] : baseContent
             const isOver = text.length > limit
             const isEmpty = !text || text.trim().length === 0
             const hasError = isOver || isEmpty
@@ -203,21 +201,25 @@ export function PlatformContentTabs({
       </div>
 
       {/* Textarea for selected platform */}
-      <div className={cn(
-        "rounded-lg border shadow-sm transition-all duration-200 relative overflow-visible flex-1 min-h-[300px] flex flex-col",
-        isOverLimit
-          ? "border-red-500/50 bg-red-50 dark:bg-red-900/10"
-          : "border-gray-300 dark:border-palette-cream/10 bg-gray-100 dark:bg-[#3a3a3a] hover:border-palette-orange/40"
-      )}>
+      <div
+        ref={containerRef}
+        className={cn(
+          "rounded-lg border shadow-sm transition-colors duration-200 relative overflow-visible flex flex-col",
+          isOverLimit
+            ? "border-red-500/50 bg-red-50 dark:bg-red-900/10"
+            : "border-gray-300 dark:border-palette-cream/10 bg-gray-100 dark:bg-[#3a3a3a] hover:border-palette-orange/40"
+        )}
+        style={{ minHeight: '200px', flex: 1 }}
+      >
         <div className="pt-4 pl-4 pb-4 pr-0.5 relative flex-1 min-h-0 flex flex-col">
           <textarea
             ref={textareaRef}
             value={currentText}
             onChange={(e) => {
-              if (activePlatform || selectedAccounts[0]) {
-                // Use platform name as key since platformTexts uses platform names
-                const platformName = activePlatform || selectedAccounts[0].platform.toLowerCase()
-                onPlatformTextChange(platformName, e.target.value)
+              // Use account ID as key since platformTexts is keyed by account ID
+              const accountId = activeAccount?.id || selectedAccounts[0]?.id
+              if (accountId) {
+                onPlatformTextChange(accountId, e.target.value)
               }
             }}
             onSelect={handleSelectionChange}

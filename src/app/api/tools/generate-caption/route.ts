@@ -125,7 +125,13 @@ Generate ONLY the caption text without any explanations, labels, or meta-comment
         topP: 0.95,
         topK: 40,
       },
-    });
+      // Use MINIMAL thinking for faster responses
+      // Gemini 3 Flash has thinking enabled by default at HIGH level
+      thinkingConfig: {
+        thinkingLevel: 'MINIMAL',
+      },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any);
 
     const response = result.response;
     const candidate = response.candidates?.[0];

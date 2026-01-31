@@ -301,7 +301,13 @@ IMPORTANT REQUIREMENTS:
         responseMimeType: 'application/json', // Force JSON response
       },
       tools,
-    });
+      // Use MINIMAL thinking for faster responses
+      // Gemini 3 Flash has thinking enabled by default at HIGH level
+      thinkingConfig: {
+        thinkingLevel: 'MINIMAL',
+      },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any);
     
     console.log('[Brand Setup] AI response structure:', {
       hasResponse: !!result.response,

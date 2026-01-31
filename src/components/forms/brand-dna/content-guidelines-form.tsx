@@ -75,6 +75,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
               onChange={(goals) => updateData({ mainGoals: goals })}
               placeholder={tGoals('placeholder')}
               className="border-0 shadow-none"
+              size="sm"
             />
           </div>
         </div>
@@ -104,6 +105,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
             onChange={(tones) => updateData({ toneOfVoice: tones })}
             placeholder={t('toneAndVoice.placeholder')}
             className="border-0 shadow-none"
+            size="sm"
           />
         </div>
       </div>
@@ -132,6 +134,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
             onChange={(audiences) => updateData({ targetAudience: audiences })}
             placeholder={t('targetAudience.placeholder')}
             className="border-0 shadow-none"
+            size="sm"
           />
         </div>
       </div>

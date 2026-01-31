@@ -20,7 +20,7 @@ const systemInstruction = buildBaseSystemInstruction({
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { currentPost, messages } = body;
+    const { currentPost, messages, activePlatform, validationContext } = body;
 
 
     // Validate messages
@@ -57,12 +57,35 @@ export async function POST(request: NextRequest) {
 
     // Build message with context
     let messageWithContext = latestMessage.content;
+
+    // Add platform context if available (for platform-optimized posts)
+    const platformContext = activePlatform
+      ? `\n\nIMPORTANT PLATFORM CONTEXT: You are currently editing content specifically for ${activePlatform.toUpperCase()}. Focus ONLY on this platform's content. Ignore any content in the conversation history that may be for other platforms. Your response should be optimized for ${activePlatform} only.`
+      : '';
+
+    // Build validation context string if validation errors exist
+    let validationContextStr = '';
+    if (validationContext) {
+      const { errors, characterLimit, currentCharacterCount } = validationContext;
+      if (errors && errors.length > 0) {
+        validationContextStr = `\n\nCRITICAL VALIDATION ERRORS TO FIX:\n${errors.map((e: string) => `- ${e}`).join('\n')}`;
+      }
+      if (characterLimit && currentCharacterCount) {
+        const overBy = currentCharacterCount - characterLimit;
+        if (overBy > 0) {
+          validationContextStr += `\n\nCHARACTER LIMIT CONSTRAINT: The current post has ${currentCharacterCount} characters but the platform limit is ${characterLimit} characters. You MUST reduce the post by at least ${overBy} characters while preserving the key message. This is a hard requirement - the post cannot be published until it meets the character limit.`;
+        } else {
+          validationContextStr += `\n\nCharacter budget: ${currentCharacterCount}/${characterLimit} characters used.`;
+        }
+      }
+    }
+
     if (currentPost && currentPost.trim()) {
       // Refinement mode
-      messageWithContext = `Current post:\n"${currentPost}"\n\nUser request: ${latestMessage.content}\n\nIMPORTANT: You must preserve the original post content and structure. Only make the specific change requested by the user. Do NOT rewrite or regenerate the post. Keep all original text, formatting, and structure exactly as it is, except for the specific modification requested. Return ONLY the refined post text with the requested change applied.\n\nCRITICAL: Do NOT use asterisks (*), underscores (_), or any markdown formatting. Social media platforms reject posts with these characters. Write in pure plain text only.`;
+      messageWithContext = `Current post:\n"${currentPost}"\n\nUser request: ${latestMessage.content}${platformContext}${validationContextStr}\n\nIMPORTANT: You must preserve the original post content and structure. Only make the specific change requested by the user. Do NOT rewrite or regenerate the post. Keep all original text, formatting, and structure exactly as it is, except for the specific modification requested. Return ONLY the refined post text with the requested change applied.\n\nCRITICAL: Do NOT use asterisks (*), underscores (_), or any markdown formatting. Social media platforms reject posts with these characters. Write in pure plain text only.`;
     } else {
       // Generation mode
-      messageWithContext = `${latestMessage.content}\n\nWrite a social media post based on this request. Use your knowledge and writing expertise to create an authentic, engaging post. Return ONLY the final post text.\n\nCRITICAL: Do NOT use asterisks (*), underscores (_), or any markdown formatting. Social media platforms reject posts with these characters. Write in pure plain text only.`;
+      messageWithContext = `${latestMessage.content}${platformContext}${validationContextStr}\n\nWrite a social media post based on this request. Use your knowledge and writing expertise to create an authentic, engaging post. Return ONLY the final post text.\n\nCRITICAL: Do NOT use asterisks (*), underscores (_), or any markdown formatting. Social media platforms reject posts with these characters. Write in pure plain text only.`;
     }
 
     // Build conversation history for generation
@@ -79,16 +102,22 @@ export async function POST(request: NextRequest) {
     const generationConfig = {
       temperature: 0.4,
       topP: 0.95,
-      maxOutputTokens: 8192,
+      maxOutputTokens: 2048,
     };
-    
 
     // Generate without any tools
+    // Use MINIMAL thinking level for faster responses and to prevent thinking output
+    // Gemini 3 Flash has thinking enabled by default at HIGH level
+    // MINIMAL reduces latency and prevents reasoning from appearing in output
     const result = await generativeModel.generateContentStream({
       contents: conversationHistory,
       generationConfig,
-      // No tools array - pure model knowledge
-    });
+      // thinkingConfig is a Gemini 3 feature not yet in SDK types
+      thinkingConfig: {
+        thinkingLevel: 'MINIMAL',
+      },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any);
 
     // Create and return stream
     const stream = createStreamHandler(result, userId, undefined, {

@@ -249,7 +249,14 @@ async function generateAIContent(
           const imageData = await imageResponse.json();
           
           if (imageData.success && imageData.image?.base64Data) {
-            imageTokenUsage = imageData.tokenUsage || { creditsUsed: 0 };
+            // Ensure all token fields have proper defaults for data consistency
+            const rawImageTokenUsage = imageData.tokenUsage || {};
+            imageTokenUsage = {
+              creditsUsed: rawImageTokenUsage.creditsUsed || 0,
+              promptTokens: rawImageTokenUsage.promptTokens || 0,
+              outputTokens: rawImageTokenUsage.outputTokens || 0,
+              totalTokens: rawImageTokenUsage.totalTokens || 0,
+            };
             
             // Upload image to Firebase Storage using Admin SDK
             try {
@@ -370,12 +377,19 @@ async function generateAIContent(
     }
 
     // Combine token usage - aggregate all fields from both text and image generation
-    const textTokenUsage = textData.tokenUsage || { creditsUsed: 0 };
+    // Ensure all token fields have proper defaults for data consistency
+    const rawTextTokenUsage = textData.tokenUsage || {};
+    const textTokenUsage = {
+      creditsUsed: rawTextTokenUsage.creditsUsed || 0,
+      promptTokens: rawTextTokenUsage.promptTokens || 0,
+      outputTokens: rawTextTokenUsage.outputTokens || 0,
+      totalTokens: rawTextTokenUsage.totalTokens || 0,
+    };
     const totalTokenUsage = {
-      creditsUsed: (textTokenUsage.creditsUsed || 0) + (imageTokenUsage.creditsUsed || 0),
-      promptTokens: (textTokenUsage.promptTokens || 0) + (imageTokenUsage.promptTokens || 0),
-      outputTokens: (textTokenUsage.outputTokens || 0) + (imageTokenUsage.outputTokens || 0),
-      totalTokens: (textTokenUsage.totalTokens || 0) + (imageTokenUsage.totalTokens || 0),
+      creditsUsed: textTokenUsage.creditsUsed + imageTokenUsage.creditsUsed,
+      promptTokens: textTokenUsage.promptTokens + imageTokenUsage.promptTokens,
+      outputTokens: textTokenUsage.outputTokens + imageTokenUsage.outputTokens,
+      totalTokens: textTokenUsage.totalTokens + imageTokenUsage.totalTokens,
     };
 
     return {

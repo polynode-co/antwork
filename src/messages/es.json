@@ -2894,6 +2894,22 @@
       "conversationCleared": "Conversación limpiada",
       "viewUsage": "Ver Uso"
     },
+    "suggestions": {
+      "changesCount": "{count, plural, one {# cambio propuesto} other {# cambios propuestos}}",
+      "acceptAll": "Aceptar Todo",
+      "rejectAll": "Rechazar Todo",
+      "preview": "Vista Previa",
+      "individualChanges": "Cambios Individuales",
+      "changeNumber": "Cambio {number} de {total}",
+      "accept": "Aceptar",
+      "reject": "Rechazar",
+      "acceptChange": "Aceptar este cambio",
+      "discardChange": "Descartar este cambio",
+      "original": "Original",
+      "suggested": "Sugerido",
+      "noOriginal": "(texto nuevo)",
+      "textRemoved": "(texto eliminado)"
+    },
     "draftSelection": {
       "title": "Cargar Borrador",
       "description": "Selecciona un borrador para cargar en el compositor",

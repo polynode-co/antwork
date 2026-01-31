@@ -54,19 +54,137 @@ interface AIChatTabProps {
   textSuggestions?: TextSuggestions // Current text suggestions for the post
   onAcceptAll?: () => void // Accept all pending suggestions
   onDiscardAll?: () => void // Discard all pending suggestions
+  // Platform optimization context
+  activePlatformTab?: string | null // Currently selected platform tab when platform optimization is enabled
+  // Validation context
+  validationErrors?: string[] // Current validation errors for the post
+  platformCharacterLimit?: number // Character limit for the active platform
 }
 
-export function AIChatTab({ 
-  workspaceId, 
+// Props for memoized message item
+interface MessageItemProps {
+  message: Message
+  isLast: boolean
+  textSuggestions?: TextSuggestions
+  onAcceptAll?: () => void
+  onDiscardAll?: () => void
+  handleAcceptAllWithStatus: () => Promise<void>
+  handleDiscardAllWithStatus: () => Promise<void>
+  setPreviewImageUrl: (url: string | null) => void
+}
+
+// Memoized message item component to prevent unnecessary re-renders
+const MessageItem = React.memo(function MessageItem({
+  message,
+  isLast,
+  textSuggestions,
+  onAcceptAll,
+  onDiscardAll,
+  handleAcceptAllWithStatus,
+  handleDiscardAllWithStatus,
+  setPreviewImageUrl
+}: MessageItemProps) {
+  const isLastAssistantMessage = isLast && message.role === 'assistant'
+  const hasPending = hasPendingChanges(textSuggestions)
+  const shouldShowButtonsOnMessage = isLastAssistantMessage && !!textSuggestions && hasPending && !!onAcceptAll && !!onDiscardAll && message.mode === 'text'
+
+  return (
+    <div className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+      <div
+        className={`max-w-[85%] rounded-lg px-4 py-3 relative ${
+          message.role === 'user'
+            ? 'bg-palette-dark dark:bg-palette-orange text-white'
+            : 'bg-gray-100 dark:bg-palette-dark text-gray-900 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10'
+        }`}
+      >
+        {/* Status indicator for accepted/discarded suggestions */}
+        {message.role === 'assistant' && message.status && (
+          <div className="absolute top-2 right-2">
+            {message.status === 'accepted' ? (
+              <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
+            ) : (
+              <X className="h-4 w-4 text-red-600 dark:text-red-400" />
+            )}
+          </div>
+        )}
+        {message.imageUrl ? (
+          <div className="space-y-2">
+            <div
+              className="relative w-full h-48 rounded-md overflow-hidden cursor-pointer hover:opacity-90 transition-opacity bg-gray-100"
+              onClick={() => setPreviewImageUrl(message.imageUrl || null)}
+            >
+              {message.imageUrl.startsWith('data:') ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={message.imageUrl}
+                  alt="Generated image"
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    console.error('Image load error:', e);
+                  }}
+                  onLoad={() => {
+                  }}
+                />
+              ) : (
+                <Image
+                  src={message.imageUrl}
+                  alt="Generated image"
+                  fill
+                  className="object-cover"
+                  unoptimized={message.imageUrl.startsWith('data:')}
+                  onError={(e) => {
+                    console.error('Image load error:', e);
+                  }}
+                />
+              )}
+            </div>
+            {message.content && (
+              <CitationText text={message.content} citations={message.citations} />
+            )}
+          </div>
+        ) : (
+          <CitationText text={message.content} citations={message.citations} />
+        )}
+        {/* Show Apply All / Discard All buttons on last assistant message when there are pending text suggestions */}
+        {shouldShowButtonsOnMessage && (
+          <div className="flex gap-2 mt-3 pt-3 border-t border-gray-200 dark:border-palette-cream/10">
+            <Button
+              size="sm"
+              onClick={handleAcceptAllWithStatus}
+              className="bg-green-600 hover:bg-green-700 text-white flex-1"
+            >
+              <Check className="h-4 w-4 mr-1" />
+              Apply All Changes
+            </Button>
+            <Button
+              size="sm"
+              onClick={handleDiscardAllWithStatus}
+              className="bg-gray-500 hover:bg-gray-600 text-white flex-1"
+            >
+              <X className="h-4 w-4 mr-1" />
+              Discard All
+            </Button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+})
+
+export function AIChatTab({
+  workspaceId,
   postId,
-  currentPost, 
+  currentPost,
   onAcceptSuggestion,
   onApplySuggestionWithDiff,
   onMediaUpdate,
   currentMediaUrls = [],
   textSuggestions,
   onAcceptAll,
-  onDiscardAll
+  onDiscardAll,
+  activePlatformTab,
+  validationErrors = [],
+  platformCharacterLimit,
 }: AIChatTabProps) {
   const t = useTranslations('compose.aiChat')
   const { currentWorkspace } = useWorkspace()
@@ -87,6 +205,27 @@ export function AIChatTab({
   const syncTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const isSyncingRef = useRef<boolean>(false)
   const lastSyncTimestampRef = useRef<number>(0)
+
+  // Cache auth token to avoid fetching on every request (tokens valid for 1 hour)
+  const cachedTokenRef = useRef<{ token: string; expiry: number } | null>(null)
+
+  const getCachedToken = useCallback(async () => {
+    const now = Date.now()
+    // Token valid for 55 minutes (Firebase tokens last 1 hour)
+    if (cachedTokenRef.current && cachedTokenRef.current.expiry > now) {
+      return cachedTokenRef.current.token
+    }
+
+    const auth = getAuth()
+    const token = await auth.currentUser?.getIdToken()
+    if (token) {
+      cachedTokenRef.current = {
+        token,
+        expiry: now + 55 * 60 * 1000 // 55 minutes
+      }
+    }
+    return token
+  }, [])
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [isLoadingFromFirestore, setIsLoadingFromFirestore] = useState(false)
   
@@ -296,14 +435,12 @@ export function AIChatTab({
       }
     }
 
-    // Only load if cache is not fresh (older than 5 minutes) or if we have no local messages
+    // Only load from Firestore if cache is not fresh (older than 5 minutes) or if we have no local messages
     const localCache = localStorage.getItem(storageKey)
     if (!localCache || !shouldUseLocalCache(lastSyncTimestampRef.current)) {
       loadFromFirestore()
-    } else {
-      // Cache is fresh, but still do a background sync
-      loadFromFirestore().catch(console.error)
     }
+    // When cache is fresh, skip redundant Firestore sync to reduce latency
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId, postId, storageKey]) // Only run on mount or when postId changes
   
@@ -687,12 +824,13 @@ export function AIChatTab({
     setCurrentMode(sendMode)
 
     // Declare variables outside try block so they're accessible in finally
+    // Use array for efficient string accumulation (avoid O(n²) string concatenation)
+    let textChunks: string[] = []
     let accumulatedText = ''
 
     try {
-      // Get Firebase auth token
-      const auth = getAuth()
-      const token = await auth.currentUser?.getIdToken()
+      // Get cached Firebase auth token
+      const token = await getCachedToken()
 
       if (!token) {
         throw new Error('Not authenticated')
@@ -802,8 +940,15 @@ export function AIChatTab({
         },
         body: JSON.stringify({
           workspaceId,
-            currentPost: baseText,
-            messages: updatedMessages,
+          currentPost: baseText,
+          messages: updatedMessages.slice(-5), // Only send last 5 messages for context
+          activePlatform: activePlatformTab, // Pass active platform for context
+          // Validation context for AI to understand constraints
+          validationContext: {
+            errors: validationErrors,
+            characterLimit: platformCharacterLimit,
+            currentCharacterCount: baseText.length,
+          },
         }),
       })
       if (!response.ok) {
@@ -821,32 +966,11 @@ export function AIChatTab({
       // accumulatedText is already declared outside try block
 
 
-      // Helper function to check if a text chunk is a duplicate
+      // Simplified duplicate detection - just check if we already end with this text
       const isDuplicateChunk = (newText: string, accumulated: string): boolean => {
         if (!accumulated || !newText) return false
-        
-        // Check if the new text is already contained in accumulated text
-        // This handles cases where the server sends duplicate chunks
-        const newTextLower = newText.toLowerCase().trim()
-        const accumulatedLower = accumulated.toLowerCase()
-        
-        // If new text is longer than accumulated, it can't be a duplicate
-        if (newTextLower.length > accumulatedLower.length) return false
-        
-        // Check if new text appears at the start of accumulated text (duplicate of beginning)
-        if (accumulatedLower.startsWith(newTextLower)) {
-          // Check if it's a significant overlap (more than 50% of new text)
-          const overlapRatio = newTextLower.length / Math.max(accumulatedLower.length, 1)
-          return overlapRatio > 0.5
-        }
-        
-        // Check if new text is contained anywhere in accumulated (duplicate of middle/end)
-        if (accumulatedLower.includes(newTextLower)) {
-          // Only consider it a duplicate if it's a substantial match (more than 30 chars)
-          return newTextLower.length > 30
-        }
-        
-        return false
+        // Simple check: if accumulated already ends with this text, skip it
+        return accumulated.endsWith(newText)
       }
 
       if (!reader) {
@@ -878,15 +1002,17 @@ export function AIChatTab({
                     if (isDuplicateChunk(data.text, accumulatedText)) {
                       continue
                     }
-                    accumulatedText += data.text
+                    textChunks.push(data.text)
+                    accumulatedText = textChunks.join('')
                     setCurrentSuggestion(accumulatedText)
                   }
-                  
+
                   if (data.textWithCitations) {
+                    textChunks = [data.textWithCitations]
                     accumulatedText = data.textWithCitations
                     setCurrentSuggestion(accumulatedText)
                   }
-                  
+
                   if (data.done) {
                     if (data.citations) {
                       setCurrentCitations(data.citations)
@@ -909,8 +1035,8 @@ export function AIChatTab({
 
         const chunk = decoder.decode(value, { stream: true })
         buffer += chunk
-        
-        
+
+
         const lines = buffer.split('\n\n')
         const incompleteLine = lines.pop() || ''
         buffer = incompleteLine
@@ -921,27 +1047,29 @@ export function AIChatTab({
             try {
               const dataStr = line.slice(6).trim()
               const data = JSON.parse(dataStr)
-              
-              
+
+
               if (data.error) {
                 throw new Error(data.error)
               }
-              
+
               if (data.text) {
                 // Check for duplicate chunks before adding
                 if (isDuplicateChunk(data.text, accumulatedText)) {
                   continue
                 }
-                accumulatedText += data.text
+                textChunks.push(data.text)
+                accumulatedText = textChunks.join('')
                 setCurrentSuggestion(accumulatedText)
               }
-              
+
               // Handle text with citations (replaces previous accumulated text)
               if (data.textWithCitations) {
+                textChunks = [data.textWithCitations]
                 accumulatedText = data.textWithCitations
                 setCurrentSuggestion(accumulatedText)
               }
-              
+
               // Capture citations from final message
               if (data.done) {
                 if (data.citations) {
@@ -1030,7 +1158,7 @@ export function AIChatTab({
         const firebaseUrl = await StorageService.uploadWorkspaceMedia(workspaceId, file)
 
         // Save metadata to Firestore
-        const mediaToken = await auth.currentUser?.getIdToken()
+        const mediaToken = await getCachedToken()
         await fetch(`/api/workspace/${workspaceId}/media`, {
           method: 'POST',
           headers: {
@@ -1194,97 +1322,19 @@ export function AIChatTab({
           </div>
         )}
 
-        {messages.map((message, index) => {
-          const isLastMessage = index === messages.length - 1
-          const isLastAssistantMessage = isLastMessage && message.role === 'assistant'
-          const hasPending = hasPendingChanges(textSuggestions)
-          const shouldShowButtonsOnMessage = isLastAssistantMessage && !!textSuggestions && hasPending && !!onAcceptAll && !!onDiscardAll && message.mode === 'text'
-          
-          return (
-          <div
+        {messages.map((message, index) => (
+          <MessageItem
             key={index}
-            className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
-          >
-            <div
-              className={`max-w-[85%] rounded-lg px-4 py-3 relative ${
-                message.role === 'user'
-                  ? 'bg-palette-dark dark:bg-palette-orange text-white'
-                  : 'bg-gray-100 dark:bg-palette-dark text-gray-900 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10'
-              }`}
-            >
-              {/* Status indicator for accepted/discarded suggestions */}
-              {message.role === 'assistant' && message.status && (
-                <div className="absolute top-2 right-2">
-                  {message.status === 'accepted' ? (
-                    <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
-                  ) : (
-                    <X className="h-4 w-4 text-red-600 dark:text-red-400" />
-                  )}
-                </div>
-              )}
-              {message.imageUrl ? (
-                <div className="space-y-2">
-                  <div 
-                    className="relative w-full h-48 rounded-md overflow-hidden cursor-pointer hover:opacity-90 transition-opacity bg-gray-100"
-                    onClick={() => setPreviewImageUrl(message.imageUrl || null)}
-                  >
-                    {message.imageUrl.startsWith('data:') ? (
-                      // Use img tag for data URLs instead of Next Image
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={message.imageUrl}
-                        alt="Generated image"
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          console.error('Image load error:', e);
-                        }}
-                        onLoad={() => {
-                        }}
-                      />
-                    ) : (
-                      <Image
-                        src={message.imageUrl}
-                        alt="Generated image"
-                        fill
-                        className="object-cover"
-                        unoptimized={message.imageUrl.startsWith('data:')}
-                        onError={(e) => {
-                          console.error('Image load error:', e);
-                        }}
-                      />
-                    )}
-                  </div>
-                  {message.content && (
-                    <CitationText text={message.content} citations={message.citations} />
-                  )}
-                </div>
-              ) : (
-              <CitationText text={message.content} citations={message.citations} />
-              )}
-              {/* Show Apply All / Discard All buttons on last assistant message when there are pending text suggestions */}
-              {shouldShowButtonsOnMessage && (
-                <div className="flex gap-2 mt-3 pt-3 border-t border-gray-200 dark:border-palette-cream/10">
-                  <Button
-                    size="sm"
-                    onClick={handleAcceptAllWithStatus}
-                    className="bg-green-600 hover:bg-green-700 text-white flex-1"
-                  >
-                    <Check className="h-4 w-4 mr-1" />
-                    Apply All Changes
-                  </Button>
-                  <Button
-                    size="sm"
-                    onClick={handleDiscardAllWithStatus}
-                    className="bg-gray-500 hover:bg-gray-600 text-white flex-1"
-                  >
-                    <X className="h-4 w-4 mr-1" />
-                    Discard All
-                  </Button>
-                </div>
-              )}
-            </div>
-          </div>
-        )})}
+            message={message}
+            isLast={index === messages.length - 1}
+            textSuggestions={textSuggestions}
+            onAcceptAll={onAcceptAll}
+            onDiscardAll={onDiscardAll}
+            handleAcceptAllWithStatus={handleAcceptAllWithStatus}
+            handleDiscardAllWithStatus={handleDiscardAllWithStatus}
+            setPreviewImageUrl={setPreviewImageUrl}
+          />
+        ))}
 
         {/* Current streaming text suggestion */}
         {currentSuggestion && currentMode === 'text' && (

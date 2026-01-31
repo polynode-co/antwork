@@ -18,8 +18,6 @@ interface PostContentEditorProps {
   placeholder?: string
   isGenerating?: boolean
   refinementMode?: 'text' | 'image'
-  onHeightChange?: (height: number) => void
-  initialHeight?: number
   // Draft actions props
   onShowDraftSelection?: () => void
   onSaveDraft?: () => void
@@ -45,8 +43,6 @@ export function PostContentEditor({
   placeholder,
   isGenerating = false,
   refinementMode = 'text',
-  onHeightChange,
-  initialHeight,
   onShowDraftSelection,
   onSaveDraft,
   isSavingDraft = false,
@@ -67,67 +63,23 @@ export function PostContentEditor({
   const tOptimization = useTranslations('compose.platformOptimization')
   const [isDraggingOver, setIsDraggingOver] = React.useState(false)
   const [cursorPosition, setCursorPosition] = React.useState<number>(0)
-  
+
   const displayPlaceholder = placeholder || t('placeholder')
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
-  const savedHeightRef = React.useRef<number | null>(initialHeight || null)
-  const resizeObserverRef = React.useRef<ResizeObserver | null>(null)
+  const containerRef = React.useRef<HTMLDivElement>(null)
 
-  // Save and restore textarea height when generating
+
+  // Manage overflow state when generating
   React.useEffect(() => {
     const textarea = textareaRef.current
     if (!textarea) return
 
-    // With height: 100%, the textarea maintains its size automatically
-    // Just manage overflow state
     if (isGenerating) {
       textarea.style.overflow = 'hidden'
     } else {
       textarea.style.overflow = ''
     }
   }, [isGenerating])
-
-  // Restore initial height when component mounts or initialHeight changes
-  React.useEffect(() => {
-    const textarea = textareaRef.current
-    if (!textarea) return
-
-    // With height: 100%, the textarea should fill its container naturally
-    // No need to set explicit heights
-  }, [initialHeight, onHeightChange])
-
-  // Track height changes when not generating and report to parent
-  React.useEffect(() => {
-    const textarea = textareaRef.current
-    if (!textarea) return
-
-    const handleResize = () => {
-      if (!isGenerating) {
-        const currentHeight = textarea.offsetHeight
-        // Only update if height actually changed (user resized)
-        if (currentHeight !== savedHeightRef.current) {
-          savedHeightRef.current = currentHeight
-          onHeightChange?.(currentHeight)
-        }
-      }
-    }
-
-    // Set up resize observer to track manual resizing
-    const resizeObserver = new ResizeObserver(handleResize)
-    resizeObserverRef.current = resizeObserver
-    resizeObserver.observe(textarea)
-
-    // Report initial height if we don't have a saved one
-    if (!isGenerating && !savedHeightRef.current) {
-      const initialHeight = textarea.offsetHeight
-      savedHeightRef.current = initialHeight
-      onHeightChange?.(initialHeight)
-    }
-
-    return () => {
-      resizeObserver.disconnect()
-    }
-  }, [isGenerating, onHeightChange])
 
   const handleDragOver = (e: React.DragEvent<HTMLTextAreaElement>) => {
     // Only allow drag and drop in text refinement mode
@@ -239,7 +191,7 @@ export function PostContentEditor({
   const canEnablePlatformOptimization = selectedPlatforms.length >= 2
 
   return (
-    <div className="flex flex-col gap-3 h-full">
+    <div className="flex flex-col gap-3 flex-1 min-h-0">
       {/* Header with label, icon, and optimization toggle */}
       <div className="flex items-center justify-between gap-2 px-1 flex-shrink-0">
         <div className="flex items-center gap-2 text-palette-dark dark:text-palette-cream">
@@ -315,15 +267,19 @@ export function PostContentEditor({
         />
       ) : (
         /* Default Textarea Container */
-        <div className={cn(
-          "rounded-lg border shadow-sm transition-all duration-200 relative overflow-visible flex-1 min-h-[546px] flex flex-col",
-          isGenerating
-            ? "border-palette-orange/30 bg-gray-200 dark:bg-[#3a3a3a]/50 dark:border-palette-orange/40"
-            : "border-gray-300 dark:border-palette-cream/10 bg-gray-100 dark:bg-[#3a3a3a] hover:border-palette-orange/40 dark:hover:border-palette-orange/50 hover:shadow-md",
-          isDraggingOver && refinementMode === 'text' && !isGenerating
-            ? "ring-2 ring-palette-orange ring-offset-2 dark:ring-offset-background border-palette-orange/60 dark:border-palette-orange/70 shadow-lg"
-            : ""
-        )}>
+        <div
+          ref={containerRef}
+          className={cn(
+            "rounded-lg border shadow-sm transition-colors duration-200 relative overflow-visible flex flex-col",
+            isGenerating
+              ? "border-palette-orange/30 bg-gray-200 dark:bg-[#3a3a3a]/50 dark:border-palette-orange/40"
+              : "border-gray-300 dark:border-palette-cream/10 bg-gray-100 dark:bg-[#3a3a3a] hover:border-palette-orange/40 dark:hover:border-palette-orange/50 hover:shadow-md",
+            isDraggingOver && refinementMode === 'text' && !isGenerating
+              ? "ring-2 ring-palette-orange ring-offset-2 dark:ring-offset-background border-palette-orange/60 dark:border-palette-orange/70 shadow-lg"
+              : ""
+          )}
+          style={{ minHeight: '200px', flex: 1 }}
+        >
           <div className="pt-4 pl-4 pb-4 pr-0.5 relative flex-1 min-h-0 flex flex-col">
             <textarea
               ref={textareaRef}

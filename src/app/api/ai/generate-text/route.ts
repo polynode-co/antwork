@@ -63,10 +63,14 @@ export async function POST(request: NextRequest) {
     // Internal calls can pass userId in X-Internal-User-Id header
     const internalUserId = request.headers.get('X-Internal-User-Id');
     let userId: string;
+    let isInternalCall = false;
 
     if (internalUserId && internalUserId.trim() !== '') {
       // Internal server call - use provided userId
+      // IMPORTANT: Internal calls should NOT record credits here
+      // The parent operation (e.g., generate-post) will record the combined credits
       userId = internalUserId;
+      isInternalCall = true;
     } else {
       // External client call - verify authentication and subscription
       const authResult = await verifyAuthAndSubscription(request);
@@ -337,7 +341,14 @@ CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure
         topK: 40,
       },
       tools,
-    };
+      // Use MINIMAL thinking for faster responses
+      // Gemini 3 Flash has thinking enabled by default at HIGH level
+      // MINIMAL reduces latency - content generation doesn't need deep reasoning
+      thinkingConfig: {
+        thinkingLevel: 'MINIMAL',
+      },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any;
 
     if (tools && tools.length > 0) {
       console.log('[Generation] Enabling tools:', tools.map(t => t.retrieval ? 'Vertex AI Search' : 'Google Search').join(', '));
@@ -401,7 +412,11 @@ Complete the post:`;
                 topK: 40,
               },
               tools, // Use same tools for continuation
-            });
+              thinkingConfig: {
+                thinkingLevel: 'MINIMAL',
+              },
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            } as any);
           });
           
           const continuationResponse = continuationResult.response;
@@ -484,7 +499,8 @@ Complete the post:`;
 
     // Record credits ONLY after successful generation and response preparation
     // This ensures credits are only deducted if the operation fully succeeds
-    if (creditsUsed > 0) {
+    // IMPORTANT: Skip recording for internal calls - the parent operation will record combined credits
+    if (creditsUsed > 0 && !isInternalCall) {
       try {
         // Fetch workspace name for metadata
         let workspaceName: string | undefined;
