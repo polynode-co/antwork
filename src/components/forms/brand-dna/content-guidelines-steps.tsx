@@ -253,7 +253,7 @@ export function ContentGuidelinesStep({
         value={data.additionalGuidance}
         onChange={(e) => onChange({ additionalGuidance: e.target.value })}
         placeholder={t('guidelines.additionalGuidance.placeholder')}
-        className="!border-0 !bg-white/5 focus:ring-0 focus-visible:ring-0 placeholder:text-gray-500 text-white min-h-[280px] resize-y text-base !shadow-none rounded-xl"
+        className="!border-0 !bg-white/5 focus:ring-0 focus-visible:ring-0 placeholder:text-gray-500 text-white min-h-[280px] resize-y !text-xl md:!text-xl !shadow-none rounded-xl"
       />
 
       <p className="text-xs text-gray-500">
