@@ -1598,6 +1598,13 @@
           "failed": "La configuración del datastore encontró un error. Por favor intenta configurarlo nuevamente.",
           "notConfigured": "Configura el datastore para habilitar la generación de contenido impulsado por IA desde tu sitio web"
         }
+      },
+      "domainVerificationBanner": {
+        "title": "Verificación de dominio requerida",
+        "important": "Importante:",
+        "bodyBefore": "La indexación de tu sitio web no puede comenzar hasta que verifiques la propiedad de ",
+        "bodyAfter": ". Revisa tu correo electrónico para las instrucciones de verificación de Google. Una vez verificado, las páginas se indexan en 24-48 horas.",
+        "dismissTitle": "Ocultar durante esta sesión"
       }
     },
     "publicationStatus": {
@@ -2060,6 +2067,19 @@
           "features": "Anuncios de nuevas funciones"
         }
       }
+    },
+    "searchVerification": {
+      "title": "Verificación de dominio requerida",
+      "important": "Importante:",
+      "bodyBefore": "La indexación de tu sitio web no puede comenzar hasta que verifiques la propiedad de ",
+      "bodyAfter": ". Google ha enviado un correo de verificación al propietario del dominio. Revisa tu correo y sigue las instrucciones para verificar el dominio.",
+      "verificationMethods": "Métodos de verificación:",
+      "verificationMethodsList": "Subida de archivo HTML, registro DNS, Google Analytics o Google Tag Manager",
+      "afterVerification": "Después de verificar:",
+      "afterVerificationNote": "Google tarda 24-48 horas en indexar tus páginas.",
+      "domain": "Dominio:",
+      "statusWaiting": "Estado: Esperando verificación",
+      "refreshStatus": "Actualizar estado"
     },
     "deleteAccount": {
       "title": "Eliminar Cuenta",

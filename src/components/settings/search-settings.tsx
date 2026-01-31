@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Search, CheckCircle2, AlertCircle, Clock, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '@/components/auth/auth-context';
 import type { SearchConfig } from '@/types/database';
 
@@ -17,6 +18,7 @@ interface SearchSettingsProps {
 }
 
 export function SearchSettings({ workspaceId, initialDomain }: SearchSettingsProps) {
+  const t = useTranslations('settings.searchVerification');
   const { user } = useAuth();
   const [searchConfig, setSearchConfig] = useState<SearchConfig | null>(null);
   const [loading, setLoading] = useState(true);
@@ -250,17 +252,16 @@ export function SearchSettings({ workspaceId, initialDomain }: SearchSettingsPro
               <div className="flex items-start gap-3">
                 <AlertCircle className="h-5 w-5 text-yellow-600 flex-shrink-0 mt-0.5" />
                 <div>
-                  <h4 className="font-semibold text-yellow-900 mb-2">Domain Verification Required</h4>
+                  <h4 className="font-semibold text-yellow-900 mb-2">{t('title')}</h4>
                   <p className="text-sm text-yellow-800 mb-3">
-                    <strong>Important:</strong> Your website indexing cannot start until you verify ownership of{' '}
-                    <strong>{searchConfig.domain}</strong>. Google has sent a verification email to the domain owner.
-                    Please check your email and follow the instructions to verify domain ownership.
+                    <strong>{t('important')}</strong>{' '}
+                    {t('bodyBefore')}<strong>{searchConfig.domain}</strong>{t('bodyAfter')}
                   </p>
                   <p className="text-xs text-yellow-700 mb-2">
-                    <strong>Verification methods:</strong> HTML file upload, DNS record, Google Analytics, or Google Tag Manager
+                    <strong>{t('verificationMethods')}</strong> {t('verificationMethodsList')}
                   </p>
                   <p className="text-xs text-yellow-700">
-                    <strong>After verification:</strong> It takes 24-48 hours for Google to index your pages.
+                    <strong>{t('afterVerification')}</strong> {t('afterVerificationNote')}
                   </p>
                 </div>
               </div>
@@ -268,8 +269,8 @@ export function SearchSettings({ workspaceId, initialDomain }: SearchSettingsPro
 
             <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
               <div>
-                <p className="text-sm font-medium text-gray-900">Domain: {searchConfig.domain}</p>
-                <p className="text-xs text-gray-500">Status: Waiting for verification</p>
+                <p className="text-sm font-medium text-gray-900">{t('domain')} {searchConfig.domain}</p>
+                <p className="text-xs text-gray-500">{t('statusWaiting')}</p>
               </div>
               <Button
                 variant="outline"
@@ -282,7 +283,7 @@ export function SearchSettings({ workspaceId, initialDomain }: SearchSettingsPro
                 ) : (
                   <>
                     <RefreshCw className="w-4 h-4 mr-2" />
-                    Refresh Status
+                    {t('refreshStatus')}
                   </>
                 )}
               </Button>

@@ -63,7 +63,7 @@ function FontInputWithSuggestions({ value, onChange, onAdd, existingFonts, place
   }
 
   return (
-    <div className="relative bg-white/5 rounded-lg">
+    <div className="relative !bg-white/5 rounded-xl px-4 py-2 flex items-center">
       <Input
         type="text"
         value={value}
@@ -82,7 +82,7 @@ function FontInputWithSuggestions({ value, onChange, onAdd, existingFonts, place
         }}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        className="!border-0 !bg-transparent focus:ring-0 focus-visible:ring-0 placeholder:text-gray-500 text-white h-10 px-3 text-base !shadow-none"
+        className="!border-0 !bg-transparent focus:ring-0 focus-visible:ring-0 placeholder:text-gray-500 text-palette-cream/90 h-10 px-3 text-base !shadow-none"
         style={{ fontFamily: value || 'inherit' }}
       />
       {showSuggestions && filteredSuggestions.length > 0 && (
@@ -229,7 +229,7 @@ export function BasicInformationStep({ data, onChange, onFileSelect }: BrandRevi
 
         {/* Brand Name + Website */}
         <div className="flex-1 space-y-2 w-full">
-          <Label htmlFor="brandName" className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+          <Label htmlFor="brandName" className="text-xs font-bold text-gray-500 uppercase tracking-wide">
             {t('basicInformation.brandName.label')}
           </Label>
           <Input
@@ -248,7 +248,7 @@ export function BasicInformationStep({ data, onChange, onFileSelect }: BrandRevi
 
       {/* Color Palette Section */}
       <div className="space-y-4">
-        <h3 className="text-xs font-medium text-gray-500 uppercase tracking-wide">{t('colorPalette.title')}</h3>
+        <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wide">{t('colorPalette.title')}</h3>
         <div className="grid grid-cols-3 md:grid-cols-6 gap-3 md:gap-4">
           {colorFields.map(({ key: colorKey }) => {
             const hex = data.brandDna.brandIdentity?.branding?.colors?.[colorKey as keyof typeof data.brandDna.brandIdentity.branding.colors] || ''
@@ -300,7 +300,7 @@ export function BasicInformationStep({ data, onChange, onFileSelect }: BrandRevi
 
       {/* Typography Section */}
       <div className="space-y-4">
-        <h3 className="text-xs font-medium text-gray-500 uppercase tracking-wide">{t('typography.title')}</h3>
+        <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wide">{t('typography.title')}</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {typographyFields.map(({ key: typographyKey, label }) => {
             const fontValue = data.brandDna.brandIdentity?.branding?.typography?.fontFamilies?.[typographyKey as keyof typeof data.brandDna.brandIdentity.branding.typography.fontFamilies] || ''
@@ -321,8 +321,8 @@ export function BasicInformationStep({ data, onChange, onFileSelect }: BrandRevi
                 <Label className="text-xs text-gray-500">{label}</Label>
 
                 {showChip ? (
-                  <div className="flex items-center gap-2 group">
-                    <span className="flex-1 text-lg font-medium text-white" style={{ fontFamily: fontValue }}>
+                  <div className="flex items-center gap-2 group !bg-white/5 rounded-xl px-4 py-2">
+                    <span className="flex-1 text-lg font-medium text-palette-cream/90" style={{ fontFamily: fontValue }}>
                       {fontValue}
                     </span>
                     <button

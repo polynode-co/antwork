@@ -1608,6 +1608,13 @@
           "failed": "Datastore setup encountered an error. Please try setting it up again.",
           "notConfigured": "Set up datastore to enable AI-powered content generation from your website"
         }
+      },
+      "domainVerificationBanner": {
+        "title": "Domain Verification Required",
+        "important": "Important:",
+        "bodyBefore": "Your website indexing cannot start until you verify ownership of ",
+        "bodyAfter": ". Please check your email for verification instructions from Google. Once verified, it takes 24-48 hours for pages to be indexed.",
+        "dismissTitle": "Dismiss for this session"
       }
     },
     "publicationStatus": {
@@ -2070,6 +2077,19 @@
           "features": "New feature announcements"
         }
       }
+    },
+    "searchVerification": {
+      "title": "Domain Verification Required",
+      "important": "Important:",
+      "bodyBefore": "Your website indexing cannot start until you verify ownership of ",
+      "bodyAfter": ". Google has sent a verification email to the domain owner. Please check your email and follow the instructions to verify domain ownership.",
+      "verificationMethods": "Verification methods:",
+      "verificationMethodsList": "HTML file upload, DNS record, Google Analytics, or Google Tag Manager",
+      "afterVerification": "After verification:",
+      "afterVerificationNote": "It takes 24-48 hours for Google to index your pages.",
+      "domain": "Domain:",
+      "statusWaiting": "Status: Waiting for verification",
+      "refreshStatus": "Refresh Status"
     },
     "deleteAccount": {
       "title": "Delete Account",

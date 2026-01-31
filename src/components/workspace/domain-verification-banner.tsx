@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { AlertCircle, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import type { SearchConfig } from '@/types/database';
 
 interface DomainVerificationBannerProps {
@@ -10,6 +11,7 @@ interface DomainVerificationBannerProps {
 }
 
 export function DomainVerificationBanner({ searchConfig, workspaceId }: DomainVerificationBannerProps) {
+  const t = useTranslations('dashboard.scorecards.domainVerificationBanner');
   const [dismissed, setDismissed] = useState(false);
 
   const handleDismiss = () => {
@@ -41,12 +43,11 @@ export function DomainVerificationBanner({ searchConfig, workspaceId }: DomainVe
           
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-amber-900 dark:text-blue-200">
-              Domain Verification Required
+              {t('title')}
             </p>
             <p className="text-sm text-amber-800 dark:text-blue-300 mt-1">
-              <strong>Important:</strong> Your website indexing cannot start until you verify ownership of{' '}
-              <strong>{searchConfig.domain}</strong>. Please check your email for verification instructions from Google.{' '}
-              Once verified, it takes 24-48 hours for pages to be indexed.
+              <strong>{t('important')}</strong>{' '}
+              {t('bodyBefore')}<strong>{searchConfig.domain}</strong>{t('bodyAfter')}
             </p>
           </div>
 
@@ -54,7 +55,7 @@ export function DomainVerificationBanner({ searchConfig, workspaceId }: DomainVe
             <button
               onClick={handleDismiss}
               className="text-amber-700 dark:text-blue-400 hover:text-amber-900 dark:hover:text-blue-200 transition-colors"
-              title="Dismiss for this session"
+              title={t('dismissTitle')}
             >
               <X className="h-4 w-4" />
             </button>
