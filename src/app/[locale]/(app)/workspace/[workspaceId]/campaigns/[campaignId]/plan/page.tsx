@@ -492,6 +492,7 @@ export default function CampaignPlanPage() {
                 userId: user.uid,
                 workspaceId,
                 platforms,
+                userLocale: locale, // Pass user's application language for plan content
               }),
             })
 

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminDb, admin } from '@/lib/firebase-admin'
+import { storeSocialProfileImage } from '@/lib/storage-admin'
 
 const adminDb = getAdminDb()
 
@@ -114,27 +115,36 @@ export async function GET(request: NextRequest) {
       tokenHealthStatus: 'healthy',
     }
     if (tokenData.refresh_token) payload.refreshToken = tokenData.refresh_token
-    // Add profile image URL if available - convert to higher quality version
+    // Add profile image URL if available - convert to higher quality version and store in Firebase Storage
     if (me.data.profile_image_url) {
       // X API returns URLs with size suffixes like _normal, _bigger, etc.
       // Replace with _400x400 for better quality (400x400 is the recommended size)
       // Handle URLs with and without query parameters
       let highQualityUrl = me.data.profile_image_url
-      
+
       // Replace size suffixes with _400x400 for better quality
       highQualityUrl = highQualityUrl.replace(
-        /_(normal|bigger|mini|reasonably_small)\.(jpg|png|webp)(\?.*)?$/i, 
+        /_(normal|bigger|mini|reasonably_small)\.(jpg|png|webp)(\?.*)?$/i,
         '_400x400.$2$3'
       )
-      
+
       // If no size suffix exists, ensure we request the 400x400 version
       // X URLs typically follow pattern: https://pbs.twimg.com/profile_images/{id}/{hash}_normal.jpg
       if (!highQualityUrl.includes('_400x400') && !highQualityUrl.includes('_original')) {
         // Try to add _400x400 before the file extension
         highQualityUrl = highQualityUrl.replace(/\.(jpg|png|webp)(\?.*)?$/i, '_400x400.$1$2')
       }
-      
-      payload.profileImageUrl = highQualityUrl
+
+      // Download and store the profile image in Firebase Storage
+      // This prevents 403 errors when the original CDN URL expires
+      const storedProfileImageUrl = await storeSocialProfileImage(
+        highQualityUrl,
+        workspaceId,
+        'x',
+        me.data.id
+      )
+
+      payload.profileImageUrl = storedProfileImageUrl || highQualityUrl
     }
 
     let accountId: string;

@@ -107,7 +107,6 @@ interface ComposeCanvasProps {
   onPlatformTextsChange?: (texts: Record<string, string>) => void
   activePlatformTab?: string | null
   onActivePlatformTabChange?: (platformId: string) => void
-  onAIOptimizeAll?: () => void
   isOptimizingPlatforms?: boolean
 }
 
@@ -184,7 +183,6 @@ export function ComposeCanvas({
   onPlatformTextsChange,
   activePlatformTab = null,
   onActivePlatformTabChange,
-  onAIOptimizeAll,
   isOptimizingPlatforms = false,
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
@@ -256,6 +254,7 @@ export function ComposeCanvas({
   const [selectedImageForRefinement, setSelectedImageForRefinement] = React.useState<Map<string, { original: string, refined?: string }>>(new Map()) // Post ID -> { original image URL, optional refined image URL }
   const [textSuggestions, setTextSuggestions] = React.useState<Map<string, TextSuggestions>>(new Map()) // Post ID -> text suggestions with diff chunks
   const [isContentValid, setIsContentValid] = React.useState(true)
+  const [platformValidations, setPlatformValidations] = React.useState<Record<string, boolean>>({})
 
   // Compute which platforms are in the reels/shorts section
   // A platform is considered to be in reels section if:
@@ -1406,6 +1405,8 @@ export function ComposeCanvas({
     const suggestions = textSuggestions.get(postId)
     if (!suggestions) return
 
+    // Check if this was a platform-optimized suggestion
+    const platformContext = suggestions.platformOptimizationContext
 
     setTextSuggestions(prev => {
       const newMap = new Map(prev)
@@ -1426,8 +1427,8 @@ export function ComposeCanvas({
         updatedChunks = current.chunks
           .map((c, idx) => {
             if (idx === chunkIndex - 1) {
-              return { 
-                ...c, 
+              return {
+                ...c,
                 type: 'unchanged' as const,
                 accepted: undefined
               }
@@ -1448,40 +1449,37 @@ export function ComposeCanvas({
       // Consolidate adjacent unchanged chunks
       updatedChunks = consolidateChunks(updatedChunks)
 
-      // Check if all changes are now accepted
+      // Check if all changes are now accepted (no more pending added chunks)
       const allAccepted = !updatedChunks.some(c => c.type === 'added' && c.accepted !== true)
-      
+
 
       // Rebuild editable text
       const rebuiltEditableText = rebuildTextFromChunks(updatedChunks)
 
-      // Update suggestions
+      // Update suggestions with platformOptimizationContext preserved
       const updatedSuggestions: TextSuggestions = {
         original: current.original,
         refined: current.refined,
         chunks: updatedChunks,
-        platformKey: current.platformKey
+        platformKey: current.platformKey,
+        platformOptimizationContext: current.platformOptimizationContext
       }
       newMap.set(postId, updatedSuggestions)
 
-      // Update editContent
+      // Update editContent for display
       setEditContent(rebuiltEditableText)
 
-      // Update draft in compose mode (always, not just when all accepted)
-      if (mode === 'compose' && onDraftUpdate && draftPost) {
-        // Update draft with current text (async, don't await in setState callback)
-        onDraftUpdate({
-          content: { ...draftPost.content, text: rebuiltEditableText.trim() }
-        }).catch((error) => {
-          console.error('Error updating draft:', error)
-          toast.error('Failed to save changes')
-        })
-      }
+      // Handle platform-optimized suggestions
+      if (platformContext?.isPlatformOptimized && platformContext.activePlatformTab && onPlatformTextsChange) {
+        // Update the platform-specific text instead of base content
+        const updatedPlatformTexts = {
+          ...platformTexts,
+          [platformContext.activePlatformTab]: rebuiltEditableText.trim()
+        }
+        onPlatformTextsChange(updatedPlatformTexts)
 
-      // If all accepted, clear suggestions
-      if (allAccepted) {
-        if (mode === 'compose') {
-          // Clear suggestions after a short delay
+        // If all accepted, clear suggestions
+        if (allAccepted) {
           setTimeout(() => {
             setTextSuggestions(prev => {
               const finalMap = new Map(prev)
@@ -1489,59 +1487,80 @@ export function ComposeCanvas({
               return finalMap
             })
           }, 100)
-        } else if (mode === 'review') {
-          // In review mode, save to post
-          const mediaUrls = editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
-            ? keptMediaUrls
-            : (displayPost?.content?.mediaUrls || [])
-
-          // Use IIFE to handle async token retrieval
-          ;(async () => {
-            try {
-              const { getAuth } = await import('firebase/auth')
-              const auth = getAuth()
-              const updateToken = await auth.currentUser?.getIdToken()
-              await fetch('/api/posts/update', {
-                method: 'PUT',
-                headers: {
-                  'Content-Type': 'application/json',
-                  'Authorization': `Bearer ${updateToken}`,
-                },
-                body: JSON.stringify({
-                  postId,
-                  content: {
-                    text: rebuiltEditableText.trim(),
-                    mediaUrls: mediaUrls
-                  },
-                  textSuggestions: null,
-                  userId: user?.uid
-                })
-              })
-              await refreshPosts()
-              setTimeout(() => {
-                setTextSuggestions(prev => {
-                  const finalMap = new Map(prev)
-                  finalMap.delete(postId)
-                  return finalMap
-                })
-              }, 100)
-            } catch (error) {
-              console.error('Error updating post:', error)
-              toast.error('Failed to save changes')
-            }
-          })()
         }
+      } else if (mode === 'compose' && onDraftUpdate && draftPost) {
+        // Update draft with current text (base content, not platform-optimized)
+        onDraftUpdate({
+          content: { ...draftPost.content, text: rebuiltEditableText.trim() }
+        }).catch((error) => {
+          console.error('Error updating draft:', error)
+          toast.error('Failed to save changes')
+        })
+
+        // If all accepted, clear suggestions
+        if (allAccepted) {
+          setTimeout(() => {
+            setTextSuggestions(prev => {
+              const finalMap = new Map(prev)
+              finalMap.delete(postId)
+              return finalMap
+            })
+          }, 100)
+        }
+      } else if (mode === 'review' && allAccepted) {
+        // In review mode, save to post when all chunks processed
+        const mediaUrls = editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
+          ? keptMediaUrls
+          : (displayPost?.content?.mediaUrls || [])
+
+        // Use IIFE to handle async token retrieval
+        ;(async () => {
+          try {
+            const { getAuth } = await import('firebase/auth')
+            const auth = getAuth()
+            const updateToken = await auth.currentUser?.getIdToken()
+            await fetch('/api/posts/update', {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${updateToken}`,
+              },
+              body: JSON.stringify({
+                postId,
+                content: {
+                  text: rebuiltEditableText.trim(),
+                  mediaUrls: mediaUrls
+                },
+                textSuggestions: null,
+                userId: user?.uid
+              })
+            })
+            await refreshPosts()
+            setTimeout(() => {
+              setTextSuggestions(prev => {
+                const finalMap = new Map(prev)
+                finalMap.delete(postId)
+                return finalMap
+              })
+            }, 100)
+          } catch (error) {
+            console.error('Error updating post:', error)
+            toast.error('Failed to save changes')
+          }
+        })()
       }
 
       return newMap
     })
-  }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts])
+  }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, onPlatformTextsChange, platformTexts])
 
   // Handle chunk acceptance
   const handleAcceptChunk = React.useCallback(async (postId: string, chunkId: string) => {
     const suggestions = textSuggestions.get(postId)
     if (!suggestions) return
 
+    // Check if this was a platform-optimized suggestion
+    const platformContext = suggestions.platformOptimizationContext
 
     setTextSuggestions(prev => {
       const newMap = new Map(prev)
@@ -1582,29 +1601,35 @@ export function ComposeCanvas({
 
       // Check if all changes are now accepted
       const allAccepted = !updatedChunks.some(c => c.type === 'added' && c.accepted !== true)
-      
+
 
       // Rebuild editable text
       const rebuiltEditableText = rebuildTextFromChunks(updatedChunks)
 
-      // Update suggestions
+      // Update suggestions with platformOptimizationContext preserved
       const updatedSuggestions: TextSuggestions = {
         original: current.original,
         refined: current.refined,
         chunks: updatedChunks,
-        platformKey: current.platformKey
+        platformKey: current.platformKey,
+        platformOptimizationContext: current.platformOptimizationContext
       }
       newMap.set(postId, updatedSuggestions)
 
-      // Update editContent
+      // Update editContent for display
       setEditContent(rebuiltEditableText)
 
-      // If all accepted, update draft and clear suggestions
-      if (allAccepted && mode === 'compose' && onDraftUpdate && draftPost) {
-        // Update draft with final text (async, don't await in setState callback)
-        onDraftUpdate({
-          content: { ...draftPost.content, text: rebuiltEditableText.trim() }
-        }).then(() => {
+      // If all accepted, update draft/platform texts and clear suggestions
+      if (allAccepted) {
+        // Handle platform-optimized suggestions
+        if (platformContext?.isPlatformOptimized && platformContext.activePlatformTab && onPlatformTextsChange) {
+          // Update the platform-specific text instead of base content
+          const updatedPlatformTexts = {
+            ...platformTexts,
+            [platformContext.activePlatformTab]: rebuiltEditableText.trim()
+          }
+          onPlatformTextsChange(updatedPlatformTexts)
+
           // Clear suggestions after a short delay
           setTimeout(() => {
             setTextSuggestions(prev => {
@@ -1613,15 +1638,29 @@ export function ComposeCanvas({
               return finalMap
             })
           }, 100)
-        }).catch((error) => {
-          console.error('Error updating draft:', error)
-          toast.error('Failed to save changes')
-        })
+        } else if (mode === 'compose' && onDraftUpdate && draftPost) {
+          // Update draft with final text (base content, not platform-optimized)
+          onDraftUpdate({
+            content: { ...draftPost.content, text: rebuiltEditableText.trim() }
+          }).then(() => {
+            // Clear suggestions after a short delay
+            setTimeout(() => {
+              setTextSuggestions(prev => {
+                const finalMap = new Map(prev)
+                finalMap.delete(postId)
+                return finalMap
+              })
+            }, 100)
+          }).catch((error) => {
+            console.error('Error updating draft:', error)
+            toast.error('Failed to save changes')
+          })
+        }
       }
 
       return newMap
     })
-  }, [textSuggestions, mode, draftPost, onDraftUpdate])
+  }, [textSuggestions, mode, draftPost, onDraftUpdate, onPlatformTextsChange, platformTexts])
 
   // Handle date/time update
   const handleDateTimeUpdate = async (postId: string, date: string, time: string) => {
@@ -1775,6 +1814,7 @@ export function ComposeCanvas({
               socialAccounts={socialAccounts}
               platformTexts={displayPost?.platformTexts}
               onValidationChange={(hasErrors) => setIsContentValid(!hasErrors)}
+              onPlatformValidationsChange={setPlatformValidations}
               reelsPlatforms={reelsPlatforms}
               isPlatformOptimized={isPlatformOptimized}
               optimizedPlatformTexts={platformTexts}
@@ -1870,7 +1910,6 @@ export function ComposeCanvas({
                     onActivePlatformTabChange={onActivePlatformTabChange}
                     selectedPlatforms={editPlatforms}
                     socialAccounts={socialAccounts}
-                    onAIOptimizeAll={onAIOptimizeAll}
                     isOptimizingPlatforms={isOptimizingPlatforms}
                   />
                   </div>
@@ -2077,6 +2116,7 @@ export function ComposeCanvas({
           hasPlatformTexts={!!(displayPost?.platformTexts && Object.keys(displayPost.platformTexts).length > 0)}
           platformTexts={displayPost?.platformTexts}
           isContentValid={mode === 'compose' ? isContentValid : true}
+          platformValidations={platformValidations}
           reviewDecision={reviewDecision}
           onApprove={onApprove}
           onMarkAsDraft={onMarkAsDraft}

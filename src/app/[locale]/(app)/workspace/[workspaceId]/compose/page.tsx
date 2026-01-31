@@ -259,11 +259,6 @@ export default function ComposePage() {
     fetchBrandDna()
   }, [workspaceId])
 
-  // Handler to open AI content modal
-  const handleAIOptimizeAll = useCallback(() => {
-    setShowAIContentModal(true)
-  }, [])
-
   // Handler for when single content is generated from AI modal
   // Uploads generated images to Firebase Storage (same approach as AI chat tab)
   const handleAIGenerateContent = useCallback(async (generatedContent: string, imageOptions?: ImageGenerationOptions) => {
@@ -1907,7 +1902,6 @@ export default function ComposePage() {
               onPlatformTextsChange={setPlatformTexts}
               activePlatformTab={activePlatformTab}
               onActivePlatformTabChange={setActivePlatformTab}
-              onAIOptimizeAll={handleAIOptimizeAll}
               isOptimizingPlatforms={isOptimizingPlatforms}
             />
         </div>

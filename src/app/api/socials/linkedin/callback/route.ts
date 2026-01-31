@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { storeSocialProfileImage } from '@/lib/storage-admin';
 
 const adminDb = getAdminDb();
 
@@ -208,13 +209,22 @@ export async function GET(request: NextRequest) {
       profileImageUrl?: string;
     }> = [];
 
+    // Download and store personal profile image in Firebase Storage
+    // This prevents 403 errors when the original CDN URL expires
+    const storedPersonalProfileImageUrl = await storeSocialProfileImage(
+      profileImageUrl,
+      workspaceId,
+      'linkedin',
+      String(personId)
+    );
+
     // Add personal account
     accounts.push({
       id: String(personId), // Ensure ID is always a string
       name: fullName || 'LinkedIn User',
       handle: emailAddress,
       type: 'personal',
-      profileImageUrl: profileImageUrl,
+      profileImageUrl: storedPersonalProfileImageUrl || undefined,
     });
 
     // Add organization accounts
@@ -222,11 +232,11 @@ export async function GET(request: NextRequest) {
       try {
         const organization = org['organization~'];
         if (!organization) continue;
-        
+
         const orgId = String(organization.id); // Ensure ID is always a string
         const orgName = organization.localizedName || 'Unknown Organization';
         const orgVanityName = organization.vanityName;
-        
+
         // Extract logo - handle different possible structures
         let orgLogo = '';
         try {
@@ -236,7 +246,7 @@ export async function GET(request: NextRequest) {
             const elements = logoV2['original~'].elements;
             if (Array.isArray(elements) && elements.length > 0) {
               // Sort by width if available, or just take the last one (usually highest quality)
-              const sortedElements = elements.sort((a: { width?: number }, b: { width?: number }) => 
+              const sortedElements = elements.sort((a: { width?: number }, b: { width?: number }) =>
                 (b.width || 0) - (a.width || 0)
               );
               orgLogo = sortedElements[0]?.identifiers?.[0]?.identifier || '';
@@ -246,13 +256,19 @@ export async function GET(request: NextRequest) {
           console.log('Failed to extract organization logo:', logoError);
           // Continue without logo - not a critical error
         }
-        
+
+        // Download and store organization logo in Firebase Storage
+        // This prevents 403 errors when the original CDN URL expires
+        const storedOrgLogo = orgLogo
+          ? await storeSocialProfileImage(orgLogo, workspaceId, 'linkedin', `org-${orgId}`)
+          : undefined;
+
         accounts.push({
           id: orgId,
           name: orgName,
           handle: orgVanityName,
           type: 'organization',
-          profileImageUrl: orgLogo || undefined,
+          profileImageUrl: storedOrgLogo || undefined,
         });
       } catch (orgError) {
         console.error('Error processing organization:', orgError);

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import * as admin from 'firebase-admin';
 import { PLAN_LIMITS, type PlanType } from '@/lib/plan-limits';
+import { storeSocialProfileImage } from '@/lib/storage-admin';
 
 const adminDb = getAdminDb();
 
@@ -291,7 +292,16 @@ export async function GET(request: NextRequest) {
       const pageId = String(page.id);
       const pageName = page.name;
       const pageAccessToken = page.access_token;
-      const pageProfileImage = page.picture?.data?.url || page.picture?.url || null;
+      const originalProfileImage = page.picture?.data?.url || page.picture?.url || null;
+
+      // Download and store the profile image in Firebase Storage
+      // This prevents 403 errors when the original CDN URL expires
+      const pageProfileImage = await storeSocialProfileImage(
+        originalProfileImage,
+        workspaceId,
+        'facebook',
+        pageId
+      );
 
       // Check if page already exists
       const existingPageQuery = await adminDb.collection('social_accounts')

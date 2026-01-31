@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { getPinterestApiBaseUrl } from '@/lib/platforms';
+import { storeSocialProfileImage } from '@/lib/storage-admin';
 
 const adminDb = getAdminDb();
 
@@ -129,10 +130,19 @@ export async function GET(request: NextRequest) {
     }
 
     const userData = await userResponse.json();
-    
+
     const userId_pinterest = userData.username || userData.id || `pinterest_${Date.now()}`;
     const username = userData.username || 'Pinterest User';
-    const profileImageUrl = userData.profile_image;
+    const originalProfileImageUrl = userData.profile_image;
+
+    // Download and store the profile image in Firebase Storage
+    // This prevents 403 errors when the original CDN URL expires
+    const profileImageUrl = await storeSocialProfileImage(
+      originalProfileImageUrl,
+      workspaceId,
+      'pinterest',
+      userId_pinterest
+    );
 
     // Get user's boards to use the first board as default
     // Docs: https://developers.pinterest.com/docs/api/v5/#operation/boards/list

@@ -284,9 +284,9 @@ export class DatabaseService {
           newStatus = 'running'
         }
       } else if (now > campaign.endDate) {
-        // Transition 'scheduled' or 'running' to 'published' when campaign ends
+        // Transition 'scheduled' or 'running' to 'completed' when campaign ends
         if (campaign.status === 'scheduled' || campaign.status === 'running') {
-          newStatus = 'published'
+          newStatus = 'completed'
         }
       }
 

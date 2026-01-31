@@ -64,6 +64,7 @@ interface ComposeSidebarProps {
   hasPlatformTexts?: boolean
   platformTexts?: Record<string, string>
   isContentValid?: boolean
+  platformValidations?: Record<string, boolean> // Per-platform validation status (accountId -> isValid)
   // Review mode props
   reviewDecision?: 'approve' | 'draft' | 'discard' | null
   onApprove?: () => void
@@ -150,6 +151,7 @@ export function ComposeSidebar({
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   platformTexts: _platformTexts,
   isContentValid = true,
+  platformValidations = {},
   // Review mode props
   reviewDecision,
   onApprove,
@@ -582,6 +584,7 @@ export function ComposeSidebar({
               onPlatformRemove={onPlatformRemove}
               canSelectPlatform={canSelectPlatform}
               isContentValid={isContentValid}
+              platformValidations={platformValidations}
               reviewDecision={reviewDecision}
               onApprove={onApprove}
               onMarkAsDraft={onMarkAsDraft}

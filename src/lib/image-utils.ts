@@ -4,19 +4,27 @@
  */
 
 /**
- * Get proper image URL - use proxy for Firebase Storage URLs
- * For external URLs (Instagram/TikTok), return original URL - let browser handle it with proper error handling
- * 
- * @param url - The image URL (can be Firebase Storage URL or external URL)
- * @returns The URL to use for the image (proxied if Firebase Storage, original otherwise)
+ * Get proper image URL - use proxy for private Firebase Storage URLs
+ * Public GCS URLs and external URLs are returned as-is
+ *
+ * @param url - The image URL (can be Firebase Storage URL, GCS URL, or external URL)
+ * @returns The URL to use for the image (proxied if private Firebase Storage, original otherwise)
  */
 export function getImageUrl(url: string | undefined | null): string | undefined {
   if (!url) return undefined
 
-  // Check if it's a Firebase Storage or Google Cloud Storage URL
-  if (url.includes('firebasestorage.googleapis.com') || url.includes('storage.googleapis.com')) {
+  // Check if it's a Firebase Storage URL (private, needs proxy)
+  // These URLs have format: https://firebasestorage.googleapis.com/v0/b/...
+  if (url.includes('firebasestorage.googleapis.com')) {
     // Use proxy endpoint to handle authentication
     return `/api/image/proxy?url=${encodeURIComponent(url)}`
+  }
+
+  // Public Google Cloud Storage URLs (e.g., https://storage.googleapis.com/bucket/path)
+  // These are public and don't need proxying - used for social profile images
+  // Return as-is since they're publicly accessible
+  if (url.includes('storage.googleapis.com')) {
+    return url
   }
 
   // For external URLs (Instagram, TikTok, etc.), return original URL

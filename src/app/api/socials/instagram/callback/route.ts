@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import * as admin from 'firebase-admin';
+import { storeSocialProfileImage } from '@/lib/storage-admin';
 
 const adminDb = getAdminDb();
 
@@ -229,7 +230,7 @@ export async function GET(request: NextRequest) {
 
     // Store Instagram accounts
     const currentInstagramIds = instagramAccounts.map(acc => acc.id);
-    
+
     for (const instagramAccount of instagramAccounts) {
       // Check if Instagram account already exists
       const existingQuery = await adminDb
@@ -240,6 +241,15 @@ export async function GET(request: NextRequest) {
         .where('accountId', '==', instagramAccount.id)
         .limit(1)
         .get();
+
+      // Download and store the profile image in Firebase Storage
+      // This prevents 403 errors when the original CDN URL expires
+      const storedProfileImageUrl = await storeSocialProfileImage(
+        instagramAccount.profilePictureUrl,
+        workspaceId,
+        'instagram',
+        instagramAccount.id
+      );
 
       const accountData: Record<string, unknown> = {
         workspaceId: workspaceId,
@@ -263,10 +273,10 @@ export async function GET(request: NextRequest) {
         // Meta sends this ID in deletion requests, not the Instagram account ID
         appScopedUserId: appScopedUserId,
       };
-      
-      // Add profile image if available
-      if (instagramAccount.profilePictureUrl) {
-        accountData.profileImageUrl = instagramAccount.profilePictureUrl;
+
+      // Add profile image if available (now stored in Firebase Storage)
+      if (storedProfileImageUrl) {
+        accountData.profileImageUrl = storedProfileImageUrl;
       }
 
       if (!existingQuery.empty) {

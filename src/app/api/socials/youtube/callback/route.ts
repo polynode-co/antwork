@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { storeSocialProfileImage } from '@/lib/storage-admin';
 
 const adminDb = getAdminDb();
 
@@ -113,13 +114,25 @@ export async function GET(request: NextRequest) {
     console.log(`YouTube token info: access token expires in ${expires_in || 3600} seconds (${((expires_in || 3600) / 3600).toFixed(1)} hours). Refresh token valid indefinitely - auto-refresh enabled.`);
 
     // Prepare channels array for selection page
-    const accounts = channelData.items.map((channel: { id: string; snippet: { title: string; thumbnails?: { high?: { url?: string }; default?: { url?: string } } } }) => ({
-      id: channel.id,
-      name: channel.snippet.title,
-      handle: channel.id,
-      type: 'personal',
-      profileImageUrl: channel.snippet.thumbnails?.high?.url || channel.snippet.thumbnails?.default?.url || null,
-    }));
+    // Download and store profile images in Firebase Storage to prevent 403 errors when CDN URLs expire
+    const accounts = await Promise.all(
+      channelData.items.map(async (channel: { id: string; snippet: { title: string; thumbnails?: { high?: { url?: string }; default?: { url?: string } } } }) => {
+        const originalProfileImageUrl = channel.snippet.thumbnails?.high?.url || channel.snippet.thumbnails?.default?.url || null;
+        const storedProfileImageUrl = await storeSocialProfileImage(
+          originalProfileImageUrl,
+          workspaceId,
+          'youtube',
+          channel.id
+        );
+        return {
+          id: channel.id,
+          name: channel.snippet.title,
+          handle: channel.id,
+          type: 'personal',
+          profileImageUrl: storedProfileImageUrl || null,
+        };
+      })
+    );
 
     // Generate a unique session ID for storing temporary OAuth data
     const sessionId = `youtube_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;

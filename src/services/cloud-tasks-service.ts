@@ -10,6 +10,7 @@ export interface CampaignPlanTaskPayload {
   userId: string;
   workspaceId: string;
   platforms?: string[];
+  userLocale?: string; // User's application language for plan content
 }
 
 /**

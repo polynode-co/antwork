@@ -2,7 +2,7 @@
 
 import React from 'react'
 import Image from 'next/image'
-import { Calendar, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, Info } from 'lucide-react'
+import { Calendar, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, Info, Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { DateTimePicker } from './date-time-picker'
@@ -49,6 +49,7 @@ interface ComposeActionsProps {
   onPlatformRemove?: (platformOrId: string) => void
   canSelectPlatform?: (platform: string) => { canSelect: boolean; reason?: string }
   isContentValid?: boolean
+  platformValidations?: Record<string, boolean> // Per-platform validation status (accountId -> isValid)
   // Review mode props
   reviewDecision?: 'approve' | 'draft' | 'discard' | null
   onApprove?: () => void
@@ -113,6 +114,7 @@ export function ComposeActions({
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   canSelectPlatform: _canSelectPlatform,
   isContentValid = true,
+  platformValidations = {},
   // Review mode props
   reviewDecision,
   onApprove,
@@ -729,6 +731,9 @@ export function ComposeActions({
               }
               
               // All platforms are always selectable - validation bar handles all validation
+              // Check validation status for this account
+              const isValid = platformValidations[account.id] !== false // Default to valid if not in map
+
               return (
                 <div key={account.id} className="flex flex-col items-center gap-2">
                   <button
@@ -743,7 +748,21 @@ export function ComposeActions({
                       hideAccountInfo={true}
                       selectable={false}
                       borderColor={isSelected ? 'border-palette-gold' : undefined}
+                      hideSelectedIndicator={true}
                     />
+                    {/* Validation indicator - shows check or X based on validation status */}
+                    {isSelected && (
+                      <div className={cn(
+                        "absolute top-0 right-0 w-5 h-5 rounded-full flex items-center justify-center border-2 border-white dark:border-palette-dark shadow-md z-20",
+                        isValid ? "bg-green-500" : "bg-red-500"
+                      )}>
+                        {isValid ? (
+                          <Check className="h-3 w-3 text-white" />
+                        ) : (
+                          <X className="h-3 w-3 text-white" />
+                        )}
+                      </div>
+                    )}
                   </button>
                   <span className="text-xs text-center max-w-[60px] truncate text-gray-700 dark:text-palette-cream">
                     {account.accountName || account.platform}
@@ -794,6 +813,9 @@ export function ComposeActions({
               }
               
               // All platforms are always selectable - validation bar handles all validation
+              // Check validation status for this account
+              const isValid = platformValidations[account.id] !== false // Default to valid if not in map
+
               return (
                 <div key={account.id} className="flex flex-col items-center gap-2">
                   <button
@@ -808,7 +830,21 @@ export function ComposeActions({
                       hideAccountInfo={true}
                       selectable={false}
                       borderColor={isSelected ? 'border-palette-gold' : undefined}
+                      hideSelectedIndicator={true}
                     />
+                    {/* Validation indicator - shows check or X based on validation status */}
+                    {isSelected && (
+                      <div className={cn(
+                        "absolute top-0 right-0 w-5 h-5 rounded-full flex items-center justify-center border-2 border-white dark:border-palette-dark shadow-md z-20",
+                        isValid ? "bg-green-500" : "bg-red-500"
+                      )}>
+                        {isValid ? (
+                          <Check className="h-3 w-3 text-white" />
+                        ) : (
+                          <X className="h-3 w-3 text-white" />
+                        )}
+                      </div>
+                    )}
                   </button>
                   <span className="text-xs text-center max-w-[60px] truncate text-gray-700 dark:text-palette-cream">
                     {account.accountName || account.platform}

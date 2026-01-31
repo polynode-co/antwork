@@ -156,13 +156,15 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         targetAudience,
       })
 
-      // Also prepopulate campaign goals with main goals from brand DNA
+      // Also prepopulate campaign goals and language from brand DNA
       setCampaignDetails(prev => ({
         ...prev,
         campaignGoals: mainGoals,
+        // Use content generation language from brand DNA if available
+        language: contentGuidelines.language || prev.language,
       }))
     }
-  }, [brandDna, locale])
+  }, [brandDna, locale, open])
 
   // Get available social accounts
   const { socialAccounts } = useSocialAccounts()
@@ -453,6 +455,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
           userId: user.uid,
           workspaceId,
           platforms: platforms,
+          userLocale: locale, // Pass user's application language for plan content
         }),
         keepalive: true, // Keep request alive during page navigation
       }).catch((error) => {

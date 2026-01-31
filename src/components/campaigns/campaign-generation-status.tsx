@@ -16,6 +16,7 @@ import { useAuth } from '@/components/auth/auth-context'
 import { toast } from 'sonner'
 import { useAICreditToast } from '@/hooks/use-ai-credit-toast'
 import { Campaign } from '@/types/database'
+import { useLocale } from 'next-intl'
 
 interface CampaignGenerationStatusProps {
   campaign: Campaign
@@ -62,6 +63,7 @@ export function CampaignGenerationStatus({
   const router = useRouter()
   const { user } = useAuth()
   const { showCreditErrorToast } = useAICreditToast()
+  const locale = useLocale()
   const [isRetryingPlan, setIsRetryingPlan] = React.useState(false)
 
   // Track previous failure states to show toast only on transition to failed
@@ -123,7 +125,7 @@ export function CampaignGenerationStatus({
     if (postGenerationStatus === 'pending' || postGenerationStatus === 'generating' || postGenerationStatus === 'completed') {
       return true
     }
-    return status === 'in_review' || status === 'scheduled' || status === 'running' || status === 'published'
+    return status === 'in_review' || status === 'scheduled' || status === 'running' || status === 'completed'
   }, [campaign?.status, postGenerationStatus])
 
   // Check if review has been completed (campaign has reviewCompletedAt)
@@ -156,6 +158,7 @@ export function CampaignGenerationStatus({
           userId: user.uid,
           workspaceId,
           platforms,
+          userLocale: locale, // Pass user's application language for plan content
         }),
       })
 

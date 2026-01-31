@@ -1506,7 +1506,10 @@ export default function CampaignReviewPage() {
     const approvedPosts = reviewPosts.filter(post => reviewDecisions.get(post.id) === 'approve' || post.status === 'scheduled').length
     const draftPostsCount = draftPosts.length
     const discardedPosts = reviewPosts.filter(post => reviewDecisions.get(post.id) === 'discard').length
+    const keptAsDraftPosts = reviewPosts.filter(post => reviewDecisions.get(post.id) === 'draft').length
     const pendingReview = reviewPosts.filter(post => !reviewDecisions.has(post.id) && post.status === 'draft').length
+    // Reviewed posts includes approved, discarded, AND kept as draft (any post with a decision made)
+    const reviewedPosts = approvedPosts + discardedPosts + keptAsDraftPosts
     
     // Platform distribution
     const platformCounts = new Map<string, number>()
@@ -1551,6 +1554,7 @@ export default function CampaignReviewPage() {
       draftPostsCount,
       discardedPosts,
       pendingReview,
+      reviewedPosts,
       scheduledPostsCount,
       platformCounts: Array.from(platformCounts.entries()).map(([platform, count]) => ({ platform, count })),
       dateRange: { minDate, maxDate, daysSpan },
@@ -1559,7 +1563,8 @@ export default function CampaignReviewPage() {
       avgPostsPerDay,
       avgCharactersPerPost,
       totalPublications,
-      completionRate: totalPosts > 0 ? Math.round((approvedPosts / totalPosts) * 100) : 0
+      // Completion rate includes both approved AND discarded posts (any reviewed post)
+      completionRate: totalPosts > 0 ? Math.round((reviewedPosts / totalPosts) * 100) : 0
     }
   }, [reviewPosts, reviewDecisions, draftPosts.length, socialAccounts])
 
@@ -2486,7 +2491,7 @@ export default function CampaignReviewPage() {
                     />
                   </div>
                   <div className="flex items-center justify-between mt-2 text-xs text-gray-500 dark:text-palette-cream/60">
-                    <span>{summaryMetrics.approvedPosts} of {summaryMetrics.totalPosts} posts reviewed</span>
+                    <span>{summaryMetrics.reviewedPosts} of {summaryMetrics.totalPosts} posts reviewed</span>
                     <span>{summaryMetrics.pendingReview} pending</span>
                   </div>
                 </CardContent>
