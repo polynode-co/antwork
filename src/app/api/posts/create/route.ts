@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     const authenticatedUserId = authResult.userId;
 
     const body = await request.json();
-    const { userId, workspaceId, campaignId, content, scheduledFor, platforms, status, platformMetadata } = body;
+    const { userId, workspaceId, campaignId, content, scheduledFor, platforms, status, platformMetadata, publishNow } = body;
 
     // Validate required fields (campaignId is optional, content can be empty for drafts)
     // NOTE: Both "Post Now" and "Schedule" buttons use status: 'scheduled' (not 'draft')
@@ -64,8 +64,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // For scheduled posts, check if scheduled time is in the future
-    if (!isDraft && scheduledDate <= new Date()) {
+    // For scheduled posts (not publishNow), check if scheduled time is in the future
+    // When publishNow is true, we skip this check as the task will execute immediately
+    if (!isDraft && !publishNow && scheduledDate <= new Date()) {
       return NextResponse.json(
         { error: 'Scheduled time must be in the future' },
         { status: 400 }
@@ -349,7 +350,7 @@ export async function POST(request: NextRequest) {
     if (!isDraft) {
       let taskNames: { [platform: string]: string } | undefined;
       try {
-        taskNames = await CloudTasksService.schedulePost(postId, scheduledDate, platforms);
+        taskNames = await CloudTasksService.schedulePost(postId, scheduledDate, platforms, !!publishNow);
         
         // Update the post with the task names
         await postRef.update({

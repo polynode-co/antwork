@@ -563,6 +563,12 @@ export default function CampaignDetailsPage() {
                         <span className="text-green-600 dark:text-green-500">{campaignStatus.label}</span>
                       </>
                     )}
+                    {campaignStatus.status === 'completed' && (
+                      <>
+                        <CheckCircle2 className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+                        <span className="text-gray-500 dark:text-gray-400">{campaignStatus.label}</span>
+                      </>
+                    )}
                   </div>
                 </div>
                 {campaign.description && (

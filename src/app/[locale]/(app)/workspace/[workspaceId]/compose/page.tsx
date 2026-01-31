@@ -1473,9 +1473,8 @@ export default function ComposePage() {
         finalMediaUrls
       })
 
-      // Create post scheduled for now
+      // Create post to publish immediately
       const scheduledFor = new Date()
-      scheduledFor.setMinutes(scheduledFor.getMinutes() + 1)
 
       // Log media URLs for debugging
       console.log('Creating post with media URLs:', {
@@ -1560,6 +1559,7 @@ export default function ComposePage() {
           platforms: selectedPlatforms, // Save account IDs, not platform names
           scheduledFor: scheduledFor.toISOString(),
           status: 'scheduled',
+          publishNow: true, // Execute Cloud Task immediately
           ...(Object.keys(platformMetadata).length > 0 && { platformMetadata }),
           // Include platform-optimized texts if enabled
           ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
