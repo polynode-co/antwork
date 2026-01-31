@@ -84,6 +84,8 @@ export default function CampaignDetailsPage() {
   
   const [showDeleteCampaignDialog, setShowDeleteCampaignDialog] = React.useState(false)
   const [isDeletingCampaign, setIsDeletingCampaign] = React.useState(false)
+  const [isTableRefreshing, setIsTableRefreshing] = React.useState(false)
+  const [hasInitiallyLoaded, setHasInitiallyLoaded] = React.useState(false)
   
   // Check for active post generation job
   const { activeJob } = useActiveCampaignJob(campaignId)
@@ -140,6 +142,13 @@ export default function CampaignDetailsPage() {
     prevPostGeneratingRef.current = isPostGenerating
   }, [isPostCompleted, isPostGenerating, router, workspaceId, campaignId, t, refreshPosts])
 
+  // Track initial load completion
+  React.useEffect(() => {
+    if (!campaignsLoading && currentWorkspace && !hasInitiallyLoaded) {
+      setHasInitiallyLoaded(true)
+    }
+  }, [campaignsLoading, currentWorkspace, hasInitiallyLoaded])
+
   // Refresh posts in real-time as they are generated (only while user is viewing the page)
   // Initialize with null to indicate "not yet tracking" - this prevents refreshes when navigating to the page
   const prevProgressRef = React.useRef<number | null>(null)
@@ -162,7 +171,11 @@ export default function CampaignDetailsPage() {
     // Only refresh if progress has increased (a new post was created while user is viewing)
     if (currentProgress > prevProgressRef.current) {
       console.log(`[CampaignDetails] New post generated (${currentProgress}/${postGenerationProgress?.total}), refreshing posts...`)
-      refreshPosts?.()
+      // Use table-only refresh to show skeleton in table, not full page loading
+      setIsTableRefreshing(true)
+      refreshPosts?.().finally(() => {
+        setIsTableRefreshing(false)
+      })
     }
 
     // Update the ref for next comparison
@@ -339,8 +352,9 @@ export default function CampaignDetailsPage() {
     return Array.from(platformSet)
   }, [campaignPosts, socialAccounts])
 
-  // Show loading while workspace or campaigns are loading
-  if (workspaceLoading || campaignsLoading || !currentWorkspace) {
+  // Show loading only on initial page load, not during table refreshes
+  // Once we've initially loaded, subsequent refreshes show skeleton in table only
+  if ((workspaceLoading || (campaignsLoading && !hasInitiallyLoaded)) || !currentWorkspace) {
     return (
       <div className="flex items-center justify-center h-full">
         <BrandedLoading />
@@ -660,6 +674,7 @@ export default function CampaignDetailsPage() {
           <PostsTableView
               rows={sortedRows}
               campaigns={[campaign]}
+              loading={isTableRefreshing || isPostGenerating}
               sortBy={sortBy}
               sortOrder={sortOrder}
               onSortChange={handleSortChange}
