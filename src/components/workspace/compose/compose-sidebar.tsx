@@ -98,6 +98,9 @@ interface ComposeSidebarProps {
   // YouTube configuration props
   youtubeConfigs?: Record<string, { privacyStatus?: string }>
   onYoutubeConfigChange?: (accountId: string, config: { privacyStatus?: string }) => void
+  // Validation context for AI chat
+  validationErrors?: string[]
+  platformCharacterLimit?: number
 }
 
 export function ComposeSidebar({
@@ -175,6 +178,9 @@ export function ComposeSidebar({
   onInstagramFacebookPostConfigChange,
   youtubeConfigs,
   onYoutubeConfigChange,
+  // Validation context for AI chat
+  validationErrors = [],
+  platformCharacterLimit,
 }: ComposeSidebarProps) {
   const t = useTranslations('compose.sidebar')
   
@@ -527,6 +533,9 @@ export function ComposeSidebar({
                 const postId = mode === 'review' ? displayPost?.id : draftPost?.id
                 return postId && onDiscardAllSuggestions ? () => onDiscardAllSuggestions(postId) : undefined
               })()}
+              activePlatformTab={isPlatformOptimized ? activePlatformTab : undefined}
+              validationErrors={validationErrors}
+              platformCharacterLimit={platformCharacterLimit}
             />
           ) : (
             <div className="flex items-center justify-center h-full">

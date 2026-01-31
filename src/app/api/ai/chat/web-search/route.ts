@@ -28,7 +28,7 @@ const systemInstruction = buildBaseSystemInstruction({
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { currentPost, messages, mentionedPages } = body;
+    const { currentPost, messages, mentionedPages, activePlatform } = body;
 
     // Validate messages
     if (!messages || !Array.isArray(messages)) {
@@ -84,12 +84,18 @@ export async function POST(request: NextRequest) {
 
     // Build message with context
     let messageWithContext = latestMessage.content;
+
+    // Add platform context if available (for platform-optimized posts)
+    const platformContext = activePlatform
+      ? `\n\nIMPORTANT PLATFORM CONTEXT: You are currently editing content specifically for ${activePlatform.toUpperCase()}. Focus ONLY on this platform's content. Ignore any content in the conversation history that may be for other platforms. Your response should be optimized for ${activePlatform} only.`
+      : '';
+
     if (currentPost && currentPost.trim()) {
       // Refinement mode
-      messageWithContext = `Current post:\n"${currentPost}"\n\nUser request: ${latestMessage.content}${mentionedPagesContext}${companyContext}\n\nRefine the post according to the user's request. Use Google Search to find current, relevant information. Return ONLY the refined post text.\n\nCRITICAL: Do NOT use asterisks (*), underscores (_), or any markdown formatting. Social media platforms reject posts with these characters. Write in pure plain text only. Do NOT include a "Sources:" section - sources will be tracked automatically.`;
+      messageWithContext = `Current post:\n"${currentPost}"\n\nUser request: ${latestMessage.content}${mentionedPagesContext}${companyContext}${platformContext}\n\nRefine the post according to the user's request. Use Google Search to find current, relevant information. Return ONLY the refined post text.\n\nCRITICAL: Do NOT use asterisks (*), underscores (_), or any markdown formatting. Social media platforms reject posts with these characters. Write in pure plain text only. Do NOT include a "Sources:" section - sources will be tracked automatically.`;
     } else {
       // Generation mode
-      messageWithContext = `${latestMessage.content}${mentionedPagesContext}${companyContext}
+      messageWithContext = `${latestMessage.content}${mentionedPagesContext}${companyContext}${platformContext}
 
 Use Google Search to find current, relevant information. If the user mentions "our company" or similar terms, search for information about the company specified in the context above.
 
@@ -122,6 +128,9 @@ CRITICAL:
     const generativeModel = getVertexAIModel(TEXT_MODEL, systemInstruction);
 
     // Generate with ONLY Google Search tool
+    // Use MINIMAL thinking level for faster responses and to prevent thinking output
+    // Gemini 3 Flash has thinking enabled by default at HIGH level
+    // MINIMAL reduces latency and prevents reasoning from appearing in output
     const result = await generativeModel.generateContentStream({
       contents: conversationHistory,
       generationConfig: {
@@ -130,7 +139,12 @@ CRITICAL:
         maxOutputTokens: 2048,
       },
       tools,
-    });
+      // thinkingConfig is a Gemini 3 feature not yet in SDK types
+      thinkingConfig: {
+        thinkingLevel: 'MINIMAL',
+      },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any);
 
     // Create and return stream
     const stream = createStreamHandler(result, userId, undefined, {

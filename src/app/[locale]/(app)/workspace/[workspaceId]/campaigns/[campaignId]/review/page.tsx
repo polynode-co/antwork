@@ -1923,11 +1923,6 @@ export default function CampaignReviewPage() {
     }
   }, [])
 
-  // Handle AI optimize all platforms - opens modal for content generation
-  const handleAIOptimizeAll = React.useCallback(() => {
-    setShowAIContentModal(true)
-  }, [])
-
   // Handler for when single content is generated from AI modal
   const handleAIGenerateContent = React.useCallback(async (generatedContent: string, imageOptions?: ImageGenerationOptions) => {
     if (!selectedPostId) return
@@ -2620,7 +2615,6 @@ export default function CampaignReviewPage() {
             onPlatformTextsChange={setPlatformTexts}
             activePlatformTab={activePlatformTab}
             onActivePlatformTabChange={setActivePlatformTab}
-            onAIOptimizeAll={handleAIOptimizeAll}
             isOptimizingPlatforms={isOptimizingPlatforms}
           />
         </div>

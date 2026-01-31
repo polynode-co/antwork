@@ -38,10 +38,14 @@ export async function POST(request: NextRequest) {
     // Internal calls can pass userId in X-Internal-User-Id header
     const internalUserId = request.headers.get('X-Internal-User-Id');
     let userId: string;
+    let isInternalCall = false;
 
     if (internalUserId && internalUserId.trim() !== '') {
       // Internal server call - use provided userId
+      // IMPORTANT: Internal calls should NOT record credits here
+      // The parent operation (e.g., generate-post) will record the combined credits
       userId = internalUserId;
+      isInternalCall = true;
     } else {
       // External client call - verify authentication and subscription
       const authResult = await verifyAuthAndSubscription(request);
@@ -344,11 +348,17 @@ The brand colors, typography, and visual identity are non-negotiable - they defi
             role: 'user',
             parts: contentParts,
           }],
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           generationConfig: {
             temperature: 0.9,
             topP: 0.95,
             topK: 40,
-          },
+            // AI chat mode (has messages) needs both text and image output
+            // Direct generation (campaign posts) only needs image output
+            // responseModalities is a valid API parameter but not yet in SDK types
+            responseModalities: messages && messages.length > 0 ? ['TEXT', 'IMAGE'] : ['IMAGE'],
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          } as any,
         });
       }, {
         maxRetries: 5, // Increased retries as per Google's recommendation
@@ -423,7 +433,8 @@ The brand colors, typography, and visual identity are non-negotiable - they defi
     const creditsUsed = calculateCreditsFromTokens(promptTokens, outputTokens);
 
     // Deduct credits and record overage to Stripe
-    if (creditsUsed > 0) {
+    // IMPORTANT: Skip recording for internal calls - the parent operation will record combined credits
+    if (creditsUsed > 0 && !isInternalCall) {
       try {
         await recordAICreditUsage(userId, creditsUsed, {
           workspaceId,

@@ -689,6 +689,10 @@ ${campaignContext.language && campaignContext.language !== 'en' ? `- LANGUAGE: G
       tools,
     };
 
+    // Add thinkingConfig for Gemini 3 Flash - use MINIMAL for faster responses
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (generateConfig as any).thinkingConfig = { thinkingLevel: 'MINIMAL' };
+
     // Use retry with exponential backoff for Vertex AI calls
     const result = await retryWithBackoff(
       async () => {

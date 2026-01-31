@@ -3103,6 +3103,22 @@
         "dragDropMedia": "Drag media from the carousel below to insert its URL into your text at the cursor position.",
         "characterCounter": "Character count including spaces and special characters. Each platform has different limits."
       }
+    },
+    "suggestions": {
+      "changesCount": "{count, plural, one {# change proposed} other {# changes proposed}}",
+      "acceptAll": "Accept All",
+      "rejectAll": "Reject All",
+      "preview": "Preview",
+      "individualChanges": "Individual Changes",
+      "changeNumber": "Change {number} of {total}",
+      "accept": "Accept",
+      "reject": "Reject",
+      "acceptChange": "Accept this change",
+      "discardChange": "Discard this change",
+      "original": "Original",
+      "suggested": "Suggested",
+      "noOriginal": "(new text)",
+      "textRemoved": "(text removed)"
     }
   },
   "dataDeletion": {

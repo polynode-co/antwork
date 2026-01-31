@@ -1,13 +1,14 @@
-import { 
+import {
   SiteSearchEngineServiceClient,
   SearchServiceClient,
   DocumentServiceClient,
-  protos 
+  protos
 } from '@google-cloud/discoveryengine';
 import { v1 } from '@google-cloud/discoveryengine';
 import { VertexAI } from '@google-cloud/vertexai';
 import { getConfig } from '@/lib/config';
 import { retryWithBackoff } from '@/lib/utils/retry';
+import { TEXT_MODEL } from '@/lib/ai/shared-helpers';
 
 export interface SearchOptions {
   pageSize?: number;
@@ -97,9 +98,12 @@ export class VertexSearchService {
     this.location = process.env.VERTEX_AI_SEARCH_LOCATION || 'global';
     
     // Initialize Vertex AI for grounded generation
+    // Use global endpoint as recommended by Google to reduce 429 errors
+    // See: https://cloud.google.com/vertex-ai/generative-ai/docs/provisioned-throughput/error-code-429
     this.vertexAI = new VertexAI({
       project: this.projectId,
-      location: config.location, // Use the main location for Vertex AI
+      location: 'global',
+      apiEndpoint: 'aiplatform.googleapis.com',
     });
   }
 
@@ -901,7 +905,7 @@ export class VertexSearchService {
       maxOutputTokens?: number;
     } = {}
   ): Promise<GroundedContentResponse> {
-    const model = options.model || 'gemini-2.5-flash';
+    const model = options.model || TEXT_MODEL;
     const dataStorePath = `projects/${this.projectId}/locations/${this.location}/collections/default_collection/dataStores/${dataStoreId}`;
 
     try {
@@ -914,6 +918,7 @@ export class VertexSearchService {
       });
 
       // Generate content with grounding
+      // Use MINIMAL thinking for faster responses (Gemini 3 Flash defaults to HIGH)
       const result = await retryWithBackoff(
         () => generativeModel.generateContent({
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -926,7 +931,11 @@ export class VertexSearchService {
               },
             },
           ],
-        })
+          thinkingConfig: {
+            thinkingLevel: 'MINIMAL',
+          },
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        } as any)
       );
 
       const response = result.response;

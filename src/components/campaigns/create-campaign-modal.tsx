@@ -72,17 +72,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
   const [brandDna, setBrandDna] = React.useState<BrandDNA | null>(null)
   const [workspaceSettingsModalOpen, setWorkspaceSettingsModalOpen] = React.useState(false)
 
-  // Campaign goals options - use workspace-defined goals from Brand DNA
-  // Falls back to empty array if no goals are defined in workspace settings
-  // Uses bilingual resolution to get the correct language based on current locale
-  const workspaceGoalsOptions = React.useMemo(() => {
-    if (brandDna?.contentGuidelines?.mainGoals) {
-      const resolved = resolveBilingualArray(brandDna.contentGuidelines.mainGoals, locale)
-      return resolved.filter((g): g is string => typeof g === 'string' && g.trim() !== '')
-    }
-    return []
-  }, [brandDna, locale])
-
   // Step 1: Campaign Details
   const [campaignDetails, setCampaignDetails] = React.useState({
     name: '',
@@ -166,6 +155,12 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         additionalGuidance,
         targetAudience,
       })
+
+      // Also prepopulate campaign goals with main goals from brand DNA
+      setCampaignDetails(prev => ({
+        ...prev,
+        campaignGoals: mainGoals,
+      }))
     }
   }, [brandDna, locale])
 
@@ -832,43 +827,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                             </Tooltip>
                           </TooltipProvider>
                         </Label>
-                        
-                        {/* Predefined purposes as selectable chips - only show if workspace has defined goals */}
-                        {workspaceGoalsOptions.length > 0 && (
-                          <div className="mb-3">
-                            <div className="flex flex-wrap gap-2">
-                              {workspaceGoalsOptions.map((purpose) => {
-                                const isSelected = campaignDetails.campaignGoals.includes(purpose)
-                                return (
-                                  <button
-                                    key={purpose}
-                                    type="button"
-                                    onClick={() => {
-                                      if (isSelected) {
-                                        setCampaignDetails({
-                                          ...campaignDetails,
-                                          campaignGoals: campaignDetails.campaignGoals.filter(g => g !== purpose)
-                                        })
-                                      } else {
-                                        setCampaignDetails({
-                                          ...campaignDetails,
-                                          campaignGoals: [...campaignDetails.campaignGoals, purpose]
-                                        })
-                                      }
-                                    }}
-                                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all border ${
-                                      isSelected
-                                        ? 'bg-palette-navy dark:bg-palette-orange text-white border-palette-navy dark:border-palette-orange hover:bg-palette-navy/90 dark:hover:bg-palette-orange/90'
-                                        : 'bg-white dark:bg-palette-dark-lighter text-gray-700 dark:text-palette-cream border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 hover:bg-gray-50 dark:hover:bg-[#333333]'
-                                    }`}
-                                  >
-                                    {purpose}
-                                  </button>
-                                )
-                              })}
-                            </div>
-                          </div>
-                        )}
 
                         <div className="bg-gray-100 dark:bg-palette-dark-lighter border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus-within:border-blue-500 dark:focus-within:border-palette-orange focus-within:ring-2 focus-within:ring-blue-500/20 dark:focus-within:ring-palette-orange/20 transition-all rounded-md min-h-[100px]">
                           <ChipInput
@@ -876,6 +834,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                             onChange={(goals) => setCampaignDetails({ ...campaignDetails, campaignGoals: goals })}
                             placeholder={t('step1.goalsPlaceholder')}
                             className="border-0 shadow-none"
+                            size="sm"
                           />
                         </div>
                       </div>

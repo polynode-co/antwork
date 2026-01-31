@@ -67,10 +67,14 @@ export async function POST(request: NextRequest) {
     // Check for internal auth header first (from Cloud Tasks or other internal services)
     const internalUserId = request.headers.get('X-Internal-User-Id');
     let userId: string;
+    let isInternalCall = false;
 
     if (internalUserId) {
       // Internal call - trust the X-Internal-User-Id header
+      // IMPORTANT: Internal calls should NOT record credits here
+      // The parent operation (e.g., generate-post) will record the combined credits
       userId = internalUserId;
+      isInternalCall = true;
     } else {
       // External call - verify authentication and subscription
       const authResult = await verifyAuthAndSubscription(request);
@@ -233,7 +237,14 @@ CRITICAL:
         topK: 40,
       },
       ...(tools && { tools }),
-    };
+      // Use MINIMAL thinking for faster responses
+      // Gemini 3 Flash has thinking enabled by default at HIGH level
+      // MINIMAL reduces latency - content adaptation doesn't need deep reasoning
+      thinkingConfig: {
+        thinkingLevel: 'MINIMAL',
+      },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any;
 
     // Use rate limiter + retry with backoff
     const result = await textGenerationLimiter.execute(async () => {
@@ -370,7 +381,8 @@ CRITICAL:
     const creditsUsed = calculateCreditsFromTokens(promptTokens, outputTokens);
 
     // Record credits
-    if (creditsUsed > 0) {
+    // IMPORTANT: Skip recording for internal calls - the parent operation will record combined credits
+    if (creditsUsed > 0 && !isInternalCall) {
       try {
         await recordAICreditUsage(userId, creditsUsed, {
           workspaceId,

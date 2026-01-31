@@ -253,7 +253,13 @@ CRITICAL:
         topK: 40,
       },
       ...(tools && { tools }),
-    };
+      // Use MINIMAL thinking for faster responses
+      // Gemini 3 Flash has thinking enabled by default at HIGH level
+      thinkingConfig: {
+        thinkingLevel: 'MINIMAL',
+      },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any;
 
     // Use rate limiter + retry with backoff
     const result = await textGenerationLimiter.execute(async () => {

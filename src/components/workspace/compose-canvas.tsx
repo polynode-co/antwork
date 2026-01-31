@@ -17,11 +17,16 @@ import { ComposeSidebar } from './compose/compose-sidebar'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { TextSuggestionsView } from './compose/text-suggestions-view'
 import { ValidationBar } from './compose/validation-bar'
-import { 
+import {
   getPlatformSpecs,
   getRequiredMediaTypes,
   detectMediaTypeFromPath
 } from '@/lib/platforms/client'
+import {
+  validateTextForPlatform,
+  PLATFORM_TEXT_LIMITS,
+  Platform
+} from '@/lib/platforms/common/text-validations'
 import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
 import { BrandDNA } from '@/types/database'
@@ -233,8 +238,6 @@ export function ComposeCanvas({
   }, [displayPost?.platforms, socialAccounts])
   const [editPlatforms, setEditPlatforms] = React.useState<string[]>(initialPlatforms)
   const [keptMediaUrls, setKeptMediaUrls] = React.useState<string[]>(displayPost?.content?.mediaUrls || [])
-  // Track textarea height to maintain it when showing suggestions
-  const textareaHeightRef = React.useRef<Map<string, number>>(new Map())
   // Refs to access current values in useEffect without causing dependency issues
   const keptMediaUrlsRef = React.useRef(keptMediaUrls)
   
@@ -289,6 +292,54 @@ export function ComposeCanvas({
       return reelsOnlyPlatforms.includes(account.platform.toLowerCase())
     })
   }, [editPlatforms, socialAccounts])
+
+  // Compute validation context for AI chat tab
+  const aiChatValidationContext = React.useMemo(() => {
+    // Determine which text to validate based on platform optimization mode
+    let textToValidate = editContent
+    let platformName: Platform | null = null
+
+    if (isPlatformOptimized && activePlatformTab) {
+      // Find the account to get the platform name
+      const account = socialAccounts.find(acc => acc.id === activePlatformTab)
+      if (account) {
+        platformName = account.platform.toLowerCase() as Platform
+        // Use platform-specific text if available, otherwise fall back to base content
+        textToValidate = platformTexts[activePlatformTab] || editContent
+      }
+    } else if (editPlatforms.length > 0) {
+      // In non-optimized mode, validate against the most restrictive platform
+      // Find the platform with the smallest character limit
+      let smallestLimit = Infinity
+      for (const platformId of editPlatforms) {
+        const account = socialAccounts.find(acc => acc.id === platformId)
+        if (account) {
+          const platform = account.platform.toLowerCase() as Platform
+          const limit = PLATFORM_TEXT_LIMITS[platform]
+          if (limit && limit < smallestLimit) {
+            smallestLimit = limit
+            platformName = platform
+          }
+        }
+      }
+    }
+
+    if (!platformName) {
+      return { errors: [], characterLimit: undefined }
+    }
+
+    const validation = validateTextForPlatform(platformName, textToValidate)
+    const errors: string[] = []
+
+    if (!validation.valid && validation.error) {
+      errors.push(validation.error)
+    }
+
+    return {
+      errors,
+      characterLimit: validation.maxLength,
+    }
+  }, [editContent, isPlatformOptimized, activePlatformTab, platformTexts, editPlatforms, socialAccounts])
 
   // Helper function to check if video media is present
   const hasVideoMedia = React.useCallback((keptUrls: string[], newFiles: MediaFile[]): boolean => {
@@ -1116,8 +1167,9 @@ export function ComposeCanvas({
     const suggestions = textSuggestions.get(postId)
     if (!suggestions) return
 
-    // Build final text by accepting all pending chunks
-    const finalText = rebuildTextFromChunks(suggestions.chunks)
+    // Use the refined text directly - this is the AI-generated suggestion
+    // More reliable than rebuilding from chunks which can have edge cases
+    const finalText = suggestions.refined
 
     // Check if this was a platform-optimized suggestion
     const platformContext = suggestions.platformOptimizationContext
@@ -1743,8 +1795,6 @@ export function ComposeCanvas({
                 const hasPending = hasPendingChanges(suggestions)
 
 
-                // Get saved height - lock it when suggestions exist to prevent height changes
-                const savedHeight = textareaHeightRef.current.get(postId) || 500
                 const hasAnySuggestions = suggestions && suggestions.chunks && suggestions.chunks.length > 0
                 // Check for pending changes more carefully - ensure we have added chunks that aren't accepted
                 const hasPendingAddedChunks = hasAnySuggestions && suggestions?.chunks?.some(c => c.type === 'added' && c.accepted !== true) || false
@@ -1753,34 +1803,24 @@ export function ComposeCanvas({
                 // Once all suggestions are resolved, automatically switch back to editable editor
                 // Use hasPendingAddedChunks as the primary check since it's more explicit
                 if (hasAnySuggestions && hasPendingAddedChunks) {
-                  const suggestionsContainerHeight = savedHeight + 86
                   return (
-                    <div 
-                      className="border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark rounded-lg pt-4 px-4 pb-2 pr-0 relative overflow-visible flex flex-col"
-                      style={{ 
-                        height: `${suggestionsContainerHeight}px`,
-                        minHeight: `${suggestionsContainerHeight}px`,
-                        maxHeight: `${suggestionsContainerHeight}px`
-                      }}
+                    <div
+                      className="border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark rounded-lg pt-4 px-4 pb-2 pr-0 relative overflow-visible flex flex-col flex-1 min-h-0"
                     >
                       <TextSuggestionsView
                         suggestions={suggestions}
                         onAcceptChunk={(chunkId) => handleAcceptChunk(postId, chunkId)}
                         onDiscardChunk={(chunkId) => handleDiscardChunk(postId, chunkId)}
                         hasPendingChanges={hasPending}
-                        minHeight={savedHeight}
                       />
                     </div>
                   )
                 }
 
                 // Show editor (editable) when no pending suggestions
-                // Use fixed height to match suggestions container height
-                const editorContainerHeight = savedHeight + 86
                 return (
-                  <div 
-                    className="flex flex-col"
-                    style={{ height: `${editorContainerHeight}px`, minHeight: `${editorContainerHeight}px`, maxHeight: `${editorContainerHeight}px` }}
+                  <div
+                    className="flex flex-col flex-1 min-h-0"
                   >
                       <PostContentEditor
                     content={editContent}
@@ -1816,13 +1856,6 @@ export function ComposeCanvas({
                     // Show loading overlay when refining text (NOT when refining images)
                     isGenerating={isRefiningText && !isRefiningImage}
                     refinementMode={refinementMode}
-                    onHeightChange={(height) => {
-                      // Only allow height changes when there are no suggestions to maintain consistent height
-                      if (!hasAnySuggestions) {
-                        textareaHeightRef.current.set(postId, height)
-                      }
-                    }}
-                    initialHeight={savedHeight}
                     // Draft actions - only show in compose mode
                     onShowDraftSelection={mode === 'compose' ? onShowDraftSelection : undefined}
                     onSaveDraft={mode === 'compose' ? onSaveDraft : undefined}
@@ -1858,8 +1891,8 @@ export function ComposeCanvas({
                 const isGeneratingNewImage = isGeneratingImage && isImageRefinementMode && !selectedImageUrl
                 
                 return (
-                  <div className="flex-[1] min-h-0 flex flex-col mt-6">
-                  <div className="flex flex-col gap-3 h-full">
+                  <div className="flex-shrink-0 flex flex-col mt-4">
+                  <div className="flex flex-col gap-3">
                     {/* Media Section Header */}
                     <div className="flex items-center gap-2 px-1">
                       <div className="flex items-center gap-2 text-palette-dark dark:text-palette-cream">
@@ -1978,6 +2011,8 @@ export function ComposeCanvas({
           isPlatformOptimized={isPlatformOptimized}
           optimizedPlatformTexts={platformTexts}
           activePlatformTab={activePlatformTab}
+          validationErrors={aiChatValidationContext.errors}
+          platformCharacterLimit={aiChatValidationContext.characterLimit}
           pinterestBoardIds={pinterestBoardIds}
           onPinterestBoardChange={onPinterestBoardChange}
           pinterestPinTitles={pinterestPinTitles}

@@ -546,76 +546,76 @@ export default function CampaignDetailsPage() {
               <div className="flex-1">
                 <div className="flex items-center gap-3 mb-2">
                   <h1 className="text-4xl font-bold text-palette-navy dark:text-palette-cream">{campaign.name}</h1>
-                  <div className="inline-flex items-center gap-1.5 text-sm font-medium">
-                    {campaignStatus.status === 'planning' && (
-                      <>
-                        <Lightbulb className="h-4 w-4 text-yellow-600 dark:text-yellow-500" />
-                        <span className="text-yellow-600 dark:text-yellow-500">{campaignStatus.label}</span>
-                      </>
-                    )}
-                    {campaignStatus.status === 'in_review' && (
-                      <>
-                        <Eye className="h-4 w-4 text-purple-600 dark:text-purple-500" />
-                        <span className="text-purple-600 dark:text-purple-500">{campaignStatus.label}</span>
-                      </>
-                    )}
-                    {campaignStatus.status === 'scheduled' && (
-                      <>
-                        <Clock className="h-4 w-4 text-blue-600 dark:text-blue-500" />
-                        <span className="text-blue-600 dark:text-blue-500">{campaignStatus.label}</span>
-                      </>
-                    )}
-                    {campaignStatus.status === 'running' && (
-                      <>
-                        <PlayCircle className="h-4 w-4 text-orange-600 dark:text-orange-500" />
-                        <span className="text-orange-600 dark:text-orange-500">{campaignStatus.label}</span>
-                      </>
-                    )}
-                    {campaignStatus.status === 'published' && (
-                      <>
-                        <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-500" />
-                        <span className="text-green-600 dark:text-green-500">{campaignStatus.label}</span>
-                      </>
-                    )}
-                    {campaignStatus.status === 'completed' && (
-                      <>
-                        <CheckCircle2 className="h-4 w-4 text-gray-500 dark:text-gray-400" />
-                        <span className="text-gray-500 dark:text-gray-400">{campaignStatus.label}</span>
-                      </>
-                    )}
-                  </div>
+                  {getUniquePlatforms.length > 0 && (
+                    <div className="flex items-center gap-3">
+                      {getUniquePlatforms.map((platform) => {
+                        const logoPath = getPlatformLogo(platform)
+                        return (
+                          <div
+                            key={platform}
+                            className="flex items-center justify-center"
+                            title={platform.charAt(0).toUpperCase() + platform.slice(1)}
+                          >
+                            {logoPath ? (
+                              <Image
+                                src={logoPath}
+                                alt={platform}
+                                width={24}
+                                height={24}
+                                className="object-contain"
+                              />
+                            ) : (
+                              <span className="text-sm font-semibold text-gray-600 dark:text-palette-cream/70">
+                                {platform.charAt(0).toUpperCase()}
+                              </span>
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+                <div className="inline-flex items-center gap-1.5 text-sm font-medium mb-2">
+                  {campaignStatus.status === 'planning' && (
+                    <>
+                      <Lightbulb className="h-4 w-4 text-yellow-600 dark:text-yellow-500" />
+                      <span className="text-yellow-600 dark:text-yellow-500">{campaignStatus.label}</span>
+                    </>
+                  )}
+                  {campaignStatus.status === 'in_review' && (
+                    <>
+                      <Eye className="h-4 w-4 text-purple-600 dark:text-purple-500" />
+                      <span className="text-purple-600 dark:text-purple-500">{campaignStatus.label}</span>
+                    </>
+                  )}
+                  {campaignStatus.status === 'scheduled' && (
+                    <>
+                      <Clock className="h-4 w-4 text-blue-600 dark:text-blue-500" />
+                      <span className="text-blue-600 dark:text-blue-500">{campaignStatus.label}</span>
+                    </>
+                  )}
+                  {campaignStatus.status === 'running' && (
+                    <>
+                      <PlayCircle className="h-4 w-4 text-orange-600 dark:text-orange-500" />
+                      <span className="text-orange-600 dark:text-orange-500">{campaignStatus.label}</span>
+                    </>
+                  )}
+                  {campaignStatus.status === 'published' && (
+                    <>
+                      <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-500" />
+                      <span className="text-green-600 dark:text-green-500">{campaignStatus.label}</span>
+                    </>
+                  )}
+                  {campaignStatus.status === 'completed' && (
+                    <>
+                      <CheckCircle2 className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+                      <span className="text-gray-500 dark:text-gray-400">{campaignStatus.label}</span>
+                    </>
+                  )}
                 </div>
                 {campaign.description && (
                   <p className="text-lg text-palette-navy/70 dark:text-palette-cream/70">{campaign.description}</p>
                 )}
-              {getUniquePlatforms.length > 0 && (
-                <div className="flex items-center gap-4 mt-3">
-                  {getUniquePlatforms.map((platform) => {
-                    const logoPath = getPlatformLogo(platform)
-                    return (
-                      <div
-                        key={platform}
-                        className="flex items-center justify-center"
-                        title={platform.charAt(0).toUpperCase() + platform.slice(1)}
-                      >
-                        {logoPath ? (
-                          <Image
-                            src={logoPath}
-                            alt={platform}
-                            width={28}
-                            height={28}
-                            className="object-contain"
-                          />
-                        ) : (
-                          <span className="text-sm font-semibold text-gray-600 dark:text-palette-cream/70">
-                            {platform.charAt(0).toUpperCase()}
-                          </span>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
             </div>
             <div className="flex items-center gap-2">
               <DropdownMenu>
