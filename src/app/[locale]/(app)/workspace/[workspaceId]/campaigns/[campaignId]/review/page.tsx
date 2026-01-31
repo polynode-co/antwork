@@ -18,7 +18,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { ScheduledPost, SocialAccount } from '@/types/database'
+import { ScheduledPost, SocialAccount, BrandDNA } from '@/types/database'
 import { canEditOrDeletePost as canEditOrDeletePostUtil } from '@/lib/utils'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -34,6 +34,8 @@ import { Image as ImageIcon } from 'lucide-react'
 import { useCampaignSidebar } from '@/components/workspace/campaign-sidebar-provider'
 import { BulkActionConfirmationDialog } from '@/components/ui/bulk-action-confirmation-dialog'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
+import { AIContentModal, ImageGenerationOptions } from '@/components/workspace/compose/ai-content-modal'
+import { DatabaseService } from '@/services/database-service'
 import { useActiveCampaignJob } from '@/hooks/use-active-campaign-job'
 import { useCampaignPlanStatus } from '@/hooks/use-campaign-plan-status'
 import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
@@ -146,7 +148,10 @@ export default function CampaignReviewPage() {
   const [isPlatformOptimized, setIsPlatformOptimized] = React.useState(false)
   const [platformTexts, setPlatformTexts] = React.useState<Record<string, string>>({})
   const [activePlatformTab, setActivePlatformTab] = React.useState<string | null>(null)
-  const [isOptimizingPlatforms, setIsOptimizingPlatforms] = React.useState(false)
+  const [isOptimizingPlatforms] = React.useState(false)
+  // AI Content Modal state
+  const [showAIContentModal, setShowAIContentModal] = React.useState(false)
+  const [brandDna, setBrandDna] = React.useState<BrandDNA | null>(null)
   // Preview mode state
   const [selectedPostId, setSelectedPostId] = React.useState<string | null>(null) // null = calendar, string = post ID
   const [isGeneratingAI] = React.useState<Map<string, boolean>>(new Map()) // Post ID -> is generating
@@ -170,10 +175,26 @@ export default function CampaignReviewPage() {
   const planFetchControllerRef = React.useRef<AbortController | null>(null)
   const fetchingCampaignIdRef = React.useRef<string | null>(null)
   
+  // Fetch brand DNA for AI modal
+  React.useEffect(() => {
+    const fetchBrandDna = async () => {
+      if (!workspaceId) return
+      try {
+        const brandDnaDoc = await DatabaseService.getDoc(`brand_dna/${workspaceId}`)
+        if (brandDnaDoc.exists()) {
+          setBrandDna(brandDnaDoc.data() as BrandDNA)
+        }
+      } catch (error) {
+        console.error('Error fetching brand DNA:', error)
+      }
+    }
+    fetchBrandDna()
+  }, [workspaceId])
+
   // Fetch plan to get post specifications
   React.useEffect(() => {
     if (!campaignId) return
-    
+
     // Wait for campaigns to load before making decision
     if (campaignsLoading) return
     
@@ -1902,55 +1923,156 @@ export default function CampaignReviewPage() {
     }
   }, [])
 
-  // Handle AI optimize all platforms - generates platform-specific content for all selected platforms
-  const handleAIOptimizeAll = React.useCallback(async () => {
-    if (!selectedPostId || !user?.uid) return
+  // Handle AI optimize all platforms - opens modal for content generation
+  const handleAIOptimizeAll = React.useCallback(() => {
+    setShowAIContentModal(true)
+  }, [])
 
-    const post = reviewPosts.find(p => p.id === selectedPostId)
-    if (!post) return
+  // Handler for when single content is generated from AI modal
+  const handleAIGenerateContent = React.useCallback(async (generatedContent: string, imageOptions?: ImageGenerationOptions) => {
+    if (!selectedPostId) return
 
-    setIsOptimizingPlatforms(true)
+    // Update the edit content state
+    setEditContent(generatedContent)
 
-    try {
-      const token = await user.getIdToken()
-      const response = await fetch('/api/ai/optimize-for-platforms', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          workspaceId,
-          baseContent: post.content?.text || '',
-          platforms: post.platforms || [],
-        }),
-      })
+    // Handle generated image if present
+    if (imageOptions?.generatedImage) {
+      try {
+        const { base64Data, mimeType } = imageOptions.generatedImage
 
-      if (!response.ok) {
-        throw new Error('Failed to optimize content for platforms')
-      }
-
-      const data = await response.json()
-
-      if (data.platformTexts) {
-        setPlatformTexts(data.platformTexts)
-        setIsPlatformOptimized(true)
-
-        // Set the first platform as active tab
-        const firstPlatform = Object.keys(data.platformTexts)[0]
-        if (firstPlatform) {
-          setActivePlatformTab(firstPlatform)
+        if (!user?.uid) {
+          throw new Error('Not authenticated')
         }
 
-        toast.success('Content optimized for each platform')
+        toast.info('Uploading image...')
+
+        // Convert base64 to File
+        const byteCharacters = atob(base64Data)
+        const byteNumbers = new Array(byteCharacters.length)
+        for (let i = 0; i < byteCharacters.length; i++) {
+          byteNumbers[i] = byteCharacters.charCodeAt(i)
+        }
+        const byteArray = new Uint8Array(byteNumbers)
+        const blob = new Blob([byteArray], { type: mimeType })
+        const extension = mimeType.split('/')[1] || 'png'
+        const file = new File([blob], `ai-generated-${Date.now()}.${extension}`, { type: mimeType })
+
+        // Upload to Firebase Storage
+        const firebaseUrl = await StorageService.uploadWorkspaceMedia(workspaceId, file)
+
+        // Save metadata to Firestore
+        const { getAuth } = await import('firebase/auth')
+        const auth = getAuth()
+        const token = await auth.currentUser?.getIdToken()
+
+        await fetch(`/api/workspace/${workspaceId}/media`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            url: firebaseUrl,
+            name: file.name,
+            type: 'image',
+            size: file.size,
+            userId: user.uid,
+            tags: ['ai-generated', 'campaign-review']
+          })
+        })
+
+        // Add the image to the post
+        setKeptMediaUrls(prev => [...prev, firebaseUrl])
+
+        toast.success('Content and image generated successfully')
+      } catch (error) {
+        console.error('Error uploading generated image:', error)
+        toast.success('Content generated successfully')
+        toast.error('Failed to upload generated image')
       }
-    } catch (error) {
-      console.error('Error optimizing content for platforms:', error)
-      toast.error('Failed to optimize content for platforms')
-    } finally {
-      setIsOptimizingPlatforms(false)
+    } else {
+      toast.success('Content generated successfully')
     }
-  }, [selectedPostId, user, reviewPosts, workspaceId])
+  }, [selectedPostId, user?.uid, workspaceId])
+
+  // Handler for when platform-specific content is generated from AI modal
+  const handleAIGeneratePlatformContent = React.useCallback(async (generatedPlatformTexts: Record<string, string>, imageOptions?: ImageGenerationOptions) => {
+    if (!selectedPostId) return
+
+    // Enable platform optimization and set the texts
+    setIsPlatformOptimized(true)
+    setPlatformTexts(generatedPlatformTexts)
+
+    // Set the first platform as active tab
+    const firstPlatform = Object.keys(generatedPlatformTexts)[0]
+    if (firstPlatform) {
+      setActivePlatformTab(firstPlatform)
+    }
+
+    // Also update editContent with the first platform's text for display
+    if (firstPlatform && generatedPlatformTexts[firstPlatform]) {
+      setEditContent(generatedPlatformTexts[firstPlatform])
+    }
+
+    // Handle generated image if present
+    if (imageOptions?.generatedImage) {
+      try {
+        const { base64Data, mimeType } = imageOptions.generatedImage
+
+        if (!user?.uid) {
+          throw new Error('Not authenticated')
+        }
+
+        toast.info('Uploading image...')
+
+        // Convert base64 to File
+        const byteCharacters = atob(base64Data)
+        const byteNumbers = new Array(byteCharacters.length)
+        for (let i = 0; i < byteCharacters.length; i++) {
+          byteNumbers[i] = byteCharacters.charCodeAt(i)
+        }
+        const byteArray = new Uint8Array(byteNumbers)
+        const blob = new Blob([byteArray], { type: mimeType })
+        const extension = mimeType.split('/')[1] || 'png'
+        const file = new File([blob], `ai-generated-${Date.now()}.${extension}`, { type: mimeType })
+
+        // Upload to Firebase Storage
+        const firebaseUrl = await StorageService.uploadWorkspaceMedia(workspaceId, file)
+
+        // Save metadata to Firestore
+        const { getAuth } = await import('firebase/auth')
+        const auth = getAuth()
+        const token = await auth.currentUser?.getIdToken()
+
+        await fetch(`/api/workspace/${workspaceId}/media`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            url: firebaseUrl,
+            name: file.name,
+            type: 'image',
+            size: file.size,
+            userId: user.uid,
+            tags: ['ai-generated', 'campaign-review']
+          })
+        })
+
+        // Add the image to the post
+        setKeptMediaUrls(prev => [...prev, firebaseUrl])
+
+        toast.success('Platform-optimized content and image generated')
+      } catch (error) {
+        console.error('Error uploading generated image:', error)
+        toast.success('Platform-optimized content generated')
+        toast.error('Failed to upload generated image')
+      }
+    } else {
+      toast.success('Content optimized for each platform')
+    }
+  }, [selectedPostId, user?.uid, workspaceId])
 
   // Update sidebar props whenever relevant state changes
   React.useEffect(() => {
@@ -2511,6 +2633,21 @@ export default function CampaignReviewPage() {
         onConfirm={bulkActionDialog.action === 'approve' ? confirmApproveAll : bulkActionDialog.action === 'discard' ? confirmDiscardAll : confirmClearAll}
         action={bulkActionDialog.action}
         count={bulkActionDialog.count}
+      />
+
+      {/* AI Content Generation Modal */}
+      <AIContentModal
+        open={showAIContentModal}
+        onOpenChange={setShowAIContentModal}
+        workspaceId={workspaceId}
+        brandDna={brandDna}
+        campaign={campaign}
+        selectedPlatforms={(() => {
+          const post = reviewPosts.find(p => p.id === selectedPostId)
+          return post?.platforms || []
+        })()}
+        onGenerateContent={handleAIGenerateContent}
+        onGeneratePlatformContent={handleAIGeneratePlatformContent}
       />
 
       {/* Fixed Finish Review Button - Bottom Right (shown in all views) */}

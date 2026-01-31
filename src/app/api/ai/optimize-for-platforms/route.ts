@@ -64,12 +64,21 @@ const PLATFORM_RULES: Record<string, { tone: string; hashtagCount: string; tips:
 
 export async function POST(request: NextRequest) {
   try {
-    // Verify authentication and subscription
-    const authResult = await verifyAuthAndSubscription(request);
-    if (authResult instanceof NextResponse) {
-      return authResult;
+    // Check for internal auth header first (from Cloud Tasks or other internal services)
+    const internalUserId = request.headers.get('X-Internal-User-Id');
+    let userId: string;
+
+    if (internalUserId) {
+      // Internal call - trust the X-Internal-User-Id header
+      userId = internalUserId;
+    } else {
+      // External call - verify authentication and subscription
+      const authResult = await verifyAuthAndSubscription(request);
+      if (authResult instanceof NextResponse) {
+        return authResult;
+      }
+      userId = authResult.userId;
     }
-    const { userId } = authResult;
 
     const body = await request.json();
     const { workspaceId, baseContent, platforms } = body;

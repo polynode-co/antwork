@@ -267,27 +267,41 @@ export async function POST(
   request: NextRequest
 ) {
   try {
-    // Verify authentication
-    const authHeader = request.headers.get('Authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return NextResponse.json(
-        { error: 'Missing or invalid authorization header' },
-        { status: 401 }
-      );
-    }
-
-    const token = authHeader.substring(7);
-    const decodedToken = await verifyIdToken(token);
-    
-    if (!decodedToken) {
-      return NextResponse.json(
-        { error: 'Invalid token' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
-    const { website } = body;
+    const { website, internalUserId } = body;
+
+    // Check for internal request from Cloud Tasks
+    const isInternalRequest = request.headers.get('X-Internal-Request') === 'true';
+
+    if (isInternalRequest) {
+      // For internal requests, we trust the internalUserId passed in the body
+      if (!internalUserId) {
+        return NextResponse.json(
+          { error: 'Internal request missing internalUserId' },
+          { status: 401 }
+        );
+      }
+      console.log('[Intelligent Map] Processing internal request for user:', internalUserId);
+    } else {
+      // Verify authentication for external requests
+      const authHeader = request.headers.get('Authorization');
+      if (!authHeader?.startsWith('Bearer ')) {
+        return NextResponse.json(
+          { error: 'Missing or invalid authorization header' },
+          { status: 401 }
+        );
+      }
+
+      const token = authHeader.substring(7);
+      const decodedToken = await verifyIdToken(token);
+
+      if (!decodedToken) {
+        return NextResponse.json(
+          { error: 'Invalid token' },
+          { status: 401 }
+        );
+      }
+    }
 
     if (!website) {
       return NextResponse.json(

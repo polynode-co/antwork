@@ -394,12 +394,22 @@ export async function POST(
   { params }: { params: { campaignId: string } }
 ) {
   try {
-    // Verify authentication and subscription
-    const authResult = await verifyAuthAndSubscription(request);
-    if (authResult instanceof NextResponse) {
-      return authResult; // Return error response
+    // Check for internal auth header first (from Cloud Tasks or other internal services)
+    const internalUserId = request.headers.get('X-Internal-User-Id');
+    let authenticatedUserId: string;
+
+    if (internalUserId) {
+      // Internal call - trust the X-Internal-User-Id header
+      // This is used by Cloud Tasks handlers which already verified auth
+      authenticatedUserId = internalUserId;
+    } else {
+      // External call - verify authentication and subscription
+      const authResult = await verifyAuthAndSubscription(request);
+      if (authResult instanceof NextResponse) {
+        return authResult; // Return error response
+      }
+      authenticatedUserId = authResult.userId;
     }
-    const authenticatedUserId = authResult.userId;
 
     const body = await request.json();
     const { userId, workspaceId, planPost } = body;
@@ -667,14 +677,20 @@ export async function POST(
       let platformTexts: Record<string, string> = {};
 
       try {
+        // Build headers for internal call - prefer X-Internal-User-Id for server-to-server
+        const optimizeHeaders: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+        // Use internal auth header for server-to-server calls
+        if (authenticatedUserId) {
+          optimizeHeaders['X-Internal-User-Id'] = authenticatedUserId;
+        }
+
         const optimizeResponse = await retryWithBackoff(
           async () => {
             const response = await fetch(`${baseUrl}/api/ai/optimize-for-platforms`, {
               method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': request.headers.get('Authorization') || '',
-              },
+              headers: optimizeHeaders,
               body: JSON.stringify({
                 workspaceId,
                 baseContent: basePostText,

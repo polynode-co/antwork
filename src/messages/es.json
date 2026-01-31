@@ -166,14 +166,14 @@
   },
   "brandSetup": {
     "loading": {
-      "title": "Configurando Tu Espacio de Trabajo",
+      "title": "Analizando tu marca",
       "progress": "Progreso",
-      "loadingWorkspace": "Cargando información del espacio de trabajo",
-      "extractingBrandIdentity": "Extrayendo identidad de marca (logo, colores, tipografía)",
+      "loadingWorkspace": "Cargando espacio",
+      "extractingBrandIdentity": "Logo, colores y tipografía",
       "extractingMainGoals": "Extrayendo objetivos principales",
       "extractingToneAndAudience": "Extrayendo tono de voz y audiencia objetivo",
-      "extractingContentGuidelines": "Extrayendo pautas de contenido",
-      "hint": "Esto usualmente toma 30-40 segundos"
+      "extractingContentGuidelines": "Objetivos, tono y audiencia",
+      "hint": "Esto suele tomar 30-40 segundos"
     },
     "sidebar": {
       "title": "Configuración de Marca",
@@ -203,10 +203,10 @@
       "descriptionManual": "No pudimos extraer todos los detalles automáticamente. Por favor completa la información de tu marca a continuación.",
       "continue": "Continuar a Pautas de Contenido",
       "subSteps": {
-        "basicInfo": "ℹ️ Información Básica",
+        "basicInfo": "🎨 Identidad de Marca",
         "colors": "🎨 Paleta de Colores",
         "typography": "✍️ Tipografía",
-        "basicInfoDescription": "Revisa el logotipo, nombre y URL del sitio web de tu marca",
+        "basicInfoDescription": "Revisa el logotipo, nombre y paleta de colores de tu marca",
         "colorsDescription": "Revisa y ajusta la paleta de colores de tu marca",
         "typographyDescription": "Revisa y ajusta la tipografía de tu marca"
       }
@@ -218,7 +218,8 @@
         "aiExtractedNote": "Sugerencias extraídas por IA de tu sitio web",
         "addGoalPrompt": "Agrega objetivos personalizados usando el campo de entrada a continuación",
         "placeholder": "Agrega objetivo personalizado y presiona Enter",
-        "required": "Por favor selecciona al menos un objetivo principal"
+        "required": "Por favor selecciona al menos un objetivo principal",
+        "hint": "Pulsa Enter para añadir • Haz clic en ✕ para eliminar"
       },
       "tone": {
         "title": "💬 Tono y Voz",
@@ -227,7 +228,8 @@
         "suggestedBanner": "Sugerido basado en tu investigación de marca:",
         "suggestedEdit": "Puedes editar, agregar o eliminar estas sugerencias",
         "addTonePrompt": "Agrega opciones de tono usando el campo de entrada a continuación",
-        "required": "Por favor selecciona al menos un tono de voz"
+        "required": "Por favor selecciona al menos un tono de voz",
+        "hint": "Pulsa Enter para añadir • Haz clic en ✕ para eliminar"
       },
       "audience": {
         "title": "👥 Audiencia Objetivo",
@@ -239,7 +241,8 @@
         "suggestedEdit": "Puedes editar, agregar o eliminar estas sugerencias",
         "addAudiencePrompt": "Agrega opciones de audiencia objetivo usando el campo de entrada a continuación",
         "placeholder": "Agrega audiencia personalizada y presiona Enter",
-        "required": "Por favor selecciona al menos una audiencia objetivo"
+        "required": "Por favor selecciona al menos una audiencia objetivo",
+        "hint": "Pulsa Enter para añadir • Haz clic en ✕ para eliminar"
       },
       "guidelines": {
         "title": "📝 Orientación Adicional de Marca",
@@ -2221,7 +2224,8 @@
       "inReview": "En Revisión",
       "scheduled": "Programadas",
       "running": "En Ejecución",
-      "published": "Publicadas"
+      "published": "Publicadas",
+      "completed": "Finalizada"
     },
     "table": {
       "name": "Nombre",
@@ -2829,7 +2833,14 @@
       "media": "Medios ({count})",
       "platforms": "Plataformas ({count})",
       "noPlatforms": "No hay plataformas asignadas",
-      "viewPublishedPost": "Ver post publicado"
+      "viewPublishedPost": "Ver post publicado",
+      "optimizedText": "Optimizado",
+      "hasPlatformOptimizations": "Contenido por plataforma",
+      "targetPlatforms": "Plataformas Destino",
+      "baseContent": "Base",
+      "optimized": "Optimizado",
+      "optimizedFor": "Optimizado para {platform}",
+      "usesBaseContent": "Usa contenido base"
     }
   },
   "compose": {

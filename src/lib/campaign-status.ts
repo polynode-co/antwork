@@ -22,7 +22,8 @@ export function getCampaignStatus(
     in_review: { label: 'In Review', color: 'bg-purple-100 text-purple-700' },
     scheduled: { label: 'Scheduled', color: 'bg-blue-100 text-blue-700' },
     running: { label: 'Running', color: 'bg-green-100 text-green-700' },
-    published: { label: 'Published', color: 'bg-gray-100 text-gray-700' }
+    published: { label: 'Published', color: 'bg-gray-100 text-gray-700' },
+    completed: { label: 'Completed', color: 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400' }
   }
   
   const statusInfo = statusMap[status] || statusMap.planning

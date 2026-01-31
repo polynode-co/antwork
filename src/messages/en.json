@@ -166,13 +166,13 @@
   },
   "brandSetup": {
     "loading": {
-      "title": "Setting Up Your Workspace",
+      "title": "Analyzing your brand",
       "progress": "Progress",
-      "loadingWorkspace": "Loading workspace information",
-      "extractingBrandIdentity": "Extracting brand identity (logo, colors, typography)",
+      "loadingWorkspace": "Loading workspace",
+      "extractingBrandIdentity": "Logo, colors & typography",
       "extractingMainGoals": "Extracting main goals",
       "extractingToneAndAudience": "Extracting tone of voice and target audience",
-      "extractingContentGuidelines": "Extracting content guidelines",
+      "extractingContentGuidelines": "Goals, tone & audience",
       "hint": "This usually takes 30-40 seconds"
     },
     "sidebar": {
@@ -203,10 +203,10 @@
       "descriptionManual": "We couldn't extract all details automatically. Please fill in your brand information below.",
       "continue": "Continue to Content Guidelines",
       "subSteps": {
-        "basicInfo": "ℹ️ Basic Information",
+        "basicInfo": "🎨 Brand Identity",
         "colors": "🎨 Color Palette",
         "typography": "✍️ Typography",
-        "basicInfoDescription": "Review your brand logo, name, and website URL",
+        "basicInfoDescription": "Review your brand logo, name, and color palette",
         "colorsDescription": "Review and adjust your brand color palette",
         "typographyDescription": "Review and adjust your brand typography"
       }
@@ -218,7 +218,8 @@
         "aiExtractedNote": "Suggestions extracted by AI from your website",
         "addGoalPrompt": "Add custom goals using the input field below",
         "placeholder": "Add custom goal and press Enter",
-        "required": "Please select at least one main goal"
+        "required": "Please select at least one main goal",
+        "hint": "Press Enter to add • Click ✕ to remove"
       },
       "tone": {
         "title": "💬 Tone of Voice",
@@ -227,7 +228,8 @@
         "suggestedBanner": "Suggested based on your brand research:",
         "suggestedEdit": "You can edit, add, or remove these suggestions",
         "addTonePrompt": "Add tone options using the input field below",
-        "required": "Please select at least one tone of voice"
+        "required": "Please select at least one tone of voice",
+        "hint": "Press Enter to add • Click ✕ to remove"
       },
       "audience": {
         "title": "👥 Target Audience",
@@ -239,7 +241,8 @@
         "suggestedEdit": "You can edit, add, or remove these suggestions",
         "addAudiencePrompt": "Add target audience options using the input field below",
         "placeholder": "Add custom target audience and press Enter",
-        "required": "Please select at least one target audience"
+        "required": "Please select at least one target audience",
+        "hint": "Press Enter to add • Click ✕ to remove"
       },
       "guidelines": {
         "title": "📝 Additional Brand Guidance",
@@ -2231,7 +2234,8 @@
       "inReview": "In Review",
       "scheduled": "Scheduled",
       "running": "Running",
-      "published": "Published"
+      "published": "Published",
+      "completed": "Completed"
     },
     "table": {
       "name": "Name",
@@ -2839,7 +2843,14 @@
       "media": "Media ({count})",
       "platforms": "Platforms ({count})",
       "noPlatforms": "No platforms assigned",
-      "viewPublishedPost": "View published post"
+      "viewPublishedPost": "View published post",
+      "optimizedText": "Optimized",
+      "hasPlatformOptimizations": "Platform-specific content",
+      "targetPlatforms": "Target Platforms",
+      "baseContent": "Base",
+      "optimized": "Optimized",
+      "optimizedFor": "Optimized for {platform}",
+      "usesBaseContent": "Uses base content"
     }
   },
   "compose": {

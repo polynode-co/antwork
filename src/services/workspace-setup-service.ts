@@ -144,12 +144,13 @@ export async function extractBrandInfo(workspaceId: string, website: string, use
 }
 
 /**
- * Trigger datastore creation (non-blocking)
+ * Schedule datastore creation via Cloud Tasks (non-blocking)
+ * The actual creation happens asynchronously in the background.
  */
 export async function createDatastore(workspaceId: string, userToken: string): Promise<void> {
   try {
-    console.log('[Workspace Setup] Starting datastore creation...');
-    
+    console.log('[Workspace Setup] Scheduling datastore creation via Cloud Tasks...');
+
     const response = await fetch(`/api/workspace/${workspaceId}/search/setup-from-onboarding`, {
       method: 'POST',
       headers: {
@@ -160,14 +161,21 @@ export async function createDatastore(workspaceId: string, userToken: string): P
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || 'Datastore creation failed');
+      throw new Error(errorData.error || 'Failed to schedule datastore creation');
     }
 
     const result = await response.json();
-    console.log('[Workspace Setup] ✅ Datastore creation completed:', result);
+
+    if (result.status === 'creating') {
+      console.log('[Workspace Setup] ✅ Datastore creation scheduled:', result.taskName || 'task scheduled');
+    } else if (result.message === 'Search already configured') {
+      console.log('[Workspace Setup] ✅ Datastore already exists');
+    } else {
+      console.log('[Workspace Setup] ✅ Datastore setup response:', result);
+    }
   } catch (error) {
-    console.error('[Workspace Setup] ⚠️ Error during datastore creation:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Failed to create datastore';
+    console.error('[Workspace Setup] ⚠️ Error scheduling datastore creation:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Failed to schedule datastore creation';
     // Don't show toast for datastore errors as it's a background operation
     console.warn(`[Workspace Setup] ${errorMessage}. Datastore can be created later from settings.`);
   }

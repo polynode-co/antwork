@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { retryWithBackoff } from '@/lib/utils/retry';
+import { CloudTasksService } from '@/services/cloud-tasks-service';
 
 const adminDb = getAdminDb();
 
@@ -29,11 +30,11 @@ interface PlannedPost {
  *
  * Request body options:
  * 1. Single post: { userId, workspaceId, postIndex: number }
+ *    - Generates synchronously for immediate feedback
  * 2. Batch posts: { userId, workspaceId, postIndices: number[] }
- *
- * For batch generation, this is a fire-and-forget endpoint - it returns immediately
- * after starting generation. The client should use Firestore listeners to track
- * progress via campaign.postGenerationStatus.
+ *    - Queues Cloud Tasks for asynchronous processing
+ *    - Returns immediately after queueing
+ *    - Client should use Firestore listeners to track progress
  */
 export async function POST(
   request: NextRequest,
@@ -110,7 +111,7 @@ export async function POST(
     const port = process.env.PORT || '3000';
     const baseUrl = `http://localhost:${port}`;
 
-    // SINGLE POST GENERATION
+    // SINGLE POST GENERATION - Keep synchronous for immediate feedback
     if (isSingle) {
       // Validate post index
       if (postIndex < 0 || postIndex >= plan.posts.length) {
@@ -181,13 +182,13 @@ export async function POST(
       });
     }
 
-    // BATCH POST GENERATION
+    // BATCH POST GENERATION - Use Cloud Tasks for async processing
     // Filter to only valid post indices
-    const acceptedPosts = postIndices
-      .filter((index: number) => index >= 0 && index < plan.posts.length)
-      .map((index: number) => ({ planPost: plan.posts[index] as PlannedPost, index }));
+    const validIndices = postIndices.filter(
+      (index: number) => index >= 0 && index < plan.posts.length
+    );
 
-    if (acceptedPosts.length === 0) {
+    if (validIndices.length === 0) {
       return NextResponse.json(
         { error: 'No valid post indices found' },
         { status: 400 }
@@ -198,127 +199,34 @@ export async function POST(
     await adminDb.collection('campaigns').doc(campaignId).update({
       postGenerationStatus: 'pending',
       postGenerationError: null,
-      postGenerationProgress: { current: 0, total: acceptedPosts.length },
+      postGenerationProgress: { current: 0, total: validIndices.length },
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // Start background generation (fire and forget)
-    setImmediate(async () => {
-      try {
-        // Update status to generating
-        await adminDb.collection('campaigns').doc(campaignId).update({
-          postGenerationStatus: 'generating',
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
+    // Queue the batch generation task via Cloud Tasks
+    // Uses chain-based orchestration - first task schedules the next
+    const taskName = await CloudTasksService.scheduleCampaignPostsBatch(
+      campaignId,
+      userId,
+      workspaceId,
+      validIndices
+    );
 
-        let completed = 0;
-        let successCount = 0;
-        const errors: string[] = [];
-
-        // Process posts sequentially (one at a time to avoid rate limits)
-        for (const { planPost, index } of acceptedPosts) {
-          try {
-            // Call the internal generate-post endpoint with retry logic
-            const generateResponse = await retryWithBackoff(
-              async () => {
-                const response = await fetch(
-                  `${baseUrl}/api/ai/campaigns/${campaignId}/generate-post`,
-                  {
-                    method: 'POST',
-                    headers: {
-                      'Content-Type': 'application/json',
-                      'Authorization': request.headers.get('Authorization') || '',
-                    },
-                    body: JSON.stringify({
-                      userId,
-                      workspaceId,
-                      planPost,
-                      postIndex: index,
-                    }),
-                  }
-                );
-
-                if (!response.ok) {
-                  const error = await response.json().catch(() => ({ error: 'Unknown error' }));
-                  throw new Error(error.error || error.message || `Failed to generate post ${index + 1}`);
-                }
-
-                return response;
-              },
-              {
-                maxRetries: 2, // Fewer retries at batch level since generate-post has its own retries
-                initialDelayMs: 3000,
-                maxDelayMs: 15000,
-                backoffMultiplier: 2,
-                retryableErrors: (error: unknown) => {
-                  if (error instanceof Error) {
-                    const message = error.message.toLowerCase();
-                    return (
-                      message.includes('429') ||
-                      message.includes('rate limit') ||
-                      message.includes('resource exhausted') ||
-                      message.includes('too many requests') ||
-                      message.includes('500') ||
-                      message.includes('502') ||
-                      message.includes('503') ||
-                      message.includes('service unavailable')
-                    );
-                  }
-                  return false;
-                },
-              }
-            );
-
-            if (generateResponse.ok) {
-              successCount++;
-            }
-          } catch (error) {
-            const errorMessage = `Post ${index + 1}: ${error instanceof Error ? error.message : 'Unknown error'}`;
-            errors.push(errorMessage);
-            console.error(`Error generating post ${index + 1}:`, error);
-          }
-
-          completed++;
-
-          // Update progress
-          await adminDb.collection('campaigns').doc(campaignId).update({
-            postGenerationProgress: { current: completed, total: acceptedPosts.length },
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-          });
-        }
-
-        // Final status update
-        const finalStatus = errors.length === 0 ? 'completed' : (successCount > 0 ? 'completed' : 'failed');
-        const finalError = errors.length > 0 ? errors.join('; ') : null;
-
-        await adminDb.collection('campaigns').doc(campaignId).update({
-          postGenerationStatus: finalStatus,
-          postGenerationError: finalError,
-          postGenerationProgress: { current: completed, total: acceptedPosts.length },
-          // Update campaign status to in_review if posts were generated
-          ...(successCount > 0 ? { status: 'in_review' } : {}),
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-
-        console.log(`[posts/generate] Completed: ${successCount}/${acceptedPosts.length} posts generated for campaign ${campaignId}`);
-      } catch (error) {
-        console.error('[posts/generate] Background generation failed:', error);
-
-        // Update status to failed
-        await adminDb.collection('campaigns').doc(campaignId).update({
-          postGenerationStatus: 'failed',
-          postGenerationError: error instanceof Error ? error.message : 'Background generation failed',
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        }).catch(console.error);
-      }
+    // Update campaign with task info
+    await adminDb.collection('campaigns').doc(campaignId).update({
+      postGenerationTaskName: taskName,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
+
+    console.log(`[posts/generate] Queued batch generation task: ${taskName} for campaign ${campaignId}, ${validIndices.length} posts`);
 
     // Return immediately - client will track progress via Firestore listener
     return NextResponse.json({
       success: true,
       mode: 'batch',
-      message: 'Post generation started',
-      totalPosts: acceptedPosts.length,
+      message: 'Post generation started via Cloud Tasks',
+      taskName,
+      totalPosts: validIndices.length,
     });
   } catch (error) {
     console.error('Error in posts/generate:', error);

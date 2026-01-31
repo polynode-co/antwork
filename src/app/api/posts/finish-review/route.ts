@@ -39,6 +39,15 @@ export async function POST(request: NextRequest) {
       discarded: []
     };
 
+    // Capture campaignId BEFORE processing (especially before deleting posts)
+    // This is important because discarded posts are deleted and can't be queried after
+    let campaignId: string | null = null;
+    const firstPostId = toApprove?.[0] || toKeepAsDraft?.[0] || toDiscard?.[0];
+    if (firstPostId) {
+      const firstPostDoc = await adminDb.collection('posts').doc(firstPostId).get();
+      campaignId = firstPostDoc.data()?.campaignId || null;
+    }
+
     // Process approved posts: schedule them
     if (toApprove && Array.isArray(toApprove) && toApprove.length > 0) {
       for (const postId of toApprove) {
@@ -254,38 +263,32 @@ export async function POST(request: NextRequest) {
     const keptAsDraftCount = results.keptAsDraft.filter(r => r.success).length;
     const discardedCount = results.discarded.filter(r => r.success).length;
     const totalSuccess = approvedCount + keptAsDraftCount + discardedCount;
-    const totalFailure = (results.approved.length - approvedCount) + 
-                         (results.keptAsDraft.length - keptAsDraftCount) + 
+    const totalFailure = (results.approved.length - approvedCount) +
+                         (results.keptAsDraft.length - keptAsDraftCount) +
                          (results.discarded.length - discardedCount);
 
-    // Update campaign to mark review as completed
-    // Get campaignId from first post (all posts should have same campaignId)
-    let campaignId: string | null = null;
-    if (toApprove && toApprove.length > 0) {
-      const firstPost = await adminDb.collection('posts').doc(toApprove[0]).get();
-      campaignId = firstPost.data()?.campaignId || null;
-    } else if (toKeepAsDraft && toKeepAsDraft.length > 0) {
-      const firstPost = await adminDb.collection('posts').doc(toKeepAsDraft[0]).get();
-      campaignId = firstPost.data()?.campaignId || null;
-    } else if (toDiscard && toDiscard.length > 0) {
-      const firstPost = await adminDb.collection('posts').doc(toDiscard[0]).get();
-      campaignId = firstPost.data()?.campaignId || null;
-    }
-
     // Mark review as completed and update campaign status if we have a campaignId and at least one decision was successfully processed
+    // Note: campaignId was captured at the start before any posts were deleted
     if (campaignId && totalSuccess > 0) {
       try {
         const campaignDoc = await adminDb.collection('campaigns').doc(campaignId).get();
         if (campaignDoc.exists) {
           const campaignData = campaignDoc.data();
           const now = new Date();
-          
-          // Determine new status based on campaign dates
-          let newStatus: 'scheduled' | 'running' | 'published' = 'scheduled';
-          if (campaignData?.startDate && campaignData?.endDate) {
+
+          // Check if all posts were discarded (no approved, no kept-as-draft)
+          const allPostsDiscarded = approvedCount === 0 && keptAsDraftCount === 0 && discardedCount > 0;
+
+          // Determine new status based on campaign dates and whether posts remain
+          let newStatus: 'scheduled' | 'running' | 'published' | 'completed' = 'scheduled';
+
+          if (allPostsDiscarded) {
+            // If all posts were discarded, campaign is effectively completed/cancelled
+            newStatus = 'completed';
+          } else if (campaignData?.startDate && campaignData?.endDate) {
             const startDate = campaignData.startDate.toDate ? campaignData.startDate.toDate() : new Date(campaignData.startDate);
             const endDate = campaignData.endDate.toDate ? campaignData.endDate.toDate() : new Date(campaignData.endDate);
-            
+
             if (now >= startDate && now <= endDate) {
               newStatus = 'running';
             } else if (now > endDate) {
@@ -294,7 +297,7 @@ export async function POST(request: NextRequest) {
               newStatus = 'scheduled';
             }
           }
-          
+
           await adminDb.collection('campaigns').doc(campaignId).update({
             reviewCompletedAt: admin.firestore.FieldValue.serverTimestamp(),
             status: newStatus,

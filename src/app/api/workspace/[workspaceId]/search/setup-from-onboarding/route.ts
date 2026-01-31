@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
-import { Timestamp } from 'firebase-admin/firestore';
-import { vertexSearchService } from '@/services/vertex-search-service';
-import { DatastoreLimitService } from '@/services/datastore-limit-service';
-import { EmailService } from '@/services/email-service';
+import { CloudTasksService } from '@/services/cloud-tasks-service';
 import type { SearchConfig } from '@/types/database';
 
 // Helper function to serialize dates properly
@@ -26,8 +23,11 @@ const serializeSearchConfig = (config: SearchConfig | { createdAt?: Date | { toD
 };
 
 /**
- * Setup Vertex AI Search for a workspace using URLs from onboarding
+ * Schedule Vertex AI Search datastore creation for a workspace
  * POST /api/workspace/[workspaceId]/search/setup-from-onboarding
+ *
+ * This endpoint validates the user and schedules a Cloud Task to create the datastore.
+ * The actual datastore creation is handled by /api/tasks/workspace/[workspaceId]/create-datastore
  */
 export async function POST(
   request: NextRequest,
@@ -55,7 +55,7 @@ export async function POST(
     }
 
     const workspaceData = workspaceDoc.data();
-    
+
     // Check if user is owner or admin
     const isOwner = workspaceData?.ownerId === userId;
     const memberDetails = workspaceData?.memberDetails || [];
@@ -69,8 +69,8 @@ export async function POST(
       );
     }
 
-    // Check if search is already configured
-    if (workspaceData?.searchConfig) {
+    // Check if search is already configured or in progress
+    if (workspaceData?.searchConfig?.dataStoreId) {
       return NextResponse.json({
         success: true,
         message: 'Search already configured',
@@ -78,7 +78,16 @@ export async function POST(
       });
     }
 
-    // Get brand DNA to retrieve website and selected pages
+    // Check if creation is already in progress
+    if (workspaceData?.searchConfig?.status === 'creating') {
+      return NextResponse.json({
+        success: true,
+        message: 'Datastore creation already in progress',
+        status: 'creating',
+      });
+    }
+
+    // Get brand DNA to retrieve website
     const brandDnaRef = adminDb.collection('brand_dna').doc(workspaceId);
     const brandDnaDoc = await brandDnaRef.get();
 
@@ -99,177 +108,38 @@ export async function POST(
       );
     }
 
-    // Get recommended pages using intelligent mapping
-    let pagesToIndex: string[] = [];
-    try {
-      // Normalize URL for API call
-      const urlString = website.startsWith('http://') || website.startsWith('https://')
-        ? website
-        : `https://${website}`;
-      
-      // Call the intelligent-map-website API to get AI-selected pages
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-      console.log(`[Setup From Onboarding] Mapping website and selecting pages...`);
-      
-      const mapResponse = await fetch(`${baseUrl}/api/workspace/${workspaceId}/intelligent-map-website`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ website: urlString }),
-      });
-      
-      if (!mapResponse.ok) {
-        throw new Error(`Intelligent mapping failed with status: ${mapResponse.status}`);
-      }
-      
-      const mapData = await mapResponse.json();
-      console.log(`[Setup From Onboarding] AI selected ${mapData.recommendedUrls?.length || 0} pages`);
-      
-      if (mapData.recommendedUrls && mapData.recommendedUrls.length > 0) {
-        // Use AI-recommended pages
-        pagesToIndex = mapData.recommendedUrls;
-        console.log(`[Setup From Onboarding] Using ${pagesToIndex.length} AI-recommended pages`);
-        console.log(`[Setup From Onboarding] AI Reason: ${mapData.reason || 'N/A'}`);
-      } else if (mapData.allLinks && mapData.allLinks.length > 0) {
-        // Fallback to first 100 pages if AI didn't return recommendations
-        pagesToIndex = mapData.allLinks.slice(0, 100).map((link: { url: string }) => link.url);
-        console.log(`[Setup From Onboarding] Fallback: Using first ${pagesToIndex.length} discovered pages`);
-      }
-    } catch (error) {
-      console.error('[Setup From Onboarding] Error during intelligent mapping:', error);
-      return NextResponse.json(
-        { error: 'Failed to discover pages from website. Please try again later.' },
-        { status: 500 }
-      );
-    }
-    
-    // If no pages found, return error
-    if (pagesToIndex.length === 0) {
-      return NextResponse.json(
-        { error: 'No pages available for indexing. Could not discover pages from website.' },
-        { status: 400 }
-      );
-    }
+    console.log(`[Setup From Onboarding] Scheduling datastore creation for workspace ${workspaceId}`);
 
-    // Enforce page limit based on subscription plan
-    const limitResult = await DatastoreLimitService.enforcePageLimit(workspaceId, pagesToIndex);
-    pagesToIndex = limitResult.allowedPages;
-    const pageLimit = limitResult.pageLimit;
-
-    if (limitResult.limitExceeded) {
-      console.log(
-        `⚠️ [Setup From Onboarding] Page limit exceeded. ` +
-        `Requested: ${limitResult.requestedCount}, Limit: ${pageLimit}, Indexing: ${pagesToIndex.length}`
-      );
-    }
-
-    // Save the page limit to brand DNA (but not selectedPages)
-    await brandDnaRef.update({
-      'brandIdentity.pageLimit': pageLimit,
-      updatedAt: Timestamp.now(),
-    });
-
-    console.log(`[Setup From Onboarding] Creating datastore for ${website} with ${pagesToIndex.length} pages (limit: ${pageLimit})`);
-
-
-    // Normalize domain (remove protocol, trailing slash, etc.)
-    const domain = website.replace(/^https?:\/\//, '').replace(/\/$/, '').split('/')[0];
-
-    // Create Data Store with selected URLs (enforced with limit)
-    const dataStoreId = await vertexSearchService.createDataStoreWithUrls(
+    // Schedule the datastore creation via Cloud Tasks
+    const taskName = await CloudTasksService.scheduleDatastoreCreation({
       workspaceId,
-      domain,
-      pagesToIndex
-    );
-
-
-    console.log(`[Setup From Onboarding] Successfully created datastore: ${dataStoreId}`);
-
-    // Update workspace with search config
-    const now = Timestamp.now().toDate();
-    const searchConfig: SearchConfig = {
-      dataStoreId,
-      status: 'verification_pending',
-      domain,
-      pageLimit, // Store the page limit
-      indexedPagesCount: pagesToIndex.length, // Store initial count
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    await workspaceRef.update({
-      searchConfig,
-      updatedAt: now,
+      userId,
+      website,
     });
 
-    console.log(`✅ Vertex AI Search setup complete for workspace ${workspaceId}`);
+    // Update workspace to show creation is scheduled
+    await workspaceRef.update({
+      'searchConfig.status': 'creating',
+      'searchConfig.taskName': taskName,
+      updatedAt: new Date(),
+    });
 
-    // Send admin notification about the new datastore (non-blocking)
-    try {
-      // Get user profile for email notification
-      const userDoc = await adminDb.collection('users').doc(userId).get();
-      const userData = userDoc.data();
-      
-      await EmailService.sendDatastoreCreationNotification({
-        workspaceId,
-        workspaceName: workspaceData?.name || 'Unknown Workspace',
-        domain,
-        dataStoreId,
-        userEmail: userData?.email || decodedToken.email || 'unknown@email.com',
-        userName: userData?.displayName || decodedToken.name || 'Unknown User',
-        indexedPagesCount: pagesToIndex.length,
-        pageLimit,
-      });
-      console.log('[Setup From Onboarding] Admin notification email sent');
-    } catch (emailError) {
-      // Log but don't fail the request
-      console.error('[Setup From Onboarding] Failed to send admin notification:', emailError);
-    }
+    console.log(`[Setup From Onboarding] Datastore creation task scheduled: ${taskName}`);
 
-    // Prepare response with limit information
-    interface SetupResponse {
-      success: boolean;
-      searchConfig: ReturnType<typeof serializeSearchConfig>;
-      message: string;
-      pageLimit: number;
-      indexedPages: number;
-      limitExceeded?: boolean;
-      warning?: string;
-    }
-
-    const response: SetupResponse = {
+    return NextResponse.json({
       success: true,
-      searchConfig: serializeSearchConfig(searchConfig),
-      message: 'Search setup completed successfully',
-      pageLimit,
-      indexedPages: pagesToIndex.length,
-    };
-
-    // If limit was exceeded, add a warning
-    if (limitResult.limitExceeded) {
-      response.limitExceeded = true;
-      response.warning = `Your plan allows up to ${pageLimit} pages. ${pagesToIndex.length} of ${limitResult.requestedCount} pages were indexed.`;
-    }
-
-    return NextResponse.json(response);
+      message: 'Datastore creation scheduled',
+      taskName,
+      status: 'creating',
+    });
 
   } catch (error) {
     console.error('[Setup From Onboarding] Error:', error);
-    
+
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-    
-    // Check for quota errors
-    if (errorMessage.includes('quota') || errorMessage.includes('Resource exhausted')) {
-      return NextResponse.json(
-        { error: 'GCP quota exceeded. Please contact support.' },
-        { status: 429 }
-      );
-    }
 
     return NextResponse.json(
-      { error: `Failed to setup search: ${errorMessage}` },
+      { error: `Failed to schedule datastore creation: ${errorMessage}` },
       { status: 500 }
     );
   }

@@ -52,7 +52,14 @@ export async function POST(
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // Platform guidelines generation removed - platform optimization feature removed
+    // Update campaign description with AI-generated description from the plan
+    const planDescription = planData?.plan?.description;
+    if (planDescription && typeof planDescription === 'string' && planDescription.trim()) {
+      await adminDb.collection('campaigns').doc(campaignId).update({
+        description: planDescription.trim(),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+    }
 
     return NextResponse.json({
       success: true,
