@@ -152,22 +152,11 @@ export function ConnectedSocialAccount({
           onClick={selectable && !disabled ? handleClick : undefined}
         >
           {account.profileImageUrl ? (
-            (account.platform === 'tiktok' || account.platform === 'instagram' || account.platform === 'facebook') ? (
-              // For TikTok, Instagram, and Facebook, use regular img tag to bypass Next.js optimization
-              // These platforms' CDNs often block requests from image optimization services
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={account.profileImageUrl}
-                alt={account.accountName}
-                className="w-full h-full object-cover rounded-full"
-                crossOrigin="anonymous"
-                referrerPolicy="no-referrer"
-                onError={(e) => {
-                  const target = e.target as HTMLImageElement;
-                  target.style.display = 'none';
-                }}
-              />
-            ) : (
+            // Profile images are now stored in Firebase Storage (GCS), so we can use Next.js Image
+            // consistently for all platforms. The getImageUrl function handles URL processing.
+            // If the URL is still an external CDN URL (legacy accounts), fall back to img tag.
+            account.profileImageUrl.includes('storage.googleapis.com') ||
+            account.profileImageUrl.includes('firebasestorage.googleapis.com') ? (
               <Image
                 src={getImageUrl(account.profileImageUrl) || account.profileImageUrl}
                 alt={account.accountName}
@@ -175,6 +164,20 @@ export function ConnectedSocialAccount({
                 sizes="(max-width: 768px) 64px, 80px"
                 className="object-cover"
                 quality={95}
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  target.style.display = 'none';
+                }}
+              />
+            ) : (
+              // Legacy accounts with external CDN URLs - use raw img tag
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={account.profileImageUrl}
+                alt={account.accountName}
+                className="w-full h-full object-cover rounded-full"
+                crossOrigin="anonymous"
+                referrerPolicy="no-referrer"
                 onError={(e) => {
                   const target = e.target as HTMLImageElement;
                   target.style.display = 'none';

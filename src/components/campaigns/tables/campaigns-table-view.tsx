@@ -18,8 +18,8 @@ import {
   RefreshCw,
   Lightbulb,
   Clock,
-  CheckCircle2,
-  PlayCircle
+  PlayCircle,
+  CheckCircle2
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -50,10 +50,10 @@ interface CampaignsTableViewProps {
   onDeleteCampaign?: (campaign: Campaign) => void
   platformFilter?: string[]
   statusFilter?: string[]
-  statusTab?: 'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'all'
-  stats?: { planning: number; in_review: number; scheduled: number; running: number; published: number }
+  statusTab?: 'planning' | 'in_review' | 'scheduled' | 'running' | 'completed' | 'all'
+  stats?: { planning: number; in_review: number; scheduled: number; running: number; completed: number }
   onPlatformFilterChange?: (selected: string[]) => void
-  onStatusTabChange?: (tab: 'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'all') => void
+  onStatusTabChange?: (tab: 'planning' | 'in_review' | 'scheduled' | 'running' | 'completed' | 'all') => void
   onRefresh?: () => void
   isRefreshing?: boolean
 }
@@ -82,10 +82,10 @@ const getStatusDisplay = (campaign: Campaign, tStatus: (key: string) => string) 
       iconClass: 'text-orange-600 dark:text-orange-500',
       label: tStatus('running')
     },
-    published: {
+    completed: {
       icon: <CheckCircle2 className="h-3.5 w-3.5" />,
       iconClass: 'text-green-600 dark:text-green-500',
-      label: tStatus('published')
+      label: tStatus('completed')
     }
   }
 
@@ -157,7 +157,7 @@ export function CampaignsTableView({
   onDeleteCampaign,
   platformFilter = [],
   statusTab = 'all',
-  stats = { planning: 0, in_review: 0, scheduled: 0, running: 0, published: 0 },
+  stats = { planning: 0, in_review: 0, scheduled: 0, running: 0, completed: 0 },
   onPlatformFilterChange,
   onStatusTabChange,
   onRefresh,
@@ -171,12 +171,13 @@ export function CampaignsTableView({
     onSortChange(column)
   }
 
-  // Get unique platforms from campaign posts
-  const getUniquePlatforms = (campaignId: string) => {
+  // Get unique platforms from campaign posts, with fallback to campaign settings
+  const getUniquePlatforms = (campaign: Campaign) => {
     const platformSet = new Set<string>()
     const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
-    const campaignPosts = scheduledPosts.filter(post => post.campaignId === campaignId)
-    
+    const campaignPosts = scheduledPosts.filter(post => post.campaignId === campaign.id)
+
+    // First, try to get platforms from posts
     campaignPosts.forEach(post => {
       post.platforms.forEach(platformOrId => {
         if (supportedPlatforms.includes(platformOrId)) {
@@ -189,7 +190,16 @@ export function CampaignsTableView({
         }
       })
     })
-    
+
+    // If no platforms found from posts, fall back to campaign settings
+    if (platformSet.size === 0 && campaign.settings?.platforms) {
+      campaign.settings.platforms.forEach(platform => {
+        if (supportedPlatforms.includes(platform)) {
+          platformSet.add(platform)
+        }
+      })
+    }
+
     return Array.from(platformSet)
   }
 
@@ -205,13 +215,13 @@ export function CampaignsTableView({
         <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:bg-white dark:hover:bg-palette-dark-lighter">
           <TableHead colSpan={8} className="px-5 py-3">
             <div className="flex items-center justify-between gap-4">
-              <Tabs value={statusTab} onValueChange={(value) => onStatusTabChange?.(value as 'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'all')}>
+              <Tabs value={statusTab} onValueChange={(value) => onStatusTabChange?.(value as 'planning' | 'in_review' | 'scheduled' | 'running' | 'completed' | 'all')}>
                 <TabsList className="bg-transparent border-0 w-full md:w-auto h-auto p-1">
                   <TabsTrigger
                     value="all"
                     className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-palette-orange dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
                   >
-                    {tStatus('all')} ({stats.planning + stats.in_review + stats.scheduled + stats.running + stats.published})
+                    {tStatus('all')} ({stats.planning + stats.in_review + stats.scheduled + stats.running + stats.completed})
                   </TabsTrigger>
                   <TabsTrigger 
                     value="planning" 
@@ -249,13 +259,13 @@ export function CampaignsTableView({
                       <span>{tStatus('running')} ({stats.running})</span>
                     </div>
                   </TabsTrigger>
-                  <TabsTrigger 
-                    value="published" 
+                  <TabsTrigger
+                    value="completed"
                     className="data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-palette-orange dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-md data-[state=active]:font-semibold text-palette-dark/70 dark:text-palette-cream/70 hover:text-palette-dark dark:hover:text-palette-cream hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-500" />
-                      <span>{tStatus('published')} ({stats.published})</span>
+                      <span>{tStatus('completed')} ({stats.completed})</span>
                     </div>
                   </TabsTrigger>
                 </TabsList>
@@ -473,7 +483,7 @@ export function CampaignsTableView({
           </TableRow>
         ) : (
           campaigns.map((campaign) => {
-            const uniquePlatforms = getUniquePlatforms(campaign.id)
+            const uniquePlatforms = getUniquePlatforms(campaign)
             const postsCount = getCampaignPostsCount(campaign.id)
             
             return (

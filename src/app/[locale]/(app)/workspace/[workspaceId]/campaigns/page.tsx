@@ -78,7 +78,7 @@ export default function CampaignsPage() {
   const [platformFilter, setPlatformFilter] = React.useState<string[]>([])
   const [sortBy, setSortBy] = React.useState<'name' | 'date' | 'status' | 'created'>('created')
   const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('desc')
-  const [statusTab, setStatusTab] = React.useState<'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'all'>('all')
+  const [statusTab, setStatusTab] = React.useState<'planning' | 'in_review' | 'scheduled' | 'running' | 'completed' | 'all'>('all')
   const [currentPage, setCurrentPage] = React.useState(1)
   const [rowsPerPage, setRowsPerPage] = React.useState(25)
   const [isRefreshing, setIsRefreshing] = React.useState(false)
@@ -212,7 +212,7 @@ export default function CampaignsPage() {
       in_review: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'in_review').length,
       scheduled: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'scheduled').length,
       running: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'running').length,
-      published: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'published').length,
+      completed: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'completed').length,
     }
   }, [workspaceCampaigns])
 

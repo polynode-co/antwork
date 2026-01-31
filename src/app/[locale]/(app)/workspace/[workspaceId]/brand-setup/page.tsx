@@ -836,40 +836,31 @@ export default function BrandSetupPage() {
             {/* Brand Logo/Favicon or Antwork Logo */}
             <div className="mb-6 relative">
               {logoPreview ? (
-                <div className="relative">
-                  <div className="absolute inset-0 animate-pulse rounded-full bg-palette-orange/20" style={{ transform: 'scale(1.2)' }} />
-                  <Image
-                    src={logoPreview}
-                    alt="Brand Logo"
-                    width={80}
-                    height={80}
-                    className="rounded-full object-contain bg-white/10 p-2 relative z-10"
-                  />
-                </div>
+                <Image
+                  src={logoPreview}
+                  alt="Brand Logo"
+                  width={80}
+                  height={80}
+                  className="rounded-full object-contain bg-white/10 p-2"
+                />
               ) : website && getFaviconUrl(website) && !faviconError ? (
-                <div className="relative">
-                  <div className="absolute inset-0 animate-pulse rounded-full bg-palette-orange/20" style={{ transform: 'scale(1.3)' }} />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={getFaviconUrl(website)!}
-                    alt="Brand Favicon"
-                    width={64}
-                    height={64}
-                    className="rounded-lg object-contain bg-white p-3 relative z-10"
-                    onError={() => setFaviconError(true)}
-                  />
-                </div>
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={getFaviconUrl(website)!}
+                  alt="Brand Favicon"
+                  width={64}
+                  height={64}
+                  className="rounded-lg object-contain bg-white p-3"
+                  onError={() => setFaviconError(true)}
+                />
               ) : (
-                <div className="relative">
-                  <div className="absolute inset-0 animate-pulse rounded-full bg-palette-orange/20" style={{ transform: 'scale(1.3)' }} />
-                  <Image
-                    src="/logo.svg"
-                    alt="Antwork Logo"
-                    width={64}
-                    height={64}
-                    className="rounded-lg object-contain bg-white/10 p-3 relative z-10"
-                  />
-                </div>
+                <Image
+                  src="/logo.svg"
+                  alt="Antwork Logo"
+                  width={64}
+                  height={64}
+                  className="rounded-lg object-contain bg-white/10 p-3"
+                />
               )}
             </div>
 

@@ -8,7 +8,6 @@ import { PostActionsBar } from './post-actions-bar'
 import { PlatformContentTabs } from './platform-content-tabs'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
-import { Button } from '@/components/ui/button'
 import { SocialAccount } from '@/types/database'
 
 interface PostContentEditorProps {
@@ -32,7 +31,6 @@ interface PostContentEditorProps {
   onActivePlatformTabChange?: (platformId: string) => void
   selectedPlatforms?: string[]
   socialAccounts?: SocialAccount[]
-  onAIOptimizeAll?: () => void
   isOptimizingPlatforms?: boolean
 }
 
@@ -56,7 +54,6 @@ export function PostContentEditor({
   onActivePlatformTabChange,
   selectedPlatforms = [],
   socialAccounts = [],
-  onAIOptimizeAll,
   isOptimizingPlatforms = false,
 }: PostContentEditorProps) {
   const t = useTranslations('compose.editor.postContent')
@@ -225,7 +222,7 @@ export function PostContentEditor({
               {tOptimization('toggle')}
             </Label>
 
-            {/* Generate with AI Button */}
+            {/* Generate with AI Button - Hidden for now
             {onAIOptimizeAll && (
               <Button
                 onClick={onAIOptimizeAll}
@@ -245,6 +242,7 @@ export function PostContentEditor({
                 {tOptimization('generateWithAI')}
               </Button>
             )}
+            */}
           </div>
         )}
       </div>

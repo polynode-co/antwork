@@ -62,10 +62,10 @@ export function PlatformContentTabs({
   const maxLength = activePlatform ? PLATFORM_TEXT_LIMITS[activePlatform] || 3000 : 3000
 
   // Get current text for active platform
-  // platformTexts is keyed by account ID when platform optimization is enabled
-  const activeAccountId = activeAccount?.id
-  const currentText = activeAccountId && activeAccountId in platformTexts
-    ? platformTexts[activeAccountId]
+  // platformTexts is keyed by platform name (lowercase) from the database
+  const activePlatformKey = activeAccount?.platform.toLowerCase()
+  const currentText = activePlatformKey && activePlatformKey in platformTexts
+    ? platformTexts[activePlatformKey]
     : baseContent
 
   // Character count
@@ -75,9 +75,11 @@ export function PlatformContentTabs({
   const isOverLimit = characterCount > maxLength
 
   // Check if platform has custom text (different from base)
-  // platformTexts is keyed by account ID
+  // platformTexts is keyed by platform name (lowercase)
   const hasCustomText = (accountId: string) => {
-    const text = platformTexts[accountId]
+    const account = socialAccounts.find(acc => acc.id === accountId)
+    const platformKey = account?.platform.toLowerCase()
+    const text = platformKey ? platformTexts[platformKey] : undefined
     return text !== undefined && text !== baseContent
   }
 
@@ -87,9 +89,9 @@ export function PlatformContentTabs({
   // Handle emoji insertion
   const handleEmojiSelect = (emoji: string) => {
     if (isOptimizing) return
-    // Use account ID as key since platformTexts is keyed by account ID
-    const accountId = activeAccount?.id || selectedAccounts[0]?.id
-    if (!accountId) return
+    // Use platform name (lowercase) as key since platformTexts is keyed by platform name
+    const platformKey = activeAccount?.platform.toLowerCase() || selectedAccounts[0]?.platform.toLowerCase()
+    if (!platformKey) return
 
     const position = cursorPosition
     const beforeCursor = currentText.substring(0, position)
@@ -97,7 +99,7 @@ export function PlatformContentTabs({
     const newContent = `${beforeCursor}${emoji}${afterCursor}`
 
     if (newContent.length <= maxLength) {
-      onPlatformTextChange(accountId, newContent)
+      onPlatformTextChange(platformKey, newContent)
       // Update cursor position
       setTimeout(() => {
         if (textareaRef.current) {
@@ -141,8 +143,9 @@ export function PlatformContentTabs({
             const hasCustom = hasCustomText(account.id)
             const platform = account.platform.toLowerCase() as Platform
             const limit = PLATFORM_TEXT_LIMITS[platform] || 3000
-            // Use account ID for lookup since platformTexts is keyed by account ID
-            const text = account.id in platformTexts ? platformTexts[account.id] : baseContent
+            // Use platform name (lowercase) for lookup since platformTexts is keyed by platform name
+            const platformKey = account.platform.toLowerCase()
+            const text = platformKey in platformTexts ? platformTexts[platformKey] : baseContent
             const isOver = text.length > limit
             const isEmpty = !text || text.trim().length === 0
             const hasError = isOver || isEmpty
@@ -216,10 +219,10 @@ export function PlatformContentTabs({
             ref={textareaRef}
             value={currentText}
             onChange={(e) => {
-              // Use account ID as key since platformTexts is keyed by account ID
-              const accountId = activeAccount?.id || selectedAccounts[0]?.id
-              if (accountId) {
-                onPlatformTextChange(accountId, e.target.value)
+              // Use platform name (lowercase) as key since platformTexts is keyed by platform name
+              const platformKey = activeAccount?.platform.toLowerCase() || selectedAccounts[0]?.platform.toLowerCase()
+              if (platformKey) {
+                onPlatformTextChange(platformKey, e.target.value)
               }
             }}
             onSelect={handleSelectionChange}

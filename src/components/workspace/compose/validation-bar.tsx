@@ -22,6 +22,7 @@ interface ValidationBarProps {
   socialAccounts: SocialAccount[]
   platformTexts?: Record<string, string> // Platform-specific texts (key is platform name lowercase)
   onValidationChange?: (hasErrors: boolean) => void // Callback to report validation status
+  onPlatformValidationsChange?: (validations: Record<string, boolean>) => void // Callback to report per-platform validation (accountId -> isValid)
   className?: string
   reelsPlatforms?: string[] // Account IDs of platforms selected in reels/shorts section
   // Platform optimization mode props
@@ -50,6 +51,7 @@ export function ValidationBar({
   socialAccounts,
   platformTexts,
   onValidationChange,
+  onPlatformValidationsChange,
   className,
   reelsPlatforms = [],
   isPlatformOptimized = false,
@@ -249,6 +251,17 @@ export function ValidationBar({
       onValidationChange(!allValid && selectedPlatforms.length > 0)
     }
   }, [allValid, selectedPlatforms.length, onValidationChange])
+
+  // Report per-platform validation status to parent
+  React.useEffect(() => {
+    if (onPlatformValidationsChange) {
+      const platformValidationMap: Record<string, boolean> = {}
+      validations.forEach(v => {
+        platformValidationMap[v.platformId] = v.overallValid
+      })
+      onPlatformValidationsChange(platformValidationMap)
+    }
+  }, [validations, onPlatformValidationsChange])
 
   // Hook must be called unconditionally before any early returns
   const [isExpanded, setIsExpanded] = React.useState(false)

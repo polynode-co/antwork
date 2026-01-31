@@ -61,7 +61,7 @@ export async function POST(
       );
     }
 
-    const { userId, workspaceId, platforms: requestedPlatforms } = body || {};
+    const { userId, workspaceId, platforms: requestedPlatforms, userLocale } = body || {};
     const campaignId = params.campaignId;
 
     // Validate required fields
@@ -151,6 +151,7 @@ export async function POST(
       userId,
       workspaceId,
       platforms: requestedPlatforms,
+      userLocale, // Pass user's application language for plan content
     });
 
     // Update campaign with task name

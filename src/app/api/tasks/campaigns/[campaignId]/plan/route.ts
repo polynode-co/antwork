@@ -117,28 +117,296 @@ interface CampaignPlan {
   estimatedPosts: number;
 }
 
-// Optimal posting time slots
-const OPTIMAL_TIME_SLOTS = [
-  { hour: 7, minute: 0 },
-  { hour: 8, minute: 0 },
-  { hour: 8, minute: 30 },
-  { hour: 9, minute: 0 },
-  { hour: 9, minute: 30 },
-  { hour: 10, minute: 0 },
-  { hour: 11, minute: 0 },
-  { hour: 12, minute: 0 },
-  { hour: 12, minute: 30 },
-  { hour: 13, minute: 0 },
-  { hour: 13, minute: 30 },
-  { hour: 14, minute: 0 },
-  { hour: 17, minute: 0 },
-  { hour: 17, minute: 30 },
-  { hour: 18, minute: 0 },
-  { hour: 18, minute: 30 },
-  { hour: 19, minute: 0 },
-  { hour: 19, minute: 30 },
+// Platform-specific optimal posting times based on engagement research
+// Each platform has different peak engagement windows
+const PLATFORM_OPTIMAL_TIMES: Record<string, Array<{ hour: number; minute: number; weight: number }>> = {
+  linkedin: [
+    // Weekday mornings (professionals checking before work)
+    { hour: 7, minute: 30, weight: 3 },
+    { hour: 8, minute: 0, weight: 4 },
+    { hour: 8, minute: 30, weight: 3 },
+    // Mid-morning (work break)
+    { hour: 10, minute: 0, weight: 4 },
+    { hour: 10, minute: 30, weight: 3 },
+    // Lunch time
+    { hour: 12, minute: 0, weight: 5 },
+    { hour: 12, minute: 30, weight: 4 },
+    // Afternoon
+    { hour: 14, minute: 0, weight: 3 },
+    // End of workday
+    { hour: 17, minute: 0, weight: 4 },
+    { hour: 17, minute: 30, weight: 3 },
+  ],
+  x: [
+    // Morning commute
+    { hour: 8, minute: 0, weight: 3 },
+    { hour: 9, minute: 0, weight: 4 },
+    // Lunch break
+    { hour: 12, minute: 0, weight: 5 },
+    { hour: 13, minute: 0, weight: 4 },
+    // Afternoon
+    { hour: 15, minute: 0, weight: 3 },
+    { hour: 16, minute: 0, weight: 4 },
+    // Evening peak
+    { hour: 17, minute: 0, weight: 4 },
+    { hour: 18, minute: 0, weight: 5 },
+    { hour: 19, minute: 0, weight: 4 },
+    { hour: 20, minute: 0, weight: 3 },
+  ],
+  instagram: [
+    // Morning
+    { hour: 7, minute: 0, weight: 3 },
+    { hour: 8, minute: 0, weight: 3 },
+    // Lunch
+    { hour: 11, minute: 0, weight: 4 },
+    { hour: 12, minute: 0, weight: 4 },
+    { hour: 13, minute: 0, weight: 3 },
+    // Afternoon/Evening peak
+    { hour: 17, minute: 0, weight: 4 },
+    { hour: 18, minute: 0, weight: 5 },
+    { hour: 19, minute: 0, weight: 5 },
+    { hour: 20, minute: 0, weight: 4 },
+    { hour: 21, minute: 0, weight: 3 },
+  ],
+  facebook: [
+    // Morning
+    { hour: 9, minute: 0, weight: 4 },
+    { hour: 10, minute: 0, weight: 3 },
+    // Lunch
+    { hour: 12, minute: 0, weight: 4 },
+    { hour: 13, minute: 0, weight: 5 },
+    // Afternoon
+    { hour: 15, minute: 0, weight: 4 },
+    { hour: 16, minute: 0, weight: 4 },
+    // Evening
+    { hour: 18, minute: 0, weight: 4 },
+    { hour: 19, minute: 0, weight: 5 },
+    { hour: 20, minute: 0, weight: 4 },
+  ],
+  tiktok: [
+    // Morning
+    { hour: 7, minute: 0, weight: 3 },
+    { hour: 8, minute: 0, weight: 3 },
+    // Midday
+    { hour: 12, minute: 0, weight: 4 },
+    // Evening peak (highest engagement)
+    { hour: 19, minute: 0, weight: 5 },
+    { hour: 20, minute: 0, weight: 5 },
+    { hour: 21, minute: 0, weight: 5 },
+    { hour: 22, minute: 0, weight: 4 },
+  ],
+  youtube: [
+    // Afternoon
+    { hour: 14, minute: 0, weight: 3 },
+    { hour: 15, minute: 0, weight: 4 },
+    { hour: 16, minute: 0, weight: 4 },
+    // Evening peak
+    { hour: 17, minute: 0, weight: 4 },
+    { hour: 18, minute: 0, weight: 5 },
+    { hour: 19, minute: 0, weight: 5 },
+    { hour: 20, minute: 0, weight: 5 },
+    { hour: 21, minute: 0, weight: 4 },
+  ],
+  pinterest: [
+    // Evening/Night peak
+    { hour: 20, minute: 0, weight: 5 },
+    { hour: 21, minute: 0, weight: 5 },
+    { hour: 22, minute: 0, weight: 4 },
+    { hour: 23, minute: 0, weight: 3 },
+    // Lunch
+    { hour: 12, minute: 0, weight: 3 },
+    { hour: 14, minute: 0, weight: 3 },
+  ],
+  threads: [
+    // Similar to Instagram
+    { hour: 8, minute: 0, weight: 3 },
+    { hour: 12, minute: 0, weight: 4 },
+    { hour: 17, minute: 0, weight: 4 },
+    { hour: 18, minute: 0, weight: 5 },
+    { hour: 19, minute: 0, weight: 5 },
+    { hour: 20, minute: 0, weight: 4 },
+  ],
+};
+
+// Default/fallback optimal time slots (balanced across the day)
+const DEFAULT_OPTIMAL_TIMES = [
+  { hour: 9, minute: 0, weight: 4 },
+  { hour: 10, minute: 0, weight: 3 },
+  { hour: 12, minute: 0, weight: 5 },
+  { hour: 13, minute: 0, weight: 4 },
+  { hour: 15, minute: 0, weight: 3 },
+  { hour: 17, minute: 0, weight: 4 },
+  { hour: 18, minute: 0, weight: 5 },
+  { hour: 19, minute: 0, weight: 4 },
+  { hour: 20, minute: 0, weight: 3 },
 ];
 
+interface ExistingPost {
+  scheduledFor: Date;
+  platforms: string[];
+}
+
+/**
+ * Get optimal time slots for given platforms, merging and weighting by platform importance
+ */
+function getOptimalTimesForPlatforms(platforms: string[]): Array<{ hour: number; minute: number; weight: number }> {
+  if (!platforms || platforms.length === 0) {
+    return DEFAULT_OPTIMAL_TIMES;
+  }
+
+  // Collect all time slots from all platforms
+  const timeMap = new Map<string, { hour: number; minute: number; totalWeight: number; count: number }>();
+
+  for (const platform of platforms) {
+    const platformTimes = PLATFORM_OPTIMAL_TIMES[platform.toLowerCase()] || DEFAULT_OPTIMAL_TIMES;
+    for (const slot of platformTimes) {
+      const key = `${slot.hour}:${slot.minute}`;
+      const existing = timeMap.get(key);
+      if (existing) {
+        existing.totalWeight += slot.weight;
+        existing.count += 1;
+      } else {
+        timeMap.set(key, { hour: slot.hour, minute: slot.minute, totalWeight: slot.weight, count: 1 });
+      }
+    }
+  }
+
+  // Convert to array and calculate average weight
+  const slots = Array.from(timeMap.values()).map(slot => ({
+    hour: slot.hour,
+    minute: slot.minute,
+    weight: slot.totalWeight / slot.count, // Average weight across platforms
+  }));
+
+  // Sort by weight (descending) then by hour
+  slots.sort((a, b) => {
+    if (b.weight !== a.weight) return b.weight - a.weight;
+    return a.hour - b.hour;
+  });
+
+  return slots.length > 0 ? slots : DEFAULT_OPTIMAL_TIMES;
+}
+
+/**
+ * Select an optimal time slot considering:
+ * - Platform-specific optimal times
+ * - Existing scheduled posts (to avoid conflicts)
+ * - Distribution across different time periods
+ * - Day of week variations
+ */
+function selectOptimalTimeSlot(
+  date: Date,
+  platforms: string[],
+  existingPosts: ExistingPost[],
+  usedTimeSlotsForDate: Set<string>
+): { hour: number; minute: number } {
+  const optimalTimes = getOptimalTimesForPlatforms(platforms);
+  const dayOfWeek = date.getDay(); // 0 = Sunday, 6 = Saturday
+  const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+
+  // Adjust times for weekends (people wake up later, more evening activity)
+  const adjustedTimes = optimalTimes.map(slot => {
+    if (isWeekend && slot.hour < 9) {
+      // Shift early morning slots to later on weekends
+      return { ...slot, hour: slot.hour + 2, weight: slot.weight * 0.8 };
+    }
+    if (isWeekend && slot.hour >= 10 && slot.hour <= 14) {
+      // Boost midday slots on weekends
+      return { ...slot, weight: slot.weight * 1.2 };
+    }
+    return slot;
+  });
+
+  // Sort by weight with some randomization to avoid always picking the same slot
+  const shuffledTimes = adjustedTimes
+    .map(slot => ({ ...slot, sortKey: slot.weight + (Math.random() * 0.5) }))
+    .sort((a, b) => b.sortKey - a.sortKey);
+
+  // Find a non-conflicting slot
+  for (const slot of shuffledTimes) {
+    const slotKey = `${slot.hour}:${slot.minute}`;
+
+    // Skip if we already used this time slot for this date
+    if (usedTimeSlotsForDate.has(slotKey)) {
+      continue;
+    }
+
+    // Check for conflicts with existing posts
+    const testDate = new Date(date);
+    testDate.setHours(slot.hour, slot.minute, 0, 0);
+
+    let hasConflict = false;
+    for (const existing of existingPosts) {
+      const existingDate = existing.scheduledFor instanceof Date
+        ? existing.scheduledFor
+        : new Date(existing.scheduledFor);
+
+      if (isNaN(existingDate.getTime())) continue;
+
+      const timeDiff = Math.abs(testDate.getTime() - existingDate.getTime());
+      const thirtyMinutes = 30 * 60 * 1000;
+
+      if (timeDiff < thirtyMinutes) {
+        const platformsOverlap = platforms.some(p =>
+          existing.platforms.map(ep => ep.toLowerCase()).includes(p.toLowerCase())
+        );
+        if (platformsOverlap) {
+          hasConflict = true;
+          break;
+        }
+      }
+    }
+
+    if (!hasConflict) {
+      return { hour: slot.hour, minute: slot.minute };
+    }
+  }
+
+  // If all optimal slots conflict, try to find any non-conflicting slot
+  // by expanding to all hours
+  for (let hour = 8; hour <= 21; hour++) {
+    for (const minute of [0, 30]) {
+      const slotKey = `${hour}:${minute}`;
+      if (usedTimeSlotsForDate.has(slotKey)) continue;
+
+      const testDate = new Date(date);
+      testDate.setHours(hour, minute, 0, 0);
+
+      let hasConflict = false;
+      for (const existing of existingPosts) {
+        const existingDate = existing.scheduledFor instanceof Date
+          ? existing.scheduledFor
+          : new Date(existing.scheduledFor);
+
+        if (isNaN(existingDate.getTime())) continue;
+
+        const timeDiff = Math.abs(testDate.getTime() - existingDate.getTime());
+        const thirtyMinutes = 30 * 60 * 1000;
+
+        if (timeDiff < thirtyMinutes) {
+          const platformsOverlap = platforms.some(p =>
+            existing.platforms.map(ep => ep.toLowerCase()).includes(p.toLowerCase())
+          );
+          if (platformsOverlap) {
+            hasConflict = true;
+            break;
+          }
+        }
+      }
+
+      if (!hasConflict) {
+        return { hour, minute };
+      }
+    }
+  }
+
+  // Last resort: return first optimal time
+  return { hour: optimalTimes[0].hour, minute: optimalTimes[0].minute };
+}
+
+/**
+ * Calculate posting dates based on frequency (dates only, times assigned later)
+ */
 function calculatePostingDates(
   startDate: Date,
   endDate: Date,
@@ -151,14 +419,14 @@ function calculatePostingDates(
   if (isNaN(start.getTime()) || isNaN(end.getTime())) {
     process.stderr.write(`[calculatePostingDates] ERROR: Invalid dates!\n`);
     const fallback = new Date();
-    const timeSlot = OPTIMAL_TIME_SLOTS[0];
-    fallback.setHours(timeSlot.hour, timeSlot.minute, 0, 0);
+    fallback.setHours(12, 0, 0, 0); // Noon as placeholder
     return [fallback];
   }
 
   const totalDays = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
   const freqLower = postingFrequency.toLowerCase();
   let numberOfPosts = 1;
+  let postsPerDay = 1;
 
   if (
     freqLower.includes('multiple times per day') ||
@@ -166,6 +434,7 @@ function calculatePostingDates(
     freqLower.includes('varias veces al día')
   ) {
     numberOfPosts = totalDays * 2;
+    postsPerDay = 2;
   } else if (
     freqLower.includes('once per day') ||
     freqLower.includes('daily') ||
@@ -173,6 +442,7 @@ function calculatePostingDates(
     freqLower.includes('diario')
   ) {
     numberOfPosts = totalDays;
+    postsPerDay = 1;
   } else if (
     freqLower.includes('3-5 times per week') ||
     freqLower.includes('3-5')
@@ -207,22 +477,35 @@ function calculatePostingDates(
 
   if (numberOfPosts === 1) {
     const midDate = new Date(start.getTime() + (end.getTime() - start.getTime()) / 2);
-    const timeSlot = OPTIMAL_TIME_SLOTS[0];
-    midDate.setHours(timeSlot.hour, timeSlot.minute, 0, 0);
+    midDate.setHours(12, 0, 0, 0); // Placeholder time
     dates.push(midDate);
   } else {
-    const interval = (end.getTime() - start.getTime()) / (numberOfPosts - 1);
     const startDateOnly = new Date(start.getFullYear(), start.getMonth(), start.getDate());
     const endDateOnly = new Date(end.getFullYear(), end.getMonth(), end.getDate());
 
-    for (let i = 0; i < numberOfPosts; i++) {
-      const postDate = new Date(start.getTime() + (interval * i));
-      const timeSlot = OPTIMAL_TIME_SLOTS[i % OPTIMAL_TIME_SLOTS.length];
-      postDate.setHours(timeSlot.hour, timeSlot.minute, 0, 0);
+    if (postsPerDay > 1) {
+      // For multiple posts per day, iterate through each day
+      const currentDate = new Date(startDateOnly);
+      while (currentDate <= endDateOnly && dates.length < numberOfPosts) {
+        for (let p = 0; p < postsPerDay && dates.length < numberOfPosts; p++) {
+          const postDate = new Date(currentDate);
+          postDate.setHours(12, 0, 0, 0); // Placeholder time
+          dates.push(postDate);
+        }
+        currentDate.setDate(currentDate.getDate() + 1);
+      }
+    } else {
+      // Distribute posts evenly across the period
+      const interval = (end.getTime() - start.getTime()) / (numberOfPosts - 1);
 
-      const postDateOnly = new Date(postDate.getFullYear(), postDate.getMonth(), postDate.getDate());
-      if (postDateOnly >= startDateOnly && postDateOnly <= endDateOnly) {
-        dates.push(postDate);
+      for (let i = 0; i < numberOfPosts; i++) {
+        const postDate = new Date(start.getTime() + (interval * i));
+        postDate.setHours(12, 0, 0, 0); // Placeholder time
+
+        const postDateOnly = new Date(postDate.getFullYear(), postDate.getMonth(), postDate.getDate());
+        if (postDateOnly >= startDateOnly && postDateOnly <= endDateOnly) {
+          dates.push(postDate);
+        }
       }
     }
   }
@@ -231,19 +514,82 @@ function calculatePostingDates(
 
   if (dates.length === 0) {
     const fallbackDate = new Date(start);
-    const timeSlot = OPTIMAL_TIME_SLOTS[0];
-    fallbackDate.setHours(timeSlot.hour, timeSlot.minute, 0, 0);
+    fallbackDate.setHours(12, 0, 0, 0);
     dates.push(fallbackDate);
   }
 
   return dates;
 }
 
-function getVariedPostingTime(index: number): string {
-  const timeSlot = OPTIMAL_TIME_SLOTS[index % OPTIMAL_TIME_SLOTS.length];
-  const hour = String(timeSlot.hour).padStart(2, '0');
-  const minute = String(timeSlot.minute).padStart(2, '0');
+/**
+ * Get a varied posting time based on platforms and index
+ * Used as fallback when full optimization isn't available
+ */
+function getVariedPostingTime(index: number, platforms?: string[]): string {
+  const optimalTimes = platforms && platforms.length > 0
+    ? getOptimalTimesForPlatforms(platforms)
+    : DEFAULT_OPTIMAL_TIMES;
+
+  // Use weighted random selection instead of sequential
+  const totalWeight = optimalTimes.reduce((sum, slot) => sum + slot.weight, 0);
+  let randomValue = (index * 7919) % totalWeight; // Deterministic pseudo-random based on index
+
+  for (const slot of optimalTimes) {
+    randomValue -= slot.weight;
+    if (randomValue <= 0) {
+      const hour = String(slot.hour).padStart(2, '0');
+      const minute = String(slot.minute).padStart(2, '0');
+      return `${hour}:${minute}`;
+    }
+  }
+
+  // Fallback
+  const fallbackSlot = optimalTimes[index % optimalTimes.length];
+  const hour = String(fallbackSlot.hour).padStart(2, '0');
+  const minute = String(fallbackSlot.minute).padStart(2, '0');
   return `${hour}:${minute}`;
+}
+
+/**
+ * Assign optimal times to posting dates considering platform, conflicts, and distribution
+ */
+function assignOptimalTimesToDates(
+  postingDates: Date[],
+  platforms: string[],
+  existingPosts: ExistingPost[]
+): Date[] {
+  const datesWithTimes: Date[] = [];
+
+  // Track used time slots per date to ensure variety
+  const usedTimeSlotsPerDate = new Map<string, Set<string>>();
+
+  for (let i = 0; i < postingDates.length; i++) {
+    const date = new Date(postingDates[i]);
+    const dateKey = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+
+    // Get or create the set of used slots for this date
+    if (!usedTimeSlotsPerDate.has(dateKey)) {
+      usedTimeSlotsPerDate.set(dateKey, new Set());
+    }
+    const usedSlots = usedTimeSlotsPerDate.get(dateKey)!;
+
+    // Select optimal time for this post
+    const timeSlot = selectOptimalTimeSlot(
+      date,
+      platforms,
+      existingPosts,
+      usedSlots
+    );
+
+    // Mark this time slot as used for this date
+    usedSlots.add(`${timeSlot.hour}:${timeSlot.minute}`);
+
+    // Apply the time to the date
+    date.setHours(timeSlot.hour, timeSlot.minute, 0, 0);
+    datesWithTimes.push(date);
+  }
+
+  return datesWithTimes;
 }
 
 /**
@@ -268,7 +614,10 @@ export async function POST(
     }
 
     const payload: CampaignPlanTaskPayload = await request.json();
-    const { userId, workspaceId, platforms: requestedPlatforms } = payload;
+    const { userId, workspaceId, platforms: requestedPlatforms, userLocale } = payload;
+
+    // User's application language for plan content (falls back to 'en')
+    const planLanguage = userLocale || 'en';
 
     // Validate required fields
     if (!userId || !workspaceId || !campaignId) {
@@ -407,23 +756,23 @@ export async function POST(
       console.warn('[Campaign Plan Task] Failed to check search config:', error);
     }
 
-    // Calculate posting dates
+    // Calculate posting dates (without times initially)
     const postingFrequency = campaign.settings?.postingFrequency || campaign.postFrequency || 'weekly';
     const startDate = parseFirestoreDate(campaign.startDate);
     const endDate = parseFirestoreDate(campaign.endDate);
-    const postingDates = calculatePostingDates(startDate, endDate, postingFrequency);
+    const rawPostingDates = calculatePostingDates(startDate, endDate, postingFrequency);
 
-    // Get existing scheduled posts
+    // Get existing scheduled posts to avoid conflicts
     const existingPostsQuery = await adminDb
       .collection('posts')
       .where('workspaceId', '==', workspaceId)
       .where('status', 'in', ['draft', 'scheduled'])
       .get();
 
-    const existingPosts = existingPostsQuery.docs.map(doc => {
+    const existingPosts: ExistingPost[] = existingPostsQuery.docs.map(doc => {
       const data = doc.data();
       return {
-        scheduledFor: data.scheduledFor?.toDate ? data.scheduledFor.toDate() : data.scheduledFor,
+        scheduledFor: data.scheduledFor?.toDate ? data.scheduledFor.toDate() : new Date(data.scheduledFor),
         platforms: data.platforms || [],
       };
     });
@@ -433,6 +782,16 @@ export async function POST(
       ? requestedPlatforms
       : (campaign.settings?.platforms || []);
     const finalPlatforms = requestedPlatformsList;
+
+    // Assign optimal times to posting dates considering:
+    // - Platform-specific optimal engagement times
+    // - Existing scheduled posts (avoid conflicts)
+    // - Distribution across different times of day
+    const postingDates = assignOptimalTimesToDates(
+      rawPostingDates,
+      finalPlatforms,
+      existingPosts
+    );
 
     // Try to fetch website content
     const websiteContent = await fetchWebsiteContent(workspaceId);
@@ -558,8 +917,8 @@ ${websiteContent?.source === 'vertex_search' && websiteContent.dataStoreId ? `
 CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ', the website content/tool provided above' : ''}, and Google Search results. DO NOT invent, fabricate, or make up ANY information.
 
 === LANGUAGE REQUIREMENT (CRITICAL) ===
-${campaignContext.language && campaignContext.language !== 'en' ? `
-ALL GENERATED CONTENT MUST BE IN ${campaignContext.language === 'es' ? 'SPANISH (Español)' : campaignContext.language === 'fr' ? 'FRENCH (Français)' : campaignContext.language === 'de' ? 'GERMAN (Deutsch)' : campaignContext.language === 'pt' ? 'PORTUGUESE (Português)' : campaignContext.language === 'it' ? 'ITALIAN (Italiano)' : campaignContext.language.toUpperCase()}.
+${planLanguage && planLanguage !== 'en' ? `
+ALL GENERATED CONTENT MUST BE IN ${planLanguage === 'es' ? 'SPANISH (Español)' : planLanguage === 'fr' ? 'FRENCH (Français)' : planLanguage === 'de' ? 'GERMAN (Deutsch)' : planLanguage === 'pt' ? 'PORTUGUESE (Português)' : planLanguage === 'it' ? 'ITALIAN (Italiano)' : planLanguage.toUpperCase()}.
 This includes:
 - Campaign description
 - Post focus descriptions (postFocus field)
@@ -656,7 +1015,7 @@ IMPORTANT REQUIREMENTS:
 - Each post should ONLY have labels/chips - NO descriptions or content (except postFocus which is a 1-2 sentence description)
 - CRITICAL: Vary posting times across all posts - DO NOT use 09:00 for every post
 - Each post must have a unique scheduledFor date matching one of the posting dates provided
-${campaignContext.language && campaignContext.language !== 'en' ? `- LANGUAGE: Generate ALL text content (description, postFocus, topics) in ${campaignContext.language === 'es' ? 'SPANISH' : campaignContext.language.toUpperCase()}` : ''}
+${planLanguage && planLanguage !== 'en' ? `- LANGUAGE: Generate ALL text content (description, postFocus, topics) in ${planLanguage === 'es' ? 'SPANISH' : planLanguage.toUpperCase()}` : ''}
 `;
 
     // Build tools
@@ -771,12 +1130,13 @@ ${campaignContext.language && campaignContext.language !== 'en' ? `- LANGUAGE: G
       const flattenedCustomTones = customTones.flat().filter((s): s is string => typeof s === 'string');
       const defaultTones: string[] = flattenedCustomTones.length > 0 ? flattenedCustomTones : ['Professional', 'Friendly'];
 
+      const fallbackPlatforms = requestedPlatforms || campaign.settings?.platforms || ['x'];
       planJson = {
         description: campaign.description || 'Campaign focusing on engaging the target audience with varied content formats.',
         posts: postingDates.map((date, idx) => ({
           scheduledFor: date.toISOString(),
-          suggestedTime: getVariedPostingTime(idx),
-          platforms: requestedPlatforms || campaign.settings?.platforms || ['x'],
+          suggestedTime: getVariedPostingTime(idx, fallbackPlatforms),
+          platforms: fallbackPlatforms,
           targetAudience: (() => {
             const campaignAudience = campaign.settings?.targetAudience;
             if (Array.isArray(campaignAudience) && campaignAudience.length > 0) {
@@ -816,7 +1176,7 @@ ${campaignContext.language && campaignContext.language !== 'en' ? `- LANGUAGE: G
     if (!planJson.posts || !Array.isArray(planJson.posts) || planJson.posts.length === 0) {
       planJson.posts = postingDates.map((date, idx) => ({
         scheduledFor: date.toISOString(),
-        suggestedTime: getVariedPostingTime(idx),
+        suggestedTime: getVariedPostingTime(idx, agreedPlatforms),
         platforms: agreedPlatforms,
         targetAudience: [campaign.settings?.targetAudience || 'General audience'],
         primaryPurpose: [purposesToDistribute[idx % purposesToDistribute.length]],
@@ -877,20 +1237,36 @@ ${campaignContext.language && campaignContext.language !== 'en' ? `- LANGUAGE: G
       return false;
     };
 
-    // Helper function to find a non-conflicting time
+    // Helper function to find a non-conflicting time using platform-specific optimal times
     const findNonConflictingTime = (dateStr: string, platforms: string[], startIdx: number): string => {
       const date = new Date(dateStr);
       if (isNaN(date.getTime())) return dateStr;
 
-      for (let i = 0; i < OPTIMAL_TIME_SLOTS.length; i++) {
-        const slotIdx = (startIdx + i) % OPTIMAL_TIME_SLOTS.length;
-        const timeSlot = OPTIMAL_TIME_SLOTS[slotIdx];
+      // Get optimal times for the specific platforms
+      const optimalTimes = getOptimalTimesForPlatforms(platforms);
+
+      for (let i = 0; i < optimalTimes.length; i++) {
+        const slotIdx = (startIdx + i) % optimalTimes.length;
+        const timeSlot = optimalTimes[slotIdx];
         const testDate = new Date(date);
         testDate.setHours(timeSlot.hour, timeSlot.minute, 0, 0);
         const testDateStr = testDate.toISOString();
 
         if (!hasTimeConflict(testDateStr, platforms)) {
           return testDateStr;
+        }
+      }
+
+      // If all optimal times conflict, try any available time slot
+      for (let hour = 8; hour <= 21; hour++) {
+        for (const minute of [0, 30]) {
+          const testDate = new Date(date);
+          testDate.setHours(hour, minute, 0, 0);
+          const testDateStr = testDate.toISOString();
+
+          if (!hasTimeConflict(testDateStr, platforms)) {
+            return testDateStr;
+          }
         }
       }
 
@@ -904,11 +1280,10 @@ ${campaignContext.language && campaignContext.language !== 'en' ? `- LANGUAGE: G
         : agreedPlatforms;
 
       let scheduledFor = post.scheduledFor || postingDates[idx]?.toISOString() || new Date().toISOString();
-      const suggestedTime = post.suggestedTime || getVariedPostingTime(idx);
+      const finalPlatformsForPost = postPlatforms.length > 0 ? postPlatforms : agreedPlatforms;
+      const suggestedTime = post.suggestedTime || getVariedPostingTime(idx, finalPlatformsForPost);
 
       scheduledFor = applyTimeToDate(scheduledFor, suggestedTime);
-
-      const finalPlatformsForPost = postPlatforms.length > 0 ? postPlatforms : agreedPlatforms;
       if (hasTimeConflict(scheduledFor, finalPlatformsForPost)) {
         scheduledFor = findNonConflictingTime(scheduledFor, finalPlatformsForPost, idx);
       }

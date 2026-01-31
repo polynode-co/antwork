@@ -280,7 +280,7 @@ export async function POST(request: NextRequest) {
           const allPostsDiscarded = approvedCount === 0 && keptAsDraftCount === 0 && discardedCount > 0;
 
           // Determine new status based on campaign dates and whether posts remain
-          let newStatus: 'scheduled' | 'running' | 'published' | 'completed' = 'scheduled';
+          let newStatus: 'scheduled' | 'running' | 'completed' = 'scheduled';
 
           if (allPostsDiscarded) {
             // If all posts were discarded, campaign is effectively completed/cancelled
@@ -292,7 +292,7 @@ export async function POST(request: NextRequest) {
             if (now >= startDate && now <= endDate) {
               newStatus = 'running';
             } else if (now > endDate) {
-              newStatus = 'published';
+              newStatus = 'completed';
             } else {
               newStatus = 'scheduled';
             }

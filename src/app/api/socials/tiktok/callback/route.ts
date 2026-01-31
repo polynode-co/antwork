@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { storeSocialProfileImage } from '@/lib/storage-admin';
 
 const adminDb = getAdminDb();
 
@@ -129,7 +130,16 @@ export async function GET(request: NextRequest) {
     // Use display_name as username since we only have basic info scope
     // If display_name is not available, fallback to a generated username
     const username = userInfo.display_name || (userId_tiktok ? `TikTok User ${String(userId_tiktok).slice(0, 8)}` : 'TikTok User');
-    const avatarUrl = userInfo.avatar_url;
+    const originalAvatarUrl = userInfo.avatar_url;
+
+    // Download and store the profile image in Firebase Storage
+    // This prevents 403 errors when the original CDN URL expires
+    const avatarUrl = await storeSocialProfileImage(
+      originalAvatarUrl,
+      workspaceId,
+      'tiktok',
+      userId_tiktok
+    );
 
     // Check if account already exists
     const existingAccounts = await adminDb.collection('social_accounts')

@@ -600,16 +600,10 @@ export default function CampaignDetailsPage() {
                       <span className="text-orange-600 dark:text-orange-500">{campaignStatus.label}</span>
                     </>
                   )}
-                  {campaignStatus.status === 'published' && (
+                  {campaignStatus.status === 'completed' && (
                     <>
                       <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-500" />
                       <span className="text-green-600 dark:text-green-500">{campaignStatus.label}</span>
-                    </>
-                  )}
-                  {campaignStatus.status === 'completed' && (
-                    <>
-                      <CheckCircle2 className="h-4 w-4 text-gray-500 dark:text-gray-400" />
-                      <span className="text-gray-500 dark:text-gray-400">{campaignStatus.label}</span>
                     </>
                   )}
                 </div>
@@ -669,8 +663,8 @@ export default function CampaignDetailsPage() {
         />
 
         {/* Posts Table with Integrated Filters */}
-        {/* Always show table if loading, has rows, or filters are applied - this keeps headers visible */}
-        {(workspaceLoading || campaignsLoading || sortedRows.length > 0 || statusFilter.length > 0 || platformFilter.length > 0 || searchQuery.trim().length > 0 || statusTab !== 'all') ? (
+        {/* Always show table if loading, has rows, filters applied, or posts are being generated - this keeps headers visible */}
+        {(workspaceLoading || campaignsLoading || isPostGenerating || sortedRows.length > 0 || statusFilter.length > 0 || platformFilter.length > 0 || searchQuery.trim().length > 0 || statusTab !== 'all') ? (
           <PostsTableView
               rows={sortedRows}
               campaigns={[campaign]}

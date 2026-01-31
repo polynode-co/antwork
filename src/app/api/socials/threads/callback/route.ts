@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { storeSocialProfileImage } from '@/lib/storage-admin';
 
 export const dynamic = 'force-dynamic';
 
@@ -297,8 +298,18 @@ async function saveThreadsAccount(
     console.warn(`Threads API did not return expires_in, using default expiration of ${defaultExpirationDays} days`);
   }
 
+  // Download and store the profile image in Firebase Storage
+  // This prevents 403 errors when the original CDN URL expires
   if (profile.threads_profile_picture_url) {
-    threadsAccount.profileImageUrl = profile.threads_profile_picture_url;
+    const storedImageUrl = await storeSocialProfileImage(
+      profile.threads_profile_picture_url,
+      workspaceId,
+      'threads',
+      profile.id
+    );
+    if (storedImageUrl) {
+      threadsAccount.profileImageUrl = storedImageUrl;
+    }
   }
 
   // Check if account already exists

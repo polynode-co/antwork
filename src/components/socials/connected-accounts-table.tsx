@@ -402,14 +402,14 @@ export function ConnectedAccountsTable({
                 onReauthenticate ||
                 onDisconnect;
 
-              // For TikTok, Instagram, and Facebook, use regular img tag to bypass Next.js optimization
-              // These platforms' CDN URLs sometimes have CORS/authentication issues
-              const shouldUseUnoptimized = account.platform === 'tiktok' || account.platform === 'instagram' || account.platform === 'facebook';
-              // Use getImageUrl for Firebase Storage URLs, but keep original URLs for external CDNs
-              const profileImageUrl = account.profileImageUrl 
-                ? (account.profileImageUrl.includes('firebasestorage.googleapis.com') 
-                    ? getImageUrl(account.profileImageUrl) 
-                    : account.profileImageUrl)
+              // Profile images are now stored in Firebase Storage (GCS), so we can use Next.js Image
+              // consistently. For legacy accounts with external CDN URLs, use unoptimized img tag.
+              const isStoredInGCS = account.profileImageUrl?.includes('storage.googleapis.com') ||
+                                   account.profileImageUrl?.includes('firebasestorage.googleapis.com');
+              const shouldUseUnoptimized = !isStoredInGCS;
+              // Use getImageUrl for Firebase Storage URLs, pass through for public GCS URLs
+              const profileImageUrl = account.profileImageUrl
+                ? getImageUrl(account.profileImageUrl) || account.profileImageUrl
                 : null;
 
               return (
