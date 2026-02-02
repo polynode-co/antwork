@@ -444,44 +444,50 @@ export function AIChatTab({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId, postId, storageKey]) // Only run on mount or when postId changes
   
-  // Clear currentSuggestion when textSuggestions has no more pending changes
-  // This allows the "Apply All"/"Discard All" buttons to show when chunks are individually processed
-  // NOTE: Only moves to messages when textSuggestions exists (text refinement flow).
-  // For normal chat flow (textSuggestions undefined), suggestions remain unresolved until user accepts/discards.
+  // Track whether textSuggestions previously had pending changes
+  // This helps detect when chunks are resolved externally (in compose-canvas)
+  const prevHadPendingChangesRef = React.useRef<boolean>(false)
+
+  // Clear currentSuggestion when textSuggestions transitions from having pending changes to not having them
+  // This handles both cases:
+  // 1. textSuggestions exists but all chunks are resolved (hasPendingChanges returns false)
+  // 2. textSuggestions becomes undefined after chunks were resolved in compose-canvas
   React.useEffect(() => {
-    // Don't clear currentSuggestion while streaming is in progress
-    // Move to messages ONLY if:
-    // 1. We have a currentSuggestion
-    // 2. Streaming is complete (!isGenerating)
-    // 3. textSuggestions exists (text refinement flow) AND has no pending changes
-    // For normal chat flow (textSuggestions undefined), suggestion stays unresolved until user accepts/discards
-    const shouldMoveToMessages = currentSuggestion && 
-      !isGenerating && 
-      textSuggestions && // Only move when textSuggestions exists (text refinement flow)
-      !hasPendingChanges(textSuggestions)
-    
-    if (shouldMoveToMessages) {
-      // All chunks have been processed, clear the current suggestion
-      // Move to chat history
-      const assistantMessage: Message = { 
-        role: 'assistant', 
+    const currentHasPending = hasPendingChanges(textSuggestions)
+
+    // Don't clear while streaming
+    if (isGenerating) {
+      prevHadPendingChangesRef.current = currentHasPending
+      return
+    }
+
+    // Detect transition: previously had pending changes, now doesn't
+    // This happens when user resolves chunks in the post text box
+    const wasResolved = prevHadPendingChangesRef.current && !currentHasPending
+
+    if (currentSuggestion && wasResolved) {
+      // All chunks have been processed externally, clear the current suggestion
+      // Move to chat history with accepted status
+      const assistantMessage: Message = {
+        role: 'assistant',
         content: currentSuggestion,
         mode: 'text',
-        citations: currentCitations.length > 0 ? currentCitations : undefined
+        citations: currentCitations.length > 0 ? currentCitations : undefined,
+        status: 'accepted'
       }
-      setMessages(prev => {
-        return [...prev, assistantMessage]
-      })
+      setMessages(prev => [...prev, assistantMessage])
       setCurrentSuggestion(null)
       setCurrentCitations([])
-      
+
       // Clear from storage
       if (typeof window !== 'undefined') {
         localStorage.removeItem(pendingSuggestionKey)
       }
-    } else {
     }
-  }, [currentSuggestion, textSuggestions, currentCitations, pendingSuggestionKey, isGenerating, messages.length])
+
+    // Update ref for next render
+    prevHadPendingChangesRef.current = currentHasPending
+  }, [currentSuggestion, textSuggestions, currentCitations, pendingSuggestionKey, isGenerating])
   
   // Load pending image from IndexedDB on mount
   useEffect(() => {
@@ -894,35 +900,39 @@ export function AIChatTab({
         }
       } else {
         // Handle text generation/refinement
-        // Find the most recent assistant text message for base text
-        // Always default to currentPost - it's the original post content that should be the base reference
+        // Determine the base text to send to the AI for refinement
+        //
+        // IMPORTANT: When platform optimization is enabled (activePlatformTab is set),
+        // ALWAYS use currentPost as the base. This is because:
+        // - Each platform has its own text version
+        // - Chat history is shared across platforms
+        // - Using assistant messages from history would mix content from different platforms
+        //
+        // When platform optimization is NOT enabled, we can use the most recent
+        // assistant message to allow iterative refinement within the same conversation.
         let baseText = currentPost
-        // Only use assistant messages from the conversation history (not pending suggestions that were just added)
-        // Look for accepted assistant messages that are already in the messages array (before we added the pending suggestion)
-        // Search only in the original messages array, not in updatedMessages which may include the pending suggestion
-        // IMPORTANT: For the first user-initiated iteration, always use currentPost as the base reference
-        // This ensures the AI always iterates on the original post content, not on any stored suggestions
-        const hasAcceptedAssistantMessages = messages.some(m => m.role === 'assistant' && m.mode === 'text' && m.content)
-        const hasUserMessages = messages.some(m => m.role === 'user')
-        
-        
-        // Only use assistant messages if:
-        // 1. There are accepted assistant messages in the conversation
-        // 2. AND there are user messages (meaning this is a continuation of an existing conversation)
-        // For the first user message (no user messages in stored history), always use currentPost
-        if (hasAcceptedAssistantMessages && hasUserMessages) {
-          // Only search for assistant messages if there are already accepted ones in the conversation
-          // AND there are user messages, meaning this is a continuation, not the first iteration
-          for (let i = messages.length - 1; i >= 0; i--) {
-            if (messages[i].role === 'assistant' && messages[i].mode === 'text' && messages[i].content) {
-              baseText = messages[i].content
-              break
+
+        // Only use assistant messages from chat history if:
+        // 1. Platform optimization is NOT enabled (no activePlatformTab)
+        // 2. There are accepted assistant messages in the conversation
+        // 3. There are user messages (meaning this is a continuation)
+        const isPlatformOptimized = !!activePlatformTab
+
+        if (!isPlatformOptimized) {
+          const hasAcceptedAssistantMessages = messages.some(m => m.role === 'assistant' && m.mode === 'text' && m.content)
+          const hasUserMessages = messages.some(m => m.role === 'user')
+
+          if (hasAcceptedAssistantMessages && hasUserMessages) {
+            // Only for non-platform-optimized posts: use the most recent assistant message
+            for (let i = messages.length - 1; i >= 0; i--) {
+              if (messages[i].role === 'assistant' && messages[i].mode === 'text' && messages[i].content) {
+                baseText = messages[i].content
+                break
+              }
             }
           }
         }
-        // If no user messages in history (first iteration) OR no accepted assistant messages, baseText remains as currentPost (already set above)
-        if (baseText === currentPost) {
-        }
+        // For platform-optimized posts OR first iteration, baseText remains as currentPost
         
       // Determine endpoint based on selected tool
       let endpoint = '/api/ai/chat/base' // Default to base (no tools)
@@ -1366,9 +1376,10 @@ export function AIChatTab({
                   </Button>
                 </div>
               )}
-              {/* Show Accept/Discard buttons when there are no pending textSuggestions.
-                  When textSuggestions exists with pending changes, those buttons are shown instead. */}
-              {!isGenerating && !hasPendingChanges(textSuggestions) && (
+              {/* Show Accept/Discard buttons ONLY when textSuggestions doesn't exist (normal chat flow).
+                  When textSuggestions exists (diff flow), we don't show these - either the diff buttons
+                  are shown (if pending), or no buttons are shown (if all resolved). */}
+              {!isGenerating && !textSuggestions && (
                 <div className="flex gap-2 mt-3 pt-3 border-t border-gray-200 dark:border-palette-cream/10">
                   <Button
                     size="sm"

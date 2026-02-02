@@ -17,6 +17,8 @@ import { ComposeSidebar } from './compose/compose-sidebar'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { TextSuggestionsView } from './compose/text-suggestions-view'
 import { ValidationBar } from './compose/validation-bar'
+import { PlatformTabsOnly } from './compose/platform-tabs-only'
+import { PostContentHeader } from './compose/post-content-header'
 import {
   getPlatformSpecs,
   getRequiredMediaTypes,
@@ -304,7 +306,8 @@ export function ComposeCanvas({
       if (account) {
         platformName = account.platform.toLowerCase() as Platform
         // Use platform-specific text if available, otherwise fall back to base content
-        textToValidate = platformTexts[activePlatformTab] || editContent
+        // platformTexts is keyed by platform name (lowercase), not account ID
+        textToValidate = platformTexts[platformName] || editContent
       }
     } else if (editPlatforms.length > 0) {
       // In non-optimized mode, validate against the most restrictive platform
@@ -1364,9 +1367,16 @@ export function ComposeCanvas({
     const postId = displayPost?.id || draftPost?.id || 'draft-preview'
     const trimmedText = text.trim()
 
+    // Convert account ID to platform name for platformTexts lookup
+    // activePlatformTab is an account ID, but platformTexts is keyed by platform name (lowercase)
+    const activeAccount = activePlatformTab
+      ? socialAccounts.find(acc => acc.id === activePlatformTab)
+      : null
+    const activePlatformKey = activeAccount?.platform.toLowerCase()
+
     // Use platform-specific text as original when platform optimization is enabled
-    const originalText = isPlatformOptimized && activePlatformTab && activePlatformTab in platformTexts
-      ? platformTexts[activePlatformTab]
+    const originalText = isPlatformOptimized && activePlatformKey && activePlatformKey in platformTexts
+      ? platformTexts[activePlatformKey]
       : editContent
 
 
@@ -1378,10 +1388,11 @@ export function ComposeCanvas({
       original: originalText,
       refined: trimmedText,
       chunks: chunks,
-      // Store context for platform optimization
-      platformOptimizationContext: isPlatformOptimized && activePlatformTab ? {
+      // Store context for platform optimization - use platform name (lowercase) as the key
+      // since platformTexts is keyed by platform name, not account ID
+      platformOptimizationContext: isPlatformOptimized && activePlatformKey ? {
         isPlatformOptimized: true,
-        activePlatformTab: activePlatformTab
+        activePlatformTab: activePlatformKey
       } : undefined
     }
 
@@ -1398,15 +1409,26 @@ export function ComposeCanvas({
     // The user must explicitly click "Apply All Changes" to update the content
     // This prevents AI suggestions from being auto-saved to localStorage before user approval
 
-  }, [displayPost, draftPost, editContent, isPlatformOptimized, activePlatformTab, platformTexts])
+  }, [displayPost, draftPost, editContent, isPlatformOptimized, activePlatformTab, platformTexts, socialAccounts])
 
   // Handle chunk discard
   const handleDiscardChunk = React.useCallback(async (postId: string, chunkId: string) => {
     const suggestions = textSuggestions.get(postId)
     if (!suggestions) return
 
-    // Check if this was a platform-optimized suggestion
+    // Get platform context - prefer from suggestion, but fall back to current state
     const platformContext = suggestions.platformOptimizationContext
+    // Get current active platform key for fallback - try activePlatformTab first, then first selected platform
+    let currentPlatformKey: string | undefined
+    if (activePlatformTab) {
+      const activeAccount = socialAccounts.find(acc => acc.id === activePlatformTab)
+      currentPlatformKey = activeAccount?.platform.toLowerCase()
+    }
+    // Fallback to first selected platform if no active tab
+    if (!currentPlatformKey && editPlatforms.length > 0) {
+      const firstPlatformAccount = socialAccounts.find(acc => acc.id === editPlatforms[0])
+      currentPlatformKey = firstPlatformAccount?.platform.toLowerCase()
+    }
 
     setTextSuggestions(prev => {
       const newMap = new Map(prev)
@@ -1416,13 +1438,24 @@ export function ComposeCanvas({
       const chunkIndex = current.chunks.findIndex(c => c.id === chunkId)
       if (chunkIndex === -1) return newMap
 
+      const targetChunk = current.chunks[chunkIndex]
       let updatedChunks: typeof current.chunks
 
+      // Handle discarding a removed chunk (undo the deletion, restore the text)
+      if (targetChunk.type === 'removed') {
+        // Convert the removed chunk to unchanged (restore the original text)
+        updatedChunks = current.chunks.map(c => {
+          if (c.id === chunkId) {
+            return { ...c, type: 'unchanged' as const, accepted: undefined }
+          }
+          return { ...c }
+        })
+      }
       // When discarding an added chunk:
       // 1. Remove the added chunk completely (green highlight disappears)
       // 2. Convert the immediately preceding removed chunk to unchanged (red strikethrough becomes normal text, no highlight)
       //    This restores the original text that was proposed for removal
-      if (chunkIndex > 0 && current.chunks[chunkIndex - 1].type === 'removed') {
+      else if (chunkIndex > 0 && current.chunks[chunkIndex - 1].type === 'removed') {
         // Convert the preceding removed chunk to unchanged and remove the added chunk
         updatedChunks = current.chunks
           .map((c, idx) => {
@@ -1449,8 +1482,10 @@ export function ComposeCanvas({
       // Consolidate adjacent unchanged chunks
       updatedChunks = consolidateChunks(updatedChunks)
 
-      // Check if all changes are now accepted (no more pending added chunks)
-      const allAccepted = !updatedChunks.some(c => c.type === 'added' && c.accepted !== true)
+      // Check if all changes are now accepted (no more pending added or removed chunks)
+      const allAccepted = !updatedChunks.some(c =>
+        (c.type === 'added' && c.accepted !== true) || c.type === 'removed'
+      )
 
 
       // Rebuild editable text
@@ -1469,24 +1504,22 @@ export function ComposeCanvas({
       // Update editContent for display
       setEditContent(rebuiltEditableText)
 
+      // Determine the platform key to use - prefer from suggestion, fall back to current state
+      const platformKeyToUpdate = platformContext?.activePlatformTab || currentPlatformKey
+      const shouldUpdatePlatformTexts = (platformContext?.isPlatformOptimized || isPlatformOptimized) && platformKeyToUpdate && onPlatformTextsChange
+
       // Handle platform-optimized suggestions
-      if (platformContext?.isPlatformOptimized && platformContext.activePlatformTab && onPlatformTextsChange) {
+      if (shouldUpdatePlatformTexts) {
         // Update the platform-specific text instead of base content
         const updatedPlatformTexts = {
           ...platformTexts,
-          [platformContext.activePlatformTab]: rebuiltEditableText.trim()
+          [platformKeyToUpdate]: rebuiltEditableText.trim()
         }
         onPlatformTextsChange(updatedPlatformTexts)
 
-        // If all accepted, clear suggestions
+        // If all accepted, clear suggestions immediately
         if (allAccepted) {
-          setTimeout(() => {
-            setTextSuggestions(prev => {
-              const finalMap = new Map(prev)
-              finalMap.delete(postId)
-              return finalMap
-            })
-          }, 100)
+          newMap.delete(postId)
         }
       } else if (mode === 'compose' && onDraftUpdate && draftPost) {
         // Update draft with current text (base content, not platform-optimized)
@@ -1497,18 +1530,15 @@ export function ComposeCanvas({
           toast.error('Failed to save changes')
         })
 
-        // If all accepted, clear suggestions
+        // If all accepted, clear suggestions immediately
         if (allAccepted) {
-          setTimeout(() => {
-            setTextSuggestions(prev => {
-              const finalMap = new Map(prev)
-              finalMap.delete(postId)
-              return finalMap
-            })
-          }, 100)
+          newMap.delete(postId)
         }
       } else if (mode === 'review' && allAccepted) {
         // In review mode, save to post when all chunks processed
+        // Clear suggestions immediately
+        newMap.delete(postId)
+
         const mediaUrls = editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
           ? keptMediaUrls
           : (displayPost?.content?.mediaUrls || [])
@@ -1536,13 +1566,6 @@ export function ComposeCanvas({
               })
             })
             await refreshPosts()
-            setTimeout(() => {
-              setTextSuggestions(prev => {
-                const finalMap = new Map(prev)
-                finalMap.delete(postId)
-                return finalMap
-              })
-            }, 100)
           } catch (error) {
             console.error('Error updating post:', error)
             toast.error('Failed to save changes')
@@ -1552,15 +1575,26 @@ export function ComposeCanvas({
 
       return newMap
     })
-  }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, onPlatformTextsChange, platformTexts])
+  }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, onPlatformTextsChange, platformTexts, isPlatformOptimized, activePlatformTab, socialAccounts, editPlatforms])
 
   // Handle chunk acceptance
   const handleAcceptChunk = React.useCallback(async (postId: string, chunkId: string) => {
     const suggestions = textSuggestions.get(postId)
     if (!suggestions) return
 
-    // Check if this was a platform-optimized suggestion
+    // Get platform context - prefer from suggestion, but fall back to current state
     const platformContext = suggestions.platformOptimizationContext
+    // Get current active platform key for fallback - try activePlatformTab first, then first selected platform
+    let currentPlatformKey: string | undefined
+    if (activePlatformTab) {
+      const activeAccount = socialAccounts.find(acc => acc.id === activePlatformTab)
+      currentPlatformKey = activeAccount?.platform.toLowerCase()
+    }
+    // Fallback to first selected platform if no active tab
+    if (!currentPlatformKey && editPlatforms.length > 0) {
+      const firstPlatformAccount = socialAccounts.find(acc => acc.id === editPlatforms[0])
+      currentPlatformKey = firstPlatformAccount?.platform.toLowerCase()
+    }
 
     setTextSuggestions(prev => {
       const newMap = new Map(prev)
@@ -1570,12 +1604,18 @@ export function ComposeCanvas({
       const chunkIndex = current.chunks.findIndex(c => c.id === chunkId)
       if (chunkIndex === -1) return prev
 
+      const targetChunk = current.chunks[chunkIndex]
       let updatedChunks: typeof current.chunks
 
+      // Handle accepting a removed chunk (pure deletion like hashtag removal)
+      if (targetChunk.type === 'removed') {
+        // Remove the chunk entirely - the text is deleted
+        updatedChunks = current.chunks.filter(c => c.id !== chunkId)
+      }
       // When accepting an added chunk:
       // 1. Remove the immediately preceding removed chunk if it exists
       // 2. Convert the added chunk to unchanged
-      if (chunkIndex > 0 && current.chunks[chunkIndex - 1].type === 'removed') {
+      else if (chunkIndex > 0 && current.chunks[chunkIndex - 1].type === 'removed') {
         updatedChunks = current.chunks
           .map((c, idx) => {
             if (idx === chunkIndex - 1) {
@@ -1599,8 +1639,10 @@ export function ComposeCanvas({
       // Consolidate adjacent unchanged chunks
       updatedChunks = consolidateChunks(updatedChunks)
 
-      // Check if all changes are now accepted
-      const allAccepted = !updatedChunks.some(c => c.type === 'added' && c.accepted !== true)
+      // Check if all changes are now accepted (no pending added or removed chunks)
+      const allAccepted = !updatedChunks.some(c =>
+        (c.type === 'added' && c.accepted !== true) || c.type === 'removed'
+      )
 
 
       // Rebuild editable text
@@ -1619,38 +1661,27 @@ export function ComposeCanvas({
       // Update editContent for display
       setEditContent(rebuiltEditableText)
 
-      // If all accepted, update draft/platform texts and clear suggestions
+      // If all accepted, update draft/platform texts and clear suggestions immediately
       if (allAccepted) {
+        // Clear suggestions from the map immediately
+        newMap.delete(postId)
+
+        // Determine the platform key to use - prefer from suggestion, fall back to current state
+        const platformKeyToUpdate = platformContext?.activePlatformTab || currentPlatformKey
+        const shouldUpdatePlatformTexts = (platformContext?.isPlatformOptimized || isPlatformOptimized) && platformKeyToUpdate && onPlatformTextsChange
+
         // Handle platform-optimized suggestions
-        if (platformContext?.isPlatformOptimized && platformContext.activePlatformTab && onPlatformTextsChange) {
+        if (shouldUpdatePlatformTexts) {
           // Update the platform-specific text instead of base content
           const updatedPlatformTexts = {
             ...platformTexts,
-            [platformContext.activePlatformTab]: rebuiltEditableText.trim()
+            [platformKeyToUpdate]: rebuiltEditableText.trim()
           }
           onPlatformTextsChange(updatedPlatformTexts)
-
-          // Clear suggestions after a short delay
-          setTimeout(() => {
-            setTextSuggestions(prev => {
-              const finalMap = new Map(prev)
-              finalMap.delete(postId)
-              return finalMap
-            })
-          }, 100)
         } else if (mode === 'compose' && onDraftUpdate && draftPost) {
           // Update draft with final text (base content, not platform-optimized)
           onDraftUpdate({
             content: { ...draftPost.content, text: rebuiltEditableText.trim() }
-          }).then(() => {
-            // Clear suggestions after a short delay
-            setTimeout(() => {
-              setTextSuggestions(prev => {
-                const finalMap = new Map(prev)
-                finalMap.delete(postId)
-                return finalMap
-              })
-            }, 100)
           }).catch((error) => {
             console.error('Error updating draft:', error)
             toast.error('Failed to save changes')
@@ -1660,7 +1691,7 @@ export function ComposeCanvas({
 
       return newMap
     })
-  }, [textSuggestions, mode, draftPost, onDraftUpdate, onPlatformTextsChange, platformTexts])
+  }, [textSuggestions, mode, draftPost, onDraftUpdate, onPlatformTextsChange, platformTexts, isPlatformOptimized, activePlatformTab, socialAccounts, editPlatforms])
 
   // Handle date/time update
   const handleDateTimeUpdate = async (postId: string, date: string, time: string) => {
@@ -1836,23 +1867,46 @@ export function ComposeCanvas({
 
 
                 const hasAnySuggestions = suggestions && suggestions.chunks && suggestions.chunks.length > 0
-                // Check for pending changes more carefully - ensure we have added chunks that aren't accepted
-                const hasPendingAddedChunks = hasAnySuggestions && suggestions?.chunks?.some(c => c.type === 'added' && c.accepted !== true) || false
+                // Check for pending changes - either added chunks that aren't accepted OR removed chunks that aren't accepted
+                // This handles both additions AND removals (like removing hashtags)
+                const hasPendingChanges_local = hasAnySuggestions && suggestions?.chunks?.some(c =>
+                  (c.type === 'added' && c.accepted !== true) ||
+                  (c.type === 'removed' && c.accepted !== true)
+                ) || false
 
                 // Show suggestions if available AND there are pending changes (in same location as editor)
                 // Once all suggestions are resolved, automatically switch back to editable editor
-                // Use hasPendingAddedChunks as the primary check since it's more explicit
-                if (hasAnySuggestions && hasPendingAddedChunks) {
+                if (hasAnySuggestions && hasPendingChanges_local) {
                   return (
-                    <div
-                      className="border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark rounded-lg pt-4 px-4 pb-2 pr-0 relative overflow-visible flex flex-col flex-1 min-h-0"
-                    >
-                      <TextSuggestionsView
-                        suggestions={suggestions}
-                        onAcceptChunk={(chunkId) => handleAcceptChunk(postId, chunkId)}
-                        onDiscardChunk={(chunkId) => handleDiscardChunk(postId, chunkId)}
-                        hasPendingChanges={hasPending}
+                    <div className="flex flex-col flex-1 min-h-0 gap-3">
+                      {/* Header with title and platform optimization toggle */}
+                      <PostContentHeader
+                        isPlatformOptimized={isPlatformOptimized}
+                        onPlatformOptimizedChange={onPlatformOptimizedChange}
+                        canEnablePlatformOptimization={editPlatforms.length >= 2}
+                        isDisabled={true} // Disable toggle while suggestions are pending
                       />
+                      {/* Show platform tabs when platform optimization is enabled */}
+                      {isPlatformOptimized && editPlatforms.length >= 2 && (
+                        <PlatformTabsOnly
+                          selectedPlatforms={editPlatforms}
+                          socialAccounts={socialAccounts}
+                          platformTexts={platformTexts}
+                          activePlatformTab={activePlatformTab}
+                          baseContent={editContent}
+                          onPlatformTabChange={onActivePlatformTabChange || (() => {})}
+                        />
+                      )}
+                      <div
+                        className="border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark rounded-lg pt-4 px-4 pb-2 pr-0 relative overflow-visible flex flex-col flex-1 min-h-0"
+                      >
+                        <TextSuggestionsView
+                          suggestions={suggestions}
+                          onAcceptChunk={(chunkId) => handleAcceptChunk(postId, chunkId)}
+                          onDiscardChunk={(chunkId) => handleDiscardChunk(postId, chunkId)}
+                          hasPendingChanges={hasPending}
+                        />
+                      </div>
                     </div>
                   )
                 }

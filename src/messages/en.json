@@ -169,11 +169,15 @@
       "title": "Analyzing your brand",
       "progress": "Progress",
       "loadingWorkspace": "Loading workspace",
-      "extractingBrandIdentity": "Logo, colors & typography",
+      "extractingBrandIdentity": "Extracting logo, colors & typography",
       "extractingMainGoals": "Extracting main goals",
       "extractingToneAndAudience": "Extracting tone of voice and target audience",
       "extractingContentGuidelines": "Goals, tone & audience",
-      "hint": "This usually takes 30-40 seconds"
+      "hint": "This usually takes 30-40 seconds",
+      "retrying": "Taking longer than expected, retrying...",
+      "takingLonger": "This is taking longer than expected.",
+      "skipAndEnterManually": "Skip and enter manually",
+      "skippedExtraction": "You can add brand information manually. Extraction continues in background."
     },
     "sidebar": {
       "title": "Brand Setup",
