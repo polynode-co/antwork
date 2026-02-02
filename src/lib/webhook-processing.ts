@@ -7,6 +7,7 @@
 import Stripe from 'stripe';
 import { SubscriptionService, UserSubscription } from '@/services/subscription-service';
 import { DatastoreLimitService } from '@/services/datastore-limit-service';
+import { initializeWorkspaceSetup } from '@/lib/workspace-setup';
 import { SUBSCRIPTION_LIMITS } from './stripe-config';
 
 /**
@@ -484,10 +485,10 @@ async function handleCustomerDeleted(customer: Stripe.Customer) {
 async function handleCheckoutCompleted(stripe: Stripe, checkoutSession: Stripe.Checkout.Session) {
   try {
     console.log('[Webhook] 🎯 Processing checkout.session.completed');
-    
+
     // Get Firebase UID from checkout session metadata
     const userId = checkoutSession.metadata?.firebase_uid || checkoutSession.metadata?.user_id;
-    
+
     if (!userId) {
       console.log('[Webhook] ⚠️ No userId in checkout session metadata, skipping');
       return;
@@ -499,26 +500,47 @@ async function handleCheckoutCompleted(stripe: Stripe, checkoutSession: Stripe.C
     if (checkoutSession.subscription) {
       const subscriptionId = checkoutSession.subscription as string;
       console.log(`[Webhook] 📋 Subscription ID from checkout: ${subscriptionId}`);
-      
+
       const subscription = await stripe.subscriptions.retrieve(subscriptionId, {
         expand: ['items.data.price']
       });
       const customer = await stripe.customers.retrieve(subscription.customer as string);
-      
+
       console.log(`[Webhook] ✅ Retrieved subscription details: ${subscription.id} (${subscription.status})`);
-      
+
       // Convert and save the subscription data
       const subscriptionData = SubscriptionService.convertStripeSubscription(
         userId,
         customer,
         subscription
       );
-      
+
       console.log(`[Webhook] 💾 Saving subscription to Firestore for user ${userId}`);
       await SubscriptionService.saveSubscription(userId, subscriptionData);
       console.log(`[Webhook] ✅ Successfully saved subscription ${subscription.id} to Firestore`);
     } else {
       console.log('[Webhook] ⚠️ No subscription in checkout session');
+    }
+
+    // Check if this is from onboarding - if so, trigger workspace setup tasks
+    const isFromOnboarding = checkoutSession.metadata?.onboarding === 'true';
+    const workspaceId = checkoutSession.metadata?.workspaceId;
+
+    if (isFromOnboarding && workspaceId) {
+      console.log(`[Webhook] 🏗️ Onboarding checkout detected for workspace: ${workspaceId}`);
+
+      try {
+        // Use the unified setup function (same logic as workspace creation)
+        const result = await initializeWorkspaceSetup({
+          workspaceId,
+          userId,
+        });
+
+        console.log(`[Webhook] ✅ Workspace setup initialized:`, result);
+      } catch (setupError) {
+        console.error('[Webhook] ❌ Error during onboarding setup:', setupError);
+        // Don't fail the webhook - setup tasks can be triggered manually
+      }
     }
   } catch (error) {
     console.error('❌ Error handling checkout completed:', error);
