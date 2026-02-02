@@ -34,6 +34,16 @@ export interface DatastoreTaskPayload {
   website: string;
 }
 
+/**
+ * Payload for scheduling brand extraction
+ */
+export interface BrandExtractionTaskPayload {
+  workspaceId: string;
+  userId: string;
+  website: string;
+  locale?: string; // For content guidelines language
+}
+
 export class CloudTasksService {
   private static projectId = process.env.NEXT_PUBLIC_PROJECT_ID;
   private static location = process.env.NEXT_PUBLIC_LOCATION;
@@ -41,6 +51,7 @@ export class CloudTasksService {
   private static campaignPlanQueue = process.env.CLOUD_TASKS_CAMPAIGN_PLAN_QUEUE;
   private static campaignPostsQueue = process.env.CLOUD_TASKS_CAMPAIGN_POSTS_QUEUE;
   private static datastoreQueue = process.env.CLOUD_TASKS_DATASTORE_QUEUE;
+  private static brandExtractorQueue = process.env.CLOUD_TASKS_BRAND_EXTRACTOR_QUEUE;
 
   private static validateConfig() {
     if (!this.projectId) {
@@ -489,6 +500,59 @@ export class CloudTasksService {
       return taskName;
     } catch (error) {
       console.error('Error creating datastore creation task:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Schedule brand extraction via Cloud Tasks
+   * Used during workspace creation for reliable brand data extraction
+   * @param payload - Brand extraction task payload
+   * @returns Task name
+   */
+  static async scheduleBrandExtraction(
+    payload: BrandExtractionTaskPayload
+  ): Promise<string> {
+    if (!this.projectId) {
+      throw new Error('NEXT_PUBLIC_PROJECT_ID environment variable is required');
+    }
+    if (!this.location) {
+      throw new Error('NEXT_PUBLIC_LOCATION environment variable is required');
+    }
+    if (!this.brandExtractorQueue) {
+      throw new Error('CLOUD_TASKS_BRAND_EXTRACTOR_QUEUE environment variable is required');
+    }
+
+    const projectId = this.projectId;
+    const location = this.location;
+    const queue = this.brandExtractorQueue;
+
+    const parent = client.queuePath(projectId, location, queue);
+    const serviceUrl = this.getServiceUrl();
+    const url = `${serviceUrl}/api/tasks/workspace/${payload.workspaceId}/extract-brand`;
+
+    const task = {
+      httpRequest: {
+        httpMethod: 'POST' as const,
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: Buffer.from(JSON.stringify(payload)).toString('base64'),
+        oidcToken: {
+          serviceAccountEmail: this.getServiceAccountEmail(),
+          audience: url,
+        },
+      },
+    };
+
+    try {
+      const [response] = await client.createTask({ parent, task });
+      const taskName = response.name!;
+      console.log(`Brand extraction task created: ${taskName} for workspace ${payload.workspaceId}`);
+      return taskName;
+    } catch (error) {
+      console.error('Error creating brand extraction task:', error);
       throw error;
     }
   }

@@ -218,10 +218,14 @@ export function rebuildTextFromChunks(chunks: TextChunk[]): string {
 
 /**
  * Checks if there are pending (unaccepted) changes in suggestions
+ * This includes both additions (not yet accepted) AND removals (not yet accepted)
  */
 export function hasPendingChanges(suggestions: TextSuggestions | undefined): boolean {
   if (!suggestions) return false
-  return suggestions.chunks.some(c => c.type === 'added' && c.accepted !== true)
+  return suggestions.chunks.some(c =>
+    (c.type === 'added' && c.accepted !== true) ||
+    (c.type === 'removed' && c.accepted !== true)
+  )
 }
 
 

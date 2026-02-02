@@ -1,12 +1,115 @@
-import { VertexAI, HarmCategory, HarmBlockThreshold } from '@google-cloud/vertexai';
+import { VertexAI, HarmCategory, HarmBlockThreshold, GenerativeModel } from '@google-cloud/vertexai';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { BrandDNA, Workspace } from '@/types/database';
 import { getConfig } from '@/lib/config';
 
+/**
+ * Retry configuration for API calls
+ */
+export interface RetryConfig {
+  maxRetries: number;
+  initialDelayMs: number;
+  maxDelayMs: number;
+  backoffMultiplier: number;
+}
+
+const DEFAULT_RETRY_CONFIG: RetryConfig = {
+  maxRetries: 3,
+  initialDelayMs: 1000,
+  maxDelayMs: 10000,
+  backoffMultiplier: 2,
+};
+
+/**
+ * Sleep for a given number of milliseconds
+ */
+function sleep(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+/**
+ * Check if an error is a rate limit error (429)
+ */
+function isRateLimitError(error: unknown): boolean {
+  if (error instanceof Error) {
+    const message = error.message.toLowerCase();
+    return message.includes('429') ||
+           message.includes('resource exhausted') ||
+           message.includes('rate limit') ||
+           message.includes('quota exceeded');
+  }
+  return false;
+}
+
+/**
+ * Execute a Vertex AI generation with retry logic for rate limits
+ * Uses exponential backoff with jitter
+ */
+export async function executeWithRetry<T>(
+  operation: () => Promise<T>,
+  config: Partial<RetryConfig> = {}
+): Promise<T> {
+  const { maxRetries, initialDelayMs, maxDelayMs, backoffMultiplier } = {
+    ...DEFAULT_RETRY_CONFIG,
+    ...config,
+  };
+
+  let lastError: Error | undefined;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await operation();
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+
+      // Only retry on rate limit errors
+      if (!isRateLimitError(error)) {
+        throw lastError;
+      }
+
+      // Don't retry if we've exhausted all attempts
+      if (attempt === maxRetries) {
+        console.error(`[Vertex AI] Rate limit exceeded after ${maxRetries + 1} attempts`);
+        throw lastError;
+      }
+
+      // Calculate delay with exponential backoff and jitter
+      const baseDelay = Math.min(
+        initialDelayMs * Math.pow(backoffMultiplier, attempt),
+        maxDelayMs
+      );
+      // Add jitter (±25% randomness) to prevent thundering herd
+      const jitter = baseDelay * 0.25 * (Math.random() * 2 - 1);
+      const delay = Math.round(baseDelay + jitter);
+
+      console.log(`[Vertex AI] Rate limited. Retrying in ${delay}ms (attempt ${attempt + 1}/${maxRetries + 1})`);
+      await sleep(delay);
+    }
+  }
+
+  throw lastError || new Error('Unknown error during retry');
+}
+
+/**
+ * Wrapper for generateContentStream with built-in retry logic
+ */
+export async function generateContentStreamWithRetry(
+  model: GenerativeModel,
+  request: Parameters<GenerativeModel['generateContentStream']>[0],
+  retryConfig?: Partial<RetryConfig>
+) {
+  return executeWithRetry(
+    () => model.generateContentStream(request),
+    retryConfig
+  );
+}
+
 const adminDb = getAdminDb();
 
 // Standardized model names
-export const TEXT_MODEL = 'gemini-3-flash-preview';
+// Use stable model for higher rate limits. Preview models have very low quotas.
+// Options: 'gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro'
+export const TEXT_MODEL = process.env.TEXT_MODEL || 'gemini-2.5-flash';
 export const IMAGE_MODEL = process.env.IMAGE_MODEL || 'gemini-2.5-flash-imagez';
 
 // Initialize Vertex AI instance (singleton pattern)
@@ -339,18 +442,15 @@ export function buildBaseSystemInstruction(options?: {
   parts.push(`</avoid>`);
 
   parts.push(`<refinement_instructions>`);
-  parts.push(`When refining an existing post:`);
-  parts.push(`1. Maintain the core message and intent`);
-  if (options?.includeWebSearch) {
-    parts.push(`2. Search the web for current information to enhance the post with timely facts`);
-  } else if (options?.includeBrandSearch) {
-    parts.push(`2. Search the brand knowledge base for specific details to enhance accuracy and specificity`);
-  } else {
-    parts.push(`2. Apply the requested changes while preserving the authentic voice`);
-  }
-  parts.push(`3. Apply the requested changes while preserving the authentic voice`);
-  parts.push(`4. Keep the length appropriate for social media unless specifically asked to expand`);
-  parts.push(`5. Return ONLY the refined post text, without explanations or meta-commentary`);
+  parts.push(`CRITICAL - When editing an existing post:`);
+  parts.push(`1. This is SURGICAL EDITING - make ONLY the exact change requested`);
+  parts.push(`2. Copy EVERY word, sentence, and paragraph exactly as written EXCEPT for the specific edit`);
+  parts.push(`3. DO NOT rephrase, improve, or rewrite ANY text that wasn't specifically mentioned`);
+  parts.push(`4. DO NOT add content unless explicitly asked to add something`);
+  parts.push(`5. DO NOT remove content unless explicitly asked to remove something`);
+  parts.push(`6. If user says "remove hashtags" → ONLY delete the hashtags, keep everything else IDENTICAL`);
+  parts.push(`7. If user says "add hashtags" → Add hashtags WITHOUT changing any existing text`);
+  parts.push(`8. Return ONLY the edited post text, no explanations`);
   parts.push(`</refinement_instructions>`);
 
   // Add custom instructions if provided

@@ -110,13 +110,54 @@ async function saveWebsiteToBrandDna(workspaceId: string, website: string): Prom
 }
 
 /**
- * Trigger brand extraction (non-blocking)
+ * Schedule brand extraction via Cloud Tasks (non-blocking)
+ * This replaces the direct HTTP call with a more reliable Cloud Tasks approach.
+ */
+export async function scheduleBrandExtraction(
+  workspaceId: string,
+  website: string,
+  userToken: string,
+  locale?: string
+): Promise<void> {
+  try {
+    const websiteUrl = prepareWebsiteForApi(website);
+    console.log('[Workspace Setup] Scheduling brand extraction via Cloud Tasks...');
+
+    const response = await fetch(`/api/workspace/${workspaceId}/schedule-brand-extraction`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${userToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        website: websiteUrl,
+        locale,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || 'Failed to schedule brand extraction');
+    }
+
+    const result = await response.json();
+    console.log('[Workspace Setup] ✅ Brand extraction scheduled:', result.taskName || 'task queued');
+  } catch (error) {
+    console.error('[Workspace Setup] ⚠️ Error scheduling brand extraction:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Failed to schedule brand extraction';
+    toast.warning(`${errorMessage}. You can add brand information manually.`);
+  }
+}
+
+/**
+ * @deprecated Use scheduleBrandExtraction instead for better reliability
+ * Trigger brand extraction (non-blocking) - Legacy direct HTTP call
  */
 export async function extractBrandInfo(workspaceId: string, website: string, userToken: string): Promise<void> {
   try {
     const websiteUrl = prepareWebsiteForApi(website);
     console.log('[Workspace Setup] Starting brand extraction...');
-    
+
     const response = await fetch(`/api/ai/brand/extract/quick-branding`, {
       method: 'POST',
       headers: {
@@ -209,31 +250,27 @@ export async function setupWorkspace(
   // Step 2: Handle website setup if provided
   if (website && website.trim()) {
     const normalizedWebsite = normalizeWebsiteUrl(website.trim());
-    
+
     // Save website to brand_dna first
     await saveWebsiteToBrandDna(workspaceId, normalizedWebsite);
-    
-    // Run brand extraction and datastore creation in background (non-blocking)
-    const setupPromises: Promise<void>[] = [];
-    
-    // Brand extraction
-    setupPromises.push(extractBrandInfo(workspaceId, normalizedWebsite, userToken));
-    
-    // Datastore creation - starts immediately in background
-    setupPromises.push(createDatastore(workspaceId, userToken));
-    
-    // Don't wait for these to complete - they run in background
-    Promise.all(setupPromises).catch((error) => {
-      console.error('[Workspace Setup] Error in background setup:', error);
+
+    // Schedule brand extraction via Cloud Tasks (non-blocking, more reliable)
+    // This will set extractionStatus to 'queued' and schedule the task
+    scheduleBrandExtraction(workspaceId, normalizedWebsite, userToken).catch((error) => {
+      console.error('[Workspace Setup] Error scheduling brand extraction:', error);
     });
-    
-    // Always add showBrand query param when website is provided
-    // The dashboard will check if branding data exists when it sees this param
-    // Even if extraction hasn't completed yet, the dashboard will show modal once data is ready
+
+    // Datastore creation - starts immediately in background (already uses Cloud Tasks)
+    createDatastore(workspaceId, userToken).catch((error) => {
+      console.error('[Workspace Setup] Error scheduling datastore creation:', error);
+    });
+
+    // Redirect to brand-setup page where user will wait for extraction
+    // The brand-setup page polls extractionStatus and shows appropriate UI
     return {
       workspaceId,
-      shouldShowBrandModal: true, // Will be checked by dashboard
-      redirectUrl: `/workspace/${workspaceId}/dashboard?showBrand=true`,
+      shouldShowBrandModal: true,
+      redirectUrl: `/workspace/${workspaceId}/brand-setup?from=workspace`,
     };
   } else {
     // No website provided - just create workspace

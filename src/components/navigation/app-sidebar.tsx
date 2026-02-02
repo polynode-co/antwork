@@ -267,8 +267,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                             {workspace.name}
                           </span>
                         </DropdownMenuItem>
-                        <button 
-                          className="opacity-0 group-hover:opacity-100 rounded p-0.5 transition-opacity hover:bg-gray-100"
+                        <button
+                          className="opacity-0 group-hover:opacity-100 rounded p-0.5 transition-opacity hover:bg-gray-100 dark:hover:bg-gray-700"
                           onClick={(e) => handleWorkspaceSettingsClick(workspace, e)}
                         >
                           <Settings className="h-3.5 w-3.5 text-sidebar-foreground hover:text-sidebar-foreground flex-shrink-0" />

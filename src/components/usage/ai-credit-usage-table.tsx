@@ -181,7 +181,7 @@ export function AICreditUsageTable({
 
         {/* Tokens */}
         <div className="flex-shrink-0" style={{ width: '100px' }}>
-          {record.tokenUsage ? (
+          {record.tokenUsage?.totalTokens != null ? (
             <span className="text-sm text-gray-600 dark:text-palette-cream/70">
               {record.tokenUsage.totalTokens.toLocaleString()}
             </span>

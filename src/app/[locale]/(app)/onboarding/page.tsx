@@ -204,13 +204,13 @@ function OnboardingPageContent() {
           console.log('[Onboarding] Starting brand extraction and datastore creation...');
           
           // Import the helper functions from workspace-setup-service
-          // These are the EXACT SAME functions used by the workspace dropdown
-          const { extractBrandInfo, createDatastore } = await import('@/services/workspace-setup-service');
-          
+          // Use Cloud Tasks-based extraction for reliability and content guidelines generation
+          const { scheduleBrandExtraction, createDatastore } = await import('@/services/workspace-setup-service');
+
           // Initiate background tasks but don't wait for them - redirect immediately
           // The brand setup page will handle showing loading state while tasks complete
           Promise.allSettled([
-            extractBrandInfo(workspaceId, websiteToExtract, token),
+            scheduleBrandExtraction(workspaceId, websiteToExtract, token),
             createDatastore(workspaceId, token)
           ]).then((tasks) => {
             // Log results for debugging (but don't block on completion)

@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { CheckCheck, XCircle, Check, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import { TextSuggestions } from '@/lib/text-refinement'
 import { useTranslations } from 'next-intl'
 
@@ -64,23 +64,6 @@ export function TextSuggestionsView({
   const pendingChanges = changeSections.filter(
     section => !section.addedChunk?.accepted
   )
-
-  const handleAcceptAll = () => {
-    pendingChanges.forEach(section => {
-      if (section.addedChunk) {
-        onAcceptChunk(section.addedChunk.id)
-      }
-    })
-  }
-
-  const handleRejectAll = () => {
-    if (!onDiscardChunk) return
-    pendingChanges.forEach(section => {
-      if (section.addedChunk) {
-        onDiscardChunk(section.addedChunk.id)
-      }
-    })
-  }
 
   // Build the full text view with inline highlights and per-chunk buttons
   // Groups removed+added chunks together visually to show what gets substituted by what
@@ -159,14 +142,46 @@ export function TextSuggestionsView({
         continue
       }
 
-      // Standalone removed chunk (no following added chunk)
+      // Standalone removed chunk (no following added chunk) - e.g., hashtag removal
       if (chunk.type === 'removed') {
+        if (chunk.accepted) {
+          // Removal was accepted - don't render the text at all (it's deleted)
+          idx++
+          continue
+        }
         elements.push(
-          <span
-            key={`chunk-${idx}`}
-            className="bg-red-200 dark:bg-red-900/60 text-red-700 dark:text-red-300 line-through whitespace-pre-wrap"
-          >
-            {chunk.text}
+          <span key={`chunk-${idx}`} className="bg-amber-50 dark:bg-amber-900/20 rounded px-0.5">
+            <span className="bg-red-200 dark:bg-red-900/60 text-red-700 dark:text-red-300 line-through whitespace-pre-wrap">
+              {chunk.text}
+            </span>
+            <span className="inline-flex items-center gap-0.5 ml-0.5 align-middle flex-shrink-0 whitespace-nowrap">
+              {onDiscardChunk && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    // Discard = undo the removal (keep the original text)
+                    onDiscardChunk(chunk.id)
+                  }}
+                  className="inline-flex items-center justify-center w-5 h-5 rounded bg-red-500 hover:bg-red-600 text-white transition-colors"
+                  title={t('discardChange')}
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  // Accept = confirm the removal (delete the text)
+                  onAcceptChunk(chunk.id)
+                }}
+                className="inline-flex items-center justify-center w-5 h-5 rounded bg-green-500 hover:bg-green-600 text-white transition-colors"
+                title={t('acceptChange')}
+              >
+                <Check className="w-3 h-3" />
+              </button>
+            </span>
           </span>
         )
         idx++
@@ -233,7 +248,7 @@ export function TextSuggestionsView({
         ref={containerRef}
         className="flex flex-col relative h-full"
       >
-        <div className="flex-1 rounded-lg bg-gray-50 dark:bg-palette-dark border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col">
+        <div className="flex-1 rounded-lg bg-gray-50 dark:bg-palette-dark overflow-hidden flex flex-col">
           <div className="post-textarea-scrollbar overflow-y-auto px-4 py-3 flex-1">
             <div className="text-palette-navy dark:text-palette-cream text-base leading-relaxed">
               {renderFullTextWithHighlights()}
@@ -249,40 +264,8 @@ export function TextSuggestionsView({
       ref={containerRef}
       className="flex flex-col relative h-full"
     >
-      {/* Header with summary and bulk actions */}
-      <div className="flex items-center justify-between py-3 flex-shrink-0">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium text-palette-navy dark:text-palette-cream">
-            {t('changesCount', { count: pendingChanges.length })}
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleAcceptAll}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400 hover:bg-green-200 dark:hover:bg-green-900/60 transition-colors"
-          >
-            <CheckCheck className="w-3.5 h-3.5" />
-            {t('acceptAll')}
-          </button>
-          {onDiscardChunk && (
-            <button
-              type="button"
-              onClick={handleRejectAll}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-900/60 transition-colors"
-            >
-              <XCircle className="w-3.5 h-3.5" />
-              {t('rejectAll')}
-            </button>
-          )}
-        </div>
-      </div>
-
       {/* Full text preview with highlights - fills remaining space */}
-      <div className="flex-1 rounded-lg bg-gray-50 dark:bg-palette-dark border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col">
-        <div className="text-xs font-medium text-gray-500 dark:text-gray-400 px-4 py-2 uppercase tracking-wide border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
-          {t('preview')}
-        </div>
+      <div className="flex-1 rounded-lg bg-gray-50 dark:bg-palette-dark overflow-hidden flex flex-col">
         <div className="post-textarea-scrollbar overflow-y-auto px-4 py-3 flex-1">
           <div className="text-palette-navy dark:text-palette-cream text-base leading-relaxed">
             {renderFullTextWithHighlights()}

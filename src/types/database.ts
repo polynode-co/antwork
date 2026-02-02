@@ -141,6 +141,15 @@ export interface BrandDNA {
   workspaceId: string;
   brandIdentity?: BrandIdentity;
   contentGuidelines?: ContentGuidelines;
+
+  // Extraction status tracking (for Cloud Tasks-based extraction)
+  extractionStatus?: 'queued' | 'extracting' | 'extracting_guidelines' | 'retrying' | 'completed' | 'failed';
+  extractionAttempt?: number;
+  extractionStartedAt?: Date;
+  extractionCompletedAt?: Date;
+  extractionError?: string;
+  extractionTaskName?: string;
+
   updatedAt?: Date;
   createdAt?: Date;
 }

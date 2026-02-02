@@ -136,14 +136,18 @@ export function ValidationBar({
       const displayName = specs?.displayName || account.accountName || account.platform
 
       // Get platform-specific text if available, otherwise use base text
-      // When isPlatformOptimized is true, check optimizedPlatformTexts (keyed by account ID) first
+      // When isPlatformOptimized is true, check optimizedPlatformTexts first
+      // optimizedPlatformTexts is keyed by platform NAME (e.g., "twitter", "threads"), NOT account ID
       // Use 'in' operator to check key existence (allows empty strings)
       let platformText: string
-      if (isPlatformOptimized && platformId in optimizedPlatformTexts) {
-        platformText = optimizedPlatformTexts[platformId]
+      if (isPlatformOptimized && platformName in optimizedPlatformTexts) {
+        // Platform optimization is ON - use optimizedPlatformTexts keyed by platform name
+        platformText = optimizedPlatformTexts[platformName]
       } else if (platformTexts && platformName in platformTexts) {
+        // Fallback to platformTexts from database (also keyed by platform name)
         platformText = platformTexts[platformName]
       } else {
+        // Final fallback to base text
         platformText = textToValidate
       }
 

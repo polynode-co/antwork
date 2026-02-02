@@ -12,6 +12,7 @@ import {
   buildBaseSystemInstruction,
   buildToolsForGeneration,
   TEXT_MODEL,
+  generateContentStreamWithRetry,
 } from '@/lib/ai/shared-helpers';
 
 // Build system instruction for brand search chat
@@ -72,8 +73,65 @@ export async function POST(request: NextRequest) {
       : '';
 
     if (currentPost && currentPost.trim()) {
-      // Refinement mode
-      messageWithContext = `Current post:\n"${currentPost}"\n\nUser request: ${latestMessage.content}${mentionedPagesContext}${platformContext}\n\nRefine the post according to the user's request. Search the brand knowledge base for specific details to enhance accuracy and specificity. Return ONLY the refined post text.\n\nCRITICAL: Do NOT use asterisks (*), underscores (_), or any markdown formatting. Social media platforms reject posts with these characters. Write in pure plain text only. Do NOT include a "Sources:" section - sources will be tracked automatically.`;
+      // Refinement mode - determine if this is an expansion request or a minimal edit
+      const userRequestLower = latestMessage.content.toLowerCase();
+      const isExpansionRequest = /\b(larger|longer|expand|more detail|add more|elaborate|extend|lengthen|flesh out|build on|develop further)\b/i.test(userRequestLower);
+
+      if (isExpansionRequest) {
+        // Expansion mode - user wants to add content
+        messageWithContext = `TASK: Expand this post as the user requested.
+
+POST TO EXPAND:
+"""
+${currentPost}
+"""
+
+USER REQUEST: ${latestMessage.content}${mentionedPagesContext}${platformContext}
+
+INSTRUCTIONS:
+1. KEEP the original message, tone, and key points
+2. Search the brand knowledge base for relevant facts and details to add
+3. ADD new content to make it longer/more detailed as requested
+4. Maintain the same writing style and voice
+5. The expanded post should be noticeably longer than the original
+
+CRITICAL - NO MARKDOWN:
+- Do NOT use asterisks (*) for emphasis - social media rejects these
+- Do NOT use underscores (_) for emphasis
+- Do NOT use any markdown formatting
+- For emphasis, use CAPS or strong vocabulary instead
+- Do NOT add inline citations like [cite: 1]
+- Do NOT include a "Sources:" section at the end
+- Write in pure plain text only
+
+Return ONLY the expanded post.`;
+      } else {
+        // Minimal edit mode - strict surgical editing
+        messageWithContext = `TASK: Make a MINIMAL edit to this post.
+
+POST TO EDIT:
+"""
+${currentPost}
+"""
+
+USER REQUEST: ${latestMessage.content}${mentionedPagesContext}${platformContext}
+
+STRICT RULES - YOU MUST FOLLOW THESE EXACTLY:
+
+1. COPY the entire post exactly as written above
+2. Make ONLY the specific change the user requested
+3. DO NOT change ANY other words, sentences, or punctuation
+4. DO NOT rephrase, improve, or rewrite anything else
+5. If user asks to add brand details, search knowledge base then add WITHOUT changing existing text
+
+EXAMPLE:
+- Post: "Hello world! Check out our product. #Sales #Marketing"
+- User request: "remove hashtags"
+- CORRECT output: "Hello world! Check out our product."
+- WRONG output: "Hello world! Discover our amazing product." (changed words = WRONG)
+
+Return ONLY the edited post. No explanations. No markdown. No "Sources:" section.`;
+      }
     } else {
       // Generation mode
       messageWithContext = `${latestMessage.content}${mentionedPagesContext}${platformContext}
@@ -133,12 +191,23 @@ CRITICAL:
 
     // Generate with brand search tool
     // Use MINIMAL thinking level for faster responses and to prevent thinking output
+    // Determine temperature based on task type
+    const userRequestLowerForTemp = latestMessage.content.toLowerCase();
+    const isExpansionRequestForTemp = /\b(larger|longer|expand|more detail|add more|elaborate|extend|lengthen|flesh out|build on|develop further)\b/i.test(userRequestLowerForTemp);
+    const isRefinementMode = currentPost && currentPost.trim();
+
+    let temperature = 0.4; // Default for generation mode
+    if (isRefinementMode) {
+      temperature = isExpansionRequestForTemp ? 0.3 : 0.1;
+    }
+
     // Gemini 3 Flash has thinking enabled by default at HIGH level
     // MINIMAL reduces latency and prevents reasoning from appearing in output
-    const result = await generativeModel.generateContentStream({
+    // Wrapped with retry logic to handle 429 rate limit errors gracefully
+    const result = await generateContentStreamWithRetry(generativeModel, {
       contents: conversationHistory,
       generationConfig: {
-        temperature: 0.4,
+        temperature,
         topP: 0.95,
         maxOutputTokens: 2048,
       },

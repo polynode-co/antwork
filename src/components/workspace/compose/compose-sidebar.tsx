@@ -193,10 +193,17 @@ export function ComposeSidebar({
   const postId = post?.id || draftPost?.id || 'draft-preview'
   const suggestions = textSuggestions.get(postId)
 
+  // Convert activePlatformTab (account ID) to platform name for optimizedPlatformTexts lookup
+  const activePlatformKey = React.useMemo(() => {
+    if (!activePlatformTab) return undefined
+    const account = socialAccounts.find(acc => acc.id === activePlatformTab)
+    return account?.platform.toLowerCase()
+  }, [activePlatformTab, socialAccounts])
+
   // Determine base text: use platform-specific text when optimization is enabled
   let basePreviewText = editContent
-  if (isPlatformOptimized && activePlatformTab && activePlatformTab in optimizedPlatformTexts) {
-    basePreviewText = optimizedPlatformTexts[activePlatformTab]
+  if (isPlatformOptimized && activePlatformKey && activePlatformKey in optimizedPlatformTexts) {
+    basePreviewText = optimizedPlatformTexts[activePlatformKey]
   }
 
   let previewText = basePreviewText
@@ -514,8 +521,8 @@ export function ComposeSidebar({
               workspaceId={workspaceId}
               postId={mode === 'review' ? displayPost?.id : draftPost?.id}
               currentPost={
-                isPlatformOptimized && activePlatformTab && activePlatformTab in optimizedPlatformTexts
-                  ? optimizedPlatformTexts[activePlatformTab]
+                isPlatformOptimized && activePlatformKey && activePlatformKey in optimizedPlatformTexts
+                  ? optimizedPlatformTexts[activePlatformKey]
                   : editContent
               }
               onAcceptSuggestion={onAcceptAISuggestion}

@@ -169,11 +169,15 @@
       "title": "Analizando tu marca",
       "progress": "Progreso",
       "loadingWorkspace": "Cargando espacio",
-      "extractingBrandIdentity": "Logo, colores y tipografía",
+      "extractingBrandIdentity": "Extrayendo logo, colores y tipografía",
       "extractingMainGoals": "Extrayendo objetivos principales",
       "extractingToneAndAudience": "Extrayendo tono de voz y audiencia objetivo",
       "extractingContentGuidelines": "Objetivos, tono y audiencia",
-      "hint": "Esto suele tomar 30-40 segundos"
+      "hint": "Esto suele tardar 30-40 segundos",
+      "retrying": "Tomando más tiempo de lo esperado, reintentando...",
+      "takingLonger": "Esto está tomando más tiempo de lo esperado.",
+      "skipAndEnterManually": "Omitir e ingresar manualmente",
+      "skippedExtraction": "Puedes agregar la información de marca manualmente. La extracción continúa en segundo plano."
     },
     "sidebar": {
       "title": "Configuración de Marca",
