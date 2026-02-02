@@ -256,7 +256,7 @@ async function handleSubscriptionCreated(stripe: Stripe, subscription: Stripe.Su
 async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Subscription) {
   try {
     let customer: Stripe.Customer;
-    
+
     try {
       const customerResponse = await stripe.customers.retrieve(subscription.customer as string);
       if (customerResponse.deleted) {
@@ -266,12 +266,15 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
     } catch {
       return;
     }
-    
+
     const userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
-    
+
     if (userId) {
       // Get previous subscription data first - we may need it for fallback plan
       const previousSubscription = await SubscriptionService.getUserSubscription(userId);
+
+      // Note: In basil API (2025+), current_period_start/end are not available on subscriptions
+      // AI credits reset is handled by invoice.payment_succeeded with billing_reason='subscription_cycle'
 
       // Get the price ID to determine the plan
       const priceId = subscription.items?.data?.[0]?.price?.id;
@@ -295,18 +298,10 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
         }
       }
       
-      // Cast subscription to access period properties (Stripe uses snake_case in API responses)
-      const subscriptionData = subscription as unknown as {
-        id: string;
-        status: string;
-        current_period_start?: number;
-        current_period_end?: number;
-      };
-      
       // Track when subscription becomes past_due for grace period enforcement
       const isPastDue = subscription.status === 'past_due';
       const wasPastDue = previousSubscription?.subscriptionStatus === 'past_due';
-      
+
       // If status changed to past_due, record the timestamp
       let pastDueSinceTimestamp: Date | undefined;
       if (isPastDue && !wasPastDue) {
@@ -317,7 +312,10 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
         pastDueSinceTimestamp = null as unknown as undefined;
         console.log(`✅ [Webhook] Subscription recovered from past_due for user ${userId}`);
       }
-      
+
+      // Note: In basil API (2025+), current_period_start/end are not available on subscriptions
+      // Period data is no longer stored - AI credits reset is handled by invoice.payment_succeeded
+
       await SubscriptionService.updateSubscriptionStatus(
         userId,
         subscription.status as UserSubscription['subscriptionStatus'],
@@ -325,12 +323,6 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
           plan,
           subscriptionId: subscription.id,
           stripeCustomerId: customer.id,
-          currentPeriodStart: typeof subscriptionData.current_period_start === 'number' 
-            ? new Date(subscriptionData.current_period_start * 1000) 
-            : undefined,
-          currentPeriodEnd: typeof subscriptionData.current_period_end === 'number' 
-            ? new Date(subscriptionData.current_period_end * 1000) 
-            : undefined,
           subscriptionPastDueSince: pastDueSinceTimestamp,
         } as Partial<UserSubscription> & { subscriptionPastDueSince?: Date | null }
       );
@@ -365,19 +357,9 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
           console.log(`✅ [Webhook] AI credits reset for user ${userId} (trial → active)`);
         }
       }
-      
-      // Check if this is a new billing period (period start changed)
-      if (previousSubscription?.currentPeriodStart && subscriptionData.current_period_start) {
-        const previousPeriodStart = previousSubscription.currentPeriodStart.getTime() / 1000;
-        const newPeriodStart = subscriptionData.current_period_start;
-        
-        // If period start changed, reset AI credits for new billing cycle
-        if (previousPeriodStart !== newPeriodStart) {
-          console.log(`🔄 Billing period changed for user ${userId}, resetting AI credits`);
-          await SubscriptionService.resetAICredits(userId);
-          console.log(`✅ AI credits reset for user ${userId}`);
-        }
-      }
+
+      // Note: Billing cycle credit reset is handled by invoice.payment_succeeded
+      // with billing_reason='subscription_cycle' (basil API 2025+)
     } else {
       // FIX: Log warning when userId is missing
       console.warn(`⚠️ [Webhook] No userId found in customer metadata for subscription update ${subscription.id}`);
@@ -549,9 +531,19 @@ async function handleCheckoutCompleted(stripe: Stripe, checkoutSession: Stripe.C
 
 async function handlePaymentSucceeded(stripe: Stripe, invoice: Stripe.Invoice) {
   try {
+    // Get subscription ID - in basil API (2025+), it's at parent.subscription_details.subscription
+    const invoiceRaw = invoice as unknown as Record<string, unknown>;
+    let subscriptionId: string | undefined = invoiceRaw['subscription'] as string | undefined;
+
+    // If not found, try the parent field (basil API structure)
+    if (!subscriptionId && invoiceRaw['parent']) {
+      const parent = invoiceRaw['parent'] as { subscription_details?: { subscription?: string } } | null;
+      subscriptionId = parent?.subscription_details?.subscription;
+    }
+
     // If this is a subscription invoice, update the subscription status
-    if ((invoice as Stripe.Invoice & { subscription?: string }).subscription) {
-      const subscription = await stripe.subscriptions.retrieve((invoice as Stripe.Invoice & { subscription?: string }).subscription as string);
+    if (subscriptionId) {
+      const subscription = await stripe.subscriptions.retrieve(subscriptionId);
       const customerResponse = await stripe.customers.retrieve(subscription.customer as string);
 
       if (customerResponse.deleted) {
@@ -580,6 +572,21 @@ async function handlePaymentSucceeded(stripe: Stripe, invoice: Stripe.Invoice) {
           await SubscriptionService.updateSubscriptionStatus(userId, subscription.status as UserSubscription['subscriptionStatus']);
         }
 
+        // Check billing_reason to determine if this is a renewal (new billing cycle)
+        // billing_reason values:
+        // - 'subscription_create' = first payment for new subscription
+        // - 'subscription_cycle' = recurring payment for existing subscription
+        // - 'subscription_update' = payment due to subscription changes
+        const billingReason = (invoice as unknown as { billing_reason?: string }).billing_reason;
+        console.log(`[Webhook] Invoice billing_reason: ${billingReason}`);
+
+        if (billingReason === 'subscription_cycle') {
+          // This is a renewal payment - reset AI credits for the new billing cycle
+          console.log(`🔄 [Webhook] New billing cycle payment for user ${userId}, resetting AI credits`);
+          await SubscriptionService.resetAICredits(userId);
+          console.log(`✅ [Webhook] AI credits reset for user ${userId}`);
+        }
+
         console.log(`✅ [Webhook] Payment succeeded for user ${userId}, subscription status: ${subscription.status}`);
       } else {
         console.warn(`⚠️ [Webhook] Payment succeeded but no userId found in customer metadata for customer ${customer.id}`);
@@ -592,9 +599,19 @@ async function handlePaymentSucceeded(stripe: Stripe, invoice: Stripe.Invoice) {
 
 async function handlePaymentFailed(stripe: Stripe, invoice: Stripe.Invoice) {
   try {
+    // Get subscription ID - in basil API (2025+), it's at parent.subscription_details.subscription
+    const invoiceRaw = invoice as unknown as Record<string, unknown>;
+    let subscriptionId: string | undefined = invoiceRaw['subscription'] as string | undefined;
+
+    // If not found, try the parent field (basil API structure)
+    if (!subscriptionId && invoiceRaw['parent']) {
+      const parent = invoiceRaw['parent'] as { subscription_details?: { subscription?: string } } | null;
+      subscriptionId = parent?.subscription_details?.subscription;
+    }
+
     // If this is a subscription invoice, update the subscription status
-    if ((invoice as Stripe.Invoice & { subscription?: string }).subscription) {
-      const subscription = await stripe.subscriptions.retrieve((invoice as Stripe.Invoice & { subscription?: string }).subscription as string);
+    if (subscriptionId) {
+      const subscription = await stripe.subscriptions.retrieve(subscriptionId);
       const customerResponse = await stripe.customers.retrieve(subscription.customer as string);
 
       if (customerResponse.deleted) {

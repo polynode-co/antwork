@@ -9,7 +9,7 @@ import Stripe from 'stripe';
 import { SubscriptionService } from '@/services/subscription-service';
 import { getPlanLimits, PlanType } from '@/lib/plan-limits';
 import { getAdminDb, admin } from './firebase-admin';
-import { getAICreditsMeteredPriceId } from './stripe-price-ids';
+import { getAICreditsMeteredPriceId, getAICreditsMeterEventName } from './stripe-price-ids';
 import { TRIAL_AI_CREDITS } from './subscription-limits';
 
 /**
@@ -44,6 +44,8 @@ async function getStripeSubscription(subscriptionId: string): Promise<Stripe.Sub
 
 /**
  * Add metered price subscription item to subscription if not present
+ * Note: With Stripe Billing Meters (API 2025-03-31.basil+), subscription items
+ * are still used for billing, but usage is recorded via meter events
  */
 async function ensureMeteredPriceItem(
   subscriptionId: string,
@@ -51,26 +53,26 @@ async function ensureMeteredPriceItem(
 ): Promise<Stripe.SubscriptionItem> {
   const stripe = getStripeClient();
   const subscription = await getStripeSubscription(subscriptionId);
-  
+
   if (!subscription) {
     throw new Error(`Subscription ${subscriptionId} not found`);
   }
-  
+
   // Check if metered price item already exists
   const existingItem = subscription.items.data.find(
     (item) => item.price.id === meteredPriceId
   );
-  
+
   if (existingItem) {
     return existingItem;
   }
-  
+
   // Add metered price item to subscription
   const subscriptionItem = await stripe.subscriptionItems.create({
     subscription: subscriptionId,
     price: meteredPriceId,
   });
-  
+
   console.log(`✅ Added metered price item to subscription ${subscriptionId}`);
   return subscriptionItem;
 }
@@ -164,8 +166,11 @@ export async function getOverageCredits(
 }
 
 /**
- * Record AI credit usage to Stripe Usage Records API
+ * Record AI credit usage to Stripe Billing Meters API
  * This is called when users exceed their monthly allocation
+ *
+ * Note: With Stripe API 2025-03-31.basil+, metered billing uses Billing Meters.
+ * Usage is recorded via meter events, not the deprecated usage records API.
  */
 export async function recordUsageToStripe(
   userId: string,
@@ -173,54 +178,50 @@ export async function recordUsageToStripe(
 ): Promise<void> {
   try {
     const subscription = await SubscriptionService.getUserSubscription(userId);
-    
+
     if (!subscription || !subscription.subscriptionId) {
       console.warn(`No active subscription found for user ${userId}`);
       return;
     }
-    
+
     if (subscription.subscriptionStatus !== 'active') {
       console.warn(`Subscription ${subscription.subscriptionId} is not active`);
       return;
     }
-    
+
+    if (!subscription.stripeCustomerId) {
+      console.warn(`No Stripe customer ID for user ${userId}`);
+      return;
+    }
+
     const meteredPriceId = getAICreditsMeteredPriceId();
+    const meterEventName = getAICreditsMeterEventName();
     const stripe = getStripeClient();
-    
-    // Ensure subscription has the metered price item
-    const subscriptionItem = await ensureMeteredPriceItem(
-      subscription.subscriptionId,
-      meteredPriceId
-    );
-    
+
+    // Ensure subscription has the metered price item (still needed for billing)
+    await ensureMeteredPriceItem(subscription.subscriptionId, meteredPriceId);
+
     // Calculate overage credits (only record credits that exceed allocation)
     const overageCredits = await getOverageCredits(userId, creditsUsed);
-    
+
     if (overageCredits <= 0) {
       // No overage, nothing to record
       return;
     }
-    
-    // Record usage to Stripe
-    // Usage records are tied to subscription items and must specify:
-    // - quantity: number of units used
-    // - timestamp: when usage occurred (defaults to now)
-    // Type assertion needed as Stripe TypeScript types don't include usageRecords
-    const stripeWithUsageRecords = stripe as Stripe & {
-      usageRecords: {
-        create: (
-          subscriptionItemId: string,
-          params: { quantity: number; timestamp: number }
-        ) => Promise<unknown>;
-      };
-    };
-    await stripeWithUsageRecords.usageRecords.create(subscriptionItem.id, {
-      quantity: overageCredits,
+
+    // Record usage to Stripe via Billing Meters API
+    // Meter events use customer ID and are automatically aggregated by the meter
+    await stripe.billing.meterEvents.create({
+      event_name: meterEventName,
+      payload: {
+        stripe_customer_id: subscription.stripeCustomerId,
+        value: String(overageCredits),
+      },
       timestamp: Math.floor(Date.now() / 1000), // Unix timestamp in seconds
     });
-    
+
     console.log(
-      `✅ Recorded ${overageCredits} overage credits to Stripe for user ${userId}`
+      `✅ Recorded ${overageCredits} overage credits to Stripe meter for user ${userId}`
     );
   } catch (error) {
     console.error('Error recording usage to Stripe:', error);

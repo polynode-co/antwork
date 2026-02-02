@@ -46,6 +46,7 @@ const FALLBACK_PRICE_IDS = {
   aiCredits: {
     productId: 'prod_TahRAHO86HSCf7',
     metered: 'price_1SdW2FAwwjzkYRxRMHzqoqTE',
+    meterEventName: 'ai_credits_used',
   },
 } as const;
 
@@ -74,7 +75,7 @@ const priceIds = (priceIdsFromJson || FALLBACK_PRICE_IDS) as {
   readonly growth: { readonly productId: string; readonly monthly: string; readonly yearly: string };
   readonly business: { readonly productId: string; readonly monthly: string; readonly yearly: string };
   readonly agency: { readonly productId: string; readonly monthly: string; readonly yearly: string };
-  readonly aiCredits: { readonly productId: string; readonly metered: string };
+  readonly aiCredits: { readonly productId: string; readonly metered: string; readonly meterEventName: string };
 };
 
 export const STRIPE_PRICE_IDS = priceIds;
@@ -140,5 +141,12 @@ export function getAICreditsMeteredPriceId(): string {
  */
 export function getAICreditsProductId(): string {
   return STRIPE_PRICE_IDS.aiCredits.productId;
+}
+
+/**
+ * Get AI Credits meter event name (for Stripe Billing Meters API)
+ */
+export function getAICreditsMeterEventName(): string {
+  return STRIPE_PRICE_IDS.aiCredits.meterEventName;
 }
 
