@@ -26,7 +26,8 @@ import {
   type ContentGuidelinesStepData
 } from '@/components/forms/brand-dna/content-guidelines-steps';
 import { useTranslations } from 'next-intl';
-import { createDatastore } from '@/services/workspace-setup-service';
+// Note: Brand extraction and datastore creation are now triggered server-side
+// in the Stripe webhook (checkout.session.completed) for onboarding flows
 
 // No longer need ExtractedBrandData - using BrandDNA interface from database types
 
@@ -174,53 +175,18 @@ export default function BrandSetupPage() {
       return;
     }
 
-    // Handle onboarding completion - subscription is the source of truth (set by webhook)
-    // Trigger datastore creation which is needed for the workspace
-    const completeOnboarding = async () => {
-      console.log('[Brand Setup] Running completeOnboarding...');
+    // Handle onboarding completion - just show success toast
+    // Setup tasks (extraction, datastore) are now triggered in the polling logic when needed
+    const completeOnboarding = () => {
+      console.log('[Brand Setup] Running completeOnboarding (from=onboarding)...');
       hasCompletedOnboardingRef.current = true;
       toast.success('Payment complete! Setting up your workspace...');
 
-      try {
-        // Trigger datastore creation in the background (same as onboarding page used to do)
-        // This is needed because the direct redirect to brand-setup bypasses the onboarding page
-        try {
-          const token = await user.getIdToken();
-
-          // Get website from brand DNA to trigger datastore creation
-          const brandDnaRef = doc(db, 'brand_dna', workspaceId);
-          const brandDnaSnap = await getDoc(brandDnaRef);
-          const websiteFromDb = brandDnaSnap.exists() ? brandDnaSnap.data()?.brandIdentity?.website?.trim() : '';
-
-          console.log('[Brand Setup] Website from Brand DNA:', websiteFromDb || '(empty)');
-
-          if (websiteFromDb) {
-            console.log('[Brand Setup] Triggering datastore creation for website:', websiteFromDb);
-
-            // Don't await - let it run in background
-            createDatastore(workspaceId, token)
-              .then(() => {
-                console.log('[Brand Setup] Datastore creation initiated successfully');
-              })
-              .catch((error) => {
-                console.warn('[Brand Setup] Datastore creation failed:', error);
-              });
-          } else {
-            console.log('[Brand Setup] No website configured, skipping datastore creation');
-          }
-        } catch (error) {
-          console.error('[Brand Setup] Error triggering datastore creation:', error);
-          // Don't block - datastore creation is a background task
-        }
-
-        // Clean up query param from URL (without page reload)
-        if (typeof window !== 'undefined') {
-          const url = new URL(window.location.href);
-          url.searchParams.delete('from');
-          window.history.replaceState({}, '', url.pathname + (url.search || ''));
-        }
-      } catch (error) {
-        console.error('[Brand Setup] Error completing onboarding:', error);
+      // Clean up query param from URL (without page reload)
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('from');
+        window.history.replaceState({}, '', url.pathname + (url.search || ''));
       }
     };
 
@@ -298,7 +264,7 @@ export default function BrandSetupPage() {
         // Show skip option after 45 seconds
         if (extractionStartTimeRef.current) {
           const elapsed = Date.now() - extractionStartTimeRef.current;
-          if (elapsed > 45000 && (status === 'extracting' || status === 'retrying' || status === 'queued' || status === 'extracting_guidelines')) {
+          if (elapsed > 90000 && (status === 'extracting' || status === 'retrying' || status === 'queued' || status === 'extracting_guidelines')) {
             setShowSkipOption(true);
           }
         }
@@ -491,9 +457,11 @@ export default function BrandSetupPage() {
         // Increment poll counter
         pollCountRef.current += 1;
 
-        // If no status and no data after 3 polls, go to manual entry
-        // (extraction should be triggered server-side, not client-side)
-        if (!status && !existingBranding && !existingBrandName && pollCountRef.current >= 3) {
+        // If no status and no data after 10 polls (20 seconds), go to manual entry
+        // Brand extraction is triggered server-side by the Stripe webhook for onboarding flows
+        // and by setupWorkspace() for workspace creation flows
+        // We wait longer because the webhook can take 5+ seconds to complete
+        if (!status && !existingBranding && !existingBrandName && pollCountRef.current >= 10) {
           console.log('[Brand Setup] No extraction status or data after', pollCountRef.current, 'polls, proceeding to manual entry');
 
           // Stop polling

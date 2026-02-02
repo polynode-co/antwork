@@ -7,7 +7,8 @@ import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useCallback, useRef, Suspense } from 'react';
 import { DatabaseService } from '@/services/database-service';
-import { getWorkspaceRedirectUrl } from '@/services/workspace-setup-service';
+// Note: Workspace setup (brand extraction + datastore creation) is now triggered
+// server-side by the Stripe webhook when checkout.session.completed fires
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -196,42 +197,8 @@ function OnboardingPageContent() {
           console.error('[Onboarding] Error saving website to Brand DNA:', error);
         }
         
-        // Trigger brand extraction and datastore creation (same as workspace dropdown)
-        // Using the exported helper functions from workspace-setup-service
-        try {
-          const token = await user.getIdToken();
-          
-          console.log('[Onboarding] Starting brand extraction and datastore creation...');
-          
-          // Import the helper functions from workspace-setup-service
-          // Use Cloud Tasks-based extraction for reliability and content guidelines generation
-          const { scheduleBrandExtraction, createDatastore } = await import('@/services/workspace-setup-service');
-
-          // Initiate background tasks but don't wait for them - redirect immediately
-          // The brand setup page will handle showing loading state while tasks complete
-          Promise.allSettled([
-            scheduleBrandExtraction(workspaceId, websiteToExtract, token),
-            createDatastore(workspaceId, token)
-          ]).then((tasks) => {
-            // Log results for debugging (but don't block on completion)
-            tasks.forEach((result, index) => {
-              const taskName = index === 0 ? 'Brand extraction' : 'Datastore creation';
-              if (result.status === 'rejected') {
-                console.warn(`[Onboarding] ${taskName} failed:`, result.reason);
-              } else {
-                console.log(`[Onboarding] ${taskName} initiated successfully`);
-              }
-            });
-            
-            console.log('[Onboarding] Background tasks completed (brand extraction + datastore creation)');
-          }).catch((error) => {
-            console.error('[Onboarding] Error in background setup:', error);
-          });
-        } catch (error) {
-          console.error('[Onboarding] Error triggering background setup:', error);
-          // Don't block onboarding flow - these are non-critical background tasks
-        }
-        
+        // Brand extraction and datastore creation are now triggered server-side
+        // by the Stripe webhook when checkout.session.completed fires
         toast.success('Payment setup complete! Setting up your workspace...');
         
         // Redirect to brand setup page immediately (using window.location for forceful navigation)
@@ -242,8 +209,7 @@ function OnboardingPageContent() {
         toast.success('Welcome to Antwork! 🎉');
         
         // Redirect directly to dashboard (using window.location for forceful navigation)
-        const redirectUrl = await getWorkspaceRedirectUrl(workspaceId, '/dashboard');
-        window.location.href = redirectUrl;
+        window.location.href = `/workspace/${workspaceId}/dashboard`;
       }
     } catch (error) {
       console.error('[Onboarding] Error during payment success handling:', error);
@@ -1040,17 +1006,8 @@ function OnboardingPageContent() {
         localStorage.removeItem('antwork_tour_completed');
       }
       
-      // Step 5: Check if branding data was extracted and add query param to show modal
-      let redirectUrl = `/workspace/${finalWorkspaceId}/dashboard`;
-      try {
-        redirectUrl = await getWorkspaceRedirectUrl(finalWorkspaceId, '/dashboard');
-        if (redirectUrl.includes('showBrand=true')) {
-          console.log('[Onboarding] Branding data found, will show brand modal');
-        }
-      } catch (error) {
-        console.error('[Onboarding] Error checking branding data:', error);
-        // Continue with redirect even if check fails
-      }
+      // Step 5: Redirect to dashboard
+      const redirectUrl = `/workspace/${finalWorkspaceId}/dashboard`;
       
       // Note: Vertex AI Search datastore creation now starts automatically in the background
       // immediately after workspace creation (if website was provided)
