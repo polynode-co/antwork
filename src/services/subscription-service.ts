@@ -203,19 +203,33 @@ export class SubscriptionService {
         updateData.subscriptionId = validatedSubscriptionId;
       }
       if (additionalData?.currentPeriodStart) {
-        // Handle both Date objects and Timestamps
+        // Handle Date objects, Timestamps, or date-like objects
         if (additionalData.currentPeriodStart instanceof admin.firestore.Timestamp) {
           updateData.currentPeriodStart = additionalData.currentPeriodStart;
         } else if (additionalData.currentPeriodStart instanceof Date) {
           updateData.currentPeriodStart = admin.firestore.Timestamp.fromDate(additionalData.currentPeriodStart);
+        } else if (typeof additionalData.currentPeriodStart === 'object' && 'getTime' in additionalData.currentPeriodStart) {
+          // Handle date-like objects that might not pass instanceof check
+          updateData.currentPeriodStart = admin.firestore.Timestamp.fromMillis(
+            (additionalData.currentPeriodStart as Date).getTime()
+          );
+        } else {
+          console.warn(`[SubscriptionService] Unhandled currentPeriodStart type:`, typeof additionalData.currentPeriodStart, additionalData.currentPeriodStart);
         }
       }
       if (additionalData?.currentPeriodEnd) {
-        // Handle both Date objects and Timestamps
+        // Handle Date objects, Timestamps, or date-like objects
         if (additionalData.currentPeriodEnd instanceof admin.firestore.Timestamp) {
           updateData.currentPeriodEnd = additionalData.currentPeriodEnd;
         } else if (additionalData.currentPeriodEnd instanceof Date) {
           updateData.currentPeriodEnd = admin.firestore.Timestamp.fromDate(additionalData.currentPeriodEnd);
+        } else if (typeof additionalData.currentPeriodEnd === 'object' && 'getTime' in additionalData.currentPeriodEnd) {
+          // Handle date-like objects that might not pass instanceof check
+          updateData.currentPeriodEnd = admin.firestore.Timestamp.fromMillis(
+            (additionalData.currentPeriodEnd as Date).getTime()
+          );
+        } else {
+          console.warn(`[SubscriptionService] Unhandled currentPeriodEnd type:`, typeof additionalData.currentPeriodEnd, additionalData.currentPeriodEnd);
         }
       }
       
