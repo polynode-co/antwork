@@ -2483,7 +2483,7 @@ export default function CampaignPlanPage() {
                                 placeholder={tPostPlaceholders('postFocus') || 'An insight about how founders misuse AI tools'}
                                 className="min-h-[60px] text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20 text-gray-900 dark:text-palette-cream resize-none"
                                 disabled={isBlocked}
-                                maxLength={300}
+                                maxLength={500}
                               />
                             )}
                           </div>
