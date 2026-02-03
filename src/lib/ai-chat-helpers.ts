@@ -12,39 +12,6 @@ export interface ChatMessage {
   status?: 'accepted' | 'discarded' | null;
 }
 
-export interface GroundingSegment {
-  endIndex?: number;
-  startIndex?: number;
-}
-
-export interface GroundingSupport {
-  segment?: GroundingSegment;
-  groundingChunkIndices?: number[];
-}
-
-export interface GroundingChunk {
-  web?: {
-    uri?: string;
-    title?: string;
-    domain?: string;
-  };
-  retrievedContext?: {
-    uri?: string;
-    title?: string;
-  };
-}
-
-export interface GroundingMetadata {
-  groundingSupports?: GroundingSupport[];
-  groundingChunks?: GroundingChunk[];
-}
-
-export interface Citation {
-  index: number;
-  uri: string;
-  displayUrl?: string;
-  title?: string;
-}
 
 import type { Workspace } from '@/types/database';
 
@@ -172,115 +139,6 @@ export function buildMentionedPagesContext(mentionedPages?: string[]): string {
   return `\n\nIMPORTANT - REFERENCED PAGES:\nThe user has specifically mentioned the following pages. Please retrieve and use information from these exact pages as the primary source for your response:\n${pagesList}\n\nUse the content from these pages to inform your response.\n`;
 }
 
-/**
- * Extract citations from grounding metadata
- */
-export function extractCitations(groundingMetadata: GroundingMetadata[]): Citation[] {
-  const citations: Citation[] = [];
-
-  groundingMetadata.forEach((metadata) => {
-    if (metadata.groundingChunks) {
-      metadata.groundingChunks.forEach((chunk: GroundingChunk) => {
-        // Handle both web search (chunk.web) and datastore retrieval (chunk.retrievedContext)
-        if (chunk.web) {
-          // Web search result
-          const webUri = chunk.web.uri || '';
-          const webTitle = chunk.web.title || '';
-          let displayUrl = webUri;
-
-          // For Vertex AI redirect URLs, create a clean display URL from the domain
-          if (webUri.includes('vertexaisearch.cloud.google.com/grounding-api-redirect')) {
-            const domain = chunk.web.domain || webTitle;
-            if (domain) {
-              displayUrl = domain.startsWith('http') ? domain : `https://${domain}`;
-            }
-          }
-
-          citations.push({
-            index: citations.length + 1,
-            uri: webUri,
-            displayUrl: displayUrl,
-            title: webTitle,
-          });
-        } else if (chunk.retrievedContext) {
-          // Vertex AI Search datastore result
-          const uri = chunk.retrievedContext.uri || '';
-          const title = chunk.retrievedContext.title || '';
-          let displayUrl = uri;
-
-          // Clean up Vertex AI redirect URLs
-          if (uri.includes('vertexaisearch.cloud.google.com/grounding-api-redirect')) {
-            if (title) {
-              const domainMatch = title.match(/([a-z0-9-]+\.[a-z]{2,})/i);
-              if (domainMatch) {
-                displayUrl = `https://${domainMatch[0]}`;
-              }
-            }
-          }
-
-          // Only add if not a duplicate URI
-          if (uri && !citations.some((c) => c.uri === uri)) {
-            citations.push({
-              index: citations.length + 1,
-              uri,
-              displayUrl: displayUrl,
-              title,
-            });
-          }
-        }
-      });
-    }
-  });
-
-  return citations;
-}
-
-/**
- * Insert citation markers into text based on grounding supports
- */
-export function insertCitationMarkers(
-  text: string,
-  groundingMetadata: GroundingMetadata[]
-): string {
-  const finalMetadata = groundingMetadata.find(
-    (m) => m.groundingSupports && m.groundingSupports.length > 0
-  );
-
-  if (!finalMetadata || !finalMetadata.groundingSupports) {
-    return text;
-  }
-
-  // Sort supports by endIndex in descending order (insert from end to start to preserve indices)
-  const sortedSupports = [...finalMetadata.groundingSupports].sort(
-    (a: GroundingSupport, b: GroundingSupport) =>
-      (b.segment?.endIndex || 0) - (a.segment?.endIndex || 0)
-  );
-
-  let annotatedText = text;
-
-  for (const support of sortedSupports) {
-    if (
-      support.segment &&
-      support.groundingChunkIndices &&
-      support.groundingChunkIndices.length > 0
-    ) {
-      const chunkIndex = support.groundingChunkIndices[0];
-
-      // Verify we have the actual chunk data for this index
-      if (finalMetadata.groundingChunks && finalMetadata.groundingChunks[chunkIndex]) {
-        const endIndex = support.segment.endIndex;
-        const citationIndex = chunkIndex + 1; // Convert 0-based to 1-based
-        const citationMarker = ` [cite: ${citationIndex}]`;
-
-        // Insert citation marker at the end of the grounded segment
-        annotatedText =
-          annotatedText.slice(0, endIndex) + citationMarker + annotatedText.slice(endIndex);
-      }
-    }
-  }
-
-  return annotatedText;
-}
 
 interface StreamChunk {
   usageMetadata?: {
@@ -291,7 +149,6 @@ interface StreamChunk {
     content?: {
       parts?: Array<{ text?: string }>;
     };
-    groundingMetadata?: GroundingMetadata;
     finishReason?: string;
   }>;
 }
@@ -310,13 +167,11 @@ export function createStreamHandler(
     totalInputTokens: number;
     totalOutputTokens: number;
     credits: number;
-    citations: Citation[];
     fullText: string;
   }) => void,
   metadata?: AICreditUsageMetadata
 ): ReadableStream {
   const encoder = new TextEncoder();
-  const accumulatedGroundingMetadata: GroundingMetadata[] = [];
   let accumulatedText = '';
   let totalInputTokens = 0;
   let totalOutputTokens = 0;
@@ -335,39 +190,30 @@ export function createStreamHandler(
           }
 
           const text = chunk.candidates?.[0]?.content?.parts?.[0]?.text;
-          const groundingMetadata = chunk.candidates?.[0]?.groundingMetadata;
-
-          // Accumulate grounding metadata
-          if (groundingMetadata) {
-            accumulatedGroundingMetadata.push(groundingMetadata);
-          }
 
           if (text) {
             accumulatedText += text;
             const data = JSON.stringify({ text });
             controller.enqueue(encoder.encode(`data: ${data}\n\n`));
-          } else {
           }
         }
 
-        // Insert citation markers
-        let annotatedText = insertCitationMarkers(accumulatedText, accumulatedGroundingMetadata);
+        // Strip markdown emphasis characters that the model may have included despite instructions
+        // Remove *bold*, _italic_, **bold**, __underline__ markers while keeping the text inside
+        let finalText = accumulatedText
+          .replace(/\*{1,2}([^*]+)\*{1,2}/g, '$1')
+          .replace(/_{1,2}([^_]+)_{1,2}/g, '$1');
 
         // Check if text is incomplete (doesn't end with proper punctuation)
-        const endsWithPunctuation = annotatedText.match(/[.!?]\s*$/);
-        const isIncomplete = !endsWithPunctuation && annotatedText.trim().length > 0;
-
-        // If incomplete, ensure text ends properly with punctuation
-        // Disabled continuation feature as it was causing duplicate/mixed chunks
-        if (isIncomplete) {
-          // Add punctuation if missing
-          annotatedText = annotatedText.trim() + '.';
+        const endsWithPunctuation = finalText.match(/[.!?]\s*$/);
+        if (!endsWithPunctuation && finalText.trim().length > 0) {
+          finalText = finalText.trim() + '.';
         }
 
-        // Send annotated text if different from original accumulated text
-        if (annotatedText !== accumulatedText) {
+        // Send corrected text if it differs from what was streamed
+        if (finalText !== accumulatedText) {
           const correctionData = JSON.stringify({
-            textWithCitations: annotatedText,
+            correctedText: finalText,
             replacePrevious: true,
           });
           controller.enqueue(encoder.encode(`data: ${correctionData}\n\n`));
@@ -376,36 +222,28 @@ export function createStreamHandler(
         // Calculate credits
         const credits = calculateCreditsFromTokens(totalInputTokens, totalOutputTokens);
 
-        // Extract citations
-        const citations = extractCitations(accumulatedGroundingMetadata);
-
         // Call completion callback if provided
         if (onComplete) {
           onComplete({
             totalInputTokens,
             totalOutputTokens,
             credits,
-            citations,
-            fullText: annotatedText || accumulatedText,
+            fullText: finalText,
           });
         }
 
-        // Send final message with token info, citations, and final text to ensure client has complete response
-        const finalText = annotatedText || accumulatedText;
+        // Send final message with token info and final text
         const finalData = JSON.stringify({
           done: true,
           tokens: { input: totalInputTokens, output: totalOutputTokens },
           credits,
-          citations: citations.length > 0 ? citations : undefined,
-          // Include final text to ensure client receives complete response even if chunks were missed
-          textWithCitations: finalText,
+          finalText,
         });
 
         controller.enqueue(encoder.encode(`data: ${finalData}\n\n`));
         controller.close();
 
         // Record credits ONLY after successfully sending all stream data and closing the stream
-        // This ensures credits are only deducted if the operation fully succeeds
         await recordAICreditUsage(userId, credits, {
           ...metadata,
           tokenUsage: {
