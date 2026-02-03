@@ -25,6 +25,20 @@ export const SUBSCRIPTION_LIMITS = {
 } as const;
 
 /**
+ * Critical webhook events that should return HTTP 500 on processing failure
+ * so Stripe retries them (up to 3 days with exponential backoff).
+ * Non-critical events continue to return 200 on failure.
+ */
+export const CRITICAL_WEBHOOK_EVENTS = [
+  'checkout.session.completed',
+  'customer.subscription.created',
+  'customer.subscription.updated',
+  'customer.subscription.deleted',
+  'invoice.payment_succeeded',
+  'invoice.payment_failed',
+] as const;
+
+/**
  * Proration behavior configuration
  */
 export const PRORATION_BEHAVIOR = {
