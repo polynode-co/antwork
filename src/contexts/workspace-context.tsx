@@ -45,6 +45,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       const userWorkspaces = await DatabaseService.getWorkspacesByUser(user.uid);
       setWorkspaces(userWorkspaces);
 
+      // Sync currentWorkspace with fresh data (e.g., after name/logo update from brand setup)
+      if (currentWorkspace) {
+        const updatedWorkspace = userWorkspaces.find(ws => ws.id === currentWorkspace.id);
+        if (updatedWorkspace) {
+          setCurrentWorkspaceState(updatedWorkspace);
+        }
+      }
+
       // If we have a current workspace, also refresh its campaigns and posts
       if (currentWorkspace) {
         try {

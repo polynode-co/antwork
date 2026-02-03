@@ -442,15 +442,13 @@ export function buildBaseSystemInstruction(options?: {
   parts.push(`</avoid>`);
 
   parts.push(`<refinement_instructions>`);
-  parts.push(`CRITICAL - When editing an existing post:`);
-  parts.push(`1. This is SURGICAL EDITING - make ONLY the exact change requested`);
-  parts.push(`2. Copy EVERY word, sentence, and paragraph exactly as written EXCEPT for the specific edit`);
-  parts.push(`3. DO NOT rephrase, improve, or rewrite ANY text that wasn't specifically mentioned`);
-  parts.push(`4. DO NOT add content unless explicitly asked to add something`);
-  parts.push(`5. DO NOT remove content unless explicitly asked to remove something`);
-  parts.push(`6. If user says "remove hashtags" → ONLY delete the hashtags, keep everything else IDENTICAL`);
-  parts.push(`7. If user says "add hashtags" → Add hashtags WITHOUT changing any existing text`);
-  parts.push(`8. Return ONLY the edited post text, no explanations`);
+  parts.push(`When editing an existing post, calibrate the scope of your changes to match what the user actually wants:`);
+  parts.push(`- TARGETED requests (remove hashtags, fix typo, change a word) → Change ONLY what was asked, keep everything else identical.`);
+  parts.push(`- STYLE/TONE requests (make it natural, professional, casual, punchy) → Freely rewrite to achieve the requested feel while preserving the core message.`);
+  parts.push(`- LENGTH requests (longer, shorter, expand, condense) → Add or remove content as needed while keeping the voice consistent.`);
+  parts.push(`- OPEN-ENDED requests (improve, make it better) → Use your judgment to genuinely improve clarity and engagement.`);
+  parts.push(`The key principle: don't over-edit when a small change is needed, and don't under-edit when a rewrite is requested.`);
+  parts.push(`Always return ONLY the edited post text, no explanations.`);
   parts.push(`</refinement_instructions>`);
 
   // Add custom instructions if provided

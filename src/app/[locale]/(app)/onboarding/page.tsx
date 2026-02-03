@@ -35,7 +35,7 @@ import { ConnectedSocialAccount } from '@/components/socials/connected-social-ac
 import { PlanCard } from '@/components/pricing/plan-card';
 import { PLANS } from '@/components/pricing/plan-data';
 import { PlanComparisonTable } from '@/components/pricing/plan-comparison-table';
-import { validateWebsiteFormat, normalizeWebsiteUrl } from '@/lib/website-validation';
+import { validateWebsiteFormat, normalizeWebsiteUrl, extractDomain, isValidDomainFormat } from '@/lib/website-validation';
 
 function OnboardingPageContent() {
   const { user, userProfile } = useAuth();
@@ -70,7 +70,10 @@ function OnboardingPageContent() {
   const [websiteError, setWebsiteError] = useState<string | null>(null);
   const [isValidatingWebsite, setIsValidatingWebsite] = useState(false);
   const [websiteServerValidated, setWebsiteServerValidated] = useState(false);
+  const [faviconUrl, setFaviconUrl] = useState<string | null>(null);
+  const [faviconError, setFaviconError] = useState(false);
   const websiteValidationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const faviconTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const totalSteps = 3;
 
@@ -218,14 +221,55 @@ function OnboardingPageContent() {
     }
   }, [user, workspaceId, formData.website]);
 
-  // Cleanup validation timeout on unmount
+  // Cleanup timeouts on unmount
   useEffect(() => {
     return () => {
       if (websiteValidationTimeoutRef.current) {
         clearTimeout(websiteValidationTimeoutRef.current);
       }
+      if (faviconTimeoutRef.current) {
+        clearTimeout(faviconTimeoutRef.current);
+      }
     };
   }, []);
+
+  // Fetch favicon when website URL changes
+  useEffect(() => {
+    if (!formData.website || formData.website.length < 4) {
+      setFaviconUrl(null);
+      setFaviconError(false);
+      return;
+    }
+
+    if (faviconTimeoutRef.current) {
+      clearTimeout(faviconTimeoutRef.current);
+    }
+
+    faviconTimeoutRef.current = setTimeout(() => {
+      try {
+        const domain = extractDomain(formData.website);
+
+        if (!domain || !isValidDomainFormat(domain)) {
+          setFaviconUrl(null);
+          setFaviconError(false);
+          return;
+        }
+
+        const favicon = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+        setFaviconUrl(favicon);
+        setFaviconError(false);
+      } catch {
+        setFaviconUrl(null);
+        setFaviconError(false);
+      }
+    }, 500);
+
+    return () => {
+      if (faviconTimeoutRef.current) {
+        clearTimeout(faviconTimeoutRef.current);
+      }
+    };
+  }, [formData.website]);
 
   useEffect(() => {
     // Prevent redirect loop during onboarding completion
@@ -1285,30 +1329,47 @@ function OnboardingPageContent() {
                 
                 <div className="space-y-4">
                   <div className="relative group">
-                    {/* Globe icon on the left */}
-                    <div className={`absolute left-4 top-1/2 -translate-y-1/2 z-10 transition-colors duration-200 ${
-                      websiteError 
-                        ? 'text-red-500' 
-                        : !websiteError && formData.website
-                        ? 'text-green-500'
-                        : 'text-palette-cream/60 group-hover:text-palette-gold'
-                    }`}>
-                      <Globe className="w-5 h-5" />
+                    {/* Favicon or Globe icon on the left */}
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center pointer-events-none z-10">
+                      {faviconUrl && !faviconError && !websiteError ? (
+                        <div className="w-5 h-5 relative flex items-center justify-center">
+                          <Image
+                            src={faviconUrl}
+                            alt="Website favicon"
+                            width={20}
+                            height={20}
+                            className="w-full h-full object-contain rounded-sm"
+                            onError={() => {
+                              setFaviconError(true);
+                              setFaviconUrl(null);
+                            }}
+                            unoptimized
+                          />
+                        </div>
+                      ) : (
+                        <Globe className={`w-5 h-5 transition-colors duration-200 ${
+                          websiteError
+                            ? 'text-red-500'
+                            : formData.website
+                            ? 'text-green-500'
+                            : 'text-palette-cream/60 group-hover:text-palette-gold'
+                        }`} />
+                      )}
                     </div>
-                    
+
                     {/* https:// prefix */}
                     <div className="absolute left-12 top-1/2 -translate-y-1/2 flex items-center pointer-events-none z-10">
                       <span className={`text-sm font-medium transition-colors ${
-                        websiteError 
-                          ? 'text-red-400' 
-                          : !websiteError && formData.website
-                          ? 'text-green-500'
+                        websiteError
+                          ? 'text-red-400'
+                          : formData.website
+                          ? 'text-palette-cream'
                           : 'text-palette-cream/60'
                       }`}>
                         https://
                       </span>
                     </div>
-                    
+
                     <Input
                       id="website"
                       type="text"
@@ -1316,28 +1377,25 @@ function OnboardingPageContent() {
                       value={formData.website}
                       onChange={(e) => {
                         const value = e.target.value;
-                        // Prevent errors by using a controlled input
                         try {
                           handleChange('website', value);
                         } catch {
-                          // Silently handle any errors from browser extensions
                           setFormData(prev => ({ ...prev, website: value }));
                         }
                       }}
                       onBlur={(e) => {
-                        // Validate on blur
                         const error = validateWebsite(e.target.value);
                         setWebsiteError(error);
                       }}
-                      className={`bg-palette-dark-lighter border border-gray-700/50 transition-colors h-12 pl-24 pr-12 text-base rounded-lg ${
+                      className={`bg-palette-dark-lighter/80 border-2 transition-all duration-200 h-12 pl-24 pr-12 text-base rounded-lg ${
                         websiteError
-                          ? 'border-red-500/50 focus:border-red-500 focus:ring-red-500/20'
+                          ? 'border-red-500/50 focus:border-red-500 focus:ring-2 focus:ring-red-500/20'
                           : formData.website
-                          ? 'border-green-500/50 focus:border-green-500 focus:ring-green-500/20'
-                          : 'focus:border-palette-orange/60 focus:ring-palette-orange/20'
-                      } text-palette-cream placeholder:text-gray-500`}
+                          ? 'border-green-500/50 focus:border-green-500 focus:ring-2 focus:ring-green-500/20'
+                          : 'border-palette-cream/20 focus:border-palette-gold focus:ring-2 focus:ring-palette-gold/20 hover:border-palette-gold/50'
+                      } text-palette-cream placeholder:text-palette-cream/40`}
                     />
-                    
+
                     {/* Status icon on the right */}
                     {websiteError && (
                       <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none animate-in fade-in">
@@ -1354,7 +1412,7 @@ function OnboardingPageContent() {
                       </div>
                     )}
                   </div>
-                  
+
                   {websiteError && (
                     <div className="flex items-start gap-3 p-3 bg-red-500/10 border border-red-500/30 rounded-lg animate-in fade-in slide-in-from-top-1">
                       <div className="flex-shrink-0 mt-0.5">
