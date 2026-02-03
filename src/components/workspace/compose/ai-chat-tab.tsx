@@ -15,7 +15,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { StorageService } from '@/services/storage-service'
-import { CitationText } from '@/components/ui/citation-text'
 import { TextSuggestions, hasPendingChanges } from '@/lib/text-refinement'
 import {
   syncChatHistoryToFirestore,
@@ -27,19 +26,12 @@ import { ChatMessage } from '@/types/database'
 import { DatabaseService } from '@/services/database-service'
 import { useWorkspace } from '@/contexts/workspace-context'
 
-interface Citation {
-  index: number
-  uri: string
-  title?: string
-}
-
 interface Message {
   role: 'user' | 'assistant'
   content: string
   imageUrl?: string // For image generation results
   mode?: 'text' | 'image' // Track what mode was used
   mentionedPages?: string[] // URLs of pages mentioned for context
-  citations?: Citation[] // Grounding citations from Gemini
   status?: 'accepted' | 'discarded' | null // Track if the suggestion was accepted or discarded
 }
 
@@ -139,11 +131,11 @@ const MessageItem = React.memo(function MessageItem({
               )}
             </div>
             {message.content && (
-              <CitationText text={message.content} citations={message.citations} />
+              <p className="text-sm whitespace-pre-wrap">{message.content}</p>
             )}
           </div>
         ) : (
-          <CitationText text={message.content} citations={message.citations} />
+          <p className="text-sm whitespace-pre-wrap">{message.content}</p>
         )}
         {/* Show Apply All / Discard All buttons on last assistant message when there are pending text suggestions */}
         {shouldShowButtonsOnMessage && (
@@ -365,7 +357,6 @@ export function AIChatTab({
   const [isGenerating, setIsGenerating] = useState(false)
   const [currentSuggestion, setCurrentSuggestion] = useState<string | null>(pendingTextSuggestion)
   
-  const [currentCitations, setCurrentCitations] = useState<Citation[]>([])
   const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(null)
   const [currentMode, setCurrentMode] = useState<'text' | 'image'>('text')
   const isReloadingRef = useRef<boolean>(false)
@@ -472,12 +463,10 @@ export function AIChatTab({
         role: 'assistant',
         content: currentSuggestion,
         mode: 'text',
-        citations: currentCitations.length > 0 ? currentCitations : undefined,
         status: 'accepted'
       }
       setMessages(prev => [...prev, assistantMessage])
       setCurrentSuggestion(null)
-      setCurrentCitations([])
 
       // Clear from storage
       if (typeof window !== 'undefined') {
@@ -487,7 +476,7 @@ export function AIChatTab({
 
     // Update ref for next render
     prevHadPendingChangesRef.current = currentHasPending
-  }, [currentSuggestion, textSuggestions, currentCitations, pendingSuggestionKey, isGenerating])
+  }, [currentSuggestion, textSuggestions, pendingSuggestionKey, isGenerating])
   
   // Load pending image from IndexedDB on mount
   useEffect(() => {
@@ -728,14 +717,12 @@ export function AIChatTab({
     // 6. We're NOT restoring from localStorage (to prevent auto-applying restored unresolved suggestions)
     if (!isGenerating && currentSuggestion && currentMode === 'text' && onApplySuggestionWithDiff && lastAutoAppliedSuggestionRef.current !== currentSuggestion && !isRestoringFromStorageRef.current) {
       autoApplyCallCountRef.current += 1;
-      // Strip citation markers from the text before applying to post
-      const textWithoutCitations = currentSuggestion.replace(/\s*\[cite:\s*\d+(?:\s+[^\]]+)?\]/gi, '')
-      
+
       // Mark this suggestion as auto-applied
       lastAutoAppliedSuggestionRef.current = currentSuggestion
-      
+
       // Auto-apply creates diff chunks - user must still click "Apply All Changes" to finalize
-      onApplySuggestionWithDiff(textWithoutCitations)
+      onApplySuggestionWithDiff(currentSuggestion)
     } else {
     }
   }, [isGenerating, currentSuggestion, currentMode, onApplySuggestionWithDiff])
@@ -1017,16 +1004,16 @@ export function AIChatTab({
                     setCurrentSuggestion(accumulatedText)
                   }
 
-                  if (data.textWithCitations) {
-                    textChunks = [data.textWithCitations]
-                    accumulatedText = data.textWithCitations
+                  if (data.correctedText) {
+                    textChunks = [data.correctedText]
+                    accumulatedText = data.correctedText
                     setCurrentSuggestion(accumulatedText)
                   }
 
-                  if (data.done) {
-                    if (data.citations) {
-                      setCurrentCitations(data.citations)
-                    }
+                  if (data.done && data.finalText) {
+                    textChunks = [data.finalText]
+                    accumulatedText = data.finalText
+                    setCurrentSuggestion(accumulatedText)
                   }
                 } catch (parseError) {
                   console.error('Failed to parse SSE message:', line, parseError)
@@ -1073,18 +1060,16 @@ export function AIChatTab({
                 setCurrentSuggestion(accumulatedText)
               }
 
-              // Handle text with citations (replaces previous accumulated text)
-              if (data.textWithCitations) {
-                textChunks = [data.textWithCitations]
-                accumulatedText = data.textWithCitations
+              if (data.correctedText) {
+                textChunks = [data.correctedText]
+                accumulatedText = data.correctedText
                 setCurrentSuggestion(accumulatedText)
               }
 
-              // Capture citations from final message
-              if (data.done) {
-                if (data.citations) {
-                  setCurrentCitations(data.citations)
-                }
+              if (data.done && data.finalText) {
+                textChunks = [data.finalText]
+                accumulatedText = data.finalText
+                setCurrentSuggestion(accumulatedText)
               }
               } catch (parseError) {
                 console.error('Failed to parse SSE message:', line, parseError)
@@ -1113,27 +1098,20 @@ export function AIChatTab({
 
   const handleAccept = async () => {
     if (currentMode === 'text' && currentSuggestion) {
-      // Strip citation markers from the text before applying to post
-      // This removes [cite: N] patterns so they don't appear in the post text area
-      const textWithoutCitations = currentSuggestion.replace(/\s*\[cite:\s*\d+(?:\s+[^\]]+)?\]/gi, '')
-      
-      
       // Handle text suggestion
     if (onApplySuggestionWithDiff) {
-      onApplySuggestionWithDiff(textWithoutCitations)
+      onApplySuggestionWithDiff(currentSuggestion)
     } else {
-      onAcceptSuggestion(textWithoutCitations)
+      onAcceptSuggestion(currentSuggestion)
     }
-    
-      const assistantMessage: Message = { 
-        role: 'assistant', 
-        content: currentSuggestion, // Keep citations in chat history
+
+      const assistantMessage: Message = {
+        role: 'assistant',
+        content: currentSuggestion,
         mode: 'text',
-        citations: currentCitations.length > 0 ? currentCitations : undefined
       }
     setMessages(prev => [...prev, assistantMessage])
     setCurrentSuggestion(null)
-    setCurrentCitations([])
       // Clear pending suggestion from storage when accepted
       if (typeof window !== 'undefined') {
         localStorage.removeItem(pendingSuggestionKey)
@@ -1213,7 +1191,6 @@ export function AIChatTab({
 
   const handleReject = async () => {
     setCurrentSuggestion(null)
-    setCurrentCitations([])
     setCurrentImageUrl(null)
     // Clear pending suggestion from storage when rejected
     if (typeof window !== 'undefined') {
@@ -1231,21 +1208,19 @@ export function AIChatTab({
         role: 'assistant',
         content: currentSuggestion,
         mode: 'text',
-        citations: currentCitations.length > 0 ? currentCitations : undefined,
         status: 'accepted'
       }
-      
-      
+
+
       setMessages(prev => [...prev, assistantMessage])
       setCurrentSuggestion(null)
-      setCurrentCitations([])
-      
+
       // Clear pending suggestion from storage
       if (typeof window !== 'undefined') {
         localStorage.removeItem(pendingSuggestionKey)
       }
     }
-    
+
     // Call the original onAcceptAll
     if (onAcceptAll) {
       await onAcceptAll()
@@ -1254,21 +1229,19 @@ export function AIChatTab({
 
   // Wrapper for onDiscardAll that moves currentSuggestion to messages with discarded status
   const handleDiscardAllWithStatus = async () => {
-    
+
     if (currentSuggestion && currentMode === 'text') {
       // Move the suggestion to chat history with discarded status
       const assistantMessage: Message = {
         role: 'assistant',
         content: currentSuggestion,
         mode: 'text',
-        citations: currentCitations.length > 0 ? currentCitations : undefined,
         status: 'discarded'
       }
-      
-      
+
+
       setMessages(prev => [...prev, assistantMessage])
       setCurrentSuggestion(null)
-      setCurrentCitations([])
       
       // Clear pending suggestion from storage
       if (typeof window !== 'undefined') {
@@ -1350,7 +1323,7 @@ export function AIChatTab({
         {currentSuggestion && currentMode === 'text' && (
           <div className="flex justify-start">
             <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 dark:bg-palette-dark-lighter text-gray-900 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10">
-              <CitationText text={currentSuggestion} citations={currentCitations} />
+              <p className="text-sm whitespace-pre-wrap">{currentSuggestion}</p>
               {/* Show Apply All / Discard All buttons when textSuggestions has pending changes */}
               {(() => {
                 const hasPending = hasPendingChanges(textSuggestions)
