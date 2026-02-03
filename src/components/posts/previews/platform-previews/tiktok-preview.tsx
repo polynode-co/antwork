@@ -251,12 +251,14 @@ export const TikTokPreview = React.memo(function TikTokPreview({ post, account, 
           <div className="relative">
             {userAvatar ? (
               <div className="relative w-12 h-12 rounded-full overflow-hidden border-2 border-white">
-                <Image
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
                   src={userAvatar}
                   alt={userName}
-                  fill
-                  className="object-cover"
-                  sizes="48px"
+                  className="object-cover w-full h-full"
+                  crossOrigin="anonymous"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
                 />
               </div>
             ) : (

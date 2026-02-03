@@ -204,12 +204,14 @@ export const PinterestPreview = React.memo(function PinterestPreview({ post, acc
         <button className={`flex flex-col items-center ${secondaryTextColor}`}>
           {account.profileImageUrl ? (
             <div className="relative w-7 h-7 rounded-full overflow-hidden">
-              <Image
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
                 src={account.profileImageUrl}
                 alt="Profile"
-                fill
-                className="object-cover"
-                unoptimized
+                className="object-cover w-full h-full"
+                crossOrigin="anonymous"
+                referrerPolicy="no-referrer"
+                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
               />
             </div>
           ) : (
