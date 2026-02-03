@@ -92,65 +92,43 @@ export async function POST(request: NextRequest) {
       : '';
 
     if (currentPost && currentPost.trim()) {
-      // Refinement mode - determine if this is an expansion request or a minimal edit
-      const userRequestLower = latestMessage.content.toLowerCase();
-      const isExpansionRequest = /\b(larger|longer|expand|more detail|add more|elaborate|extend|lengthen|flesh out|build on|develop further)\b/i.test(userRequestLower);
-
-      if (isExpansionRequest) {
-        // Expansion mode - user wants to add content
-        messageWithContext = `TASK: Expand this post as the user requested.
-
-POST TO EXPAND:
+      // Unified refinement mode - let the model decide the appropriate scope of changes
+      messageWithContext = `CURRENT POST:
 """
 ${currentPost}
 """
 
 USER REQUEST: ${latestMessage.content}${mentionedPagesContext}${companyContext}${platformContext}
 
-INSTRUCTIONS:
-1. KEEP the original message, tone, and key points
-2. Use Google Search to find relevant facts and details to add
-3. ADD new content to make it longer/more detailed as requested
-4. Maintain the same writing style and voice
-5. The expanded post should be noticeably longer than the original
+EDITING PRINCIPLES - Read the user's request carefully and calibrate your response:
 
-CRITICAL - NO MARKDOWN:
-- Do NOT use asterisks (*) for emphasis - social media rejects these
-- Do NOT use underscores (_) for emphasis
-- Do NOT use any markdown formatting
-- For emphasis, use CAPS or strong vocabulary instead
-- Do NOT add inline citations like [cite: 1]
-- Do NOT include a "Sources:" section at the end
-- Write in pure plain text only
+1. TARGETED EDITS (e.g. "remove hashtags", "fix the typo", "change the CTA"):
+   - Change ONLY what was specifically asked. Keep everything else identical.
+   - Do not rephrase, improve, or touch any text the user didn't mention.
 
-Return ONLY the expanded post.`;
-      } else {
-        // Minimal edit mode - strict surgical editing
-        messageWithContext = `TASK: Make a MINIMAL edit to this post.
+2. STYLE/TONE CHANGES (e.g. "make it more natural", "sound more professional", "make it casual"):
+   - You have FULL freedom to rephrase, restructure, and rewrite the entire post.
+   - Preserve the core message and key points, but change how they're expressed.
+   - The result should feel like a fresh take with the requested tone/style.
 
-POST TO EDIT:
-"""
-${currentPost}
-"""
+3. LENGTH CHANGES (e.g. "make it longer", "shorten it", "expand on the second point"):
+   - Add or remove content as needed to fulfill the request.
+   - Use Google Search to find relevant facts when expanding.
+   - Keep the original voice and message intact.
 
-USER REQUEST: ${latestMessage.content}${mentionedPagesContext}${companyContext}${platformContext}
+4. OPEN-ENDED REQUESTS (e.g. "improve this", "make it better", "any suggestions?"):
+   - Use your best judgment on what would genuinely improve the post.
+   - Focus on clarity, engagement, and authenticity.
 
-STRICT RULES - YOU MUST FOLLOW THESE EXACTLY:
+Use your intelligence to understand what the user actually wants. Don't over-edit when a small change is needed, and don't under-edit when a rewrite is requested.
 
-1. COPY the entire post exactly as written above
-2. Make ONLY the specific change the user requested
-3. DO NOT change ANY other words, sentences, or punctuation
-4. DO NOT rephrase, improve, or rewrite anything else
-5. If user asks to add facts, use Google Search then add WITHOUT changing existing text
+FORMATTING RULES:
+- Do NOT use asterisks (*), underscores (_), or any markdown formatting.
+- Do NOT add inline citations like [cite: 1] or a "Sources:" section.
+- For emphasis, use CAPS or strong vocabulary instead.
+- Write in pure plain text only.
 
-EXAMPLE:
-- Post: "Hello world! Check out our product. #Sales #Marketing"
-- User request: "remove hashtags"
-- CORRECT output: "Hello world! Check out our product."
-- WRONG output: "Hello world! Discover our amazing product." (changed words = WRONG)
-
-Return ONLY the edited post. No explanations. No markdown. No "Sources:" section.`;
-      }
+Return ONLY the edited post. No explanations.`;
     } else {
       // Generation mode
       messageWithContext = `${latestMessage.content}${mentionedPagesContext}${companyContext}${platformContext}
@@ -186,17 +164,11 @@ CRITICAL:
     const generativeModel = getVertexAIModel(TEXT_MODEL, systemInstruction);
 
     // Generate with ONLY Google Search tool
+    // Temperature: 0.3 for refinement (balanced between precision and creativity),
+    // 0.4 for generation (full creativity)
+    const temperature = (currentPost && currentPost.trim()) ? 0.3 : 0.4;
+
     // Use MINIMAL thinking level for faster responses and to prevent thinking output
-    // Determine temperature based on task type
-    const userRequestLowerForTemp = latestMessage.content.toLowerCase();
-    const isExpansionRequestForTemp = /\b(larger|longer|expand|more detail|add more|elaborate|extend|lengthen|flesh out|build on|develop further)\b/i.test(userRequestLowerForTemp);
-    const isRefinementMode = currentPost && currentPost.trim();
-
-    let temperature = 0.4; // Default for generation mode
-    if (isRefinementMode) {
-      temperature = isExpansionRequestForTemp ? 0.3 : 0.1;
-    }
-
     // Gemini 3 Flash has thinking enabled by default at HIGH level
     // MINIMAL reduces latency and prevents reasoning from appearing in output
     // Wrapped with retry logic to handle 429 rate limit errors gracefully

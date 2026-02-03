@@ -82,63 +82,41 @@ export async function POST(request: NextRequest) {
     }
 
     if (currentPost && currentPost.trim()) {
-      // Refinement mode - determine if this is an expansion request or a minimal edit
-      const userRequestLower = latestMessage.content.toLowerCase();
-      const isExpansionRequest = /\b(larger|longer|expand|more detail|add more|elaborate|extend|lengthen|flesh out|build on|develop further)\b/i.test(userRequestLower);
-
-      if (isExpansionRequest) {
-        // Expansion mode - user wants to add content
-        messageWithContext = `TASK: Expand this post as the user requested.
-
-POST TO EXPAND:
+      // Unified refinement mode - let the model decide the appropriate scope of changes
+      messageWithContext = `CURRENT POST:
 """
 ${currentPost}
 """
 
 USER REQUEST: ${latestMessage.content}${platformContext}${validationContextStr}
 
-INSTRUCTIONS:
-1. KEEP the original message, tone, and key points
-2. ADD new content to make it longer/more detailed as requested
-3. Maintain the same writing style and voice
-4. The expanded post should be noticeably longer than the original
-5. Add supporting details, examples, or elaboration
+EDITING PRINCIPLES - Read the user's request carefully and calibrate your response:
 
-CRITICAL - NO MARKDOWN:
-- Do NOT use asterisks (*) for emphasis - social media rejects these
-- Do NOT use underscores (_) for emphasis
-- Do NOT use any markdown formatting
-- For emphasis, use CAPS or strong vocabulary instead
-- Write in pure plain text only
+1. TARGETED EDITS (e.g. "remove hashtags", "fix the typo", "change the CTA"):
+   - Change ONLY what was specifically asked. Keep everything else identical.
+   - Do not rephrase, improve, or touch any text the user didn't mention.
 
-Return ONLY the expanded post. No explanations.`;
-      } else {
-        // Minimal edit mode - strict surgical editing
-        messageWithContext = `TASK: Make a MINIMAL edit to this post.
+2. STYLE/TONE CHANGES (e.g. "make it more natural", "sound more professional", "make it casual"):
+   - You have FULL freedom to rephrase, restructure, and rewrite the entire post.
+   - Preserve the core message and key points, but change how they're expressed.
+   - The result should feel like a fresh take with the requested tone/style.
 
-POST TO EDIT:
-"""
-${currentPost}
-"""
+3. LENGTH CHANGES (e.g. "make it longer", "shorten it", "expand on the second point"):
+   - Add or remove content as needed to fulfill the request.
+   - Keep the original voice and message intact.
 
-USER REQUEST: ${latestMessage.content}${platformContext}${validationContextStr}
+4. OPEN-ENDED REQUESTS (e.g. "improve this", "make it better", "any suggestions?"):
+   - Use your best judgment on what would genuinely improve the post.
+   - Focus on clarity, engagement, and authenticity.
 
-STRICT RULES - YOU MUST FOLLOW THESE EXACTLY:
+Use your intelligence to understand what the user actually wants. Don't over-edit when a small change is needed, and don't under-edit when a rewrite is requested.
 
-1. COPY the entire post exactly as written above
-2. Make ONLY the specific change the user requested
-3. DO NOT change ANY other words, sentences, or punctuation
-4. DO NOT rephrase, improve, or rewrite anything else
-5. DO NOT add or remove content unless specifically asked
+FORMATTING RULES:
+- Do NOT use asterisks (*), underscores (_), or any markdown formatting.
+- For emphasis, use CAPS or strong vocabulary instead.
+- Write in pure plain text only.
 
-EXAMPLE:
-- Post: "Hello world! Check out our product. #Sales #Marketing"
-- User request: "remove hashtags"
-- CORRECT output: "Hello world! Check out our product."
-- WRONG output: "Hello world! Discover our amazing product." (changed words = WRONG)
-
-Return ONLY the edited post. No explanations. No markdown formatting.`;
-      }
+Return ONLY the edited post. No explanations.`;
     } else {
       // Generation mode
       messageWithContext = `${latestMessage.content}${platformContext}${validationContextStr}\n\nWrite a social media post based on this request. Use your knowledge and writing expertise to create an authentic, engaging post. Return ONLY the final post text.\n\nCRITICAL: Do NOT use asterisks (*), underscores (_), or any markdown formatting. Social media platforms reject posts with these characters. Write in pure plain text only.`;
@@ -155,18 +133,9 @@ Return ONLY the edited post. No explanations. No markdown formatting.`;
     // Initialize model without any external tools using shared helper
     const generativeModel = getVertexAIModel(TEXT_MODEL, systemInstruction);
 
-    // Determine temperature based on task type:
-    // - Minimal editing (remove hashtags, fix typo): low temperature (0.1) for deterministic results
-    // - Expansion requests (make it larger/longer): medium temperature (0.3) for creativity while maintaining coherence
-    // - Generation mode (no existing post): higher temperature (0.4) for full creativity
-    const userRequestLower = latestMessage.content.toLowerCase();
-    const isExpansionRequest = /\b(larger|longer|expand|more detail|add more|elaborate|extend|lengthen|flesh out|build on|develop further)\b/i.test(userRequestLower);
-    const isRefinementMode = currentPost && currentPost.trim();
-
-    let temperature = 0.4; // Default for generation mode
-    if (isRefinementMode) {
-      temperature = isExpansionRequest ? 0.3 : 0.1;
-    }
+    // Temperature: 0.3 for refinement (balanced between precision and creativity),
+    // 0.4 for generation (full creativity)
+    const temperature = (currentPost && currentPost.trim()) ? 0.3 : 0.4;
 
     const generationConfig = {
       temperature,

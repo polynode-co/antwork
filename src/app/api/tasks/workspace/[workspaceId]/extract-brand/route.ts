@@ -427,8 +427,10 @@ export async function POST(
 
     if (primaryFont || headingFont) {
       extractedBranding.typography = {
-        ...(primaryFont && { primaryFont }),
-        ...(headingFont && { headingFont }),
+        fontFamilies: {
+          ...(primaryFont && { primary: primaryFont }),
+          ...(headingFont && { heading: headingFont }),
+        },
       };
     }
 
@@ -471,7 +473,7 @@ export async function POST(
       }
     }
 
-    // Build update object
+    // Build update object using dot-notation for update() compatibility
     const updateData: Record<string, unknown> = {
       extractionStatus: 'completed',
       extractionCompletedAt: Timestamp.now(),
@@ -540,7 +542,38 @@ export async function POST(
     }
 
     // Save extracted data to brand_dna
-    await brandDnaRef.update(updateData);
+    // Use update() which supports dot-notation paths, with set+merge fallback for deleted docs
+    try {
+      await brandDnaRef.update(updateData);
+    } catch (saveError: unknown) {
+      // If document was deleted during extraction, recreate it with set+merge using nested structure
+      const grpcError = saveError as { code?: number };
+      if (grpcError.code === 5) {
+        console.warn('[Brand Task] Document deleted during extraction, recreating with set+merge');
+        const nestedData: Record<string, unknown> = {
+          workspaceId,
+          extractionStatus: 'completed',
+          extractionCompletedAt: Timestamp.now(),
+          updatedAt: Timestamp.now(),
+        };
+        const brandIdentityUpdate: Record<string, unknown> = {};
+        if (Object.keys(extractedBranding).length > 0) {
+          brandIdentityUpdate.branding = extractedBranding;
+        }
+        if (brandName) {
+          brandIdentityUpdate.brandName = brandName;
+        }
+        if (Object.keys(brandIdentityUpdate).length > 0) {
+          nestedData.brandIdentity = brandIdentityUpdate;
+        }
+        if (updateData.contentGuidelinesSuggestions) {
+          nestedData.contentGuidelinesSuggestions = updateData.contentGuidelinesSuggestions;
+        }
+        await brandDnaRef.set(nestedData, { merge: true });
+      } else {
+        throw saveError;
+      }
+    }
 
     console.log(`✅ [Brand Task] Extraction completed for workspace ${workspaceId}`);
 
@@ -561,8 +594,23 @@ export async function POST(
         extractionError: error instanceof Error ? error.message : 'Unexpected error',
         updatedAt: Timestamp.now(),
       });
-    } catch (updateError) {
-      console.error('[Brand Task] Error updating status:', updateError);
+    } catch (updateError: unknown) {
+      // If document was deleted, recreate with set+merge
+      const grpcError = updateError as { code?: number };
+      if (grpcError.code === 5) {
+        try {
+          await brandDnaRef.set({
+            workspaceId,
+            extractionStatus: 'failed',
+            extractionError: error instanceof Error ? error.message : 'Unexpected error',
+            updatedAt: Timestamp.now(),
+          }, { merge: true });
+        } catch (setError) {
+          console.error('[Brand Task] Error recreating status:', setError);
+        }
+      } else {
+        console.error('[Brand Task] Error updating status:', updateError);
+      }
     }
 
     // Return 500 for transient errors - Cloud Tasks will retry
