@@ -925,15 +925,16 @@ export default function CampaignReviewPage() {
         mediaUrls: mediaUrls // Always include mediaUrls array
       }
 
-      // If post has platform-specific texts, update the text for the currently selected platform
+      // If post has platform-specific texts, always include them in the save
+      // and update the text for the currently selected platform if one is selected
       let platformTexts: Record<string, string> | undefined
       if (editingPost.platformTexts && Object.keys(editingPost.platformTexts).length > 0) {
+        platformTexts = { ...editingPost.platformTexts }
         const selectedValue = selectedPlatformForView.get(editingPost.id)
         if (selectedValue) {
           // Check if it's an account ID or platform key
           const account = socialAccounts.find(acc => acc.id === selectedValue)
           const platformKey = account ? account.platform.toLowerCase() : selectedValue.toLowerCase()
-          platformTexts = { ...editingPost.platformTexts }
           platformTexts[platformKey] = editContent.trim()
         }
       }
@@ -1295,10 +1296,22 @@ export default function CampaignReviewPage() {
   }, [reviewPosts])
 
   const handleMarkPostForApproval = (postId: string) => {
+    // Trigger a synchronous save of any pending edits before clearing editing state
+    // This prevents losing unsaved platform text edits
+    if (editingPost?.id === postId) {
+      // Cancel any pending autosave timeout
+      if (autosaveTimeoutRef.current) {
+        clearTimeout(autosaveTimeoutRef.current)
+        autosaveTimeoutRef.current = null
+      }
+      // Trigger immediate save
+      autoSave()
+    }
+
     const newDecisions = new Map(reviewDecisions)
     newDecisions.set(postId, 'approve')
     setReviewDecisions(newDecisions)
-    
+
     // Clear editing if this post is being edited
     if (editingPost?.id === postId) {
       setEditingPost(null)
@@ -1823,9 +1836,31 @@ export default function CampaignReviewPage() {
     // If there are media validation errors, show them and prevent approval
     if (mediaValidationErrors.length > 0) {
       toast.error(
-        mediaValidationErrors.length === 1 
+        mediaValidationErrors.length === 1
           ? tToasts('missingMedia', { count: mediaValidationErrors.length, error: mediaValidationErrors[0] })
           : tToasts('missingMediaPlural', { count: mediaValidationErrors.length, error: mediaValidationErrors[0] })
+      )
+      return
+    }
+
+    // Validate that approved posts are not scheduled in the past
+    const pastScheduledPosts: string[] = []
+    const now = new Date()
+
+    reviewDecisions.forEach((decision, postId) => {
+      if (decision === 'approve') {
+        const post = currentReviewPosts.find(p => p.id === postId)
+        if (post && new Date(post.scheduledFor) <= now) {
+          pastScheduledPosts.push(postId)
+        }
+      }
+    })
+
+    if (pastScheduledPosts.length > 0) {
+      toast.error(
+        pastScheduledPosts.length === 1
+          ? tToasts('scheduledInPast', { count: pastScheduledPosts.length })
+          : tToasts('scheduledInPastPlural', { count: pastScheduledPosts.length })
       )
       return
     }
@@ -1866,17 +1901,39 @@ export default function CampaignReviewPage() {
       if (response.ok && data.success) {
         // Clear saved decisions from localStorage
         localStorage.removeItem(storageKey)
-        
+
         // Reset the initial load flag so new decisions can be loaded if needed
         hasLoadedInitialDecisions.current = false
-        
+
         // Refresh posts and campaigns to show updated status
         await refreshPosts()
         await refreshData()
-        
-        // Show success message
-        toast.success(data.message || tToasts('reviewCompleted'))
-        
+
+        // Check for per-post failures and warnings in approved posts
+        const approvedResults = data.results?.approved || []
+        const failedApprovals = approvedResults.filter((r: { success: boolean; error?: string }) => !r.success)
+        const warningApprovals = approvedResults.filter((r: { success: boolean; warning?: string }) => r.success && r.warning)
+
+        if (failedApprovals.length > 0) {
+          failedApprovals.forEach((r: { postId: string; error?: string }) => {
+            toast.warning(`Post couldn't be scheduled: ${r.error || 'Unknown error'}`)
+          })
+        }
+
+        if (warningApprovals.length > 0) {
+          warningApprovals.forEach((r: { postId: string; warning?: string }) => {
+            toast.warning(r.warning || 'Post approved with warnings')
+          })
+        }
+
+        // Show overall success message only if no failures or warnings
+        if (failedApprovals.length === 0 && warningApprovals.length === 0) {
+          toast.success(data.message || tToasts('reviewCompleted'))
+        } else {
+          // Show a summary toast alongside the specific warnings
+          toast.success(data.message || tToasts('reviewCompleted'))
+        }
+
         // Redirect to campaign overview page
         router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)
       } else {

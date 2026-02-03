@@ -2649,6 +2649,8 @@
         "resolveAllPostsPlural": "Por favor resuelve todos los posts antes de finalizar la revisión. {count} posts aún necesitan una decisión.",
         "missingMedia": "No se pueden aprobar posts: {count} post falta medios requeridos. {error}",
         "missingMediaPlural": "No se pueden aprobar posts: {count} posts faltan medios requeridos. {error}",
+        "scheduledInPast": "No se puede aprobar {count} post porque su hora programada ya pasó. Por favor reprogramalo antes de aprobar.",
+        "scheduledInPastPlural": "No se pueden aprobar {count} posts porque sus horas programadas ya pasaron. Por favor reprogramalos antes de aprobar.",
         "reviewCompleted": "Revisión completada exitosamente",
         "reviewError": "Error al finalizar la revisión",
         "createPostError": "Error al crear el post"
@@ -2803,7 +2805,9 @@
       "movingToDraft": "Moviendo a Borrador...",
       "retryEditPost": "Reintentar/Editar",
       "editPost": "Editar Publicación",
-      "deletePost": "Eliminar Publicación"
+      "deletePost": "Eliminar Publicación",
+      "platformOptimized": "Optimizado",
+      "platformOptimizedTooltip": "Esta publicación tiene contenido específico para {count} plataformas"
     },
     "schedule": {
       "title": "Programar Publicación",

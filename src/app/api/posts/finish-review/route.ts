@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
     }
 
     const results: {
-      approved: { postId: string; success: boolean; error?: string }[];
+      approved: { postId: string; success: boolean; error?: string; warning?: string }[];
       keptAsDraft: { postId: string; success: boolean; error?: string }[];
       discarded: { postId: string; success: boolean; error?: string }[];
     } = {
@@ -89,12 +89,12 @@ export async function POST(request: NextRequest) {
 
           const scheduledDate = new Date(scheduledFor);
 
-          // Check if scheduled time is in the future
+          // Reject posts scheduled in the past
           if (scheduledDate <= new Date()) {
             results.approved.push({
               postId,
               success: false,
-              error: 'Scheduled time must be in the future',
+              error: 'Cannot approve a post with a scheduled time in the past. Please reschedule it first.',
             });
             continue;
           }
@@ -103,20 +103,13 @@ export async function POST(request: NextRequest) {
           // Validate that scheduled date is not more than 30 days in the future
           const maxDate = new Date();
           maxDate.setDate(maxDate.getDate() + 30);
-          if (scheduledDate > maxDate) {
-            results.approved.push({
-              postId,
-              success: false,
-              error: 'Posts cannot be scheduled more than 30 days in the future',
-            });
-            continue;
-          }
+          const isTooFarInFuture = scheduledDate > maxDate;
 
           // Cancel any existing Cloud Tasks before creating new ones
           // This handles the case where a post was previously scheduled, then edited, then approved again
           const existingCloudTaskNames = postData?.cloudTaskNames;
           const legacyCloudTaskName = postData?.cloudTaskName;
-          
+
           if (existingCloudTaskNames) {
             // New format: multiple tasks per platform
             try {
@@ -133,6 +126,23 @@ export async function POST(request: NextRequest) {
               console.warn(`Warning: Failed to cancel existing legacy task for post ${postId}:`, cancelError);
               // Continue anyway - we'll create new tasks
             }
+          }
+
+          // If date is too far in the future, still update status to 'scheduled'
+          // but skip Cloud Task creation (task will be created closer to the date)
+          if (isTooFarInFuture) {
+            await postDoc.ref.update({
+              status: 'scheduled',
+              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              updatedBy: userId,
+            });
+
+            results.approved.push({
+              postId,
+              success: true,
+              warning: 'Scheduled time is more than 30 days in the future. Post was approved but the publishing task will be created closer to the date.',
+            });
+            continue;
           }
 
           // Schedule the Cloud Tasks (one per platform) with the updated scheduled date

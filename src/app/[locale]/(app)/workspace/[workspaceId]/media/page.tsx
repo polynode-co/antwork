@@ -414,12 +414,17 @@ export default function MediaPage() {
   const handleDownload = async (mediaFile: MediaFile) => {
     try {
       toast.info(tToasts('downloadPreparing'))
-      
+
       // Use server-side download proxy to force download
       const downloadUrl = `/api/workspace/${workspaceId}/media/download?mediaId=${encodeURIComponent(mediaFile.id)}`
-      
-      // Fetch the file to monitor progress
-      const response = await fetch(downloadUrl)
+
+      // Fetch the file with auth token
+      const token = await user?.getIdToken()
+      const response = await fetch(downloadUrl, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      })
       
       if (!response.ok) {
         throw new Error('Download failed')

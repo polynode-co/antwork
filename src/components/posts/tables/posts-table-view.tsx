@@ -775,6 +775,21 @@ export function PostsTableView({
                           <span className="text-palette-dark/50 dark:text-palette-cream/50 italic">No content</span>
                         )}
                       </div>
+                      {post.platformTexts && Object.keys(post.platformTexts).length > 0 && (
+                        <TooltipProvider delayDuration={200}>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-medium text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/20 px-1.5 py-0.5 rounded-full">
+                                <span>⚡</span>
+                                <span>{t('platformOptimized')}</span>
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent className="bg-white dark:bg-palette-dark-lighter text-palette-dark dark:text-palette-cream text-xs border-gray-200 dark:border-palette-cream/10">
+                              <p>{t('platformOptimizedTooltip', { count: Object.keys(post.platformTexts).length })}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      )}
                     </TableCell>
                     <TableCell className="px-5 py-2.5">
                       {post.content.mediaUrls && post.content.mediaUrls.length > 0 ? (

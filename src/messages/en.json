@@ -2659,6 +2659,8 @@
         "resolveAllPostsPlural": "Please resolve all posts before finishing review. {count} posts still need a decision.",
         "missingMedia": "Cannot approve posts: {count} post missing required media. {error}",
         "missingMediaPlural": "Cannot approve posts: {count} posts missing required media. {error}",
+        "scheduledInPast": "Cannot approve {count} post because its scheduled time is in the past. Please reschedule it before approving.",
+        "scheduledInPastPlural": "Cannot approve {count} posts because their scheduled times are in the past. Please reschedule them before approving.",
         "reviewCompleted": "Review completed successfully",
         "reviewError": "Failed to finish review",
         "createPostError": "Failed to create post"
@@ -2813,7 +2815,9 @@
       "movingToDraft": "Moving to Draft...",
       "retryEditPost": "Retry/Edit Post",
       "editPost": "Edit Post",
-      "deletePost": "Delete Post"
+      "deletePost": "Delete Post",
+      "platformOptimized": "Optimized",
+      "platformOptimizedTooltip": "This post has platform-specific content for {count} platforms"
     },
     "schedule": {
       "title": "Schedule Post",
