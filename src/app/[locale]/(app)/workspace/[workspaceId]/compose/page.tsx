@@ -327,14 +327,14 @@ export default function ComposePage() {
   // Handler for when platform-specific content is generated from AI modal
   // Uploads generated images to Firebase Storage (same approach as AI chat tab)
   const handleAIGeneratePlatformContent = useCallback(async (generatedPlatformTexts: Record<string, string>, imageOptions?: ImageGenerationOptions) => {
-    // Map the platform-keyed texts to account IDs
+    // Keep platform-name keys (lowercase) to match what platform-content-tabs expects
     const newPlatformTexts: Record<string, string> = {}
     selectedPlatforms.forEach(accountId => {
       const account = socialAccounts.find(a => a.id === accountId)
       if (account) {
         const platformKey = account.platform.toLowerCase()
         if (generatedPlatformTexts[platformKey]) {
-          newPlatformTexts[accountId] = generatedPlatformTexts[platformKey]
+          newPlatformTexts[platformKey] = generatedPlatformTexts[platformKey]
         }
       }
     })
@@ -342,6 +342,10 @@ export default function ComposePage() {
     // Enable platform optimization and set the texts
     setIsPlatformOptimized(true)
     setPlatformTexts(newPlatformTexts)
+    // Set active tab to first selected platform
+    if (selectedPlatforms.length > 0) {
+      setActivePlatformTab(selectedPlatforms[0])
+    }
 
     // Set base content to first platform's content if empty
     if (!content.trim() && Object.values(newPlatformTexts).length > 0) {
@@ -672,6 +676,9 @@ export default function ComposePage() {
         setScheduledDate(persistedState.scheduledDate || '')
         setScheduledTime(persistedState.scheduledTime || '')
         setSelectedCampaign(persistedState.selectedCampaign || '')
+        setIsPlatformOptimized(persistedState.isPlatformOptimized || false)
+        setPlatformTexts(persistedState.platformTexts || {})
+        setActivePlatformTab(persistedState.activePlatformTab || null)
       } else {
         // Load from draft as normal
         setContent(draftPost.content.text || '')
@@ -712,7 +719,22 @@ export default function ComposePage() {
           setScheduledDate('')
           setScheduledTime('')
         }
-        
+
+        // Restore platform optimization state from draft
+        if (draftPost.platformTexts && Object.keys(draftPost.platformTexts).length > 0) {
+          setIsPlatformOptimized(draftPost.optimizePerPlatform || true)
+          setPlatformTexts(draftPost.platformTexts)
+          // Set active tab to first selected platform account
+          const firstAccountId = accountIds[0]
+          if (firstAccountId) {
+            setActivePlatformTab(firstAccountId)
+          }
+        } else {
+          setIsPlatformOptimized(false)
+          setPlatformTexts({})
+          setActivePlatformTab(null)
+        }
+
         // Clear persisted state when loading a saved draft (only if not using localStorage content)
         clearPersistedState()
       }
@@ -851,7 +873,11 @@ export default function ComposePage() {
         },
         platforms: platformsToSave as ScheduledPost['platforms'], // Can be account IDs or platform names
         scheduledFor,
-        campaignId: selectedCampaign || null
+        campaignId: selectedCampaign || null,
+        ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
+          platformTexts,
+          optimizePerPlatform: true
+        })
       } as Partial<ScheduledPost>, draftId ? {
         updateDraftId: draftId
       } : {
@@ -884,7 +910,7 @@ export default function ComposePage() {
     } finally {
       setIsSaving(false)
     }
-  }, [pendingDraftToLoad, user?.uid, workspaceId, content, mediaFiles, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, draftId, uploadMediaFiles, clearPersistedState, performLoadDraft, isPendingReuse, tToasts])
+  }, [pendingDraftToLoad, user?.uid, workspaceId, content, mediaFiles, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, draftId, uploadMediaFiles, clearPersistedState, performLoadDraft, isPendingReuse, tToasts, isPlatformOptimized, platformTexts])
 
   // Handle discard and load
   const handleDiscardAndLoadDraft = useCallback(async () => {
@@ -1088,7 +1114,11 @@ export default function ComposePage() {
         platforms: platformsToSave as ScheduledPost['platforms'], // Can be account IDs or platform names
         scheduledFor,
         campaignId: selectedCampaign || null,
-        ...(Object.keys(platformMetadata).length > 0 && { platformMetadata })
+        ...(Object.keys(platformMetadata).length > 0 && { platformMetadata }),
+        ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
+          platformTexts,
+          optimizePerPlatform: true
+        })
       } as Partial<ScheduledPost>, draftId ? {
         // Update existing draft if we have one
         updateDraftId: draftId
@@ -1125,7 +1155,10 @@ export default function ComposePage() {
       setScheduledDate('')
       setScheduledTime('')
       setDraftId(null)
-      
+      setIsPlatformOptimized(false)
+      setPlatformTexts({})
+      setActivePlatformTab(null)
+
       // Clear persisted state
       clearPersistedState()
       
@@ -1171,7 +1204,10 @@ export default function ComposePage() {
     setPublishMode('now')
     setScheduledDate('')
     setScheduledTime('')
-    
+    setIsPlatformOptimized(false)
+    setPlatformTexts({})
+    setActivePlatformTab(null)
+
     // Refresh posts to get latest data
     await refreshPosts()
     
@@ -1393,7 +1429,11 @@ export default function ComposePage() {
                 return date
               })()
             : new Date(Date.now() + 60000), // Default: 1 minute from now
-          campaignId: selectedCampaign || null
+          campaignId: selectedCampaign || null,
+          ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
+            platformTexts,
+            optimizePerPlatform: true
+          })
         } as Partial<ScheduledPost>, {
           updateDraftId: draftId
         })
@@ -1405,7 +1445,7 @@ export default function ComposePage() {
         // Don't show error to user - silent fail, changes are still in local state
       }
     }
-  }, [user?.uid, workspaceId, setContent, setSelectedPlatforms, setScheduledDate, setScheduledTime, socialAccounts, draftId, content, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, uploadMediaFiles, draftPostForCanvas, refreshPosts])
+  }, [user?.uid, workspaceId, setContent, setSelectedPlatforms, setScheduledDate, setScheduledTime, socialAccounts, draftId, content, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, uploadMediaFiles, draftPostForCanvas, refreshPosts, isPlatformOptimized, platformTexts])
 
   // Handle post now action
   const handlePostNow = useCallback(async () => {
@@ -1547,7 +1587,11 @@ export default function ComposePage() {
           campaignId: selectedCampaign || null,
           content: {
             text: isPlatformOptimized && Object.keys(platformTexts).length > 0
-              ? (platformTexts[selectedPlatforms[0]] || content)
+              ? ((() => {
+                  const firstAccount = socialAccounts.find(a => a.id === selectedPlatforms[0])
+                  const firstKey = firstAccount?.platform.toLowerCase()
+                  return (firstKey && platformTexts[firstKey]) || content
+                })())
               : content,
             ...(finalMediaUrls.length > 0 && { mediaUrls: finalMediaUrls })
           },
@@ -1557,14 +1601,9 @@ export default function ComposePage() {
           publishNow: true, // Execute Cloud Task immediately
           ...(Object.keys(platformMetadata).length > 0 && { platformMetadata }),
           // Include platform-optimized texts if enabled
+          // platformTexts is already keyed by platform name (lowercase)
           ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
-            platformTexts: Object.fromEntries(
-              Object.entries(platformTexts).map(([accountId, text]) => {
-                const account = socialAccounts.find(a => a.id === accountId)
-                const platformKey = account?.platform.toLowerCase() || accountId
-                return [platformKey, text]
-              })
-            )
+            platformTexts
           })
         })
       })
@@ -1745,7 +1784,11 @@ export default function ComposePage() {
           campaignId: selectedCampaign || null,
           content: {
             text: isPlatformOptimized && Object.keys(platformTexts).length > 0
-              ? (platformTexts[selectedPlatforms[0]] || content)
+              ? ((() => {
+                  const firstAccount = socialAccounts.find(a => a.id === selectedPlatforms[0])
+                  const firstKey = firstAccount?.platform.toLowerCase()
+                  return (firstKey && platformTexts[firstKey]) || content
+                })())
               : content,
             mediaUrls: finalMediaUrls
           },
@@ -1754,14 +1797,9 @@ export default function ComposePage() {
           status: 'scheduled',
           ...(Object.keys(platformMetadata).length > 0 && { platformMetadata }),
           // Include platform-optimized texts if enabled
+          // platformTexts is already keyed by platform name (lowercase)
           ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
-            platformTexts: Object.fromEntries(
-              Object.entries(platformTexts).map(([accountId, text]) => {
-                const account = socialAccounts.find(a => a.id === accountId)
-                const platformKey = account?.platform.toLowerCase() || accountId
-                return [platformKey, text]
-              })
-            )
+            platformTexts
           })
         })
       })

@@ -26,8 +26,8 @@ interface ValidationBarProps {
   className?: string
   reelsPlatforms?: string[] // Account IDs of platforms selected in reels/shorts section
   // Platform optimization mode props
-  isPlatformOptimized?: boolean // When true, platformTexts are keyed by account ID
-  optimizedPlatformTexts?: Record<string, string> // Account-ID-keyed texts when isPlatformOptimized is true
+  isPlatformOptimized?: boolean // When true, use optimizedPlatformTexts keyed by platform name (lowercase)
+  optimizedPlatformTexts?: Record<string, string> // Platform-name-keyed texts (e.g., "twitter", "threads") when isPlatformOptimized is true
 }
 
 interface PlatformValidation {

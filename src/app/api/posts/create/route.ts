@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     const authenticatedUserId = authResult.userId;
 
     const body = await request.json();
-    const { userId, workspaceId, campaignId, content, scheduledFor, platforms, status, platformMetadata, publishNow } = body;
+    const { userId, workspaceId, campaignId, content, scheduledFor, platforms, status, platformMetadata, platformTexts, publishNow } = body;
 
     // Validate required fields (campaignId is optional, content can be empty for drafts)
     // NOTE: Both "Post Now" and "Schedule" buttons use status: 'scheduled' (not 'draft')
@@ -341,6 +341,12 @@ export async function POST(request: NextRequest) {
     // Add platformMetadata if provided (e.g., Pinterest board IDs)
     if (platformMetadata && typeof platformMetadata === 'object') {
       postData.platformMetadata = platformMetadata;
+    }
+
+    // Add platformTexts if provided (platform-specific optimized text)
+    if (platformTexts && typeof platformTexts === 'object' && Object.keys(platformTexts).length > 0) {
+      postData.platformTexts = platformTexts;
+      postData.optimizePerPlatform = true;
     }
 
     const postRef = await adminDb.collection('posts').add(postData);

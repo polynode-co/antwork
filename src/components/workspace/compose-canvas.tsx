@@ -2139,6 +2139,32 @@ export function ComposeCanvas({
               if (mode === 'compose' && onDraftUpdate && draftPost) {
                 onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
               }
+
+              if (isPlatformOptimized && prev.length >= 2) {
+                // When going from 2+ to 1, disable optimization and keep the remaining platform's text
+                if (updated.length < 2 && updated.length > 0) {
+                  const remainingAccount = socialAccounts.find(acc => acc.id === updated[0])
+                  const remainingPlatformKey = remainingAccount?.platform.toLowerCase()
+                  const remainingText = remainingPlatformKey ? platformTexts[remainingPlatformKey] : undefined
+                  if (remainingText) {
+                    setEditContent(remainingText)
+                    if (mode === 'compose' && onDraftUpdate && draftPost) {
+                      onDraftUpdate({ content: { ...draftPost.content, text: remainingText } }).catch(console.error)
+                    }
+                  }
+                  onPlatformOptimizedChange?.(false)
+                  onPlatformTextsChange?.({})
+                  onActivePlatformTabChange?.(updated[0])
+                }
+                // When still 2+ platforms, fix activePlatformTab if the removed one was active
+                else if (activePlatformTab === platformOrId) {
+                  const nextTab = updated[0] || null
+                  if (nextTab) {
+                    onActivePlatformTabChange?.(nextTab)
+                  }
+                }
+              }
+
               return updated
             })
           }}
