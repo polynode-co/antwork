@@ -73,10 +73,21 @@ export async function POST(
 
     const post = postSnap.data() as ScheduledPost;
 
+    // If post has platform-specific optimized text, use it instead of base content
+    if (post.platformTexts && post.platformTexts[platform]) {
+      post.content = {
+        ...post.content,
+        text: post.platformTexts[platform]
+      };
+      console.log(`Using platform-optimized text for ${platform} (${post.platformTexts[platform].length} chars)`);
+    }
+
     // Log post data for debugging
     console.log(`Publishing to ${platform} for post ${postId}:`, {
       hasContent: !!post.content,
       hasText: !!post.content?.text,
+      hasPlatformTexts: !!post.platformTexts,
+      usingOptimizedText: !!(post.platformTexts && post.platformTexts[platform]),
       mediaUrlsCount: post.content?.mediaUrls?.length || 0,
       mediaUrls: post.content?.mediaUrls || [],
       platforms: post.platforms
