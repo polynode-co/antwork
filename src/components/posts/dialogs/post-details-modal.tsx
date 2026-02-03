@@ -1,10 +1,9 @@
 'use client'
 
 import React, { useState, useMemo } from 'react'
-import Image from 'next/image'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { cn } from '@/lib/utils'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { ScheduledPost, Campaign, SocialAccount, PlatformError } from '@/types/database'
 import {
@@ -76,7 +75,7 @@ export function PostDetailsModal({
   const [expandedErrors, setExpandedErrors] = useState<Set<string>>(new Set())
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
-  const [activeContentTab, setActiveContentTab] = useState<string>('base')
+  const [selectedPlatformIndex, setSelectedPlatformIndex] = useState<number>(0)
 
   const toggleError = (platform: string) => {
     setExpandedErrors(prev => {
@@ -138,29 +137,14 @@ export function PostDetailsModal({
     return getPostPlatformAccounts(post, socialAccounts)
   }, [post, socialAccounts])
 
-  // Build content tabs data - show ALL platforms so it's clear what each gets
-  const contentTabs = useMemo(() => {
-    if (!post) return []
-
-    const tabs: Array<{ id: string; platform: string; label: string; text: string; logo?: string }> = []
-
-    // Add a tab for each target platform
-    platformAccounts.forEach(({ platform }) => {
-      const platformKey = platform.toLowerCase()
-      const platformText = post.platformTexts?.[platformKey]
-      const hasOptimizedText = platformText && platformText !== post.content.text
-
-      tabs.push({
-        id: platformKey,
-        platform: platformKey,
-        label: getPlatformDisplayName(platform),
-        text: hasOptimizedText ? platformText : post.content.text,
-        logo: getPlatformLogo(platform) || undefined
-      })
-    })
-
-    return tabs
-  }, [post, platformAccounts])
+  // Get the content text for the selected platform
+  const selectedContentText = useMemo(() => {
+    if (!post || platformAccounts.length === 0) return post?.content.text || ''
+    const selected = platformAccounts[selectedPlatformIndex] || platformAccounts[0]
+    const platformKey = selected.platform.toLowerCase()
+    const platformText = post.platformTexts?.[platformKey]
+    return (platformText && platformText !== post.content.text) ? platformText : post.content.text
+  }, [post, platformAccounts, selectedPlatformIndex])
 
   if (!post) return null
 
@@ -273,7 +257,7 @@ export function PostDetailsModal({
               <span className="text-xs font-normal text-gray-500 dark:text-palette-cream/50">({platformAccounts.length})</span>
             </h3>
             <div className="flex flex-wrap gap-2">
-              {platformAccounts.map(({ platform, account }) => {
+              {platformAccounts.map(({ platform, account }, index) => {
                 const platformStatus = getPlatformStatus(post, platform)
                 const platformLogo = getPlatformLogo(platform)
                 const publishedUrl = getPublishedUrl(post, platform, account)
@@ -284,28 +268,34 @@ export function PostDetailsModal({
                 }
                 const hasError = !!errorDetails
                 const isErrorExpanded = expandedErrors.has(platform)
+                const isSelected = selectedPlatformIndex === index
 
                 return (
-                  <div key={platform} className="relative group">
+                  <div key={`${platform}-${account?.id || index}`} className="relative group">
                     <div
-                      className={`flex items-center gap-2 px-3 py-2 rounded-lg border transition-all ${
+                      onClick={() => setSelectedPlatformIndex(index)}
+                      className={cn(
+                        'flex items-center gap-2 px-3 py-2 rounded-lg border transition-all cursor-pointer',
                         platformStatus === 'success'
                           ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-700'
                           : platformStatus === 'failed'
                           ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-700'
-                          : 'bg-gray-50 dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10'
-                      }`}
+                          : 'bg-gray-50 dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10',
+                        isSelected && 'ring-2 ring-blue-500 dark:ring-blue-400'
+                      )}
                     >
                       {/* Profile Picture with Platform Badge */}
                       <div className="relative shrink-0">
                         <div className="w-10 h-10 rounded-full overflow-hidden bg-gray-200 dark:bg-palette-dark-lighter flex items-center justify-center">
                           {account?.profileImageUrl ? (
-                            <Image
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
                               src={account.profileImageUrl}
                               alt={account.accountName || platform}
-                              width={40}
-                              height={40}
                               className="object-cover w-full h-full"
+                              crossOrigin="anonymous"
+                              referrerPolicy="no-referrer"
+                              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
                             />
                           ) : (
                             <span className="text-sm font-bold text-gray-500 dark:text-palette-cream/50">
@@ -385,56 +375,26 @@ export function PostDetailsModal({
             </div>
           </div>
 
-          {/* Content Section with Tabs */}
+          {/* Content Section */}
           <div>
             <h3 className="text-sm font-semibold text-gray-900 dark:text-palette-cream mb-3 flex items-center gap-2">
               <FileText className="h-4 w-4 text-green-500" />
               {tDetails('content')}
+              {platformAccounts.length > 0 && (
+                <span className="text-xs font-normal text-gray-500 dark:text-palette-cream/50">
+                  — {getPlatformDisplayName(platformAccounts[selectedPlatformIndex]?.platform || '')}
+                  {platformAccounts[selectedPlatformIndex]?.account && (
+                    <> @{platformAccounts[selectedPlatformIndex].account!.accountHandle || platformAccounts[selectedPlatformIndex].account!.accountName}</>
+                  )}
+                </span>
+              )}
             </h3>
 
-            {contentTabs.length > 1 ? (
-              <Tabs value={activeContentTab} onValueChange={setActiveContentTab} className="w-full">
-                <TabsList className="w-full justify-start h-auto p-1 bg-gray-100 dark:bg-palette-dark-lighter rounded-lg mb-3 flex-wrap gap-1">
-                  {contentTabs.map((tab) => (
-                    <TabsTrigger
-                      key={tab.id}
-                      value={tab.id}
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md data-[state=active]:bg-white dark:data-[state=active]:bg-palette-dark data-[state=active]:shadow-sm"
-                    >
-                      {tab.logo ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={tab.logo} alt={tab.label} className="w-3.5 h-3.5 object-contain" />
-                      ) : (
-                        <FileText className="h-3.5 w-3.5" />
-                      )}
-                      {tab.label}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-
-                {contentTabs.map((tab) => (
-                  <TabsContent key={tab.id} value={tab.id} className="mt-0">
-                    <div className="bg-gray-50 dark:bg-palette-dark-lighter rounded-lg p-4 border border-gray-200 dark:border-palette-cream/10">
-                      <p className="text-sm text-gray-800 dark:text-palette-cream leading-relaxed whitespace-pre-wrap break-words">
-                        {tab.text}
-                      </p>
-                    </div>
-                  </TabsContent>
-                ))}
-              </Tabs>
-            ) : contentTabs.length === 1 ? (
-              <div className="bg-gray-50 dark:bg-palette-dark-lighter rounded-lg p-4 border border-gray-200 dark:border-palette-cream/10">
-                <p className="text-sm text-gray-800 dark:text-palette-cream leading-relaxed whitespace-pre-wrap break-words">
-                  {contentTabs[0].text}
-                </p>
-              </div>
-            ) : (
-              <div className="bg-gray-50 dark:bg-palette-dark-lighter rounded-lg p-4 border border-gray-200 dark:border-palette-cream/10">
-                <p className="text-sm text-gray-800 dark:text-palette-cream leading-relaxed whitespace-pre-wrap break-words">
-                  {post.content.text}
-                </p>
-              </div>
-            )}
+            <div className="bg-gray-50 dark:bg-palette-dark-lighter rounded-lg p-4 border border-gray-200 dark:border-palette-cream/10">
+              <p className="text-sm text-gray-800 dark:text-palette-cream leading-relaxed whitespace-pre-wrap break-words">
+                {selectedContentText}
+              </p>
+            </div>
 
             {/* Hashtags & Mentions */}
             {((post.content.hashtags && post.content.hashtags.length > 0) || (post.content.mentions && post.content.mentions.length > 0)) && (

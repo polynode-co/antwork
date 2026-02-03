@@ -311,10 +311,16 @@ export default function SocialsPage() {
 
     try {
       toast.loading(tToasts('refreshLoading', { accountName }), { id: `refresh-${accountId}` });
-      
+
+      const token = await user.getIdToken();
       const response = await fetch(
         `/api/socials/${accountId}/refresh?workspaceId=${currentWorkspace.id}&userId=${user.uid}`,
-        { method: 'POST' }
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+        }
       );
 
       const data = await response.json();
@@ -342,10 +348,16 @@ export default function SocialsPage() {
 
     try {
       toast.loading(tToasts('reauthLoading', { accountName }), { id: `reauth-${accountId}` });
-      
+
+      const token = await user.getIdToken();
       const response = await fetch(
         `/api/socials/${accountId}/reauthenticate?workspaceId=${currentWorkspace.id}&userId=${user.uid}`,
-        { method: 'POST' }
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+        }
       );
 
       const data = await response.json();

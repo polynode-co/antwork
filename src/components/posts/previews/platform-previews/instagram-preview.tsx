@@ -291,12 +291,14 @@ export const InstagramPreview = React.memo(function InstagramPreview({
                   <div className="relative">
                     {userAvatar ? (
                       <div className="relative w-16 h-16 rounded-full overflow-hidden border-2 border-gray-300">
-                        <Image
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
                           src={userAvatar}
                           alt={userName}
-                          fill
-                          className="object-cover"
-                          sizes="64px"
+                          className="object-cover w-full h-full"
+                          crossOrigin="anonymous"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
                         />
                       </div>
                     ) : (
@@ -331,12 +333,14 @@ export const InstagramPreview = React.memo(function InstagramPreview({
                   <div className="flex items-center gap-2.5 flex-1 min-w-0">
                     {userAvatar ? (
                       <div className="relative w-8 h-8 rounded-full overflow-hidden flex-shrink-0">
-                        <Image
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
                           src={userAvatar}
                           alt={userName}
-                          fill
-                          className="object-cover"
-                          sizes="32px"
+                          className="object-cover w-full h-full"
+                          crossOrigin="anonymous"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
                         />
                       </div>
                     ) : (
@@ -379,12 +383,14 @@ export const InstagramPreview = React.memo(function InstagramPreview({
                         <div className="flex items-center gap-2.5 flex-1 min-w-0">
                           {userAvatar ? (
                             <div className="relative w-8 h-8 rounded-full overflow-hidden flex-shrink-0">
-                              <Image
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
                                 src={userAvatar}
                                 alt={userName}
-                                fill
-                                className="object-cover"
-                                sizes="32px"
+                                className="object-cover w-full h-full"
+                                crossOrigin="anonymous"
+                                referrerPolicy="no-referrer"
+                                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
                               />
                             </div>
                           ) : (
@@ -707,12 +713,14 @@ export const InstagramPreview = React.memo(function InstagramPreview({
                 <button className={`${isDark ? 'text-white' : 'text-black'} p-2`}>
                   {userAvatar ? (
                     <div className="relative w-7 h-7 rounded-full overflow-hidden">
-                      <Image
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
                         src={userAvatar}
                         alt={userName}
-                        fill
-                        className="object-cover"
-                        sizes="28px"
+                        className="object-cover w-full h-full"
+                        crossOrigin="anonymous"
+                        referrerPolicy="no-referrer"
+                        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
                       />
                     </div>
                   ) : (
