@@ -2153,7 +2153,6 @@ export function ComposeCanvas({
                     }
                   }
                   onPlatformOptimizedChange?.(false)
-                  onPlatformTextsChange?.({})
                   onActivePlatformTabChange?.(updated[0])
                 }
                 // When still 2+ platforms, fix activePlatformTab if the removed one was active

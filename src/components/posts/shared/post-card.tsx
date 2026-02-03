@@ -69,6 +69,12 @@ export function PostCard({ post, onClick, className = '' }: PostCardProps) {
       </div>
       
       <div className="text-sm">{post.content.text}</div>
+      {post.platformTexts && Object.keys(post.platformTexts).length > 0 && (
+        <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-medium text-purple-300 bg-purple-900/20 px-1.5 py-0.5 rounded-full">
+          <span>⚡</span>
+          <span>Platform optimized</span>
+        </span>
+      )}
       
       {/* Display hashtags */}
       {post.content.hashtags && post.content.hashtags.length > 0 && (

@@ -217,8 +217,11 @@ export async function POST(request: NextRequest) {
           continue;
         }
         
+        // Use platform-specific optimized text if available, otherwise fall back to base text
+        const textToValidate = platformTexts?.[platformName]?.trim() || postText;
+
         // Validate text for this platform
-        const validation = validateTextForPlatform(platformName, postText);
+        const validation = validateTextForPlatform(platformName, textToValidate);
         if (!validation.valid) {
           const displayName = accountName || platformName.charAt(0).toUpperCase() + platformName.slice(1);
           textValidationErrors.push(`${displayName}: ${validation.error || `Text exceeds ${platformName} character limit`}`);
