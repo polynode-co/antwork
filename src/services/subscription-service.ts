@@ -1,4 +1,4 @@
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb, getAdminAuth, admin } from '@/lib/firebase-admin';
 import Stripe from 'stripe';
 import { getPlanFromPriceId } from '@/lib/stripe-price-ids';
 import { getSubscriptionLimits as getSubscriptionLimitsUtil, SubscriptionPlan, TRIAL_AI_CREDITS } from '@/lib/subscription-limits';
@@ -158,6 +158,127 @@ export class SubscriptionService {
     } catch (error) {
       console.error('❌ Error getting user subscription from Firestore:', error);
       throw error;
+    }
+  }
+
+  /**
+   * Sync subscription from Stripe to Firestore (auto-recovery).
+   * Looks up an active/trialing subscription in Stripe and writes it to Firestore.
+   * Used as a fallback when Firestore data is missing or stale.
+   *
+   * Throttled: skips re-checks within 60 seconds to avoid hammering Stripe API.
+   */
+  static async syncSubscriptionFromStripe(userId: string): Promise<UserSubscription | null> {
+    try {
+      if (!process.env.STRIPE_SECRET_KEY) {
+        console.warn('[syncSubscriptionFromStripe] STRIPE_SECRET_KEY not configured');
+        return null;
+      }
+
+      const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
+      const userDoc = await userRef.get();
+      const userData = userDoc.exists ? userDoc.data() : null;
+
+      // Throttle: skip if checked within last 60 seconds
+      const lastCheck = userData?.lastStripeCheckAt;
+      if (lastCheck) {
+        let lastCheckDate: Date | null = null;
+        if (lastCheck instanceof admin.firestore.Timestamp) {
+          lastCheckDate = lastCheck.toDate();
+        } else if (typeof lastCheck === 'object' && lastCheck !== null && 'toDate' in lastCheck) {
+          lastCheckDate = (lastCheck as { toDate: () => Date }).toDate();
+        }
+        if (lastCheckDate) {
+          const secondsSinceCheck = (Date.now() - lastCheckDate.getTime()) / 1000;
+          if (secondsSinceCheck < 60) {
+            return null;
+          }
+        }
+      }
+
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+        apiVersion: '2025-07-30.basil',
+      });
+
+      // Step 1: Find Stripe customer ID
+      let stripeCustomerId: string | null = userData?.stripeCustomerId as string | null || null;
+
+      // Step 2: If no customer ID in Firestore, search by metadata
+      if (!stripeCustomerId) {
+        const customersByMetadata = await stripe.customers.search({
+          query: `metadata['firebase_uid']:'${userId}'`,
+          limit: 1,
+        });
+        if (customersByMetadata.data.length > 0) {
+          stripeCustomerId = customersByMetadata.data[0].id;
+        }
+      }
+
+      // Step 3: If still not found, search by email via Firebase Auth
+      if (!stripeCustomerId) {
+        try {
+          const authUser = await getAdminAuth().getUser(userId);
+          if (authUser.email) {
+            const customersByEmail = await stripe.customers.search({
+              query: `email:'${authUser.email}'`,
+              limit: 1,
+            });
+            if (customersByEmail.data.length > 0) {
+              stripeCustomerId = customersByEmail.data[0].id;
+            }
+          }
+        } catch (authError) {
+          console.warn(`[syncSubscriptionFromStripe] Could not look up Firebase Auth user ${userId}:`, authError);
+        }
+      }
+
+      // No customer found at all — record the check time and bail
+      if (!stripeCustomerId) {
+        await userRef.set({ lastStripeCheckAt: admin.firestore.Timestamp.now() }, { merge: true });
+        return null;
+      }
+
+      // Step 4: List active or trialing subscriptions for this customer
+      const [activeList, trialingList] = await Promise.all([
+        stripe.subscriptions.list({ customer: stripeCustomerId, status: 'active', limit: 10 }),
+        stripe.subscriptions.list({ customer: stripeCustomerId, status: 'trialing', limit: 10 }),
+      ]);
+
+      const allSubscriptions = [...activeList.data, ...trialingList.data];
+
+      if (allSubscriptions.length === 0) {
+        // No active subscriptions — record check time
+        await userRef.set({ lastStripeCheckAt: admin.firestore.Timestamp.now() }, { merge: true });
+        return null;
+      }
+
+      // Pick the most recently created subscription
+      allSubscriptions.sort((a, b) => b.created - a.created);
+      const stripeSubscription = allSubscriptions[0];
+
+      // Step 5: Retrieve the full customer object for convertStripeSubscription
+      const stripeCustomer = await stripe.customers.retrieve(stripeCustomerId);
+      if (stripeCustomer.deleted) {
+        await userRef.set({ lastStripeCheckAt: admin.firestore.Timestamp.now() }, { merge: true });
+        return null;
+      }
+
+      // Step 6: Convert and save
+      const subscription = this.convertStripeSubscription(userId, stripeCustomer, stripeSubscription);
+      await this.saveSubscription(userId, subscription);
+
+      console.log(`[syncSubscriptionFromStripe] Recovered subscription for user ${userId}: ${subscription.subscriptionId} (${subscription.subscriptionStatus})`);
+      return subscription;
+    } catch (error) {
+      console.error(`[syncSubscriptionFromStripe] Error syncing subscription for user ${userId}:`, error);
+      // Record check time even on error to avoid rapid retries
+      try {
+        const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
+        await userRef.set({ lastStripeCheckAt: admin.firestore.Timestamp.now() }, { merge: true });
+      } catch {
+        // Ignore — best-effort throttle update
+      }
+      return null;
     }
   }
 

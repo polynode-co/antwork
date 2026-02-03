@@ -16,16 +16,44 @@ export async function GET(request: NextRequest) {
     const { userId } = authResult;
 
     // Get subscription data using SubscriptionService (uses Admin SDK)
-    const subscription = await SubscriptionService.getUserSubscription(userId);
+    let subscription = await SubscriptionService.getUserSubscription(userId);
 
-    // Return null if no subscription exists (important for client-side checks)
+    // Auto-recovery: if Firestore has no subscription, try syncing from Stripe
     if (!subscription) {
-      return NextResponse.json(null, { status: 200 });
+      const recovered = await SubscriptionService.syncSubscriptionFromStripe(userId);
+      if (recovered) {
+        subscription = recovered;
+      } else {
+        return NextResponse.json(null, { status: 200 });
+      }
     }
 
     // Check if data is stale
     const isStale = await SubscriptionService.isSubscriptionDataStale(userId);
     const lastSyncedAt = await SubscriptionService.getLastSyncedAt(userId);
+
+    // If subscription is canceled/incomplete_expired and stale, the user may have renewed
+    // Await the sync so we can return fresh data
+    const isCanceledOrExpired = ['canceled', 'incomplete_expired'].includes(subscription.subscriptionStatus);
+    if (isCanceledOrExpired && isStale) {
+      const refreshed = await SubscriptionService.syncSubscriptionFromStripe(userId);
+      if (refreshed) {
+        subscription = refreshed;
+        // Re-check staleness after refresh
+        const refreshedLastSyncedAt = await SubscriptionService.getLastSyncedAt(userId);
+        return NextResponse.json({
+          ...subscription,
+          isStale: false,
+          lastSyncedAt: refreshedLastSyncedAt?.toISOString() || null,
+        }, { status: 200 });
+      }
+    } else if (isStale) {
+      // Fire-and-forget background sync for stale but non-canceled subscriptions
+      // Don't await — return current data immediately
+      SubscriptionService.syncSubscriptionFromStripe(userId).catch((err) => {
+        console.error(`[subscription API] Background sync error for user ${userId}:`, err);
+      });
+    }
 
     return NextResponse.json({
       ...subscription,
@@ -41,4 +69,3 @@ export async function GET(request: NextRequest) {
     );
   }
 }
-

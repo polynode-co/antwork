@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { processWebhookEvent } from '@/lib/webhook-processing';
-import { WEBHOOK_CONFIG } from '@/lib/stripe-config';
+import { WEBHOOK_CONFIG, CRITICAL_WEBHOOK_EVENTS } from '@/lib/stripe-config';
 
 // Disable body parsing for webhook route to preserve raw body for signature verification
 export const runtime = 'nodejs';
@@ -82,9 +82,26 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ received: true });
   } catch (error) {
     console.error('Error processing webhook:', error);
-    
-    // Return 200 OK even on failure to prevent Stripe from retrying immediately
-    // Stripe will automatically retry failed webhooks with exponential backoff
+
+    const isTimeout = error instanceof Error && error.message.includes('timeout');
+    const isCritical = (CRITICAL_WEBHOOK_EVENTS as readonly string[]).includes(event.type);
+
+    // Timeout errors always return 200 to avoid Stripe seeing a gateway timeout
+    if (isTimeout) {
+      console.warn(`[Webhook API] ⏰ Timeout for ${event.type} (${event.id}) — returning 200 to avoid gateway timeout`);
+      return NextResponse.json({ received: true, error: 'Webhook processing timeout' });
+    }
+
+    // Critical events return 500 so Stripe retries (up to 3 days with backoff)
+    if (isCritical) {
+      console.error(`[Webhook API] ❌ Critical event failed: ${event.type} (${event.id}) — returning 500 for Stripe retry`);
+      return NextResponse.json(
+        { received: false, error: 'Webhook processing failed' },
+        { status: 500 }
+      );
+    }
+
+    // Non-critical events return 200 to prevent unnecessary retries
     return NextResponse.json({ received: true, error: 'Webhook processing failed' });
   }
 }
