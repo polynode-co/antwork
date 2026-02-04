@@ -137,21 +137,21 @@ export function SearchSettings({ workspaceId, initialDomain }: SearchSettingsPro
     switch (searchConfig.status) {
       case 'active':
         return (
-          <Badge variant="default" className="bg-green-500 hover:bg-green-600">
+          <Badge variant="default" className="bg-green-500">
             <CheckCircle2 className="w-3 h-3 mr-1" />
             Active
           </Badge>
         );
       case 'verification_pending':
         return (
-          <Badge variant="default" className="bg-yellow-500 hover:bg-yellow-600">
+          <Badge variant="default" className="bg-yellow-500">
             <Clock className="w-3 h-3 mr-1" />
             Verification Pending
           </Badge>
         );
       case 'provisioning':
         return (
-          <Badge variant="default" className="bg-blue-500 hover:bg-blue-600">
+          <Badge variant="default" className="bg-blue-500">
             <Loader2 className="w-3 h-3 mr-1 animate-spin" />
             Provisioning
           </Badge>

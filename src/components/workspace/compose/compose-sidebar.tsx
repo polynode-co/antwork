@@ -102,6 +102,7 @@ interface ComposeSidebarProps {
   // Validation context for AI chat
   validationErrors?: string[]
   platformCharacterLimit?: number
+  isReadOnly?: boolean
 }
 
 export function ComposeSidebar({
@@ -183,6 +184,7 @@ export function ComposeSidebar({
   // Validation context for AI chat
   validationErrors = [],
   platformCharacterLimit,
+  isReadOnly = false,
 }: ComposeSidebarProps) {
   const t = useTranslations('compose.sidebar')
   
@@ -545,6 +547,7 @@ export function ComposeSidebar({
               activePlatformTab={isPlatformOptimized ? activePlatformTab : undefined}
               validationErrors={validationErrors}
               platformCharacterLimit={platformCharacterLimit}
+              isReadOnly={isReadOnly}
             />
           ) : (
             <div className="flex items-center justify-center h-full">

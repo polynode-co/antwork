@@ -303,7 +303,7 @@ export default function CampaignsPage() {
           action={
             <Button
               onClick={() => setIsCreateModalOpen(true)}
-              className="bg-palette-dark hover:bg-palette-dark/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white font-semibold text-sm sm:text-base w-full sm:w-auto py-2.5 h-auto"
+              className="bg-palette-dark hover:bg-palette-dark/90 dark:bg-palette-orange text-white font-semibold text-sm sm:text-base w-full sm:w-auto py-2.5 h-auto"
             >
               <Plus className="h-4 w-4 mr-2" />
               <span>{t('createCampaign')}</span>
@@ -432,7 +432,7 @@ export default function CampaignsPage() {
                                 className={cn(
                                   "cursor-pointer",
                                   currentPage === page
-                                    ? "bg-palette-dark text-white dark:bg-palette-orange dark:text-palette-cream border-0 shadow-sm hover:bg-palette-dark/90 dark:hover:bg-palette-orange/90 font-semibold"
+                                    ? "bg-palette-dark text-white dark:bg-palette-orange dark:text-palette-cream border-0 shadow-sm hover:bg-palette-dark/90 font-semibold"
                                     : "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter text-palette-dark/70 dark:text-palette-cream/70"
                                 )}
                               >
@@ -509,7 +509,7 @@ export default function CampaignsPage() {
             </AlertDialogCancel>
             <AlertDialogAction 
               onClick={handleDeleteCampaign}
-              className="bg-red-600 text-white hover:bg-red-700 dark:hover:bg-red-600/90"
+              className="bg-red-600 text-white"
             >
               {t('delete.delete')}
             </AlertDialogAction>

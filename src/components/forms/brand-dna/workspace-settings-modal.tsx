@@ -476,7 +476,7 @@ export function WorkspaceSettingsModal({
             </AlertDialogCancel>
             <AlertDialogAction 
               onClick={handleDeleteWorkspace}
-              className="bg-red-600 text-white hover:bg-red-700 dark:hover:bg-red-600/90"
+              className="bg-red-600 text-white"
               disabled={isDeleting}
             >
               {isDeleting ? (

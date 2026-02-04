@@ -764,7 +764,7 @@ export default function CampaignDetailsPage() {
             <Button
               onClick={handleDeleteCampaign}
               disabled={isDeletingCampaign}
-              className="bg-red-600 text-white hover:bg-red-700 focus:ring-red-600"
+              className="bg-red-600 text-white focus:ring-red-600"
             >
               {isDeletingCampaign ? tDelete('deleting') : tDelete('delete')}
             </Button>

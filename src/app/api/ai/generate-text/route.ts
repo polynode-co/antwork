@@ -15,6 +15,8 @@ import {
   buildToolsForGeneration,
   TEXT_MODEL,
 } from '@/lib/ai/shared-helpers';
+import { PLATFORM_TEXT_LIMITS, Platform } from '@/lib/platforms/common/text-validations';
+import { PLATFORM_RULES } from '@/lib/platforms/common/platform-rules';
 
 const adminDb = getAdminDb();
 
@@ -104,6 +106,7 @@ export async function POST(request: NextRequest) {
       userPrompt, // User's direct prompt - takes highest priority
       // Previously generated posts for uniqueness (deprecated - no longer used)
       language, // Language code for content generation (e.g., 'en', 'es', 'fr')
+      platforms, // Target platform names (e.g., ['x', 'linkedin']) for platform-aware generation
     } = body;
 
     // Extract locale from request
@@ -185,6 +188,50 @@ export async function POST(request: NextRequest) {
     // Previously generated posts context is no longer used
     const previouslyGeneratedContext = '';
 
+    // Build platform context section if platforms are specified
+    let platformContextSection = '';
+    if (Array.isArray(platforms) && platforms.length > 0) {
+      const normalizedPlatforms = platforms
+        .map((p: string) => p.toLowerCase())
+        .filter((p: string) => PLATFORM_TEXT_LIMITS[p as Platform] !== undefined);
+
+      if (normalizedPlatforms.length === 1) {
+        const platform = normalizedPlatforms[0] as Platform;
+        const limit = PLATFORM_TEXT_LIMITS[platform];
+        const rules = PLATFORM_RULES[platform] || PLATFORM_RULES.facebook;
+        const displayName = platform === 'x' ? 'X (Twitter)' : platform.charAt(0).toUpperCase() + platform.slice(1);
+
+        platformContextSection = `
+=== TARGET PLATFORM ===
+You are writing specifically for ${displayName}.
+- Character limit: ${limit} characters (STRICT - your post MUST fit within this limit)
+- Tone: ${rules.tone}
+- Hashtags: ${rules.hashtagCount}
+- Tips: ${rules.tips}
+
+CRITICAL: Your post MUST be under ${limit} characters including any hashtags. This is a hard limit.
+`;
+      } else if (normalizedPlatforms.length > 1) {
+        const platformDetails = normalizedPlatforms.map((p: string) => {
+          const limit = PLATFORM_TEXT_LIMITS[p as Platform];
+          const rules = PLATFORM_RULES[p] || PLATFORM_RULES.facebook;
+          const displayName = p === 'x' ? 'X (Twitter)' : p.charAt(0).toUpperCase() + p.slice(1);
+          return `- ${displayName}: ${limit} characters, ${rules.tone.toLowerCase()}`;
+        });
+
+        const mostRestrictiveLimit = Math.min(
+          ...normalizedPlatforms.map((p: string) => PLATFORM_TEXT_LIMITS[p as Platform])
+        );
+
+        platformContextSection = `
+=== TARGET PLATFORMS ===
+This post will be published to the following platforms. Write content that works across all of them, respecting the most restrictive character limit:
+${platformDetails.join('\n')}
+Most restrictive limit: ${mostRestrictiveLimit} characters. Your post MUST fit within this limit.
+`;
+      }
+    }
+
     // Build generation prompt
     let prompt = '';
     
@@ -241,7 +288,7 @@ ${voice ? `VOICE: ${voice}\n` : ''}
 ${includeHashtags === 'always' ? 'INCLUDE HASHTAGS: Yes, add relevant hashtags\n' : includeHashtags === 'never' ? 'INCLUDE HASHTAGS: No, do not include hashtags\n' : includeHashtags === 'sometimes' ? 'INCLUDE HASHTAGS: Include hashtags if appropriate\n' : ''}
 
 ${primaryUserRequest ? `CRITICAL: The user's request above is the PRIMARY directive. Follow it exactly. Use the brand context below only to inform tone and style, but the user's request takes absolute priority.` : 'Refine the post according to the refinement request while maintaining brand voice and ensuring it\'s engaging and appropriate for social media. Use ONLY the information provided in Brand DNA section above.'}
-
+${platformContextSection}
 CRITICAL: Output ONLY the refined post text content as plain text. Do NOT include any markdown formatting (no asterisks *, no bold **text**, no headers #, no bullet points with *, no code blocks). Do NOT include any explanations, headers, labels, or formatting like "Here's a social media post" or "**Post Copy:**" or "**Image/Video Suggestion:**". Return ONLY plain text that can be directly used in the social media post. Use regular line breaks for paragraphs, but no markdown syntax whatsoever.
 
 CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure the post has a proper ending with complete sentences. The post must be fully formed and complete.`;
@@ -289,7 +336,7 @@ ${voice ? `VOICE: ${voice}\n` : ''}
 ${includeHashtags === 'always' ? 'INCLUDE HASHTAGS: Yes, add relevant hashtags\n' : includeHashtags === 'never' ? 'INCLUDE HASHTAGS: No, do not include hashtags\n' : includeHashtags === 'sometimes' ? 'INCLUDE HASHTAGS: Include hashtags if appropriate\n' : ''}
 
 ${primaryUserRequest ? '' : 'Create an engaging social media post that aligns with the brand voice and guidelines. Make it authentic, valuable, and appropriate for the target audience. Use ONLY the information provided in Brand DNA section above. Before using any value, verify it exists in the provided section above.'}
-
+${platformContextSection}
 ${effectiveLanguage && effectiveLanguage !== 'en' ? `CRITICAL LANGUAGE REQUIREMENT: Generate the post content entirely in the language with code "${effectiveLanguage}". All text, including hashtags if included, must be in this language. Do NOT mix languages.` : ''}
 
 CRITICAL: Output ONLY the post text content as plain text. Do NOT include any markdown formatting (no asterisks *, no bold **text**, no headers #, no bullet points with *, no code blocks). Do NOT include any explanations, headers, labels, or formatting like "Here's a social media post" or "**Post Copy:**" or "**Image/Video Suggestion:**". Return ONLY plain text that can be directly used in the social media post. Use regular line breaks for paragraphs, but no markdown syntax whatsoever.

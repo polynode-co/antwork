@@ -9,6 +9,7 @@ import { SubscriptionService, UserSubscription } from '@/services/subscription-s
 import { DatastoreLimitService } from '@/services/datastore-limit-service';
 import { initializeWorkspaceSetup } from '@/lib/workspace-setup';
 import { SUBSCRIPTION_LIMITS } from './stripe-config';
+import { getPlanFromProductId } from '@/lib/stripe-price-ids';
 
 /**
  * Process a webhook event
@@ -292,10 +293,25 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
         if (mappedPlan) {
           plan = mappedPlan;
         } else {
-          // Unknown price ID - keep existing plan instead of downgrading
-          console.warn(`⚠️ [Webhook] Unknown price ID ${priceId} in subscription update ${subscription.id}`);
-          console.warn(`⚠️ [Webhook] Keeping existing plan '${previousSubscription?.plan}' instead of downgrading`);
-          plan = previousSubscription?.plan;
+          // Fallback: try to resolve plan by product ID (handles old/migrated price IDs)
+          const productId = typeof subscription.items?.data?.[0]?.price?.product === 'string'
+            ? subscription.items.data[0].price.product
+            : (subscription.items?.data?.[0]?.price?.product as Stripe.Product)?.id;
+
+          if (productId) {
+            const productPlan = getPlanFromProductId(productId);
+            if (productPlan) {
+              console.warn(`⚠️ [Webhook] Resolved plan '${productPlan}' via product ID ${productId} (price ID ${priceId} not in config)`);
+              plan = productPlan;
+            }
+          }
+
+          if (!plan) {
+            // Still unknown - keep existing plan instead of downgrading
+            console.warn(`⚠️ [Webhook] Unknown price ID ${priceId} in subscription update ${subscription.id}`);
+            console.warn(`⚠️ [Webhook] Keeping existing plan '${previousSubscription?.plan}' instead of downgrading`);
+            plan = previousSubscription?.plan;
+          }
         }
       }
       

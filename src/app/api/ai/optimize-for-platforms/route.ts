@@ -15,52 +15,9 @@ import {
   TEXT_MODEL,
 } from '@/lib/ai/shared-helpers';
 import { PLATFORM_TEXT_LIMITS, Platform } from '@/lib/platforms/common/text-validations';
+import { PLATFORM_RULES } from '@/lib/platforms/common/platform-rules';
 
 const adminDb = getAdminDb();
-
-// Platform optimization rules
-const PLATFORM_RULES: Record<string, { tone: string; hashtagCount: string; tips: string }> = {
-  x: {
-    tone: 'Concise, punchy, and attention-grabbing',
-    hashtagCount: '1-2 strategic hashtags',
-    tips: 'Use short sentences, create urgency, ask questions for engagement. Every character counts.'
-  },
-  linkedin: {
-    tone: 'Professional, insightful, and thought-leading',
-    hashtagCount: '3-5 relevant professional hashtags',
-    tips: 'Start with a hook, use line breaks for readability, include a clear call to action. Share insights and add value.'
-  },
-  instagram: {
-    tone: 'Visual-first, relatable, and authentic',
-    hashtagCount: '10-15 relevant hashtags (can be placed at the end)',
-    tips: 'Write captions that complement visuals, use emojis naturally, encourage saves and shares.'
-  },
-  tiktok: {
-    tone: 'Casual, trendy, and energetic',
-    hashtagCount: '3-5 trending hashtags',
-    tips: 'Use trending phrases, be conversational, hook viewers immediately. Keep it fun and relatable.'
-  },
-  facebook: {
-    tone: 'Engaging, conversational, and community-focused',
-    hashtagCount: '1-3 hashtags (optional)',
-    tips: 'Tell stories, ask questions, encourage comments and shares. Create content worth discussing.'
-  },
-  pinterest: {
-    tone: 'Descriptive, SEO-optimized, and inspiring',
-    hashtagCount: '5-10 searchable hashtags',
-    tips: 'Focus on keywords, be specific about what the content offers, include clear calls to action for saves.'
-  },
-  threads: {
-    tone: 'Conversational, authentic, and community-driven',
-    hashtagCount: '1-3 hashtags',
-    tips: 'Be genuine, join conversations, keep it casual yet meaningful.'
-  },
-  youtube: {
-    tone: 'Descriptive, keyword-rich, and informative',
-    hashtagCount: '3-5 hashtags',
-    tips: 'Use keywords for SEO, clearly describe what viewers will learn or experience, include timestamps if relevant.'
-  }
-};
 
 export async function POST(request: NextRequest) {
   try {
@@ -85,7 +42,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { workspaceId, baseContent, platforms } = body;
+    const { workspaceId, baseContent, platforms, includeHashtags } = body;
 
     const locale = getLocaleFromRequest(request);
 
@@ -156,7 +113,7 @@ export async function POST(request: NextRequest) {
 ## ${platform.charAt(0).toUpperCase() + platform.slice(1)}
 - Character limit: ${limit}
 - Tone: ${rules.tone}
-- Hashtags: ${rules.hashtagCount}
+- Hashtags: ${includeHashtags === 'never' ? 'Do NOT include any hashtags' : includeHashtags === 'always' ? `Always include hashtags. ${rules.hashtagCount}` : rules.hashtagCount}
 - Tips: ${rules.tips}`;
     }).join('\n');
 
@@ -192,7 +149,7 @@ ${datastoreId ? '2' : '1'}. Adapt the original content for each platform listed 
 ${datastoreId ? '3' : '2'}. Maintain the core message and brand voice across all versions
 ${datastoreId ? '4' : '3'}. Respect each platform's character limit
 ${datastoreId ? '5' : '4'}. Adjust the tone and format according to each platform's best practices
-${datastoreId ? '6' : '5'}. Include appropriate hashtags for each platform
+${datastoreId ? '6' : '5'}. ${includeHashtags === 'never' ? 'Do NOT include any hashtags' : includeHashtags === 'always' ? 'Always include relevant hashtags for each platform' : 'Include appropriate hashtags for each platform'}
 ${datastoreId ? '7' : '6'}. Keep the content authentic and valuable for each audience
 
 === OUTPUT FORMAT ===
@@ -209,7 +166,9 @@ Use lowercase platform names as keys (e.g., "x", "linkedin", "instagram", "faceb
 
 CRITICAL:
 - Output ONLY the JSON object, no additional text before or after
-- Ensure the content for each platform respects its character limit
+- STRICTLY respect each platform's character limit. The content MUST fit entirely within the limit — do NOT write content that would be cut off. For short-limit platforms like X (280 chars), write a complete, self-contained post that fits well within the limit including hashtags. Never leave a post half-finished or with truncated hashtags.
+- If the original content is too long for a platform, condense and prioritize the key message rather than trying to fit everything. A shorter, complete post is always better than a longer, cut-off one.
+- Count characters carefully: include hashtags, line breaks, emojis, and spaces in your character count.
 - Do not include markdown formatting within the content (no ** or other markdown)
 - Do not include citations like [cite: 1] in the content
 - Make each version unique and platform-appropriate while keeping the core message`;
@@ -353,7 +312,38 @@ CRITICAL:
         // Ensure it doesn't exceed the platform's character limit
         const limit = PLATFORM_TEXT_LIMITS[normalizedPlatform as Platform] || 3000;
         if (cleanedText.length > limit) {
-          cleanedText = cleanedText.substring(0, limit - 3) + '...';
+          // Smart truncation: cut at the last complete sentence or line break that fits
+          const truncTarget = limit - 3; // Reserve space for "..."
+          let cutPoint = truncTarget;
+
+          // Try to find the last sentence ending (. ! ?) followed by a space or newline
+          const lastSentenceEnd = cleanedText.substring(0, truncTarget).search(/[.!?][)\]"']?\s[^.!?]*$/);
+          if (lastSentenceEnd > 0 && lastSentenceEnd > truncTarget * 0.5) {
+            // Cut right after the punctuation (and optional closing quote/bracket)
+            const afterPunct = cleanedText.substring(lastSentenceEnd).match(/^[.!?][)\]"']?/);
+            cutPoint = lastSentenceEnd + (afterPunct ? afterPunct[0].length : 1);
+          } else {
+            // Fallback: cut at last newline
+            const lastNewline = cleanedText.lastIndexOf('\n', truncTarget);
+            if (lastNewline > truncTarget * 0.5) {
+              cutPoint = lastNewline;
+            } else {
+              // Fallback: cut at last space to avoid breaking a word/hashtag
+              const lastSpace = cleanedText.lastIndexOf(' ', truncTarget);
+              if (lastSpace > truncTarget * 0.5) {
+                cutPoint = lastSpace;
+              }
+            }
+          }
+
+          cleanedText = cleanedText.substring(0, cutPoint).trimEnd();
+          // Only add ellipsis if we actually cut mid-content (not at a natural end)
+          if (cutPoint < cleanedText.length || cleanedText.length + 3 <= limit) {
+            // Don't add ellipsis if it would push us over the limit
+            if (cleanedText.length + 3 <= limit) {
+              cleanedText = cleanedText + '...';
+            }
+          }
         }
 
         validatedPlatformTexts[normalizedPlatform] = cleanedText;

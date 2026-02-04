@@ -80,7 +80,7 @@ export function WorkspaceSettingsTab({
           <Button
             onClick={onDelete}
             variant="outline"
-            className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+            className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 text-red-600 dark:text-red-400"
           >
             <Trash2 className="w-4 h-4 mr-2" />
             Delete Workspace

@@ -256,7 +256,7 @@ export function MediaUpload({
                     size="sm"
                     onClick={() => removeFile(index)}
                     disabled={disabled}
-                    className="h-8 w-8 p-0 text-palette-navy/60 dark:text-muted-foreground hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20"
+                    className="h-8 w-8 p-0 text-palette-navy/60 dark:text-muted-foreground"
                   >
                     <Trash2 className="w-4 h-4" />
                   </Button>

@@ -542,7 +542,7 @@ export default function SettingsPage() {
                   <AlertDialogTrigger asChild>
                     <Button 
                       variant="destructive" 
-                      className="bg-red-600 hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800 text-white font-semibold h-11 px-8 shadow-sm transition-all duration-200 hover:shadow-md"
+                      className="bg-red-600 dark:bg-red-700 text-white font-semibold h-11 px-8 shadow-sm transition-all duration-200 hover:shadow-md"
                       disabled={isDeleting}
                     >
                       <Trash2 className="w-4 h-4 mr-2" />
@@ -593,7 +593,7 @@ export default function SettingsPage() {
                       </AlertDialogCancel>
                       <AlertDialogAction 
                         onClick={handleDeleteAccount}
-                        className="bg-red-600 dark:bg-red-700 text-white hover:bg-red-700 dark:hover:bg-red-800 font-semibold h-11 px-6 shadow-sm"
+                        className="bg-red-600 dark:bg-red-700 text-white font-semibold h-11 px-6 shadow-sm"
                         disabled={isDeleting}
                       >
                         {isDeleting ? tDeleteAccount('deletingConfirm') : tDeleteAccount('deleteConfirm')}

@@ -227,7 +227,7 @@ export function PostDetailsModal({
                   variant="outline"
                   size="sm"
                   onClick={() => setShowDeleteConfirmation(true)}
-                  className="gap-1.5 h-8 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800 hover:bg-red-50 dark:hover:bg-red-900/20"
+                  className="gap-1.5 h-8 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   {tDetails('delete')}
@@ -332,7 +332,7 @@ export function PostDetailsModal({
                             href={publishedUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="p-1 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 rounded transition-colors"
+                            className="p-1 text-blue-600 dark:text-blue-400 rounded transition-colors"
                             title={tDetails('viewPublishedPost')}
                             onClick={(e) => e.stopPropagation()}
                           >
@@ -342,7 +342,7 @@ export function PostDetailsModal({
                         {hasError && (
                           <button
                             onClick={() => toggleError(platform)}
-                            className="p-1 text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 rounded transition-colors"
+                            className="p-1 text-red-600 dark:text-red-400 rounded transition-colors"
                           >
                             <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isErrorExpanded ? 'rotate-180' : ''}`} />
                           </button>

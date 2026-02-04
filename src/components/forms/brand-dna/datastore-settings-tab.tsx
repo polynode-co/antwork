@@ -36,7 +36,7 @@ function ContactSupportCard({ title, description }: { title: string; description
           </p>
           <a
             href="mailto:support@antwork.io?subject=Datastore Configuration Issue"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium rounded-md transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-amber-600 text-white text-sm font-medium rounded-md transition-colors"
           >
             Contact Support
           </a>

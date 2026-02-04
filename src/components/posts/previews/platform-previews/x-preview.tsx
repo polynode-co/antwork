@@ -343,11 +343,11 @@ export const XPreview = React.memo(function XPreview({ post, account, mediaTypes
 
                 {/* Interaction Buttons */}
                 <div className={`flex items-center justify-between mt-3 ${secondaryTextColor}`}>
-                  <button className="flex items-center gap-2 transition-colors hover:text-blue-400">
+                  <button className="flex items-center gap-2 transition-colors">
                     <MessageCircle className="w-5 h-5" />
                     <span className="text-sm">26</span>
                   </button>
-                  <button className="flex items-center gap-2 transition-colors hover:text-green-400">
+                  <button className="flex items-center gap-2 transition-colors">
                     <Repeat2 className="w-5 h-5" />
                     <span className="text-sm">96</span>
                   </button>
@@ -355,11 +355,11 @@ export const XPreview = React.memo(function XPreview({ post, account, mediaTypes
                     <Heart className="w-5 h-5" />
                     <span className="text-sm">642</span>
                   </button>
-                  <button className="flex items-center gap-2 transition-colors hover:text-blue-400">
+                  <button className="flex items-center gap-2 transition-colors">
                     <BarChart3 className="w-5 h-5" />
                     <span className="text-sm">12M</span>
                   </button>
-                  <button className="transition-colors hover:text-blue-400">
+                  <button className="transition-colors">
                     <Share className="w-5 h-5" />
                   </button>
                 </div>
@@ -423,11 +423,11 @@ export const XPreview = React.memo(function XPreview({ post, account, mediaTypes
                   )}
                   
                   <div className={`flex items-center justify-between mt-3 ${secondaryTextColor}`}>
-                    <button className="flex items-center gap-2 transition-colors hover:text-blue-400">
+                    <button className="flex items-center gap-2 transition-colors">
                       <MessageCircle className="w-5 h-5" />
                       <span className="text-sm">{index === 0 ? '562' : index === 1 ? '156' : '42'}</span>
                     </button>
-                    <button className="flex items-center gap-2 transition-colors hover:text-green-400">
+                    <button className="flex items-center gap-2 transition-colors">
                       <Repeat2 className="w-5 h-5" />
                       <span className="text-sm">{index === 0 ? '334' : index === 1 ? '645' : '87'}</span>
                     </button>
@@ -435,11 +435,11 @@ export const XPreview = React.memo(function XPreview({ post, account, mediaTypes
                       <Heart className="w-5 h-5" />
                       <span className="text-sm">{index === 0 ? '1.6K' : index === 1 ? '17K' : '234'}</span>
                     </button>
-                    <button className="flex items-center gap-2 transition-colors hover:text-blue-400">
+                    <button className="flex items-center gap-2 transition-colors">
                       <BarChart3 className="w-5 h-5" />
                       <span className="text-sm">{index === 0 ? '67K' : index === 1 ? '1.2M' : '5.3K'}</span>
                     </button>
-                    <button className="transition-colors hover:text-blue-400">
+                    <button className="transition-colors">
                       <Share className="w-5 h-5" />
                     </button>
                   </div>
@@ -471,7 +471,7 @@ export const XPreview = React.memo(function XPreview({ post, account, mediaTypes
         </div>
         
       {/* Floating Action Button */}
-      <button className="absolute bottom-20 right-4 bg-blue-500 hover:bg-blue-600 rounded-full p-4 shadow-lg transition-colors">
+      <button className="absolute bottom-20 right-4 bg-blue-500 rounded-full p-4 shadow-lg transition-colors">
         <Plus className="w-6 h-6 text-white" />
       </button>
     </div>

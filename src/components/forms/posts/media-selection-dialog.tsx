@@ -550,7 +550,7 @@ export function MediaSelectionDialog({
                               URL.revokeObjectURL(previewUrl)
                               setUploadFiles(prev => prev.filter((_, i) => i !== index))
                             }}
-                            className="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-all shadow-lg"
+                            className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-all shadow-lg"
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -652,7 +652,7 @@ export function MediaSelectionDialog({
           <Button
             onClick={handleConfirm}
             disabled={!hasSelection}
-            className="px-6 py-2.5 bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/80 dark:hover:bg-palette-orange/90 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm hover:shadow-md font-medium"
+            className="px-6 py-2.5 bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/80 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm hover:shadow-md font-medium"
           >
             {t('addButton')} {selectedWorkspaceItems.size + uploadFiles.length > 0 && `(${selectedWorkspaceItems.size + uploadFiles.length})`}
           </Button>

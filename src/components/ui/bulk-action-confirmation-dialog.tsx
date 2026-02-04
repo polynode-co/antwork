@@ -78,10 +78,10 @@ export function BulkActionConfirmationDialog({
             disabled={isProcessing}
             className={
               isApprove
-                ? 'bg-green-600 text-white hover:bg-green-700 focus:ring-green-600'
+                ? 'bg-green-600 hover:bg-green-600 text-white focus:ring-green-600 shadow-none'
                 : isClear
-                ? 'bg-gray-600 text-white hover:bg-gray-700 focus:ring-gray-600'
-                : 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-600'
+                ? 'bg-gray-600 hover:bg-gray-600 text-white focus:ring-gray-600 shadow-none'
+                : 'bg-red-600 hover:bg-red-600 text-white focus:ring-red-600 shadow-none'
             }
           >
             {isProcessing

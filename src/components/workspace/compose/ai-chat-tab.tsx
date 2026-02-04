@@ -51,6 +51,7 @@ interface AIChatTabProps {
   // Validation context
   validationErrors?: string[] // Current validation errors for the post
   platformCharacterLimit?: number // Character limit for the active platform
+  isReadOnly?: boolean
 }
 
 // Props for memoized message item
@@ -143,7 +144,7 @@ const MessageItem = React.memo(function MessageItem({
             <Button
               size="sm"
               onClick={handleAcceptAllWithStatus}
-              className="bg-green-600 hover:bg-green-700 text-white flex-1"
+              className="bg-green-600 text-white flex-1"
             >
               <Check className="h-4 w-4 mr-1" />
               Apply All Changes
@@ -177,6 +178,7 @@ export function AIChatTab({
   activePlatformTab,
   validationErrors = [],
   platformCharacterLimit,
+  isReadOnly = false,
 }: AIChatTabProps) {
   const t = useTranslations('compose.aiChat')
   const { currentWorkspace } = useWorkspace()
@@ -750,7 +752,7 @@ export function AIChatTab({
   
   const handleSend = async (prompt: string, mentionedPageUrls?: string[], selectedTool?: string | null) => {
     // mentionedPageUrls parameter kept for backward compatibility but no longer used
-    if (!prompt.trim() || isGenerating) return
+    if (!prompt.trim() || isGenerating || isReadOnly) return
 
     // Determine mode from selected tool
     const sendMode: 'text' | 'image' = selectedTool === 'image-generation' ? 'image' : 'text'
@@ -1334,7 +1336,7 @@ export function AIChatTab({
                   <Button
                     size="sm"
                     onClick={handleAcceptAllWithStatus}
-                    className="bg-green-600 hover:bg-green-700 text-white flex-1"
+                    className="bg-green-600 text-white flex-1"
                   >
                     <Check className="h-4 w-4 mr-1" />
                     Apply All Changes
@@ -1357,7 +1359,7 @@ export function AIChatTab({
                   <Button
                     size="sm"
                     onClick={handleAccept}
-                    className="bg-green-600 hover:bg-green-700 text-white flex-1"
+                    className="bg-green-600 text-white flex-1"
                   >
                     <Check className="h-4 w-4 mr-1" />
                     Apply All Changes
@@ -1407,7 +1409,7 @@ export function AIChatTab({
                     size="sm"
                     onClick={handleAccept}
                     disabled={isAccepting}
-                    className="bg-green-600 hover:bg-green-700 text-white flex-1"
+                    className="bg-green-600 text-white flex-1"
                   >
                     {isAccepting ? (
                       <>
@@ -1459,7 +1461,7 @@ export function AIChatTab({
           onChange={setInput}
           onSend={handleSend}
           isGenerating={isGenerating}
-            disabled={isGenerating}
+            disabled={isGenerating || isReadOnly}
           placeholder={t('placeholder')}
           isBrandSearchEnabled={isBrandSearchEnabled}
         />

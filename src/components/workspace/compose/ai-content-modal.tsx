@@ -479,7 +479,7 @@ export function AIContentModal({
                 size="sm"
                 onClick={handleRegenerateIdea}
                 disabled={isGeneratingIdea}
-                className="h-7 px-3 text-xs gap-1.5 bg-gray-900 dark:bg-palette-orange text-white hover:bg-gray-800 dark:hover:bg-palette-orange/90"
+                className="h-7 px-3 text-xs gap-1.5 bg-gray-900 dark:bg-palette-orange text-white hover:bg-gray-800"
               >
                 {isGeneratingIdea ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -691,7 +691,7 @@ export function AIContentModal({
             disabled={isGenerating || !postFocus.trim()}
             className={cn(
               'gap-2',
-              'bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/80 dark:hover:bg-palette-orange/90 text-white'
+              'bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/80 text-white'
             )}
           >
             {isGenerating ? (

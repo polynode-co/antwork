@@ -54,7 +54,7 @@ export function DeletePostConfirmationDialog({
           <Button
             onClick={handleConfirm}
             disabled={isDeleting}
-            className="bg-red-600 text-white hover:bg-red-700 dark:hover:bg-red-600/90 focus:ring-red-600"
+            className="bg-red-600 text-white focus:ring-red-600"
           >
             {isDeleting ? 'Deleting...' : 'Delete Post'}
           </Button>

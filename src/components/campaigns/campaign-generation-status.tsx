@@ -303,7 +303,7 @@ export function CampaignGenerationStatus({
                 <Button
                   onClick={goToPlan}
                   size="sm"
-                  className="bg-gray-900 dark:bg-palette-orange text-white hover:bg-gray-800 dark:hover:bg-palette-orange/90"
+                  className="bg-gray-900 dark:bg-palette-orange text-white hover:bg-gray-800"
                 >
                   <Sparkles className="h-4 w-4 mr-1.5" />
                   {t('reviewPlan')}
@@ -390,7 +390,7 @@ export function CampaignGenerationStatus({
                   onClick={goToReview}
                   size="sm"
                   variant="ghost"
-                  className="bg-gray-900 dark:bg-palette-orange text-white dark:text-white hover:bg-black dark:hover:bg-palette-orange/90"
+                  className="bg-gray-900 dark:bg-palette-orange text-white dark:text-white hover:bg-black"
                 >
                   <FileText className="h-4 w-4 mr-1.5" />
                   {t('reviewPosts')}

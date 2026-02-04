@@ -10,6 +10,7 @@ interface TextSuggestionsViewProps {
   onAcceptChunk: (chunkId: string) => void
   onDiscardChunk?: (chunkId: string) => void
   hasPendingChanges: boolean
+  isReadOnly?: boolean
 }
 
 export function TextSuggestionsView({
@@ -18,6 +19,7 @@ export function TextSuggestionsView({
   onDiscardChunk,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   hasPendingChanges: _hasPendingChanges,
+  isReadOnly = false,
 }: TextSuggestionsViewProps) {
   const containerRef = React.useRef<HTMLDivElement>(null)
   const t = useTranslations('compose.suggestions')
@@ -99,32 +101,34 @@ export function TextSuggestionsView({
             <span className="bg-green-200 dark:bg-green-900/60 text-green-700 dark:text-green-300 whitespace-pre-wrap">
               {nextChunk.text}
             </span>
-            <span className="inline-flex items-center gap-0.5 ml-0.5 align-middle flex-shrink-0 whitespace-nowrap">
-              {onDiscardChunk && (
+            {!isReadOnly && (
+              <span className="inline-flex items-center gap-0.5 ml-0.5 align-middle flex-shrink-0 whitespace-nowrap">
+                {onDiscardChunk && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onDiscardChunk(nextChunk.id)
+                    }}
+                    className="inline-flex items-center justify-center w-5 h-5 rounded bg-red-500 text-white transition-colors"
+                    title={t('discardChange')}
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation()
-                    onDiscardChunk(nextChunk.id)
+                    onAcceptChunk(nextChunk.id)
                   }}
-                  className="inline-flex items-center justify-center w-5 h-5 rounded bg-red-500 hover:bg-red-600 text-white transition-colors"
-                  title={t('discardChange')}
+                  className="inline-flex items-center justify-center w-5 h-5 rounded bg-green-500 text-white transition-colors"
+                  title={t('acceptChange')}
                 >
-                  <X className="w-3 h-3" />
+                  <Check className="w-3 h-3" />
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onAcceptChunk(nextChunk.id)
-                }}
-                className="inline-flex items-center justify-center w-5 h-5 rounded bg-green-500 hover:bg-green-600 text-white transition-colors"
-                title={t('acceptChange')}
-              >
-                <Check className="w-3 h-3" />
-              </button>
-            </span>
+              </span>
+            )}
           </span>
         )
         idx += 2 // Skip both chunks
@@ -154,34 +158,36 @@ export function TextSuggestionsView({
             <span className="bg-red-200 dark:bg-red-900/60 text-red-700 dark:text-red-300 line-through whitespace-pre-wrap">
               {chunk.text}
             </span>
-            <span className="inline-flex items-center gap-0.5 ml-0.5 align-middle flex-shrink-0 whitespace-nowrap">
-              {onDiscardChunk && (
+            {!isReadOnly && (
+              <span className="inline-flex items-center gap-0.5 ml-0.5 align-middle flex-shrink-0 whitespace-nowrap">
+                {onDiscardChunk && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      // Discard = undo the removal (keep the original text)
+                      onDiscardChunk(chunk.id)
+                    }}
+                    className="inline-flex items-center justify-center w-5 h-5 rounded bg-red-500 text-white transition-colors"
+                    title={t('discardChange')}
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation()
-                    // Discard = undo the removal (keep the original text)
-                    onDiscardChunk(chunk.id)
+                    // Accept = confirm the removal (delete the text)
+                    onAcceptChunk(chunk.id)
                   }}
-                  className="inline-flex items-center justify-center w-5 h-5 rounded bg-red-500 hover:bg-red-600 text-white transition-colors"
-                  title={t('discardChange')}
+                  className="inline-flex items-center justify-center w-5 h-5 rounded bg-green-500 text-white transition-colors"
+                  title={t('acceptChange')}
                 >
-                  <X className="w-3 h-3" />
+                  <Check className="w-3 h-3" />
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  // Accept = confirm the removal (delete the text)
-                  onAcceptChunk(chunk.id)
-                }}
-                className="inline-flex items-center justify-center w-5 h-5 rounded bg-green-500 hover:bg-green-600 text-white transition-colors"
-                title={t('acceptChange')}
-              >
-                <Check className="w-3 h-3" />
-              </button>
-            </span>
+              </span>
+            )}
           </span>
         )
         idx++
@@ -202,32 +208,34 @@ export function TextSuggestionsView({
               <span className="bg-green-200 dark:bg-green-900/60 text-green-700 dark:text-green-300 whitespace-pre-wrap">
                 {chunk.text}
               </span>
-              <span className="inline-flex items-center gap-0.5 ml-0.5 align-middle flex-shrink-0 whitespace-nowrap">
-                {onDiscardChunk && (
+              {!isReadOnly && (
+                <span className="inline-flex items-center gap-0.5 ml-0.5 align-middle flex-shrink-0 whitespace-nowrap">
+                  {onDiscardChunk && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onDiscardChunk(chunk.id)
+                      }}
+                      className="inline-flex items-center justify-center w-5 h-5 rounded bg-red-500 text-white transition-colors"
+                      title={t('discardChange')}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation()
-                      onDiscardChunk(chunk.id)
+                      onAcceptChunk(chunk.id)
                     }}
-                    className="inline-flex items-center justify-center w-5 h-5 rounded bg-red-500 hover:bg-red-600 text-white transition-colors"
-                    title={t('discardChange')}
+                    className="inline-flex items-center justify-center w-5 h-5 rounded bg-green-500 text-white transition-colors"
+                    title={t('acceptChange')}
                   >
-                    <X className="w-3 h-3" />
+                    <Check className="w-3 h-3" />
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onAcceptChunk(chunk.id)
-                  }}
-                  className="inline-flex items-center justify-center w-5 h-5 rounded bg-green-500 hover:bg-green-600 text-white transition-colors"
-                  title={t('acceptChange')}
-                >
-                  <Check className="w-3 h-3" />
-                </button>
-              </span>
+                </span>
+              )}
             </span>
           )
         }

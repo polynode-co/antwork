@@ -174,7 +174,7 @@ export function useAICreditToast() {
               // Trial users: show activate subscription button that ends trial early
               <button
                 onClick={() => endTrialEarly(toastId, onTrialEnded)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg transition-all shadow-sm bg-orange-500 hover:bg-orange-600 text-white"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg transition-all shadow-sm bg-orange-500  text-white"
               >
                 <Zap className="w-4 h-4" />
                 {t('activateSubscription')}
@@ -183,7 +183,7 @@ export function useAICreditToast() {
               // Active users: show enable pay-as-you-go button
               <button
                 onClick={() => enablePayAsYouGo(toastId, onPayAsYouGoEnabled)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg transition-all shadow-sm bg-orange-500 hover:bg-orange-600 text-white"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg transition-all shadow-sm bg-orange-500  text-white"
               >
                 <Zap className="w-4 h-4" />
                 {t('enablePayAsYouGo')}

@@ -394,7 +394,7 @@ export function TeamMembersTable({
             <AlertDialogAction
               onClick={() => memberToRemove && handleRemoveMember(memberToRemove)}
               disabled={removing}
-              className="bg-red-600 hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700 text-white"
+              className="bg-red-600 dark:bg-red-600 text-white"
             >
               {removing ? tDialog('removing') : memberToRemove?.userId === currentUserId ? tDialog('leave') : tDialog('remove')}
             </AlertDialogAction>

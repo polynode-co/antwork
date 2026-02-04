@@ -622,9 +622,9 @@ export function BrandIdentityStep({
                               return next
                             })
                           }}
-                          className="p-1 rounded-md hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors group"
+                          className="p-1 rounded-md transition-colors group"
                         >
-                          <X className="h-4 w-4 text-gray-400 dark:text-palette-cream/70 group-hover:text-red-500 dark:group-hover:text-red-400 transition-colors" />
+                          <X className="h-4 w-4 text-gray-400 dark:text-palette-cream/70 transition-colors" />
                         </button>
                       </div>
                     ) : (

@@ -144,6 +144,9 @@ export function ComposeActions({
   const { user } = useAuth()
   const params = useParams()
   const workspaceId = params.workspaceId as string
+
+  // Derive read-only state from review decision
+  const isReadOnly = reviewDecision != null
   
   // Track the last section that had a selection (to determine which section Facebook/Instagram belong to)
   const [lastSelectedSection, setLastSelectedSection] = React.useState<'post' | 'reels' | null>(null)
@@ -626,32 +629,51 @@ export function ComposeActions({
         <div className="flex flex-col gap-4 w-full min-w-0">
           <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('reviewDecision')}</span>
           {reviewDecision ? (
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-50 dark:bg-palette-dark/50 border border-gray-200 dark:border-palette-cream/10">
-                {reviewDecision === 'approve' && (
-                  <span className="text-green-700 bg-green-100 px-3 py-1.5 rounded-full text-sm font-medium flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4" />
-                    {t('markedForApproval')}
-                  </span>
-                )}
-                {reviewDecision === 'draft' && (
-                  <span className="text-blue-700 bg-blue-100 px-3 py-1.5 rounded-full text-sm font-medium flex items-center gap-2">
-                    <FileTextIcon className="h-4 w-4" />
-                    {t('saveAsDraft')}
-                  </span>
-                )}
-                {reviewDecision === 'discard' && (
-                  <span className="text-red-700 bg-red-100 px-3 py-1.5 rounded-full text-sm font-medium flex items-center gap-2">
-                    <XCircle className="h-4 w-4" />
-                    {t('markedForDiscard')}
-                  </span>
-                )}
+            <div className={`
+              relative overflow-hidden rounded-xl border-l-4 px-4 py-3.5
+              ${reviewDecision === 'approve' ? 'border-l-green-500 bg-green-50/80 dark:bg-green-950/30' : ''}
+              ${reviewDecision === 'draft' ? 'border-l-blue-500 bg-blue-50/80 dark:bg-blue-950/30' : ''}
+              ${reviewDecision === 'discard' ? 'border-l-red-500 bg-red-50/80 dark:bg-red-950/30' : ''}
+            `}>
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  {reviewDecision === 'approve' && (
+                    <>
+                      <div className="flex items-center justify-center h-9 w-9 rounded-full bg-green-100 dark:bg-green-900/50">
+                        <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-sm font-semibold text-green-800 dark:text-green-300">{t('markedForApproval')}</span>
+                      </div>
+                    </>
+                  )}
+                  {reviewDecision === 'draft' && (
+                    <>
+                      <div className="flex items-center justify-center h-9 w-9 rounded-full bg-blue-100 dark:bg-blue-900/50">
+                        <FileTextIcon className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-sm font-semibold text-blue-800 dark:text-blue-300">{t('saveAsDraft')}</span>
+                      </div>
+                    </>
+                  )}
+                  {reviewDecision === 'discard' && (
+                    <>
+                      <div className="flex items-center justify-center h-9 w-9 rounded-full bg-red-100 dark:bg-red-900/50">
+                        <XCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-sm font-semibold text-red-800 dark:text-red-300">{t('markedForDiscard')}</span>
+                      </div>
+                    </>
+                  )}
+                </div>
                 {onClearDecision && (
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={onClearDecision}
-                    className="ml-auto h-7 px-2 text-xs hover:bg-gray-200 dark:hover:bg-palette-dark/80"
+                    className="h-8 px-3 text-xs font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-white/60 dark:hover:bg-white/10 rounded-lg"
                   >
                     {t('clear')}
                   </Button>
@@ -663,7 +685,7 @@ export function ComposeActions({
               {onDiscard && (
                 <Button
                   onClick={onDiscard}
-                  className="flex items-center justify-center gap-2 h-11 px-5 bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm transition-all flex-1 min-w-0"
+                  className="flex items-center justify-center gap-2 h-11 px-5 bg-red-600 hover:bg-red-600 text-white font-medium shadow-none transition-all flex-1 min-w-0"
                 >
                   <XCircle className="h-4 w-4 flex-shrink-0" />
                   <span className="truncate">{t('discard')}</span>
@@ -672,7 +694,7 @@ export function ComposeActions({
               {onMarkAsDraft && (
                 <Button
                   onClick={onMarkAsDraft}
-                  className="flex items-center justify-center gap-2 h-11 px-5 bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm transition-all flex-1 min-w-0"
+                  className="flex items-center justify-center gap-2 h-11 px-5 bg-blue-600 hover:bg-blue-600 text-white font-medium shadow-none transition-all flex-1 min-w-0"
                 >
                   <FileTextIcon className="h-4 w-4 flex-shrink-0" />
                   <span className="truncate">{t('saveAsDraft')}</span>
@@ -681,7 +703,7 @@ export function ComposeActions({
               {onApprove && (
                 <Button
                   onClick={onApprove}
-                  className="flex items-center justify-center gap-2 h-11 px-5 bg-green-600 hover:bg-green-700 text-white font-medium shadow-sm transition-all flex-1 min-w-0"
+                  className="flex items-center justify-center gap-2 h-11 px-5 bg-green-600 hover:bg-green-600 text-white font-medium shadow-none transition-all flex-1 min-w-0"
                 >
                   <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
                   <span className="truncate">{t('approve')}</span>
@@ -739,7 +761,11 @@ export function ComposeActions({
                   <button
                     type="button"
                     onClick={() => handlePlatformToggle(account.id, true)}
-                    className="relative transition-all rounded-full p-0.5 cursor-pointer"
+                    disabled={isReadOnly}
+                    className={cn(
+                      "relative transition-all rounded-full p-0.5 cursor-pointer",
+                      isReadOnly && "opacity-50 pointer-events-none"
+                    )}
                   >
                     <ConnectedSocialAccount
                       account={account}
@@ -821,7 +847,11 @@ export function ComposeActions({
                   <button
                     type="button"
                     onClick={() => handlePlatformToggle(account.id, false)}
-                    className="relative transition-all rounded-full p-0.5 cursor-pointer"
+                    disabled={isReadOnly}
+                    className={cn(
+                      "relative transition-all rounded-full p-0.5 cursor-pointer",
+                      isReadOnly && "opacity-50 pointer-events-none"
+                    )}
                   >
                     <ConnectedSocialAccount
                       account={account}
@@ -1440,7 +1470,7 @@ export function ComposeActions({
             <Button
               onClick={onSchedule}
               disabled={!scheduledDate || !scheduledTime || isSavingDraft || !isContentValid}
-              className="flex items-center justify-center gap-2 h-11 px-5 bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/80 dark:hover:bg-palette-orange/90 text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center justify-center gap-2 h-11 px-5 bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/80  text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Calendar className="h-4 w-4 flex-shrink-0" />
               <span className="truncate">{t('schedule')}</span>
@@ -1452,7 +1482,7 @@ export function ComposeActions({
             <Button
               onClick={onPostNow}
               disabled={isPosting || isSavingDraft || !isContentValid}
-              className="flex items-center justify-center gap-2 h-11 px-5 bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/80 dark:hover:bg-palette-orange/90 text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center justify-center gap-2 h-11 px-5 bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/80  text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isPosting ? (
                 <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />
@@ -1467,7 +1497,7 @@ export function ComposeActions({
 
       {/* Date/Time Picker for Review Mode */}
       {mode === 'review' && editDate !== undefined && editTime !== undefined && (
-        <div className="flex flex-col gap-4 w-full min-w-0">
+        <div className={cn("flex flex-col gap-4 w-full min-w-0", isReadOnly && "opacity-50 pointer-events-none")}>
           <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('chooseDateTime')}</span>
           <div className="w-full min-w-0">
             <DateTimePicker

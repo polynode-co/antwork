@@ -3,26 +3,26 @@ import { NextRequest } from 'next/server'
 
 // Extract locale from request headers
 export function getLocaleFromRequest(request: NextRequest): string {
-  // Check Accept-Language header
-  const acceptLanguage = request.headers.get('accept-language')
-  if (acceptLanguage) {
-    // Parse Accept-Language header (e.g., "en-US,en;q=0.9,es;q=0.8")
-    const languages = acceptLanguage.split(',').map(lang => {
-      const [code] = lang.trim().split(';')
-      return code.toLowerCase().split('-')[0] // Extract base language (en, es)
-    })
-    
-    // Check for Spanish first, then English
-    if (languages.includes('es')) return 'es'
-    if (languages.includes('en')) return 'en'
-  }
-  
-  // Check custom header (if client sends it)
+  // Check custom header first (explicit app locale from the frontend)
   const localeHeader = request.headers.get('x-locale')
   if (localeHeader && (localeHeader === 'en' || localeHeader === 'es')) {
     return localeHeader
   }
-  
+
+  // Fallback to Accept-Language header (browser preference)
+  const acceptLanguage = request.headers.get('accept-language')
+  if (acceptLanguage) {
+    // Parse Accept-Language header (e.g., "en-US,en;q=0.9,es;q=0.8")
+    // Use the first (highest priority) supported language
+    const languages = acceptLanguage.split(',').map(lang => {
+      const [code] = lang.trim().split(';')
+      return code.toLowerCase().split('-')[0] // Extract base language (en, es)
+    })
+
+    const supported = languages.find(lang => lang === 'en' || lang === 'es')
+    if (supported) return supported
+  }
+
   // Default to English
   return 'en'
 }

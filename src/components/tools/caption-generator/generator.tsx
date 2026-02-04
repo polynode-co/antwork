@@ -283,7 +283,7 @@ export default function CaptionGenerator() {
                       variant={copied ? 'default' : 'outline'}
                       className={
                         copied
-                          ? 'bg-green-500 hover:bg-green-600 text-white'
+                          ? 'bg-green-500 text-white'
                           : 'border-palette-cream/20 text-palette-cream hover:bg-palette-cream/10'
                       }
                     >
