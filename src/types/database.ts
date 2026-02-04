@@ -114,6 +114,7 @@ export interface ContentGuidelines {
   length?: string; // e.g., 'Short', 'Medium', 'Long'
   postingFrequency?: string; // e.g., 'Daily', 'Weekly', 'Bi-weekly'
   includeHashtags?: string; // e.g., 'always', 'sometimes', 'never'
+  includeEmojis?: string; // e.g., 'always', 'sometimes', 'never'
   contentPurpose?: string[]; // e.g., ['Educate', 'Entertain', 'Inspire', 'Promote']
   postStructure?: string[]; // e.g., ['Hook', 'Body', 'CTA']
 
@@ -309,9 +310,11 @@ export interface Campaign {
       contentLength?: string;
       contentFormats?: string[];
       includeHashtags?: string;
+      includeEmojis?: string;
     }>; // Platform-specific guidelines keyed by platform name
     postingFrequency?: string;
     includeHashtags?: string;
+    includeEmojis?: string;
     // Demographics fields
     ageRange?: string[];
     gender?: string;

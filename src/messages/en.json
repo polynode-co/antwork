@@ -2349,7 +2349,13 @@
         "includeHashtagsTooltip": "Controls whether AI adds hashtags to generated posts. \"Always\" ensures hashtags on every post, \"Sometimes\" lets AI decide based on context, \"Never\" omits hashtags entirely.",
         "hashtagsAlways": "Always",
         "hashtagsSometimes": "Sometimes",
-        "hashtagsNever": "Never"
+        "hashtagsNever": "Never",
+        "includeEmojis": "Include emojis",
+        "includeEmojisDescription": "Add emojis to generated posts",
+        "includeEmojisTooltip": "Controls whether AI adds emojis to generated posts. \"Always\" ensures emojis on every post, \"Sometimes\" lets AI decide based on context, \"Never\" omits emojis entirely.",
+        "emojisAlways": "Always",
+        "emojisSometimes": "Sometimes",
+        "emojisNever": "Never"
       },
       "navigation": {
         "previous": "Previous",
@@ -2516,6 +2522,12 @@
           "hashtagsAlways": "Always",
           "hashtagsSometimes": "Sometimes",
           "hashtagsNever": "Never",
+          "includeEmojis": "Include emojis",
+          "includeEmojisDescription": "Add emojis to generated posts",
+          "includeEmojisTooltip": "Controls whether AI adds emojis to generated posts. \"Always\" ensures emojis on every post, \"Sometimes\" lets AI decide based on context, \"Never\" omits emojis entirely.",
+          "emojisAlways": "Always",
+          "emojisSometimes": "Sometimes",
+          "emojisNever": "Never",
           "imageInstructions": "Image Instructions"
         },
         "placeholders": {

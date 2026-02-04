@@ -28,6 +28,7 @@ async function generateAIContent(
     includeImage?: boolean; // Whether to generate an associated image
   },
   includeHashtags?: string,
+  includeEmojis?: string,
   previouslyGeneratedPosts?: Array<{
     content: string;
     goal?: string;
@@ -82,6 +83,7 @@ async function generateAIContent(
             postFocus: planDetails?.postFocus,
             voice: planDetails?.voice,
             includeHashtags: includeHashtags || campaign.settings?.includeHashtags,
+            includeEmojis: includeEmojis || campaign.settings?.includeEmojis,
             format: ['Text-only'], // Always generate text first
             previouslyGeneratedPosts: previouslyGeneratedPosts || [], // Pass previously generated posts
             language: language || campaign.settings?.language || 'en', // Language passed to generateAIContent already has fallback applied
@@ -289,8 +291,9 @@ async function generateAIContent(
               // If uniform bucket-level access is enabled, this will fail and we'll use signed URL or proxy
               try {
                 await file.makePublic();
-                // Get public URL
-                imageUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(filePath)}`;
+                // Use Firebase Storage URL format so platform publishers (X, LinkedIn, etc.) accept it
+                const encodedPath = encodeURIComponent(filePath);
+                imageUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodedPath}?alt=media`;
                 console.log('✅ Made image file public:', imageUrl);
               } catch (publicError: unknown) {
                 // Check if it's a uniform bucket-level access error
@@ -664,6 +667,7 @@ export async function POST(
       const includeHashtags = typeof planPost.includeHashtags === 'boolean'
         ? (planPost.includeHashtags ? 'always' : 'never')
         : campaign.settings?.includeHashtags || 'sometimes';
+      const includeEmojis = campaign.settings?.includeEmojis || 'sometimes';
 
       console.log(`📋 Generating base post and optimizing for ${platformsArray.length} platforms:`, platformsArray);
 
@@ -678,6 +682,7 @@ export async function POST(
         userId,
         basePlanDetails,
         includeHashtags,
+        includeEmojis,
         undefined,
         campaign.settings?.language || optimizeBrandDefaultLanguage,
         platformsArray // Pass platform names for platform-aware generation
@@ -713,6 +718,7 @@ export async function POST(
                 baseContent: basePostText,
                 platforms: platformsArray,
                 includeHashtags,
+                includeEmojis,
               }),
             });
 
@@ -894,6 +900,7 @@ export async function POST(
     const includeHashtags = typeof planPost.includeHashtags === 'boolean' 
       ? (planPost.includeHashtags ? 'always' : 'never')
       : campaign.settings?.includeHashtags || 'sometimes';
+    const includeEmojis = campaign.settings?.includeEmojis || 'sometimes';
 
     // Removed: previouslyGeneratedPosts fetching - each post has all necessary info from plan
     // This was adding significant overhead (Firestore query + token usage) without benefit
@@ -928,6 +935,7 @@ export async function POST(
       userId, // Pass userId for credit tracking
       planDetails,
       includeHashtags,
+      includeEmojis,
       undefined, // Removed: previouslyGeneratedPosts - no longer needed
       campaign.settings?.language || brandDefaultLanguage, // Pass language: campaign > brandDNA > 'en'
       Array.from(resolvedPlatformNames) // Pass resolved platform names for platform-aware generation

@@ -987,6 +987,22 @@ export default function CampaignReviewPage() {
       
       if (hasDecision) {
         // Don't initialize editing if post has a decision
+        // But clear editingPost if it's a different post to prevent autosave
+        // from saving this post's content into the previous post
+        if (editingPost && editingPost.id !== selectedPost.id) {
+          setEditingPost(null)
+        }
+        // Update platform state from the resolved post so ComposeCanvas
+        // displays the correct platform texts (not stale ones from the previous post)
+        const hasOptimization = selectedPost.platformTexts && Object.keys(selectedPost.platformTexts).length > 0
+        setIsPlatformOptimized(hasOptimization || false)
+        setPlatformTexts(selectedPost.platformTexts || {})
+        if (hasOptimization && selectedPost.platformTexts) {
+          const firstPlatform = Object.keys(selectedPost.platformTexts)[0]
+          setActivePlatformTab(firstPlatform || null)
+        } else {
+          setActivePlatformTab(null)
+        }
         return
       }
       

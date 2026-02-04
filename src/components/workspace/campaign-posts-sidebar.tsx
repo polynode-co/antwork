@@ -337,7 +337,7 @@ export function CampaignPostsSidebar({
                       : decision === 'discard'
                       ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
                       : decision === 'draft'
-                      ? 'bg-palette-dark dark:bg-palette-orange/30 text-white dark:text-palette-orange'
+                      ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
                       : 'bg-palette-dark dark:bg-palette-orange/20 text-white dark:text-palette-orange'
                   }`}>
                     {decision === 'approve' ? (
@@ -393,7 +393,7 @@ export function CampaignPostsSidebar({
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-palette-orange dark:text-palette-orange" />
+                    <FileText className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                     <span className="text-sidebar-foreground/70">{tSidebar('markedAsDraft')}</span>
                   </div>
                   <span className="font-semibold text-sidebar-foreground">{draftCount}</span>

@@ -27,7 +27,8 @@ import {
   Loader2,
   Layers,
   Info,
-  Hash
+  Hash,
+  Smile
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -193,6 +194,7 @@ export default function CampaignPlanPage() {
   const [generatingPostIndex, setGeneratingPostIndex] = React.useState<number | null>(null)
   const [optimizePerPlatform, setOptimizePerPlatform] = React.useState(false)
   const [includeHashtags, setIncludeHashtags] = React.useState<'always' | 'sometimes' | 'never'>('sometimes')
+  const [includeEmojis, setIncludeEmojis] = React.useState<'always' | 'sometimes' | 'never'>('sometimes')
 
   // Hook for generating post ideas with AI
   const { generateIdea } = useGeneratePostIdea()
@@ -303,6 +305,10 @@ export default function CampaignPlanPage() {
       const hashtagsSetting = foundCampaign.settings?.includeHashtags
       if (hashtagsSetting === 'always' || hashtagsSetting === 'sometimes' || hashtagsSetting === 'never') {
         setIncludeHashtags(hashtagsSetting)
+      }
+      const emojisSetting = foundCampaign.settings?.includeEmojis
+      if (emojisSetting === 'always' || emojisSetting === 'sometimes' || emojisSetting === 'never') {
+        setIncludeEmojis(emojisSetting)
       }
     } else if (campaigns.length > 0) {
       // Only redirect if we've loaded campaigns and didn't find it
@@ -1470,6 +1476,22 @@ export default function CampaignPlanPage() {
     }
   }, [campaign, campaignId])
 
+  // Handle campaign-level include emojis change
+  const handleIncludeEmojisChange = useCallback(async (value: 'always' | 'sometimes' | 'never') => {
+    setIncludeEmojis(value)
+    if (!campaign) return
+    try {
+      await DatabaseService.updateCampaign(campaignId, {
+        settings: {
+          ...campaign.settings,
+          includeEmojis: value,
+        },
+      } as Partial<Campaign>)
+    } catch (error) {
+      console.error('Error updating includeEmojis:', error)
+    }
+  }, [campaign, campaignId])
+
   // Check if all posts have been resolved (either accepted or discarded)
   const areAllPostsResolved = (): boolean => {
     if (!plan || plan.posts.length === 0) return false
@@ -2313,6 +2335,45 @@ export default function CampaignPlanPage() {
                     </SelectContent>
                   </Select>
                 </div>
+
+                {/* Include Emojis Selector */}
+                <div className="flex items-center justify-between px-5 py-4 bg-white dark:bg-palette-dark-lighter rounded-xl shadow-sm border border-gray-200 dark:border-palette-cream/10">
+                  <div className="flex items-center gap-2">
+                    <Smile className="h-4 w-4 text-palette-orange" />
+                    <div>
+                      <p className="text-sm font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
+                        {tPostLabels('includeEmojis') || 'Include emojis'}
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-[250px]">
+                              <p className="text-xs">{tPostLabels('includeEmojisTooltip') || 'Controls whether AI adds emojis to generated posts. "Always" ensures emojis on every post, "Sometimes" lets AI decide based on context, "Never" omits emojis entirely.'}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {tPostLabels('includeEmojisDescription') || 'Add emojis to generated posts'}
+                      </p>
+                    </div>
+                  </div>
+                  <Select
+                    value={includeEmojis}
+                    onValueChange={(value) => handleIncludeEmojisChange(value as 'always' | 'sometimes' | 'never')}
+                    disabled={planApproved}
+                  >
+                    <SelectTrigger className="w-[140px] bg-gray-100 dark:bg-palette-dark border border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-palette-orange focus:ring-palette-orange/20 h-9 transition-all text-palette-navy dark:text-palette-cream text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10">
+                      <SelectItem value="always">{tPostLabels('emojisAlways') || 'Always'}</SelectItem>
+                      <SelectItem value="sometimes">{tPostLabels('emojisSometimes') || 'Sometimes'}</SelectItem>
+                      <SelectItem value="never">{tPostLabels('emojisNever') || 'Never'}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
 
@@ -2686,7 +2747,7 @@ export default function CampaignPlanPage() {
                           <div className="space-y-1.5">
                             <div className="flex gap-3">
                               {/* Goal (Required) - replaces Purpose */}
-                              <div className="flex items-center gap-3 p-2.5 rounded-lg flex-1">
+                              <div className="flex items-center gap-3 p-2.5 rounded-lg flex-1 min-w-0">
                                 <span className="text-xs font-bold text-palette-navy dark:text-palette-cream whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
                                   <Target className="h-3.5 w-3.5" />
                                   {tPostLabels('goal') || 'Goal'}
@@ -2702,7 +2763,7 @@ export default function CampaignPlanPage() {
                                     onValueChange={(value: string) => updatePost(index, { goal: value })}
                                     disabled={isBlocked}
                                   >
-                                    <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
+                                    <SelectTrigger className="flex-1 min-w-0 h-9 text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
                                       <SelectValue placeholder={tPostPlaceholders('selectGoal') || 'Select goal...'} />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -2715,7 +2776,7 @@ export default function CampaignPlanPage() {
                               </div>
 
                               {/* Audience (Required) - dropdown */}
-                              <div className="flex items-center gap-3 p-2.5 rounded-lg flex-1">
+                              <div className="flex items-center gap-3 p-2.5 rounded-lg flex-1 min-w-0">
                                 <span className="text-xs font-bold text-palette-navy dark:text-palette-cream whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
                                   <Users className="h-3.5 w-3.5" />
                                   {tPostLabels('audience')}
@@ -2733,7 +2794,7 @@ export default function CampaignPlanPage() {
                                     onValueChange={(value: string) => updatePost(index, { targetAudience: [value] })}
                                     disabled={isBlocked}
                                   >
-                                    <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
+                                    <SelectTrigger className="flex-1 min-w-0 h-9 text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
                                       <SelectValue placeholder={tPostPlaceholders('selectAudience') || 'Select audience...'} />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -2746,7 +2807,7 @@ export default function CampaignPlanPage() {
                               </div>
 
                               {/* Voice (Required) - replaces Tone */}
-                              <div className="flex items-center gap-3 p-2.5 rounded-lg flex-1">
+                              <div className="flex items-center gap-3 p-2.5 rounded-lg flex-1 min-w-0">
                                 <span className="text-xs font-bold text-palette-navy dark:text-palette-cream whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
                                   <MessageSquare className="h-3.5 w-3.5" />
                                   {tPostLabels('voice') || 'Voice'}
@@ -2762,7 +2823,7 @@ export default function CampaignPlanPage() {
                                     onValueChange={(value: string) => updatePost(index, { voice: value })}
                                     disabled={isBlocked}
                                   >
-                                    <SelectTrigger className="flex-1 h-9 text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
+                                    <SelectTrigger className="flex-1 min-w-0 h-9 text-xs bg-gray-50 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-gray-400 dark:hover:border-palette-cream/20 focus:border-gray-500 dark:focus:border-palette-cream/20" disabled={isBlocked}>
                                       <SelectValue placeholder={tPostPlaceholders('selectVoice') || 'Select voice...'} />
                                     </SelectTrigger>
                                     <SelectContent>

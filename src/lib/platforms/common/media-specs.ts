@@ -807,16 +807,47 @@ export function extractFirebaseStorageUrl(mediaUrl: string): string | null {
       if (proxyUrl) {
         // Decode the URL parameter
         const decodedUrl = decodeURIComponent(proxyUrl);
-        // Verify it's a Firebase Storage URL
+        // Verify it's a Firebase Storage URL (or convert GCS URL below)
         if (decodedUrl.includes('firebasestorage.googleapis.com')) {
           return decodedUrl;
+        }
+        if (decodedUrl.includes('storage.googleapis.com')) {
+          const converted = convertGcsToFirebaseStorageUrl(decodedUrl);
+          if (converted) return converted;
         }
       }
     } catch (error) {
       console.warn('Failed to extract Firebase Storage URL from proxy URL:', error);
     }
   }
-  
+
+  // GCS public URL: https://storage.googleapis.com/bucket-name/path/to/file
+  if (mediaUrl.includes('storage.googleapis.com')) {
+    return convertGcsToFirebaseStorageUrl(mediaUrl);
+  }
+
   return null;
+}
+
+/**
+ * Convert a GCS public URL to Firebase Storage URL format so publishers can extract path via /o/...?alt=media
+ * @param gcsUrl - https://storage.googleapis.com/bucket-name/path/to/file
+ * @returns https://firebasestorage.googleapis.com/v0/b/bucket-name/o/encodedPath?alt=media or null
+ */
+function convertGcsToFirebaseStorageUrl(gcsUrl: string): string | null {
+  try {
+    const url = new URL(gcsUrl);
+    if (url.hostname !== 'storage.googleapis.com' || !url.pathname.startsWith('/')) return null;
+    const pathSegments = url.pathname.replace(/^\/+/, '').split('/');
+    if (pathSegments.length < 2) return null;
+    const bucket = pathSegments[0];
+    const rawPath = pathSegments.slice(1).join('/');
+    if (!rawPath) return null;
+    const decodedPath = decodeURIComponent(rawPath);
+    const encodedPath = encodeURIComponent(decodedPath);
+    return `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodedPath}?alt=media`;
+  } catch {
+    return null;
+  }
 }
 
