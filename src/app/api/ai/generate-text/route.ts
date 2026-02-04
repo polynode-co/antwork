@@ -101,6 +101,7 @@ export async function POST(request: NextRequest) {
       postFocus,
       voice,
       includeHashtags,
+      includeEmojis,
       existingContent,
       refinementPrompt,
       userPrompt, // User's direct prompt - takes highest priority
@@ -286,6 +287,7 @@ ${goal ? `GOAL: ${goal}\n` : ''}
 ${postFocus ? `POST FOCUS: ${postFocus}\n` : ''}
 ${voice ? `VOICE: ${voice}\n` : ''}
 ${includeHashtags === 'always' ? 'INCLUDE HASHTAGS: Yes, add relevant hashtags\n' : includeHashtags === 'never' ? 'INCLUDE HASHTAGS: No, do not include hashtags\n' : includeHashtags === 'sometimes' ? 'INCLUDE HASHTAGS: Include hashtags if appropriate\n' : ''}
+${includeEmojis === 'always' ? 'INCLUDE EMOJIS: Yes, add emojis to the post\n' : includeEmojis === 'never' ? 'INCLUDE EMOJIS: No, do not include emojis\n' : includeEmojis === 'sometimes' ? 'INCLUDE EMOJIS: Use emojis if appropriate\n' : ''}
 
 ${primaryUserRequest ? `CRITICAL: The user's request above is the PRIMARY directive. Follow it exactly. Use the brand context below only to inform tone and style, but the user's request takes absolute priority.` : 'Refine the post according to the refinement request while maintaining brand voice and ensuring it\'s engaging and appropriate for social media. Use ONLY the information provided in Brand DNA section above.'}
 ${platformContextSection}
@@ -334,6 +336,7 @@ ${goal ? `GOAL: ${goal}\n` : ''}
 ${postFocus ? `POST FOCUS: ${postFocus}\n` : ''}
 ${voice ? `VOICE: ${voice}\n` : ''}
 ${includeHashtags === 'always' ? 'INCLUDE HASHTAGS: Yes, add relevant hashtags\n' : includeHashtags === 'never' ? 'INCLUDE HASHTAGS: No, do not include hashtags\n' : includeHashtags === 'sometimes' ? 'INCLUDE HASHTAGS: Include hashtags if appropriate\n' : ''}
+${includeEmojis === 'always' ? 'INCLUDE EMOJIS: Yes, add emojis to the post\n' : includeEmojis === 'never' ? 'INCLUDE EMOJIS: No, do not include emojis\n' : includeEmojis === 'sometimes' ? 'INCLUDE EMOJIS: Use emojis if appropriate\n' : ''}
 
 ${primaryUserRequest ? '' : 'Create an engaging social media post that aligns with the brand voice and guidelines. Make it authentic, valuable, and appropriate for the target audience. Use ONLY the information provided in Brand DNA section above. Before using any value, verify it exists in the provided section above.'}
 ${platformContextSection}

@@ -422,6 +422,8 @@ export default function ComposePage() {
 
   // Track if we've already loaded a post from URL to prevent reloading
   const loadedPostIdRef = React.useRef<string | null>(null)
+  // Store raw platforms from loaded post to re-convert when socialAccounts loads
+  const pendingRawPlatformsRef = React.useRef<ScheduledPost['platforms'] | null>(null)
 
   // Load post from URL query parameter if present
   useEffect(() => {
@@ -530,6 +532,7 @@ export default function ComposePage() {
     loadPost(postToLoad)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, workspacePosts, workspaceId, user?.uid])
+
   const [isSaving, setIsSaving] = useState(false)
   const [draftId, setDraftId] = useState<string | null>(null)
   const [isPublishing, setIsPublishing] = useState(false)
@@ -684,9 +687,16 @@ export default function ComposePage() {
         setContent(draftPost.content.text || '')
         
         // Convert platforms to account IDs (handles both platform names and account IDs)
-        const accountIds = convertPlatformsToAccountIds(draftPost.platforms || [])
+        const rawPlatforms = draftPost.platforms || []
+        const accountIds = convertPlatformsToAccountIds(rawPlatforms)
         console.log('Converted platforms to account IDs:', accountIds)
         setSelectedPlatforms(accountIds)
+        // Store raw platforms for re-conversion when socialAccounts loads (handles race condition)
+        if (accountIds.length === 0 && rawPlatforms.length > 0) {
+          pendingRawPlatformsRef.current = rawPlatforms
+        } else {
+          pendingRawPlatformsRef.current = null
+        }
         
         setSelectedCampaign(draftPost.campaignId || '')
         

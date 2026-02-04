@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PlatformSelector, useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { Sparkles, CalendarDays, Target, FileText, Megaphone, Repeat, Calendar, ChevronRight, ChevronLeft, Info, Layers, Hash } from 'lucide-react'
+import { Sparkles, CalendarDays, Target, FileText, Megaphone, Repeat, Calendar, ChevronRight, ChevronLeft, Info, Layers, Hash, Smile } from 'lucide-react'
 import Image from 'next/image'
 import { 
   calculateBrandDnaCompletion
@@ -95,6 +95,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [optimizePerPlatform, setOptimizePerPlatform] = React.useState(false)
   const [includeHashtags, setIncludeHashtags] = React.useState<'always' | 'sometimes' | 'never'>('sometimes')
+  const [includeEmojis, setIncludeEmojis] = React.useState<'always' | 'sometimes' | 'never'>('sometimes')
 
   // Check for brand DNA and prefill form
   React.useEffect(() => {
@@ -306,6 +307,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       setIsSubmitting(false)
       setOptimizePerPlatform(false)
       setIncludeHashtags('sometimes')
+      setIncludeEmojis('sometimes')
     }
   }, [open, locale])
 
@@ -435,6 +437,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         platforms: platforms,
         optimizeByPlatform: optimizePerPlatform,
         includeHashtags,
+        includeEmojis,
         language: campaignDetails.language || locale || 'en', // Store language for content generation
       } as Campaign['settings']
 
@@ -966,6 +969,46 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                           <SelectItem value="always">{t('step3.hashtagsAlways', { defaultValue: 'Always' })}</SelectItem>
                           <SelectItem value="sometimes">{t('step3.hashtagsSometimes', { defaultValue: 'Sometimes' })}</SelectItem>
                           <SelectItem value="never">{t('step3.hashtagsNever', { defaultValue: 'Never' })}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {/* Include Emojis Selector */}
+                  <div className="bg-white dark:bg-palette-dark-lighter rounded-xl px-5 py-4 shadow-sm border border-gray-200 dark:border-palette-cream/10">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Smile className="h-4 w-4 text-palette-orange" />
+                        <div>
+                          <p className="text-sm font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
+                            {t('step3.includeEmojis', { defaultValue: 'Include emojis' })}
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="max-w-[250px] bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
+                                  <p className="text-xs text-gray-700 dark:text-palette-cream">{t('step3.includeEmojisTooltip', { defaultValue: 'Controls whether AI adds emojis to generated posts. "Always" ensures emojis on every post, "Sometimes" lets AI decide based on context, "Never" omits emojis entirely.' })}</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          </p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">
+                            {t('step3.includeEmojisDescription', { defaultValue: 'Add emojis to generated posts' })}
+                          </p>
+                        </div>
+                      </div>
+                      <Select
+                        value={includeEmojis}
+                        onValueChange={(value) => setIncludeEmojis(value as 'always' | 'sometimes' | 'never')}
+                      >
+                        <SelectTrigger className="w-[140px] bg-gray-100 dark:bg-palette-dark-lighter border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-palette-orange focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-palette-orange/20 h-9 transition-all text-palette-navy dark:text-palette-cream text-sm">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10">
+                          <SelectItem value="always">{t('step3.emojisAlways', { defaultValue: 'Always' })}</SelectItem>
+                          <SelectItem value="sometimes">{t('step3.emojisSometimes', { defaultValue: 'Sometimes' })}</SelectItem>
+                          <SelectItem value="never">{t('step3.emojisNever', { defaultValue: 'Never' })}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>

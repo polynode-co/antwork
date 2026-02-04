@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { workspaceId, baseContent, platforms, includeHashtags } = body;
+    const { workspaceId, baseContent, platforms, includeHashtags, includeEmojis } = body;
 
     const locale = getLocaleFromRequest(request);
 
@@ -114,6 +114,7 @@ export async function POST(request: NextRequest) {
 - Character limit: ${limit}
 - Tone: ${rules.tone}
 - Hashtags: ${includeHashtags === 'never' ? 'Do NOT include any hashtags' : includeHashtags === 'always' ? `Always include hashtags. ${rules.hashtagCount}` : rules.hashtagCount}
+- Emojis: ${includeEmojis === 'never' ? 'Do NOT include emojis' : includeEmojis === 'always' ? 'Always include emojis where appropriate' : 'Use emojis if appropriate'}
 - Tips: ${rules.tips}`;
     }).join('\n');
 
@@ -150,7 +151,8 @@ ${datastoreId ? '3' : '2'}. Maintain the core message and brand voice across all
 ${datastoreId ? '4' : '3'}. Respect each platform's character limit
 ${datastoreId ? '5' : '4'}. Adjust the tone and format according to each platform's best practices
 ${datastoreId ? '6' : '5'}. ${includeHashtags === 'never' ? 'Do NOT include any hashtags' : includeHashtags === 'always' ? 'Always include relevant hashtags for each platform' : 'Include appropriate hashtags for each platform'}
-${datastoreId ? '7' : '6'}. Keep the content authentic and valuable for each audience
+${datastoreId ? '7' : '6'}. ${includeEmojis === 'never' ? 'Do NOT include emojis' : includeEmojis === 'always' ? 'Always include emojis where appropriate' : 'Use emojis if appropriate for each platform'}
+${datastoreId ? '8' : '7'}. Keep the content authentic and valuable for each audience
 
 === OUTPUT FORMAT ===
 You MUST respond with a valid JSON object containing optimized content for each platform. Use the following exact format:

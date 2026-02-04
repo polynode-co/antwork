@@ -2339,7 +2339,13 @@
         "includeHashtagsTooltip": "Controla si la IA añade hashtags a los posts generados. \"Siempre\" asegura hashtags en cada post, \"A veces\" deja que la IA decida según el contexto, \"Nunca\" omite los hashtags por completo.",
         "hashtagsAlways": "Siempre",
         "hashtagsSometimes": "A veces",
-        "hashtagsNever": "Nunca"
+        "hashtagsNever": "Nunca",
+        "includeEmojis": "Incluir emojis",
+        "includeEmojisDescription": "Añadir emojis a los posts generados",
+        "includeEmojisTooltip": "Controla si la IA añade emojis a los posts generados. \"Siempre\" asegura emojis en cada post, \"A veces\" deja que la IA decida según el contexto, \"Nunca\" omite los emojis por completo.",
+        "emojisAlways": "Siempre",
+        "emojisSometimes": "A veces",
+        "emojisNever": "Nunca"
       },
       "navigation": {
         "previous": "Anterior",
@@ -2506,6 +2512,12 @@
           "hashtagsAlways": "Siempre",
           "hashtagsSometimes": "A veces",
           "hashtagsNever": "Nunca",
+          "includeEmojis": "Incluir emojis",
+          "includeEmojisDescription": "Añadir emojis a los posts generados",
+          "includeEmojisTooltip": "Controla si la IA añade emojis a los posts generados. \"Siempre\" asegura emojis en cada post, \"A veces\" deja que la IA decida según el contexto, \"Nunca\" omite los emojis por completo.",
+          "emojisAlways": "Siempre",
+          "emojisSometimes": "A veces",
+          "emojisNever": "Nunca",
           "imageInstructions": "Instrucciones de Imagen"
         },
         "placeholders": {
