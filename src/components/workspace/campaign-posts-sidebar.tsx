@@ -170,7 +170,7 @@ export function CampaignPostsSidebar({
             <Button
               onClick={onAddPost}
               size="sm"
-              className="w-full bg-palette-dark dark:bg-palette-orange text-white hover:bg-palette-dark/80 dark:hover:bg-palette-orange/90 font-semibold shadow-sm hover:shadow-md transition-all"
+              className="w-full bg-palette-dark dark:bg-palette-orange text-white hover:bg-palette-dark dark:hover:bg-palette-orange font-semibold shadow-sm transition-all"
             >
               <Plus className="h-4 w-4 mr-2" />
               {tSidebar('addPost')}
@@ -186,7 +186,7 @@ export function CampaignPostsSidebar({
                 onClick={onApproveAll}
                 size="sm"
                 disabled={pendingPostsCount === 0}
-                className="flex-1 min-w-0 bg-green-600 hover:bg-green-700 text-white text-xs h-9 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center px-2"
+                className="flex-1 min-w-0 bg-green-600 hover:bg-green-600 text-white text-xs h-9 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center px-2 shadow-none"
               >
                 <CheckCircle2 className="h-3.5 w-3.5 mr-1.5 flex-shrink-0" />
                 <span className="truncate">{tSidebar('approve', { count: pendingPostsCount })}</span>
@@ -194,9 +194,8 @@ export function CampaignPostsSidebar({
               <Button
                 onClick={onDiscardAll}
                 size="sm"
-                variant="destructive"
                 disabled={pendingPostsCount === 0}
-                className="flex-1 min-w-0 bg-red-600 hover:bg-red-700 text-white text-xs h-9 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center px-2"
+                className="flex-1 min-w-0 bg-red-600 hover:bg-red-600 text-white text-xs h-9 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center px-2 shadow-none"
               >
                 <XCircle className="h-3.5 w-3.5 mr-1.5 flex-shrink-0" />
                 <span className="truncate">{tSidebar('discard', { count: pendingPostsCount })}</span>
@@ -207,7 +206,7 @@ export function CampaignPostsSidebar({
                 onClick={onClearAll}
                 size="sm"
                 disabled={postsWithDecisionsCount === 0}
-                className="w-full bg-gray-600 hover:bg-gray-700 text-white text-sm h-9 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full bg-gray-600 hover:bg-gray-600 text-white text-sm h-9 disabled:opacity-50 disabled:cursor-not-allowed shadow-none"
               >
                 <RotateCcw className="h-4 w-4 mr-2" />
                 {tSidebar('clearAll', { count: postsWithDecisionsCount })}

@@ -1,7 +1,8 @@
 'use client'
 
-import React from 'react'
+import React, { useCallback, useState } from 'react'
 import Image from 'next/image'
+import { getImageUrl } from '@/lib/image-utils'
 import { Sparkles, Filter, Check, Clock, AlertCircle, Info, Loader2, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ReusableTable } from '@/components/ui/reusable-table'
@@ -107,6 +108,11 @@ export function AICreditUsageTable({
   const tPayAsYouGo = useTranslations('usage.payAsYouGo')
   const tType = useTranslations('usage.aiCreditHistory.type')
   const locale = useLocale()
+  const [failedLogos, setFailedLogos] = useState<Set<string>>(new Set())
+
+  const handleLogoError = useCallback((logoUrl: string) => {
+    setFailedLogos(prev => new Set(prev).add(logoUrl))
+  }, [])
 
   const getUsagePercentage = (current: number, limit: number): number => {
     return Math.min((current / limit) * 100, 100)
@@ -128,13 +134,15 @@ export function AICreditUsageTable({
         <div className="flex-shrink-0" style={{ width: '160px' }}>
           {record.workspaceName ? (
             <div className="flex items-center gap-2">
-              {record.workspaceLogo ? (
+              {record.workspaceLogo && !failedLogos.has(record.workspaceLogo) ? (
                 <Image
-                  src={record.workspaceLogo}
+                  src={getImageUrl(record.workspaceLogo) || record.workspaceLogo}
                   alt={record.workspaceName}
                   width={20}
                   height={20}
                   className="rounded object-cover flex-shrink-0"
+                  unoptimized
+                  onError={() => handleLogoError(record.workspaceLogo!)}
                 />
               ) : (
                 <div className="w-5 h-5 rounded bg-gray-200 dark:bg-gray-700 flex items-center justify-center flex-shrink-0">
@@ -355,7 +363,7 @@ export function AICreditUsageTable({
                 <Button
                   onClick={onEndTrialEarly}
                   disabled={isEndingTrial}
-                  className="bg-gray-900 hover:bg-gray-800 dark:bg-orange-500 dark:hover:bg-orange-600 text-white flex-shrink-0"
+                  className="bg-gray-900 hover:bg-gray-800 dark:bg-orange-500  text-white flex-shrink-0"
                   size="sm"
                 >
                   {isEndingTrial ? (
@@ -384,7 +392,7 @@ export function AICreditUsageTable({
                 <Button
                   onClick={onEndTrialEarly}
                   disabled={isEndingTrial}
-                  className="bg-gray-900 hover:bg-gray-800 dark:bg-orange-500 dark:hover:bg-orange-600 text-white flex-shrink-0"
+                  className="bg-gray-900 hover:bg-gray-800 dark:bg-orange-500  text-white flex-shrink-0"
                   size="sm"
                 >
                   {isEndingTrial ? (

@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PlatformSelector, useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { Sparkles, CalendarDays, Target, FileText, Megaphone, Repeat, Calendar, ChevronRight, ChevronLeft, Info } from 'lucide-react'
+import { Sparkles, CalendarDays, Target, FileText, Megaphone, Repeat, Calendar, ChevronRight, ChevronLeft, Info, Layers, Hash } from 'lucide-react'
 import Image from 'next/image'
 import { 
   calculateBrandDnaCompletion
@@ -32,6 +32,7 @@ import {
 } from '@/components/ui/dialog'
 import { ContentGuidelinesForm, ContentGuidelinesFormData } from '@/components/forms/brand-dna/content-guidelines-form'
 import { ChipInput } from '@/components/ui/chip-input'
+import { Switch } from '@/components/ui/switch'
 import { useTranslations, useLocale } from 'next-intl'
 import { SUPPORTED_LANGUAGES, getLanguageByCode, getDefaultLanguage } from '@/lib/languages'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -92,6 +93,8 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
   })
   
   const [isSubmitting, setIsSubmitting] = React.useState(false)
+  const [optimizePerPlatform, setOptimizePerPlatform] = React.useState(false)
+  const [includeHashtags, setIncludeHashtags] = React.useState<'always' | 'sometimes' | 'never'>('sometimes')
 
   // Check for brand DNA and prefill form
   React.useEffect(() => {
@@ -301,6 +304,8 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       })
       // Content guidelines will be repopulated from brand DNA when modal opens
       setIsSubmitting(false)
+      setOptimizePerPlatform(false)
+      setIncludeHashtags('sometimes')
     }
   }, [open, locale])
 
@@ -375,7 +380,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       const settings: Record<string, unknown> = {}
       
       // Save Content Guidelines fields
-      // Note: postStructure, contentFormats, contentTheme, contentLength, and includeHashtags are not saved in campaign creation
+      // Note: postStructure, contentFormats, contentTheme, and contentLength are not saved in campaign creation
       
       if (contentGuidelinesData.additionalGuidance && contentGuidelinesData.additionalGuidance.trim()) {
         settings.additionalGuidance = contentGuidelinesData.additionalGuidance.trim()
@@ -428,7 +433,8 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       const campaignSettings = {
         ...settings,
         platforms: platforms,
-        optimizeByPlatform: false,
+        optimizeByPlatform: optimizePerPlatform,
+        includeHashtags,
         language: campaignDetails.language || locale || 'en', // Store language for content generation
       } as Campaign['settings']
 
@@ -892,6 +898,77 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                         allowWrap={true}
                       />
                     )}
+                  </div>
+
+                  {/* Optimize Per Platform Toggle */}
+                  <div className="bg-white dark:bg-palette-dark-lighter rounded-xl px-5 py-4 shadow-sm border border-gray-200 dark:border-palette-cream/10">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Layers className="h-4 w-4 text-palette-orange" />
+                        <div>
+                          <p className="text-sm font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
+                            {t('step3.optimizePerPlatform', { defaultValue: 'Optimize per platform' })}
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="max-w-[250px] bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
+                                  <p className="text-xs text-gray-700 dark:text-palette-cream">{t('step3.optimizePerPlatformTooltip', { defaultValue: 'When enabled, AI will tailor the content specifically for each platform (tone, length, hashtags). When disabled, the same content will be used across all selected platforms.' })}</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          </p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">
+                            {t('step3.optimizePerPlatformDescription', { defaultValue: 'Generate unique content for each platform' })}
+                          </p>
+                        </div>
+                      </div>
+                      <Switch
+                        checked={optimizePerPlatform}
+                        onCheckedChange={setOptimizePerPlatform}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Include Hashtags Selector */}
+                  <div className="bg-white dark:bg-palette-dark-lighter rounded-xl px-5 py-4 shadow-sm border border-gray-200 dark:border-palette-cream/10">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Hash className="h-4 w-4 text-palette-orange" />
+                        <div>
+                          <p className="text-sm font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
+                            {t('step3.includeHashtags', { defaultValue: 'Include hashtags' })}
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="max-w-[250px] bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
+                                  <p className="text-xs text-gray-700 dark:text-palette-cream">{t('step3.includeHashtagsTooltip', { defaultValue: 'Controls whether AI adds hashtags to generated posts. "Always" ensures hashtags on every post, "Sometimes" lets AI decide based on context, "Never" omits hashtags entirely.' })}</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          </p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">
+                            {t('step3.includeHashtagsDescription', { defaultValue: 'Add relevant hashtags to generated posts' })}
+                          </p>
+                        </div>
+                      </div>
+                      <Select
+                        value={includeHashtags}
+                        onValueChange={(value) => setIncludeHashtags(value as 'always' | 'sometimes' | 'never')}
+                      >
+                        <SelectTrigger className="w-[140px] bg-gray-100 dark:bg-palette-dark-lighter border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-palette-orange focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-palette-orange/20 h-9 transition-all text-palette-navy dark:text-palette-cream text-sm">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10">
+                          <SelectItem value="always">{t('step3.hashtagsAlways', { defaultValue: 'Always' })}</SelectItem>
+                          <SelectItem value="sometimes">{t('step3.hashtagsSometimes', { defaultValue: 'Sometimes' })}</SelectItem>
+                          <SelectItem value="never">{t('step3.hashtagsNever', { defaultValue: 'Never' })}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
                 </div>
               )}

@@ -330,7 +330,7 @@ export function ConnectedSocialAccount({
             e.stopPropagation();
             onDisconnect(account.id, account.accountName, account.platform);
           }}
-          className="mt-2 text-xs text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 opacity-0 group-hover:opacity-100 transition-opacity"
+          className="mt-2 text-xs text-red-600 dark:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"
           aria-label={`Disconnect ${account.accountName}`}
         >
           Disconnect

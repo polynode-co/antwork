@@ -885,7 +885,7 @@ export function PostsTableView({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-600 dark:hover:text-purple-400 rounded-md"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity rounded-md"
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     setPostToSchedule(post)
@@ -908,7 +908,7 @@ export function PostsTableView({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 dark:hover:text-blue-400 rounded-md"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity rounded-md"
                                   onClick={(e) => {
                                     // Always pass all platform accounts so the preview dialog can handle
                                     // account switching, especially when there are multiple accounts from the same platform
@@ -939,7 +939,7 @@ export function PostsTableView({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-green-50 dark:hover:bg-palette-dark-lighter/50 hover:text-green-600 dark:hover:text-green-500 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
                                   onClick={(e) => handlePostNow(e, post)}
                                   disabled={isPostingNow === post.id}
                                   title={t('postNow')}
@@ -960,7 +960,7 @@ export function PostsTableView({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-blue-50 dark:hover:bg-palette-dark-lighter/50 hover:text-blue-600 dark:hover:text-blue-500 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
                                   onClick={(e) => handleUnschedule(e, post)}
                                   disabled={isUnscheduling === post.id}
                                   title={t('moveToDraft')}
@@ -1024,7 +1024,7 @@ export function PostsTableView({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-blue-50 dark:hover:bg-palette-dark-lighter/50 hover:text-blue-600 dark:hover:text-blue-500 rounded-md"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity rounded-md"
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     onReusePost(post)
@@ -1047,7 +1047,7 @@ export function PostsTableView({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50 dark:hover:bg-palette-dark-lighter/50 hover:text-red-600 dark:hover:text-red-500 rounded-md"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity rounded-md"
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     onDeletePost(post)

@@ -322,8 +322,8 @@ export function SortableMediaItem({
           className={cn(
             "absolute -top-2 -right-2 w-6 h-6 text-white rounded-full flex items-center justify-center shadow-lg z-10 transition-opacity",
             isImageRefinementMode && isImage && isSelectedForRefinement
-              ? "bg-blue-500 dark:bg-blue-600 hover:bg-blue-600 dark:hover:bg-blue-700 opacity-100" // Always visible when selected in refinement mode
-              : "bg-red-500 hover:bg-red-600 opacity-0 group-hover:opacity-100" // Show on hover otherwise
+              ? "bg-blue-500 dark:bg-blue-600 opacity-100" // Always visible when selected in refinement mode
+              : "bg-red-500 opacity-0 group-hover:opacity-100" // Show on hover otherwise
           )}
           title={isImageRefinementMode && isImage && isSelectedForRefinement ? "Deselect image" : "Remove image"}
         >
@@ -340,7 +340,7 @@ export function SortableMediaItem({
             e.preventDefault()
             onClick()
           }}
-          className="absolute -top-2 right-4 w-6 h-6 bg-blue-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg z-10 hover:bg-blue-600"
+          className="absolute -top-2 right-4 w-6 h-6 bg-blue-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg z-10"
           title="Preview image"
         >
           <Eye className="h-4 w-4" />

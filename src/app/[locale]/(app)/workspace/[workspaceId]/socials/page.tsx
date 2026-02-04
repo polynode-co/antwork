@@ -698,7 +698,7 @@ export default function SocialsPage() {
               </AlertDialogCancel>
               <AlertDialogAction 
                 onClick={confirmDisconnect} 
-                className="bg-red-600 hover:bg-red-700 text-white"
+                className="bg-red-600 text-white"
               >
                 {tActions('disconnect')}
               </AlertDialogAction>

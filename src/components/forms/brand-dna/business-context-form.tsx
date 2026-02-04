@@ -1115,7 +1115,7 @@ export function BusinessContextForm({
             <>
               <Button 
                 onClick={handleAcceptAllProvisional}
-                className="bg-green-600 hover:bg-green-700 text-white font-semibold gap-2"
+                className="bg-green-600 text-white font-semibold gap-2"
               >
                 <Check className="h-4 w-4" />
                 {t('acceptAll')} ({provisionalEntriesCount})
@@ -1123,7 +1123,7 @@ export function BusinessContextForm({
               <Button 
                 onClick={handleRejectAllProvisional}
                 variant="outline"
-                className="border-red-300 text-red-600 hover:bg-red-50 font-semibold gap-2"
+                className="border-red-300 text-red-600 font-semibold gap-2"
               >
                 <X className="h-4 w-4" />
                 {t('rejectAll')} ({provisionalEntriesCount})
@@ -1370,7 +1370,7 @@ export function BusinessContextForm({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-9 w-9 p-0 bg-red-50 hover:bg-red-100 text-red-600 hover:text-red-700 rounded-md border-2 border-red-200 hover:border-red-300 transition-all"
+                                  className="h-9 w-9 p-0 bg-red-50 text-red-600 rounded-md border-2 border-red-200 transition-all"
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     if (entry.provisionalId && onDiscardProvisional) {
@@ -1384,7 +1384,7 @@ export function BusinessContextForm({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-9 w-9 p-0 bg-green-50 hover:bg-green-100 text-green-600 hover:text-green-700 rounded-md border-2 border-green-200 hover:border-green-300 transition-all"
+                                  className="h-9 w-9 p-0 bg-green-50 text-green-600 rounded-md border-2 border-green-200 transition-all"
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     if (entry.provisionalId && onAcceptProvisional) {
@@ -1403,7 +1403,7 @@ export function BusinessContextForm({
                                   <Button
                                     variant="ghost"
                                     size="sm"
-                                    className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-purple-50 hover:text-purple-600 rounded-md"
+                                    className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity rounded-md"
                                     onClick={(e) => {
                                       e.stopPropagation()
                                       handleOpenEditDialog(entry.type, entry.originalIndex)
@@ -1417,7 +1417,7 @@ export function BusinessContextForm({
                                   <Button
                                     variant="ghost"
                                     size="sm"
-                                    className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50 hover:text-red-600 rounded-md"
+                                    className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity rounded-md"
                                     onClick={(e) => {
                                       e.stopPropagation()
                                       handleDelete(entry.type, entry.originalIndex)

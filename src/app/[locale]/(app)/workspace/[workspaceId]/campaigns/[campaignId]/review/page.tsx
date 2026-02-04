@@ -100,7 +100,7 @@ export default function CampaignReviewPage() {
   const tLoaders = useTranslations('loaders')
   const tCalendarPage = useTranslations('calendarPage')
   
-  const { campaigns, scheduledPosts, refreshPosts, refreshData, currentWorkspace, campaignsLoading } = useWorkspace()
+  const { campaigns, scheduledPosts, refreshPosts, refreshData, currentWorkspace } = useWorkspace()
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
   const { setSidebarProps } = useCampaignSidebar()
@@ -130,6 +130,9 @@ export default function CampaignReviewPage() {
   const [, setIsAutoSaving] = React.useState(false)
   const [, setIsSaved] = React.useState(false)
   const autosaveTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
+  const autoSaveRef = React.useRef<() => Promise<void>>(async () => {})
+  const isSwitchingPostRef = React.useRef(false)
+  const queuedPostSelectRef = React.useRef<string | null | undefined>(undefined)
   const lastSavedStateRef = React.useRef<string>('')
   const lastAttemptedStateRef = React.useRef<string>('')
   const [, setIsAutoSavingDecisions] = React.useState(false)
@@ -138,6 +141,14 @@ export default function CampaignReviewPage() {
   const lastSavedDecisionsRef = React.useRef<string>('')
   const isUploadingMediaRef = React.useRef(false)
   const isSavingMediaRef = React.useRef(false)
+  // Track content validation state from ComposeCanvas (character limits, etc.)
+  const [isCurrentPostValid, setIsCurrentPostValid] = React.useState(true)
+  // Cache unsaved edits per post so they survive rapid navigation (before async save completes)
+  const pendingEditsRef = React.useRef<Map<string, {
+    content: string
+    platformTexts: Record<string, string>
+    isPlatformOptimized: boolean
+  }>>(new Map())
   const [keptMediaUrls, setKeptMediaUrls] = React.useState<string[]>([])
   const [newMediaFiles, setNewMediaFiles] = React.useState<MediaFile[]>([])
   const [editPlatforms, setEditPlatforms] = React.useState<string[]>([])
@@ -171,10 +182,6 @@ export default function CampaignReviewPage() {
   
   const campaign = campaigns.find(c => c.id === campaignId)
   
-  // Track if plan fetch is in progress to prevent duplicate calls (React StrictMode)
-  const planFetchControllerRef = React.useRef<AbortController | null>(null)
-  const fetchingCampaignIdRef = React.useRef<string | null>(null)
-  
   // Fetch brand DNA for AI modal
   React.useEffect(() => {
     const fetchBrandDna = async () => {
@@ -190,97 +197,6 @@ export default function CampaignReviewPage() {
     }
     fetchBrandDna()
   }, [workspaceId])
-
-  // Fetch plan to get post specifications
-  React.useEffect(() => {
-    if (!campaignId) return
-
-    // Wait for campaigns to load before making decision
-    if (campaignsLoading) return
-    
-    // Prevent duplicate calls for the same campaignId (handles React StrictMode double-invoke)
-    // Check this early, before any early returns, to prevent StrictMode from causing duplicate calls
-    if (fetchingCampaignIdRef.current === campaignId) {
-      return
-    }
-    
-    // Skip fetching plan if review is already completed or plan is approved
-    // The plan API returns 403 when planApprovedAt is set, and we have fallback
-    // data stored directly on posts, so this fetch is unnecessary in those cases
-    if (campaign?.reviewCompletedAt || (campaign && campaign.status !== 'in_review')) {
-      // Mark as "handled" to prevent StrictMode from retrying
-      fetchingCampaignIdRef.current = campaignId
-      return
-    }
-    
-    // If campaign doesn't exist yet (still loading or not found), don't fetch
-    // But mark as handled to prevent StrictMode from retrying
-    if (!campaign) {
-      fetchingCampaignIdRef.current = campaignId
-      return
-    }
-    
-    // Cancel any pending request for a different campaignId
-    if (planFetchControllerRef.current) {
-      planFetchControllerRef.current.abort()
-    }
-    
-    // Mark this campaignId as being fetched
-    fetchingCampaignIdRef.current = campaignId
-    
-    const fetchPlan = async () => {
-      // Create new AbortController for this request
-      const abortController = new AbortController()
-      planFetchControllerRef.current = abortController
-      
-      try {
-        const token = await user?.getIdToken()
-        const response = await fetch(`/api/campaigns/${campaignId}/plan`, {
-          signal: abortController.signal,
-          headers: {
-            'Authorization': `Bearer ${token}`,
-          },
-        })
-        
-        // Check if request was aborted
-        if (abortController.signal.aborted) return
-        
-        if (response.ok) {
-          // Plan data fetched but not stored (plan state removed as unused)
-          await response.json()
-        }
-        // Silently handle errors - plan might not exist yet or might be approved
-      } catch (error) {
-        // Ignore abort errors
-        if (error instanceof Error && error.name === 'AbortError') {
-          return
-        }
-        console.error('Error fetching plan:', error)
-      } finally {
-        // Clear controller ref only if this was the current request
-        if (planFetchControllerRef.current === abortController) {
-          planFetchControllerRef.current = null
-        }
-        // Don't clear fetchingCampaignIdRef here - keep it set to prevent duplicate calls
-        // It will be cleared when campaignId changes (in cleanup)
-      }
-    }
-    
-    fetchPlan()
-    
-    // Cleanup: abort request if component unmounts or campaignId changes
-    return () => {
-      // Only abort and clear refs if campaignId is actually changing (not just StrictMode cleanup)
-      if (fetchingCampaignIdRef.current !== campaignId) {
-        if (planFetchControllerRef.current) {
-          planFetchControllerRef.current.abort()
-          planFetchControllerRef.current = null
-        }
-        fetchingCampaignIdRef.current = null
-      }
-    }
-  }, [campaignId, campaign, campaignsLoading, user])
-  
 
 
   // Helper function to match a post to a plan entry
@@ -783,7 +699,8 @@ export default function CampaignReviewPage() {
       time: editTime,
       platforms: editPlatforms.sort(),
       keptMediaUrls: keptMediaUrls, // Preserve order for media URLs
-      newMediaFilesCount: newMediaFiles.length
+      newMediaFilesCount: newMediaFiles.length,
+      platformTexts: platformTexts
     })
 
     // Skip if nothing changed (successfully saved)
@@ -926,16 +843,27 @@ export default function CampaignReviewPage() {
       }
 
       // If post has platform-specific texts, always include them in the save
-      // and update the text for the currently selected platform if one is selected
-      let platformTexts: Record<string, string> | undefined
-      if (editingPost.platformTexts && Object.keys(editingPost.platformTexts).length > 0) {
-        platformTexts = { ...editingPost.platformTexts }
-        const selectedValue = selectedPlatformForView.get(editingPost.id)
-        if (selectedValue) {
-          // Check if it's an account ID or platform key
-          const account = socialAccounts.find(acc => acc.id === selectedValue)
-          const platformKey = account ? account.platform.toLowerCase() : selectedValue.toLowerCase()
-          platformTexts[platformKey] = editContent.trim()
+      // Use the platformTexts state (synced from ComposeCanvas) rather than stale editingPost.platformTexts
+      let platformTextsToSave: Record<string, string> | undefined
+      const hasPlatformTextsState = Object.keys(platformTexts).length > 0
+      const hasPlatformTextsOnPost = editingPost.platformTexts && Object.keys(editingPost.platformTexts).length > 0
+      if (hasPlatformTextsState || hasPlatformTextsOnPost) {
+        // Prefer the live platformTexts state (updated by ComposeCanvas via onPlatformTextsChange)
+        // Fall back to editingPost.platformTexts for initial values
+        platformTextsToSave = hasPlatformTextsState
+          ? { ...platformTexts }
+          : { ...editingPost.platformTexts }
+        // When platform optimization is NOT enabled, the user edits a single textarea (editContent)
+        // so we sync editContent into the selected platform's text to keep them consistent.
+        // When platform optimization IS enabled, each platform tab updates platformTexts directly
+        // via onPlatformTextsChange, so editContent is stale and must NOT overwrite platform texts.
+        if (!isPlatformOptimized) {
+          const selectedValue = selectedPlatformForView.get(editingPost.id)
+          if (selectedValue) {
+            const account = socialAccounts.find(acc => acc.id === selectedValue)
+            const platformKey = account ? account.platform.toLowerCase() : selectedValue.toLowerCase()
+            platformTextsToSave[platformKey] = editContent.trim()
+          }
         }
       }
 
@@ -953,12 +881,15 @@ export default function CampaignReviewPage() {
           content,
           scheduledFor: scheduledDateTime.toISOString(),
           platforms: editPlatforms,
-          platformTexts: platformTexts,
+          platformTexts: platformTextsToSave,
           userId: user.uid
         })
       })
 
       if (response.ok) {
+        // Clear pending edits cache — the save is confirmed, DB has latest data
+        pendingEditsRef.current.delete(editingPost.id)
+
         // Update last saved state
         // Note: keptMediaUrls order matters, so don't sort it
         const savedState = JSON.stringify({
@@ -967,7 +898,8 @@ export default function CampaignReviewPage() {
           time: editTime,
           platforms: editPlatforms.sort(),
           keptMediaUrls: finalKeptMediaUrls, // Preserve order for media URLs
-          newMediaFilesCount: 0
+          newMediaFilesCount: 0,
+          platformTexts: platformTexts
         })
         lastSavedStateRef.current = savedState
         // Also update lastAttemptedStateRef to match, so we don't retry unnecessarily
@@ -1004,9 +936,12 @@ export default function CampaignReviewPage() {
     } finally {
       setIsAutoSaving(false)
     }
-  }, [editingPost, editContent, editDate, editTime, editPlatforms, keptMediaUrls, newMediaFiles, user, workspaceId, refreshPosts, selectedPlatformForView, socialAccounts, canSelectPlatform])
+  }, [editingPost, editContent, editDate, editTime, editPlatforms, keptMediaUrls, newMediaFiles, user, workspaceId, refreshPosts, selectedPlatformForView, socialAccounts, canSelectPlatform, platformTexts, isPlatformOptimized])
 
-
+  // Keep autoSave ref current to avoid stale closures when flushing from other effects
+  React.useEffect(() => {
+    autoSaveRef.current = autoSave
+  }, [autoSave])
 
   // Autosave effect with debouncing
   React.useEffect(() => {
@@ -1057,13 +992,29 @@ export default function CampaignReviewPage() {
       
       // Only initialize if not already editing this post
       if (editingPost?.id !== selectedPost.id) {
+        // Cache current edits before switching so they survive if the user navigates back
+        // before the async save completes
+        if (editingPost) {
+          pendingEditsRef.current.set(editingPost.id, {
+            content: editContent,
+            platformTexts: { ...platformTexts },
+            isPlatformOptimized
+          })
+          // Flush pending autosave for the previous post
+          if (autosaveTimeoutRef.current) {
+            clearTimeout(autosaveTimeoutRef.current)
+            autosaveTimeoutRef.current = null
+          }
+          autoSaveRef.current()
+        }
+
         setEditingPost(selectedPost)
-        
+
         // Always initialize platform selection to first social account when navigating to a post
         // Reset to first account whenever we navigate to a different post
         // Find the first active account from the post's platforms
         let firstAccount: SocialAccount | null = null
-        
+
         // Try to find first account by ID first
         for (const platformOrId of selectedPost.platforms) {
           const accountById = socialAccounts.find(acc => acc.id === platformOrId && acc.isActive)
@@ -1072,7 +1023,7 @@ export default function CampaignReviewPage() {
             break
           }
         }
-        
+
         // If no account found by ID, try to find by platform name
         if (!firstAccount) {
           for (const platformOrId of selectedPost.platforms) {
@@ -1083,7 +1034,7 @@ export default function CampaignReviewPage() {
             }
           }
         }
-        
+
         // Set the first account as selected, or first platform if no accounts found
         const defaultSelection = firstAccount?.id || selectedPost.platforms[0] || null
         if (defaultSelection) {
@@ -1097,26 +1048,55 @@ export default function CampaignReviewPage() {
             return newMap
           })
         }
-        
-        // Check if there are text suggestions - if so, use editable text (includes proposed changes)
-        // Otherwise use platform-specific text if available, or default text
-        // But don't overwrite if we're currently applying changes to this post
-        if (!applyingChangesRef.current.has(selectedPost.id)) {
-          const editableText = buildEditableText(selectedPost.id)
-          const postText = getPostText(selectedPost)
-          // If we just applied changes, use the saved text instead
-          const appliedText = appliedChangesTextRef.current.get(selectedPost.id)
-          const textToSet = appliedText || editableText || postText
-          setEditContent(textToSet)
+
+        // Check if we have cached edits for this post (user navigated back before save completed)
+        const cachedEdits = pendingEditsRef.current.get(selectedPost.id)
+
+        if (cachedEdits) {
+          // Restore from cache — these are the user's most recent unsaved edits
+          setEditContent(cachedEdits.content)
+          setPlatformTexts(cachedEdits.platformTexts)
+          setIsPlatformOptimized(cachedEdits.isPlatformOptimized)
+          if (cachedEdits.isPlatformOptimized && Object.keys(cachedEdits.platformTexts).length > 0) {
+            const firstPlatform = Object.keys(cachedEdits.platformTexts)[0]
+            setActivePlatformTab(firstPlatform || null)
+          } else {
+            setActivePlatformTab(null)
+          }
+        } else {
+          // No cache — initialize from DB data
+          // Check if there are text suggestions - if so, use editable text (includes proposed changes)
+          // Otherwise use platform-specific text if available, or default text
+          // But don't overwrite if we're currently applying changes to this post
+          if (!applyingChangesRef.current.has(selectedPost.id)) {
+            const editableText = buildEditableText(selectedPost.id)
+            const postText = getPostText(selectedPost)
+            // If we just applied changes, use the saved text instead
+            const appliedText = appliedChangesTextRef.current.get(selectedPost.id)
+            const textToSet = appliedText || editableText || postText
+            setEditContent(textToSet)
+          }
+
+          // Initialize platform optimization state from the selected post
+          const hasOptimization = selectedPost.platformTexts && Object.keys(selectedPost.platformTexts).length > 0
+          setIsPlatformOptimized(hasOptimization || false)
+          setPlatformTexts(selectedPost.platformTexts || {})
+          if (hasOptimization && selectedPost.platformTexts) {
+            const firstPlatform = Object.keys(selectedPost.platformTexts)[0]
+            setActivePlatformTab(firstPlatform || null)
+          } else {
+            setActivePlatformTab(null)
+          }
         }
+
         setKeptMediaUrls(selectedPost.content.mediaUrls || [])
         setNewMediaFiles([])
         setIsSaved(false)
-        
+
         // Normalize platforms: convert platform names to account IDs
         const normalizedPlatforms: string[] = []
         const accountIdSet = new Set<string>()
-        
+
         selectedPost.platforms.forEach(platformOrId => {
           const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
           if (accountById) {
@@ -1134,9 +1114,9 @@ export default function CampaignReviewPage() {
             })
           }
         })
-        
+
         setEditPlatforms(normalizedPlatforms)
-        
+
         const date = new Date(selectedPost.scheduledFor)
         // Format date in local timezone to avoid timezone issues
         const year = date.getFullYear()
@@ -1144,7 +1124,7 @@ export default function CampaignReviewPage() {
         const day = String(date.getDate()).padStart(2, '0')
         const dateStr = `${year}-${month}-${day}`
         const timeStr = date.toTimeString().slice(0, 5)
-        
+
         setEditDate(dateStr)
         setEditTime(timeStr)
       } else if (editingPost?.id === selectedPost.id) {
@@ -1296,6 +1276,12 @@ export default function CampaignReviewPage() {
   }, [reviewPosts])
 
   const handleMarkPostForApproval = (postId: string) => {
+    // Prevent approval if the current post has validation errors (e.g. character limit exceeded)
+    if (!isCurrentPostValid) {
+      toast.error(tToasts('validationErrors'))
+      return
+    }
+
     // Trigger a synchronous save of any pending edits before clearing editing state
     // This prevents losing unsaved platform text edits
     if (editingPost?.id === postId) {
@@ -1949,27 +1935,40 @@ export default function CampaignReviewPage() {
 
 
   // Handle sidebar post selection
-  const handlePostSelect = React.useCallback((postId: string | null) => {
-    setSelectedPostId(postId)
-    if (postId) {
-      setCurrentView('post')
-      // Initialize platform optimization state from the selected post
-      const post = reviewPosts.find(p => p.id === postId)
-      if (post) {
-        // Check if post has platform texts or if campaign has optimizeByPlatform enabled
-        const hasOptimization = post.platformTexts && Object.keys(post.platformTexts).length > 0
-        setIsPlatformOptimized(hasOptimization || false)
-        setPlatformTexts(post.platformTexts || {})
-        // Set the first platform as active tab if there are platform-specific texts
-        if (hasOptimization && post.platformTexts) {
-          const firstPlatform = Object.keys(post.platformTexts)[0]
-          setActivePlatformTab(firstPlatform || null)
-        } else {
-          setActivePlatformTab(null)
-        }
-      }
+  const handlePostSelect = React.useCallback(async (postId: string | null) => {
+    // Guard against rapid clicks — queue only the final destination
+    if (isSwitchingPostRef.current) {
+      queuedPostSelectRef.current = postId
+      return
     }
-  }, [reviewPosts])
+
+    isSwitchingPostRef.current = true
+    try {
+      // Flush and await any pending autosave before switching
+      // This ensures DB data is fresh when the new post initializes
+      if (editingPost) {
+        if (autosaveTimeoutRef.current) {
+          clearTimeout(autosaveTimeoutRef.current)
+          autosaveTimeoutRef.current = null
+        }
+        await autoSaveRef.current()
+      }
+
+      // If the user clicked another post while we were saving, go there instead
+      const finalPostId = queuedPostSelectRef.current !== undefined
+        ? queuedPostSelectRef.current
+        : postId
+      queuedPostSelectRef.current = undefined
+
+      setSelectedPostId(finalPostId)
+      setIsCurrentPostValid(true) // Reset validation state for the new post
+      if (finalPostId) {
+        setCurrentView('post')
+      }
+    } finally {
+      isSwitchingPostRef.current = false
+    }
+  }, [editingPost])
 
   // Handle calendar selection
   const handleCalendarSelect = React.useCallback(() => {
@@ -2274,7 +2273,7 @@ export default function CampaignReviewPage() {
                 {t('postGenerationFailedDescription', { defaultValue: 'You can retry post generation from the campaign plan page.' })}
               </p>
               <Button
-                className="bg-red-600 hover:bg-red-700 text-white"
+                className="bg-red-600 hover:bg-red-600 text-white shadow-none"
                 onClick={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)}
               >
                 {t('goToPlan', { defaultValue: 'Go to Plan' })}
@@ -2312,7 +2311,7 @@ export default function CampaignReviewPage() {
                 {t('noPostsDescription', { defaultValue: 'There are no draft or scheduled posts for this campaign yet.' })}
               </p>
               <Button
-                className="bg-palette-dark hover:bg-palette-dark/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white"
+                className="bg-palette-dark hover:bg-palette-dark dark:bg-palette-orange dark:hover:bg-palette-orange text-white shadow-none"
                 onClick={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
               >
                 {t('viewCampaign', { defaultValue: 'View Campaign' })}
@@ -2678,6 +2677,8 @@ export default function CampaignReviewPage() {
             activePlatformTab={activePlatformTab}
             onActivePlatformTabChange={setActivePlatformTab}
             isOptimizingPlatforms={isOptimizingPlatforms}
+            onContentChange={setEditContent}
+            onValidationChange={setIsCurrentPostValid}
           />
         </div>
       ) : null}
@@ -2714,7 +2715,7 @@ export default function CampaignReviewPage() {
           loading={isFinishingReview}
           icon={<CheckCheck className="h-6 w-6" />}
           title="Finish review and process all decisions"
-          className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white"
+          className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-600 hover:to-green-700 text-white"
         >
           {isFinishingReview ? 'Processing...' : `Finish Review (${pendingDecisionsCount} decision${pendingDecisionsCount === 1 ? '' : 's'})`}
         </FixedActionButton>

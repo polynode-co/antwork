@@ -67,7 +67,7 @@ export async function POST(
       );
     }
 
-    console.log(`[Campaign Posts Task] Generating post ${postIndex + 1}/${totalPosts} for campaign ${campaignId}`);
+    console.log(`[Campaign Posts Task] Generating post ${totalPosts - remainingIndices.length}/${totalPosts} for campaign ${campaignId}`);
 
     // Fetch the campaign plan
     const planDoc = await adminDb.collection('campaign_plans').doc(campaignId).get();
@@ -168,7 +168,7 @@ export async function POST(
     );
 
     const result = await generateResponse.json();
-    console.log(`[Campaign Posts Task] Successfully generated post ${postIndex + 1}/${totalPosts} for campaign ${campaignId}`);
+    console.log(`[Campaign Posts Task] Successfully generated post ${totalPosts - remainingIndices.length}/${totalPosts} for campaign ${campaignId}`);
 
     // Chain to next post if there are remaining indices
     if (remainingIndices.length > 0) {
@@ -182,8 +182,8 @@ export async function POST(
       };
 
       try {
-        const nextTaskName = await CloudTasksService.scheduleCampaignPostGeneration(nextPayload);
-        console.log(`[Campaign Posts Task] Chained to next post: ${remainingIndices[0] + 1}/${totalPosts}, task: ${nextTaskName}`);
+        const nextTaskName = await CloudTasksService.scheduleCampaignPostGeneration(nextPayload, 10);
+        console.log(`[Campaign Posts Task] Chained to next post: ${totalPosts - remainingIndices.length + 1}/${totalPosts}, task: ${nextTaskName}`);
       } catch (chainError) {
         console.error('[Campaign Posts Task] Failed to chain to next post:', chainError);
         // Update campaign status to indicate partial failure

@@ -107,7 +107,7 @@ export function AIContentChatDemo() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-6 w-6 p-0 bg-green-500/20 hover:bg-green-500/30"
+                      className="h-6 w-6 p-0 bg-green-500/20"
                       onClick={() => toggleSuggestion('1')}
                     >
                       <Check className="w-3 h-3 text-green-500" />
@@ -115,7 +115,7 @@ export function AIContentChatDemo() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-6 w-6 p-0 bg-red-500/20 hover:bg-red-500/30"
+                      className="h-6 w-6 p-0 bg-red-500/20"
                     >
                       <XIcon className="w-3 h-3 text-red-500" />
                     </Button>
@@ -197,7 +197,7 @@ export function AIContentChatDemo() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-6 w-6 p-0 bg-green-500/20 hover:bg-green-500/30"
+                      className="h-6 w-6 p-0 bg-green-500/20"
                       onClick={() => toggleSuggestion('4')}
                     >
                       <Check className="w-3 h-3 text-green-500" />
@@ -205,7 +205,7 @@ export function AIContentChatDemo() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-6 w-6 p-0 bg-red-500/20 hover:bg-red-500/30"
+                      className="h-6 w-6 p-0 bg-red-500/20"
                     >
                       <XIcon className="w-3 h-3 text-red-500" />
                     </Button>

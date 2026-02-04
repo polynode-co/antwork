@@ -198,7 +198,7 @@ export function BrandExtractionReviewV2({
               onClick={handleSave}
               disabled={isSaving}
               size="lg"
-              className="w-full bg-palette-dark dark:bg-palette-orange text-white hover:bg-palette-dark/80 dark:hover:bg-palette-orange/90 shadow-md hover:shadow-lg transition-all duration-200"
+              className="w-full bg-palette-dark dark:bg-palette-orange text-white hover:bg-palette-dark/80 shadow-md hover:shadow-lg transition-all duration-200"
             >
               {isSaving ? (
                 <>

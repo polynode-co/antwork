@@ -932,7 +932,7 @@ export default function MediaPage() {
                     await handleDelete(selectedMedia)
                     setViewDialogOpen(false)
                   }}
-                  className="bg-red-600 hover:bg-red-700"
+                  className="bg-red-600"
                 >
                   <Trash2 className="h-4 w-4 mr-2" />
                   {tDetails('delete')}
@@ -941,7 +941,7 @@ export default function MediaPage() {
               
               <Button
                 onClick={() => setViewDialogOpen(false)}
-                className="bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/80 dark:hover:bg-palette-orange/90"
+                className="bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/80"
               >
                 {tDetails('close')}
               </Button>

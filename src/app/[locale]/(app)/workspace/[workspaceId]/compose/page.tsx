@@ -1979,7 +1979,7 @@ export default function ComposePage() {
             <Button
               onClick={handleSaveAndLoadDraft}
               disabled={isSaving}
-              className="bg-palette-navy text-white hover:bg-palette-navy/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 w-full sm:w-auto order-1 sm:order-3 whitespace-normal sm:whitespace-nowrap"
+              className="bg-palette-navy text-white hover:bg-palette-navy/90 dark:bg-palette-orange w-full sm:w-auto order-1 sm:order-3 whitespace-normal sm:whitespace-nowrap"
             >
               {isSaving ? tUnsaved('saving') : tUnsaved('saveAndLoad')}
             </Button>

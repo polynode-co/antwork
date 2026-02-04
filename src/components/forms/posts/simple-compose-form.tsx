@@ -1517,7 +1517,7 @@ export function SimpleComposeForm({
                     setMediaFiles(mediaFiles.filter((_, i) => i !== index))
                     URL.revokeObjectURL(media.preview)
                   }}
-                  className="absolute top-1.5 right-1.5 bg-black/70 hover:bg-red-600 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-all duration-200 shadow-lg hover:scale-110 z-10"
+                  className="absolute top-1.5 right-1.5 bg-black/70 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-all duration-200 shadow-lg hover:scale-110 z-10"
                   aria-label="Remove media"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1541,10 +1541,10 @@ export function SimpleComposeForm({
             {!isGeneratingImage && (
               <button
                 onClick={() => setMediaSelectionDialogOpen(true)}
-                className="w-20 h-20 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 hover:border-purple-400 hover:bg-purple-50 transition-all duration-200 flex items-center justify-center group"
+                className="w-20 h-20 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 transition-all duration-200 flex items-center justify-center group"
                 aria-label="Add media"
               >
-                <Upload className="w-6 h-6 text-gray-400 group-hover:text-purple-500 transition-colors" />
+                <Upload className="w-6 h-6 text-gray-400 transition-colors" />
               </button>
             )}
           </div>
@@ -1750,7 +1750,7 @@ export function SimpleComposeForm({
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-gray-600 hover:text-purple-600 hover:bg-purple-50 p-2.5 rounded-lg transition-colors duration-200"
+                        className="text-gray-600 p-2.5 rounded-lg transition-colors duration-200"
                       >
                         <Smile className="w-5 h-5" />
                       </Button>
@@ -2046,8 +2046,8 @@ export function SimpleComposeForm({
                   className={cn(
                     "p-2.5 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed",
                     generateImage
-                      ? "text-purple-600 bg-purple-50 hover:bg-purple-100"
-                      : "text-gray-600 hover:text-purple-600 hover:bg-purple-50"
+                      ? "text-purple-600 bg-purple-50"
+                      : "text-gray-600"
                   )}
                 >
                   <ImageIcon className="w-5 h-5" />
@@ -2067,7 +2067,7 @@ export function SimpleComposeForm({
                     size="sm"
                     onClick={generateImageFromContent}
                     disabled={isGeneratingImage}
-                    className="text-gray-600 hover:text-purple-600 hover:bg-purple-50 p-2.5 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="text-gray-600 p-2.5 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isGeneratingImage ? (
                       <Loader2 className="w-5 h-5 animate-spin" />
@@ -2107,7 +2107,7 @@ export function SimpleComposeForm({
                       }
                     }}
                     disabled={isSavingDraft || !content.trim()}
-                    className="text-gray-600 hover:text-blue-600 hover:bg-blue-50 p-2.5 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="text-gray-600 p-2.5 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isSavingDraft ? (
                       <Loader2 className="w-5 h-5 animate-spin" />

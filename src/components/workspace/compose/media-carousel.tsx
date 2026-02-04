@@ -35,6 +35,7 @@ interface MediaCarouselProps {
   onMediaClick?: (urls: string[], index: number) => void
   onAddMedia: () => void
   isEditing?: boolean
+  isReadOnly?: boolean
   alwaysShow?: boolean // If true, always show the carousel even when empty (for compose mode)
   isImageRefinementMode?: boolean
   selectedImageForRefinement?: string
@@ -52,6 +53,7 @@ export function MediaCarousel({
   onMediaClick,
   onAddMedia,
   isEditing = true,
+  isReadOnly = false,
   alwaysShow = false,
   isImageRefinementMode = false,
   selectedImageForRefinement,
@@ -195,7 +197,7 @@ export function MediaCarousel({
 
   return (
     <DndContext
-      sensors={sensors}
+      sensors={isReadOnly ? [] : sensors}
       collisionDetection={closestCenter}
       onDragEnd={handleDragEnd}
     >
@@ -231,7 +233,7 @@ export function MediaCarousel({
                 <SortableMediaItem
                   url={url}
                   index={unifiedIndex}
-                  isEditing={isEditing}
+                  isEditing={isEditing && !isReadOnly}
                   onClick={onMediaClick ? () => {
                     onMediaClick(allMediaUrls, unifiedIndex)
                   } : undefined}
@@ -282,7 +284,8 @@ export function MediaCarousel({
           
           <button
             onClick={onAddMedia}
-            className="w-40 h-40 rounded-lg border-2 border-dashed border-gray-300 dark:border-palette-cream/10 bg-gray-50/50 dark:bg-[#3a3a3a]/50 hover:border-palette-orange dark:hover:border-palette-orange hover:bg-palette-orange/5 dark:hover:bg-palette-orange/10 flex flex-col items-center justify-center gap-1 transition-all duration-200 flex-shrink-0 group"
+            disabled={isReadOnly}
+            className="w-40 h-40 rounded-lg border-2 border-dashed border-gray-300 dark:border-palette-cream/10 bg-gray-50/50 dark:bg-[#3a3a3a]/50 hover:border-palette-orange dark:hover:border-palette-orange hover:bg-palette-orange/5 dark:hover:bg-palette-orange/10 flex flex-col items-center justify-center gap-1 transition-all duration-200 flex-shrink-0 group disabled:opacity-50 disabled:pointer-events-none"
             >
             <Upload className="w-6 h-6 text-gray-400 dark:text-palette-cream/50 group-hover:text-palette-orange transition-colors" />
             <span className="text-[10px] text-gray-500 dark:text-palette-cream/70 group-hover:text-palette-orange font-medium transition-colors">{t('addMedia')}</span>

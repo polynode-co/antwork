@@ -374,7 +374,8 @@ export class CloudTasksService {
    * @returns Task name
    */
   static async scheduleCampaignPostGeneration(
-    payload: CampaignPostTaskPayload
+    payload: CampaignPostTaskPayload,
+    delaySeconds?: number
   ): Promise<string> {
     if (!this.projectId) {
       throw new Error('NEXT_PUBLIC_PROJECT_ID environment variable is required');
@@ -394,6 +395,10 @@ export class CloudTasksService {
     const serviceUrl = this.getServiceUrl();
     const url = `${serviceUrl}/api/tasks/campaigns/${payload.campaignId}/posts`;
 
+    const scheduleTime = delaySeconds
+      ? { seconds: Math.floor(Date.now() / 1000) + delaySeconds }
+      : undefined;
+
     const task = {
       httpRequest: {
         httpMethod: 'POST' as const,
@@ -407,12 +412,13 @@ export class CloudTasksService {
           audience: url,
         },
       },
+      ...(scheduleTime && { scheduleTime }),
     };
 
     try {
       const [response] = await client.createTask({ parent, task });
       const taskName = response.name!;
-      console.log(`Campaign post generation task created: ${taskName} for campaign ${payload.campaignId}, post ${payload.postIndex + 1}/${payload.totalPosts}`);
+      console.log(`Campaign post generation task created: ${taskName} for campaign ${payload.campaignId}, post ${payload.totalPosts - payload.remainingIndices.length}/${payload.totalPosts}${delaySeconds ? ` (delayed ${delaySeconds}s)` : ''}`);
       return taskName;
     } catch (error) {
       console.error('Error creating campaign post generation task:', error);

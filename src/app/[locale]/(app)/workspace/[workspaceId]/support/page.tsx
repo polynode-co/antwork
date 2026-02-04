@@ -197,7 +197,7 @@ export default function SupportPage() {
                     <Button 
                       type="submit" 
                       disabled={isLoading}
-                      className="bg-palette-navy dark:bg-palette-orange hover:bg-palette-navy/90 dark:hover:bg-palette-orange/90 text-white dark:text-palette-cream font-semibold h-11 px-8 shadow-md transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                      className="bg-palette-navy dark:bg-palette-orange hover:bg-palette-navy/90 text-white dark:text-palette-cream font-semibold h-11 px-8 shadow-md transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
                     >
                       {isLoading ? (
                         <span className="flex items-center gap-2">

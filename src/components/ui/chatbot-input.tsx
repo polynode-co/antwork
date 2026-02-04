@@ -363,7 +363,7 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
                     "h-8 w-8 rounded-md transition-all duration-200",
                     selectedTool === 'brand-search'
                       ? "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 ring-2 ring-blue-300 dark:ring-blue-700"
-                      : "text-gray-500 dark:text-palette-cream/70 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-700 dark:hover:text-blue-400"
+                      : "text-gray-500 dark:text-palette-cream/70"
                   )}
                   onClick={() => toggleTool('brand-search')}
                   disabled={disabled || isGenerating}
@@ -382,7 +382,7 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
                 "h-8 w-8 rounded-md transition-all duration-200",
                 selectedTool === 'web-search'
                   ? "bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 ring-2 ring-green-300 dark:ring-green-700"
-                  : "text-gray-500 dark:text-palette-cream/70 hover:bg-green-50 dark:hover:bg-green-900/20 hover:text-green-700 dark:hover:text-green-400"
+                  : "text-gray-500 dark:text-palette-cream/70"
               )}
               onClick={() => toggleTool('web-search')}
               disabled={disabled || isGenerating}
@@ -400,7 +400,7 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
                 "h-8 w-8 rounded-md transition-all duration-200",
                 selectedTool === 'image-generation'
                   ? "bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 ring-2 ring-purple-300 dark:ring-purple-700"
-                  : "text-gray-500 dark:text-palette-cream/70 hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-700 dark:hover:text-purple-400"
+                  : "text-gray-500 dark:text-palette-cream/70"
               )}
               onClick={() => toggleTool('image-generation')}
               disabled={disabled || isGenerating}

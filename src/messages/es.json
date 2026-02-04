@@ -2330,7 +2330,16 @@
       "step2": {},
       "step3": {
         "note": "Nota:",
-        "noteText": "Las pautas de contenido están prellenadas desde tu ADN de Marca. Puedes personalizar estos valores para esta campaña específica sin afectar tu configuración general del ADN de Marca."
+        "noteText": "Las pautas de contenido están prellenadas desde tu ADN de Marca. Puedes personalizar estos valores para esta campaña específica sin afectar tu configuración general del ADN de Marca.",
+        "optimizePerPlatform": "Optimizar por plataforma",
+        "optimizePerPlatformDescription": "Generar contenido único para cada plataforma",
+        "optimizePerPlatformTooltip": "Cuando está habilitado, la IA adaptará el contenido específicamente para cada plataforma (tono, longitud, hashtags). Cuando está deshabilitado, se usará el mismo contenido en todas las plataformas seleccionadas.",
+        "includeHashtags": "Incluir hashtags",
+        "includeHashtagsDescription": "Añadir hashtags relevantes a los posts generados",
+        "includeHashtagsTooltip": "Controla si la IA añade hashtags a los posts generados. \"Siempre\" asegura hashtags en cada post, \"A veces\" deja que la IA decida según el contexto, \"Nunca\" omite los hashtags por completo.",
+        "hashtagsAlways": "Siempre",
+        "hashtagsSometimes": "A veces",
+        "hashtagsNever": "Nunca"
       },
       "navigation": {
         "previous": "Anterior",
@@ -2491,6 +2500,12 @@
           "optimizePerPlatform": "Optimizar por plataforma",
           "optimizePerPlatformDescription": "Generar contenido único para cada plataforma",
           "optimizePerPlatformTooltip": "Cuando está activado, la IA adaptará el contenido específicamente para cada plataforma (tono, longitud, hashtags). Cuando está desactivado, se usará el mismo contenido en todas las plataformas seleccionadas.",
+          "includeHashtags": "Incluir hashtags",
+          "includeHashtagsDescription": "Añadir hashtags relevantes a los posts generados",
+          "includeHashtagsTooltip": "Controla si la IA añade hashtags a los posts generados. \"Siempre\" asegura hashtags en cada post, \"A veces\" deja que la IA decida según el contexto, \"Nunca\" omite los hashtags por completo.",
+          "hashtagsAlways": "Siempre",
+          "hashtagsSometimes": "A veces",
+          "hashtagsNever": "Nunca",
           "imageInstructions": "Instrucciones de Imagen"
         },
         "placeholders": {
@@ -2651,6 +2666,7 @@
         "missingMediaPlural": "No se pueden aprobar posts: {count} posts faltan medios requeridos. {error}",
         "scheduledInPast": "No se puede aprobar {count} post porque su hora programada ya pasó. Por favor reprogramalo antes de aprobar.",
         "scheduledInPastPlural": "No se pueden aprobar {count} posts porque sus horas programadas ya pasaron. Por favor reprogramalos antes de aprobar.",
+        "validationErrors": "No se puede aprobar este post. Por favor corrige los errores de validación primero.",
         "reviewCompleted": "Revisión completada exitosamente",
         "reviewError": "Error al finalizar la revisión",
         "createPostError": "Error al crear el post"

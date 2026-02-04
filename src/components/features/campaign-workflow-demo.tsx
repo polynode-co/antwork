@@ -361,7 +361,7 @@ export function CampaignWorkflowDemo() {
                                 >
                                   AI Edit
                                 </Button>
-                                <Button size="sm" className="text-xs h-7 bg-green-500/20 text-green-400 hover:bg-green-500/30">
+                                <Button size="sm" className="text-xs h-7 bg-green-500/20 text-green-400">
                                   Approve
                                 </Button>
                               </div>

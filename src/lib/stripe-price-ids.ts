@@ -130,6 +130,23 @@ export function getPlanFromPriceId(priceId: string): SubscriptionPlan | null {
 }
 
 /**
+ * Get plan name from product ID (fallback when price ID is not recognized)
+ * Handles cases where a subscription uses an old/migrated price ID that is no longer in config
+ */
+export function getPlanFromProductId(productId: string): SubscriptionPlan | null {
+  for (const [plan, prices] of Object.entries(STRIPE_PRICE_IDS)) {
+    if (plan === 'aiCredits') {
+      continue;
+    }
+    const planPrices = prices as { productId: string };
+    if (planPrices.productId === productId) {
+      return plan as SubscriptionPlan;
+    }
+  }
+  return null;
+}
+
+/**
  * Get AI Credits metered price ID
  */
 export function getAICreditsMeteredPriceId(): string {

@@ -46,7 +46,7 @@ export function ChipInput({ value, onChange, placeholder, className, size = "def
           <Badge
             key={index}
             variant="secondary"
-            className={`bg-gray-200 dark:bg-palette-orange text-gray-800 dark:text-white hover:bg-gray-300 dark:hover:bg-palette-orange/90 flex items-center shadow-none rounded-lg ${
+            className={`bg-gray-200 dark:bg-palette-orange text-gray-800 dark:text-white hover:bg-gray-300 flex items-center shadow-none rounded-lg ${
               size === "sm"
                 ? "pl-2.5 pr-1.5 py-1 text-xs md:text-sm gap-1"
                 : "pl-3.5 pr-2 py-2 text-sm md:text-base gap-1.5"

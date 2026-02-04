@@ -110,6 +110,10 @@ interface ComposeCanvasProps {
   activePlatformTab?: string | null
   onActivePlatformTabChange?: (platformId: string) => void
   isOptimizingPlatforms?: boolean
+  // Content change callback (used by review page to sync autosave)
+  onContentChange?: (content: string) => void
+  // Validation change callback (used by review page to track validation state)
+  onValidationChange?: (isValid: boolean) => void
 }
 
 export function ComposeCanvas({
@@ -186,11 +190,16 @@ export function ComposeCanvas({
   activePlatformTab = null,
   onActivePlatformTabChange,
   isOptimizingPlatforms = false,
+  onContentChange,
+  onValidationChange,
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
   const { state: sidebarState } = useSidebar()
   const isSidebarCollapsed = sidebarState === 'collapsed'
+
+  // Derive read-only state from review decision
+  const isReadOnly = reviewDecision != null
   
   // Use draftPost if provided, otherwise use selectedPostId to find post
   const post = draftPost || (selectedPostId ? reviewPosts.find(p => p.id === selectedPostId) : null)
@@ -563,6 +572,13 @@ export function ComposeCanvas({
       setEditContent(platformText)
     }
   }, [selectedPlatformValue, displayPost?.id, socialAccounts.length]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Sync content changes back to parent (review page) for autosave
+  React.useEffect(() => {
+    if (mode === 'review' && onContentChange) {
+      onContentChange(editContent)
+    }
+  }, [editContent, mode, onContentChange])
 
   // Track previous draftPost.id to detect when a new draft is loaded
   const prevDraftPostIdRef = React.useRef<string | undefined>(undefined)
@@ -1720,7 +1736,9 @@ export function ComposeCanvas({
 
       if (response.ok) {
         await refreshPosts()
-        toast.success(tToasts('scheduleUpdated'))
+        if (mode !== 'review') {
+          toast.success(tToasts('scheduleUpdated'))
+        }
       } else {
         toast.error('Failed to update schedule')
       }
@@ -1844,7 +1862,10 @@ export function ComposeCanvas({
               selectedPlatforms={editPlatforms}
               socialAccounts={socialAccounts}
               platformTexts={displayPost?.platformTexts}
-              onValidationChange={(hasErrors) => setIsContentValid(!hasErrors)}
+              onValidationChange={(hasErrors) => {
+                setIsContentValid(!hasErrors)
+                onValidationChange?.(!hasErrors)
+              }}
               onPlatformValidationsChange={setPlatformValidations}
               reelsPlatforms={reelsPlatforms}
               isPlatformOptimized={isPlatformOptimized}
@@ -1905,6 +1926,7 @@ export function ComposeCanvas({
                           onAcceptChunk={(chunkId) => handleAcceptChunk(postId, chunkId)}
                           onDiscardChunk={(chunkId) => handleDiscardChunk(postId, chunkId)}
                           hasPendingChanges={hasPending}
+                          isReadOnly={isReadOnly}
                         />
                       </div>
                     </div>
@@ -1918,6 +1940,7 @@ export function ComposeCanvas({
                   >
                       <PostContentEditor
                     content={editContent}
+                    isReadOnly={isReadOnly}
                     onChange={(newValue) => {
                       setEditContent(newValue)
                       // Update draft if callback provided
@@ -2006,6 +2029,7 @@ export function ComposeCanvas({
                     <MediaCarousel
                     mediaUrls={keptMediaUrls}
                     newMediaFiles={[]}
+                    isReadOnly={isReadOnly}
                     onMediaUrlsChange={(urls) => {
                       setKeptMediaUrls(urls)
                       if (mode === 'compose' && onDraftUpdate && draftPost) {
@@ -2186,6 +2210,17 @@ export function ComposeCanvas({
               if (mode === 'compose' && onDraftUpdate && draftPost) {
                 onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
               }
+
+              // Re-enable platform optimization if the added platform already has an optimized text
+              if (!isPlatformOptimized && updated.length >= 2 && onPlatformOptimizedChange) {
+                const addedPlatformKey = account.platform.toLowerCase()
+                const hasExistingOptimizedText = addedPlatformKey in platformTexts && platformTexts[addedPlatformKey]
+                if (hasExistingOptimizedText) {
+                  onPlatformOptimizedChange(true)
+                  onActivePlatformTabChange?.(platformId)
+                }
+              }
+
               return updated
             })
           }}
@@ -2201,6 +2236,7 @@ export function ComposeCanvas({
           onMarkAsDraft={onMarkAsDraft}
           onDiscard={onDiscard}
           onClearDecision={onClearDecision}
+          isReadOnly={isReadOnly}
         />
       )}
 

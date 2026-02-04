@@ -19,6 +19,7 @@ interface PlatformContentTabsProps {
   onPlatformTabChange: (platformId: string) => void
   onPlatformTextChange: (platformId: string, text: string) => void
   isOptimizing: boolean
+  isReadOnly?: boolean
   // Draft actions props (same as base post)
   onShowDraftSelection?: () => void
   onSaveDraft?: () => void
@@ -35,6 +36,7 @@ export function PlatformContentTabs({
   onPlatformTabChange,
   onPlatformTextChange,
   isOptimizing,
+  isReadOnly = false,
   onShowDraftSelection,
   onSaveDraft,
   isSavingDraft = false,
@@ -88,7 +90,7 @@ export function PlatformContentTabs({
 
   // Handle emoji insertion
   const handleEmojiSelect = (emoji: string) => {
-    if (isOptimizing) return
+    if (isOptimizing || isReadOnly) return
     // Use platform name (lowercase) as key since platformTexts is keyed by platform name
     const platformKey = activeAccount?.platform.toLowerCase() || selectedAccounts[0]?.platform.toLowerCase()
     if (!platformKey) return
@@ -119,12 +121,19 @@ export function PlatformContentTabs({
     }
   }
 
-  // Auto-focus textarea when switching tabs
+  // Auto-focus textarea and reset scroll when switching tabs or posts
   React.useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.focus()
+    const textarea = textareaRef.current
+    if (textarea) {
+      // Move cursor to start and reset scroll after browser paint
+      // so the browser's focus scroll behavior doesn't override it
+      textarea.setSelectionRange(0, 0)
+      textarea.focus()
+      requestAnimationFrame(() => {
+        textarea.scrollTop = 0
+      })
     }
-  }, [activePlatformTab])
+  }, [activePlatformTab, baseContent])
 
   if (selectedAccounts.length === 0) {
     return null
@@ -228,12 +237,12 @@ export function PlatformContentTabs({
             onSelect={handleSelectionChange}
             onClick={handleSelectionChange}
             onKeyUp={handleSelectionChange}
-            disabled={isOptimizing}
+            disabled={isOptimizing || isReadOnly}
             className={cn(
               "post-textarea-scrollbar border-0 bg-transparent whitespace-pre-wrap overflow-y-auto pt-0 pl-0 pr-3 pb-4 focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed w-full rounded-md flex-1",
               "text-base leading-relaxed tracking-wide font-normal",
               "placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 placeholder:font-normal placeholder:text-sm",
-              isOptimizing ? "text-gray-500 dark:text-palette-cream/70" : "text-palette-dark dark:text-palette-cream"
+              (isOptimizing || isReadOnly) ? "text-gray-500 dark:text-palette-cream/70" : "text-palette-dark dark:text-palette-cream"
             )}
             placeholder={t('placeholder')}
             style={{
@@ -262,7 +271,7 @@ export function PlatformContentTabs({
           onSaveDraft={onSaveDraft}
           isSavingDraft={isSavingDraft}
           isLoadingDrafts={isLoadingDrafts}
-          isGenerating={isOptimizing}
+          isGenerating={isOptimizing || isReadOnly}
           characterCount={characterCount}
           maxLength={maxLength}
           onEmojiSelect={handleEmojiSelect}

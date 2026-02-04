@@ -1,6 +1,6 @@
 import { getAdminDb, getAdminAuth, admin } from '@/lib/firebase-admin';
 import Stripe from 'stripe';
-import { getPlanFromPriceId } from '@/lib/stripe-price-ids';
+import { getPlanFromPriceId, getPlanFromProductId } from '@/lib/stripe-price-ids';
 import { getSubscriptionLimits as getSubscriptionLimitsUtil, SubscriptionPlan, TRIAL_AI_CREDITS } from '@/lib/subscription-limits';
 import { validateStripeCustomerId, validateStripeSubscriptionId } from '@/lib/stripe-helpers';
 
@@ -576,14 +576,28 @@ export class SubscriptionService {
       throw new Error('No price ID found in subscription');
     }
 
-    // Map price ID to plan - throws if not recognized
-    const plan = this.mapStripePriceToPlan(priceId);
+    // Map price ID to plan - falls back to product ID if price ID is not recognized
+    let plan = this.mapStripePriceToPlan(priceId);
 
     if (!plan) {
-      console.error(`❌ Unknown price ID in new subscription: ${priceId}`);
-      console.error(`❌ Subscription ID: ${stripeSubscription.id}`);
-      console.error(`❌ This likely means the price ID is from a different environment or not in config`);
-      throw new Error(`Unknown price ID: ${priceId}. Check config/stripe/price-ids.*.json for the correct environment.`);
+      // Fallback: try to resolve plan by product ID (handles old/migrated price IDs)
+      const productId = typeof stripeSubscription.items?.data?.[0]?.price?.product === 'string'
+        ? stripeSubscription.items.data[0].price.product
+        : (stripeSubscription.items?.data?.[0]?.price?.product as Stripe.Product)?.id;
+
+      if (productId) {
+        plan = getPlanFromProductId(productId);
+        if (plan) {
+          console.warn(`⚠️ [SubscriptionService] Resolved plan '${plan}' via product ID ${productId} (price ID ${priceId} not in config)`);
+        }
+      }
+
+      if (!plan) {
+        console.error(`❌ Unknown price ID in new subscription: ${priceId}`);
+        console.error(`❌ Subscription ID: ${stripeSubscription.id}`);
+        console.error(`❌ This likely means the price ID is from a different environment or not in config`);
+        throw new Error(`Unknown price ID: ${priceId}. Check config/stripe/price-ids.*.json for the correct environment.`);
+      }
     }
 
     const subscription = stripeSubscription as unknown as {

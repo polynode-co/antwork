@@ -2340,7 +2340,16 @@
       "step2": {},
       "step3": {
         "note": "Note:",
-        "noteText": "Content guidelines are prepopulated from your Brand DNA. You can customize these values for this specific campaign without affecting your general Brand DNA configuration."
+        "noteText": "Content guidelines are prepopulated from your Brand DNA. You can customize these values for this specific campaign without affecting your general Brand DNA configuration.",
+        "optimizePerPlatform": "Optimize per platform",
+        "optimizePerPlatformDescription": "Generate unique content for each platform",
+        "optimizePerPlatformTooltip": "When enabled, AI will tailor the content specifically for each platform (tone, length, hashtags). When disabled, the same content will be used across all selected platforms.",
+        "includeHashtags": "Include hashtags",
+        "includeHashtagsDescription": "Add relevant hashtags to generated posts",
+        "includeHashtagsTooltip": "Controls whether AI adds hashtags to generated posts. \"Always\" ensures hashtags on every post, \"Sometimes\" lets AI decide based on context, \"Never\" omits hashtags entirely.",
+        "hashtagsAlways": "Always",
+        "hashtagsSometimes": "Sometimes",
+        "hashtagsNever": "Never"
       },
       "navigation": {
         "previous": "Previous",
@@ -2501,6 +2510,12 @@
           "optimizePerPlatform": "Optimize per platform",
           "optimizePerPlatformDescription": "Generate unique content for each platform",
           "optimizePerPlatformTooltip": "When enabled, AI will tailor the content specifically for each platform (tone, length, hashtags). When disabled, the same content will be used across all selected platforms.",
+          "includeHashtags": "Include hashtags",
+          "includeHashtagsDescription": "Add relevant hashtags to generated posts",
+          "includeHashtagsTooltip": "Controls whether AI adds hashtags to generated posts. \"Always\" ensures hashtags on every post, \"Sometimes\" lets AI decide based on context, \"Never\" omits hashtags entirely.",
+          "hashtagsAlways": "Always",
+          "hashtagsSometimes": "Sometimes",
+          "hashtagsNever": "Never",
           "imageInstructions": "Image Instructions"
         },
         "placeholders": {
@@ -2661,6 +2676,7 @@
         "missingMediaPlural": "Cannot approve posts: {count} posts missing required media. {error}",
         "scheduledInPast": "Cannot approve {count} post because its scheduled time is in the past. Please reschedule it before approving.",
         "scheduledInPastPlural": "Cannot approve {count} posts because their scheduled times are in the past. Please reschedule them before approving.",
+        "validationErrors": "Cannot approve this post. Please fix the validation errors first.",
         "reviewCompleted": "Review completed successfully",
         "reviewError": "Failed to finish review",
         "createPostError": "Failed to create post"

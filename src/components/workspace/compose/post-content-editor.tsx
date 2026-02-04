@@ -16,6 +16,7 @@ interface PostContentEditorProps {
   maxLength?: number
   placeholder?: string
   isGenerating?: boolean
+  isReadOnly?: boolean
   refinementMode?: 'text' | 'image'
   // Draft actions props
   onShowDraftSelection?: () => void
@@ -40,6 +41,7 @@ export function PostContentEditor({
   maxLength = 3000,
   placeholder,
   isGenerating = false,
+  isReadOnly = false,
   refinementMode = 'text',
   onShowDraftSelection,
   onSaveDraft,
@@ -64,7 +66,15 @@ export function PostContentEditor({
   const displayPlaceholder = placeholder || t('placeholder')
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
   const containerRef = React.useRef<HTMLDivElement>(null)
+  const isInternalChangeRef = React.useRef(false)
 
+  // Reset scroll to top when content changes externally (e.g., switching posts)
+  React.useEffect(() => {
+    if (!isInternalChangeRef.current && textareaRef.current) {
+      textareaRef.current.scrollTop = 0
+    }
+    isInternalChangeRef.current = false
+  }, [content])
 
   // Manage overflow state when generating
   React.useEffect(() => {
@@ -80,7 +90,7 @@ export function PostContentEditor({
 
   const handleDragOver = (e: React.DragEvent<HTMLTextAreaElement>) => {
     // Only allow drag and drop in text refinement mode
-    if (refinementMode === 'text' && !isGenerating) {
+    if (refinementMode === 'text' && !isGenerating && !isReadOnly) {
       e.preventDefault()
       e.stopPropagation()
       setIsDraggingOver(true)
@@ -100,7 +110,7 @@ export function PostContentEditor({
     setIsDraggingOver(false)
 
     // Only allow drop in text refinement mode
-    if (refinementMode !== 'text' || isGenerating) {
+    if (refinementMode !== 'text' || isGenerating || isReadOnly) {
       return
     }
 
@@ -148,7 +158,7 @@ export function PostContentEditor({
   // Handle emoji insertion
   const handleEmojiSelect = (emoji: string) => {
     const textarea = textareaRef.current
-    if (!textarea || isGenerating) return
+    if (!textarea || isGenerating || isReadOnly) return
 
     // Use the tracked cursor position
     const position = cursorPosition
@@ -212,7 +222,7 @@ export function PostContentEditor({
               id="platform-optimization"
               checked={isPlatformOptimized}
               onCheckedChange={onPlatformOptimizedChange}
-              disabled={isGenerating || isOptimizingPlatforms}
+              disabled={isGenerating || isOptimizingPlatforms || isReadOnly}
               className="data-[state=checked]:bg-palette-orange"
             />
             <Label
@@ -258,6 +268,7 @@ export function PostContentEditor({
           onPlatformTabChange={onActivePlatformTabChange || (() => {})}
           onPlatformTextChange={handlePlatformTextChange}
           isOptimizing={isOptimizingPlatforms}
+          isReadOnly={isReadOnly}
           onShowDraftSelection={onShowDraftSelection}
           onSaveDraft={onSaveDraft}
           isSavingDraft={isSavingDraft}
@@ -285,6 +296,7 @@ export function PostContentEditor({
               onChange={(e) => {
                 const newValue = e.target.value
                 if (newValue.length <= maxLength) {
+                  isInternalChangeRef.current = true
                   onChange(newValue)
                 }
               }}
@@ -295,12 +307,12 @@ export function PostContentEditor({
               onClick={handleSelectionChange}
               onKeyUp={handleSelectionChange}
               maxLength={maxLength}
-              disabled={isGenerating}
+              disabled={isGenerating || isReadOnly}
               className={cn(
                 "post-textarea-scrollbar border-0 bg-transparent whitespace-pre-wrap overflow-y-auto pt-0 pl-0 pr-0 pb-4 focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed w-full rounded-md flex-1",
                 "text-base leading-relaxed tracking-wide font-normal",
                 "placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 placeholder:font-normal placeholder:text-sm",
-                isGenerating ? "text-gray-500 dark:text-palette-cream/70" : "text-palette-dark dark:text-palette-cream"
+                (isGenerating || isReadOnly) ? "text-gray-500 dark:text-palette-cream/70" : "text-palette-dark dark:text-palette-cream"
               )}
               onFocus={() => {
               }}
@@ -331,7 +343,7 @@ export function PostContentEditor({
             onSaveDraft={onSaveDraft}
             isSavingDraft={isSavingDraft}
             isLoadingDrafts={isLoadingDrafts}
-            isGenerating={isGenerating}
+            isGenerating={isGenerating || isReadOnly}
             characterCount={content.length}
             maxLength={maxLength}
             onEmojiSelect={handleEmojiSelect}

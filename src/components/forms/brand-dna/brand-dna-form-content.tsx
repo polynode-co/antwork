@@ -69,7 +69,7 @@ export function BrandDnaFormContent({
     }
 
     if (data.additionalGuidance && data.additionalGuidance.trim()) {
-      contentGuidelines.additionalGuidance = toBilingualString(data.additionalGuidance.trim())
+      contentGuidelines.additionalGuidance = toBilingualString(data.additionalGuidance)
     }
 
     const updatedBrandDna: BrandDNA = {

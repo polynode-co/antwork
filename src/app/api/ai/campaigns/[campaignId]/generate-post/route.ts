@@ -35,7 +35,8 @@ async function generateAIContent(
     voice?: string;
     targetAudience?: string;
   }>,
-  language?: string // Language code for content generation (e.g., 'en', 'es', 'fr')
+  language?: string, // Language code for content generation (e.g., 'en', 'es', 'fr')
+  platforms?: string[] // Target platform names for platform-aware generation
 ): Promise<{ 
   content: string; 
   imageUrl?: string; 
@@ -85,6 +86,7 @@ async function generateAIContent(
             previouslyGeneratedPosts: previouslyGeneratedPosts || [], // Pass previously generated posts
             language: language || campaign.settings?.language || 'en', // Language passed to generateAIContent already has fallback applied
             userPrompt: planDetails?.additionalInstructions || undefined, // Pass additional instructions as userPrompt (takes highest priority)
+            platforms: platforms || undefined, // Target platforms for platform-aware generation
           }),
         });
 
@@ -677,7 +679,8 @@ export async function POST(
         basePlanDetails,
         includeHashtags,
         undefined,
-        campaign.settings?.language || optimizeBrandDefaultLanguage
+        campaign.settings?.language || optimizeBrandDefaultLanguage,
+        platformsArray // Pass platform names for platform-aware generation
       );
 
       let totalCreditsUsed = baseResult.tokenUsage.creditsUsed;
@@ -709,6 +712,7 @@ export async function POST(
                 workspaceId,
                 baseContent: basePostText,
                 platforms: platformsArray,
+                includeHashtags,
               }),
             });
 
@@ -905,6 +909,19 @@ export async function POST(
       platforms: postPlatforms,
     });
 
+    // Resolve platform names from postPlatforms (could be account IDs or platform names)
+    const resolvedPlatformNames = new Set<string>();
+    for (const platformOrId of postPlatforms) {
+      if (supportedPlatforms.includes(platformOrId.toLowerCase())) {
+        resolvedPlatformNames.add(platformOrId.toLowerCase());
+      } else {
+        const account = socialAccounts.find(acc => acc.id === platformOrId);
+        if (account) {
+          resolvedPlatformNames.add(account.platform.toLowerCase());
+        }
+      }
+    }
+
     const result = await generateAIContent(
       campaign,
       brandContext,
@@ -912,7 +929,8 @@ export async function POST(
       planDetails,
       includeHashtags,
       undefined, // Removed: previouslyGeneratedPosts - no longer needed
-      campaign.settings?.language || brandDefaultLanguage // Pass language: campaign > brandDNA > 'en'
+      campaign.settings?.language || brandDefaultLanguage, // Pass language: campaign > brandDNA > 'en'
+      Array.from(resolvedPlatformNames) // Pass resolved platform names for platform-aware generation
     );
 
     // Create the post in Firestore as DRAFT

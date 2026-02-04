@@ -26,7 +26,8 @@ import {
   Image as ImageIcon,
   Loader2,
   Layers,
-  Info
+  Info,
+  Hash
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -34,6 +35,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
 import { ScheduledPost, Campaign } from '@/types/database'
+import { DatabaseService } from '@/services/database-service'
 import { useCampaignPlanStatus } from '@/hooks/use-campaign-plan-status'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
@@ -189,6 +191,8 @@ export default function CampaignPlanPage() {
   const [currentView, setCurrentView] = React.useState<'summary' | 'calendar' | 'post'>('summary')
   const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
   const [generatingPostIndex, setGeneratingPostIndex] = React.useState<number | null>(null)
+  const [optimizePerPlatform, setOptimizePerPlatform] = React.useState(false)
+  const [includeHashtags, setIncludeHashtags] = React.useState<'always' | 'sometimes' | 'never'>('sometimes')
 
   // Hook for generating post ideas with AI
   const { generateIdea } = useGeneratePostIdea()
@@ -295,6 +299,11 @@ export default function CampaignPlanPage() {
     const foundCampaign = campaigns.find(c => c.id === campaignId)
     if (foundCampaign) {
       setCampaign(foundCampaign)
+      setOptimizePerPlatform(foundCampaign.settings?.optimizeByPlatform === true)
+      const hashtagsSetting = foundCampaign.settings?.includeHashtags
+      if (hashtagsSetting === 'always' || hashtagsSetting === 'sometimes' || hashtagsSetting === 'never') {
+        setIncludeHashtags(hashtagsSetting)
+      }
     } else if (campaigns.length > 0) {
       // Only redirect if we've loaded campaigns and didn't find it
       // Don't check unsaved changes for this redirect as it's automatic
@@ -399,6 +408,9 @@ export default function CampaignPlanPage() {
                 includeHashtags?: boolean;
                 additionalInstructions?: string;
                 postFocus?: string;
+                includeImage?: boolean;
+                imageInstructions?: string;
+                optimizePerPlatform?: boolean;
               }) => ({
                 ...post,
                 postStructure: Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || '',
@@ -416,6 +428,9 @@ export default function CampaignPlanPage() {
                 includeHashtags: typeof post.includeHashtags === 'boolean' ? post.includeHashtags : undefined,
                 additionalInstructions: post.additionalInstructions || '',
                 postFocus: post.postFocus || undefined,
+                includeImage: post.includeImage === true,
+                imageInstructions: post.imageInstructions || '',
+                optimizePerPlatform: post.optimizePerPlatform === true,
               }))
             }
             setPlan(normalizedPlan)
@@ -516,6 +531,9 @@ export default function CampaignPlanPage() {
                   targetAudience?: string | string[];
                   includeHashtags?: boolean;
                   additionalInstructions?: string;
+                  includeImage?: boolean;
+                  imageInstructions?: string;
+                  optimizePerPlatform?: boolean;
                 }) => ({
                   ...post,
                   postStructure: Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || '',
@@ -532,6 +550,9 @@ export default function CampaignPlanPage() {
                   format: Array.isArray(post.format) ? post.format[0] || '' : post.format || '',
                   includeHashtags: typeof post.includeHashtags === 'boolean' ? post.includeHashtags : undefined,
                   additionalInstructions: post.additionalInstructions || '',
+                  includeImage: post.includeImage === true,
+                  imageInstructions: post.imageInstructions || '',
+                  optimizePerPlatform: post.optimizePerPlatform === true,
                 }))
               }
               setPlan(normalizedPlan)
@@ -653,6 +674,15 @@ export default function CampaignPlanPage() {
         postDecisionsObj[index.toString()] = decision
       })
       
+      // Apply campaign-level optimizePerPlatform to all posts before autosaving
+      const planToAutoSave = {
+        ...plan,
+        posts: plan.posts.map(post => ({
+          ...post,
+          optimizePerPlatform,
+        })),
+      }
+
       const response = await fetch(`/api/ai/campaigns/${campaignId}/plan`, {
         method: 'PUT',
         headers: {
@@ -660,7 +690,7 @@ export default function CampaignPlanPage() {
           'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
-          plan,
+          plan: planToAutoSave,
           postDecisions: postDecisionsObj,
         }),
       })
@@ -714,7 +744,7 @@ export default function CampaignPlanPage() {
     } finally {
       setIsAutoSaving(false)
     }
-  }, [plan, postDecisions, campaignId, user])
+  }, [plan, postDecisions, campaignId, user, optimizePerPlatform])
 
   // Autosave effect with debouncing
   React.useEffect(() => {
@@ -805,7 +835,48 @@ export default function CampaignPlanPage() {
     }
   }, [hasUnsavedChanges])
 
+  const flushDebouncedUpdates = (index: number) => {
+    const debounceFields = ['postFocus', 'additionalInstructions', 'imageInstructions'] as const
+    const updates: Partial<PlannedPost> = {}
+    let hasPendingUpdates = false
+
+    for (const field of debounceFields) {
+      const timerKey = `${index}-${field}`
+      // Clear any pending debounce timer
+      const existingTimer = textFieldDebounceTimers.current.get(timerKey)
+      if (existingTimer) {
+        clearTimeout(existingTimer)
+        textFieldDebounceTimers.current.delete(timerKey)
+      }
+      // Read the current value directly from the DOM element
+      const textareaEl = textareaRefs.current.get(timerKey)
+      if (textareaEl) {
+        const currentValue = textareaEl.value
+        const planValue = plan?.posts[index]?.[field as keyof PlannedPost] as string | undefined
+        if (currentValue !== (planValue || '')) {
+          ;(updates as Record<string, string>)[field] = currentValue
+          hasPendingUpdates = true
+        }
+      }
+    }
+
+    if (hasPendingUpdates && plan) {
+      const updatedPosts = [...plan.posts]
+      updatedPosts[index] = { ...updatedPosts[index], ...updates }
+      setPlan({ ...plan, posts: updatedPosts })
+      return updatedPosts[index]
+    }
+
+    return plan?.posts[index]
+  }
+
   const handleAcceptPost = (index: number) => {
+    const flushedPost = flushDebouncedUpdates(index)
+    if (flushedPost && !isPostValid(flushedPost)) {
+      toast.error('Please fill in all required fields (Post Focus, Goal, Audience, Voice, Platforms, Date, Time)')
+      return
+    }
+
     const newDecisions = new Map(postDecisions)
     newDecisions.set(index, 'accept')
     setPostDecisions(newDecisions)
@@ -836,7 +907,16 @@ export default function CampaignPlanPage() {
       newDecisions.forEach((decision, idx) => {
         postDecisionsObj[idx.toString()] = decision
       })
-      
+
+      // Apply campaign-level optimizePerPlatform to all posts
+      const planToSave = {
+        ...plan,
+        posts: plan.posts.map(post => ({
+          ...post,
+          optimizePerPlatform,
+        })),
+      }
+
       const response = await fetch(`/api/ai/campaigns/${campaignId}/plan`, {
         method: 'PUT',
         headers: {
@@ -844,7 +924,7 @@ export default function CampaignPlanPage() {
           'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
-          plan,
+          plan: planToSave,
           postDecisions: postDecisionsObj,
         }),
       })
@@ -902,20 +982,33 @@ export default function CampaignPlanPage() {
 
   const confirmApproveAll = () => {
     if (!plan) return
-    
+
     const pendingPosts = plan.posts
       .map((_, index) => index)
       .filter(index => !postDecisions.has(index))
-    
-    const newDecisions = new Map(postDecisions)
+
+    // Flush debounced updates and only accept valid posts
+    const validPosts: number[] = []
+    const invalidPosts: number[] = []
     pendingPosts.forEach(index => {
+      const flushedPost = flushDebouncedUpdates(index)
+      if (flushedPost && isPostValid(flushedPost)) {
+        validPosts.push(index)
+      } else {
+        invalidPosts.push(index)
+      }
+    })
+
+    const newDecisions = new Map(postDecisions)
+    validPosts.forEach(index => {
       newDecisions.set(index, 'accept')
     })
     setPostDecisions(newDecisions)
-    
-    setPostDecisions(newDecisions)
-    
-    toast.success(pendingPosts.length === 1 ? tToasts('approved', { count: pendingPosts.length }) : tToasts('approvedPlural', { count: pendingPosts.length }))
+
+    if (invalidPosts.length > 0) {
+      toast.error(`${invalidPosts.length} post${invalidPosts.length > 1 ? 's' : ''} could not be accepted: missing required fields`)
+    }
+
     setBulkActionDialog({ open: false, action: 'approve', count: 0 })
     
     // Check validation using the updated decisions immediately (don't wait for state update)
@@ -962,7 +1055,6 @@ export default function CampaignPlanPage() {
       setSelectedPostIndex(null)
     }
     
-    toast.success(pendingPosts.length === 1 ? tToasts('discarded', { count: pendingPosts.length }) : tToasts('discardedPlural', { count: pendingPosts.length }))
     setBulkActionDialog({ open: false, action: 'discard', count: 0 })
     
     // Redirect to summary view
@@ -986,16 +1078,11 @@ export default function CampaignPlanPage() {
 
   const confirmClearAll = () => {
     if (!plan) return
-    
-    const postsWithDecisions = plan.posts
-      .map((_, index) => index)
-      .filter(index => postDecisions.has(index))
-    
+
     // Clear all decisions
     const newDecisions = new Map<number, 'accept' | 'discard'>()
     setPostDecisions(newDecisions)
     
-    toast.success(postsWithDecisions.length === 1 ? tToasts('cleared', { count: postsWithDecisions.length }) : tToasts('clearedPlural', { count: postsWithDecisions.length }))
     setBulkActionDialog({ open: false, action: 'clear', count: 0 })
   }
 
@@ -1057,7 +1144,16 @@ export default function CampaignPlanPage() {
           postDecisionsObj[index.toString()] = decision
         }
       })
-      
+
+      // Apply campaign-level optimizePerPlatform to all posts before saving
+      const planToSave = {
+        ...plan,
+        posts: plan.posts.map(post => ({
+          ...post,
+          optimizePerPlatform,
+        })),
+      }
+
       const response = await fetch(`/api/ai/campaigns/${campaignId}/plan`, {
         method: 'PUT',
         headers: {
@@ -1065,7 +1161,7 @@ export default function CampaignPlanPage() {
           'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
-          plan,
+          plan: planToSave,
           postDecisions: postDecisionsObj,
         }),
       })
@@ -1329,6 +1425,9 @@ export default function CampaignPlanPage() {
       primaryPurpose: '', // Legacy - Empty
       toneOfVoice: '', // Legacy - Empty
       includeHashtags: undefined, // Empty
+      includeImage: false, // Explicitly off by default
+      imageInstructions: '', // Empty
+      optimizePerPlatform: false, // Explicitly off by default
     }
     
     const newIndex = plan.posts.length
@@ -1338,6 +1437,38 @@ export default function CampaignPlanPage() {
     setSelectedPostIndex(newIndex)
     setCurrentView('post')
   }, [plan, campaign])
+
+  // Handle campaign-level optimize per platform toggle
+  const handleOptimizePerPlatformToggle = useCallback(async (checked: boolean) => {
+    setOptimizePerPlatform(checked)
+    if (!campaign) return
+    try {
+      await DatabaseService.updateCampaign(campaignId, {
+        settings: {
+          ...campaign.settings,
+          optimizeByPlatform: checked,
+        },
+      } as Partial<Campaign>)
+    } catch (error) {
+      console.error('Error updating optimizeByPlatform:', error)
+    }
+  }, [campaign, campaignId])
+
+  // Handle campaign-level include hashtags change
+  const handleIncludeHashtagsChange = useCallback(async (value: 'always' | 'sometimes' | 'never') => {
+    setIncludeHashtags(value)
+    if (!campaign) return
+    try {
+      await DatabaseService.updateCampaign(campaignId, {
+        settings: {
+          ...campaign.settings,
+          includeHashtags: value,
+        },
+      } as Partial<Campaign>)
+    } catch (error) {
+      console.error('Error updating includeHashtags:', error)
+    }
+  }, [campaign, campaignId])
 
   // Check if all posts have been resolved (either accepted or discarded)
   const areAllPostsResolved = (): boolean => {
@@ -1442,37 +1573,37 @@ export default function CampaignPlanPage() {
       if (Array.isArray(value)) return value[0] || ''
       return value
     }
-    
+
     // Platforms: string[] (array, must have at least one)
     const hasPlatforms = Array.isArray(post.platforms) && post.platforms.length > 0 && post.platforms.some(p => p && p.trim() !== '')
     if (!hasPlatforms) return false
-    
+
     // Target Audience: string[] (array, must have at least one)
     const hasAudience = Array.isArray(post.targetAudience) && post.targetAudience.length > 0 && post.targetAudience.some(a => a && a.trim() !== '')
     if (!hasAudience) return false
-    
+
     // Post Focus: string (required, 1-2 sentences)
     const postFocusValue = post.postFocus || ''
     if (!postFocusValue.trim()) return false
-    
+
     // Goal: string (required, replaces primaryPurpose)
     const goalValue = post.goal || getStringValue(post.primaryPurpose)
     if (!goalValue.trim()) return false
-    
+
     // Voice: string (required, replaces toneOfVoice)
     const voiceValue = post.voice || getStringValue(post.toneOfVoice)
     if (!voiceValue.trim()) return false
-    
+
     // Scheduled For: string (ISO date string)
     if (!post.scheduledFor || typeof post.scheduledFor !== 'string' || !post.scheduledFor.trim()) {
       return false
     }
-    
+
     // Suggested Time: string (time string)
     if (!post.suggestedTime || typeof post.suggestedTime !== 'string' || !post.suggestedTime.trim()) {
       return false
     }
-    
+
     return true
   }
 
@@ -1864,7 +1995,7 @@ export default function CampaignPlanPage() {
         <div className="flex flex-wrap gap-3 justify-center">
           <Button
             onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)}
-            className="bg-gray-900 dark:bg-palette-orange text-white hover:bg-black dark:hover:bg-palette-orange/90"
+            className="bg-gray-900 dark:bg-palette-orange text-white"
           >
             <FileText className="h-4 w-4 mr-2" />
             {t('viewGeneratedPosts')}
@@ -1940,7 +2071,7 @@ export default function CampaignPlanPage() {
                 <p className="text-sidebar-foreground/70">{t('planGenerationFailedDescription', { defaultValue: 'You can retry plan generation from the campaign details page.' })}</p>
                 <Button
                   onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
-                  className="bg-red-600 text-white hover:bg-red-700"
+                  className="bg-red-600 text-white"
                 >
                   {t('goToCampaignDetails', { defaultValue: 'Go to Campaign Details' })}
                 </Button>
@@ -2110,6 +2241,78 @@ export default function CampaignPlanPage() {
                     />
                   </CardContent>
                 </Card>
+              </div>
+
+              {/* Campaign-level Generation Settings */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-6">
+                {/* Optimize Per Platform Toggle */}
+                <div className="flex items-center justify-between px-5 py-4 bg-white dark:bg-palette-dark-lighter rounded-xl shadow-sm border border-gray-200 dark:border-palette-cream/10">
+                  <div className="flex items-center gap-2">
+                    <Layers className="h-4 w-4 text-palette-orange" />
+                    <div>
+                      <p className="text-sm font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
+                        {tPostLabels('optimizePerPlatform') || 'Optimize per platform'}
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-[250px]">
+                              <p className="text-xs">{tPostLabels('optimizePerPlatformTooltip') || 'When enabled, AI will tailor the content specifically for each platform (tone, length, hashtags). When disabled, the same content will be used across all selected platforms.'}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {tPostLabels('optimizePerPlatformDescription') || 'Generate unique content for each platform'}
+                      </p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={optimizePerPlatform}
+                    onCheckedChange={handleOptimizePerPlatformToggle}
+                    disabled={planApproved}
+                  />
+                </div>
+
+                {/* Include Hashtags Selector */}
+                <div className="flex items-center justify-between px-5 py-4 bg-white dark:bg-palette-dark-lighter rounded-xl shadow-sm border border-gray-200 dark:border-palette-cream/10">
+                  <div className="flex items-center gap-2">
+                    <Hash className="h-4 w-4 text-palette-orange" />
+                    <div>
+                      <p className="text-sm font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
+                        {tPostLabels('includeHashtags') || 'Include hashtags'}
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-[250px]">
+                              <p className="text-xs">{tPostLabels('includeHashtagsTooltip') || 'Controls whether AI adds hashtags to generated posts. "Always" ensures hashtags on every post, "Sometimes" lets AI decide based on context, "Never" omits hashtags entirely.'}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {tPostLabels('includeHashtagsDescription') || 'Add relevant hashtags to generated posts'}
+                      </p>
+                    </div>
+                  </div>
+                  <Select
+                    value={includeHashtags}
+                    onValueChange={(value) => handleIncludeHashtagsChange(value as 'always' | 'sometimes' | 'never')}
+                    disabled={planApproved}
+                  >
+                    <SelectTrigger className="w-[140px] bg-gray-100 dark:bg-palette-dark border border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-palette-orange focus:ring-palette-orange/20 h-9 transition-all text-palette-navy dark:text-palette-cream text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10">
+                      <SelectItem value="always">{tPostLabels('hashtagsAlways') || 'Always'}</SelectItem>
+                      <SelectItem value="sometimes">{tPostLabels('hashtagsSometimes') || 'Sometimes'}</SelectItem>
+                      <SelectItem value="never">{tPostLabels('hashtagsNever') || 'Never'}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
 
@@ -2387,7 +2590,7 @@ export default function CampaignPlanPage() {
                             size="sm"
                             onClick={() => handleGenerateWithAI(index)}
                             disabled={isBlocked || generatingPostIndex !== null}
-                            className="h-8 px-3 text-xs gap-1.5 bg-gray-900 hover:bg-gray-800 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white rounded-lg transition-all"
+                            className="h-8 px-3 text-xs gap-1.5 bg-gray-900 hover:bg-gray-900 dark:bg-palette-orange dark:hover:bg-palette-orange text-white rounded-lg transition-all shadow-none"
                           >
                             {generatingPostIndex === index ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -2400,13 +2603,12 @@ export default function CampaignPlanPage() {
                           </Button>
                           <Button
                             size="icon"
-                            variant="ghost"
                             onClick={() => handleClearDecision(index)}
                             disabled={!isAccepted && !isDiscarded}
-                            className={`h-8 w-8 rounded-lg transition-all ${
+                            className={`h-8 w-8 rounded-lg transition-all shadow-none hover:bg-gray-500 ${
                               !isAccepted && !isDiscarded
-                                ? 'bg-gray-500/50 cursor-not-allowed opacity-50' 
-                                : 'bg-gray-500 hover:bg-gray-600'
+                                ? 'bg-gray-500/50 cursor-not-allowed opacity-50 hover:bg-gray-500/50'
+                                : 'bg-gray-500'
                             }`}
                             title={!isAccepted && !isDiscarded ? 'No decision to clear' : tPostTooltips('clearDecision')}
                           >
@@ -2414,13 +2616,12 @@ export default function CampaignPlanPage() {
                           </Button>
                           <Button
                             size="icon"
-                            variant="ghost"
                             onClick={() => handleDiscardPost(index)}
                             disabled={isDiscarded}
-                            className={`h-8 w-8 rounded-lg transition-all ${
-                              isDiscarded 
-                                ? 'bg-red-500/50 cursor-not-allowed opacity-50' 
-                                : 'bg-red-500 hover:bg-red-600'
+                            className={`h-8 w-8 rounded-lg transition-all shadow-none hover:bg-red-500 ${
+                              isDiscarded
+                                ? 'bg-red-500/50 cursor-not-allowed opacity-50 hover:bg-red-500/50'
+                                : 'bg-red-500'
                             }`}
                             title={isDiscarded ? tPostTooltips('postDiscarded') : tPostTooltips('discardPost')}
                           >
@@ -2428,21 +2629,14 @@ export default function CampaignPlanPage() {
                           </Button>
                           <Button
                             size="icon"
-                            variant="ghost"
                             onClick={() => handleAcceptPost(index)}
-                            disabled={isAccepted || !isPostValid(post)}
-                            className={`h-8 w-8 rounded-lg transition-all ${
-                              isAccepted || !isPostValid(post)
-                                ? 'bg-green-500/50 cursor-not-allowed opacity-50' 
-                                : 'bg-green-500 hover:bg-green-600'
+                            disabled={isAccepted}
+                            className={`h-8 w-8 rounded-lg transition-all shadow-none hover:bg-green-500 ${
+                              isAccepted
+                                ? 'bg-green-500/50 cursor-not-allowed opacity-50 hover:bg-green-500/50'
+                                : 'bg-green-500'
                             }`}
-                            title={
-                              isAccepted 
-                                ? tPostTooltips('postAccepted') 
-                                : !isPostValid(post)
-                                ? 'Please fill in all required fields (Post Focus, Goal, Audience, Voice, Platforms, Date, Time)'
-                                : tPostTooltips('acceptPost')
-                            }
+                            title={isAccepted ? tPostTooltips('postAccepted') : tPostTooltips('acceptPost')}
                           >
                             <CheckCircle2 className="h-4 w-4 text-white" />
                           </Button>
@@ -2701,39 +2895,6 @@ export default function CampaignPlanPage() {
                           </div>
                         )}
 
-                        {/* Optimize Per Platform Toggle - only show when multiple platforms selected */}
-                        {post.platforms.length > 1 && (
-                          <div className="flex items-center justify-between p-2.5 bg-gray-50 dark:bg-gray-800/50 rounded-lg mt-3">
-                            <div className="flex items-center gap-2">
-                              <Layers className="h-4 w-4 text-palette-orange" />
-                              <div>
-                                <p className="text-xs font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
-                                  {tPostLabels('optimizePerPlatform') || 'Optimize per platform'}
-                                  <TooltipProvider>
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
-                                      </TooltipTrigger>
-                                      <TooltipContent side="top" className="max-w-[250px]">
-                                        <p className="text-xs">{tPostLabels('optimizePerPlatformTooltip') || 'When enabled, AI will tailor the content specifically for each platform (tone, length, hashtags). When disabled, the same content will be used across all selected platforms.'}</p>
-                                      </TooltipContent>
-                                    </Tooltip>
-                                  </TooltipProvider>
-                                </p>
-                                <p className="text-[10px] text-gray-500 dark:text-gray-400">
-                                  {tPostLabels('optimizePerPlatformDescription') || 'Generate unique content for each platform'}
-                                </p>
-                              </div>
-                            </div>
-                            <Switch
-                              checked={post.optimizePerPlatform || false}
-                              onCheckedChange={(checked) => {
-                                updatePost(index, { optimizePerPlatform: checked })
-                              }}
-                              disabled={isBlocked}
-                            />
-                          </div>
-                        )}
                       </div>
                     </CardContent>
                   </Card>
@@ -2873,7 +3034,7 @@ export default function CampaignPlanPage() {
             <AlertDialogCancel onClick={handleDiscardAndNavigate} className="border-gray-200 dark:border-palette-cream/20 dark:bg-transparent dark:text-palette-cream dark:hover:bg-palette-cream/10">
               Discard Changes
             </AlertDialogCancel>
-            <AlertDialogAction onClick={handleSaveAndNavigate} className="bg-palette-navy dark:bg-palette-orange text-white hover:bg-palette-navy/90 dark:hover:bg-palette-orange/90">
+            <AlertDialogAction onClick={handleSaveAndNavigate} className="bg-palette-navy dark:bg-palette-orange text-white">
               Save Changes
             </AlertDialogAction>
           </AlertDialogFooter>

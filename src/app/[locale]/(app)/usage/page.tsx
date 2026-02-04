@@ -417,7 +417,7 @@ export default function UsagePage() {
         {/* Usage Cards */}
         <div className="grid gap-4 md:gap-5 lg:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 mb-6">
           {/* Workspaces */}
-          <Card className="group bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-gray-700 shadow-sm hover:shadow-md transition-all duration-300 hover:border-palette-navy/30 dark:hover:border-palette-orange/30">
+          <Card className="group bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-gray-700 shadow-sm hover:shadow-md transition-all duration-300 hover:border-palette-navy/30">
             <CardHeader className="border-b border-gray-200 dark:border-gray-700 bg-gradient-to-br from-palette-cream/40 dark:from-palette-orange/15 via-palette-cream/20 dark:via-palette-orange/10 to-transparent pb-5">
               <div className="flex flex-col gap-3">
                 <div className="flex items-center gap-3">
@@ -459,7 +459,7 @@ export default function UsagePage() {
           </Card>
 
           {/* Social Accounts */}
-          <Card className="group bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-gray-700 shadow-sm hover:shadow-md transition-all duration-300 hover:border-palette-navy/30 dark:hover:border-palette-orange/30">
+          <Card className="group bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-gray-700 shadow-sm hover:shadow-md transition-all duration-300 hover:border-palette-navy/30">
             <CardHeader className="border-b border-gray-200 dark:border-gray-700 bg-gradient-to-br from-palette-cream/40 dark:from-palette-orange/15 via-palette-cream/20 dark:via-palette-orange/10 to-transparent pb-5">
               <div className="flex flex-col gap-3">
                 <div className="flex items-center gap-3">
@@ -515,7 +515,7 @@ export default function UsagePage() {
           </Card>
 
           {/* Scheduled Posts */}
-          <Card className="group bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-gray-700 shadow-sm hover:shadow-md transition-all duration-300 hover:border-palette-navy/30 dark:hover:border-palette-orange/30">
+          <Card className="group bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-gray-700 shadow-sm hover:shadow-md transition-all duration-300 hover:border-palette-navy/30">
             <CardHeader className="border-b border-gray-200 dark:border-gray-700 bg-gradient-to-br from-palette-cream/40 dark:from-palette-orange/15 via-palette-cream/20 dark:via-palette-orange/10 to-transparent pb-5">
               <div className="flex flex-col gap-3">
                 <div className="flex items-center gap-3">
@@ -714,7 +714,7 @@ export default function UsagePage() {
                                 className={cn(
                                   "cursor-pointer",
                                   currentPage === page
-                                    ? "bg-palette-dark text-white dark:bg-palette-orange dark:text-palette-cream border-0 shadow-sm hover:bg-palette-dark/90 dark:hover:bg-palette-orange/90 font-semibold"
+                                    ? "bg-palette-dark text-white dark:bg-palette-orange dark:text-palette-cream border-0 shadow-sm hover:bg-palette-dark/90 font-semibold"
                                     : "hover:bg-gray-100 dark:hover:bg-palette-dark-lighter text-palette-dark/70 dark:text-palette-cream/70"
                                 )}
                               >
