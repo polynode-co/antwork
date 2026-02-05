@@ -64,7 +64,7 @@ const formatDate = (date: Date, locale: string) => {
 
 const formatOperationName = (operation?: string): string => {
   if (!operation) return 'Unknown Operation'
-  
+
   // Map operation names to user-friendly labels
   const operationMap: Record<string, string> = {
     'generate-text': 'Generate Text',
@@ -76,8 +76,9 @@ const formatOperationName = (operation?: string): string => {
     'chat-base': 'AI Chat',
     'chat-brand-search': 'Brand Search Chat',
     'chat-web-search': 'Web Search Chat',
+    'image-generation': 'Image Generation',
   }
-  
+
   return operationMap[operation] || operation
     .replace(/-/g, ' ')
     .replace(/\b\w/g, l => l.toUpperCase())
@@ -509,8 +510,8 @@ export function AICreditUsageTable({
                     <Filter className={cn("h-3.5 w-3.5 text-palette-dark/70 dark:text-palette-cream/70", operationFilter.length > 0 && "text-palette-orange")} />
                   </Button>
                 </DropdownMenuTrigger>
-                  <DropdownMenuContent 
-                    align="end" 
+                  <DropdownMenuContent
+                    align="end"
                     className={cn(
                       "bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10 min-w-[200px]",
                       "shadow-lg shadow-palette-navy/5"

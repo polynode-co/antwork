@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
-import { ChatbotInput } from '@/components/ui/chatbot-input'
+import { ChatbotInput, TextModelType, ImageModelType } from '@/components/ui/chatbot-input'
 import { Loader2, Check, X, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -750,7 +750,7 @@ export function AIChatTab({
 
   const handleSendCallCountRef = useRef(0);
   
-  const handleSend = async (prompt: string, mentionedPageUrls?: string[], selectedTool?: string | null) => {
+  const handleSend = async (prompt: string, mentionedPageUrls?: string[], selectedTool?: string | null, textModel?: TextModelType, imageModel?: ImageModelType) => {
     // mentionedPageUrls parameter kept for backward compatibility but no longer used
     if (!prompt.trim() || isGenerating || isReadOnly) return
 
@@ -872,6 +872,7 @@ export function AIChatTab({
             messages: updatedMessages, // Include full conversation history with preserved suggestions
             existingImageBase64: existingImageBase64, // Pass previous image for iteration
             existingImageMimeType: existingImageMimeType,
+            model: imageModel || 'gemini-2.5-flash-image', // Pass selected image model
           }),
         })
 
@@ -942,6 +943,7 @@ export function AIChatTab({
           currentPost: baseText,
           messages: updatedMessages.slice(-5), // Only send last 5 messages for context
           activePlatform: activePlatformTab, // Pass active platform for context
+          model: textModel || 'gemini-2.5-flash', // Pass selected text model
           // Validation context for AI to understand constraints
           validationContext: {
             errors: validationErrors,

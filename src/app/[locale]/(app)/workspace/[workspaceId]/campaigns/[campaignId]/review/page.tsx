@@ -147,19 +147,50 @@ export default function CampaignReviewPage() {
   const pendingEditsRef = React.useRef<Map<string, {
     content: string
     platformTexts: Record<string, string>
-    isPlatformOptimized: boolean
+    platforms: string[]
   }>>(new Map())
   const [keptMediaUrls, setKeptMediaUrls] = React.useState<string[]>([])
   const [newMediaFiles, setNewMediaFiles] = React.useState<MediaFile[]>([])
-  const [editPlatforms, setEditPlatforms] = React.useState<string[]>([])
+  const [editPlatforms, setEditPlatformsState] = React.useState<string[]>([])
+  // Ref to track latest platforms value immediately (avoids race condition with async state updates)
+  const editPlatformsRef = React.useRef<string[]>([])
+  // Wrapper that updates both state and ref
+  const setEditPlatforms = React.useCallback((value: string[] | ((prev: string[]) => string[])) => {
+    setEditPlatformsState(prev => {
+      const newValue = typeof value === 'function' ? value(prev) : value
+      editPlatformsRef.current = newValue
+      return newValue
+    })
+  }, [])
   const [bulkActionDialog, setBulkActionDialog] = React.useState<{ open: boolean; action: 'approve' | 'discard' | 'clear'; count: number }>({ open: false, action: 'approve', count: 0 })
   // Track selected platform for viewing platform-specific text (key: postId, value: platform name)
   const [selectedPlatformForView, setSelectedPlatformForView] = React.useState<Map<string, string>>(new Map())
   // Platform optimization state
-  const [isPlatformOptimized, setIsPlatformOptimized] = React.useState(false)
   const [platformTexts, setPlatformTexts] = React.useState<Record<string, string>>({})
-  const [activePlatformTab, setActivePlatformTab] = React.useState<string | null>(null)
+  const [activeTab, setActiveTab] = React.useState<string>('base')
   const [isOptimizingPlatforms] = React.useState(false)
+
+  // Handler for adding a platform tab
+  const handleAddPlatformTab = React.useCallback((platformKey: string) => {
+    setPlatformTexts(prev => ({
+      ...prev,
+      [platformKey]: editContent  // Initialize with base content
+    }))
+    setActiveTab(platformKey)
+  }, [editContent])
+
+  // Handler for removing a platform tab
+  const handleRemovePlatformTab = React.useCallback((platformKey: string) => {
+    setPlatformTexts(prev => {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { [platformKey]: _removed, ...rest } = prev
+      return rest
+    })
+    if (activeTab === platformKey) {
+      setActiveTab('base')
+    }
+  }, [activeTab])
+
   // AI Content Modal state
   const [showAIContentModal, setShowAIContentModal] = React.useState(false)
   const [brandDna, setBrandDna] = React.useState<BrandDNA | null>(null)
@@ -693,11 +724,12 @@ export default function CampaignReviewPage() {
 
     // Create a state snapshot for comparison
     // Note: keptMediaUrls order matters, so don't sort it
+    // Use ref for platforms to get latest value (avoids race condition with async state updates)
     const currentState = JSON.stringify({
       content: editContent,
       date: editDate,
       time: editTime,
-      platforms: editPlatforms.sort(),
+      platforms: [...editPlatformsRef.current].sort(),
       keptMediaUrls: keptMediaUrls, // Preserve order for media URLs
       newMediaFilesCount: newMediaFiles.length,
       platformTexts: platformTexts
@@ -734,7 +766,7 @@ export default function CampaignReviewPage() {
       }
       
       // Validate at least one platform is selected
-      if (editPlatforms.length === 0) {
+      if (editPlatformsRef.current.length === 0) {
         // Don't show error toast for autosave, just skip
         setIsAutoSaving(false)
         return
@@ -743,8 +775,8 @@ export default function CampaignReviewPage() {
       // Validate platforms that require media have media attached
       const allMediaUrls = [...keptMediaUrls]
       const allMediaFiles = [...newMediaFiles]
-      
-      for (const platformOrId of editPlatforms) {
+
+      for (const platformOrId of editPlatformsRef.current) {
         const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
         if (!account) continue
         
@@ -842,30 +874,20 @@ export default function CampaignReviewPage() {
         mediaUrls: mediaUrls // Always include mediaUrls array
       }
 
-      // If post has platform-specific texts, always include them in the save
-      // Use the platformTexts state (synced from ComposeCanvas) rather than stale editingPost.platformTexts
-      let platformTextsToSave: Record<string, string> | undefined
+      // Save platform-specific texts from the current state
+      // The platformTexts state is the source of truth (synced from ComposeCanvas via onPlatformTextsChange)
+      // Base content is saved separately as content.text above
+      // Always use the current platformTexts state - if user removed all tabs, save empty object
+      // to clear platform texts from the post
       const hasPlatformTextsState = Object.keys(platformTexts).length > 0
       const hasPlatformTextsOnPost = editingPost.platformTexts && Object.keys(editingPost.platformTexts).length > 0
-      if (hasPlatformTextsState || hasPlatformTextsOnPost) {
-        // Prefer the live platformTexts state (updated by ComposeCanvas via onPlatformTextsChange)
-        // Fall back to editingPost.platformTexts for initial values
-        platformTextsToSave = hasPlatformTextsState
-          ? { ...platformTexts }
-          : { ...editingPost.platformTexts }
-        // When platform optimization is NOT enabled, the user edits a single textarea (editContent)
-        // so we sync editContent into the selected platform's text to keep them consistent.
-        // When platform optimization IS enabled, each platform tab updates platformTexts directly
-        // via onPlatformTextsChange, so editContent is stale and must NOT overwrite platform texts.
-        if (!isPlatformOptimized) {
-          const selectedValue = selectedPlatformForView.get(editingPost.id)
-          if (selectedValue) {
-            const account = socialAccounts.find(acc => acc.id === selectedValue)
-            const platformKey = account ? account.platform.toLowerCase() : selectedValue.toLowerCase()
-            platformTextsToSave[platformKey] = editContent.trim()
-          }
-        }
-      }
+
+      // If state has platform texts, save them; if post had texts but state is empty, explicitly clear them
+      const platformTextsToSave: Record<string, string> | undefined = hasPlatformTextsState
+        ? { ...platformTexts }
+        : hasPlatformTextsOnPost
+          ? {} // Explicitly save empty object to clear platform texts
+          : undefined
 
       // Log content to verify mediaUrls are included
       console.log('Saving post with mediaUrls:', mediaUrls.length, 'Content mediaUrls:', content.mediaUrls?.length || 0, 'URLs:', content.mediaUrls)
@@ -880,7 +902,7 @@ export default function CampaignReviewPage() {
           postId: editingPost.id,
           content,
           scheduledFor: scheduledDateTime.toISOString(),
-          platforms: editPlatforms,
+          platforms: editPlatformsRef.current,
           platformTexts: platformTextsToSave,
           userId: user.uid
         })
@@ -896,7 +918,7 @@ export default function CampaignReviewPage() {
           content: editContent,
           date: editDate,
           time: editTime,
-          platforms: editPlatforms.sort(),
+          platforms: [...editPlatformsRef.current].sort(),
           keptMediaUrls: finalKeptMediaUrls, // Preserve order for media URLs
           newMediaFilesCount: 0,
           platformTexts: platformTexts
@@ -936,7 +958,7 @@ export default function CampaignReviewPage() {
     } finally {
       setIsAutoSaving(false)
     }
-  }, [editingPost, editContent, editDate, editTime, editPlatforms, keptMediaUrls, newMediaFiles, user, workspaceId, refreshPosts, selectedPlatformForView, socialAccounts, canSelectPlatform, platformTexts, isPlatformOptimized])
+  }, [editingPost, editContent, editDate, editTime, editPlatforms, keptMediaUrls, newMediaFiles, user, workspaceId, refreshPosts, socialAccounts, canSelectPlatform, platformTexts])
 
   // Keep autoSave ref current to avoid stale closures when flushing from other effects
   React.useEffect(() => {
@@ -994,14 +1016,13 @@ export default function CampaignReviewPage() {
         }
         // Update platform state from the resolved post so ComposeCanvas
         // displays the correct platform texts (not stale ones from the previous post)
-        const hasOptimization = selectedPost.platformTexts && Object.keys(selectedPost.platformTexts).length > 0
-        setIsPlatformOptimized(hasOptimization || false)
         setPlatformTexts(selectedPost.platformTexts || {})
+        const hasOptimization = selectedPost.platformTexts && Object.keys(selectedPost.platformTexts).length > 0
         if (hasOptimization && selectedPost.platformTexts) {
           const firstPlatform = Object.keys(selectedPost.platformTexts)[0]
-          setActivePlatformTab(firstPlatform || null)
+          setActiveTab(firstPlatform || 'base')
         } else {
-          setActivePlatformTab(null)
+          setActiveTab('base')
         }
         return
       }
@@ -1014,7 +1035,7 @@ export default function CampaignReviewPage() {
           pendingEditsRef.current.set(editingPost.id, {
             content: editContent,
             platformTexts: { ...platformTexts },
-            isPlatformOptimized
+            platforms: [...editPlatformsRef.current]  // Use ref to get latest value (avoids race condition)
           })
           // Flush pending autosave for the previous post
           if (autosaveTimeoutRef.current) {
@@ -1072,12 +1093,13 @@ export default function CampaignReviewPage() {
           // Restore from cache — these are the user's most recent unsaved edits
           setEditContent(cachedEdits.content)
           setPlatformTexts(cachedEdits.platformTexts)
-          setIsPlatformOptimized(cachedEdits.isPlatformOptimized)
-          if (cachedEdits.isPlatformOptimized && Object.keys(cachedEdits.platformTexts).length > 0) {
+          setEditPlatforms(cachedEdits.platforms)
+          // Set activeTab based on cached platformTexts
+          if (Object.keys(cachedEdits.platformTexts).length > 0) {
             const firstPlatform = Object.keys(cachedEdits.platformTexts)[0]
-            setActivePlatformTab(firstPlatform || null)
+            setActiveTab(firstPlatform || 'base')
           } else {
-            setActivePlatformTab(null)
+            setActiveTab('base')
           }
         } else {
           // No cache — initialize from DB data
@@ -1094,14 +1116,13 @@ export default function CampaignReviewPage() {
           }
 
           // Initialize platform optimization state from the selected post
-          const hasOptimization = selectedPost.platformTexts && Object.keys(selectedPost.platformTexts).length > 0
-          setIsPlatformOptimized(hasOptimization || false)
           setPlatformTexts(selectedPost.platformTexts || {})
+          const hasOptimization = selectedPost.platformTexts && Object.keys(selectedPost.platformTexts).length > 0
           if (hasOptimization && selectedPost.platformTexts) {
             const firstPlatform = Object.keys(selectedPost.platformTexts)[0]
-            setActivePlatformTab(firstPlatform || null)
+            setActiveTab(firstPlatform || 'base')
           } else {
-            setActivePlatformTab(null)
+            setActiveTab('base')
           }
         }
 
@@ -1109,29 +1130,32 @@ export default function CampaignReviewPage() {
         setNewMediaFiles([])
         setIsSaved(false)
 
-        // Normalize platforms: convert platform names to account IDs
-        const normalizedPlatforms: string[] = []
-        const accountIdSet = new Set<string>()
+        // Only initialize platforms from DB if we didn't restore from cache
+        if (!cachedEdits) {
+          // Normalize platforms: convert platform names to account IDs
+          const normalizedPlatforms: string[] = []
+          const accountIdSet = new Set<string>()
 
-        selectedPost.platforms.forEach(platformOrId => {
-          const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
-          if (accountById) {
-            if (!accountIdSet.has(accountById.id)) {
-              normalizedPlatforms.push(accountById.id)
-              accountIdSet.add(accountById.id)
-            }
-          } else {
-            const accountsForPlatform = socialAccounts.filter(account => account.platform === platformOrId && account.isActive)
-            accountsForPlatform.forEach(account => {
-              if (!accountIdSet.has(account.id)) {
-                normalizedPlatforms.push(account.id)
-                accountIdSet.add(account.id)
+          selectedPost.platforms.forEach(platformOrId => {
+            const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
+            if (accountById) {
+              if (!accountIdSet.has(accountById.id)) {
+                normalizedPlatforms.push(accountById.id)
+                accountIdSet.add(accountById.id)
               }
-            })
-          }
-        })
+            } else {
+              const accountsForPlatform = socialAccounts.filter(account => account.platform === platformOrId && account.isActive)
+              accountsForPlatform.forEach(account => {
+                if (!accountIdSet.has(account.id)) {
+                  normalizedPlatforms.push(account.id)
+                  accountIdSet.add(account.id)
+                }
+              })
+            }
+          })
 
-        setEditPlatforms(normalizedPlatforms)
+          setEditPlatforms(normalizedPlatforms)
+        }
 
         const date = new Date(selectedPost.scheduledFor)
         // Format date in local timezone to avoid timezone issues
@@ -2071,14 +2095,13 @@ export default function CampaignReviewPage() {
   const handleAIGeneratePlatformContent = React.useCallback(async (generatedPlatformTexts: Record<string, string>, imageOptions?: ImageGenerationOptions) => {
     if (!selectedPostId) return
 
-    // Enable platform optimization and set the texts
-    setIsPlatformOptimized(true)
+    // Set the platform texts (isPlatformOptimized is derived from platformTexts)
     setPlatformTexts(generatedPlatformTexts)
 
     // Set the first platform as active tab
     const firstPlatform = Object.keys(generatedPlatformTexts)[0]
     if (firstPlatform) {
-      setActivePlatformTab(firstPlatform)
+      setActiveTab(firstPlatform)
     }
 
     // Also update editContent with the first platform's text for display
@@ -2686,15 +2709,17 @@ export default function CampaignReviewPage() {
             onDiscard={selectedPostId ? () => handleMarkPostForDiscard(selectedPostId) : undefined}
             onClearDecision={selectedPostId ? () => handleClearDecision(selectedPostId) : undefined}
             // Platform optimization props
-            isPlatformOptimized={isPlatformOptimized}
-            onPlatformOptimizedChange={setIsPlatformOptimized}
             platformTexts={platformTexts}
             onPlatformTextsChange={setPlatformTexts}
-            activePlatformTab={activePlatformTab}
-            onActivePlatformTabChange={setActivePlatformTab}
+            activeTab={activeTab}
+            onActiveTabChange={setActiveTab}
+            onAddPlatformTab={handleAddPlatformTab}
+            onRemovePlatformTab={handleRemovePlatformTab}
             isOptimizingPlatforms={isOptimizingPlatforms}
             onContentChange={setEditContent}
             onValidationChange={setIsCurrentPostValid}
+            onPlatformsChange={setEditPlatforms}
+            platforms={editPlatforms}
           />
         </div>
       ) : null}

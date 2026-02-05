@@ -86,9 +86,8 @@ export default function ComposePage() {
     instagramReelConfigs?: Record<string, { postToGrid?: boolean }>
     instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
     youtubeConfigs?: Record<string, { privacyStatus?: string }>
-    isPlatformOptimized?: boolean
     platformTexts?: Record<string, string>
-    activePlatformTab?: string | null
+    activeTab?: string
   }, currentDraftId?: string | null) => {
     if (typeof window === 'undefined') return
     try {
@@ -232,10 +231,33 @@ export default function ComposePage() {
   }, [])
 
   // Platform optimization state
-  const [isPlatformOptimized, setIsPlatformOptimized] = useState(persistedState?.isPlatformOptimized || false)
   const [platformTexts, setPlatformTexts] = useState<Record<string, string>>(persistedState?.platformTexts || {})
-  const [activePlatformTab, setActivePlatformTab] = useState<string | null>(persistedState?.activePlatformTab || null)
+  const [activeTab, setActiveTab] = useState<string>(persistedState?.activeTab || 'base')
   const [isOptimizingPlatforms] = useState(false)
+
+  // Derive isPlatformOptimized from platformTexts (for backward compatibility with other parts of the app)
+  const isPlatformOptimized = Object.keys(platformTexts).length > 0
+
+  // Handler for adding a platform tab
+  const handleAddPlatformTab = useCallback((platformKey: string) => {
+    setPlatformTexts(prev => ({
+      ...prev,
+      [platformKey]: content  // Initialize with base content
+    }))
+    setActiveTab(platformKey)
+  }, [content])
+
+  // Handler for removing a platform tab
+  const handleRemovePlatformTab = useCallback((platformKey: string) => {
+    setPlatformTexts(prev => {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { [platformKey]: _removed, ...rest } = prev
+      return rest
+    })
+    if (activeTab === platformKey) {
+      setActiveTab('base')
+    }
+  }, [activeTab])
 
   // AI Content Modal state
   const [showAIContentModal, setShowAIContentModal] = useState(false)
@@ -339,12 +361,12 @@ export default function ComposePage() {
       }
     })
 
-    // Enable platform optimization and set the texts
-    setIsPlatformOptimized(true)
+    // Set the platform texts (isPlatformOptimized is derived from platformTexts)
     setPlatformTexts(newPlatformTexts)
-    // Set active tab to first selected platform
-    if (selectedPlatforms.length > 0) {
-      setActivePlatformTab(selectedPlatforms[0])
+    // Set active tab to first platform in the generated texts
+    const firstPlatformKey = Object.keys(newPlatformTexts)[0]
+    if (firstPlatformKey) {
+      setActiveTab(firstPlatformKey)
     }
 
     // Set base content to first platform's content if empty
@@ -679,9 +701,8 @@ export default function ComposePage() {
         setScheduledDate(persistedState.scheduledDate || '')
         setScheduledTime(persistedState.scheduledTime || '')
         setSelectedCampaign(persistedState.selectedCampaign || '')
-        setIsPlatformOptimized(persistedState.isPlatformOptimized || false)
         setPlatformTexts(persistedState.platformTexts || {})
-        setActivePlatformTab(persistedState.activePlatformTab || null)
+        setActiveTab(persistedState.activeTab || 'base')
       } else {
         // Load from draft as normal
         setContent(draftPost.content.text || '')
@@ -732,17 +753,15 @@ export default function ComposePage() {
 
         // Restore platform optimization state from draft
         if (draftPost.platformTexts && Object.keys(draftPost.platformTexts).length > 0) {
-          setIsPlatformOptimized(draftPost.optimizePerPlatform || true)
           setPlatformTexts(draftPost.platformTexts)
-          // Set active tab to first selected platform account
-          const firstAccountId = accountIds[0]
-          if (firstAccountId) {
-            setActivePlatformTab(firstAccountId)
+          // Set active tab to first platform key in the texts
+          const firstPlatformKey = Object.keys(draftPost.platformTexts)[0]
+          if (firstPlatformKey) {
+            setActiveTab(firstPlatformKey)
           }
         } else {
-          setIsPlatformOptimized(false)
           setPlatformTexts({})
-          setActivePlatformTab(null)
+          setActiveTab('base')
         }
 
         // Clear persisted state when loading a saved draft (only if not using localStorage content)
@@ -968,14 +987,13 @@ export default function ComposePage() {
         instagramReelConfigs,
         instagramFacebookPostConfigs,
         youtubeConfigs,
-        isPlatformOptimized,
         platformTexts,
-        activePlatformTab
+        activeTab
       }, draftId)
     }, 500) // Save after 500ms of no changes
 
     return () => clearTimeout(timeoutId)
-  }, [composeMode, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, isPlatformOptimized, platformTexts, activePlatformTab, draftId, savePersistedState])
+  }, [composeMode, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, platformTexts, activeTab, draftId, savePersistedState])
 
   // Load drafts when component mounts or when draft IDs change (using string to avoid infinite loops)
   useEffect(() => {
@@ -1165,9 +1183,8 @@ export default function ComposePage() {
       setScheduledDate('')
       setScheduledTime('')
       setDraftId(null)
-      setIsPlatformOptimized(false)
       setPlatformTexts({})
-      setActivePlatformTab(null)
+      setActiveTab('base')
 
       // Clear persisted state
       clearPersistedState()
@@ -1214,9 +1231,8 @@ export default function ComposePage() {
     setPublishMode('now')
     setScheduledDate('')
     setScheduledTime('')
-    setIsPlatformOptimized(false)
     setPlatformTexts({})
-    setActivePlatformTab(null)
+    setActiveTab('base')
 
     // Refresh posts to get latest data
     await refreshPosts()
@@ -1944,12 +1960,12 @@ export default function ComposePage() {
               youtubeConfigs={youtubeConfigs}
               onYoutubeConfigChange={handleYoutubeConfigChange}
               // Platform optimization props
-              isPlatformOptimized={isPlatformOptimized}
-              onPlatformOptimizedChange={setIsPlatformOptimized}
               platformTexts={platformTexts}
               onPlatformTextsChange={setPlatformTexts}
-              activePlatformTab={activePlatformTab}
-              onActivePlatformTabChange={setActivePlatformTab}
+              activeTab={activeTab}
+              onActiveTabChange={setActiveTab}
+              onAddPlatformTab={handleAddPlatformTab}
+              onRemovePlatformTab={handleRemovePlatformTab}
               isOptimizingPlatforms={isOptimizingPlatforms}
             />
         </div>

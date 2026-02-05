@@ -11,6 +11,7 @@ export interface AICreditUsageRecord {
   workspaceName?: string;
   workspaceLogo?: string; // Workspace brand logo URL
   operation?: string;
+  model?: string; // AI model used (e.g., 'gemini-2.5-flash', 'gemini-3-flash-preview')
   campaignId?: string;
   postId?: string;
   creditsUsed: number;
@@ -110,6 +111,7 @@ export async function GET(request: NextRequest) {
         workspaceName,
         workspaceLogo,
         operation: data.operation as string | undefined,
+        model: data.model as string | undefined,
         campaignId: data.campaignId as string | undefined,
         postId: data.postId as string | undefined,
         creditsUsed: data.creditsUsed as number,

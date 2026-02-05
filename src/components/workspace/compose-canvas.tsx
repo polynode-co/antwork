@@ -103,17 +103,21 @@ interface ComposeCanvasProps {
   youtubeConfigs?: Record<string, { privacyStatus?: string }>
   onYoutubeConfigChange?: (accountId: string, config: { privacyStatus?: string }) => void
   // Platform optimization props
-  isPlatformOptimized?: boolean
-  onPlatformOptimizedChange?: (enabled: boolean) => void
   platformTexts?: Record<string, string>
   onPlatformTextsChange?: (texts: Record<string, string>) => void
-  activePlatformTab?: string | null
-  onActivePlatformTabChange?: (platformId: string) => void
+  activeTab?: string  // 'base' or platform name (lowercase)
+  onActiveTabChange?: (tab: string) => void
+  onAddPlatformTab?: (platformKey: string) => void
+  onRemovePlatformTab?: (platformKey: string) => void
   isOptimizingPlatforms?: boolean
   // Content change callback (used by review page to sync autosave)
   onContentChange?: (content: string) => void
   // Validation change callback (used by review page to track validation state)
   onValidationChange?: (isValid: boolean) => void
+  // Platform change callback (used by review page to sync platform selection for autosave)
+  onPlatformsChange?: (platforms: string[]) => void
+  // Platforms passed from parent (used in review mode to sync with parent state)
+  platforms?: string[]
 }
 
 export function ComposeCanvas({
@@ -183,20 +187,34 @@ export function ComposeCanvas({
   youtubeConfigs = {},
   onYoutubeConfigChange,
   // Platform optimization props
-  isPlatformOptimized = false,
-  onPlatformOptimizedChange,
   platformTexts = {},
   onPlatformTextsChange,
-  activePlatformTab = null,
-  onActivePlatformTabChange,
+  activeTab = 'base',
+  onActiveTabChange,
+  onAddPlatformTab,
+  onRemovePlatformTab,
   isOptimizingPlatforms = false,
   onContentChange,
   onValidationChange,
+  onPlatformsChange,
+  platforms: platformsProp,
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
   const { state: sidebarState } = useSidebar()
   const isSidebarCollapsed = sidebarState === 'collapsed'
+
+  // Derive isPlatformOptimized from platformTexts
+  const isPlatformOptimized = Object.keys(platformTexts).length > 0
+
+  // Convert activeTab to activePlatformTab (account ID) for backward compatibility with internal logic
+  // activeTab is 'base' or platform name (lowercase), but some internal logic expects account ID
+  const activePlatformTab = React.useMemo(() => {
+    if (activeTab === 'base') return null
+    // Find the account ID for this platform name
+    const account = socialAccounts.find(acc => acc.platform.toLowerCase() === activeTab)
+    return account?.id || null
+  }, [activeTab, socialAccounts])
 
   // Derive read-only state from review decision
   const isReadOnly = reviewDecision != null
@@ -234,7 +252,13 @@ export function ComposeCanvas({
   const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
   const [selectedPlatformForView, setSelectedPlatformForView] = React.useState<Map<string, string>>(new Map())
   // Convert platform names to account IDs for editPlatforms
+  // In review mode, prefer using the platforms prop from parent (review page) as source of truth
   const initialPlatforms = React.useMemo(() => {
+    // In review mode, use the platforms prop if provided (this is the source of truth from review page)
+    if (mode === 'review' && platformsProp) {
+      return platformsProp
+    }
+    // Otherwise compute from displayPost
     if (!displayPost?.platforms) return []
     return displayPost.platforms.map(platformName => {
       // Check if it's already an account ID
@@ -244,16 +268,38 @@ export function ComposeCanvas({
       const accountByPlatform = socialAccounts.find(a => a.platform === platformName)
       return accountByPlatform?.id || platformName
     })
-  }, [displayPost?.platforms, socialAccounts])
-  const [editPlatforms, setEditPlatforms] = React.useState<string[]>(initialPlatforms)
+  }, [mode, platformsProp, displayPost?.platforms, socialAccounts])
+  // In compose mode, we need local state. In review mode, we use the prop from review page.
+  const [editPlatformsLocal, setEditPlatformsLocal] = React.useState<string[]>(initialPlatforms)
+
+  // In review mode, use platformsProp directly (review page is source of truth)
+  // In compose mode, use local state
+  const editPlatforms = (mode === 'review' && platformsProp) ? platformsProp : editPlatformsLocal
+
+  // Wrapper to update platforms - in review mode, only call onPlatformsChange
+  // In compose mode, update local state
+  const setEditPlatforms = React.useCallback((value: string[] | ((prev: string[]) => string[])) => {
+    if (mode === 'review' && onPlatformsChange) {
+      // In review mode, compute new value and pass to parent
+      const newValue = typeof value === 'function' ? value(editPlatforms) : value
+      onPlatformsChange(newValue)
+    } else {
+      // In compose mode, update local state
+      setEditPlatformsLocal(value)
+    }
+  }, [mode, onPlatformsChange, editPlatforms])
+
   const [keptMediaUrls, setKeptMediaUrls] = React.useState<string[]>(displayPost?.content?.mediaUrls || [])
   // Refs to access current values in useEffect without causing dependency issues
   const keptMediaUrlsRef = React.useRef(keptMediaUrls)
-  
-  // Sync editPlatforms when initialPlatforms changes (e.g., when draftPost is cleared after successful post)
+
+  // Sync editPlatformsLocal when initialPlatforms changes (only for compose mode)
   React.useEffect(() => {
-    setEditPlatforms(initialPlatforms)
-  }, [initialPlatforms])
+    if (mode !== 'review') {
+      setEditPlatformsLocal(initialPlatforms)
+    }
+  }, [initialPlatforms, mode])
+
   const [showAvailablePlatforms, setShowAvailablePlatforms] = React.useState(false)
   const [mediaSelectionDialogOpen, setMediaSelectionDialogOpen] = React.useState(false)
   const [selectedMediaUrls, setSelectedMediaUrls] = React.useState<string[] | null>(null)
@@ -499,61 +545,84 @@ export function ComposeCanvas({
     }
   }, [mode, draftPost?.content?.mediaUrls, draftPost?.id])
 
+  // Check if tab mode is enabled (callback provided for platform text changes)
+  // This determines whether to use the new tab-based system or legacy platform viewing
+  const isTabModeEnabled = !!onPlatformTextsChange
+
   // Get post text (platform-specific if available)
+  // When tab mode is enabled (onPlatformTextsChange provided), always return base content
+  // because the tab system handles platform-specific content separately
   const getPostText = React.useCallback((post: ScheduledPost): string => {
+    // In tab mode, always return base content - platform texts are handled by tabs
+    if (isTabModeEnabled) {
+      return post.content.text
+    }
+
+    // Legacy mode: check for platform-specific text
     const selectedValue = selectedPlatformForView.get(post.id)
-    
+
     if (selectedValue) {
       const account = socialAccounts.find(acc => acc.id === selectedValue)
       const platformKey = account ? account.platform.toLowerCase() : selectedValue.toLowerCase()
-      
+
       if (post.platformTexts && post.platformTexts[platformKey]) {
         return post.platformTexts[platformKey]
       }
       return post.content.text
     }
-    
+
     if (post.platformTexts && Object.keys(post.platformTexts).length > 0) {
       const firstPlatform = Object.keys(post.platformTexts)[0]
       return post.platformTexts[firstPlatform] || post.content.text
     }
-    
+
     return post.content.text
-  }, [selectedPlatformForView, socialAccounts])
+  }, [selectedPlatformForView, socialAccounts, isTabModeEnabled])
+
+  // Track which post ID we've initialized to avoid re-initializing on effect re-runs
+  const initializedPostIdRef = React.useRef<string | null>(null)
 
   // Initialize editing state when post changes (but not in compose mode when draftPost exists)
   React.useEffect(() => {
     // Skip this effect in compose mode - we handle it separately
     if (mode === 'compose') return
-    
+
     if (displayPost) {
-      setEditingPost(displayPost)
-      const postText = getPostText(displayPost)
-      setEditContent(postText)
-      setEditDate(displayPost.scheduledFor.toISOString().split('T')[0])
-      const hours = displayPost.scheduledFor.getHours().toString().padStart(2, '0')
-      const minutes = displayPost.scheduledFor.getMinutes().toString().padStart(2, '0')
-      setEditTime(`${hours}:${minutes}`)
-      setEditPlatforms(displayPost.platforms || [])
-      setKeptMediaUrls(displayPost.content?.mediaUrls || [])
-      
-      // Initialize platform selection if post has platform-specific texts
-      if (displayPost.platformTexts && Object.keys(displayPost.platformTexts).length > 0) {
-        const firstPlatform = Object.keys(displayPost.platformTexts)[0]
-        const firstAccount = displayPost.platforms.find(platformOrId => {
-          const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
-          return account && account.platform.toLowerCase() === firstPlatform
-        })
-        if (firstAccount) {
-          setSelectedPlatformForView(prev => {
-            // Return same reference if already set - prevents infinite loops
-            if (prev.has(displayPost.id)) {
-              return prev
-            }
-            const newMap = new Map(prev)
-            newMap.set(displayPost.id, firstAccount)
-            return newMap
+      // Only fully initialize when switching to a different post
+      // This prevents re-initializing (and overwriting user edits) when the effect
+      // re-runs due to other dependency changes like getPostText
+      const isNewPost = initializedPostIdRef.current !== displayPost.id
+
+      if (isNewPost) {
+        initializedPostIdRef.current = displayPost.id
+        setEditingPost(displayPost)
+        const postText = getPostText(displayPost)
+        setEditContent(postText)
+        setEditDate(displayPost.scheduledFor.toISOString().split('T')[0])
+        const hours = displayPost.scheduledFor.getHours().toString().padStart(2, '0')
+        const minutes = displayPost.scheduledFor.getMinutes().toString().padStart(2, '0')
+        setEditTime(`${hours}:${minutes}`)
+        setEditPlatforms(displayPost.platforms || [])
+        setKeptMediaUrls(displayPost.content?.mediaUrls || [])
+
+        // Initialize platform selection if post has platform-specific texts
+        if (displayPost.platformTexts && Object.keys(displayPost.platformTexts).length > 0) {
+          const firstPlatform = Object.keys(displayPost.platformTexts)[0]
+          const firstAccount = displayPost.platforms.find(platformOrId => {
+            const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
+            return account && account.platform.toLowerCase() === firstPlatform
           })
+          if (firstAccount) {
+            setSelectedPlatformForView(prev => {
+              // Return same reference if already set - prevents infinite loops
+              if (prev.has(displayPost.id)) {
+                return prev
+              }
+              const newMap = new Map(prev)
+              newMap.set(displayPost.id, firstAccount)
+              return newMap
+            })
+          }
         }
       }
     }
@@ -562,7 +631,13 @@ export function ComposeCanvas({
   // Sync editContent when platform selection changes for viewing platform-specific text
   // Serialize the selected value for this post to avoid Map reference comparison issues
   const selectedPlatformValue = displayPost?.id ? selectedPlatformForView.get(displayPost.id) : undefined
+  // Note: This effect is for legacy platform viewing (sidebar platform selection)
+  // When using the tab-based platform optimization (onPlatformTextsChange is provided),
+  // we should NOT update editContent based on selectedPlatformForView, as the tabs handle this
   React.useEffect(() => {
+    // Skip this effect when tab-based platform optimization is enabled
+    // This prevents the legacy effect from overwriting base content when tabs are cleared
+    if (isTabModeEnabled) return
     if (!displayPost || !displayPost.platformTexts || !selectedPlatformValue) return
 
     const account = socialAccounts.find(acc => acc.id === selectedPlatformValue)
@@ -571,7 +646,7 @@ export function ComposeCanvas({
       const platformText = displayPost.platformTexts[platformKey]
       setEditContent(platformText)
     }
-  }, [selectedPlatformValue, displayPost?.id, socialAccounts.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedPlatformValue, displayPost?.id, socialAccounts.length, isTabModeEnabled]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sync content changes back to parent (review page) for autosave
   React.useEffect(() => {
@@ -1900,24 +1975,17 @@ export function ComposeCanvas({
                 if (hasAnySuggestions && hasPendingChanges_local) {
                   return (
                     <div className="flex flex-col flex-1 min-h-0 gap-3">
-                      {/* Header with title and platform optimization toggle */}
-                      <PostContentHeader
-                        isPlatformOptimized={isPlatformOptimized}
-                        onPlatformOptimizedChange={onPlatformOptimizedChange}
-                        canEnablePlatformOptimization={editPlatforms.length >= 2}
-                        isDisabled={true} // Disable toggle while suggestions are pending
+                      {/* Header with title */}
+                      <PostContentHeader />
+                      {/* Show platform tabs */}
+                      <PlatformTabsOnly
+                        selectedPlatforms={editPlatforms}
+                        socialAccounts={socialAccounts}
+                        platformTexts={platformTexts}
+                        activeTab={activeTab}
+                        baseContent={editContent}
+                        onActiveTabChange={onActiveTabChange || (() => {})}
                       />
-                      {/* Show platform tabs when platform optimization is enabled */}
-                      {isPlatformOptimized && editPlatforms.length >= 2 && (
-                        <PlatformTabsOnly
-                          selectedPlatforms={editPlatforms}
-                          socialAccounts={socialAccounts}
-                          platformTexts={platformTexts}
-                          activePlatformTab={activePlatformTab}
-                          baseContent={editContent}
-                          onPlatformTabChange={onActivePlatformTabChange || (() => {})}
-                        />
-                      )}
                       <div
                         className="border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark rounded-lg pt-4 px-4 pb-2 pr-0 relative overflow-visible flex flex-col flex-1 min-h-0"
                       >
@@ -1979,12 +2047,12 @@ export function ComposeCanvas({
                     isSavingDraft={mode === 'compose' ? isSavingDraft : false}
                     isLoadingDrafts={mode === 'compose' ? isLoadingDrafts : false}
                     // Platform optimization - show in compose and review modes
-                    isPlatformOptimized={isPlatformOptimized}
-                    onPlatformOptimizedChange={onPlatformOptimizedChange}
                     platformTexts={platformTexts}
                     onPlatformTextsChange={onPlatformTextsChange}
-                    activePlatformTab={activePlatformTab}
-                    onActivePlatformTabChange={onActivePlatformTabChange}
+                    activeTab={activeTab}
+                    onActiveTabChange={onActiveTabChange}
+                    onAddPlatformTab={isReadOnly ? undefined : onAddPlatformTab}
+                    onRemovePlatformTab={isReadOnly ? undefined : onRemovePlatformTab}
                     selectedPlatforms={editPlatforms}
                     socialAccounts={socialAccounts}
                     isOptimizingPlatforms={isOptimizingPlatforms}
@@ -2158,71 +2226,54 @@ export function ComposeCanvas({
             }
           }}
           onPlatformRemove={(platformOrId) => {
-            setEditPlatforms(prev => {
-              const updated = prev.filter(p => p !== platformOrId)
-              if (mode === 'compose' && onDraftUpdate && draftPost) {
-                onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
-              }
+            // Compute the updated platforms
+            const updated = editPlatforms.filter(p => p !== platformOrId)
 
-              if (isPlatformOptimized && prev.length >= 2) {
-                // When going from 2+ to 1, disable optimization and keep the remaining platform's text
-                if (updated.length < 2 && updated.length > 0) {
-                  const remainingAccount = socialAccounts.find(acc => acc.id === updated[0])
-                  const remainingPlatformKey = remainingAccount?.platform.toLowerCase()
-                  const remainingText = remainingPlatformKey ? platformTexts[remainingPlatformKey] : undefined
-                  if (remainingText) {
-                    setEditContent(remainingText)
-                    if (mode === 'compose' && onDraftUpdate && draftPost) {
-                      onDraftUpdate({ content: { ...draftPost.content, text: remainingText } }).catch(console.error)
-                    }
-                  }
-                  onPlatformOptimizedChange?.(false)
-                  onActivePlatformTabChange?.(updated[0])
-                }
-                // When still 2+ platforms, fix activePlatformTab if the removed one was active
-                else if (activePlatformTab === platformOrId) {
-                  const nextTab = updated[0] || null
-                  if (nextTab) {
-                    onActivePlatformTabChange?.(nextTab)
-                  }
-                }
-              }
+            // Update platforms (wrapper handles both modes)
+            setEditPlatforms(updated)
 
-              return updated
-            })
-          }}
-          onPlatformAdd={(platformId) => {
-            const account = socialAccounts.find(acc => acc.id === platformId)
-            if (!account) {
-              setEditPlatforms(prev => {
-                const updated = [...prev, platformId]
-                if (mode === 'compose' && onDraftUpdate && draftPost) {
-                  onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
-                }
-                return updated
-              })
-              return
+            // Side effects for compose mode
+            if (mode === 'compose' && onDraftUpdate && draftPost) {
+              onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
             }
 
-            // All platforms are always selectable - validation bar will handle validation
-            setEditPlatforms(prev => {
-              const updated = [...prev, platformId]
-              if (mode === 'compose' && onDraftUpdate && draftPost) {
-                onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
-              }
+            // Get the platform key for the removed account
+            const removedAccount = socialAccounts.find(acc => acc.id === platformOrId)
+            const removedPlatformKey = removedAccount?.platform.toLowerCase()
 
-              // Re-enable platform optimization if the added platform already has an optimized text
-              if (!isPlatformOptimized && updated.length >= 2 && onPlatformOptimizedChange) {
-                const addedPlatformKey = account.platform.toLowerCase()
-                const hasExistingOptimizedText = addedPlatformKey in platformTexts && platformTexts[addedPlatformKey]
-                if (hasExistingOptimizedText) {
-                  onPlatformOptimizedChange(true)
-                  onActivePlatformTabChange?.(platformId)
-                }
-              }
+            // If the removed platform had a custom tab, remove it from platformTexts
+            if (removedPlatformKey && platformTexts[removedPlatformKey] && onPlatformTextsChange) {
+              // eslint-disable-next-line @typescript-eslint/no-unused-vars
+              const { [removedPlatformKey]: _removed, ...restTexts } = platformTexts
+              onPlatformTextsChange(restTexts)
 
-              return updated
-            })
+              // If the removed platform was the active tab, switch to base
+              if (activeTab === removedPlatformKey && onActiveTabChange) {
+                onActiveTabChange('base')
+              }
+            }
+          }}
+          onPlatformAdd={(platformId) => {
+            // Compute the updated platforms
+            const updated = [...editPlatforms, platformId]
+
+            // Update platforms (wrapper handles both modes)
+            setEditPlatforms(updated)
+
+            // Side effects for compose mode
+            if (mode === 'compose' && onDraftUpdate && draftPost) {
+              onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
+            }
+
+            // If the added platform already has an optimized text, switch to that tab
+            const account = socialAccounts.find(acc => acc.id === platformId)
+            if (account) {
+              const addedPlatformKey = account.platform.toLowerCase()
+              const hasExistingOptimizedText = addedPlatformKey in platformTexts && platformTexts[addedPlatformKey]
+              if (hasExistingOptimizedText && onActiveTabChange) {
+                onActiveTabChange(addedPlatformKey)
+              }
+            }
           }}
           showAvailablePlatforms={showAvailablePlatforms}
           onToggleAvailablePlatforms={() => setShowAvailablePlatforms(!showAvailablePlatforms)}

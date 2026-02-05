@@ -29,7 +29,7 @@ const systemInstruction = buildBaseSystemInstruction({
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { currentPost, messages, mentionedPages, activePlatform } = body;
+    const { currentPost, messages, mentionedPages, activePlatform, model } = body;
 
     // Validate messages
     if (!messages || !Array.isArray(messages)) {
@@ -161,7 +161,9 @@ CRITICAL:
     });
 
     // Initialize model with Google Search only
-    const generativeModel = getVertexAIModel(TEXT_MODEL, systemInstruction);
+    // Use the model passed from the client, or default to TEXT_MODEL
+    const selectedModel = model || TEXT_MODEL;
+    const generativeModel = getVertexAIModel(selectedModel, systemInstruction);
 
     // Generate with ONLY Google Search tool
     // Temperature: 0.3 for refinement (balanced between precision and creativity),

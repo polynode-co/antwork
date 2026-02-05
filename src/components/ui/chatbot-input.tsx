@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useTranslations } from 'next-intl'
-import { Image as ImageIcon, Search, Database } from "lucide-react"
+import { Image as ImageIcon, Search, Database, ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
@@ -11,14 +11,34 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 export type ToolType = 'brand-search' | 'web-search' | 'image-generation' | null
+
+// Model types for text and image generation
+export type TextModelType = 'gemini-2.5-flash' | 'gemini-3-flash-preview'
+export type ImageModelType = 'gemini-2.5-flash-image' | 'gemini-3-pro-image-preview'
+
+export const TEXT_MODELS: { id: TextModelType; label: string }[] = [
+  { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+  { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash' },
+]
+
+export const IMAGE_MODELS: { id: ImageModelType; label: string }[] = [
+  { id: 'gemini-2.5-flash-image', label: 'Gemini 2.5 Flash Image' },
+  { id: 'gemini-3-pro-image-preview', label: 'Gemini 3 Pro Image' },
+]
 
 export interface ChatbotInputProps
   extends Omit<React.ComponentProps<"div">, "value" | "onChange"> {
   value?: string
   onChange?: (value: string) => void
-  onSend?: (prompt: string, mentionedPages?: string[], selectedTool?: ToolType) => void
+  onSend?: (prompt: string, mentionedPages?: string[], selectedTool?: ToolType, textModel?: TextModelType, imageModel?: ImageModelType) => void
   onAutoClick?: () => void
   isGenerating?: boolean
   disabled?: boolean
@@ -61,6 +81,8 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const [textContent, setTextContent] = React.useState(value)
     const [selectedTool, setSelectedTool] = React.useState<ToolType>(null)
+    const [selectedTextModel, setSelectedTextModel] = React.useState<TextModelType>('gemini-2.5-flash')
+    const [selectedImageModel, setSelectedImageModel] = React.useState<ImageModelType>('gemini-2.5-flash-image')
     const [isCleared, setIsCleared] = React.useState(false) // Track if we manually cleared
     const contentEditableRef = React.useRef<HTMLDivElement | null>(null)
     const elementRef = React.useRef<HTMLDivElement | null>(null) // Store actual element for reliable access
@@ -199,9 +221,9 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
           
           // Notify parent that input is empty
           onChange?.("")
-          
-          // Send the message
-          onSend?.(text, undefined, selectedTool)
+
+          // Send the message with selected models
+          onSend?.(text, undefined, selectedTool, selectedTextModel, selectedImageModel)
           
         }
       }
@@ -408,6 +430,63 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
             >
               <ImageIcon className="h-4 w-4" />
             </Button>
+
+            {/* Model Selector */}
+            <div className="ml-2 pl-2 border-l border-gray-300 dark:border-palette-cream/20">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 px-2 text-xs text-gray-500 dark:text-palette-cream/70 hover:text-gray-700 dark:hover:text-palette-cream"
+                    disabled={disabled || isGenerating}
+                  >
+                    {selectedTool === 'image-generation'
+                      ? IMAGE_MODELS.find(m => m.id === selectedImageModel)?.label
+                      : TEXT_MODELS.find(m => m.id === selectedTextModel)?.label}
+                    <ChevronDown className="h-3 w-3 ml-1" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="min-w-[160px]">
+                  {selectedTool === 'image-generation' ? (
+                    // Image models
+                    IMAGE_MODELS.map((model) => (
+                      <DropdownMenuItem
+                        key={model.id}
+                        onClick={() => setSelectedImageModel(model.id)}
+                        className={cn(
+                          "text-xs cursor-pointer",
+                          selectedImageModel === model.id && "bg-gray-100 dark:bg-palette-dark-lighter"
+                        )}
+                      >
+                        {model.label}
+                        {selectedImageModel === model.id && (
+                          <span className="ml-auto text-palette-orange">✓</span>
+                        )}
+                      </DropdownMenuItem>
+                    ))
+                  ) : (
+                    // Text models
+                    TEXT_MODELS.map((model) => (
+                      <DropdownMenuItem
+                        key={model.id}
+                        onClick={() => setSelectedTextModel(model.id)}
+                        className={cn(
+                          "text-xs cursor-pointer",
+                          selectedTextModel === model.id && "bg-gray-100 dark:bg-palette-dark-lighter"
+                        )}
+                      >
+                        {model.label}
+                        {selectedTextModel === model.id && (
+                          <span className="ml-auto text-palette-orange">✓</span>
+                        )}
+                      </DropdownMenuItem>
+                    ))
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
             </div>
           </TooltipProvider>
         </div>

@@ -21,7 +21,7 @@ const systemInstruction = buildBaseSystemInstruction({
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { currentPost, messages, activePlatform, validationContext } = body;
+    const { currentPost, messages, activePlatform, validationContext, model } = body;
 
 
     // Validate messages
@@ -131,7 +131,9 @@ Return ONLY the edited post. No explanations.`;
     ]);
 
     // Initialize model without any external tools using shared helper
-    const generativeModel = getVertexAIModel(TEXT_MODEL, systemInstruction);
+    // Use the model passed from the client, or default to TEXT_MODEL
+    const selectedModel = model || TEXT_MODEL;
+    const generativeModel = getVertexAIModel(selectedModel, systemInstruction);
 
     // Temperature: 0.3 for refinement (balanced between precision and creativity),
     // 0.4 for generation (full creativity)
@@ -163,6 +165,7 @@ Return ONLY the edited post. No explanations.`;
       workspaceId,
       workspaceName: workspaceData.name,
       operation: 'chat-base',
+      model: selectedModel,
     });
 
     return new Response(stream, {

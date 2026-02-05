@@ -3080,9 +3080,14 @@
       "generateWithAI": "Generar con IA",
       "optimizing": "Optimizando contenido...",
       "placeholder": "Escribe contenido optimizado para esta plataforma...",
+      "basePlaceholder": "Escribe tu contenido base aquí. Esto se usará para todas las plataformas a menos que las personalices.",
       "customized": "Personalizado",
       "overLimit": "Excede el límite de caracteres",
-      "textRequired": "Texto requerido"
+      "textRequired": "Texto requerido",
+      "baseTab": "Base",
+      "baseTabTooltip": "Contenido universal para todas las plataformas",
+      "addPlatform": "Añadir Plataforma",
+      "selectPlatformToCustomize": "Selecciona una plataforma para personalizar"
     },
     "postIdea": {
       "title": "Idea de Post",
