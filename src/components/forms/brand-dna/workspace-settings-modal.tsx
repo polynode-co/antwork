@@ -234,6 +234,13 @@ export function WorkspaceSettingsModal({
       return
     }
 
+    // Prevent deletion of the last workspace
+    if (workspaces.length <= 1) {
+      toast.error('You cannot delete your last workspace. Create a new workspace first.')
+      setShowDeleteDialog(false)
+      return
+    }
+
     try {
       setIsDeleting(true)
 

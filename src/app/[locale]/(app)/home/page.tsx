@@ -24,7 +24,7 @@ function HomeRedirectContent() {
     setCurrentWorkspace,
     loading: workspaceLoading
   } = useWorkspace();
-  const { subscription, loading: subscriptionLoading } = useSubscription();
+  const { subscription, loading: subscriptionLoading, refreshSubscription } = useSubscription();
   const router = useRouter();
   const searchParams = useSearchParams();
   const t = useTranslations('common');
@@ -48,6 +48,18 @@ function HomeRedirectContent() {
       const showTour = searchParams.get('showTour');
 
       if (success) {
+        // Refresh subscription data for subscription-related success events
+        const subscriptionSuccessEvents = [
+          'subscription_created',
+          'subscription_upgraded',
+          'subscription_downgraded',
+          'subscription_changed',
+        ];
+        if (subscriptionSuccessEvents.includes(success)) {
+          // Refresh subscription cache to get latest data after payment
+          await refreshSubscription();
+        }
+
         let successMessage = 'Connection successful!';
         if (success === 'subscription_created') {
           successMessage = 'Subscription created successfully! Welcome aboard. 🎉';

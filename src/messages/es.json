@@ -2775,7 +2775,8 @@
       "audienceAndGoals": "Audiencia y Objetivos",
       "goals": "Objetivos",
       "more": "más",
-      "noAudienceOrGoals": "Sin audiencia ni objetivos definidos"
+      "noAudienceOrGoals": "Sin audiencia ni objetivos definidos",
+      "campaignFocus": "Enfoque de Campaña"
     }
   },
   "posts": {
@@ -3025,6 +3026,13 @@
         "youtubePrivacyUnlisted": "Cualquiera con el enlace puede ver tu video, pero no aparecerá en los resultados de búsqueda ni en tu canal.",
         "refreshBoards": "Actualizar lista de tableros de Pinterest"
       },
+      "disabledReasons": {
+        "noPlatformSelected": "Selecciona al menos una plataforma para publicar",
+        "contentValidationFailed": "Corrige los errores de contenido antes de publicar",
+        "noDateTimeSelected": "Selecciona una fecha y hora para programar",
+        "currentlySavingDraft": "Por favor espera mientras se guarda el borrador",
+        "currentlyPosting": "Por favor espera mientras se publica el post"
+      },
       "markedForApproval": "Marcado para Aprobación",
       "saveAsDraft": "Borrador",
       "markedForDiscard": "Marcado para Descartar",
@@ -3080,9 +3088,14 @@
       "generateWithAI": "Generar con IA",
       "optimizing": "Optimizando contenido...",
       "placeholder": "Escribe contenido optimizado para esta plataforma...",
+      "basePlaceholder": "Escribe tu contenido base aquí. Esto se usará para todas las plataformas a menos que las personalices.",
       "customized": "Personalizado",
       "overLimit": "Excede el límite de caracteres",
-      "textRequired": "Texto requerido"
+      "textRequired": "Texto requerido",
+      "baseTab": "Base",
+      "baseTabTooltip": "Contenido universal para todas las plataformas",
+      "addPlatform": "Añadir Plataforma",
+      "selectPlatformToCustomize": "Selecciona una plataforma para personalizar"
     },
     "postIdea": {
       "title": "Idea de Post",

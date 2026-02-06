@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
-import { ChatbotInput } from '@/components/ui/chatbot-input'
+import { ChatbotInput, TextModelType, ImageModelType } from '@/components/ui/chatbot-input'
 import { Loader2, Check, X, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -24,7 +24,6 @@ import {
 } from '@/lib/chat-history-sync'
 import { ChatMessage } from '@/types/database'
 import { DatabaseService } from '@/services/database-service'
-import { useWorkspace } from '@/contexts/workspace-context'
 
 interface Message {
   role: 'user' | 'assistant'
@@ -181,11 +180,8 @@ export function AIChatTab({
   isReadOnly = false,
 }: AIChatTabProps) {
   const t = useTranslations('compose.aiChat')
-  const { currentWorkspace } = useWorkspace()
   const { showCreditErrorToast } = useAICreditToast()
-  
-  // Check if brand search (datastore) is active for this workspace
-  const isBrandSearchEnabled = currentWorkspace?.searchConfig?.status === 'active'
+
   // Chat history is always post-specific (1:1 with posts)
   // postId is required - validate it
   if (!postId) {
@@ -750,7 +746,7 @@ export function AIChatTab({
 
   const handleSendCallCountRef = useRef(0);
   
-  const handleSend = async (prompt: string, mentionedPageUrls?: string[], selectedTool?: string | null) => {
+  const handleSend = async (prompt: string, mentionedPageUrls?: string[], selectedTool?: string | null, textModel?: TextModelType, imageModel?: ImageModelType) => {
     // mentionedPageUrls parameter kept for backward compatibility but no longer used
     if (!prompt.trim() || isGenerating || isReadOnly) return
 
@@ -872,6 +868,7 @@ export function AIChatTab({
             messages: updatedMessages, // Include full conversation history with preserved suggestions
             existingImageBase64: existingImageBase64, // Pass previous image for iteration
             existingImageMimeType: existingImageMimeType,
+            model: imageModel || 'gemini-2.5-flash-image', // Pass selected image model
           }),
         })
 
@@ -923,13 +920,9 @@ export function AIChatTab({
         }
         // For platform-optimized posts OR first iteration, baseText remains as currentPost
         
-      // Determine endpoint based on selected tool
-      let endpoint = '/api/ai/chat/base' // Default to base (no tools)
-      if (selectedTool === 'brand-search') {
-        endpoint = '/api/ai/chat/brand-search'
-      } else if (selectedTool === 'web-search') {
-        endpoint = '/api/ai/chat/web-search'
-      }
+      // Use base endpoint - it automatically uses Vertex AI Search if datastore available,
+      // otherwise falls back to Google Web Search
+      const endpoint = '/api/ai/chat/base'
 
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -942,6 +935,7 @@ export function AIChatTab({
           currentPost: baseText,
           messages: updatedMessages.slice(-5), // Only send last 5 messages for context
           activePlatform: activePlatformTab, // Pass active platform for context
+          model: textModel || 'gemini-2.5-flash', // Pass selected text model
           // Validation context for AI to understand constraints
           validationContext: {
             errors: validationErrors,
@@ -1461,9 +1455,8 @@ export function AIChatTab({
           onChange={setInput}
           onSend={handleSend}
           isGenerating={isGenerating}
-            disabled={isGenerating || isReadOnly}
+          disabled={isGenerating || isReadOnly}
           placeholder={t('placeholder')}
-          isBrandSearchEnabled={isBrandSearchEnabled}
         />
         {/* Clear Chat Button - Bottom Right */}
         {(messages.length > 0 || currentSuggestion || currentImageUrl) && (

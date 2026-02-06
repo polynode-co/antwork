@@ -19,6 +19,7 @@ const PROJECT_ID = process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01';
 // Use gemini-2.5-flash-image for image generation
 const IMAGE_MODEL = process.env.IMAGE_MODEL || 'gemini-2.5-flash-image';
 
+// Vertex AI instance (global region) - all image models are available globally
 const vertexAI = new VertexAI({
   project: PROJECT_ID,
   location: 'global',
@@ -77,6 +78,7 @@ export async function POST(request: NextRequest) {
       existingImageBase64,
       existingImageMimeType,
       messages, // Array of previous conversation messages
+      model, // Selected image model from client
     } = body;
 
 
@@ -316,9 +318,10 @@ The brand colors, typography, and visual identity are non-negotiable - they defi
     }
 
 
-    // Generate image using Gemini 2.5 Flash Image
-    const model = vertexAI.getGenerativeModel({
-      model: IMAGE_MODEL,
+    // Generate image using the selected model or default
+    const selectedImageModel = model || IMAGE_MODEL;
+    const generativeModel = vertexAI.getGenerativeModel({
+      model: selectedImageModel,
     });
 
     // Prepare content parts for the request
@@ -338,12 +341,12 @@ The brand colors, typography, and visual identity are non-negotiable - they defi
     } else {
     }
 
-    // Generate image with Gemini 2.5 Flash Image
-    // The model automatically generates images when using gemini-2.5-flash-image
+    // Generate image with the selected model
+    // The model automatically generates images when using image models
     // Use rate limiter + retry with truncated exponential backoff as per Google's recommendations
     const result = await imageGenerationLimiter.execute(async () => {
       return await retryWithBackoff(async () => {
-        return await model.generateContent({
+        return await generativeModel.generateContent({
           contents: [{
             role: 'user',
             parts: contentParts,

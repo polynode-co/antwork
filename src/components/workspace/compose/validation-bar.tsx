@@ -1,14 +1,15 @@
 'use client'
 
 import React from 'react'
-import { CheckCircle2, XCircle, ChevronDown, ChevronUp, Info } from 'lucide-react'
+import Image from 'next/image'
+import { CheckCircle2, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react'
 import { SocialAccount } from '@/types/database'
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations'
-import { 
-  getPlatformSpecs, 
-  isMediaRequired, 
+import {
+  getPlatformSpecs,
+  isMediaRequired,
   getRequiredMediaTypes,
-  detectMediaTypeFromPath 
+  detectMediaTypeFromPath
 } from '@/lib/platforms/client'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
@@ -43,6 +44,30 @@ interface PlatformValidation {
   overallValid: boolean
 }
 
+// Platform icon helper
+const getPlatformIcon = (platform: string): { icon: string; isImage: boolean; bgColor: string } => {
+  switch (platform.toLowerCase()) {
+    case 'linkedin':
+      return { icon: 'in', isImage: false, bgColor: 'bg-[#0A66C2]' }
+    case 'x':
+      return { icon: '𝕏', isImage: false, bgColor: 'bg-black' }
+    case 'facebook':
+      return { icon: 'f', isImage: false, bgColor: 'bg-[#1877F2]' }
+    case 'threads':
+      return { icon: '/threads-logo.webp', isImage: true, bgColor: 'bg-black' }
+    case 'youtube':
+      return { icon: '/youtube-logo.svg', isImage: true, bgColor: 'bg-[#FF0000]' }
+    case 'instagram':
+      return { icon: '/instagram-logo.png', isImage: true, bgColor: 'bg-gradient-to-br from-[#833AB4] via-[#FD1D1D] to-[#F77737]' }
+    case 'tiktok':
+      return { icon: '/tiktok-logo.svg', isImage: true, bgColor: 'bg-black' }
+    case 'pinterest':
+      return { icon: '/pinterest-logo.svg', isImage: true, bgColor: 'bg-[#E60023]' }
+    default:
+      return { icon: '?', isImage: false, bgColor: 'bg-gray-500' }
+  }
+}
+
 export function ValidationBar({
   text,
   content,
@@ -58,9 +83,10 @@ export function ValidationBar({
   optimizedPlatformTexts = {},
 }: ValidationBarProps) {
   const t = useTranslations('compose.validation')
-  
+
   // Use content if provided, otherwise fall back to text
   const textToValidate = content ?? text ?? ''
+
   // Helper to check if image media is present
   const hasImageMedia = React.useCallback((urls: string[]): boolean => {
     return urls.some(url => {
@@ -136,81 +162,66 @@ export function ValidationBar({
       const displayName = specs?.displayName || account.accountName || account.platform
 
       // Get platform-specific text if available, otherwise use base text
-      // When isPlatformOptimized is true, check optimizedPlatformTexts first
-      // optimizedPlatformTexts is keyed by platform NAME (e.g., "twitter", "threads"), NOT account ID
-      // Use 'in' operator to check key existence (allows empty strings)
       let platformText: string
       if (isPlatformOptimized && platformName in optimizedPlatformTexts) {
-        // Platform optimization is ON - use optimizedPlatformTexts keyed by platform name
         platformText = optimizedPlatformTexts[platformName]
       } else if (platformTexts && platformName in platformTexts) {
-        // Fallback to platformTexts from database (also keyed by platform name)
         platformText = platformTexts[platformName]
       } else {
-        // Final fallback to base text
         platformText = textToValidate
       }
 
       // Check if text is empty (required for all platforms)
       const textIsEmpty = !platformText || platformText.trim().length === 0
-      
+
       // Validate text
       const textValidation = validateTextForPlatform(platformName, platformText)
-      
+
       // Override validation if text is empty - all platforms require text
       if (textIsEmpty) {
         textValidation.valid = false
         textValidation.error = t('postTextRequired')
       } else if (!textValidation.valid && textValidation.error) {
-        // Translate character limit errors
         textValidation.error = t('characterLimitExceeded', {
           platform: displayName,
           maxLength: textValidation.maxLength,
           characterCount: textValidation.characterCount
         })
       }
-      
+
       // Validate media
       let mediaValid = true
       let mediaError: string | undefined
 
-      // Check if this platform is in the reels/shorts section
       const isInReelsSection = reelsPlatforms.includes(platformId)
 
-      // If platform is in reels/shorts section, it MUST have a video attached
       if (isInReelsSection) {
         if (!hasVideo) {
           mediaValid = false
           mediaError = t('requiresVideo', { platform: displayName })
         }
       } else if (isMediaRequired(platformName)) {
-        // Standard media validation for non-reels platforms
         const requiredTypes = getRequiredMediaTypes(platformName)
-        
+
         if (requiredTypes.length === 0) {
-          // Platform requires some media but we don't know which type
           if (mediaUrls.length === 0) {
             mediaValid = false
             mediaError = t('requiresMedia', { platform: displayName })
           }
         } else {
-          // Check specific media type requirements
           const requiresOnlyVideo = requiredTypes.includes('video') && !requiredTypes.includes('image')
-          
+
           if (requiresOnlyVideo) {
-            // Platform requires video only (TikTok, YouTube)
             if (!hasVideo) {
               mediaValid = false
               mediaError = t('requiresVideo', { platform: displayName })
             }
           } else if (requiredTypes.includes('image')) {
-            // Platform requires image (Pinterest, Instagram) - can be satisfied by image OR video
             if (!hasImage && !hasVideo) {
               mediaValid = false
               mediaError = t('requiresImageOrVideo', { platform: displayName })
             }
           } else {
-            // Platform requires some media type we don't recognize
             if (mediaUrls.length === 0) {
               mediaValid = false
               mediaError = t('requiresMedia', { platform: displayName })
@@ -237,19 +248,10 @@ export function ValidationBar({
   }, [selectedPlatforms, socialAccounts, textToValidate, mediaUrls, platformTexts, hasImageMedia, hasVideoMedia, reelsPlatforms, t, isPlatformOptimized, optimizedPlatformTexts])
 
   const allValid = validations.length > 0 ? validations.every(v => v.overallValid) : true
-  
-  // Collect all errors
-  const errors: string[] = []
-  validations.forEach(validation => {
-    if (!validation.textValid && validation.textError) {
-      errors.push(`${validation.displayName}: ${validation.textError}`)
-    }
-    if (!validation.mediaValid && validation.mediaError) {
-      errors.push(`${validation.displayName}: ${validation.mediaError}`)
-    }
-  })
+  const invalidValidations = validations.filter(v => !v.overallValid)
+  const errorCount = invalidValidations.length
 
-  // Report validation status to parent (must be called before any early returns)
+  // Report validation status to parent
   React.useEffect(() => {
     if (onValidationChange) {
       onValidationChange(!allValid && selectedPlatforms.length > 0)
@@ -267,96 +269,102 @@ export function ValidationBar({
     }
   }, [validations, onPlatformValidationsChange])
 
-  // Hook must be called unconditionally before any early returns
   const [isExpanded, setIsExpanded] = React.useState(false)
 
   // Don't show validation bar if no platforms are selected
   if (selectedPlatforms.length === 0) {
     return null
   }
-  
-  // Determine bar color based on validation status
-  let barColor = 'bg-green-50/50 dark:bg-green-950/30 border-green-200/60 dark:border-green-800/40'
-  let iconColor = 'text-green-600 dark:text-green-400'
-  let textColor = 'text-green-800 dark:text-green-300'
-  let Icon = CheckCircle2
-  
-  if (!allValid) {
-    barColor = 'bg-red-50/70 dark:bg-red-950/30 border-red-200/60 dark:border-red-800/40'
-    iconColor = 'text-red-600 dark:text-red-400'
-    textColor = 'text-red-800 dark:text-red-300'
-    Icon = XCircle
-  }
-  
-  const hasExpandableContent = !allValid && errors.length > 1
-  const hasSingleError = !allValid && errors.length === 1
+
+  const hasExpandableContent = errorCount > 0
 
   return (
     <div className={cn(
-      "border rounded-xl overflow-hidden shadow-sm backdrop-blur-sm transition-all duration-200",
-      barColor,
+      "border rounded-xl overflow-hidden transition-all duration-200",
+      "bg-gray-50 dark:bg-[#2a2a2a] border-gray-200 dark:border-palette-cream/10",
       className
     )}>
-      {/* Always visible single line - fixed height */}
-      <div 
+      {/* Main bar */}
+      <div
         className={cn(
-          "flex items-center gap-3 px-4 py-2.5 h-[42px] box-border",
-          hasExpandableContent && "cursor-pointer hover:bg-white/30 dark:hover:bg-palette-dark/30"
+          "flex items-center gap-3 px-4 py-2.5",
+          hasExpandableContent && "cursor-pointer hover:bg-gray-100 dark:hover:bg-[#333]"
         )}
         onClick={() => hasExpandableContent && setIsExpanded(!isExpanded)}
       >
-        <div className={cn(
-          "rounded-full p-1 flex-shrink-0",
-          allValid ? "bg-green-100/80 dark:bg-green-900/40" : "bg-red-100/80 dark:bg-red-900/40"
-        )}>
-          <Icon className={cn("h-4 w-4", iconColor)} />
+        {/* Platform icons with status indicators */}
+        <div className="flex items-center gap-1.5">
+          {validations.map((validation) => {
+            const platformIcon = getPlatformIcon(validation.platformName)
+            return (
+              <TooltipProvider key={validation.platformId} delayDuration={200}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="relative">
+                      <div className={cn(
+                        "w-7 h-7 rounded-md flex items-center justify-center text-white text-xs font-bold",
+                        platformIcon.bgColor
+                      )}>
+                        {platformIcon.isImage ? (
+                          <Image
+                            src={platformIcon.icon}
+                            alt={validation.displayName}
+                            width={16}
+                            height={16}
+                            className="object-contain"
+                          />
+                        ) : (
+                          <span className="text-[11px]">{platformIcon.icon}</span>
+                        )}
+                      </div>
+                      {/* Status indicator */}
+                      <div className={cn(
+                        "absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full flex items-center justify-center border-2 border-gray-50 dark:border-[#2a2a2a]",
+                        validation.overallValid
+                          ? "bg-green-500"
+                          : "bg-amber-500"
+                      )}>
+                        {validation.overallValid ? (
+                          <CheckCircle2 className="w-2.5 h-2.5 text-white" />
+                        ) : (
+                          <AlertCircle className="w-2.5 h-2.5 text-white" />
+                        )}
+                      </div>
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="bg-gray-900 text-white border-gray-800">
+                    <p className="text-xs font-medium">{validation.displayName}</p>
+                    {validation.overallValid ? (
+                      <p className="text-xs text-green-400">{t('validated')}</p>
+                    ) : (
+                      <p className="text-xs text-amber-400">
+                        {!validation.textValid ? validation.textError : validation.mediaError}
+                      </p>
+                    )}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )
+          })}
         </div>
+
+        {/* Status text */}
         <div className="flex-1 min-w-0">
           {allValid ? (
-            <p className={cn("text-sm font-semibold", textColor)}>{t('validated')}</p>
-          ) : hasSingleError ? (
-            <div className="flex items-center gap-2">
-              <p className={cn("text-sm font-medium truncate flex-1", textColor)} title={errors[0]}>
-                {errors[0]}
-              </p>
-              {(() => {
-                const validation = validations.find(v => !v.overallValid)
-                if (!validation) return null
-                const errorType = !validation.textValid ? 'characterLimit' : 
-                                 !validation.mediaValid && validation.mediaError?.includes('video') ? 'requiresVideo' :
-                                 !validation.mediaValid && validation.mediaError?.includes('image') ? 'requiresImageOrVideo' :
-                                 'requiresMedia'
-                return (
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help flex-shrink-0" />
-                      </TooltipTrigger>
-                      <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-                        <p className="text-sm text-gray-700 dark:text-palette-cream">
-                          {errorType === 'characterLimit' ? 
-                            t('tooltips.characterLimit', { platform: validation.displayName, maxLength: validation.textMax, characterCount: validation.textCount }) :
-                           errorType === 'requiresVideo' ?
-                            t('tooltips.requiresVideo', { platform: validation.displayName }) :
-                           errorType === 'requiresImageOrVideo' ?
-                            t('tooltips.requiresImageOrVideo', { platform: validation.displayName }) :
-                            t('tooltips.requiresMedia', { platform: validation.displayName })}
-                        </p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                )
-              })()}
-            </div>
+            <p className="text-sm font-medium text-green-600 dark:text-green-400">
+              {t('validated')}
+            </p>
           ) : (
-            <p className={cn("text-sm font-medium", textColor)}>
-              {errors.length === 1 
-                ? t('errorsFoundSingular', { count: errors.length })
-                : t('errorsFoundPlural', { count: errors.length })
+            <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
+              {errorCount === 1
+                ? t('errorsFoundSingular', { count: errorCount })
+                : t('errorsFoundPlural', { count: errorCount })
               }
             </p>
           )}
         </div>
+
+        {/* Expand/collapse button */}
         {hasExpandableContent && (
           <button
             type="button"
@@ -364,10 +372,7 @@ export function ValidationBar({
               e.stopPropagation()
               setIsExpanded(!isExpanded)
             }}
-            className={cn(
-              "flex-shrink-0 rounded-md p-1 hover:bg-white/40 dark:hover:bg-palette-dark/30 transition-colors",
-              iconColor
-            )}
+            className="flex-shrink-0 rounded-md p-1 hover:bg-gray-200 dark:hover:bg-[#444] transition-colors text-gray-500 dark:text-gray-400"
             aria-label={isExpanded ? t('collapseErrors') : t('expandErrors')}
           >
             {isExpanded ? (
@@ -378,47 +383,48 @@ export function ValidationBar({
           </button>
         )}
       </div>
-      
-      {/* Expandable details - show when multiple errors */}
+
+      {/* Expandable error details */}
       {isExpanded && hasExpandableContent && (
-        <div className="px-4 pb-3 pt-0 border-t border-current/10 dark:border-current/20 bg-white/20 dark:bg-palette-dark/30">
+        <div className="px-4 pb-3 pt-0 border-t border-gray-200 dark:border-palette-cream/10">
           <div className="space-y-2 pt-3">
-            {errors.map((error, index) => {
-              const errorParts = error.split(': ')
-              const platformName = errorParts[0]
-              const validation = validations.find(v => v.displayName === platformName && !v.overallValid)
-              const errorType = validation && !validation.textValid ? 'characterLimit' : 
-                               validation && !validation.mediaValid && validation.mediaError?.includes('video') ? 'requiresVideo' :
-                               validation && !validation.mediaValid && validation.mediaError?.includes('image') ? 'requiresImageOrVideo' :
-                               validation && !validation.mediaValid ? 'requiresMedia' : null
-              
+            {invalidValidations.map((validation) => {
+              const platformIcon = getPlatformIcon(validation.platformName)
+              const errorMessage = !validation.textValid
+                ? `${validation.textCount} / ${validation.textMax} characters`
+                : validation.mediaError
+
               return (
-                <div key={index} className="flex items-start gap-2">
-                  <div className="w-1.5 h-1.5 rounded-full bg-current mt-1.5 flex-shrink-0" />
-                  <div className="flex-1 flex items-center gap-2">
-                    <p className={cn("text-sm font-medium", textColor)}>
-                      {error}
-                    </p>
-                    {validation && errorType && (
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help flex-shrink-0 mt-0.5" />
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-                            <p className="text-sm text-gray-700 dark:text-palette-cream">
-                              {errorType === 'characterLimit' ? 
-                                t('tooltips.characterLimit', { platform: validation.displayName, maxLength: validation.textMax, characterCount: validation.textCount }) :
-                               errorType === 'requiresVideo' ?
-                                t('tooltips.requiresVideo', { platform: validation.displayName }) :
-                               errorType === 'requiresImageOrVideo' ?
-                                t('tooltips.requiresImageOrVideo', { platform: validation.displayName }) :
-                                t('tooltips.requiresMedia', { platform: validation.displayName })}
-                            </p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
+                <div key={validation.platformId} className="flex items-center gap-3">
+                  {/* Platform icon */}
+                  <div className={cn(
+                    "w-6 h-6 rounded flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0",
+                    platformIcon.bgColor
+                  )}>
+                    {platformIcon.isImage ? (
+                      <Image
+                        src={platformIcon.icon}
+                        alt={validation.displayName}
+                        width={14}
+                        height={14}
+                        className="object-contain"
+                      />
+                    ) : (
+                      <span>{platformIcon.icon}</span>
                     )}
+                  </div>
+                  {/* Error message */}
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm text-gray-700 dark:text-gray-300">
+                      {!validation.textValid ? (
+                        <span>
+                          <span className="font-medium text-amber-600 dark:text-amber-400">{validation.textCount}</span>
+                          <span className="text-gray-500 dark:text-gray-400"> / {validation.textMax} characters</span>
+                        </span>
+                      ) : (
+                        <span className="text-amber-600 dark:text-amber-400">{errorMessage}</span>
+                      )}
+                    </p>
                   </div>
                 </div>
               )
@@ -429,4 +435,3 @@ export function ValidationBar({
     </div>
   )
 }
-

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { isValidLocale } from '@/i18n/config'
 import { AuthProvider } from '@/components/auth/auth-context'
 import { AuthGuard } from '@/components/auth/auth-guard'
+import { SubscriptionProvider } from '@/contexts/subscription-context'
 import { WorkspaceProvider } from '@/contexts/workspace-context'
 import { TourProvider } from '@/contexts/tour-context'
 import { BackgroundJobsProvider } from '@/contexts/background-jobs-context'
@@ -47,26 +48,28 @@ export default async function LocaleLayout({
         <GoogleAnalytics />
         <PostHog />
         <AuthProvider>
-          <ThemeProvider>
-            <Suspense fallback={null}>
-              <PostHogPageView />
-            </Suspense>
-            <LocaleRedirect />
-            <AuthGuard>
-              <WorkspaceProvider>
-                <TourProvider>
-                  <BackgroundJobsProvider>
-                    {children}
-                    <BackgroundJobsTracker />
-                    <Toaster 
-                      position="bottom-right" 
-                      richColors
-                    />
-                  </BackgroundJobsProvider>
-                </TourProvider>
-              </WorkspaceProvider>
-            </AuthGuard>
-          </ThemeProvider>
+          <SubscriptionProvider>
+            <ThemeProvider>
+              <Suspense fallback={null}>
+                <PostHogPageView />
+              </Suspense>
+              <LocaleRedirect />
+              <AuthGuard>
+                <WorkspaceProvider>
+                  <TourProvider>
+                    <BackgroundJobsProvider>
+                      {children}
+                      <BackgroundJobsTracker />
+                      <Toaster
+                        position="bottom-right"
+                        richColors
+                      />
+                    </BackgroundJobsProvider>
+                  </TourProvider>
+                </WorkspaceProvider>
+              </AuthGuard>
+            </ThemeProvider>
+          </SubscriptionProvider>
         </AuthProvider>
       </ErrorBoundary>
     </NextIntlClientProvider>

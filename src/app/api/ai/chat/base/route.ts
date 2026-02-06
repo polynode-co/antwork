@@ -9,19 +9,40 @@ import {
 import {
   getVertexAIModel,
   buildBaseSystemInstruction,
+  buildToolsForGeneration,
   TEXT_MODEL,
   generateContentStreamWithRetry,
 } from '@/lib/ai/shared-helpers';
+import { getAdminDb } from '@/lib/firebase-admin';
+import type { BrandDNA, BilingualString, BilingualStringArray } from '@/types/database';
 
-// Build system instruction for base chat (no external tools)
-const systemInstruction = buildBaseSystemInstruction({
-  includeKnowledgeApproach: true,
-});
+const adminDb = getAdminDb();
+
+// Helper to extract string value from potentially bilingual field
+function getStringValue(value: string | BilingualString | undefined): string {
+  if (!value) return '';
+  if (typeof value === 'string') return value;
+  // For bilingual, prefer English, fallback to Spanish
+  return value.en || value.es || '';
+}
+
+// Helper to extract string array from potentially bilingual array field
+function getStringArrayValue(value: string[] | BilingualStringArray | undefined): string[] {
+  if (!value) return [];
+  if (Array.isArray(value) && (value.length === 0 || typeof value[0] === 'string')) {
+    return value as string[];
+  }
+  // For bilingual array, prefer English, fallback to Spanish
+  const bilingualArray = value as BilingualStringArray;
+  return bilingualArray.en || bilingualArray.es || [];
+}
+
+// System instruction will be built dynamically based on datastore availability
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { currentPost, messages, activePlatform, validationContext } = body;
+    const { currentPost, messages, activePlatform, validationContext, model } = body;
 
 
     // Validate messages
@@ -37,7 +58,88 @@ export async function POST(request: NextRequest) {
     if (!authResult.success) {
       return authResult.response;
     }
-    const { userId, workspaceId, workspaceData } = authResult.data;
+    const { userId, workspaceId, workspaceData, datastoreId } = authResult.data;
+
+    // Extract dataStoreId from the full path if available (format: projects/.../dataStores/ID)
+    let dataStoreIdOnly: string | undefined;
+    if (datastoreId) {
+      const match = datastoreId.match(/dataStores\/([^/]+)$/);
+      dataStoreIdOnly = match ? match[1] : undefined;
+    }
+    const hasDatastore = !!dataStoreIdOnly;
+
+    // Fetch brand DNA to provide brand context
+    let brandContext = '';
+    try {
+      const brandDnaRef = adminDb.collection('brand_dna').doc(workspaceId);
+      const brandDnaDoc = await brandDnaRef.get();
+      if (brandDnaDoc.exists) {
+        const brandDna = brandDnaDoc.data() as BrandDNA;
+        const identity = brandDna.brandIdentity;
+        const guidelines = brandDna.contentGuidelines;
+
+        const contextParts: string[] = [];
+
+        // Brand identity
+        if (identity?.brandName) {
+          contextParts.push(`Brand Name: ${identity.brandName}`);
+        }
+        if (identity?.website) {
+          contextParts.push(`Website: ${identity.website}`);
+        }
+
+        // Content guidelines
+        if (guidelines) {
+          const toneOfVoice = getStringArrayValue(guidelines.toneOfVoice);
+          if (toneOfVoice.length > 0) {
+            contextParts.push(`Tone of Voice: ${toneOfVoice.join(', ')}`);
+          }
+
+          const targetAudience = getStringArrayValue(guidelines.targetAudience);
+          if (targetAudience.length > 0) {
+            contextParts.push(`Target Audience: ${targetAudience.join(', ')}`);
+          }
+
+          const mainGoals = getStringArrayValue(guidelines.mainGoals);
+          if (mainGoals.length > 0) {
+            contextParts.push(`Content Goals: ${mainGoals.join(', ')}`);
+          }
+
+          if (guidelines.keyMessages) {
+            contextParts.push(`Key Messages: ${guidelines.keyMessages}`);
+          }
+
+          if (guidelines.contentThemes) {
+            contextParts.push(`Content Themes: ${guidelines.contentThemes}`);
+          }
+
+          const additionalGuidance = getStringValue(guidelines.additionalGuidance);
+          if (additionalGuidance) {
+            contextParts.push(`Additional Guidelines: ${additionalGuidance}`);
+          }
+
+          if (guidelines.language) {
+            contextParts.push(`Preferred Language: ${guidelines.language}`);
+          }
+
+          if (guidelines.includeHashtags) {
+            contextParts.push(`Hashtags: ${guidelines.includeHashtags}`);
+          }
+
+          if (guidelines.includeEmojis) {
+            contextParts.push(`Emojis: ${guidelines.includeEmojis}`);
+          }
+        }
+
+        if (contextParts.length > 0) {
+          brandContext = `\n\nBRAND CONTEXT (use this to maintain brand consistency):
+${contextParts.map(part => `- ${part}`).join('\n')}`;
+        }
+      }
+    } catch (error) {
+      console.error('[Base Chat] Error fetching brand DNA:', error);
+      // Continue without brand context - non-critical
+    }
 
     // Check AI credits
     const estimatedCredits = 10;
@@ -88,7 +190,7 @@ export async function POST(request: NextRequest) {
 ${currentPost}
 """
 
-USER REQUEST: ${latestMessage.content}${platformContext}${validationContextStr}
+USER REQUEST: ${latestMessage.content}${brandContext}${platformContext}${validationContextStr}
 
 EDITING PRINCIPLES - Read the user's request carefully and calibrate your response:
 
@@ -103,6 +205,7 @@ EDITING PRINCIPLES - Read the user's request carefully and calibrate your respon
 
 3. LENGTH CHANGES (e.g. "make it longer", "shorten it", "expand on the second point"):
    - Add or remove content as needed to fulfill the request.
+   - ${hasDatastore ? 'Search the brand knowledge base' : 'Use Google Search'} to find relevant facts when expanding.
    - Keep the original voice and message intact.
 
 4. OPEN-ENDED REQUESTS (e.g. "improve this", "make it better", "any suggestions?"):
@@ -119,7 +222,30 @@ FORMATTING RULES:
 Return ONLY the edited post. No explanations.`;
     } else {
       // Generation mode
-      messageWithContext = `${latestMessage.content}${platformContext}${validationContextStr}\n\nWrite a social media post based on this request. Use your knowledge and writing expertise to create an authentic, engaging post. Return ONLY the final post text.\n\nCRITICAL: Do NOT use asterisks (*), underscores (_), or any markdown formatting. Social media platforms reject posts with these characters. Write in pure plain text only.`;
+      const searchInstructions = hasDatastore
+        ? `
+
+IMPORTANT: You have a retrieval tool. Search the brand knowledge base for relevant information. Find facts about:
+- Company/brand name and what they do
+- Products, services, features
+- Target audience
+- Achievements, metrics, case studies
+- Pricing or capabilities
+
+After retrieving brand information, write the social media post using those specific facts naturally.`
+        : `
+
+You have Google Search available. Use it to find current, relevant information when needed. If the brand context mentions a company name or website, you can search for more information about them.`;
+
+      messageWithContext = `${latestMessage.content}${brandContext}${platformContext}${validationContextStr}${searchInstructions}
+
+Write a social media post based on this request. Use your knowledge and writing expertise to create an authentic, engaging post that aligns with the brand context above (if provided). Return ONLY the final post text.
+
+CRITICAL:
+- Do NOT use asterisks (*), underscores (_), or any markdown formatting
+- Do NOT add inline citations like [cite: 1]
+- Do NOT include a "Sources:" section at the end
+- Write in pure plain text only`;
     }
 
     // Build conversation history for generation
@@ -130,8 +256,28 @@ Return ONLY the edited post. No explanations.`;
       },
     ]);
 
-    // Initialize model without any external tools using shared helper
-    const generativeModel = getVertexAIModel(TEXT_MODEL, systemInstruction);
+    // Build system instruction based on datastore availability
+    // If datastore available: use Vertex AI Search (brand knowledge base)
+    // If no datastore: use Google Web Search as fallback
+    const systemInstruction = buildBaseSystemInstruction({
+      includeBrandSearch: hasDatastore,
+      includeWebSearch: !hasDatastore, // Fallback to web search if no datastore
+    });
+
+    // Build tools - use Vertex AI Search if datastore is available, otherwise Google Web Search
+    const tools = hasDatastore
+      ? buildToolsForGeneration({
+          enableVertexAISearch: true,
+          vertexAISearchDataStoreId: dataStoreIdOnly,
+        })
+      : buildToolsForGeneration({
+          enableGoogleSearch: true,
+        });
+
+    // Initialize model using shared helper
+    // Use the model passed from the client, or default to TEXT_MODEL
+    const selectedModel = model || TEXT_MODEL;
+    const generativeModel = getVertexAIModel(selectedModel, systemInstruction);
 
     // Temperature: 0.3 for refinement (balanced between precision and creativity),
     // 0.4 for generation (full creativity)
@@ -143,7 +289,7 @@ Return ONLY the edited post. No explanations.`;
       maxOutputTokens: 2048,
     };
 
-    // Generate without any tools
+    // Generate with search tools (Vertex AI Search if datastore available, otherwise Google Web Search)
     // Use MINIMAL thinking level for faster responses and to prevent thinking output
     // Gemini 3 Flash has thinking enabled by default at HIGH level
     // MINIMAL reduces latency and prevents reasoning from appearing in output
@@ -151,6 +297,7 @@ Return ONLY the edited post. No explanations.`;
     const result = await generateContentStreamWithRetry(generativeModel, {
       contents: conversationHistory,
       generationConfig,
+      tools,
       // thinkingConfig is a Gemini 3 feature not yet in SDK types
       thinkingConfig: {
         thinkingLevel: 'MINIMAL',
@@ -163,6 +310,7 @@ Return ONLY the edited post. No explanations.`;
       workspaceId,
       workspaceName: workspaceData.name,
       operation: 'chat-base',
+      model: selectedModel,
     });
 
     return new Response(stream, {

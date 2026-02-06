@@ -763,8 +763,8 @@ export function ComposeActions({
                     onClick={() => handlePlatformToggle(account.id, true)}
                     disabled={isReadOnly}
                     className={cn(
-                      "relative transition-all rounded-full p-0.5 cursor-pointer",
-                      isReadOnly && "opacity-50 pointer-events-none"
+                      "relative transition-all rounded-full p-0.5",
+                      isReadOnly ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
                     )}
                   >
                     <ConnectedSocialAccount
@@ -849,8 +849,8 @@ export function ComposeActions({
                     onClick={() => handlePlatformToggle(account.id, false)}
                     disabled={isReadOnly}
                     className={cn(
-                      "relative transition-all rounded-full p-0.5 cursor-pointer",
-                      isReadOnly && "opacity-50 pointer-events-none"
+                      "relative transition-all rounded-full p-0.5",
+                      isReadOnly ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
                     )}
                   >
                     <ConnectedSocialAccount
@@ -1466,38 +1466,106 @@ export function ComposeActions({
           )}
 
           {/* Schedule Button */}
-          {onSchedule && publishMode === 'schedule' && (
-            <Button
-              onClick={onSchedule}
-              disabled={!scheduledDate || !scheduledTime || isSavingDraft || !isContentValid}
-              className="flex items-center justify-center gap-2 h-11 px-5 bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/80  text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Calendar className="h-4 w-4 flex-shrink-0" />
-              <span className="truncate">{t('schedule')}</span>
-            </Button>
-          )}
+          {onSchedule && publishMode === 'schedule' && (() => {
+            const isDisabled = !scheduledDate || !scheduledTime || isSavingDraft || !isContentValid
+            const getDisabledReason = () => {
+              if (isSavingDraft) return t('disabledReasons.currentlySavingDraft')
+              if (!isContentValid) {
+                // Check if it's a platform selection issue or content validation
+                if (editPlatforms.length === 0) return t('disabledReasons.noPlatformSelected')
+                return t('disabledReasons.contentValidationFailed')
+              }
+              if (!scheduledDate || !scheduledTime) return t('disabledReasons.noDateTimeSelected')
+              return ''
+            }
+            const disabledReason = getDisabledReason()
+
+            const button = (
+              <Button
+                onClick={onSchedule}
+                disabled={isDisabled}
+                className={cn(
+                  "flex items-center justify-center gap-2 h-11 px-5 bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/80 text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50",
+                  isDisabled && "cursor-not-allowed"
+                )}
+              >
+                <Calendar className="h-4 w-4 flex-shrink-0" />
+                <span className="truncate">{t('schedule')}</span>
+              </Button>
+            )
+
+            if (isDisabled && disabledReason) {
+              return (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="w-full cursor-not-allowed">{button}</span>
+                    </TooltipTrigger>
+                    <TooltipContent side="top" className="bg-gray-900 text-white border-gray-800">
+                      <p className="text-sm">{disabledReason}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )
+            }
+            return button
+          })()}
 
           {/* Post Now Button */}
-          {onPostNow && publishMode === 'now' && (
-            <Button
-              onClick={onPostNow}
-              disabled={isPosting || isSavingDraft || !isContentValid}
-              className="flex items-center justify-center gap-2 h-11 px-5 bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/80  text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isPosting ? (
-                <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />
-              ) : (
-                <Send className="h-4 w-4 flex-shrink-0" />
-              )}
-              <span className="truncate">{t('postNow')}</span>
-            </Button>
-          )}
+          {onPostNow && publishMode === 'now' && (() => {
+            const isDisabled = isPosting || isSavingDraft || !isContentValid
+            const getDisabledReason = () => {
+              if (isPosting) return t('disabledReasons.currentlyPosting')
+              if (isSavingDraft) return t('disabledReasons.currentlySavingDraft')
+              if (!isContentValid) {
+                // Check if it's a platform selection issue or content validation
+                if (editPlatforms.length === 0) return t('disabledReasons.noPlatformSelected')
+                return t('disabledReasons.contentValidationFailed')
+              }
+              return ''
+            }
+            const disabledReason = getDisabledReason()
+
+            const button = (
+              <Button
+                onClick={onPostNow}
+                disabled={isDisabled}
+                className={cn(
+                  "flex items-center justify-center gap-2 h-11 px-5 bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/80 text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50",
+                  isDisabled && "cursor-not-allowed"
+                )}
+              >
+                {isPosting ? (
+                  <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />
+                ) : (
+                  <Send className="h-4 w-4 flex-shrink-0" />
+                )}
+                <span className="truncate">{t('postNow')}</span>
+              </Button>
+            )
+
+            if (isDisabled && disabledReason) {
+              return (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="w-full cursor-not-allowed">{button}</span>
+                    </TooltipTrigger>
+                    <TooltipContent side="top" className="bg-gray-900 text-white border-gray-800">
+                      <p className="text-sm">{disabledReason}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )
+            }
+            return button
+          })()}
         </div>
       )}
 
       {/* Date/Time Picker for Review Mode */}
       {mode === 'review' && editDate !== undefined && editTime !== undefined && (
-        <div className={cn("flex flex-col gap-4 w-full min-w-0", isReadOnly && "opacity-50 pointer-events-none")}>
+        <div className={cn("flex flex-col gap-4 w-full min-w-0", isReadOnly && "opacity-50 cursor-not-allowed [&_*]:pointer-events-none")}>
           <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('chooseDateTime')}</span>
           <div className="w-full min-w-0">
             <DateTimePicker

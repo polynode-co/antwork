@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useTranslations, useLocale } from 'next-intl'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import { ArrowLeft, FileText, Trash2, MoreVertical, Lightbulb, Eye, Clock, PlayCircle, CheckCircle2 } from 'lucide-react'
+import { ArrowLeft, FileText, Trash2, MoreVertical, Lightbulb, Eye, Clock, PlayCircle, CheckCircle2, CalendarDays, Repeat } from 'lucide-react'
 import Image from 'next/image'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { toast } from 'sonner'
@@ -457,6 +457,53 @@ export default function CampaignDetailsPage() {
 
   const campaignStatus = campaign ? getCampaignStatus(campaign) : { status: 'planning', label: 'Planning', color: 'bg-yellow-100 dark:bg-blue-900/30 text-yellow-700 dark:text-blue-300' }
 
+  // Helper to parse Firestore dates (handles various formats)
+  const parseFirestoreDate = (date: unknown): Date | null => {
+    if (!date) return null
+    if (date instanceof Date) return date
+    if (typeof date === 'object' && date !== null && 'toDate' in date && typeof (date as { toDate: () => Date }).toDate === 'function') {
+      return (date as { toDate: () => Date }).toDate()
+    }
+    if (typeof date === 'object' && date !== null && 'seconds' in date) {
+      const ts = date as { seconds: number; nanoseconds?: number }
+      return new Date(ts.seconds * 1000 + (ts.nanoseconds || 0) / 1000000)
+    }
+    if (typeof date === 'object' && date !== null && '_seconds' in date) {
+      const ts = date as { _seconds: number; _nanoseconds?: number }
+      return new Date(ts._seconds * 1000 + (ts._nanoseconds || 0) / 1000000)
+    }
+    if (typeof date === 'string' || typeof date === 'number') {
+      const parsed = new Date(date)
+      if (!isNaN(parsed.getTime())) return parsed
+    }
+    return null
+  }
+
+  // Calculate campaign duration and format helpers
+  const startDate = parseFirestoreDate(campaign?.startDate)
+  const endDate = parseFirestoreDate(campaign?.endDate)
+  const durationDays = startDate && endDate
+    ? Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1
+    : null
+
+  const formatDate = (date: Date) => {
+    return date.toLocaleDateString(locale, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    })
+  }
+
+  const formatFrequency = (frequency: string | undefined) => {
+    if (!frequency) return t('notSet')
+    return frequency
+      .replace(/[-_]/g, ' ')
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ')
+  }
+
   const handleDeleteCampaign = async () => {
     if (!campaign || !user?.uid) return
 
@@ -610,6 +657,22 @@ export default function CampaignDetailsPage() {
                 {campaign.description && (
                   <p className="text-lg text-palette-navy/70 dark:text-palette-cream/70">{campaign.description}</p>
                 )}
+                {/* Campaign Date & Frequency Info */}
+                <div className="flex items-center gap-4 mt-3 text-sm text-gray-500 dark:text-palette-cream/60">
+                  <div className="flex items-center gap-1.5">
+                    <CalendarDays className="h-4 w-4" />
+                    <span>
+                      {startDate ? formatDate(startDate) : t('notSet')} - {endDate ? formatDate(endDate) : t('notSet')}
+                    </span>
+                    {durationDays && (
+                      <span className="text-gray-400 dark:text-palette-cream/40">({durationDays} {durationDays === 1 ? t('day') : t('days')})</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Repeat className="h-4 w-4" />
+                    <span>{formatFrequency(campaign.settings?.postingFrequency || campaign.postFrequency)}</span>
+                  </div>
+                </div>
             </div>
             <div className="flex items-center gap-2">
               <DropdownMenu>

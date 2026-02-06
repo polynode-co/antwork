@@ -237,6 +237,7 @@ export interface AICreditUsageMetadata {
   workspaceId?: string;
   workspaceName?: string;
   operation?: string; // e.g., 'generate-text', 'generate-image', 'intelligent-map-website', etc.
+  model?: string; // e.g., 'gemini-2.5-flash', 'gemini-3-flash-preview', etc.
   campaignId?: string;
   postId?: string;
   tokenUsage?: {
@@ -275,6 +276,7 @@ export async function recordAICreditUsage(
       workspaceId?: string;
       workspaceName?: string;
       operation?: string;
+      model?: string;
       campaignId?: string;
       postId?: string;
       tokenUsage?: {
@@ -295,6 +297,7 @@ export async function recordAICreditUsage(
       if (metadata.workspaceId) transactionData.workspaceId = metadata.workspaceId;
       if (metadata.workspaceName) transactionData.workspaceName = metadata.workspaceName;
       if (metadata.operation) transactionData.operation = metadata.operation;
+      if (metadata.model) transactionData.model = metadata.model;
       if (metadata.campaignId) transactionData.campaignId = metadata.campaignId;
       if (metadata.postId) transactionData.postId = metadata.postId;
       if (metadata.tokenUsage) transactionData.tokenUsage = metadata.tokenUsage;

@@ -2,28 +2,42 @@
 
 import * as React from "react"
 import { useTranslations } from 'next-intl'
-import { Image as ImageIcon, Search, Database } from "lucide-react"
+import { ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { TooltipProvider } from "@/components/ui/tooltip"
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
-export type ToolType = 'brand-search' | 'web-search' | 'image-generation' | null
+export type ToolType = 'image-generation' | null
+
+// Model types for text and image generation
+export type TextModelType = 'gemini-2.5-flash' | 'gemini-3-flash-preview'
+export type ImageModelType = 'gemini-2.5-flash-image' | 'gemini-3-pro-image-preview'
+
+export const TEXT_MODELS: { id: TextModelType; label: string }[] = [
+  { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+  { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash' },
+]
+
+export const IMAGE_MODELS: { id: ImageModelType; label: string }[] = [
+  { id: 'gemini-2.5-flash-image', label: 'Gemini 2.5 Flash Image' },
+  { id: 'gemini-3-pro-image-preview', label: 'Gemini 3 Pro Image' },
+]
 
 export interface ChatbotInputProps
   extends Omit<React.ComponentProps<"div">, "value" | "onChange"> {
   value?: string
   onChange?: (value: string) => void
-  onSend?: (prompt: string, mentionedPages?: string[], selectedTool?: ToolType) => void
+  onSend?: (prompt: string, mentionedPages?: string[], selectedTool?: ToolType, textModel?: TextModelType, imageModel?: ImageModelType) => void
   onAutoClick?: () => void
   isGenerating?: boolean
   disabled?: boolean
   placeholder?: string
-  isBrandSearchEnabled?: boolean // Whether brand search (datastore) is active for this workspace
 }
 
 
@@ -37,7 +51,6 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
       isGenerating = false,
       disabled = false,
       placeholder,
-      isBrandSearchEnabled = true // Default to true for backward compatibility
     },
     ref
   ) => {
@@ -61,6 +74,8 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const [textContent, setTextContent] = React.useState(value)
     const [selectedTool, setSelectedTool] = React.useState<ToolType>(null)
+    const [selectedTextModel, setSelectedTextModel] = React.useState<TextModelType>('gemini-2.5-flash')
+    const [selectedImageModel, setSelectedImageModel] = React.useState<ImageModelType>('gemini-2.5-flash-image')
     const [isCleared, setIsCleared] = React.useState(false) // Track if we manually cleared
     const contentEditableRef = React.useRef<HTMLDivElement | null>(null)
     const elementRef = React.useRef<HTMLDivElement | null>(null) // Store actual element for reliable access
@@ -199,9 +214,9 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
           
           // Notify parent that input is empty
           onChange?.("")
-          
-          // Send the message
-          onSend?.(text, undefined, selectedTool)
+
+          // Send the message with selected models
+          onSend?.(text, undefined, selectedTool, selectedTextModel, selectedImageModel)
           
         }
       }
@@ -209,12 +224,8 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
     
     const getToolConfig = (tool: ToolType) => {
       switch (tool) {
-        case 'brand-search':
-          return { label: 'Brand Search', icon: Database, color: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 border-blue-200 dark:border-blue-700' }
-        case 'web-search':
-          return { label: 'Web Search', icon: Search, color: 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/30 border-green-200 dark:border-green-700' }
         case 'image-generation':
-          return { label: 'Create Images', icon: ImageIcon, color: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/30 border-purple-200 dark:border-purple-700' }
+          return { label: '🍌 Create Image', color: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/30 border-purple-200 dark:border-purple-700' }
         default:
           return null
       }
@@ -222,11 +233,7 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
     
     const toolConfig = selectedTool ? getToolConfig(selectedTool) : null
     
-    const toggleTool = (tool: 'brand-search' | 'web-search' | 'image-generation') => {
-      // Prevent toggling brand-search if it's disabled
-      if (tool === 'brand-search' && !isBrandSearchEnabled) {
-        return
-      }
+    const toggleTool = (tool: 'image-generation') => {
       if (selectedTool === tool) {
         setSelectedTool(null) // Disable if already selected
       } else {
@@ -280,7 +287,6 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
                   "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border",
                   toolConfig.color
                 )}>
-                  <toolConfig.icon className="h-3.5 w-3.5" />
                   {toolConfig.label}
                 </span>
               </div>
@@ -329,85 +335,82 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
             />
           </div>
 
-          {/* Bottom bar with tools (icon only) */}
+          {/* Bottom bar with tools */}
           <TooltipProvider>
             <div className="absolute bottom-3 left-3 flex items-center gap-2">
-              {/* Brand Search */}
-              {!isBrandSearchEnabled ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className={cn(
-                          "h-8 w-8 rounded-md transition-all duration-200 opacity-50 cursor-not-allowed text-gray-400 dark:text-gray-600"
-                        )}
-                        disabled={true}
-                      >
-                        <Database className="h-4 w-4" />
-                      </Button>
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent side="top" className="max-w-xs">
-                    <p className="text-xs">Brand Search requires an active datastore. Configure your workspace datastore to enable this feature.</p>
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className={cn(
-                    "h-8 w-8 rounded-md transition-all duration-200",
-                    selectedTool === 'brand-search'
-                      ? "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 ring-2 ring-blue-300 dark:ring-blue-700"
-                      : "text-gray-500 dark:text-palette-cream/70"
-                  )}
-                  onClick={() => toggleTool('brand-search')}
-                  disabled={disabled || isGenerating}
-                  title="Brand Search"
-                >
-                  <Database className="h-4 w-4" />
-                </Button>
-              )}
-
-            {/* Web Search */}
+            {/* Create Images - Chip style button */}
             <Button
               type="button"
               variant="ghost"
-              size="icon"
+              size="sm"
               className={cn(
-                "h-8 w-8 rounded-md transition-all duration-200",
-                selectedTool === 'web-search'
-                  ? "bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 ring-2 ring-green-300 dark:ring-green-700"
-                  : "text-gray-500 dark:text-palette-cream/70"
-              )}
-              onClick={() => toggleTool('web-search')}
-              disabled={disabled || isGenerating}
-              title="Web Search"
-            >
-              <Search className="h-4 w-4" />
-            </Button>
-
-            {/* Create Images */}
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className={cn(
-                "h-8 w-8 rounded-md transition-all duration-200",
+                "h-8 px-3 rounded-full transition-all duration-200 text-xs font-medium",
                 selectedTool === 'image-generation'
                   ? "bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 ring-2 ring-purple-300 dark:ring-purple-700"
-                  : "text-gray-500 dark:text-palette-cream/70"
+                  : "text-gray-500 dark:text-palette-cream/70 hover:bg-gray-200 dark:hover:bg-palette-dark"
               )}
               onClick={() => toggleTool('image-generation')}
               disabled={disabled || isGenerating}
-              title="Create Images"
             >
-              <ImageIcon className="h-4 w-4" />
+              🍌 Create Image
             </Button>
+
+            {/* Model Selector */}
+            <div className="ml-2 pl-2 border-l border-gray-300 dark:border-palette-cream/20">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 px-2 text-xs text-gray-500 dark:text-palette-cream/70 hover:text-gray-700 dark:hover:text-palette-cream"
+                    disabled={disabled || isGenerating}
+                  >
+                    {selectedTool === 'image-generation'
+                      ? IMAGE_MODELS.find(m => m.id === selectedImageModel)?.label
+                      : TEXT_MODELS.find(m => m.id === selectedTextModel)?.label}
+                    <ChevronDown className="h-3 w-3 ml-1" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="min-w-[160px]">
+                  {selectedTool === 'image-generation' ? (
+                    // Image models
+                    IMAGE_MODELS.map((model) => (
+                      <DropdownMenuItem
+                        key={model.id}
+                        onClick={() => setSelectedImageModel(model.id)}
+                        className={cn(
+                          "text-xs cursor-pointer",
+                          selectedImageModel === model.id && "bg-gray-100 dark:bg-palette-dark-lighter"
+                        )}
+                      >
+                        {model.label}
+                        {selectedImageModel === model.id && (
+                          <span className="ml-auto text-palette-orange">✓</span>
+                        )}
+                      </DropdownMenuItem>
+                    ))
+                  ) : (
+                    // Text models
+                    TEXT_MODELS.map((model) => (
+                      <DropdownMenuItem
+                        key={model.id}
+                        onClick={() => setSelectedTextModel(model.id)}
+                        className={cn(
+                          "text-xs cursor-pointer",
+                          selectedTextModel === model.id && "bg-gray-100 dark:bg-palette-dark-lighter"
+                        )}
+                      >
+                        {model.label}
+                        {selectedTextModel === model.id && (
+                          <span className="ml-auto text-palette-orange">✓</span>
+                        )}
+                      </DropdownMenuItem>
+                    ))
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
             </div>
           </TooltipProvider>
         </div>

@@ -3,29 +3,13 @@
 import React from 'react'
 import { FileText } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Switch } from '@/components/ui/switch'
-import { Label } from '@/components/ui/label'
-
-interface PostContentHeaderProps {
-  isPlatformOptimized: boolean
-  onPlatformOptimizedChange?: (checked: boolean) => void
-  canEnablePlatformOptimization: boolean
-  isDisabled?: boolean
-}
 
 /**
  * Header component for post content section.
- * Shows title, subtitle, and platform optimization toggle.
- * Extracted to be reusable in both PostContentEditor and TextSuggestionsView.
+ * Shows title and subtitle only (platform optimization is now controlled via tabs).
  */
-export function PostContentHeader({
-  isPlatformOptimized,
-  onPlatformOptimizedChange,
-  canEnablePlatformOptimization,
-  isDisabled = false,
-}: PostContentHeaderProps) {
+export function PostContentHeader() {
   const t = useTranslations('compose.editor.postContent')
-  const tOptimization = useTranslations('compose.platformOptimization')
 
   return (
     <div className="flex items-center justify-between gap-2 px-1 flex-shrink-0">
@@ -42,25 +26,6 @@ export function PostContentHeader({
           </span>
         </div>
       </div>
-
-      {/* Platform Optimization Toggle */}
-      {onPlatformOptimizedChange && canEnablePlatformOptimization && (
-        <div className="flex items-center gap-3">
-          <Switch
-            id="platform-optimization-header"
-            checked={isPlatformOptimized}
-            onCheckedChange={onPlatformOptimizedChange}
-            disabled={isDisabled}
-            className="data-[state=checked]:bg-palette-orange"
-          />
-          <Label
-            htmlFor="platform-optimization-header"
-            className="text-xs text-palette-dark/70 dark:text-palette-cream/70 cursor-pointer"
-          >
-            {tOptimization('toggle')}
-          </Label>
-        </div>
-      )}
     </div>
   )
 }

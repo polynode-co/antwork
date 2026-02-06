@@ -616,7 +616,7 @@
       ]
     },
     "websiteInputCta": {
-      "button": "See It Work",
+      "button": "Extract Brand DNA",
       "placeholder": "website.com",
       "noSignup": "7-day free trial",
       "takesSeconds": "Takes ~30 seconds",
@@ -2785,7 +2785,8 @@
       "audienceAndGoals": "Audience & Goals",
       "goals": "Goals",
       "more": "more",
-      "noAudienceOrGoals": "No audience or goals defined"
+      "noAudienceOrGoals": "No audience or goals defined",
+      "campaignFocus": "Campaign Focus"
     }
   },
   "posts": {
@@ -3017,6 +3018,13 @@
         "youtubePrivacyPrivate": "Only you can view your video. Useful for drafts or personal content.",
         "youtubePrivacyUnlisted": "Anyone with the link can view your video, but it won't appear in search results or your channel.",
         "refreshBoards": "Refresh boards list from Pinterest"
+      },
+      "disabledReasons": {
+        "noPlatformSelected": "Select at least one platform to publish",
+        "contentValidationFailed": "Fix content errors before publishing",
+        "noDateTimeSelected": "Select a date and time to schedule",
+        "currentlySavingDraft": "Please wait while draft is being saved",
+        "currentlyPosting": "Please wait while post is being published"
       }
     },
     "sidebar": {
@@ -3074,9 +3082,14 @@
       "generateWithAI": "Generate with AI",
       "optimizing": "Optimizing content...",
       "placeholder": "Write optimized content for this platform...",
+      "basePlaceholder": "Write your base content here. This will be used for all platforms unless you customize them.",
       "customized": "Customized",
       "overLimit": "Over character limit",
-      "textRequired": "Text required"
+      "textRequired": "Text required",
+      "baseTab": "Base",
+      "baseTabTooltip": "Universal content for all platforms",
+      "addPlatform": "Add Platform",
+      "selectPlatformToCustomize": "Select a platform to customize"
     },
     "postIdea": {
       "title": "Post Idea",
