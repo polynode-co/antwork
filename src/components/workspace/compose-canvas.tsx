@@ -16,7 +16,6 @@ import { MediaCarousel } from './compose/media-carousel'
 import { ComposeSidebar } from './compose/compose-sidebar'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { TextSuggestionsView } from './compose/text-suggestions-view'
-import { ValidationBar } from './compose/validation-bar'
 import { PlatformTabsOnly } from './compose/platform-tabs-only'
 import { PostContentHeader } from './compose/post-content-header'
 import {
@@ -754,7 +753,7 @@ export function ComposeCanvas({
         }
       }
     }
-  }, [mode, draftPost, draftPostMediaUrls, draftPostPlatforms, draftPost?.platformTexts, editContent, keptMediaUrls, getPostText, socialAccounts])
+  }, [mode, draftPost, draftPostMediaUrls, draftPostPlatforms, draftPost?.platformTexts, editContent, keptMediaUrls, getPostText, socialAccounts, setEditPlatforms])
 
 
   // Helper function to convert image URL to base64
@@ -1929,25 +1928,6 @@ export function ComposeCanvas({
           : 'max-w-4xl xl:max-w-5xl 2xl:max-w-6xl pr-24'
       }`}>
         <div className="flex flex-col h-full px-0 gap-6">
-          {/* Content Validation Bar - Show at top in both compose and review modes */}
-          {(mode === 'compose' || mode === 'review') && (
-            <ValidationBar
-              content={editContent}
-              mediaUrls={currentMediaUrls}
-              selectedPlatforms={editPlatforms}
-              socialAccounts={socialAccounts}
-              platformTexts={displayPost?.platformTexts}
-              onValidationChange={(hasErrors) => {
-                setIsContentValid(!hasErrors)
-                onValidationChange?.(!hasErrors)
-              }}
-              onPlatformValidationsChange={setPlatformValidations}
-              reelsPlatforms={reelsPlatforms}
-              isPlatformOptimized={isPlatformOptimized}
-              optimizedPlatformTexts={platformTexts}
-            />
-          )}
-
           <Card className="bg-white dark:bg-palette-dark border-0 shadow-none flex-1 min-h-0">
             <CardContent className="p-0 h-full flex flex-col">
               <div className="flex flex-col h-full gap-6">
@@ -2056,6 +2036,16 @@ export function ComposeCanvas({
                     selectedPlatforms={editPlatforms}
                     socialAccounts={socialAccounts}
                     isOptimizingPlatforms={isOptimizingPlatforms}
+                    // Validation props
+                    mediaUrls={currentMediaUrls}
+                    onValidationChange={(hasErrors) => {
+                      setIsContentValid(!hasErrors)
+                      onValidationChange?.(!hasErrors)
+                    }}
+                    onPlatformValidationsChange={setPlatformValidations}
+                    reelsPlatforms={reelsPlatforms}
+                    isPlatformOptimized={isPlatformOptimized}
+                    optimizedPlatformTexts={platformTexts}
                   />
                   </div>
                 )
@@ -2241,8 +2231,14 @@ export function ComposeCanvas({
             const removedAccount = socialAccounts.find(acc => acc.id === platformOrId)
             const removedPlatformKey = removedAccount?.platform.toLowerCase()
 
-            // If the removed platform had a custom tab, remove it from platformTexts
-            if (removedPlatformKey && platformTexts[removedPlatformKey] && onPlatformTextsChange) {
+            // Check if there are still other accounts of the same platform in the remaining selection
+            const hasOtherAccountsOfSamePlatform = updated.some(accountId => {
+              const account = socialAccounts.find(acc => acc.id === accountId)
+              return account?.platform.toLowerCase() === removedPlatformKey
+            })
+
+            // Only remove the platform tab if NO other accounts of that platform remain
+            if (removedPlatformKey && platformTexts[removedPlatformKey] && onPlatformTextsChange && !hasOtherAccountsOfSamePlatform) {
               // eslint-disable-next-line @typescript-eslint/no-unused-vars
               const { [removedPlatformKey]: _removed, ...restTexts } = platformTexts
               onPlatformTextsChange(restTexts)

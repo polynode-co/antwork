@@ -1,5 +1,6 @@
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import type { SocialAccount } from '@/types/database';
+import { refreshXToken, isXTokenExpired } from '@/lib/platforms/x/token';
 
 const adminDb = getAdminDb();
 
@@ -63,10 +64,23 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
       }
       
       case 'x': {
+        // X access tokens expire in 2 hours, so proactively refresh if needed before validating
+        // This prevents false negatives when the health check runs after token expiry
+        let accessToken = account.accessToken;
+        if (isXTokenExpired(account) && account.refreshToken) {
+          try {
+            accessToken = await refreshXToken(account);
+            console.log(`✓ Proactively refreshed X token during health check for ${account.accountName}`);
+          } catch (refreshError) {
+            // If refresh fails, try with existing token anyway (might still work)
+            console.warn(`X token refresh failed during health check, trying existing token:`, refreshError);
+          }
+        }
+
         // Get authenticated user
         const response = await fetch('https://api.x.com/2/users/me', {
           headers: {
-            'Authorization': `Bearer ${account.accessToken}`,
+            'Authorization': `Bearer ${accessToken}`,
           },
         });
         return response.ok;

@@ -2785,7 +2785,8 @@
       "audienceAndGoals": "Audience & Goals",
       "goals": "Goals",
       "more": "more",
-      "noAudienceOrGoals": "No audience or goals defined"
+      "noAudienceOrGoals": "No audience or goals defined",
+      "campaignFocus": "Campaign Focus"
     }
   },
   "posts": {
@@ -3017,6 +3018,13 @@
         "youtubePrivacyPrivate": "Only you can view your video. Useful for drafts or personal content.",
         "youtubePrivacyUnlisted": "Anyone with the link can view your video, but it won't appear in search results or your channel.",
         "refreshBoards": "Refresh boards list from Pinterest"
+      },
+      "disabledReasons": {
+        "noPlatformSelected": "Select at least one platform to publish",
+        "contentValidationFailed": "Fix content errors before publishing",
+        "noDateTimeSelected": "Select a date and time to schedule",
+        "currentlySavingDraft": "Please wait while draft is being saved",
+        "currentlyPosting": "Please wait while post is being published"
       }
     },
     "sidebar": {

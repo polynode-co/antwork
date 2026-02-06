@@ -958,7 +958,7 @@ export default function CampaignReviewPage() {
     } finally {
       setIsAutoSaving(false)
     }
-  }, [editingPost, editContent, editDate, editTime, editPlatforms, keptMediaUrls, newMediaFiles, user, workspaceId, refreshPosts, socialAccounts, canSelectPlatform, platformTexts])
+  }, [editingPost, editContent, editDate, editTime, keptMediaUrls, newMediaFiles, user, workspaceId, refreshPosts, socialAccounts, canSelectPlatform, platformTexts])
 
   // Keep autoSave ref current to avoid stale closures when flushing from other effects
   React.useEffect(() => {

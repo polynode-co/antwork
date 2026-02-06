@@ -54,15 +54,17 @@ export async function downloadAndStoreImage(
         contentType,
         cacheControl: 'public, max-age=31536000', // Cache for 1 year
       },
+      // Don't set predefinedAcl - bucket uses uniform bucket-level access
     });
 
-    // Make the file publicly accessible
-    await file.makePublic();
+    // Get a signed URL that expires in 10 years (effectively permanent for profile images)
+    // This works with uniform bucket-level access enabled
+    const [signedUrl] = await file.getSignedUrl({
+      action: 'read',
+      expires: Date.now() + 10 * 365 * 24 * 60 * 60 * 1000, // 10 years
+    });
 
-    // Get the public URL
-    const publicUrl = `https://storage.googleapis.com/${bucket.name}/${storagePath}`;
-
-    return publicUrl;
+    return signedUrl;
   } catch (error) {
     console.error('Error downloading and storing image:', error);
     return null;

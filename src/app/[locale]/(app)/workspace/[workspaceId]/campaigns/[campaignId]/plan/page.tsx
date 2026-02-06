@@ -2258,7 +2258,7 @@ export default function CampaignPlanPage() {
                     <Textarea
                       value={plan.description}
                       onChange={(e) => setPlan({ ...plan, description: e.target.value })}
-                      className="w-full min-h-[120px] text-sm leading-relaxed resize-none border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter focus:border-palette-orange focus:ring-palette-orange/20 focus:bg-white dark:focus:bg-palette-dark-lighter rounded-lg text-gray-900 dark:text-palette-cream"
+                      className="w-full min-h-[120px] text-sm leading-relaxed resize-none border border-gray-200 dark:border-palette-cream/10 bg-gray-100 dark:bg-palette-dark-lighter focus:border-palette-orange focus:ring-palette-orange/20 focus:bg-gray-100 dark:focus:bg-palette-dark-lighter rounded-lg text-gray-900 dark:text-palette-cream"
                       placeholder={tDescription('placeholder')}
                     />
                   </CardContent>

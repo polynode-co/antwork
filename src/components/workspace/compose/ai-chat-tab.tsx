@@ -24,7 +24,6 @@ import {
 } from '@/lib/chat-history-sync'
 import { ChatMessage } from '@/types/database'
 import { DatabaseService } from '@/services/database-service'
-import { useWorkspace } from '@/contexts/workspace-context'
 
 interface Message {
   role: 'user' | 'assistant'
@@ -181,11 +180,8 @@ export function AIChatTab({
   isReadOnly = false,
 }: AIChatTabProps) {
   const t = useTranslations('compose.aiChat')
-  const { currentWorkspace } = useWorkspace()
   const { showCreditErrorToast } = useAICreditToast()
-  
-  // Check if brand search (datastore) is active for this workspace
-  const isBrandSearchEnabled = currentWorkspace?.searchConfig?.status === 'active'
+
   // Chat history is always post-specific (1:1 with posts)
   // postId is required - validate it
   if (!postId) {
@@ -924,13 +920,9 @@ export function AIChatTab({
         }
         // For platform-optimized posts OR first iteration, baseText remains as currentPost
         
-      // Determine endpoint based on selected tool
-      let endpoint = '/api/ai/chat/base' // Default to base (no tools)
-      if (selectedTool === 'brand-search') {
-        endpoint = '/api/ai/chat/brand-search'
-      } else if (selectedTool === 'web-search') {
-        endpoint = '/api/ai/chat/web-search'
-      }
+      // Use base endpoint - it automatically uses Vertex AI Search if datastore available,
+      // otherwise falls back to Google Web Search
+      const endpoint = '/api/ai/chat/base'
 
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -1463,9 +1455,8 @@ export function AIChatTab({
           onChange={setInput}
           onSend={handleSend}
           isGenerating={isGenerating}
-            disabled={isGenerating || isReadOnly}
+          disabled={isGenerating || isReadOnly}
           placeholder={t('placeholder')}
-          isBrandSearchEnabled={isBrandSearchEnabled}
         />
         {/* Clear Chat Button - Bottom Right */}
         {(messages.length > 0 || currentSuggestion || currentImageUrl) && (

@@ -2775,7 +2775,8 @@
       "audienceAndGoals": "Audiencia y Objetivos",
       "goals": "Objetivos",
       "more": "más",
-      "noAudienceOrGoals": "Sin audiencia ni objetivos definidos"
+      "noAudienceOrGoals": "Sin audiencia ni objetivos definidos",
+      "campaignFocus": "Enfoque de Campaña"
     }
   },
   "posts": {
@@ -3024,6 +3025,13 @@
         "youtubePrivacyPrivate": "Solo tú puedes ver tu video. Útil para borradores o contenido personal.",
         "youtubePrivacyUnlisted": "Cualquiera con el enlace puede ver tu video, pero no aparecerá en los resultados de búsqueda ni en tu canal.",
         "refreshBoards": "Actualizar lista de tableros de Pinterest"
+      },
+      "disabledReasons": {
+        "noPlatformSelected": "Selecciona al menos una plataforma para publicar",
+        "contentValidationFailed": "Corrige los errores de contenido antes de publicar",
+        "noDateTimeSelected": "Selecciona una fecha y hora para programar",
+        "currentlySavingDraft": "Por favor espera mientras se guarda el borrador",
+        "currentlyPosting": "Por favor espera mientras se publica el post"
       },
       "markedForApproval": "Marcado para Aprobación",
       "saveAsDraft": "Borrador",

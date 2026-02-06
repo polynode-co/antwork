@@ -24,7 +24,7 @@ function isPublicRoute(pathname: string | null): boolean {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>('light')
+  const [theme, setThemeState] = useState<Theme>('dark')
   const [mounted, setMounted] = useState(false)
   const pathname = usePathname()
 
@@ -35,11 +35,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const savedTheme = localStorage.getItem('theme') as Theme | null
     if (savedTheme === 'dark' || savedTheme === 'light') {
       setThemeState(savedTheme)
-    } else {
-      // Check system preference
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-      setThemeState(prefersDark ? 'dark' : 'light')
     }
+    // If no saved preference, keep default dark mode for first-time users
   }, [])
 
   // Restore theme from localStorage when navigating to workspace pages

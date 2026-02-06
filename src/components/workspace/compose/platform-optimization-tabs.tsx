@@ -10,6 +10,7 @@ import { PLATFORM_TEXT_LIMITS, Platform } from '@/lib/platforms/common/text-vali
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { PostActionsBar } from './post-actions-bar'
+import { ValidationBar } from './validation-bar'
 
 interface PlatformOptimizationTabsProps {
   baseContent: string
@@ -29,6 +30,13 @@ interface PlatformOptimizationTabsProps {
   onSaveDraft?: () => void
   isSavingDraft?: boolean
   isLoadingDrafts?: boolean
+  // Validation props
+  mediaUrls?: string[]
+  onValidationChange?: (hasErrors: boolean) => void
+  onPlatformValidationsChange?: (validations: Record<string, boolean>) => void
+  reelsPlatforms?: string[]
+  isPlatformOptimized?: boolean
+  optimizedPlatformTexts?: Record<string, string>
 }
 
 // Platform icon/logo helper - returns platform-specific icon info
@@ -96,6 +104,13 @@ export function PlatformOptimizationTabs({
   onSaveDraft,
   isSavingDraft = false,
   isLoadingDrafts = false,
+  // Validation props
+  mediaUrls = [],
+  onValidationChange,
+  onPlatformValidationsChange,
+  reelsPlatforms = [],
+  isPlatformOptimized = false,
+  optimizedPlatformTexts,
 }: PlatformOptimizationTabsProps) {
   const t = useTranslations('compose.platformOptimization')
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
@@ -171,7 +186,6 @@ export function PlatformOptimizationTabs({
 
   // Character count
   const characterCount = currentText.length
-  const isOverLimit = characterCount > maxLength
 
   // Track cursor position for emoji insertion
   const [cursorPosition, setCursorPosition] = React.useState<number>(0)
@@ -229,15 +243,34 @@ export function PlatformOptimizationTabs({
     }
   }, [activeTab])
 
+  // Track if validation bar is visible (platforms are selected)
+  const showValidationBar = selectedPlatforms.length > 0
+
   return (
     <div className="flex flex-col flex-1 min-h-0">
+      {/* Validation Bar - Seamlessly connected above tabs */}
+      {showValidationBar && (
+        <ValidationBar
+          content={baseContent}
+          mediaUrls={mediaUrls}
+          selectedPlatforms={selectedPlatforms}
+          socialAccounts={socialAccounts}
+          platformTexts={optimizedPlatformTexts}
+          onValidationChange={onValidationChange}
+          onPlatformValidationsChange={onPlatformValidationsChange}
+          reelsPlatforms={reelsPlatforms}
+          isPlatformOptimized={isPlatformOptimized}
+          optimizedPlatformTexts={optimizedPlatformTexts}
+          className="rounded-b-none border-b-0"
+        />
+      )}
       {/* Tab Bar - Above the text box but visually connected */}
       <div className={cn(
-        "flex items-center gap-1.5 px-3 py-2 rounded-t-lg border border-b-0",
+        "flex items-center gap-1.5 px-3 py-2 border border-b-0",
         "bg-gray-50 dark:bg-[#2a2a2a]",
-        isOverLimit
-          ? "border-red-500/50"
-          : "border-gray-300 dark:border-palette-cream/10"
+        // Only round top corners if validation bar is not showing
+        !showValidationBar && "rounded-t-lg",
+        "border-gray-300 dark:border-palette-cream/10"
       )}>
         <TooltipProvider delayDuration={300}>
           {/* Base Tab - Only visible when some platforms use base content */}
@@ -250,7 +283,7 @@ export function PlatformOptimizationTabs({
                 className={cn(
                   "relative flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-all cursor-pointer",
                   isBaseTab
-                    ? "bg-palette-orange text-white shadow-sm"
+                    ? "bg-black dark:bg-palette-orange text-white shadow-sm"
                     : "bg-white dark:bg-gray-700 text-palette-dark dark:text-palette-cream hover:bg-gray-100 dark:hover:bg-gray-600 border border-gray-200 dark:border-gray-600"
                 )}
               >
@@ -266,7 +299,7 @@ export function PlatformOptimizationTabs({
                           className={cn(
                             "w-5 h-5 rounded flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0 ring-1",
                             platformIcon.bgColor,
-                            isBaseTab ? "ring-palette-orange" : "ring-white dark:ring-gray-700"
+                            isBaseTab ? "ring-black dark:ring-palette-orange" : "ring-white dark:ring-gray-700"
                           )}
                         >
                           {platformIcon.isImage ? (
@@ -319,13 +352,6 @@ export function PlatformOptimizationTabs({
           {/* Platform Tabs - Show platform logos */}
           {platformsWithTabs.map((platformKey) => {
             const isActive = activeTab === platformKey
-            const platform = platformKey as Platform
-            const limit = PLATFORM_TEXT_LIMITS[platform] || 3000
-            const text = platformTexts[platformKey] || baseContent
-            const isOver = text.length > limit
-            const isEmpty = !text || text.trim().length === 0
-            const hasError = isOver || isEmpty
-            const isValid = !hasError
             const platformIcon = getPlatformIcon(platformKey)
             const displayName = getPlatformDisplayName(platformKey)
 
@@ -339,12 +365,8 @@ export function PlatformOptimizationTabs({
                       className={cn(
                         "relative flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-all cursor-pointer",
                         isActive
-                          ? hasError
-                            ? "bg-white dark:bg-gray-600 shadow-sm ring-2 ring-red-500"
-                            : "bg-white dark:bg-gray-600 shadow-sm ring-2 ring-palette-orange"
-                          : hasError
-                            ? "bg-white dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 border border-red-400 dark:border-red-500"
-                            : "bg-white dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 border border-gray-200 dark:border-gray-600"
+                          ? "bg-black dark:bg-palette-orange text-white shadow-sm"
+                          : "bg-white dark:bg-gray-700 text-palette-dark dark:text-palette-cream hover:bg-gray-100 dark:hover:bg-gray-600 border border-gray-200 dark:border-gray-600"
                       )}
                     >
                       {/* Platform Icon */}
@@ -364,17 +386,9 @@ export function PlatformOptimizationTabs({
                           <span>{platformIcon.icon}</span>
                         )}
                       </div>
-                      <span className={cn(
-                        "hidden sm:inline",
-                        isActive ? "text-palette-dark dark:text-palette-cream" : "text-palette-dark/70 dark:text-palette-cream/70"
-                      )}>
+                      <span className="hidden sm:inline">
                         {displayName}
                       </span>
-                      {/* Validation indicator - small dot after the name */}
-                      <div className={cn(
-                        "w-2 h-2 rounded-full flex-shrink-0",
-                        isValid ? "bg-green-500" : "bg-red-500"
-                      )} />
                     </button>
                     {/* Remove button - hidden when read-only */}
                     {!isReadOnly && (
@@ -395,11 +409,7 @@ export function PlatformOptimizationTabs({
                   </div>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" className="bg-gray-900 text-white border-gray-800">
-                  <p className="text-xs">
-                    {displayName}
-                    {isEmpty && ` - ${t('textRequired')}`}
-                    {isOver && ` - ${t('overLimit')}`}
-                  </p>
+                  <p className="text-xs">{displayName}</p>
                 </TooltipContent>
               </Tooltip>
             )
@@ -472,9 +482,8 @@ export function PlatformOptimizationTabs({
       <div
         className={cn(
           "rounded-b-lg border shadow-sm transition-colors duration-200 relative overflow-visible flex flex-col flex-1 min-h-0",
-          isOverLimit
-            ? "border-red-500/50 bg-red-50 dark:bg-red-900/10"
-            : "border-gray-300 dark:border-palette-cream/10 bg-gray-100 dark:bg-[#3a3a3a] hover:border-palette-orange/40"
+          "bg-gray-100 dark:bg-[#3a3a3a]",
+          "border-gray-300 dark:border-palette-cream/10 hover:border-palette-orange/40"
         )}
         style={{ minHeight: '180px' }}
       >

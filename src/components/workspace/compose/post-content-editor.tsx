@@ -29,6 +29,13 @@ interface PostContentEditorProps {
   selectedPlatforms?: string[]
   socialAccounts?: SocialAccount[]
   isOptimizingPlatforms?: boolean
+  // Validation props
+  mediaUrls?: string[]
+  onValidationChange?: (hasErrors: boolean) => void
+  onPlatformValidationsChange?: (validations: Record<string, boolean>) => void
+  reelsPlatforms?: string[]
+  isPlatformOptimized?: boolean
+  optimizedPlatformTexts?: Record<string, string>
 }
 
 export function PostContentEditor({
@@ -50,6 +57,13 @@ export function PostContentEditor({
   selectedPlatforms = [],
   socialAccounts = [],
   isOptimizingPlatforms = false,
+  // Validation props
+  mediaUrls = [],
+  onValidationChange,
+  onPlatformValidationsChange,
+  reelsPlatforms = [],
+  isPlatformOptimized = false,
+  optimizedPlatformTexts,
 }: PostContentEditorProps) {
   const t = useTranslations('compose.editor.postContent')
 
@@ -79,7 +93,7 @@ export function PostContentEditor({
         </div>
       </div>
 
-      {/* Platform Optimization Tabs - Always show */}
+      {/* Platform Optimization Tabs with integrated Validation Bar */}
       <PlatformOptimizationTabs
         baseContent={content}
         onBaseContentChange={onChange}
@@ -97,6 +111,13 @@ export function PostContentEditor({
         onSaveDraft={onSaveDraft}
         isSavingDraft={isSavingDraft}
         isLoadingDrafts={isLoadingDrafts}
+        // Validation props
+        mediaUrls={mediaUrls}
+        onValidationChange={onValidationChange}
+        onPlatformValidationsChange={onPlatformValidationsChange}
+        reelsPlatforms={reelsPlatforms}
+        isPlatformOptimized={isPlatformOptimized}
+        optimizedPlatformTexts={optimizedPlatformTexts}
       />
     </div>
   )
