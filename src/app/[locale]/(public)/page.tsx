@@ -176,8 +176,8 @@ export default async function LandingPage({
             {/* Website Input Section - Primary CTA */}
             <WebsiteInputCta />
 
-            {/* Secondary CTA Section */}
-            <ScrollToDemoButton />
+            {/* Secondary CTA Section - hidden until demo video is recorded */}
+            {/* <ScrollToDemoButton /> */}
           </div>
         </Hero>
       </div>
