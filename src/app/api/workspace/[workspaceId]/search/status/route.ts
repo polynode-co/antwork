@@ -34,7 +34,10 @@ export async function GET(
     }
 
     const workspaceData = workspaceDoc.data();
-    
+    if (workspaceData?.isActive === false) {
+      return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
+    }
+
     // Check if user is a member
     const isMember = workspaceData?.ownerId === userId || workspaceData?.members?.includes(userId);
 

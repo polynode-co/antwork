@@ -16,8 +16,6 @@ import { MediaCarousel } from './compose/media-carousel'
 import { ComposeSidebar } from './compose/compose-sidebar'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { TextSuggestionsView } from './compose/text-suggestions-view'
-import { PlatformTabsOnly } from './compose/platform-tabs-only'
-import { PostContentHeader } from './compose/post-content-header'
 import {
   getPlatformSpecs,
   getRequiredMediaTypes,
@@ -601,7 +599,12 @@ export function ComposeCanvas({
         const hours = displayPost.scheduledFor.getHours().toString().padStart(2, '0')
         const minutes = displayPost.scheduledFor.getMinutes().toString().padStart(2, '0')
         setEditTime(`${hours}:${minutes}`)
-        setEditPlatforms(displayPost.platforms || [])
+        // In review mode, the review page is the source of truth for platforms
+        // (via platformsProp). Don't overwrite — it may have cached edits
+        // (e.g. a deselected platform) that displayPost hasn't reflected yet.
+        if (mode !== 'review') {
+          setEditPlatforms(displayPost.platforms || [])
+        }
         setKeptMediaUrls(displayPost.content?.mediaUrls || [])
 
         // Initialize platform selection if post has platform-specific texts
@@ -1922,15 +1925,15 @@ export function ComposeCanvas({
   return (
     <div className="flex items-stretch h-full overflow-hidden mr-[448px]">
       {/* Left Column: Post Card */}
-      <div className={`flex-1 min-w-0 flex flex-col overflow-hidden ${
-        isSidebarCollapsed 
-          ? 'max-w-5xl xl:max-w-6xl 2xl:max-w-7xl pr-12' 
+      <div className={`flex-1 min-w-0 flex flex-col overflow-y-auto ${
+        isSidebarCollapsed
+          ? 'max-w-5xl xl:max-w-6xl 2xl:max-w-7xl pr-12'
           : 'max-w-4xl xl:max-w-5xl 2xl:max-w-6xl pr-24'
       }`}>
-        <div className="flex flex-col h-full px-0 gap-6">
-          <Card className="bg-white dark:bg-palette-dark border-0 shadow-none flex-1 min-h-0">
-            <CardContent className="p-0 h-full flex flex-col">
-              <div className="flex flex-col h-full gap-6">
+        <div className="flex flex-col px-0 gap-6">
+          <Card className="bg-white dark:bg-palette-dark border-0 shadow-none">
+            <CardContent className="p-0 flex flex-col">
+              <div className="flex flex-col gap-6">
                 {/* Post Content */}
               {(() => {
                 const postId = post?.id || draftPost?.id || 'draft-preview'
@@ -1954,29 +1957,42 @@ export function ComposeCanvas({
                 // Once all suggestions are resolved, automatically switch back to editable editor
                 if (hasAnySuggestions && hasPendingChanges_local) {
                   return (
-                    <div className="flex flex-col flex-1 min-h-0 gap-3">
-                      {/* Header with title */}
-                      <PostContentHeader />
-                      {/* Show platform tabs */}
-                      <PlatformTabsOnly
+                    <div className="flex flex-col">
+                      <PostContentEditor
+                        content={editContent}
+                        isReadOnly={true}
+                        onChange={() => {}}
+                        // Platform optimization - maintain tabs and validation
+                        platformTexts={platformTexts}
+                        onPlatformTextsChange={onPlatformTextsChange}
+                        activeTab={activeTab}
+                        onActiveTabChange={onActiveTabChange}
+                        onAddPlatformTab={undefined}
+                        onRemovePlatformTab={undefined}
                         selectedPlatforms={editPlatforms}
                         socialAccounts={socialAccounts}
-                        platformTexts={platformTexts}
-                        activeTab={activeTab}
-                        baseContent={editContent}
-                        onActiveTabChange={onActiveTabChange || (() => {})}
+                        // Validation props - keep validation bar visible
+                        mediaUrls={currentMediaUrls}
+                        onValidationChange={(hasErrors) => {
+                          setIsContentValid(!hasErrors)
+                          onValidationChange?.(!hasErrors)
+                        }}
+                        onPlatformValidationsChange={setPlatformValidations}
+                        reelsPlatforms={reelsPlatforms}
+                        isPlatformOptimized={isPlatformOptimized}
+                        optimizedPlatformTexts={platformTexts}
+                        // Replace textarea with TextSuggestionsView
+                        contentOverride={
+                          <TextSuggestionsView
+                            suggestions={suggestions}
+                            onAcceptChunk={(chunkId) => handleAcceptChunk(postId, chunkId)}
+                            onDiscardChunk={(chunkId) => handleDiscardChunk(postId, chunkId)}
+                            hasPendingChanges={hasPending}
+                            isReadOnly={isReadOnly}
+                          />
+                        }
+                        hideActionsBar
                       />
-                      <div
-                        className="border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark rounded-lg pt-4 px-4 pb-2 pr-0 relative overflow-visible flex flex-col flex-1 min-h-0"
-                      >
-                        <TextSuggestionsView
-                          suggestions={suggestions}
-                          onAcceptChunk={(chunkId) => handleAcceptChunk(postId, chunkId)}
-                          onDiscardChunk={(chunkId) => handleDiscardChunk(postId, chunkId)}
-                          hasPendingChanges={hasPending}
-                          isReadOnly={isReadOnly}
-                        />
-                      </div>
                     </div>
                   )
                 }
@@ -1984,7 +2000,7 @@ export function ComposeCanvas({
                 // Show editor (editable) when no pending suggestions
                 return (
                   <div
-                    className="flex flex-col flex-1 min-h-0"
+                    className="flex flex-col"
                   >
                       <PostContentEditor
                     content={editContent}

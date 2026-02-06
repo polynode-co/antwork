@@ -119,6 +119,9 @@ export async function POST(req: NextRequest) {
     }
 
     const workspaceData = workspaceDoc.data()!;
+    if (workspaceData?.isActive === false) {
+      return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
+    }
 
     // Check if user is already a member
     if (workspaceData.members?.includes(userId)) {

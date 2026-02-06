@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
@@ -237,21 +237,29 @@ export default function ComposePage() {
 
   // Derive isPlatformOptimized from platformTexts (for backward compatibility with other parts of the app)
   const isPlatformOptimized = Object.keys(platformTexts).length > 0
+  const removedPlatformTextsRef = useRef<Record<string, string>>({})
 
   // Handler for adding a platform tab
   const handleAddPlatformTab = useCallback((platformKey: string) => {
+    const cachedText = removedPlatformTextsRef.current[platformKey]
     setPlatformTexts(prev => ({
       ...prev,
-      [platformKey]: content  // Initialize with base content
+      [platformKey]: cachedText ?? content
     }))
+    if (cachedText !== undefined) {
+      delete removedPlatformTextsRef.current[platformKey]
+    }
     setActiveTab(platformKey)
   }, [content])
 
   // Handler for removing a platform tab
   const handleRemovePlatformTab = useCallback((platformKey: string) => {
     setPlatformTexts(prev => {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { [platformKey]: _removed, ...rest } = prev
+      // Cache the optimized text before removing
+      if (prev[platformKey] !== undefined) {
+        removedPlatformTextsRef.current[platformKey] = prev[platformKey]
+      }
+      const rest = Object.fromEntries(Object.entries(prev).filter(([k]) => k !== platformKey))
       return rest
     })
     if (activeTab === platformKey) {

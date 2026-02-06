@@ -18,7 +18,7 @@ interface DateTimePickerProps {
 }
 
 // Clock-style time picker component with 12-hour format and AM/PM toggle
-function ClockTimePicker({
+export function ClockTimePicker({
   value,
   onChange,
   locale,

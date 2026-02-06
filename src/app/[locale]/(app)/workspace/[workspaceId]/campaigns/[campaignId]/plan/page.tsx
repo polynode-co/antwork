@@ -67,6 +67,7 @@ import { ErrorSuppression } from '@/components/common/error-suppression'
 import { FullCalendar, FullCalendarTranslations } from '@/components/calendar/full-calendar'
 import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
 import { useGeneratePostIdea } from '@/hooks/use-generate-post-idea'
+import { ClockTimePicker } from '@/components/workspace/compose/date-time-picker'
 
 // Wrapper component to manage ChatbotInput state locally and avoid parent re-renders
 const DebouncedChatbotInput = React.memo(({ 
@@ -2266,11 +2267,14 @@ export default function CampaignPlanPage() {
               </div>
 
               {/* Campaign-level Generation Settings */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-6">
+              <h3 className="text-lg font-semibold text-palette-navy dark:text-palette-cream mt-8 mb-1">{t('generationSettingsTitle')}</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {/* Optimize Per Platform Toggle */}
                 <div className="flex items-center justify-between px-5 py-4 bg-white dark:bg-palette-dark-lighter rounded-xl shadow-sm border border-gray-200 dark:border-palette-cream/10">
-                  <div className="flex items-center gap-2">
-                    <Layers className="h-4 w-4 text-palette-orange" />
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center justify-center h-8 w-8 rounded-lg bg-palette-orange shrink-0">
+                      <Layers className="h-4 w-4 text-white" />
+                    </div>
                     <div>
                       <p className="text-sm font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
                         {tPostLabels('optimizePerPlatform') || 'Optimize per platform'}
@@ -2299,8 +2303,10 @@ export default function CampaignPlanPage() {
 
                 {/* Include Hashtags Selector */}
                 <div className="flex items-center justify-between px-5 py-4 bg-white dark:bg-palette-dark-lighter rounded-xl shadow-sm border border-gray-200 dark:border-palette-cream/10">
-                  <div className="flex items-center gap-2">
-                    <Hash className="h-4 w-4 text-palette-orange" />
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center justify-center h-8 w-8 rounded-lg bg-palette-orange shrink-0">
+                      <Hash className="h-4 w-4 text-white" />
+                    </div>
                     <div>
                       <p className="text-sm font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
                         {tPostLabels('includeHashtags') || 'Include hashtags'}
@@ -2338,8 +2344,10 @@ export default function CampaignPlanPage() {
 
                 {/* Include Emojis Selector */}
                 <div className="flex items-center justify-between px-5 py-4 bg-white dark:bg-palette-dark-lighter rounded-xl shadow-sm border border-gray-200 dark:border-palette-cream/10">
-                  <div className="flex items-center gap-2">
-                    <Smile className="h-4 w-4 text-palette-orange" />
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center justify-center h-8 w-8 rounded-lg bg-palette-orange shrink-0">
+                      <Smile className="h-4 w-4 text-white" />
+                    </div>
                     <div>
                       <p className="text-sm font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
                         {tPostLabels('includeEmojis') || 'Include emojis'}
@@ -2496,7 +2504,7 @@ export default function CampaignPlanPage() {
                           </PopoverContent>
                         </Popover>
 
-                        {/* Time - Show select dropdown */}
+                        {/* Time - Clock picker (same as compose sidebar) */}
                         <Popover>
                           <PopoverTrigger asChild>
                             <Button
@@ -2507,48 +2515,27 @@ export default function CampaignPlanPage() {
                             >
                               <Clock className={`h-4 w-4 ${isAccepted ? 'text-gray-400 dark:text-palette-cream/50' : 'text-gray-500 dark:text-palette-cream/70'}`} />
                               <span className="font-medium">
-                                {new Date(post.scheduledFor).toLocaleTimeString(locale, { 
-                                  hour: '2-digit', 
-                                  minute: '2-digit' 
+                                {new Date(post.scheduledFor).toLocaleTimeString(locale, {
+                                  hour: '2-digit',
+                                  minute: '2-digit'
                                 })}
                               </span>
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0 bg-white dark:bg-palette-dark-lighter border border-gray-200 dark:border-palette-cream/10" align="start">
-                            <div className="max-h-[300px] overflow-y-auto bg-sidebar">
-                              {Array.from({ length: 24 }, (_, hour) => 
-                                Array.from({ length: 4 }, (_, quarter) => {
-                                  const minutes = quarter * 15
-                                  const timeValue = `${hour.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`
-                                  const displayTime = new Date(`2000-01-01T${timeValue}`).toLocaleTimeString(locale, { 
-                                    hour: '2-digit', 
-                                    minute: '2-digit',
-                                    hour12: true
-                                  })
-                                  const isSelected = new Date(post.scheduledFor).toTimeString().slice(0, 5) === timeValue
-                                  return (
-                                    <button
-                                      key={timeValue}
-                                      onClick={() => {
-                                        const currentDate = new Date(post.scheduledFor)
-                                        const [hours, minutes] = timeValue.split(':')
-                                        currentDate.setHours(parseInt(hours), parseInt(minutes))
-                                        updatePost(index, { 
-                                          scheduledFor: currentDate.toISOString(),
-                                          suggestedTime: timeValue
-                                        })
-                                      }}
-                                      className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-[#333333] transition-colors flex items-center justify-between bg-white dark:bg-palette-dark-lighter text-gray-900 dark:text-palette-cream ${
-                                        isSelected ? 'bg-gray-100 dark:bg-[#333333] font-medium' : ''
-                                      }`}
-                                    >
-                                      <span>{displayTime}</span>
-                                      {isSelected && <CheckCircle2 className="h-4 w-4 text-gray-600 dark:text-gray-400" />}
-                                    </button>
-                                  )
+                          <PopoverContent className="w-auto p-0 bg-white dark:bg-[#2a2a2a] border border-gray-200 dark:border-palette-cream/10" align="start">
+                            <ClockTimePicker
+                              value={new Date(post.scheduledFor).toTimeString().slice(0, 5)}
+                              onChange={(timeValue) => {
+                                const currentDate = new Date(post.scheduledFor)
+                                const [hours, minutes] = timeValue.split(':')
+                                currentDate.setHours(parseInt(hours), parseInt(minutes))
+                                updatePost(index, {
+                                  scheduledFor: currentDate.toISOString(),
+                                  suggestedTime: timeValue
                                 })
-                              )}
-                            </div>
+                              }}
+                              locale={locale}
+                            />
                           </PopoverContent>
                         </Popover>
 
@@ -2871,7 +2858,7 @@ export default function CampaignPlanPage() {
                       {/* Image & Platform Options - Below the line */}
                       <div className={`mt-4 pt-4 border-t border-gray-100 dark:border-palette-cream/10 ${isBlocked ? 'pointer-events-none opacity-50' : ''}`}>
                         {/* Generate Image Toggle */}
-                        <div className="flex items-center justify-between p-2.5 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
+                        <div className="flex items-center justify-between p-2.5 bg-white dark:bg-palette-dark-lighter rounded-lg">
                           <div className="flex items-center gap-2">
                             <ImageIcon className="h-4 w-4 text-palette-orange" />
                             <p className="text-xs font-medium text-palette-navy dark:text-palette-cream">

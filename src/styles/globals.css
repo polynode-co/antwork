@@ -41,7 +41,7 @@
   --secondary-foreground: 45 67% 94%; /* palette-cream */
   --muted: 0 0% 16%; /* palette-dark-lighter (#2a2a2a) - section backgrounds */
   --muted-foreground: 0 0% 65%; /* neutral gray for muted text - no yellowish tint */
-  --accent: 18 100% 56%; /* palette-orange (#FF6D1F) - accent color */
+  --accent: 30 10% 22%; /* warm dark gray - subtle hover tone */
   --accent-foreground: 45 67% 94%; /* palette-cream */
   --destructive: 0 84.2% 60.2%;
   --destructive-foreground: 0 0% 98%;

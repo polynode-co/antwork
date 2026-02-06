@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
-import { vertexSearchService } from '@/services/vertex-search-service';
 import Stripe from 'stripe';
 import { SubscriptionService } from '@/services/subscription-service';
 import { retryStripeCall } from '@/lib/stripe-retry';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { hardDeleteWorkspace } from '@/lib/workspace-hard-delete';
 
 /**
  * User-initiated account deletion endpoint
@@ -197,33 +197,24 @@ async function deleteUserAccountData(userId: string, db: FirebaseFirestore.Fires
 }
 
 /**
- * Delete user workspaces with proper cleanup of Vertex AI datastores
+ * Delete user workspaces with full cascade cleanup
+ * Uses hardDeleteWorkspace for complete data removal across all collections
  */
 async function deleteUserWorkspaces(userId: string, db: FirebaseFirestore.Firestore): Promise<void> {
   const workspacesQuery = await db.collection('workspaces')
     .where('ownerId', '==', userId)
     .get();
 
-  // Delete each workspace individually to ensure proper cleanup
   for (const workspaceDoc of workspacesQuery.docs) {
-    const workspaceData = workspaceDoc.data();
     const workspaceId = workspaceDoc.id;
-    
-    // Delete Vertex AI Search datastore if it exists
     try {
-      const dataStoreId = workspaceData?.searchConfig?.dataStoreId;
-      if (dataStoreId) {
-        console.log(`[User Account Delete] Deleting Vertex AI datastore: ${dataStoreId} for workspace: ${workspaceId}`);
-        await vertexSearchService.deleteDataStore(dataStoreId);
-        console.log(`[User Account Delete] Successfully deleted Vertex AI datastore: ${dataStoreId}`);
-      }
+      console.log(`[User Account Delete] Hard-deleting workspace: ${workspaceId}`);
+      await hardDeleteWorkspace(workspaceId);
+      console.log(`[User Account Delete] Successfully hard-deleted workspace: ${workspaceId}`);
     } catch (error) {
-      console.warn(`[User Account Delete] Error deleting Vertex AI datastore for workspace ${workspaceId}:`, error);
-      // Continue with deletion even if datastore deletion fails
+      console.warn(`[User Account Delete] Error hard-deleting workspace ${workspaceId}:`, error);
+      // Continue with other workspaces even if one fails
     }
-    
-    // Delete the workspace document
-    await workspaceDoc.ref.delete();
   }
 }
 

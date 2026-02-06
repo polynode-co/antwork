@@ -46,6 +46,9 @@ export async function POST(
     if (!workspaceData) {
       return NextResponse.json({ error: 'Workspace data not found' }, { status: 404 });
     }
+    if (workspaceData?.isActive === false) {
+      return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
+    }
 
     // Check if user has permission to invite (must be owner or admin)
     const invitingUserMember = workspaceData.memberDetails?.find(

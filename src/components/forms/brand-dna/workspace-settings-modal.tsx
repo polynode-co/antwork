@@ -443,34 +443,34 @@ export function WorkspaceSettingsModal({
           setShowDeleteDialog(open)
         }}
       >
-        <AlertDialogContent 
+        <AlertDialogContent
           className="bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10"
         >
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-palette-navy dark:text-palette-cream">Delete Workspace</AlertDialogTitle>
+            <AlertDialogTitle className="text-palette-navy dark:text-palette-cream">{t('deleteWorkspace.title')}</AlertDialogTitle>
             <AlertDialogDescription className="space-y-4 text-left text-gray-600 dark:text-palette-cream/70">
               <p className="text-base leading-relaxed">
-                Are you absolutely sure you want to delete <span className="font-semibold">{workspace.name}</span>?
+                {t('deleteWorkspace.confirmMessage', { name: workspace.name })}
               </p>
-              <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/50 rounded-lg p-4">
-                <p className="font-semibold text-sm text-red-900 dark:text-red-300 mb-3">This action will permanently:</p>
-                <ul className="space-y-2 text-sm text-red-800 dark:text-red-300">
+              <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-lg p-4">
+                <p className="font-semibold text-sm text-amber-900 dark:text-amber-300 mb-3">{t('deleteWorkspace.immediateActions')}</p>
+                <ul className="space-y-2 text-sm text-amber-800 dark:text-amber-300">
                   <li className="flex items-start gap-2">
-                    <span className="text-red-600 dark:text-red-400 mt-0.5">•</span>
-                    <span>Delete the workspace and all its data</span>
+                    <span className="text-amber-600 dark:text-amber-400 mt-0.5">•</span>
+                    <span>{t('deleteWorkspace.socialDisconnected')}</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-red-600 dark:text-red-400 mt-0.5">•</span>
-                    <span>Remove all campaigns and posts in this workspace</span>
+                    <span className="text-amber-600 dark:text-amber-400 mt-0.5">•</span>
+                    <span>{t('deleteWorkspace.scheduledPostsCancelled')}</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-red-600 dark:text-red-400 mt-0.5">•</span>
-                    <span>Remove all workspace settings and configurations</span>
+                    <span className="text-amber-600 dark:text-amber-400 mt-0.5">•</span>
+                    <span>{t('deleteWorkspace.workspaceHidden')}</span>
                   </li>
                 </ul>
               </div>
-              <p className="font-semibold text-red-600 dark:text-red-400 text-center py-2 bg-red-50 dark:bg-red-900/20 rounded-md border border-red-200 dark:border-red-800/50">
-                ⚠️ This action cannot be undone
+              <p className="font-semibold text-palette-navy dark:text-palette-cream text-center py-2 bg-blue-50 dark:bg-blue-900/20 rounded-md border border-blue-200 dark:border-blue-800/50">
+                {t('deleteWorkspace.gracePeriodNotice')}
               </p>
             </AlertDialogDescription>
           </AlertDialogHeader>

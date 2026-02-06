@@ -19,6 +19,7 @@ import {
   PenTool,
   Users,
   Image as ImageIcon,
+  RotateCcw,
 } from "lucide-react"
 
 import { NavUser } from "./nav-user"
@@ -44,8 +45,10 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { CreateWorkspaceDialog } from "@/components/forms/workspaces/create-workspace-form"
 import { WorkspaceSettingsModal } from "@/components/forms/brand-dna/workspace-settings-modal"
+import { RestoreWorkspaceDialog } from "@/components/workspaces/restore-workspace-dialog"
 import { useAuth } from "@/components/auth/auth-context"
 import { useWorkspace } from "@/contexts/workspace-context"
+import { DatabaseService } from "@/services/database-service"
 import { getImageUrl } from "@/lib/image-utils"
 import { BrandDNA } from "@/types/database"
 import { getDocFromServer, getDoc, doc } from "firebase/firestore"
@@ -71,12 +74,32 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const [workspaceSettingsModalOpen, setWorkspaceSettingsModalOpen] = useState(false)
   const [selectedWorkspaceForSettings, setSelectedWorkspaceForSettings] = useState<typeof workspaces[0] | null>(null)
   const [workspaceSettingsModalTab, setWorkspaceSettingsModalTab] = useState(1)
+  const [restoreDialogOpen, setRestoreDialogOpen] = useState(false)
+  const [hasDeletedWorkspaces, setHasDeletedWorkspaces] = useState(false)
 
   // Get icon from name (first letter or first two letters)
   const getIcon = (name: string) => {
     if (name.length <= 2) return name.toUpperCase()
     return name.substring(0, 1).toUpperCase()
   }
+
+  // Check if user has deleted workspaces (for showing restore option)
+  useEffect(() => {
+    const checkDeletedWorkspaces = async () => {
+      if (!user?.uid) {
+        setHasDeletedWorkspaces(false)
+        return
+      }
+      try {
+        const deleted = await DatabaseService.getDeletedWorkspacesByUser(user.uid)
+        setHasDeletedWorkspaces(deleted.length > 0)
+      } catch (error) {
+        console.error('Error checking deleted workspaces:', error)
+        setHasDeletedWorkspaces(false)
+      }
+    }
+    checkDeletedWorkspaces()
+  }, [user?.uid, workspaces]) // Re-check when workspaces change (after delete or restore)
 
   // Load logo from brand DNA for current workspace
   useEffect(() => {
@@ -278,8 +301,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   )}
                 </div>
                 
-                {/* Create Workspace Button */}
-                <div className="border-t border-gray-300 dark:border-gray-700 p-2 flex-shrink-0">
+                {/* Create Workspace & Restore Buttons */}
+                <div className="border-t border-gray-300 dark:border-gray-700 p-2 flex-shrink-0 space-y-1">
                   <CreateWorkspaceDialog
                     onSuccess={handleWorkspaceCreated}
                     trigger={
@@ -289,6 +312,15 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       </button>
                     }
                   />
+                  {hasDeletedWorkspaces && (
+                    <button
+                      className="w-full flex items-center gap-2 py-2 px-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 rounded text-sidebar-foreground hover:text-sidebar-foreground"
+                      onClick={() => setRestoreDialogOpen(true)}
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                      <span className="text-base font-medium">{t('restoreWorkspace')}</span>
+                    </button>
+                  )}
                 </div>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -653,6 +685,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           initialTab={workspaceSettingsModalTab}
         />
       )}
+
+      {/* Restore Workspace Dialog */}
+      <RestoreWorkspaceDialog
+        open={restoreDialogOpen}
+        onOpenChange={setRestoreDialogOpen}
+      />
     </Sidebar>
     
     {/* Collapsible trigger - positioned outside sidebar in main content area */}

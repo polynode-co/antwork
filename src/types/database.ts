@@ -213,6 +213,11 @@ export interface Workspace {
   memberDetails?: WorkspaceMember[]; // Detailed member information with roles
   createdAt: Date;
   updatedAt: Date;
+  // Soft-delete fields
+  deletedAt?: Date;       // When soft-delete was initiated
+  deletedBy?: string;     // userId who deleted
+  purgeAfter?: Date;      // deletedAt + 30 days — hard-delete deadline
+  isActive?: boolean;     // false = soft-deleted (undefined/true = active, backward-compatible)
   settings: {
     allowMemberInvites: boolean;
     socialMediaConnections: {

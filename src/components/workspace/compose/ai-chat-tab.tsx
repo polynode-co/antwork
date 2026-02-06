@@ -143,7 +143,7 @@ const MessageItem = React.memo(function MessageItem({
             <Button
               size="sm"
               onClick={handleAcceptAllWithStatus}
-              className="bg-green-600 text-white flex-1"
+              className="bg-green-600 hover:bg-green-600 text-white flex-1"
             >
               <Check className="h-4 w-4 mr-1" />
               Apply All Changes
@@ -1330,7 +1330,7 @@ export function AIChatTab({
                   <Button
                     size="sm"
                     onClick={handleAcceptAllWithStatus}
-                    className="bg-green-600 text-white flex-1"
+                    className="bg-green-600 hover:bg-green-600 text-white flex-1"
                   >
                     <Check className="h-4 w-4 mr-1" />
                     Apply All Changes
@@ -1353,7 +1353,7 @@ export function AIChatTab({
                   <Button
                     size="sm"
                     onClick={handleAccept}
-                    className="bg-green-600 text-white flex-1"
+                    className="bg-green-600 hover:bg-green-600 text-white flex-1"
                   >
                     <Check className="h-4 w-4 mr-1" />
                     Apply All Changes
@@ -1403,7 +1403,7 @@ export function AIChatTab({
                     size="sm"
                     onClick={handleAccept}
                     disabled={isAccepting}
-                    className="bg-green-600 text-white flex-1"
+                    className="bg-green-600 hover:bg-green-600 text-white flex-1"
                   >
                     {isAccepting ? (
                       <>

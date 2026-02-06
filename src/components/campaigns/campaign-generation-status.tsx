@@ -390,7 +390,7 @@ export function CampaignGenerationStatus({
                   onClick={goToReview}
                   size="sm"
                   variant="ghost"
-                  className="bg-gray-900 dark:bg-palette-orange text-white dark:text-white hover:bg-black"
+                  className="bg-gray-900 dark:bg-palette-orange text-white dark:text-white hover:bg-gray-900 hover:text-white dark:hover:bg-palette-orange"
                 >
                   <FileText className="h-4 w-4 mr-1.5" />
                   {t('reviewPosts')}

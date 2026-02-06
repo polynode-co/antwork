@@ -69,6 +69,9 @@ export async function POST(
     }
 
     const workspaceData = workspaceDoc.data();
+    if (workspaceData?.isActive === false) {
+      return NextResponse.json({ error: 'Workspace not found' }, { status: 400 });
+    }
 
     // Check if search is already configured
     if (workspaceData?.searchConfig?.dataStoreId) {

@@ -62,8 +62,11 @@ export async function GET(
     }
 
     const workspaceData = workspaceDoc.data();
+    if (workspaceData?.isActive === false) {
+      return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
+    }
     const workspaceMembers = workspaceData?.members || [];
-    
+
     // Check if user is owner or member
     if (workspaceData?.ownerId !== userId && !workspaceMembers.includes(userId)) {
       return NextResponse.json(

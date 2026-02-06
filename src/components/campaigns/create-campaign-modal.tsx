@@ -1018,6 +1018,14 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
 
               {/* Navigation Buttons */}
               <div className="flex justify-between gap-3 pt-4 border-t border-gray-200 dark:border-palette-cream/10">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => onOpenChange(false)}
+                  disabled={isSubmitting}
+                >
+                  {t('navigation.cancel')}
+                </Button>
                 <div className="flex gap-3">
                   {currentStep > 1 && (
                     <Button
@@ -1030,16 +1038,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                       {t('navigation.previous')}
                     </Button>
                   )}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => onOpenChange(false)}
-                    disabled={isSubmitting}
-                  >
-                    {t('navigation.cancel')}
-                  </Button>
-                </div>
-                <div className="flex gap-3">
                   {currentStep < totalSteps ? (
                     <Button
                       type="button"

@@ -169,21 +169,29 @@ export default function CampaignReviewPage() {
   const [platformTexts, setPlatformTexts] = React.useState<Record<string, string>>({})
   const [activeTab, setActiveTab] = React.useState<string>('base')
   const [isOptimizingPlatforms] = React.useState(false)
+  const removedPlatformTextsRef = React.useRef<Record<string, string>>({})
 
   // Handler for adding a platform tab
   const handleAddPlatformTab = React.useCallback((platformKey: string) => {
+    const cachedText = removedPlatformTextsRef.current[platformKey]
     setPlatformTexts(prev => ({
       ...prev,
-      [platformKey]: editContent  // Initialize with base content
+      [platformKey]: cachedText ?? editContent
     }))
+    if (cachedText !== undefined) {
+      delete removedPlatformTextsRef.current[platformKey]
+    }
     setActiveTab(platformKey)
   }, [editContent])
 
   // Handler for removing a platform tab
   const handleRemovePlatformTab = React.useCallback((platformKey: string) => {
     setPlatformTexts(prev => {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { [platformKey]: _removed, ...rest } = prev
+      // Cache the optimized text before removing
+      if (prev[platformKey] !== undefined) {
+        removedPlatformTextsRef.current[platformKey] = prev[platformKey]
+      }
+      const rest = Object.fromEntries(Object.entries(prev).filter(([k]) => k !== platformKey))
       return rest
     })
     if (activeTab === platformKey) {
@@ -909,9 +917,6 @@ export default function CampaignReviewPage() {
       })
 
       if (response.ok) {
-        // Clear pending edits cache — the save is confirmed, DB has latest data
-        pendingEditsRef.current.delete(editingPost.id)
-
         // Update last saved state
         // Note: keptMediaUrls order matters, so don't sort it
         const savedState = JSON.stringify({
@@ -926,17 +931,24 @@ export default function CampaignReviewPage() {
         lastSavedStateRef.current = savedState
         // Also update lastAttemptedStateRef to match, so we don't retry unnecessarily
         lastAttemptedStateRef.current = savedState
-        
+
         // Ensure keptMediaUrls state is updated before refreshing to prevent race condition
         // This ensures the effect doesn't reset keptMediaUrls to old values
         setKeptMediaUrls(finalKeptMediaUrls)
-        
+
         await refreshPosts()
-        
+
+        // Do NOT delete pendingEditsRef here. The cache is always set with the
+        // latest state when navigating away from a post (auto-init effect) and
+        // is naturally overwritten on re-entry. Deleting it here races with the
+        // auto-init effect: a debounced autoSave completing asynchronously can
+        // wipe a cache entry that was just written during navigation, causing
+        // stale DB data (e.g. a re-added deselected platform) to be used instead.
+
         // Clear upload and save flags after successful save and refresh
         isUploadingMediaRef.current = false
         isSavingMediaRef.current = false
-        
+
         setIsSaved(true)
       } else {
         const data = await response.json()
