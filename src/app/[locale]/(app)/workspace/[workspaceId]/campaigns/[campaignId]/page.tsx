@@ -622,6 +622,22 @@ export default function CampaignDetailsPage() {
                     </div>
                   )}
                 </div>
+                {/* Campaign Date & Frequency Info */}
+                <div className="flex items-center gap-4 mb-2 text-sm text-gray-500 dark:text-palette-cream/60">
+                  <div className="flex items-center gap-1.5">
+                    <CalendarDays className="h-4 w-4" />
+                    <span>
+                      {startDate ? formatDate(startDate) : t('notSet')} - {endDate ? formatDate(endDate) : t('notSet')}
+                    </span>
+                    {durationDays && (
+                      <span className="text-gray-400 dark:text-palette-cream/40">({durationDays} {durationDays === 1 ? t('day') : t('days')})</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Repeat className="h-4 w-4" />
+                    <span>{formatFrequency(campaign.settings?.postingFrequency || campaign.postFrequency)}</span>
+                  </div>
+                </div>
                 <div className="inline-flex items-center gap-1.5 text-sm font-medium mb-2">
                   {campaignStatus.status === 'planning' && (
                     <>
@@ -657,22 +673,6 @@ export default function CampaignDetailsPage() {
                 {campaign.description && (
                   <p className="text-lg text-palette-navy/70 dark:text-palette-cream/70">{campaign.description}</p>
                 )}
-                {/* Campaign Date & Frequency Info */}
-                <div className="flex items-center gap-4 mt-3 text-sm text-gray-500 dark:text-palette-cream/60">
-                  <div className="flex items-center gap-1.5">
-                    <CalendarDays className="h-4 w-4" />
-                    <span>
-                      {startDate ? formatDate(startDate) : t('notSet')} - {endDate ? formatDate(endDate) : t('notSet')}
-                    </span>
-                    {durationDays && (
-                      <span className="text-gray-400 dark:text-palette-cream/40">({durationDays} {durationDays === 1 ? t('day') : t('days')})</span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Repeat className="h-4 w-4" />
-                    <span>{formatFrequency(campaign.settings?.postingFrequency || campaign.postFrequency)}</span>
-                  </div>
-                </div>
             </div>
             <div className="flex items-center gap-2">
               <DropdownMenu>

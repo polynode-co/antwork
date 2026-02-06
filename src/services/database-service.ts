@@ -89,6 +89,7 @@ export class DatabaseService {
       description: data.description,
       ownerId: userId,
       members: [userId],
+      isActive: true,
       memberDetails: [
         {
           userId,
@@ -123,6 +124,41 @@ export class DatabaseService {
     );
     
     const snapshot = await getDocs(q);
+    return snapshot.docs
+      .filter(doc => doc.data().isActive !== false) // Filter out soft-deleted workspaces
+      .map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          createdAt: parseFirestoreDate(data.createdAt) || new Date(),
+          updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
+          memberDetails: data.memberDetails?.map((m: {
+            userId: string;
+            role: string;
+            addedAt: unknown;
+            addedBy: string;
+          }) => ({
+            userId: m.userId,
+            role: m.role,
+            addedAt: m.addedAt && typeof m.addedAt === 'object' && 'toDate' in m.addedAt
+              ? (m.addedAt as { toDate: () => Date }).toDate()
+              : m.addedAt as Date,
+            addedBy: m.addedBy,
+          })) || [],
+        } as Workspace;
+      });
+  }
+
+  static async getDeletedWorkspacesByUser(userId: string): Promise<Workspace[]> {
+    const q = query(
+      collection(db, 'workspaces'),
+      where('members', 'array-contains', userId),
+      where('ownerId', '==', userId),
+      where('isActive', '==', false)
+    );
+
+    const snapshot = await getDocs(q);
     return snapshot.docs.map(doc => {
       const data = doc.data();
       return {
@@ -130,6 +166,8 @@ export class DatabaseService {
         ...data,
         createdAt: parseFirestoreDate(data.createdAt) || new Date(),
         updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
+        deletedAt: parseFirestoreDate(data.deletedAt),
+        purgeAfter: parseFirestoreDate(data.purgeAfter),
         memberDetails: data.memberDetails?.map((m: {
           userId: string;
           role: string;
@@ -138,8 +176,8 @@ export class DatabaseService {
         }) => ({
           userId: m.userId,
           role: m.role,
-          addedAt: m.addedAt && typeof m.addedAt === 'object' && 'toDate' in m.addedAt 
-            ? (m.addedAt as { toDate: () => Date }).toDate() 
+          addedAt: m.addedAt && typeof m.addedAt === 'object' && 'toDate' in m.addedAt
+            ? (m.addedAt as { toDate: () => Date }).toDate()
             : m.addedAt as Date,
           addedBy: m.addedBy,
         })) || [],
@@ -150,10 +188,13 @@ export class DatabaseService {
   static async getWorkspace(workspaceId: string): Promise<Workspace | null> {
     const docRef = doc(db, 'workspaces', workspaceId);
     const docSnap = await firestoreGetDoc(docRef);
-    
+
     if (!docSnap.exists()) return null;
-    
+
     const data = docSnap.data();
+    // Return null for soft-deleted workspaces
+    if (data.isActive === false) return null;
+
     return {
       id: docSnap.id,
       ...data,
@@ -167,8 +208,8 @@ export class DatabaseService {
       }) => ({
         userId: m.userId,
         role: m.role,
-        addedAt: m.addedAt && typeof m.addedAt === 'object' && 'toDate' in m.addedAt 
-          ? (m.addedAt as { toDate: () => Date }).toDate() 
+        addedAt: m.addedAt && typeof m.addedAt === 'object' && 'toDate' in m.addedAt
+          ? (m.addedAt as { toDate: () => Date }).toDate()
           : m.addedAt as Date,
         addedBy: m.addedBy,
       })) || [],

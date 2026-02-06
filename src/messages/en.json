@@ -130,6 +130,7 @@
     "configuration": "Configuration",
     "workspace": "Workspace",
     "createWorkspace": "Create workspace",
+    "restoreWorkspace": "Restore workspace",
     "selectWorkspace": "Select workspace",
     "noWorkspaces": "No workspaces yet",
     "loading": "Loading...",
@@ -1681,6 +1682,15 @@
       "targetAudience": "Target Audience",
       "contentGuidelines": "Content Guidelines",
       "overallProgress": "Overall Progress",
+      "deleteWorkspace": {
+        "title": "Delete Workspace",
+        "confirmMessage": "Are you sure you want to delete {name}?",
+        "immediateActions": "This will immediately:",
+        "socialDisconnected": "Disconnect all social accounts",
+        "scheduledPostsCancelled": "Cancel all scheduled posts",
+        "workspaceHidden": "Hide the workspace from your dashboard",
+        "gracePeriodNotice": "You have 30 days to restore this workspace before permanent deletion."
+      },
       "complete": "% complete",
       "forms": {
         "brandIdentity": {
@@ -2438,7 +2448,7 @@
       "viewGeneratedPosts": "View Generated Posts",
       "sidebar": {
         "title": "Campaign Plan",
-        "summary": "Summary",
+        "summary": "Overview",
         "calendarView": "Calendar View",
         "posts": "Posts",
         "addPost": "Add Post",
@@ -2454,6 +2464,7 @@
         "audience": "Audience",
         "platforms": "Platforms"
       },
+      "generationSettingsTitle": "Generation Settings",
       "description": {
         "title": "Campaign Goals",
         "placeholder": "Describe your campaign and approach..."
@@ -4066,8 +4077,10 @@
       "failedApplyGenerated": "Failed to apply generated content",
       "workspaceUpdated": "Workspace updated successfully!",
       "failedUpdateWorkspace": "Failed to update workspace. Please try again.",
-      "workspaceDeleted": "Workspace deleted successfully!",
+      "workspaceDeleted": "Workspace scheduled for deletion. You have 30 days to restore it.",
       "failedDeleteWorkspace": "Failed to delete workspace. Please try again.",
+      "workspaceRestored": "Workspace restored successfully! Social accounts will need to be reconnected.",
+      "failedRestoreWorkspace": "Failed to restore workspace. Please try again.",
       "mustBeLoggedInToUpdateWorkspace": "You must be logged in to update a workspace",
       "mustBeLoggedInToDeleteWorkspace": "You must be logged in to delete a workspace",
       "mustBeLoggedInToCreateWorkspace": "You must be logged in to create a workspace",

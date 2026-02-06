@@ -74,7 +74,7 @@ export function WorkspaceSettingsTab({
         
         <div className="space-y-4">
           <p className="text-sm text-gray-600 dark:text-palette-cream/70">
-            Once you delete a workspace, there is no going back. Please be certain.
+            Deleting a workspace deactivates it. You have 30 days to restore before permanent deletion.
           </p>
           
           <Button

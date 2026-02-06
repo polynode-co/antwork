@@ -34,7 +34,10 @@ export async function POST(
     }
 
     const workspaceData = workspaceDoc.data();
-    
+    if (workspaceData?.isActive === false) {
+      return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
+    }
+
     // Check if user is owner or admin
     const isOwner = workspaceData?.ownerId === userId;
       const memberDetails = workspaceData?.memberDetails || [];

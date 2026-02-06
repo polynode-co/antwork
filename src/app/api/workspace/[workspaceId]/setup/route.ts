@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { initializeWorkspaceSetup } from '@/lib/workspace-setup';
+import { getAdminDb } from '@/lib/firebase-admin';
 
 /**
  * POST /api/workspace/[workspaceId]/setup
@@ -27,6 +28,13 @@ export async function POST(
     }
 
     const { userId } = authResult;
+
+    // Check if workspace is soft-deleted
+    const adminDb = getAdminDb();
+    const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
+    if (!workspaceDoc.exists || workspaceDoc.data()?.isActive === false) {
+      return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
+    }
 
     // Get optional locale from request body
     const body = await request.json().catch(() => ({}));

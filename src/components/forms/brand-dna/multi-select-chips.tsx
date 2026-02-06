@@ -49,7 +49,7 @@ export function MultiSelectChips({ options, selected, onChange, colorClass = 'bg
                     isDisabled
                       ? 'bg-gray-100 dark:bg-[#333333] border-gray-200 dark:border-border text-gray-400 dark:text-palette-cream/40 cursor-not-allowed opacity-60'
                       : isSelected 
-                        ? `${colorClass} dark:bg-palette-orange dark:text-white text-white hover:brightness-110 dark:hover:bg-palette-orange/90 border-transparent dark:border-palette-orange/20 shadow-sm cursor-pointer hover:scale-105 active:scale-95` 
+                        ? `${colorClass} dark:bg-palette-cream/20 dark:text-palette-cream text-white hover:brightness-110 dark:hover:bg-palette-cream/25 border-transparent dark:border-palette-cream/30 shadow-sm cursor-pointer hover:scale-105 active:scale-95` 
                         : 'bg-white dark:bg-[#333333] border-gray-300 dark:border-border text-palette-navy dark:text-palette-cream hover:border-gray-400 dark:hover:border-border/50 hover:bg-gray-50/80 dark:hover:bg-[#444444] hover:shadow-sm cursor-pointer hover:scale-105 active:scale-95'
                   } px-3 py-1.5 text-sm font-medium`}
                   onClick={() => toggleOption(item)}

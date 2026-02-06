@@ -36,6 +36,9 @@ interface PostContentEditorProps {
   reelsPlatforms?: string[]
   isPlatformOptimized?: boolean
   optimizedPlatformTexts?: Record<string, string>
+  // Content override - when provided, renders this instead of textarea (e.g., TextSuggestionsView)
+  contentOverride?: React.ReactNode
+  hideActionsBar?: boolean
 }
 
 export function PostContentEditor({
@@ -64,6 +67,8 @@ export function PostContentEditor({
   reelsPlatforms = [],
   isPlatformOptimized = false,
   optimizedPlatformTexts,
+  contentOverride,
+  hideActionsBar = false,
 }: PostContentEditorProps) {
   const t = useTranslations('compose.editor.postContent')
 
@@ -75,7 +80,7 @@ export function PostContentEditor({
   }, [onPlatformTextsChange])
 
   return (
-    <div className="flex flex-col gap-3 flex-1 min-h-0">
+    <div className="flex flex-col gap-3">
       {/* Header with label and icon */}
       <div className="flex items-center justify-between gap-2 px-1 flex-shrink-0">
         <div className="flex items-center gap-2 text-palette-dark dark:text-palette-cream">
@@ -118,6 +123,8 @@ export function PostContentEditor({
         reelsPlatforms={reelsPlatforms}
         isPlatformOptimized={isPlatformOptimized}
         optimizedPlatformTexts={optimizedPlatformTexts}
+        contentOverride={contentOverride}
+        hideActionsBar={hideActionsBar}
       />
     </div>
   )

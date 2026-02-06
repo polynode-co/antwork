@@ -37,6 +37,9 @@ interface PlatformOptimizationTabsProps {
   reelsPlatforms?: string[]
   isPlatformOptimized?: boolean
   optimizedPlatformTexts?: Record<string, string>
+  // Content override - when provided, renders this instead of textarea (e.g., TextSuggestionsView)
+  contentOverride?: React.ReactNode
+  hideActionsBar?: boolean
 }
 
 // Platform icon/logo helper - returns platform-specific icon info
@@ -111,6 +114,8 @@ export function PlatformOptimizationTabs({
   reelsPlatforms = [],
   isPlatformOptimized = false,
   optimizedPlatformTexts,
+  contentOverride,
+  hideActionsBar = false,
 }: PlatformOptimizationTabsProps) {
   const t = useTranslations('compose.platformOptimization')
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
@@ -187,7 +192,6 @@ export function PlatformOptimizationTabs({
   // Character count
   const characterCount = currentText.length
 
-
   // Handle text change
   const handleTextChange = (newText: string) => {
     if (isBaseTab) {
@@ -200,23 +204,35 @@ export function PlatformOptimizationTabs({
     }
   }
 
-  // Auto-focus textarea and reset scroll when switching tabs
+  // Auto-resize textarea to fit content
+  const autoResize = React.useCallback(() => {
+    const textarea = textareaRef.current
+    if (textarea) {
+      textarea.style.height = 'auto'
+      textarea.style.height = `${textarea.scrollHeight}px`
+    }
+  }, [])
+
+  // Auto-focus textarea and auto-resize when switching tabs
   React.useEffect(() => {
     const textarea = textareaRef.current
     if (textarea) {
       textarea.setSelectionRange(0, 0)
       textarea.focus()
-      requestAnimationFrame(() => {
-        textarea.scrollTop = 0
-      })
+      autoResize()
     }
-  }, [activeTab])
+  }, [activeTab, autoResize])
+
+  // Auto-resize when content changes
+  React.useEffect(() => {
+    autoResize()
+  }, [currentText, autoResize])
 
   // Track if validation bar is visible (platforms are selected)
   const showValidationBar = selectedPlatforms.length > 0
 
   return (
-    <div className="flex flex-col flex-1 min-h-0">
+    <div className="flex flex-col">
       {/* Validation Bar - Seamlessly connected above tabs */}
       {showValidationBar && (
         <ValidationBar
@@ -384,8 +400,8 @@ export function PlatformOptimizationTabs({
             )
           })}
 
-          {/* Add Platform Button - hidden when read-only */}
-          {!isReadOnly && addablePlatforms.length > 0 && (
+          {/* Add Platform Button - hidden when read-only or when there's only 1 platform left in base (nothing to differentiate from) */}
+          {!isReadOnly && addablePlatforms.length > 1 && (
             <Popover open={addPlatformOpen} onOpenChange={setAddPlatformOpen}>
               <PopoverTrigger asChild>
                 <button
@@ -447,58 +463,69 @@ export function PlatformOptimizationTabs({
         </TooltipProvider>
       </div>
 
-      {/* Textarea Container - Connected to tabs above */}
+      {/* Content Container - Connected to tabs above */}
       <div
         className={cn(
-          "rounded-b-lg border shadow-sm transition-colors duration-200 relative overflow-visible flex flex-col flex-1 min-h-0",
+          "rounded-b-lg border shadow-sm transition-colors duration-200 relative overflow-visible flex flex-col",
           "bg-gray-100 dark:bg-[#3a3a3a]",
           "border-gray-300 dark:border-palette-cream/10"
         )}
         style={{ minHeight: '180px' }}
       >
-        <div className="pt-3 pl-4 pb-4 pr-0.5 relative flex-1 min-h-0 flex flex-col">
-          <textarea
-            ref={textareaRef}
-            value={currentText}
-            onChange={(e) => handleTextChange(e.target.value)}
-            disabled={isOptimizing || isReadOnly}
-            className={cn(
-              "post-textarea-scrollbar border-0 bg-transparent whitespace-pre-wrap overflow-y-auto pt-0 pl-0 pr-3 pb-4 focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed w-full rounded-md flex-1",
-              "text-base leading-relaxed tracking-wide font-normal",
-              "placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 placeholder:font-normal placeholder:text-sm",
-              (isOptimizing || isReadOnly) ? "text-gray-500 dark:text-palette-cream/70" : "text-palette-dark dark:text-palette-cream"
-            )}
-            placeholder={isBaseTab ? t('basePlaceholder') : t('placeholder')}
-            style={{
-              resize: 'none',
-              height: '100%'
-            }}
-          />
+        {contentOverride ? (
+          /* Content override (e.g., TextSuggestionsView) - replaces textarea */
+          <div className="pt-3 pl-4 pb-4 pr-0.5 relative flex flex-col">
+            {contentOverride}
+          </div>
+        ) : (
+          /* Normal textarea */
+          <div className="pt-3 pl-4 pb-4 pr-0.5 relative flex flex-col">
+            <textarea
+              ref={textareaRef}
+              value={currentText}
+              onChange={(e) => handleTextChange(e.target.value)}
+              maxLength={maxLength}
+              disabled={isOptimizing || isReadOnly}
+              className={cn(
+                "border-0 bg-transparent whitespace-pre-wrap overflow-hidden pt-0 pl-0 pr-3 pb-4 focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed w-full rounded-md",
+                "text-base leading-relaxed tracking-wide font-normal",
+                "placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 placeholder:font-normal placeholder:text-sm",
+                (isOptimizing || isReadOnly) ? "text-gray-500 dark:text-palette-cream/70" : "text-palette-dark dark:text-palette-cream"
+              )}
+              placeholder={isBaseTab ? t('basePlaceholder') : t('placeholder')}
+              style={{
+                resize: 'none',
+                minHeight: '140px',
+              }}
+            />
 
-          {/* Loading Overlay */}
-          {isOptimizing && (
-            <div className="absolute inset-0 bg-gray-200/80 dark:bg-[#3a3a3a]/80 backdrop-blur-sm rounded-b-lg flex items-center justify-center z-10">
-              <div className="flex flex-col items-center gap-3">
-                <div className="relative">
-                  <Loader2 className="h-8 w-8 animate-spin text-palette-orange" />
-                  <Sparkles className="h-4 w-4 absolute -top-1 -right-1 text-palette-orange animate-pulse" />
+            {/* Loading Overlay */}
+            {isOptimizing && (
+              <div className="absolute inset-0 bg-gray-200/80 dark:bg-[#3a3a3a]/80 backdrop-blur-sm rounded-b-lg flex items-center justify-center z-10">
+                <div className="flex flex-col items-center gap-3">
+                  <div className="relative">
+                    <Loader2 className="h-8 w-8 animate-spin text-palette-orange" />
+                    <Sparkles className="h-4 w-4 absolute -top-1 -right-1 text-palette-orange animate-pulse" />
+                  </div>
+                  <p className="text-palette-dark dark:text-palette-cream text-sm font-medium">{t('optimizing')}</p>
                 </div>
-                <p className="text-palette-dark dark:text-palette-cream text-sm font-medium">{t('optimizing')}</p>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
         {/* Actions Bar */}
-        <PostActionsBar
-          onShowDraftSelection={onShowDraftSelection}
-          onSaveDraft={onSaveDraft}
-          isSavingDraft={isSavingDraft}
-          isLoadingDrafts={isLoadingDrafts}
-          isGenerating={isOptimizing || isReadOnly}
-          characterCount={characterCount}
-          maxLength={maxLength}
-        />
+        {!hideActionsBar && (
+          <PostActionsBar
+            onShowDraftSelection={onShowDraftSelection}
+            onSaveDraft={onSaveDraft}
+            isSavingDraft={isSavingDraft}
+            isLoadingDrafts={isLoadingDrafts}
+            isGenerating={isOptimizing || isReadOnly}
+            characterCount={characterCount}
+            maxLength={maxLength}
+          />
+        )}
       </div>
     </div>
   )

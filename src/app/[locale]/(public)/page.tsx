@@ -9,7 +9,6 @@ import { organizationStructuredData, softwareApplicationStructuredData, faqStruc
 import FounderSection from '@/components/landing/founder-section';
 import WebsiteInputCta from '@/components/landing/website-input-cta';
 import { FAQAccordion } from '@/components/landing/faq-accordion';
-import { ScrollToDemoButton } from '@/components/landing/scroll-to-demo-button';
 import BrandDnaDemo from '@/components/landing/brand-dna-demo';
 import HowItWorksSection from '@/components/landing/how-it-works-section';
 import { CampaignWorkflowDemo } from '@/components/features/campaign-workflow-demo';

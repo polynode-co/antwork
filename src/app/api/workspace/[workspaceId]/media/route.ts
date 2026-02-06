@@ -17,6 +17,12 @@ export async function GET(
 
     const workspaceId = params.workspaceId;
 
+    // Check if workspace is soft-deleted
+    const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
+    if (!workspaceDoc.exists || workspaceDoc.data()?.isActive === false) {
+      return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
+    }
+
     // Get all media for this workspace
     const mediaSnapshot = await adminDb
       .collection('media')
@@ -53,6 +59,13 @@ export async function POST(
     const authenticatedUserId = authResult.userId;
 
     const workspaceId = params.workspaceId;
+
+    // Check if workspace is soft-deleted
+    const workspaceDocPost = await adminDb.collection('workspaces').doc(workspaceId).get();
+    if (!workspaceDocPost.exists || workspaceDocPost.data()?.isActive === false) {
+      return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
+    }
+
     const body = await request.json();
     const { url, name, type, size, tags } = body;
 

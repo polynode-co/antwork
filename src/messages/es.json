@@ -130,6 +130,7 @@
     "configuration": "Configuración",
     "workspace": "Espacio de Trabajo",
     "createWorkspace": "Crear espacio de trabajo",
+    "restoreWorkspace": "Restaurar espacio de trabajo",
     "selectWorkspace": "Seleccionar espacio de trabajo",
     "noWorkspaces": "Aún no hay espacios de trabajo",
     "loading": "Cargando...",
@@ -1671,6 +1672,15 @@
       "targetAudience": "Audiencia Objetivo",
       "contentGuidelines": "Pautas de Contenido",
       "overallProgress": "Progreso General",
+      "deleteWorkspace": {
+        "title": "Eliminar Espacio de Trabajo",
+        "confirmMessage": "¿Estás seguro de que deseas eliminar {name}?",
+        "immediateActions": "Esto hará inmediatamente:",
+        "socialDisconnected": "Desconectar todas las cuentas sociales",
+        "scheduledPostsCancelled": "Cancelar todas las publicaciones programadas",
+        "workspaceHidden": "Ocultar el espacio de trabajo de tu panel",
+        "gracePeriodNotice": "Tienes 30 días para restaurar este espacio de trabajo antes de la eliminación permanente."
+      },
       "complete": "% completo",
       "forms": {
         "brandIdentity": {
@@ -2428,7 +2438,7 @@
       "viewGeneratedPosts": "Ver Posts Generados",
       "sidebar": {
         "title": "Plan de Campaña",
-        "summary": "Resumen",
+        "summary": "Vista General",
         "calendarView": "Vista de Calendario",
         "posts": "Posts",
         "addPost": "Agregar Post",
@@ -2444,6 +2454,7 @@
         "audience": "Audiencia",
         "platforms": "Plataformas"
       },
+      "generationSettingsTitle": "Ajustes de Generación",
       "description": {
         "title": "Descripción de la Campaña",
         "placeholder": "Describe tu campaña y enfoque..."
@@ -4356,8 +4367,10 @@
       "failedApplyGenerated": "Error al aplicar contenido generado",
       "workspaceUpdated": "¡Espacio de trabajo actualizado exitosamente!",
       "failedUpdateWorkspace": "Error al actualizar el espacio de trabajo. Por favor intenta de nuevo.",
-      "workspaceDeleted": "¡Espacio de trabajo eliminado exitosamente!",
+      "workspaceDeleted": "Espacio de trabajo programado para eliminación. Tienes 30 días para restaurarlo.",
       "failedDeleteWorkspace": "Error al eliminar el espacio de trabajo. Por favor intenta de nuevo.",
+      "workspaceRestored": "¡Espacio de trabajo restaurado exitosamente! Las cuentas sociales deberán reconectarse.",
+      "failedRestoreWorkspace": "Error al restaurar el espacio de trabajo. Por favor intenta de nuevo.",
       "mustBeLoggedInToUpdateWorkspace": "Debes iniciar sesión para actualizar un espacio de trabajo",
       "mustBeLoggedInToDeleteWorkspace": "Debes iniciar sesión para eliminar un espacio de trabajo",
       "mustBeLoggedInToCreateWorkspace": "Debes iniciar sesión para crear un espacio de trabajo",
