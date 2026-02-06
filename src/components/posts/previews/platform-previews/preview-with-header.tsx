@@ -54,7 +54,7 @@ export function PreviewWithHeader({ account, children }: PreviewWithHeaderProps)
           variant="ghost"
           size="icon"
           onClick={toggleTheme}
-          className="h-6 w-6 text-black hover:!text-black hover:bg-black/5"
+          className="h-6 w-6 text-black hover:!text-black hover:!bg-transparent"
           aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
         >
           {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
