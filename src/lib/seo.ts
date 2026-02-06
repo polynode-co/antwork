@@ -3,7 +3,7 @@
 export const siteConfig = {
   name: "Antwork",
   url: "https://antwork.io",
-  ogImage: "https://antwork.io/logo.svg",
+  ogImage: "https://antwork.io/og-image.png",
   author: {
     name: "Antwork",
     url: "https://antwork.io"

@@ -135,7 +135,7 @@ function Calendar({
         range_middle: cn("rounded-none", defaultClassNames?.range_middle),
         range_end: cn("bg-gray-200 dark:bg-accent rounded-r-md", defaultClassNames?.range_end),
         today: cn(
-          "bg-gray-200 dark:bg-palette-cream/15 text-palette-dark dark:text-palette-cream rounded-md data-[selected=true]:rounded-none",
+          "",
           defaultClassNames?.today
         ),
         outside: cn(

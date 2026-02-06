@@ -85,42 +85,6 @@ export function PlatformContentTabs({
     return text !== undefined && text !== baseContent
   }
 
-  // Track cursor position for emoji insertion
-  const [cursorPosition, setCursorPosition] = React.useState<number>(0)
-
-  // Handle emoji insertion
-  const handleEmojiSelect = (emoji: string) => {
-    if (isOptimizing || isReadOnly) return
-    // Use platform name (lowercase) as key since platformTexts is keyed by platform name
-    const platformKey = activeAccount?.platform.toLowerCase() || selectedAccounts[0]?.platform.toLowerCase()
-    if (!platformKey) return
-
-    const position = cursorPosition
-    const beforeCursor = currentText.substring(0, position)
-    const afterCursor = currentText.substring(position)
-    const newContent = `${beforeCursor}${emoji}${afterCursor}`
-
-    if (newContent.length <= maxLength) {
-      onPlatformTextChange(platformKey, newContent)
-      // Update cursor position
-      setTimeout(() => {
-        if (textareaRef.current) {
-          const newPos = position + emoji.length
-          textareaRef.current.setSelectionRange(newPos, newPos)
-          textareaRef.current.focus()
-          setCursorPosition(newPos)
-        }
-      }, 0)
-    }
-  }
-
-  // Track cursor position
-  const handleSelectionChange = () => {
-    if (textareaRef.current) {
-      setCursorPosition(textareaRef.current.selectionStart)
-    }
-  }
-
   // Auto-focus textarea and reset scroll when switching tabs or posts
   React.useEffect(() => {
     const textarea = textareaRef.current
@@ -234,9 +198,6 @@ export function PlatformContentTabs({
                 onPlatformTextChange(platformKey, e.target.value)
               }
             }}
-            onSelect={handleSelectionChange}
-            onClick={handleSelectionChange}
-            onKeyUp={handleSelectionChange}
             disabled={isOptimizing || isReadOnly}
             className={cn(
               "post-textarea-scrollbar border-0 bg-transparent whitespace-pre-wrap overflow-y-auto pt-0 pl-0 pr-3 pb-4 focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed w-full rounded-md flex-1",
@@ -274,7 +235,6 @@ export function PlatformContentTabs({
           isGenerating={isOptimizing || isReadOnly}
           characterCount={characterCount}
           maxLength={maxLength}
-          onEmojiSelect={handleEmojiSelect}
         />
       </div>
     </div>

@@ -1427,8 +1427,8 @@ export function ComposeActions({
                 className={cn(
                   "h-10 px-4 text-sm font-medium transition-all duration-200 flex-1 min-w-0 rounded-md relative z-10",
                   publishMode === 'schedule'
-                    ? "bg-palette-dark dark:bg-palette-orange text-white font-semibold shadow-md border border-palette-dark dark:border-palette-orange ring-1 ring-palette-dark/50 dark:ring-palette-orange/50"
-                    : "bg-transparent text-gray-500 dark:text-palette-cream/70 hover:text-gray-700 dark:hover:text-palette-cream hover:bg-white/50 dark:hover:bg-palette-dark-lighter/50"
+                    ? "bg-palette-dark dark:bg-palette-orange text-white font-semibold shadow-md border border-palette-dark dark:border-palette-orange ring-1 ring-palette-dark/50 dark:ring-palette-orange/50 hover:!bg-palette-dark dark:hover:!bg-palette-orange hover:!text-white"
+                    : "bg-transparent text-gray-500 dark:text-palette-cream/70 hover:!bg-transparent hover:!text-gray-500 dark:hover:!text-palette-cream/70"
                 )}
               >
                 <span className="truncate">{t('schedule')}</span>
@@ -1440,8 +1440,8 @@ export function ComposeActions({
                 className={cn(
                   "h-10 px-4 text-sm font-medium transition-all duration-200 flex-1 min-w-0 rounded-md relative z-10",
                   publishMode === 'now'
-                    ? "bg-palette-dark dark:bg-palette-orange text-white font-semibold shadow-md border border-palette-dark dark:border-palette-orange ring-1 ring-palette-dark/50 dark:ring-palette-orange/50"
-                    : "bg-transparent text-gray-500 dark:text-palette-cream/70 hover:text-gray-700 dark:hover:text-palette-cream hover:bg-white/50 dark:hover:bg-palette-dark-lighter/50"
+                    ? "bg-palette-dark dark:bg-palette-orange text-white font-semibold shadow-md border border-palette-dark dark:border-palette-orange ring-1 ring-palette-dark/50 dark:ring-palette-orange/50 hover:!bg-palette-dark dark:hover:!bg-palette-orange hover:!text-white"
+                    : "bg-transparent text-gray-500 dark:text-palette-cream/70 hover:!bg-transparent hover:!text-gray-500 dark:hover:!text-palette-cream/70"
                 )}
               >
                 <span className="truncate">{t('now')}</span>

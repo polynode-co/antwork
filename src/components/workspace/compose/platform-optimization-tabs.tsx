@@ -187,8 +187,6 @@ export function PlatformOptimizationTabs({
   // Character count
   const characterCount = currentText.length
 
-  // Track cursor position for emoji insertion
-  const [cursorPosition, setCursorPosition] = React.useState<number>(0)
 
   // Handle text change
   const handleTextChange = (newText: string) => {
@@ -199,35 +197,6 @@ export function PlatformOptimizationTabs({
         ...platformTexts,
         [activeTab]: newText
       })
-    }
-  }
-
-  // Handle emoji insertion
-  const handleEmojiSelect = (emoji: string) => {
-    if (isOptimizing || isReadOnly) return
-
-    const position = cursorPosition
-    const beforeCursor = currentText.substring(0, position)
-    const afterCursor = currentText.substring(position)
-    const newContent = `${beforeCursor}${emoji}${afterCursor}`
-
-    if (newContent.length <= maxLength) {
-      handleTextChange(newContent)
-      setTimeout(() => {
-        if (textareaRef.current) {
-          const newPos = position + emoji.length
-          textareaRef.current.setSelectionRange(newPos, newPos)
-          textareaRef.current.focus()
-          setCursorPosition(newPos)
-        }
-      }, 0)
-    }
-  }
-
-  // Track cursor position
-  const handleSelectionChange = () => {
-    if (textareaRef.current) {
-      setCursorPosition(textareaRef.current.selectionStart)
     }
   }
 
@@ -483,7 +452,7 @@ export function PlatformOptimizationTabs({
         className={cn(
           "rounded-b-lg border shadow-sm transition-colors duration-200 relative overflow-visible flex flex-col flex-1 min-h-0",
           "bg-gray-100 dark:bg-[#3a3a3a]",
-          "border-gray-300 dark:border-palette-cream/10 hover:border-palette-orange/40"
+          "border-gray-300 dark:border-palette-cream/10"
         )}
         style={{ minHeight: '180px' }}
       >
@@ -492,9 +461,6 @@ export function PlatformOptimizationTabs({
             ref={textareaRef}
             value={currentText}
             onChange={(e) => handleTextChange(e.target.value)}
-            onSelect={handleSelectionChange}
-            onClick={handleSelectionChange}
-            onKeyUp={handleSelectionChange}
             disabled={isOptimizing || isReadOnly}
             className={cn(
               "post-textarea-scrollbar border-0 bg-transparent whitespace-pre-wrap overflow-y-auto pt-0 pl-0 pr-3 pb-4 focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed w-full rounded-md flex-1",
@@ -532,7 +498,6 @@ export function PlatformOptimizationTabs({
           isGenerating={isOptimizing || isReadOnly}
           characterCount={characterCount}
           maxLength={maxLength}
-          onEmojiSelect={handleEmojiSelect}
         />
       </div>
     </div>

@@ -248,7 +248,19 @@ export function ValidationBar({
   }, [selectedPlatforms, socialAccounts, textToValidate, mediaUrls, platformTexts, hasImageMedia, hasVideoMedia, reelsPlatforms, t, isPlatformOptimized, optimizedPlatformTexts])
 
   const allValid = validations.length > 0 ? validations.every(v => v.overallValid) : true
-  const invalidValidations = validations.filter(v => !v.overallValid)
+
+  // Deduplicate validations by platform name for display purposes
+  // Keep the first validation for each platform (they should have the same validation result)
+  const uniqueValidations = React.useMemo(() => {
+    const seen = new Set<string>()
+    return validations.filter(v => {
+      if (seen.has(v.platformName)) return false
+      seen.add(v.platformName)
+      return true
+    })
+  }, [validations])
+
+  const invalidValidations = uniqueValidations.filter(v => !v.overallValid)
   const errorCount = invalidValidations.length
 
   // Report validation status to parent
@@ -294,10 +306,10 @@ export function ValidationBar({
       >
         {/* Platform icons with status indicators */}
         <div className="flex items-center gap-1.5">
-          {validations.map((validation) => {
+          {uniqueValidations.map((validation) => {
             const platformIcon = getPlatformIcon(validation.platformName)
             return (
-              <TooltipProvider key={validation.platformId} delayDuration={200}>
+              <TooltipProvider key={validation.platformName} delayDuration={200}>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <div className="relative">
@@ -395,7 +407,7 @@ export function ValidationBar({
                 : validation.mediaError
 
               return (
-                <div key={validation.platformId} className="flex items-center gap-3">
+                <div key={validation.platformName} className="flex items-center gap-3">
                   {/* Platform icon */}
                   <div className={cn(
                     "w-6 h-6 rounded flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0",

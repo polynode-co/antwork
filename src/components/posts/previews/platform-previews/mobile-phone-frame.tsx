@@ -76,7 +76,7 @@ export function MobilePhoneFrame({
                 e.stopPropagation()
                 toggleTheme()
               }}
-              className="h-8 w-8 rounded-lg bg-transparent border-0 shadow-none"
+              className="h-8 w-8 rounded-lg bg-transparent border-0 shadow-none hover:!bg-transparent"
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             >
               {isDark ? <Sun className="h-4 w-4 text-gray-500" /> : <Moon className="h-4 w-4 text-gray-500" />}

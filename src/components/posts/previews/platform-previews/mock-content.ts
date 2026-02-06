@@ -10,6 +10,7 @@ export interface MockFeedPost {
   videoUrl?: string
   location?: string
   audio?: string
+  title?: string // Professional title for LinkedIn
 }
 
 export const MOCK_CONTENT = {
@@ -49,77 +50,44 @@ export const MOCK_CONTENT = {
 
 // Array of multiple mock posts for feed simulation
 export const MOCK_FEED_POSTS: MockFeedPost[] = [
-  { 
-    username: 'ParamArch', 
-    time: '1d', 
-    text: '🏛️ Layers of history stack like a quiet timeline in the heart of Fatih... more',
-    imageUrl: 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=800&h=600&fit=crop',
-    location: 'Istanbul, Turkey'
+  {
+    username: 'Sarah Chen',
+    time: '2h',
+    text: 'Excited to share that I just completed my AWS Solutions Architect certification! 🎉\n\nThe journey wasn\'t easy, but consistency and dedication paid off.\n\n#AWS #CloudComputing #CareerGrowth',
+    title: 'Senior Software Engineer at Microsoft',
+    imageUrl: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=800&h=600&fit=crop'
   },
-  { 
-    username: 'example_user', 
-    time: '22h', 
-    text: 'tessssst',
-    imageUrl: 'https://images.unsplash.com/photo-1574158622682-e40e69881006?w=800&h=600&fit=crop'
+  {
+    username: 'Michael Torres',
+    time: '5h',
+    text: 'Leadership isn\'t about being in charge. It\'s about taking care of those in your charge.\n\nThis week, I had the privilege of mentoring 3 junior developers. Watching them grow is incredibly rewarding.\n\nWho has been your most impactful mentor?',
+    title: 'Engineering Manager at Google'
   },
-  { 
-    username: 'ArtDaily', 
-    time: '8 September', 
-    text: 'Ghost Pitir is an anonymous Italian artist, originally from Brescia in Lombardy, who... more',
-    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-    audio: 'Gibran Alcocer · Idea 10'
+  {
+    username: 'Emma Lindqvist',
+    time: '1d',
+    text: 'Just wrapped up an amazing product launch! 🚀\n\nKey takeaways:\n• Listen to customer feedback early\n• Iterate quickly\n• Celebrate small wins\n\nProud of this incredible team!',
+    title: 'Product Director at Stripe',
+    imageUrl: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&h=600&fit=crop'
   },
-  { 
-    username: 'TravelDi', 
-    time: '35m', 
-    text: 'Missing these sunset views from last summer 🌅 Can\'t wait for the next adventure!',
-    imageUrl: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&h=600&fit=crop'
+  {
+    username: 'David Kim',
+    time: '3h',
+    text: 'The best investment you can make is in yourself.\n\nI spent the last 6 months learning about AI/ML and it has completely transformed how I approach problem-solving.\n\nNever stop learning! 📚',
+    title: 'Data Scientist at Netflix'
   },
-  { 
-    username: 'FitJourney', 
-    time: '47m', 
-    text: 'Week 8 of training complete! Progress might be slow but it\'s still progress 💪',
-    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
+  {
+    username: 'Rachel Adams',
+    time: '8h',
+    text: 'Thrilled to announce that our startup just closed a $10M Series A! 🎉\n\nThis wouldn\'t have been possible without our amazing team and early believers.\n\nOnward and upward! #StartupLife #Fundraising',
+    title: 'Co-founder & CEO at TechFlow',
+    imageUrl: 'https://images.unsplash.com/photo-1559136555-9303baea8ebd?w=800&h=600&fit=crop'
   },
-  { 
-    username: 'CoffeeLuv', 
-    time: '1h', 
-    text: 'That first sip of morning coffee hits different ☕️ What\'s your go-to order?',
-    imageUrl: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=800&h=600&fit=crop'
-  },
-  { 
-    username: 'BookWorm', 
-    time: '2h', 
-    text: 'Just finished the most incredible book. Can\'t stop thinking about it! 📚'
-  },
-  { 
-    username: 'FoodieAdv', 
-    time: '3h', 
-    text: 'Tried making homemade pasta for the first time. It was a messy but delicious experience! 🍝',
-    imageUrl: 'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=800&h=600&fit=crop'
-  },
-  { 
-    username: 'MusicVibes', 
-    time: '4h', 
-    text: 'This song has been on repeat all day. Sometimes you just find that perfect track 🎵',
-    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4'
-  },
-  { 
-    username: 'ArtStudio', 
-    time: '5h', 
-    text: 'Working on a new piece. The creative process is chaotic but so rewarding 🎨',
-    imageUrl: 'https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?w=800&h=600&fit=crop'
-  },
-  { 
-    username: 'NatureWalk', 
-    time: '6h', 
-    text: 'Early morning hikes are the best way to start the day. The peace is unmatched 🏞️',
-    imageUrl: 'https://images.unsplash.com/photo-1501594907352-04cda38ebc29?w=800&h=600&fit=crop'
-  },
-  { 
-    username: 'CodingLife', 
-    time: '7h', 
-    text: 'Finally solved that bug that\'s been haunting me for days. The satisfaction is real! 💻'
+  {
+    username: 'James Liu',
+    time: '12h',
+    text: 'Hot take: Remote work isn\'t going away.\n\nCompanies that embrace flexibility will attract the best talent. The future of work is hybrid.\n\nWhat\'s your preferred work setup?',
+    title: 'HR Director at Shopify'
   },
 ]
 

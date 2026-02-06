@@ -745,8 +745,8 @@ export const LinkedInPreview = React.memo(function LinkedInPreview({ post, accou
                   </div>
                   <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>• 1st</span>
                 </div>
-                <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                  Professional Title
+                <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'} line-clamp-1`}>
+                  {mockPost.title || 'Professional'}
                 </div>
                 <div className={`flex items-center gap-1 text-xs ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
                   <span>{mockPost.time}</span>

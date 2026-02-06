@@ -401,14 +401,23 @@ export function ComposeSidebar({
               ) : (
                 <div className="space-y-16">
                   {(() => {
+                    // Deduplicate accounts by platform - show only one preview per platform
+                    const uniquePlatformAccounts = selectedAccounts.reduce((acc, account) => {
+                      const platformKey = account.platform.toLowerCase()
+                      if (!acc.has(platformKey)) {
+                        acc.set(platformKey, account)
+                      }
+                      return acc
+                    }, new Map<string, SocialAccount>())
+
                     // When platform optimization is enabled, only show the active platform preview
                     const accountsToPreview = isPlatformOptimized && activePlatformTab
                       ? selectedAccounts.filter(acc => acc.id === activePlatformTab)
-                      : selectedAccounts
+                      : Array.from(uniquePlatformAccounts.values())
 
                     return accountsToPreview.map((account, index) => {
                     const iconInfo = getPlatformIconInfo(account.platform)
-                    const displayName = account.accountName || iconInfo.displayName
+                    const displayName = iconInfo.displayName
                     const isLast = index === accountsToPreview.length - 1
                     const isActive = activePreviewIds.has(account.id)
                     
