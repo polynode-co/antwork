@@ -1126,7 +1126,7 @@ export default function BrandSetupPage() {
               <div className="max-w-3xl mx-auto flex justify-end">
                 <Button
                   onClick={handleBrandReviewSave}
-                  className="bg-palette-orange text-white gap-1 h-11 md:h-10 text-sm font-medium px-8"
+                  className="bg-palette-orange hover:bg-palette-orange text-white gap-1 h-11 md:h-10 text-sm font-medium px-8"
                 >
                   <span>{t('common.continue')}</span>
                   <ChevronRight className="w-4 h-4" />
@@ -1355,7 +1355,7 @@ export default function BrandSetupPage() {
                 {currentStep === 'content-language' ? (
                   <Button
                     onClick={handleContentGuidelinesSave}
-                    className="flex-1 bg-palette-orange text-white gap-1 h-11 md:h-10 text-sm font-medium"
+                    className="flex-1 bg-palette-orange hover:bg-palette-orange text-white gap-1 h-11 md:h-10 text-sm font-medium"
                     disabled={!contentGuidelinesData.mainGoals.length || !contentGuidelinesData.toneOfVoice.length || !contentGuidelinesData.targetAudience.length}
                   >
                     <span>{t('common.completeSetup')}</span>
@@ -1364,7 +1364,7 @@ export default function BrandSetupPage() {
                 ) : (
                   <Button
                     onClick={handleContentGuidelinesStepNext}
-                    className="flex-1 bg-palette-orange text-white gap-1 h-11 md:h-10 text-sm font-medium"
+                    className="flex-1 bg-palette-orange hover:bg-palette-orange text-white gap-1 h-11 md:h-10 text-sm font-medium"
                     disabled={
                       (currentStep === 'content-goals' && !contentGuidelinesData.mainGoals.length) ||
                       (currentStep === 'content-tone' && !contentGuidelinesData.toneOfVoice.length) ||
