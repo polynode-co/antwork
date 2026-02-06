@@ -307,12 +307,12 @@ export function LanguageStep({
         <SelectTrigger className="w-full !border-0 !bg-white/5 focus:ring-0 focus-visible:ring-0 text-white h-12 text-base !shadow-none rounded-xl">
           <SelectValue placeholder="Select a language" />
         </SelectTrigger>
-        <SelectContent className="bg-gray-800 border-gray-700 max-h-[300px]">
+        <SelectContent className="bg-[#2a2a2a] border-palette-cream/10 max-h-[300px]">
           {SUPPORTED_LANGUAGES.map((lang) => (
             <SelectItem
               key={lang.code}
               value={lang.code}
-              className="text-white hover:bg-gray-700 focus:bg-gray-700 cursor-pointer"
+              className="text-white hover:!text-white hover:bg-[#3a3a3a] focus:!text-white focus:bg-[#3a3a3a] cursor-pointer"
             >
               <span className="flex items-center gap-2">
                 <span>{lang.nativeName}</span>
