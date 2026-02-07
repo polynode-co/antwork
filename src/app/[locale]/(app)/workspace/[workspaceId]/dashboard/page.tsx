@@ -42,6 +42,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { SimplifiedBrandModal } from '@/components/forms/brand-dna/simplified-brand-modal'
 import { WorkspaceSettingsModal } from '@/components/forms/brand-dna/workspace-settings-modal'
 import { toast } from 'sonner'
+import { useTour, TourStep } from '@/contexts/tour-context'
 
 // Helper function to extract platforms and accounts from a post
 const getPostPlatformAccounts = (
@@ -92,6 +93,120 @@ export default function WorkspaceDashboard() {
   const router = useRouter()
   const locale = useLocale()
   const workspaceId = params.workspaceId as string
+  const { startTour } = useTour()
+  const tTour = useTranslations('onboarding.tour')
+
+  // Define guided tour steps (cross-page: dashboard → socials → compose → dashboard)
+  const composePath = `/workspace/${workspaceId}/compose`
+  const dashboardPath = `/workspace/${workspaceId}/dashboard`
+  const socialsPath = `/workspace/${workspaceId}/socials`
+
+  const tourSteps: TourStep[] = useMemo(() => [
+    // Step 1: Dashboard overview
+    {
+      id: 'dashboard',
+      target: '[data-tour="quick-stats"]',
+      title: tTour('steps.dashboard.title'),
+      description: tTour('steps.dashboard.description'),
+      position: 'bottom' as const,
+      action: () => router.push(dashboardPath),
+    },
+    // Step 2: Datastore card — Google Search Console email
+    {
+      id: 'datastore',
+      target: '[data-tour="datastore-card"]',
+      title: tTour('steps.datastore.title'),
+      description: tTour('steps.datastore.description'),
+      position: 'bottom' as const,
+      action: () => router.push(dashboardPath),
+    },
+    // Step 3: Social connections sidebar item → navigate to socials page
+    {
+      id: 'socialConnections',
+      target: '[data-tour="social-connections"]',
+      title: tTour('steps.socialConnections.title'),
+      description: tTour('steps.socialConnections.description'),
+      position: 'right' as const,
+      action: () => router.push(socialsPath),
+    },
+    // Step 3: Socials page — explain connecting accounts
+    {
+      id: 'socialsPage',
+      target: '[data-tour="socials-page"]',
+      title: tTour('steps.socialsPage.title'),
+      description: tTour('steps.socialsPage.description'),
+      position: 'bottom' as const,
+      action: () => router.push(socialsPath),
+    },
+    // Step 4: Compose sidebar item → navigate to compose page
+    {
+      id: 'compose',
+      target: '[data-tour="compose"]',
+      title: tTour('steps.compose.title'),
+      description: tTour('steps.compose.description'),
+      position: 'right' as const,
+      action: () => router.push(composePath),
+    },
+    // Compose page steps (5–8)
+    {
+      id: 'composeEditor',
+      target: '[data-tour="compose-editor"]',
+      title: tTour('steps.composeEditor.title'),
+      description: tTour('steps.composeEditor.description'),
+      position: 'bottom' as const,
+      action: () => router.push(composePath),
+    },
+    {
+      id: 'composeMedia',
+      target: '[data-tour="compose-media"]',
+      title: tTour('steps.composeMedia.title'),
+      description: tTour('steps.composeMedia.description'),
+      position: 'top' as const,
+      action: () => router.push(composePath),
+    },
+    {
+      id: 'composeSidebar',
+      target: '[data-tour="compose-sidebar"]',
+      title: tTour('steps.composeSidebar.title'),
+      description: tTour('steps.composeSidebar.description'),
+      position: 'left' as const,
+      action: () => router.push(composePath),
+    },
+    {
+      id: 'composeAiChat',
+      target: '[data-tour="ai-chat-input"]',
+      title: tTour('steps.composeAiChat.title'),
+      description: tTour('steps.composeAiChat.description'),
+      position: 'top' as const,
+      action: () => router.push(`${composePath}?tab=ai`),
+    },
+    {
+      id: 'composeAiImage',
+      target: '[data-tour="ai-create-image"]',
+      title: tTour('steps.composeAiImage.title'),
+      description: tTour('steps.composeAiImage.description'),
+      position: 'top' as const,
+      action: () => router.push(`${composePath}?tab=ai`),
+    },
+    // Back to dashboard steps (9–10)
+    {
+      id: 'campaigns',
+      target: '[data-tour="campaigns"]',
+      title: tTour('steps.campaigns.title'),
+      description: tTour('steps.campaigns.description'),
+      position: 'right' as const,
+      action: () => router.push(dashboardPath),
+    },
+    {
+      id: 'calendar',
+      target: '[data-tour="calendar"]',
+      title: tTour('steps.calendar.title'),
+      description: tTour('steps.calendar.description'),
+      position: 'right' as const,
+      action: () => router.push(dashboardPath),
+    },
+  ], [tTour, router, composePath, dashboardPath, socialsPath])
+
   const [hasPendingInvitations, setHasPendingInvitations] = useState<boolean>(false)
   const [showBrandModal, setShowBrandModal] = useState(false)
   const [brandData, setBrandData] = useState<{
@@ -164,6 +279,22 @@ export default function WorkspaceDashboard() {
 
     completeOnboarding()
   }, [searchParams, router, workspaceId, user])
+
+  // Handle showTour query param — trigger guided tour
+  const hasTriggeredTourRef = useRef(false)
+  useEffect(() => {
+    if (hasTriggeredTourRef.current) return
+    const showTour = searchParams.get('showTour') === 'true'
+    if (showTour) {
+      hasTriggeredTourRef.current = true
+      // Force-reset tour completed state when explicitly triggered via URL
+      localStorage.removeItem('antwork_tour_completed')
+      // Delay slightly to ensure DOM elements are rendered
+      setTimeout(() => {
+        startTour(tourSteps)
+      }, 500)
+    }
+  }, [searchParams, startTour, tourSteps])
 
   // Check for showBrand query param and load brand data
   useEffect(() => {
@@ -667,7 +798,7 @@ export default function WorkspaceDashboard() {
                 </div>
                 
                 {/* Other Scorecards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
+                <div data-tour="quick-stats" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
                   {/* Posts Scorecard */}
                   <Link href={`/workspace/${workspaceId}/posts`} className="block">
                     <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
@@ -721,7 +852,7 @@ export default function WorkspaceDashboard() {
                   </Link>
 
                   {/* Connected Social Accounts Scorecard */}
-                  <Link href={`/workspace/${workspaceId}/socials`} className="block">
+                  <Link href={`/workspace/${workspaceId}/socials`} className="block" data-tour="socials-card">
                     <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between mb-2">
@@ -747,7 +878,7 @@ export default function WorkspaceDashboard() {
                   </Link>
 
                   {/* Datastore Scorecard */}
-                  <div className="block w-full">
+                  <div className="block w-full" data-tour="datastore-card">
                     <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:shadow-lg transition-all duration-300 h-full">
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between mb-2">
@@ -1006,6 +1137,7 @@ export default function WorkspaceDashboard() {
           initialTab={1}
         />
       )}
+
     </>
   )
 }

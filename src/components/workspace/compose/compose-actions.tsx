@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { useAuth } from '@/components/auth/auth-context'
 import { useParams } from 'next/navigation'
+import Link from 'next/link'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
@@ -714,8 +715,21 @@ export function ComposeActions({
         </div>
       )}
 
+      {/* No accounts connected message */}
+      {(mode === 'compose' || mode === 'review') && socialAccounts.length === 0 && (
+        <div className="flex flex-col items-center gap-3 py-6 px-4 text-center border border-dashed border-gray-300 dark:border-palette-cream/20 rounded-lg">
+          <p className="text-sm text-gray-600 dark:text-palette-cream/70">{t('noAccountsConnected')}</p>
+          <Link
+            href={`/workspace/${workspaceId}/socials`}
+            className="text-sm font-medium text-palette-orange hover:text-palette-orange/80 underline underline-offset-2 transition-colors"
+          >
+            {t('goToSocials')}
+          </Link>
+        </div>
+      )}
+
       {/* PUBLISH POST Section - Show in both compose and review modes */}
-      {(mode === 'compose' || mode === 'review') && (
+      {(mode === 'compose' || mode === 'review') && postAccounts.length > 0 && (
         <div className="flex flex-col gap-4 w-full min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('publishPost')}</span>
@@ -801,7 +815,7 @@ export function ComposeActions({
       )}
 
       {/* PUBLISH REEL/SHORT Section - Show in both compose and review modes */}
-      {(mode === 'compose' || mode === 'review') && (
+      {(mode === 'compose' || mode === 'review') && reelsShortsAccounts.length > 0 && (
         <div className="flex flex-col gap-4 w-full min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('publishReelShort')}</span>
@@ -947,7 +961,7 @@ export function ComposeActions({
       </Dialog>
 
       {/* Publishing Options Section - Only show in compose mode */}
-      {mode === 'compose' && (
+      {mode === 'compose' && socialAccounts.length > 0 && (
         <div className="flex flex-col gap-4 w-full min-w-0">
           <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">Publishing Options</span>
           
@@ -1467,8 +1481,10 @@ export function ComposeActions({
 
           {/* Schedule Button */}
           {onSchedule && publishMode === 'schedule' && (() => {
-            const isDisabled = !scheduledDate || !scheduledTime || isSavingDraft || !isContentValid
+            const noAccounts = socialAccounts.length === 0
+            const isDisabled = noAccounts || !scheduledDate || !scheduledTime || isSavingDraft || !isContentValid
             const getDisabledReason = () => {
+              if (noAccounts) return t('disabledReasons.noAccountsConnected')
               if (isSavingDraft) return t('disabledReasons.currentlySavingDraft')
               if (!isContentValid) {
                 // Check if it's a platform selection issue or content validation
@@ -1496,7 +1512,7 @@ export function ComposeActions({
 
             if (isDisabled && disabledReason) {
               return (
-                <TooltipProvider>
+                <TooltipProvider delayDuration={0}>
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <span className="w-full cursor-not-allowed">{button}</span>
@@ -1513,8 +1529,10 @@ export function ComposeActions({
 
           {/* Post Now Button */}
           {onPostNow && publishMode === 'now' && (() => {
-            const isDisabled = isPosting || isSavingDraft || !isContentValid
+            const noAccounts = socialAccounts.length === 0
+            const isDisabled = noAccounts || isPosting || isSavingDraft || !isContentValid
             const getDisabledReason = () => {
+              if (noAccounts) return t('disabledReasons.noAccountsConnected')
               if (isPosting) return t('disabledReasons.currentlyPosting')
               if (isSavingDraft) return t('disabledReasons.currentlySavingDraft')
               if (!isContentValid) {
@@ -1546,7 +1564,7 @@ export function ComposeActions({
 
             if (isDisabled && disabledReason) {
               return (
-                <TooltipProvider>
+                <TooltipProvider delayDuration={0}>
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <span className="w-full cursor-not-allowed">{button}</span>

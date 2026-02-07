@@ -13,6 +13,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { CampaignSidebarRenderer } from '@/components/workspace/campaign-sidebar-provider'
 import { CampaignSidebarProvider } from '@/components/workspace/campaign-sidebar-provider'
+import { GuidedTour } from '@/components/onboarding/guided-tour'
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false)
@@ -110,6 +111,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
             </div>
           </SidebarInset>
           <MobileBottomNav />
+          <GuidedTour />
         </SidebarProvider>
       </CampaignSidebarProvider>
     </WorkspaceErrorBoundary>

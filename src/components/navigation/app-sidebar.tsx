@@ -397,11 +397,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   </TooltipContent>
                 </Tooltip>
               ) : (
-                <button 
+                <button
+                  data-tour="compose"
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/compose`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
-                    pathname?.includes('/compose') 
-                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                    pathname?.includes('/compose')
+                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold'
                       : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                   }`}
                 >
@@ -430,11 +431,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   </TooltipContent>
                 </Tooltip>
               ) : (
-                <button 
+                <button
+                  data-tour="calendar"
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/calendar`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
-                    pathname?.includes('/calendar') 
-                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                    pathname?.includes('/calendar')
+                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold'
                       : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                   }`}
                 >
@@ -498,11 +500,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   </TooltipContent>
                 </Tooltip>
               ) : (
-                <button 
+                <button
+                  data-tour="posts"
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/posts`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
-                    pathname?.includes('/posts') 
-                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                    pathname?.includes('/posts')
+                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold'
                       : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                   }`}
                 >
@@ -531,11 +534,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   </TooltipContent>
                 </Tooltip>
               ) : (
-                <button 
+                <button
+                  data-tour="media"
                   onClick={() => router.push(`/workspace/${currentWorkspace.id}/media`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
-                    pathname?.includes('/media') 
-                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                    pathname?.includes('/media')
+                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold'
                       : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                   }`}
                 >

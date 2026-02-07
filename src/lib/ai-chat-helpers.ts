@@ -77,7 +77,7 @@ export async function verifyAuthAndWorkspace(
   const searchConfig = workspaceData?.searchConfig;
   let datastoreId: string | undefined = undefined;
 
-  if (searchConfig && searchConfig.dataStoreId) {
+  if (searchConfig?.dataStoreId && searchConfig.status === 'active') {
     datastoreId = `projects/${PROJECT_ID}/locations/global/collections/default_collection/dataStores/${searchConfig.dataStoreId}`;
   }
 
@@ -189,12 +189,20 @@ export function createStreamHandler(
             totalOutputTokens = chunk.usageMetadata.candidatesTokenCount;
           }
 
-          const text = chunk.candidates?.[0]?.content?.parts?.[0]?.text;
-
-          if (text) {
-            accumulatedText += text;
-            const data = JSON.stringify({ text });
-            controller.enqueue(encoder.encode(`data: ${data}\n\n`));
+          // Extract text from all parts to handle thinking responses
+          const parts = chunk.candidates?.[0]?.content?.parts;
+          if (parts) {
+            for (const part of parts) {
+              // Skip thinking parts - only accumulate actual response text
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              if ((part as any).thought) continue;
+              const text = part.text;
+              if (text) {
+                accumulatedText += text;
+                const data = JSON.stringify({ text });
+                controller.enqueue(encoder.encode(`data: ${data}\n\n`));
+              }
+            }
           }
         }
 

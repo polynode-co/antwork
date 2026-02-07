@@ -1,12 +1,24 @@
 "use client"
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+
+export interface TourStep {
+  id: string;
+  target: string; // CSS selector
+  title: string;
+  description: string;
+  position?: 'top' | 'bottom' | 'left' | 'right';
+  action?: () => void; // Optional action to perform when showing the step
+}
 
 interface TourContextType {
   shouldShowTour: boolean;
-  startTour: () => void;
+  currentStep: number;
+  tourSteps: TourStep[];
+  startTour: (steps: TourStep[]) => void;
   completeTour: () => void;
   skipTour: () => void;
+  setCurrentStep: (step: number) => void;
 }
 
 const TourContext = createContext<TourContextType | undefined>(undefined);
@@ -15,40 +27,26 @@ const TOUR_COMPLETED_KEY = 'antwork_tour_completed';
 
 export function TourProvider({ children }: { children: ReactNode }) {
   const [shouldShowTour, setShouldShowTour] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [currentStep, setCurrentStep] = useState(0);
+  const [tourSteps, setTourSteps] = useState<TourStep[]>([]);
 
-  useEffect(() => {
-    setMounted(true);
-    // Check if tour has been completed before
+  const startTour = useCallback((steps: TourStep[]) => {
     const tourCompleted = localStorage.getItem(TOUR_COMPLETED_KEY);
-    console.log('Tour context mounted. Tour completed:', tourCompleted);
-    if (!tourCompleted) {
-      // Don't show immediately, wait for trigger
-      setShouldShowTour(false);
+
+    // Check if tour was already completed
+    if (tourCompleted === 'true') {
+      return;
     }
+
+    setTourSteps(steps);
+    setCurrentStep(0);
+    setShouldShowTour(true);
   }, []);
 
-  const startTour = () => {
-    console.log('startTour called, mounted:', mounted);
-    const tourCompleted = localStorage.getItem(TOUR_COMPLETED_KEY);
-    console.log('Tour completed in localStorage:', tourCompleted);
-    
-    if (mounted) {
-      // Check if tour was already completed
-      if (tourCompleted === 'true') {
-        console.log('Tour already completed - not showing again. Clear localStorage to reset.');
-        return;
-      }
-      
-      setShouldShowTour(true);
-      console.log('Tour started - shouldShowTour set to true');
-    } else {
-      console.log('Tour not started - component not mounted yet');
-    }
-  };
-
-  const completeTour = () => {
+  const completeTour = useCallback(() => {
     setShouldShowTour(false);
+    setCurrentStep(0);
+    setTourSteps([]);
     localStorage.setItem(TOUR_COMPLETED_KEY, 'true');
     // Clean up URL parameters after tour completion
     if (typeof window !== 'undefined' && window.location.search.includes('showTour=true')) {
@@ -56,10 +54,12 @@ export function TourProvider({ children }: { children: ReactNode }) {
       url.searchParams.delete('showTour');
       window.history.replaceState({}, '', url.pathname);
     }
-  };
+  }, []);
 
-  const skipTour = () => {
+  const skipTour = useCallback(() => {
     setShouldShowTour(false);
+    setCurrentStep(0);
+    setTourSteps([]);
     localStorage.setItem(TOUR_COMPLETED_KEY, 'true');
     // Clean up URL parameters after tour skip
     if (typeof window !== 'undefined' && window.location.search.includes('showTour=true')) {
@@ -67,13 +67,16 @@ export function TourProvider({ children }: { children: ReactNode }) {
       url.searchParams.delete('showTour');
       window.history.replaceState({}, '', url.pathname);
     }
-  };
+  }, []);
 
   const value: TourContextType = {
     shouldShowTour,
+    currentStep,
+    tourSteps,
     startTour,
     completeTour,
     skipTour,
+    setCurrentStep,
   };
 
   return (
@@ -90,4 +93,3 @@ export function useTour() {
   }
   return context;
 }
-

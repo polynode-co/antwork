@@ -30,9 +30,6 @@ try {
   authInstance = getAuth(app);
   dbInstance = getFirestore(app);
   storageInstance = getStorage(app);
-  // #region agent log
-  fetch('http://127.0.0.1:7242/ingest/7eb5266f-79e0-4e17-b185-e3b4cefd293e',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'firebase.ts:32',message:'Firebase initialized',data:{authDomain:firebaseConfig.authDomain,projectId:firebaseConfig.projectId,hasApiKey:!!firebaseConfig.apiKey},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-  // #endregion
 } catch (error) {
   // Log the error for debugging
   console.error('Firebase initialization error:', error);

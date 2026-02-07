@@ -454,7 +454,7 @@ export default function SocialsPage() {
         </div>
 
         {/* Connect New Accounts Section */}
-        <div className="mb-8">
+        <div className="mb-8" data-tour="socials-page">
           <div className="mb-4">
             <h2 className="text-xl font-semibold text-palette-navy dark:text-palette-cream mb-1">{tConnect('title')}</h2>
             <p className="text-gray-600 dark:text-palette-cream/70 text-sm">

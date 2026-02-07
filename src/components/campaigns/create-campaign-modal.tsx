@@ -167,6 +167,17 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         // Use content generation language from brand DNA if available
         language: contentGuidelines.language || prev.language,
       }))
+
+      // Prepopulate content generation defaults from workspace brand DNA
+      if (contentGuidelines.optimizeByPlatform !== undefined) {
+        setOptimizePerPlatform(contentGuidelines.optimizeByPlatform)
+      }
+      if (contentGuidelines.includeHashtags) {
+        setIncludeHashtags(contentGuidelines.includeHashtags as 'always' | 'sometimes' | 'never')
+      }
+      if (contentGuidelines.includeEmojis) {
+        setIncludeEmojis(contentGuidelines.includeEmojis as 'always' | 'sometimes' | 'never')
+      }
     }
   }, [brandDna, locale, open])
 
