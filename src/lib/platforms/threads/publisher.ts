@@ -102,14 +102,18 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
 
         // Adapt image for platform (resize/convert/compress) — skip videos
         if (isImage && !isVideo) {
-          const [fileMetadata] = await file.getMetadata();
-          const fileContentType = fileMetadata.contentType || 'image/jpeg';
-          const [downloadBuffer] = await file.download();
-          const adapted = await adaptAndUploadForPlatform(path, 'threads', fileContentType, downloadBuffer);
-          if (adapted.wasProcessed) {
-            mediaItems.push({ url: adapted.url, type: 'image' });
-            console.log(`✓ Image adapted for Threads, added to media items (${mediaItems.length})`);
-            continue; // Skip normal URL generation
+          try {
+            const [fileMetadata] = await file.getMetadata();
+            const fileContentType = fileMetadata.contentType || 'image/jpeg';
+            const [downloadBuffer] = await file.download();
+            const adapted = await adaptAndUploadForPlatform(path, 'threads', fileContentType, downloadBuffer);
+            if (adapted.wasProcessed) {
+              mediaItems.push({ url: adapted.url, type: 'image' });
+              console.log(`✓ Image adapted for Threads, added to media items (${mediaItems.length})`);
+              continue; // Skip normal URL generation
+            }
+          } catch (adaptError) {
+            console.warn(`⚠️ Image adaptation failed for Threads, falling back to original:`, adaptError instanceof Error ? adaptError.message : adaptError);
           }
         }
 

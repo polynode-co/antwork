@@ -1664,7 +1664,7 @@
     },
     "postsByPlatform": {
       "title": "Posts by Platform",
-      "description": "Posts status (published, scheduled, failed) across social platforms over the last {dateRange} days",
+      "description": "Post status - last {dateRange} days",
       "noPostsAvailable": "No posts available",
       "platforms": {
         "x": "X (Twitter)",
@@ -1675,6 +1675,12 @@
         "instagram": "Instagram",
         "tiktok": "TikTok",
         "pinterest": "Pinterest"
+      },
+      "statuses": {
+        "published": "Published",
+        "scheduled": "Scheduled",
+        "draft": "Draft",
+        "failed": "Failed"
       }
     },
     "brandDna": {
@@ -2986,6 +2992,7 @@
       "campaign": "Campaign"
     },
     "actions": {
+      "publishingOptions": "Publishing Options",
       "reviewDecision": "Review Decision",
       "markedForApproval": "Marked for Approval",
       "saveAsDraft": "Draft",
@@ -3109,6 +3116,7 @@
       "collapseErrors": "Collapse errors",
       "unknownPlatform": "Unknown Platform",
       "characterLimitExceeded": "{platform} posts must be at most {maxLength} characters long. Your post is {characterCount} characters.",
+      "pinterestBoardRequired": "Pinterest requires a board. Select or create one in the sidebar.",
       "tooltips": {
         "characterLimit": "Each platform has different character limits. {platform} allows {maxLength} characters. Your current post is {characterCount} characters.",
         "requiresVideo": "{platform} requires video content. Reels, Shorts, and video posts need video files attached.",

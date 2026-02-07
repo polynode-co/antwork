@@ -432,8 +432,14 @@ export function ComposeActions({
     setLoadingBoards(prev => ({ ...prev, [account.id]: true }))
 
     try {
+      const token = await user.getIdToken()
       const response = await fetch(
-        `/api/socials/pinterest/boards?accountId=${encodeURIComponent(account.id)}&workspaceId=${encodeURIComponent(workspaceId)}&userId=${encodeURIComponent(user.uid)}`
+        `/api/socials/pinterest/boards?accountId=${encodeURIComponent(account.id)}&workspaceId=${encodeURIComponent(workspaceId)}`,
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+        }
       )
 
       if (!response.ok) {
@@ -494,7 +500,7 @@ export function ComposeActions({
     } finally {
       setLoadingBoards(prev => ({ ...prev, [account.id]: false }))
     }
-  }, [user?.uid, workspaceId, loadingBoards])
+  }, [user, workspaceId, loadingBoards])
 
   // Function to handle refresh button click
   const handleRefreshBoards = React.useCallback(async (account: SocialAccount) => {
@@ -963,7 +969,7 @@ export function ComposeActions({
       {/* Publishing Options Section - Only show in compose mode */}
       {mode === 'compose' && socialAccounts.length > 0 && (
         <div className="flex flex-col gap-4 w-full min-w-0">
-          <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">Publishing Options</span>
+          <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('publishingOptions')}</span>
           
           {/* Instagram/Facebook Post Configuration - Show when Instagram or Facebook accounts are selected in post section */}
           {selectedInstagramFacebookPostAccounts.length > 0 && (

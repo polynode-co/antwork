@@ -1087,8 +1087,8 @@ export default function ComposePage() {
         ? selectedPlatforms // Save account IDs directly to preserve original selections
         : [] // Empty array if no platforms selected
 
-      // Build platformMetadata for Pinterest board IDs, pin titles, TikTok settings, and Instagram/Facebook settings
-      const platformMetadata: Record<string, { boardId?: string; pinTitle?: string; privacyLevel?: string; allowComments?: boolean; postToGrid?: boolean; publishType?: 'timeline' | 'story' }> = {}
+      // Build platformMetadata for Pinterest board IDs, pin titles, TikTok settings, YouTube settings, and Instagram/Facebook settings
+      const platformMetadata: Record<string, { boardId?: string; pinTitle?: string; privacyLevel?: string; allowComments?: boolean; postToGrid?: boolean; publishType?: 'timeline' | 'story'; privacyStatus?: string }> = {}
       selectedPlatforms.forEach(accountId => {
         const account = socialAccounts.find(a => a.id === accountId)
         if (account?.platform.toLowerCase() === 'pinterest') {
@@ -1110,6 +1110,15 @@ export default function ComposePage() {
           }
           if (tiktokConfig?.allowComments !== undefined) {
             metadata.allowComments = tiktokConfig.allowComments
+          }
+          if (Object.keys(metadata).length > 0) {
+            platformMetadata[accountId] = metadata
+          }
+        } else if (account?.platform.toLowerCase() === 'youtube') {
+          const metadata: { privacyStatus?: string } = {}
+          const youtubeConfig = youtubeConfigs[accountId]
+          if (youtubeConfig?.privacyStatus) {
+            metadata.privacyStatus = youtubeConfig.privacyStatus
           }
           if (Object.keys(metadata).length > 0) {
             platformMetadata[accountId] = metadata
@@ -1552,8 +1561,8 @@ export default function ComposePage() {
         currentMediaUrlsCount: currentMediaUrls.length
       })
 
-      // Build platformMetadata for Pinterest board IDs, pin titles, TikTok settings, and Instagram/Facebook settings
-      const platformMetadata: Record<string, { boardId?: string; pinTitle?: string; privacyLevel?: string; allowComments?: boolean; postToGrid?: boolean; publishType?: 'timeline' | 'story' }> = {}
+      // Build platformMetadata for Pinterest board IDs, pin titles, TikTok settings, YouTube settings, and Instagram/Facebook settings
+      const platformMetadata: Record<string, { boardId?: string; pinTitle?: string; privacyLevel?: string; allowComments?: boolean; postToGrid?: boolean; publishType?: 'timeline' | 'story'; privacyStatus?: string }> = {}
       selectedPlatforms.forEach(accountId => {
         const account = socialAccounts.find(a => a.id === accountId)
         if (account?.platform.toLowerCase() === 'pinterest') {
@@ -1575,6 +1584,15 @@ export default function ComposePage() {
           }
           if (tiktokConfig?.allowComments !== undefined) {
             metadata.allowComments = tiktokConfig.allowComments
+          }
+          if (Object.keys(metadata).length > 0) {
+            platformMetadata[accountId] = metadata
+          }
+        } else if (account?.platform.toLowerCase() === 'youtube') {
+          const metadata: { privacyStatus?: string } = {}
+          const youtubeConfig = youtubeConfigs[accountId]
+          if (youtubeConfig?.privacyStatus) {
+            metadata.privacyStatus = youtubeConfig.privacyStatus
           }
           if (Object.keys(metadata).length > 0) {
             platformMetadata[accountId] = metadata
@@ -1683,7 +1701,7 @@ export default function ComposePage() {
     } finally {
       setIsPublishing(false)
     }
-  }, [user, workspaceId, content, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, isPlatformOptimized, platformTexts])
+  }, [user, workspaceId, content, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, isPlatformOptimized, platformTexts])
 
   // Handle schedule action
   const handleSchedule = useCallback(async () => {
@@ -1749,8 +1767,8 @@ export default function ComposePage() {
       const [hours, minutes] = scheduledTime.split(':')
       scheduledFor.setHours(parseInt(hours), parseInt(minutes), 0, 0)
 
-      // Build platformMetadata for Pinterest board IDs, pin titles, TikTok settings, and Instagram/Facebook settings
-      const platformMetadata: Record<string, { boardId?: string; pinTitle?: string; privacyLevel?: string; allowComments?: boolean; postToGrid?: boolean; publishType?: 'timeline' | 'story' }> = {}
+      // Build platformMetadata for Pinterest board IDs, pin titles, TikTok settings, YouTube settings, and Instagram/Facebook settings
+      const platformMetadata: Record<string, { boardId?: string; pinTitle?: string; privacyLevel?: string; allowComments?: boolean; postToGrid?: boolean; publishType?: 'timeline' | 'story'; privacyStatus?: string }> = {}
       selectedPlatforms.forEach(accountId => {
         const account = socialAccounts.find(a => a.id === accountId)
         if (account?.platform.toLowerCase() === 'pinterest') {
@@ -1772,6 +1790,15 @@ export default function ComposePage() {
           }
           if (tiktokConfig?.allowComments !== undefined) {
             metadata.allowComments = tiktokConfig.allowComments
+          }
+          if (Object.keys(metadata).length > 0) {
+            platformMetadata[accountId] = metadata
+          }
+        } else if (account?.platform.toLowerCase() === 'youtube') {
+          const metadata: { privacyStatus?: string } = {}
+          const youtubeConfig = youtubeConfigs[accountId]
+          if (youtubeConfig?.privacyStatus) {
+            metadata.privacyStatus = youtubeConfig.privacyStatus
           }
           if (Object.keys(metadata).length > 0) {
             platformMetadata[accountId] = metadata
@@ -1894,7 +1921,7 @@ export default function ComposePage() {
     } finally {
       setIsSaving(false)
     }
-  }, [user, workspaceId, content, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, isPlatformOptimized, platformTexts])
+  }, [user, workspaceId, content, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, isPlatformOptimized, platformTexts])
 
   // Early return check must come AFTER all hooks are called
   if (!currentWorkspace) {
@@ -1906,8 +1933,8 @@ export default function ComposePage() {
   }
 
   return (
-    <div className="flex-1 flex flex-col bg-white dark:bg-palette-dark overflow-hidden">
-      <div className="flex-1 overflow-hidden relative">
+    <div className="flex-1 min-w-0 flex flex-col bg-white dark:bg-palette-dark overflow-hidden">
+      <div className="flex-1 min-w-0 overflow-hidden relative">
         <div className={`w-full h-full py-3 sm:py-4 md:py-6 lg:py-8 pl-4 sm:pl-6 md:pl-8 overflow-hidden transition-all duration-200 ${
           isSidebarCollapsed 
             ? 'ml-4 xl:ml-6 2xl:ml-8' 

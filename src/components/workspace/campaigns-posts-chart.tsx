@@ -7,6 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { useTranslations, useLocale } from 'next-intl'
 import { useTheme } from '@/contexts/theme-context'
+import { CheckCircle2, Clock, AlertCircle, FileText } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 interface CampaignsPostsChartProps {
   posts: ScheduledPost[]
@@ -105,6 +107,24 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
     })
   }, [])
 
+  // State for visible statuses (all visible by default)
+  const [visibleStatuses, setVisibleStatuses] = React.useState<Set<string>>(
+    new Set(['published', 'scheduled', 'failed'])
+  )
+
+  // Toggle status visibility
+  const toggleStatus = React.useCallback((status: string) => {
+    setVisibleStatuses(prev => {
+      const next = new Set(prev)
+      if (next.has(status)) {
+        next.delete(status)
+      } else {
+        next.add(status)
+      }
+      return next
+    })
+  }, [])
+
   // Process chart data - group by platform (all platforms in one chart)
   const chartData = React.useMemo(() => {
     // Get date range (based on dateRange prop)
@@ -142,13 +162,10 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
           const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
           
           // Determine post status
-          let postStatus = post.status
-          if (postStatus === 'draft') {
-            postStatus = 'scheduled' // Treat drafts as scheduled for chart purposes
-          }
-          
-          // Only count posts that are published, scheduled, or failed
-          if (postStatus !== 'published' && postStatus !== 'scheduled' && postStatus !== 'failed') {
+          const postStatus = post.status
+
+          // Only count posts whose status is visible
+          if (!visibleStatuses.has(postStatus)) {
             return
           }
           
@@ -195,7 +212,7 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
       ...point,
       date: new Date(point.date).toISOString().split('T')[0],
     }))
-  }, [posts, availablePlatforms, socialAccounts, visiblePlatforms, dateRange])
+  }, [posts, availablePlatforms, socialAccounts, visiblePlatforms, visibleStatuses, dateRange])
 
   // Calculate totals for each platform (matching chart data: based on dateRange, visible platforms only)
   const totals = React.useMemo(() => {
@@ -223,13 +240,10 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
 
       const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
       
-      let postStatus = post.status
-      if (postStatus === 'draft') {
-        postStatus = 'scheduled'
-      }
-      
-      // Only count published, scheduled, or failed posts
-      if (postStatus !== 'published' && postStatus !== 'scheduled' && postStatus !== 'failed') {
+      const postStatus = post.status
+
+      // Only count posts whose status is visible
+      if (!visibleStatuses.has(postStatus)) {
         return
       }
       
@@ -267,7 +281,19 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
     })
     
     return totalsMap
-  }, [posts, availablePlatforms, socialAccounts, visiblePlatforms, dateRange])
+  }, [posts, availablePlatforms, socialAccounts, visiblePlatforms, visibleStatuses, dateRange])
+
+  // Platform icon map (shared between platform buttons and tooltip)
+  const platformIconMap: Record<string, { icon: string; isImage: boolean; bgColor: string }> = {
+    linkedin: { icon: 'in', isImage: false, bgColor: '#0A66C2' },
+    x: { icon: '𝕏', isImage: false, bgColor: '#000000' },
+    facebook: { icon: 'f', isImage: false, bgColor: '#1877F2' },
+    threads: { icon: '/threads-logo.webp', isImage: true, bgColor: '#000000' },
+    youtube: { icon: '/youtube-logo.svg', isImage: true, bgColor: '#FFFFFF' },
+    instagram: { icon: '/instagram-logo.png', isImage: true, bgColor: 'linear-gradient(135deg, #833AB4, #FD1D1D, #F77737)' },
+    tiktok: { icon: '/tiktok-logo.svg', isImage: true, bgColor: '#FFFFFF' },
+    pinterest: { icon: '/pinterest-logo.svg', isImage: true, bgColor: '#FFFFFF' },
+  }
 
   if (posts.length === 0 || availablePlatforms.length === 0) {
     return (
@@ -291,32 +317,69 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
         <div className="flex flex-1 flex-col justify-center gap-1 px-6 pt-4 pb-3 sm:!py-0">
           <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">{t('title')}</CardTitle>
           <CardDescription>{t('description', { dateRange })}</CardDescription>
+          <div className="flex items-center gap-2 pt-2">
+            {([
+              { key: 'published', icon: CheckCircle2, color: 'text-green-500', activeBg: 'bg-green-100 dark:bg-green-900/40 border-green-300 dark:border-green-700/60 shadow-sm shadow-green-200/50 dark:shadow-green-900/30', hoverBg: 'hover:bg-green-200/70 dark:hover:bg-green-900/60' },
+              { key: 'scheduled', icon: Clock, color: 'text-blue-500', activeBg: 'bg-blue-100 dark:bg-blue-900/40 border-blue-300 dark:border-blue-700/60 shadow-sm shadow-blue-200/50 dark:shadow-blue-900/30', hoverBg: 'hover:bg-blue-200/70 dark:hover:bg-blue-900/60' },
+              { key: 'failed', icon: AlertCircle, color: 'text-red-500', activeBg: 'bg-red-100 dark:bg-red-900/40 border-red-300 dark:border-red-700/60 shadow-sm shadow-red-200/50 dark:shadow-red-900/30', hoverBg: 'hover:bg-red-200/70 dark:hover:bg-red-900/60' },
+              { key: 'draft', icon: FileText, color: 'text-gray-500', activeBg: 'bg-gray-100 dark:bg-gray-800/40 border-gray-300 dark:border-gray-600/60 shadow-sm shadow-gray-200/50 dark:shadow-gray-800/30', hoverBg: 'hover:bg-gray-200/70 dark:hover:bg-gray-800/60' },
+            ] as const).map(({ key, icon: Icon, color, activeBg, hoverBg }) => {
+              const isActive = visibleStatuses.has(key)
+              return (
+                <button
+                  key={key}
+                  onClick={() => toggleStatus(key)}
+                  className={cn(
+                    'flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all border cursor-pointer select-none',
+                    isActive
+                      ? `${activeBg} text-gray-800 dark:text-palette-cream ${hoverBg}`
+                      : 'bg-gray-50 dark:bg-palette-dark border-gray-200 dark:border-palette-cream/15 text-gray-400 dark:text-palette-cream/35 line-through hover:bg-gray-100 dark:hover:bg-palette-dark/80 hover:no-underline'
+                  )}
+                >
+                  <Icon className={cn('h-3.5 w-3.5 flex-shrink-0', isActive ? color : 'text-gray-300 dark:text-palette-cream/25')} />
+                  {t(`statuses.${key}`)}
+                </button>
+              )
+            })}
+          </div>
         </div>
-        <div className="flex flex-wrap">
+        <div className="flex">
           {availablePlatforms.map((platform) => {
             const isVisible = visiblePlatforms.has(platform)
             const platformTotal = totals[platform] || 0
-            
+            const iconInfo = platformIconMap[platform]
+
             return (
               <button
                 key={platform}
                 data-active={isVisible}
-                className={`relative z-30 flex flex-1 flex-col justify-center gap-1 border-t px-6 py-4 text-left even:border-l sm:border-t-0 sm:border-l sm:px-8 sm:py-6 transition-colors min-w-[120px] ${
+                className={cn(
+                  'relative z-30 flex flex-1 flex-col items-center justify-center gap-1 border-t px-5 py-3 text-center sm:border-t-0 sm:border-l sm:px-8 sm:py-4 transition-colors',
                   isVisible
                     ? 'bg-gray-50/50 dark:bg-palette-dark-lighter/50 border-gray-300 dark:border-palette-cream/10'
-                    : 'bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10 opacity-50'
-                } hover:bg-gray-50/30 dark:hover:bg-palette-dark-lighter/70`}
+                    : 'bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10 opacity-50',
+                  'hover:bg-gray-100 dark:hover:bg-palette-dark/80 hover:scale-105 active:scale-95'
+                )}
                 onClick={() => togglePlatform(platform)}
               >
-                <span className={`flex items-center gap-1.5 text-xs ${isVisible ? 'text-gray-900 dark:text-palette-cream' : 'text-gray-500 dark:text-palette-cream/70'}`}>
+                {iconInfo && (
                   <div
-                    className="h-2 w-2 rounded-full flex-shrink-0"
-                    style={{ backgroundColor: chartConfig[platform]?.color || '#000000' }}
-                  />
-                  {t(`platforms.${platform}`) || platform}
-                </span>
-                <span className={`text-lg leading-none font-bold sm:text-3xl ${isVisible ? 'text-gray-900 dark:text-palette-cream' : 'text-gray-500 dark:text-palette-cream/70'}`}>
+                    className="w-5 h-5 rounded flex items-center justify-center text-white text-[9px] font-bold flex-shrink-0"
+                    style={{ background: iconInfo.bgColor }}
+                  >
+                    {iconInfo.isImage ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={iconInfo.icon} alt={platform} width={13} height={13} className="object-contain" />
+                    ) : (
+                      <span>{iconInfo.icon}</span>
+                    )}
+                  </div>
+                )}
+                <span className={cn('text-lg leading-none font-bold sm:text-2xl', isVisible ? 'text-gray-900 dark:text-palette-cream' : 'text-gray-500 dark:text-palette-cream/70')}>
                   {platformTotal.toLocaleString()}
+                </span>
+                <span className={cn('text-[10px] leading-tight', isVisible ? 'text-gray-500 dark:text-palette-cream/70' : 'text-gray-400 dark:text-palette-cream/50')}>
+                  {t(`platforms.${platform}`) || platform}
                 </span>
               </button>
             )
@@ -327,8 +390,8 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
         <style dangerouslySetInnerHTML={{
           __html: `
             .recharts-rectangle.recharts-tooltip-cursor {
-              fill: ${isLightMode ? 'rgba(107, 114, 128, 0.15)' : 'hsl(var(--muted) / 0.3)'} !important;
-              stroke: ${isLightMode ? 'rgba(107, 114, 128, 0.3)' : 'hsl(var(--muted) / 0.3)'} !important;
+              fill: ${isLightMode ? 'rgba(107, 114, 128, 0.15)' : 'rgba(255, 255, 255, 0.1)'} !important;
+              stroke: ${isLightMode ? 'rgba(107, 114, 128, 0.3)' : 'rgba(255, 255, 255, 0.2)'} !important;
               stroke-width: 0.5px !important;
             }
             .recharts-cartesian-axis-line {
@@ -390,11 +453,11 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
               }}
             />
             <ChartTooltip
-              cursor={{ fill: isLightMode ? 'rgba(107, 114, 128, 0.15)' : 'hsl(var(--muted) / 0.3)', stroke: isLightMode ? 'rgba(107, 114, 128, 0.3)' : 'hsl(var(--muted) / 0.3)', strokeWidth: 0.5 }}
+              cursor={{ fill: isLightMode ? 'rgba(107, 114, 128, 0.15)' : 'rgba(255, 255, 255, 0.1)', stroke: isLightMode ? 'rgba(107, 114, 128, 0.3)' : 'rgba(255, 255, 255, 0.2)', strokeWidth: 0.5 }}
               content={
                 <ChartTooltipContent
-                  className={`w-[150px] ${isLightMode ? 'bg-white' : ''}`}
-                  style={isLightMode ? { borderColor: 'rgb(107, 114, 128)', borderWidth: '1px', borderStyle: 'solid' } : undefined}
+                  className="w-[180px] bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10 text-gray-900 dark:text-palette-cream"
+                  hideIndicator
                   labelFormatter={(value) => {
                     return new Date(value).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
                       month: 'short',
@@ -403,10 +466,30 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
                     })
                   }}
                   formatter={(value, name, item) => {
-                    // item.dataKey is the platform key (e.g., 'facebook', 'linkedin')
                     const platformKey = item.dataKey as string
-                    const platformLabel = chartConfig[platformKey]?.label || platformKey
-                    return [`${value} `, platformLabel]
+                    const platformLabel = (chartConfig[platformKey]?.label || platformKey) as string
+                    const iconInfo = platformIconMap[platformKey]
+                    return (
+                      <div className="flex w-full items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          {iconInfo && (
+                            <div
+                              className="w-4 h-4 rounded flex items-center justify-center text-white text-[8px] font-bold flex-shrink-0"
+                              style={{ background: iconInfo.bgColor }}
+                            >
+                              {iconInfo.isImage ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={iconInfo.icon} alt={platformLabel} width={11} height={11} className="object-contain" />
+                              ) : (
+                                <span>{iconInfo.icon}</span>
+                              )}
+                            </div>
+                          )}
+                          <span className="text-gray-600 dark:text-palette-cream/70">{platformLabel}</span>
+                        </div>
+                        <span className="font-mono font-semibold tabular-nums text-gray-900 dark:text-palette-cream">{value}</span>
+                      </div>
+                    )
                   }}
                 />
               }

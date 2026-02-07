@@ -39,6 +39,8 @@ interface PostContentEditorProps {
   // Content override - when provided, renders this instead of textarea (e.g., TextSuggestionsView)
   contentOverride?: React.ReactNode
   hideActionsBar?: boolean
+  // Pinterest board validation
+  pinterestBoardIds?: Record<string, string>
 }
 
 export function PostContentEditor({
@@ -69,6 +71,7 @@ export function PostContentEditor({
   optimizedPlatformTexts,
   contentOverride,
   hideActionsBar = false,
+  pinterestBoardIds,
 }: PostContentEditorProps) {
   const t = useTranslations('compose.editor.postContent')
 
@@ -125,6 +128,7 @@ export function PostContentEditor({
         optimizedPlatformTexts={optimizedPlatformTexts}
         contentOverride={contentOverride}
         hideActionsBar={hideActionsBar}
+        pinterestBoardIds={pinterestBoardIds}
       />
     </div>
   )

@@ -94,14 +94,18 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
 
       // Adapt image for platform (resize/convert/compress) — skip videos
       if (isImageFile && !isVideoFile) {
-        const [fileMetadata] = await file.getMetadata();
-        const fileContentType = fileMetadata.contentType || 'image/jpeg';
-        const [downloadBuffer] = await file.download();
-        const adapted = await adaptAndUploadForPlatform(path, 'pinterest', fileContentType, downloadBuffer);
-        if (adapted.wasProcessed) {
-          mediaUrl = adapted.url;
-          console.log(`✓ Image adapted for Pinterest, using processed URL`);
-          break; // Use first image
+        try {
+          const [fileMetadata] = await file.getMetadata();
+          const fileContentType = fileMetadata.contentType || 'image/jpeg';
+          const [downloadBuffer] = await file.download();
+          const adapted = await adaptAndUploadForPlatform(path, 'pinterest', fileContentType, downloadBuffer);
+          if (adapted.wasProcessed) {
+            mediaUrl = adapted.url;
+            console.log(`✓ Image adapted for Pinterest, using processed URL`);
+            break; // Use first image
+          }
+        } catch (adaptError) {
+          console.warn(`⚠️ Image adaptation failed for Pinterest, falling back to original:`, adaptError instanceof Error ? adaptError.message : adaptError);
         }
       }
 
@@ -297,9 +301,28 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
     }
   }
 
-  // If still no boardId, throw error with helpful message
+  // If still no boardId, try to fetch user's boards and use the first one
   if (!boardId) {
-    throw new Error('Pinterest board ID is required. Please select a board in the compose sidebar before publishing.');
+    console.log('No board ID in post metadata, fetching user boards as fallback...');
+    try {
+      const boardsResponse = await fetch(`${apiBaseUrl}/boards`, {
+        headers: { 'Authorization': `Bearer ${account.accessToken}` },
+      });
+      if (boardsResponse.ok) {
+        const boardsData = await boardsResponse.json();
+        const boards = boardsData.items || [];
+        if (boards.length > 0) {
+          boardId = boards[0].id;
+          console.log(`Using first available board as fallback: ${boards[0].name} (${boardId})`);
+        }
+      }
+    } catch (boardError) {
+      console.warn('Failed to fetch Pinterest boards for fallback:', boardError instanceof Error ? boardError.message : boardError);
+    }
+  }
+
+  if (!boardId) {
+    throw new Error('Pinterest board ID is required and no boards found on this account. Please create a board on Pinterest or select one in the compose sidebar.');
   }
 
   const pinData: Record<string, unknown> = {

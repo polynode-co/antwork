@@ -1654,7 +1654,7 @@
     },
     "postsByPlatform": {
       "title": "Posts por Plataforma",
-      "description": "Estado de posts (publicados, programados, fallidos) en plataformas sociales durante los últimos {dateRange} días",
+      "description": "Estado de posts - últimos {dateRange} días",
       "noPostsAvailable": "No hay posts disponibles",
       "platforms": {
         "x": "X (Twitter)",
@@ -1665,6 +1665,12 @@
         "instagram": "Instagram",
         "tiktok": "TikTok",
         "pinterest": "Pinterest"
+      },
+      "statuses": {
+        "published": "Publicados",
+        "scheduled": "Programados",
+        "draft": "Borradores",
+        "failed": "Fallidos"
       }
     },
     "brandDna": {
@@ -3013,6 +3019,7 @@
       "campaign": "Campaña"
     },
     "actions": {
+      "publishingOptions": "Opciones de Publicación",
       "reviewDecision": "Decisión de Revisión",
       "pinterestBoard": "Tablero de Pinterest",
       "loadingBoards": "Cargando tableros...",
@@ -3037,9 +3044,9 @@
       "commentsEnabled": "Comentarios habilitados",
       "commentsDisabled": "Comentarios deshabilitados",
       "instagramConfiguration": "Configuración de Instagram",
-      "postToGrid": "Publicar en la cuadrícula",
+      "postToGrid": "Publicar como Post adicionalmente",
       "publishType": "Tipo de Publicación",
-      "timeline": "Muro",
+      "timeline": "Post",
       "story": "Historia",
       "boardNamePlaceholder": "Ingresa el nombre del tablero",
       "boardDescription": "Descripción",
@@ -3115,6 +3122,7 @@
       "collapseErrors": "Contraer errores",
       "unknownPlatform": "Plataforma Desconocida",
       "characterLimitExceeded": "Los posts de {platform} deben tener como máximo {maxLength} caracteres. Tu post tiene {characterCount} caracteres.",
+      "pinterestBoardRequired": "Pinterest requiere un tablero. Selecciona o crea uno en la barra lateral.",
       "tooltips": {
         "characterLimit": "Cada plataforma tiene diferentes límites de caracteres. {platform} permite {maxLength} caracteres. Tu post actual tiene {characterCount} caracteres.",
         "requiresVideo": "{platform} requiere contenido de video. Los Reels, Shorts y posts de video necesitan archivos de video adjuntos.",
