@@ -1,7 +1,7 @@
 "use client"
 
 import React from 'react'
-import { BrandDNA, resolveBilingualArray, resolveBilingualString } from '@/types/database'
+import { BrandDNA, resolveBilingualArray, resolveBilingualString, isBilingualStringArray, isBilingualString } from '@/types/database'
 import { ContentGuidelinesForm, type ContentGuidelinesFormData } from './content-guidelines-form'
 import { BrandIdentityStep } from './brand-identity-step'
 import { useParams } from 'next/navigation'
@@ -43,29 +43,46 @@ export function BrandDnaFormContent({
   const handleContentGuidelinesChange = (data: ContentGuidelinesFormData) => {
     // Only include fields that have values to avoid undefined in Firestore
     // Save in bilingual format for language switching support
+    // Preserve the other language's content from existing data
     const contentGuidelines: Partial<BrandDNA['contentGuidelines']> = {}
 
-    // Helper to create bilingual structure from user-edited content
-    const toBilingualArray = (values: string[]) => ({
-      en: values,
-      es: values,
-    })
+    const currentLang = locale === 'es' ? 'es' : 'en'
+    const otherLang = currentLang === 'en' ? 'es' : 'en'
 
-    const toBilingualString = (value: string) => ({
-      en: value,
-      es: value,
-    })
+    // Helper to create bilingual array: user's edits for current locale, preserve existing for other locale
+    const toBilingualArray = (values: string[], existingField: 'mainGoals' | 'toneOfVoice' | 'targetAudience') => {
+      const existing = brandDna.contentGuidelines?.[existingField]
+      const otherLangValues = existing && isBilingualStringArray(existing)
+        ? existing[otherLang] || []
+        : values // Fallback to duplicating if no bilingual data exists
+      return {
+        [currentLang]: values,
+        [otherLang]: otherLangValues,
+      } as { en: string[]; es: string[] }
+    }
+
+    // Helper to create bilingual string: user's edits for current locale, preserve existing for other locale
+    const toBilingualString = (value: string) => {
+      const existing = brandDna.contentGuidelines?.additionalGuidance
+      const otherLangValue = existing && isBilingualString(existing)
+        ? existing[otherLang] || ''
+        : value // Fallback to duplicating if no bilingual data exists
+      return {
+        [currentLang]: value,
+        [otherLang]: otherLangValue,
+      } as { en: string; es: string }
+    }
 
     if (data.mainGoals && data.mainGoals.length > 0) {
-      contentGuidelines.mainGoals = toBilingualArray(data.mainGoals)
+      contentGuidelines.mainGoals = toBilingualArray(data.mainGoals, 'mainGoals')
     }
 
     if (data.toneOfVoice && data.toneOfVoice.length > 0) {
-      contentGuidelines.toneOfVoice = toBilingualArray(data.toneOfVoice)
+      contentGuidelines.toneOfVoice = toBilingualArray(data.toneOfVoice, 'toneOfVoice')
     }
 
     if (data.targetAudience && data.targetAudience.length > 0) {
-      contentGuidelines.targetAudience = toBilingualArray(data.targetAudience)
+      contentGuidelines.targetAudience = toBilingualArray(data.targetAudience, 'targetAudience')
     }
 
     if (data.additionalGuidance && data.additionalGuidance.trim()) {

@@ -1,175 +1,402 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <title>Welcome to Antwork</title>
+  <!--[if mso]>
+  <noscript>
+    <xml>
+      <o:OfficeDocumentSettings>
+        <o:PixelsPerInch>96</o:PixelsPerInch>
+      </o:OfficeDocumentSettings>
+    </xml>
+  </noscript>
+  <![endif]-->
   <style>
+    /* Reset */
+    body, table, td, p, a, li { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+    table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+    img { -ms-interpolation-mode: bicubic; border: 0; outline: none; text-decoration: none; }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-      line-height: 1.6;
-      color: #183b4e;
       margin: 0;
       padding: 0;
-      background-color: #f3e7d0;
+      background-color: #FAF3E1;
+      color: #222222;
+      line-height: 1.6;
+      width: 100% !important;
     }
-    .container {
+
+    .email-wrapper {
+      width: 100%;
+      background-color: #FAF3E1;
+      padding: 40px 0;
+    }
+
+    .email-container {
       max-width: 600px;
-      margin: 40px auto;
+      margin: 0 auto;
       background: #ffffff;
-      border-radius: 12px;
+      border-radius: 16px;
       overflow: hidden;
-      box-shadow: 0 4px 12px rgba(24, 59, 78, 0.15);
-      border: 1px solid #e0e0e0;
+      box-shadow: 0 8px 30px rgba(34, 34, 34, 0.08);
     }
-    .header {
-      background: #f3e7d0;
-      padding: 40px 20px;
+
+    /* Hero header */
+    .hero {
+      background: linear-gradient(135deg, #222222 0%, #2a2a2a 100%);
+      padding: 48px 40px 40px;
       text-align: center;
-      color: #183b4e;
     }
-    .header h1 {
-      margin: 0;
-      font-size: 32px;
-      font-weight: 700;
-      color: #183b4e;
-    }
-    .content {
-      padding: 40px 30px;
-    }
-    .content h2 {
-      color: #183b4e;
-      font-size: 24px;
-      margin-top: 0;
+    .hero-logo {
       margin-bottom: 20px;
-      font-weight: 600;
     }
-    .content p {
-      margin: 16px 0;
-      color: #183b4e;
+    .hero h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 700;
+      color: #FAF3E1;
+      letter-spacing: -0.3px;
+    }
+    .hero h1 span {
+      color: #FF6D1F;
+    }
+    .hero-tagline {
+      margin: 10px 0 0;
+      font-size: 15px;
+      color: #FAF3E199;
+      font-weight: 400;
+    }
+
+    /* Orange accent bar */
+    .accent-bar {
+      height: 4px;
+      background: linear-gradient(90deg, #FF6D1F 0%, #F5E7C6 100%);
+    }
+
+    /* Content */
+    .content {
+      padding: 40px 40px 32px;
+    }
+    .greeting {
+      font-size: 22px;
+      font-weight: 700;
+      color: #222222;
+      margin: 0 0 16px;
+    }
+    .intro-text {
+      font-size: 15px;
+      color: #555555;
+      margin: 0 0 32px;
+      line-height: 1.7;
+    }
+
+    /* Feature cards */
+    .features-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #FF6D1F;
+      margin: 0 0 16px;
+    }
+    .feature-card {
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 10px;
+    }
+    .feature-icon {
+      display: inline-block;
+      width: 36px;
+      height: 36px;
+      font-size: 22px;
+      line-height: 36px;
+      text-align: center;
+      vertical-align: middle;
+      margin-right: 14px;
+    }
+
+    /* Platforms bar */
+    .platforms-section {
+      padding: 0 40px 32px;
+      text-align: center;
+    }
+    .platforms-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #999999;
+      margin: 0 0 16px;
+    }
+    .platforms-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .platform-logo {
+      display: inline-block;
+      width: 32px;
+      height: 32px;
+      opacity: 0.7;
+    }
+    .feature-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #222222;
+      margin: 0;
+      display: inline;
+      vertical-align: middle;
+    }
+    .feature-desc {
+      font-size: 14px;
+      color: #666666;
+      margin: 6px 0 0 50px;
+      line-height: 1.5;
+    }
+
+    /* CTA section */
+    .cta-section {
+      text-align: center;
+      padding: 8px 40px 40px;
+    }
+    .cta-label {
       font-size: 16px;
+      color: #222222;
+      font-weight: 600;
+      margin: 0 0 20px;
     }
     .cta-button {
       display: inline-block;
-      margin: 30px 0;
-      padding: 16px 36px;
-      background: linear-gradient(135deg, #FFC700 0%, #f3e7d0 100%);
-      color: #183b4e;
+      padding: 16px 40px;
+      background: #FF6D1F;
+      color: #ffffff !important;
       text-decoration: none;
-      border-radius: 8px;
+      border-radius: 12px;
       font-weight: 700;
       font-size: 16px;
-      transition: all 0.3s ease;
-      box-shadow: 0 4px 12px rgba(255, 199, 0, 0.3);
+      letter-spacing: 0.2px;
+      box-shadow: 0 4px 16px rgba(255, 109, 31, 0.3);
+      mso-padding-alt: 16px 40px;
     }
     .cta-button:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 16px rgba(255, 199, 0, 0.4);
+      background: #e55e15;
     }
-    .features {
-      margin: 30px 0;
-      padding: 0;
-      list-style: none;
+
+    /* Divider */
+    .divider {
+      height: 1px;
+      background: #F5E7C6;
+      margin: 0 40px;
     }
-    .features li {
-      padding: 12px 0;
-      padding-left: 35px;
-      position: relative;
-      color: #183b4e;
-      font-size: 15px;
-    }
-    .features li:before {
-      content: "✓";
-      position: absolute;
-      left: 0;
-      color: #FFC700;
-      font-weight: bold;
-      font-size: 20px;
-      background: #183b4e;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 14px;
-    }
-    .footer {
-      padding: 30px;
+
+    /* Help section */
+    .help-section {
+      padding: 28px 40px;
       text-align: center;
-      background-color: #f3e7d0;
-      border-top: 1px solid #e0e0e0;
     }
-    .footer p {
-      margin: 8px 0;
+    .help-text {
       font-size: 14px;
-      color: #183b4e;
+      color: #888888;
+      margin: 0 0 4px;
+      line-height: 1.6;
     }
-    .footer a {
-      color: #3A86FF;
+    .help-text a {
+      color: #FF6D1F;
       text-decoration: none;
-      font-weight: 500;
+      font-weight: 600;
     }
-    .footer a:hover {
+    .help-text a:hover {
       text-decoration: underline;
     }
-    .brand-highlight {
-      color: #FFC700;
+
+    /* Sign-off */
+    .signoff {
+      padding: 0 40px 32px;
+      text-align: center;
+    }
+    .signoff-text {
+      font-size: 15px;
+      color: #222222;
+      margin: 0;
       font-weight: 600;
+    }
+    .signoff-brand {
+      color: #FF6D1F;
+    }
+
+    /* Footer */
+    .footer {
+      background: #222222;
+      padding: 28px 40px;
+      text-align: center;
+    }
+    .footer-links {
+      margin: 0 0 12px;
+      font-size: 13px;
+    }
+    .footer-links a {
+      color: #FAF3E1;
+      text-decoration: none;
+      opacity: 0.7;
+      margin: 0 10px;
+    }
+    .footer-links a:hover {
+      opacity: 1;
+      text-decoration: underline;
+    }
+    .footer-links .sep {
+      color: #FAF3E1;
+      opacity: 0.3;
+    }
+    .footer-copy {
+      font-size: 12px;
+      color: #FAF3E1;
+      opacity: 0.4;
+      margin: 0;
+    }
+
+    /* Responsive */
+    @media only screen and (max-width: 620px) {
+      .email-wrapper { padding: 20px 16px !important; }
+      .email-container { border-radius: 12px !important; }
+      .hero { padding: 36px 24px 32px !important; }
+      .hero h1 { font-size: 24px !important; }
+      .content { padding: 32px 24px 24px !important; }
+      .feature-card { padding: 14px 16px !important; }
+      .feature-desc { margin-left: 50px !important; }
+      .platforms-section { padding: 0 24px 28px !important; }
+      .platform-logo { width: 28px !important; height: 28px !important; }
+      .cta-section { padding: 8px 24px 32px !important; }
+      .cta-button { padding: 14px 32px !important; }
+      .divider { margin: 0 24px !important; }
+      .help-section { padding: 24px !important; }
+      .signoff { padding: 0 24px 28px !important; }
+      .footer { padding: 24px !important; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <h1>Welcome to Antwork! 🐜</h1>
-    </div>
-    
-    <div class="content">
-      <h2>Hi {{displayName}}! 👋</h2>
-      
-      <p>
-        We're thrilled to have you on board! Antwork is your all-in-one platform for scheduling and 
-        managing social media content across LinkedIn, X (Twitter), Facebook, and Threads.
-      </p>
-      
-      <p>Here's what you can do with Antwork:</p>
-      
-      <ul class="features">
-        <li><strong>Visual Calendar:</strong> Schedule posts across all platforms with an intuitive calendar interface</li>
-        <li><strong>Multiple Accounts:</strong> Connect personal profiles and company pages from different platforms</li>
-        <li><strong>Workspace Collaboration:</strong> Organize content with Workspaces and Campaigns</li>
-        <li><strong>One Dashboard:</strong> Manage everything from a single, unified interface</li>
-      </ul>
-      
-      <p>Ready to get started?</p>
-      
-      <center>
+  <div class="email-wrapper">
+    <div class="email-container">
+
+      <!-- Hero Header -->
+      <div class="hero">
+        <div class="hero-logo">
+          <img src="https://antwork.io/logo.svg" alt="Antwork" width="48" height="48" style="display: inline-block; vertical-align: middle; filter: brightness(0) invert(1);">
+        </div>
+        <h1>Welcome to <span>Antwork</span>!</h1>
+        <p class="hero-tagline">Your all-in-one social media command center</p>
+      </div>
+
+      <!-- Orange accent bar -->
+      <div class="accent-bar"></div>
+
+      <!-- Main content -->
+      <div class="content">
+        <p class="greeting">Hi {{displayName}}! 👋</p>
+        <p class="intro-text">
+          We're thrilled to have you on board! Antwork is your AI-powered social media platform — create on-brand content, plan campaigns, and publish across LinkedIn, X, Facebook, Instagram, TikTok, Threads, and more from a single dashboard.
+        </p>
+
+        <p class="features-label">Here's what's waiting for you</p>
+
+        <!-- Feature 1 -->
+        <div class="feature-card">
+          <span class="feature-icon">🤖</span>
+          <p class="feature-title">AI Content Creation</p>
+          <p class="feature-desc">Generate posts, images, and captions that match your brand voice — powered by AI that learns your brand DNA</p>
+        </div>
+
+        <!-- Feature 2 -->
+        <div class="feature-card">
+          <span class="feature-icon">🎯</span>
+          <p class="feature-title">Smart Campaigns</p>
+          <p class="feature-desc">Plan campaigns with goals and frequency, and let AI generate all the posts you need automatically</p>
+        </div>
+
+        <!-- Feature 3 -->
+        <div class="feature-card">
+          <span class="feature-icon">🧬</span>
+          <p class="feature-title">Brand DNA</p>
+          <p class="feature-desc">We extract your brand identity from your website — colors, tone, audience — so every piece of content stays on brand</p>
+        </div>
+
+        <!-- Feature 4 -->
+        <div class="feature-card">
+          <span class="feature-icon">📅</span>
+          <p class="feature-title">Visual Calendar &amp; Scheduling</p>
+          <p class="feature-desc">Schedule and publish across 8+ platforms from one calendar. Connect multiple accounts per platform</p>
+        </div>
+
+        <!-- Feature 5 -->
+        <div class="feature-card">
+          <span class="feature-icon">👥</span>
+          <p class="feature-title">Team Workspaces</p>
+          <p class="feature-desc">Invite your team, assign roles, and collaborate on campaigns and content together in real time</p>
+        </div>
+      </div>
+
+      <!-- Supported Platforms -->
+      <div class="platforms-section">
+        <p class="platforms-label">Publish everywhere</p>
+        <div class="platforms-row">
+          <img class="platform-logo" src="https://antwork.io/linkedin-logo.svg" alt="LinkedIn" width="32" height="32">
+          <img class="platform-logo" src="https://antwork.io/x-logo.svg" alt="X" width="32" height="32">
+          <img class="platform-logo" src="https://antwork.io/facebook-logo.svg" alt="Facebook" width="32" height="32">
+          <img class="platform-logo" src="https://antwork.io/instagram-logo.svg" alt="Instagram" width="32" height="32">
+          <img class="platform-logo" src="https://antwork.io/tiktok-logo.svg" alt="TikTok" width="32" height="32">
+          <img class="platform-logo" src="https://antwork.io/threads-logo.webp" alt="Threads" width="32" height="32">
+          <img class="platform-logo" src="https://antwork.io/youtube-logo.svg" alt="YouTube" width="32" height="32">
+          <img class="platform-logo" src="https://antwork.io/pinterest-logo.svg" alt="Pinterest" width="32" height="32">
+          <img class="platform-logo" src="https://antwork.io/reddit-logo.svg" alt="Reddit" width="32" height="32">
+        </div>
+      </div>
+
+      <!-- CTA -->
+      <div class="cta-section">
+        <p class="cta-label">Set up your brand in under 2 minutes</p>
         <a href="https://antwork.io/onboarding" class="cta-button">
-          Complete Your Setup →
+          Get Started &rarr;
         </a>
-      </center>
-      
-      <p>
-        If you have any questions or need help getting started, feel free to reach out to our support team at <strong>hello@antwork.io</strong>.
-        We're here to help!
-      </p>
-      
-      <p>
-        Happy posting! 🚀<br>
-        <strong>The Antwork Workspace</strong>
-      </p>
-    </div>
-    
-    <div class="footer">
-      <p>
-        <a href="https://antwork.io">Visit Antwork</a> • 
-        <a href="https://antwork.io/privacy">Privacy Policy</a> • 
-        <a href="https://antwork.io/terms">Terms of Service</a>
-      </p>
-      <p>
-        © {{currentYear}} Antwork. All rights reserved.
-      </p>
+      </div>
+
+      <!-- Divider -->
+      <div class="divider"></div>
+
+      <!-- Help text -->
+      <div class="help-section">
+        <p class="help-text">
+          Questions? Reach out anytime at <a href="mailto:hello@antwork.io">hello@antwork.io</a>
+        </p>
+        <p class="help-text">We're here to help you succeed.</p>
+      </div>
+
+      <!-- Sign-off -->
+      <div class="signoff">
+        <p class="signoff-text">
+          Happy posting! 🚀<br>
+          The <span class="signoff-brand">Antwork</span> Team
+        </p>
+      </div>
+
+      <!-- Footer -->
+      <div class="footer">
+        <p class="footer-links">
+          <a href="https://antwork.io">Website</a>
+          <span class="sep">&middot;</span>
+          <a href="https://antwork.io/privacy">Privacy</a>
+          <span class="sep">&middot;</span>
+          <a href="https://antwork.io/terms">Terms</a>
+        </p>
+        <p class="footer-copy">&copy; {{currentYear}} Antwork. All rights reserved.</p>
+      </div>
+
     </div>
   </div>
 </body>
