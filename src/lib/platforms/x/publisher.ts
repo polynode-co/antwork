@@ -3,6 +3,7 @@ import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshXToken, isXTokenExpired } from './token';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
+import { adaptImageForPlatform } from '../common/image-processor';
 
 /**
  * Publish to X via API v2 using user-context OAuth 2.0 token
@@ -85,21 +86,32 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
         }
         
         // Download file as buffer
-        const [fileBuffer] = await file.download();
-        
+        let [fileBuffer] = await file.download();
+
         // Get file metadata to determine content type
         const [metadata] = await file.getMetadata();
         const isVideo = isPathMediaType(path, 'video');
         const extension = path.split('.').pop();
-        const contentType = resolveMediaContentType(metadata.contentType, extension, isVideo);
-        
+        let contentType = resolveMediaContentType(metadata.contentType, extension, isVideo);
+
         console.log('✓ Downloaded media:', {
           path,
           size: fileBuffer.length,
           contentType,
           isVideo
         });
-        
+
+        // Adapt image for platform (resize/convert/compress) — skip videos
+        const isImage = isPathMediaType(path, 'image') || isPathMediaType(path, 'gif');
+        if (isImage && !isVideo) {
+          const adapted = await adaptImageForPlatform(fileBuffer, 'x', contentType);
+          if (adapted.wasProcessed) {
+            fileBuffer = adapted.buffer;
+            contentType = adapted.contentType;
+            console.log(`✓ Image adapted for X: ${fileBuffer.length} bytes, ${contentType}`);
+          }
+        }
+
         // Upload to X Media API v2 (designed for OAuth 2.0)
         // Docs: https://docs.x.com/x-api/media/upload-media
         // Convert Buffer to ArrayBuffer for Blob

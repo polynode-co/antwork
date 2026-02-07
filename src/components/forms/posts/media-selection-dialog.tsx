@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import Image from 'next/image'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -11,7 +11,6 @@ import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import {
   validateMediaForPlatform,
-  validateImageDimensions,
   type MediaType,
 } from '@/lib/platforms/client'
 import { useTranslations } from 'next-intl'
@@ -152,6 +151,38 @@ export function MediaSelectionDialog({
   const [uploadFiles, setUploadFiles] = useState<File[]>([])
   const [previewItem, setPreviewItem] = useState<WorkspaceMediaItem | null>(null)
   const [previewUploadFile, setPreviewUploadFile] = useState<File | null>(null)
+
+  // Cache blob URLs per File object to avoid re-creating on every render
+  const blobUrlCache = useRef(new Map<File, string>())
+
+  const getBlobUrl = useCallback((file: File) => {
+    if (!blobUrlCache.current.has(file)) {
+      blobUrlCache.current.set(file, URL.createObjectURL(file))
+    }
+    return blobUrlCache.current.get(file)!
+  }, [])
+
+  // Cleanup stale blob URLs when files are removed
+  useEffect(() => {
+    const currentFiles = new Set(uploadFiles)
+    const staleFiles: File[] = []
+    blobUrlCache.current.forEach((url, file) => {
+      if (!currentFiles.has(file)) {
+        URL.revokeObjectURL(url)
+        staleFiles.push(file)
+      }
+    })
+    staleFiles.forEach(file => blobUrlCache.current.delete(file))
+  }, [uploadFiles])
+
+  // Cleanup all blob URLs on unmount
+  useEffect(() => {
+    const cache = blobUrlCache.current
+    return () => {
+      cache.forEach(url => URL.revokeObjectURL(url))
+      cache.clear()
+    }
+  }, [])
 
   const loadWorkspaceMedia = useCallback(async () => {
     try {
@@ -325,14 +356,14 @@ export function MediaSelectionDialog({
       // Build existing media array from both existingMediaFiles prop AND files already processed in this batch
       const buildExistingMedia = (): Array<{ type: MediaType }> => {
         const existing: Array<{ type: MediaType }> = []
-        
+
         // Add existing media files from prop
         existingMediaFiles.forEach(f => {
           existing.push({
             type: (f.type === 'pdf' ? 'document' : f.type) as MediaType
           })
         })
-        
+
         // Add files already processed in this batch (workspace media + previously validated uploads)
         selectedFiles.forEach(f => {
           if (f.type === 'pdf') {
@@ -341,9 +372,16 @@ export function MediaSelectionDialog({
             existing.push({ type: f.type })
           }
         })
-        
+
         return existing
       }
+
+      // Collect invalid file names to show a single consolidated toast
+      const invalidFiles: string[] = []
+
+      // Build existing media once before the loop (includes workspace selections)
+      const existingMedia = buildExistingMedia()
+      const platformsArray = Array.from(selectedPlatformNames)
 
       for (const file of uploadFiles) {
         // Reject SVG and WebP files
@@ -369,28 +407,14 @@ export function MediaSelectionDialog({
         // Validate against selected platforms
         // If no platforms are selected, skip validation and allow all files
         let isValidForAtLeastOnePlatform = true
-        if (selectedPlatformNames.size > 0) {
+        if (platformsArray.length > 0) {
           isValidForAtLeastOnePlatform = false
-          
-          // Build existing media including files already processed in this batch
-          const existingMedia = buildExistingMedia()
-          
-          for (const platform of Array.from(selectedPlatformNames)) {
+
+          for (const platform of platformsArray) {
             const validation = validateMediaForPlatform(platform, file, existingMedia)
             if (validation.valid) {
-              if (type === 'image') {
-                const dimensionValidation = await validateImageDimensions(platform, file)
-                if (dimensionValidation.valid) {
-                  isValidForAtLeastOnePlatform = true
-                  break
-                } else if (dimensionValidation.error) {
-                  // Show dimension error but continue checking other platforms
-                  console.warn(`${file.name} dimension validation failed for ${platform}: ${dimensionValidation.error}`)
-                }
-              } else {
-                isValidForAtLeastOnePlatform = true
-                break
-              }
+              isValidForAtLeastOnePlatform = true
+              break
             }
           }
         }
@@ -402,7 +426,16 @@ export function MediaSelectionDialog({
             type,
           })
         } else {
-          toast.error(t('errors.fileNotValidForPlatforms', { fileName: file.name }))
+          invalidFiles.push(file.name)
+        }
+      }
+
+      // Show a single toast for all invalid files instead of one per file + summary
+      if (invalidFiles.length > 0) {
+        if (invalidFiles.length === 1) {
+          toast.error(t('errors.fileNotValidForPlatforms', { fileName: invalidFiles[0] }))
+        } else {
+          toast.error(t('errors.noValidFilesForPlatforms'))
         }
       }
     }
@@ -413,13 +446,8 @@ export function MediaSelectionDialog({
       // Reset state
       setSelectedWorkspaceItems(new Set())
       setUploadFiles([])
-    } else {
-      // Provide more helpful error message
-      if (uploadFiles.length > 0 && selectedPlatforms.length > 0) {
-        toast.error(t('errors.noValidFilesForPlatforms'))
-      } else {
-        toast.error(t('errors.noFilesSelected'))
-      }
+    } else if (uploadFiles.length === 0 && selectedWorkspaceItems.size === 0) {
+      toast.error(t('errors.noFilesSelected'))
     }
   }
 
@@ -487,10 +515,10 @@ export function MediaSelectionDialog({
                   <h4 className="text-base font-semibold text-gray-800 dark:text-palette-cream">{t('upload.selectedFiles')}</h4>
                   <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
                     {uploadFiles.map((file, index) => {
-                      const previewUrl = URL.createObjectURL(file)
+                      const previewUrl = getBlobUrl(file)
                       const isVideo = file.type.startsWith('video/')
                       const isImage = file.type.startsWith('image/')
-                      
+
                       return (
                         <div key={index} className="relative group">
                           <div className="aspect-square rounded-xl overflow-hidden bg-gray-100 dark:bg-palette-dark-lighter border-2 border-gray-200 dark:border-border shadow-sm hover:shadow-md hover:border-palette-orange/50 dark:hover:border-palette-orange/50 transition-all">
@@ -547,7 +575,6 @@ export function MediaSelectionDialog({
                           </button>
                           <button
                             onClick={() => {
-                              URL.revokeObjectURL(previewUrl)
                               setUploadFiles(prev => prev.filter((_, i) => i !== index))
                             }}
                             className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-all shadow-lg"

@@ -2,6 +2,7 @@ import { getAdminDb, admin } from '@/lib/firebase-admin';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { resolveMediaContentType, ensureMediaFileName, isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
+import { adaptImageForPlatform } from '../common/image-processor';
 
 const adminDb = getAdminDb();
 
@@ -79,11 +80,21 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
         }
 
         // Download media
-        const [fileBuffer] = await file.download();
+        let [fileBuffer] = await file.download();
         const [metadata] = await file.getMetadata();
         const extension = originalFileName.includes('.') ? originalFileName.split('.').pop()?.toLowerCase() : undefined;
-        const contentType = resolveMediaContentType(metadata.contentType, extension, isVideo);
+        let contentType = resolveMediaContentType(metadata.contentType, extension, isVideo);
         const safeFileName = ensureMediaFileName(originalFileName, extension, isVideo);
+
+        // Adapt image for platform (resize/convert/compress) — skip videos
+        if (isImage && !isVideo) {
+          const adapted = await adaptImageForPlatform(fileBuffer, 'facebook', contentType);
+          if (adapted.wasProcessed) {
+            fileBuffer = adapted.buffer;
+            contentType = adapted.contentType;
+            console.log(`✓ Image adapted for Facebook: ${fileBuffer.length} bytes, ${contentType}`);
+          }
+        }
 
         // Convert Buffer to ArrayBuffer
         const arrayBuffer = fileBuffer.buffer.slice(

@@ -4,6 +4,7 @@ import { constructPlatformUrl } from '../common/url-constructor';
 import { ensureValidToken } from '../common/token-utils';
 import { refreshLinkedInToken } from './token';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
+import { adaptImageForPlatform } from '../common/image-processor';
 
 const adminDb = getAdminDb();
 
@@ -78,7 +79,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
         }
 
         // Download file as buffer
-        const [fileBuffer] = await file.download();
+        let [fileBuffer] = await file.download();
         const [metadata] = await file.getMetadata();
         const extension = path.split('.').pop();
         let contentType: string;
@@ -86,6 +87,16 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
           contentType = 'application/pdf';
         } else {
           contentType = resolveMediaContentType(metadata.contentType, extension, isVideo);
+        }
+
+        // Adapt image for platform (resize/convert/compress) — skip PDFs and videos
+        if (!isPdf && !isVideo && isImage) {
+          const adapted = await adaptImageForPlatform(fileBuffer, 'linkedin', contentType);
+          if (adapted.wasProcessed) {
+            fileBuffer = adapted.buffer;
+            contentType = adapted.contentType;
+            console.log(`✓ Image adapted for LinkedIn: ${fileBuffer.length} bytes, ${contentType}`);
+          }
         }
 
         // Determine recipe and asset array based on file type

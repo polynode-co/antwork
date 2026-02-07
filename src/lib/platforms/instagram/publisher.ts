@@ -3,6 +3,7 @@ import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshInstagramToken, isInstagramTokenExpired } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
+import { adaptAndUploadForPlatform } from '../common/image-processor';
 
 const adminDb = getAdminDb();
 
@@ -114,11 +115,28 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
 
         console.log(`✓ File exists in storage: ${path}`);
 
+        // Adapt image for platform (resize/convert/compress) — skip videos
+        if (!isVideo) {
+          const [fileMetadata] = await file.getMetadata();
+          const fileContentType = fileMetadata.contentType || 'image/jpeg';
+          const [downloadBuffer] = await file.download();
+          const adapted = await adaptAndUploadForPlatform(path, 'instagram', fileContentType, downloadBuffer);
+          if (adapted.wasProcessed) {
+            console.log(`✓ Image adapted for Instagram, using processed URL`);
+            mediaItems.push({
+              url: adapted.url,
+              type: 'image'
+            });
+            console.log(`✓ Added adapted image to media items (${mediaItems.length}/${post.content!.mediaUrls!.length})`);
+            continue; // Skip normal URL generation
+          }
+        }
+
         // Instagram API requires publicly accessible URLs
         // Similar to Facebook, we download the file and use it, but Instagram needs a URL
         // So we need to generate a signed URL that Instagram can access
         // Try multiple approaches to get a publicly accessible URL
-        
+
         let publicUrl: string | null = null;
 
         // Approach 1: Try to get signed URL directly (best option)

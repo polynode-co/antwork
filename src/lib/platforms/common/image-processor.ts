@@ -1,0 +1,176 @@
+import sharp from 'sharp';
+import { admin } from '@/lib/firebase-admin';
+import { getPlatformSpecs } from './media-specs';
+
+interface AdaptResult {
+  buffer: Buffer;
+  contentType: string;
+  wasProcessed: boolean;
+}
+
+/**
+ * Adapt an image buffer to meet a platform's requirements.
+ * - Converts unsupported formats to JPEG
+ * - Resizes down if exceeding max resolution
+ * - Resizes up if below min resolution (e.g. Pinterest 236x236)
+ * - Compresses if output exceeds max file size
+ * - Skips GIFs (animated format, separate media type)
+ * - On failure, returns original buffer unchanged (graceful degradation)
+ */
+export async function adaptImageForPlatform(
+  buffer: Buffer,
+  platform: string,
+  contentType: string
+): Promise<AdaptResult> {
+  // Skip GIFs entirely — they are a separate media type
+  if (contentType === 'image/gif') {
+    return { buffer, contentType, wasProcessed: false };
+  }
+
+  const specs = getPlatformSpecs(platform);
+  if (!specs) {
+    return { buffer, contentType, wasProcessed: false };
+  }
+
+  const imageSpec = specs.mediaTypes.image;
+  if (!imageSpec) {
+    return { buffer, contentType, wasProcessed: false };
+  }
+
+  try {
+    let img = sharp(buffer);
+    const metadata = await img.metadata();
+    let needsProcessing = false;
+    let outputFormat: 'jpeg' | 'png' = contentType === 'image/png' ? 'png' : 'jpeg';
+
+    // 1. Format conversion — if original format not in platform's supported mimeTypes
+    if (!imageSpec.mimeTypes.includes(contentType)) {
+      outputFormat = 'jpeg';
+      needsProcessing = true;
+    }
+
+    // 2. Resize down if exceeding max resolution
+    const width = metadata.width || 0;
+    const height = metadata.height || 0;
+
+    if (imageSpec.maxResolution) {
+      const { width: maxW, height: maxH } = imageSpec.maxResolution;
+      if (width > maxW || height > maxH) {
+        img = img.resize({
+          width: maxW,
+          height: maxH,
+          fit: 'inside',
+          withoutEnlargement: true,
+        });
+        needsProcessing = true;
+      }
+    }
+
+    // 3. Resize up if below min resolution
+    if (imageSpec.minResolution) {
+      const { width: minW, height: minH } = imageSpec.minResolution;
+      if (width < minW || height < minH) {
+        img = img.resize({
+          width: Math.max(width, minW),
+          height: Math.max(height, minH),
+          fit: 'outside',
+          withoutEnlargement: false,
+        });
+        needsProcessing = true;
+      }
+    }
+
+    if (!needsProcessing) {
+      // Check if file size already exceeds the limit
+      if (buffer.length <= imageSpec.maxSizeBytes) {
+        return { buffer, contentType, wasProcessed: false };
+      }
+      // File is too large, needs compression
+      needsProcessing = true;
+    }
+
+    // 4. Encode with the target format
+    let outputBuffer: Buffer;
+    let outputContentType: string;
+
+    if (outputFormat === 'png') {
+      outputBuffer = await img.png().toBuffer();
+      outputContentType = 'image/png';
+    } else {
+      outputBuffer = await img.jpeg({ quality: 85 }).toBuffer();
+      outputContentType = 'image/jpeg';
+    }
+
+    // 5. Compress further if still exceeds max size (JPEG only — PNG is lossless)
+    if (outputBuffer.length > imageSpec.maxSizeBytes) {
+      if (outputFormat === 'png') {
+        // Convert to JPEG for better compression
+        outputFormat = 'jpeg';
+        outputContentType = 'image/jpeg';
+        outputBuffer = await sharp(outputBuffer).jpeg({ quality: 85 }).toBuffer();
+      }
+
+      const qualities = [75, 60, 45];
+      for (const quality of qualities) {
+        if (outputBuffer.length <= imageSpec.maxSizeBytes) break;
+        outputBuffer = await sharp(outputBuffer).jpeg({ quality }).toBuffer();
+      }
+    }
+
+    return { buffer: outputBuffer, contentType: outputContentType, wasProcessed: true };
+  } catch (error) {
+    console.warn(`[image-processor] Failed to process image for ${platform}, using original:`, error);
+    return { buffer, contentType, wasProcessed: false };
+  }
+}
+
+interface AdaptAndUploadResult {
+  url: string;
+  wasProcessed: boolean;
+}
+
+/**
+ * Adapt an image and upload the processed version to a temp path in Firebase Storage.
+ * Returns a signed URL for URL-based platforms (Instagram, Threads, Pinterest).
+ * If no processing is needed, returns wasProcessed: false so the caller uses the original URL.
+ */
+export async function adaptAndUploadForPlatform(
+  originalPath: string,
+  platform: string,
+  contentType: string,
+  buffer: Buffer
+): Promise<AdaptAndUploadResult> {
+  const result = await adaptImageForPlatform(buffer, platform, contentType);
+
+  if (!result.wasProcessed) {
+    return { url: '', wasProcessed: false };
+  }
+
+  // Upload processed image to temp path
+  const ext = result.contentType === 'image/png' ? 'png' : 'jpg';
+  const tempPath = `temp/processed/${platform}/${Date.now()}.${ext}`;
+
+  const bucket = admin.storage().bucket();
+  const file = bucket.file(tempPath);
+
+  await file.save(result.buffer, {
+    contentType: result.contentType,
+    metadata: {
+      metadata: {
+        originalPath,
+        processedFor: platform,
+      },
+    },
+  });
+
+  // Generate a signed URL (2 hours — platforms need time to download)
+  const [signedUrl] = await file.getSignedUrl({
+    action: 'read',
+    expires: Date.now() + 7200000,
+    version: 'v4',
+  });
+
+  console.log(`[image-processor] Processed image for ${platform}: ${originalPath} → ${tempPath}`);
+
+  return { url: signedUrl, wasProcessed: true };
+}

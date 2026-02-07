@@ -3,6 +3,7 @@ import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { isThreadsTokenExpired } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
+import { adaptAndUploadForPlatform } from '../common/image-processor';
 import { assertTextValidForPlatform } from '../common/text-validations';
 
 const adminDb = getAdminDb();
@@ -97,6 +98,19 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
         if (!exists) {
           console.warn(`Skipping media ${i + 1}: File not found in storage: ${path}`);
           continue;
+        }
+
+        // Adapt image for platform (resize/convert/compress) — skip videos
+        if (isImage && !isVideo) {
+          const [fileMetadata] = await file.getMetadata();
+          const fileContentType = fileMetadata.contentType || 'image/jpeg';
+          const [downloadBuffer] = await file.download();
+          const adapted = await adaptAndUploadForPlatform(path, 'threads', fileContentType, downloadBuffer);
+          if (adapted.wasProcessed) {
+            mediaItems.push({ url: adapted.url, type: 'image' });
+            console.log(`✓ Image adapted for Threads, added to media items (${mediaItems.length})`);
+            continue; // Skip normal URL generation
+          }
         }
 
         // Try to get public URL (Threads API requires publicly accessible URLs)
