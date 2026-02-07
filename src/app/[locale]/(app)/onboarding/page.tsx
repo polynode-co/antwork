@@ -1249,6 +1249,18 @@ function OnboardingPageContent() {
     setCurrentStep(currentStep - 1);
   };
 
+  const handleSkipWebsite = () => {
+    // Clear website so the flow switches to the 3-step (no-website) path
+    setFormData(prev => ({ ...prev, website: '' }));
+    setWebsiteError(null);
+    setWebsiteServerValidated(false);
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('antwork_pending_website');
+    }
+    // Advance to step 2 (which is now the social step in the 3-step flow)
+    setCurrentStep(2);
+  };
+
   const handleSkipExtraction = () => {
     console.log('[Onboarding] User skipped extraction, proceeding to brand review');
 
@@ -1811,11 +1823,11 @@ function OnboardingPageContent() {
 
                   {/* Skip / proceed without website */}
                   <button
-                    onClick={handleNext}
+                    onClick={handleSkipWebsite}
                     disabled={isCreatingWorkspace}
                     className="text-sm text-palette-cream/50 hover:text-palette-cream/80 transition-colors mt-2 mx-auto block disabled:opacity-40"
                   >
-                    {t('steps.step3.optional')}
+                    👉 {t('steps.step3.optional')}
                   </button>
                 </div>
               </div>

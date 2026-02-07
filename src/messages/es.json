@@ -4155,7 +4155,7 @@
       },
       "step4": {
         "title": "Agrega tus cuentas de redes sociales",
-        "description": "Haz clic en una plataforma para conectar tu cuenta",
+        "description": "Haz clic en una plataforma para conectar tu cuenta. También puedes omitir este paso y conectar tus cuentas más tarde desde la configuración de tu espacio de trabajo.",
         "tip": "💡 Consejo: Puedes conectar hasta 5 cuentas sociales ahora. Puedes conectar más después desde la configuración de tu espacio de trabajo según tu plan.",
         "connectedAccounts": "Cuentas Conectadas",
         "loadingAccounts": "Cargando cuentas..."

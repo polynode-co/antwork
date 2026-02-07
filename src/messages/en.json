@@ -3871,7 +3871,7 @@
       },
       "step4": {
         "title": "Add your social media accounts",
-        "description": "Click on a platform to connect your account",
+        "description": "Click on a platform to connect your account. You can also skip this and connect your accounts later from your workspace settings.",
         "tip": "💡 Tip: You can connect up to 5 social accounts now. You can connect more later from your workspace settings depending on your plan.",
         "connectedAccounts": "Connected Accounts",
         "loadingAccounts": "Loading accounts..."

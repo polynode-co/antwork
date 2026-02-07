@@ -204,7 +204,7 @@ export function BasicInformationStep({ data, onChange, onFileSelect }: BrandRevi
             onClick={() => fileInputRef.current?.click()}
           >
             {data.logoPreview ? (
-              <div className="relative w-24 h-24 md:w-28 md:h-28 rounded-xl overflow-hidden bg-gray-800/30 hover:bg-gray-700/30 transition-all">
+              <div className="relative w-24 h-24 md:w-28 md:h-28 rounded-xl overflow-hidden bg-white hover:bg-gray-100 transition-all">
                 <Image
                   src={data.logoPreview.includes('firebasestorage.googleapis.com')
                     ? `/api/image/proxy?url=${encodeURIComponent(data.logoPreview)}`
