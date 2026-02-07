@@ -4,11 +4,10 @@ import { useAuth } from '@/components/auth/auth-context';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { useSubscription } from '@/hooks/use-subscription';
 import { BrandedLoading } from '@/components/ui/branded-loading';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams, useParams } from 'next/navigation';
 import { useEffect, useState, useCallback, useRef, Suspense } from 'react';
+import React from 'react';
 import { DatabaseService } from '@/services/database-service';
-// Note: Workspace setup (brand extraction + datastore creation) is now triggered
-// server-side by the Stripe webhook when checkout.session.completed fires
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -16,13 +15,15 @@ import { Input } from '@/components/ui/input';
 import Image from 'next/image';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, doc, setDoc, getDoc, Timestamp } from 'firebase/firestore';
-import type { SocialAccount, BrandDNA } from '@/types/database';
+import type { SocialAccount, BrandDNA, ContentGuidelines } from '@/types/database';
+import { resolveBilingualArray, resolveBilingualString, isBilingualStringArray, isBilingualString } from '@/types/database';
 import {
   ChevronLeft,
   AlertCircle,
   CheckCircle2,
   Globe,
   Info,
+  Sparkles,
 } from 'lucide-react';
 import {
   Tooltip,
@@ -36,21 +37,76 @@ import { PlanCard } from '@/components/pricing/plan-card';
 import { PLANS } from '@/components/pricing/plan-data';
 import { PlanComparisonTable } from '@/components/pricing/plan-comparison-table';
 import { validateWebsiteFormat, normalizeWebsiteUrl, extractDomain, isValidDomainFormat } from '@/lib/website-validation';
+import {
+  BasicInformationStep,
+  type BrandReviewStepData
+} from '@/components/forms/brand-dna/brand-review-steps';
+import {
+  MainGoalsStep,
+  ToneOfVoiceStep,
+  TargetAudienceStep,
+  ContentGuidelinesStep,
+  LanguageStep,
+  type ContentGuidelinesStepData
+} from '@/components/forms/brand-dna/content-guidelines-steps';
+
+/**
+ * Extract brand name from domain without TLD
+ */
+function getBrandNameFromDomain(websiteUrl: string): string {
+  try {
+    const url = new URL(websiteUrl.startsWith('http') ? websiteUrl : `https://${websiteUrl}`);
+    const hostname = url.hostname.replace(/^www\./, '');
+    const parts = hostname.split('.');
+    const domainName = parts[0];
+    return domainName.charAt(0).toUpperCase() + domainName.slice(1);
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Get favicon URL from website using Google's favicon service
+ */
+function getFaviconFromWebsite(websiteUrl: string): string | null {
+  try {
+    const url = new URL(websiteUrl.startsWith('http') ? websiteUrl : `https://${websiteUrl}`);
+    return `https://www.google.com/s2/favicons?domain=${url.hostname}&sz=128`;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Get clean domain name from website URL
+ */
+function getDomainFromUrl(websiteUrl: string): string {
+  try {
+    const url = new URL(websiteUrl.startsWith('http') ? websiteUrl : `https://${websiteUrl}`);
+    return url.hostname.replace(/^www\./, '');
+  } catch {
+    return websiteUrl;
+  }
+}
 
 function OnboardingPageContent() {
   const { user, userProfile } = useAuth();
-  const { refreshData } = useWorkspace();
+  useWorkspace(); // Keep context mounted for workspace data
   const { subscription, loading: subscriptionLoading } = useSubscription();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const params = useParams();
+  const locale = (params.locale as string) || 'en';
   const isRecoveryMode = searchParams.get('recovery') === 'true';
   const t = useTranslations('onboarding');
   const tToasts = useTranslations('onboarding.toasts');
-  // Always initialize at step 1 to avoid hydration mismatch (server doesn't have window)
-  // We'll check OAuth params after mount and update step accordingly
+  const tSetup = useTranslations('brandSetup');
+
+  // Core state
   const [currentStep, setCurrentStep] = useState(1);
-  const [hasInitializedStep, setHasInitializedStep] = useState(false); // Track if we've determined the correct initial step
-  const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([1])); // Track visited steps
+  const [hasInitializedStep, setHasInitializedStep] = useState(false);
+  const [isResolvingStep, setIsResolvingStep] = useState(true); // True until we've determined the correct starting step
+  const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([1]));
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [isCreatingWorkspace, setIsCreatingWorkspace] = useState(false);
   const [connectedAccounts, setConnectedAccounts] = useState<SocialAccount[]>([]);
@@ -59,11 +115,13 @@ function OnboardingPageContent() {
   const [isLoadingPayment, setIsLoadingPayment] = useState(false);
   const isCompletingOnboarding = useRef(false);
   const hasCompletedRef = useRef(false);
-  const pendingPaymentSuccess = useRef(false); // Track payment success even if URL changes
-  const pendingPaymentCanceled = useRef(false); // Track payment canceled to prevent duplicate toasts
-  const hasCheckedWorkspace = useRef(false); // Prevent workspace check from running multiple times
-  const hasRedirectedCompleted = useRef(false); // Prevent multiple redirects for completed users
-  const hasLoadedInitialWebsite = useRef(false); // Prevent loading website multiple times
+  const pendingPaymentSuccess = useRef(false);
+  const pendingPaymentCanceled = useRef(false);
+  const hasCheckedWorkspace = useRef(false);
+  const hasRedirectedCompleted = useRef(false);
+  const hasLoadedInitialWebsite = useRef(false);
+
+  // Website state
   const [formData, setFormData] = useState({
     website: userProfile?.website || '',
   });
@@ -75,22 +133,81 @@ function OnboardingPageContent() {
   const websiteValidationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const faviconTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const totalSteps = 3;
+  // Brand extraction state (new)
+  const [brandDna, setBrandDna] = useState<BrandDNA | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [extractionStatus, setExtractionStatus] = useState<BrandDNA['extractionStatus']>(undefined);
+  const [extractionProgress, setExtractionProgress] = useState(0);
+  const [showSkipExtraction, setShowSkipExtraction] = useState(false);
+  const [extractionFaviconError, setExtractionFaviconError] = useState(false);
+  const extractionStartTimeRef = useRef<number | null>(null);
+  const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const pollCountRef = useRef(0);
+  const extractionTriggeredRef = useRef(false);
+  const autoTriggerRef = useRef(false); // Track if auto-trigger from landing page was attempted
+  const hasResumedStepRef = useRef(false); // Track if we've already resumed to the correct step on mount
 
-  // Client-side website URL validation (instant feedback)
+  // Content guidelines state (new)
+  const [contentGuidelinesData, setContentGuidelinesData] = useState<ContentGuidelinesStepData>({
+    mainGoals: [],
+    toneOfVoice: [],
+    additionalGuidance: '',
+    targetAudience: [],
+    language: 'en',
+  });
+  const [contentGuidelinesSuggestions, setContentGuidelinesSuggestions] = useState<Partial<ContentGuidelinesStepData> | null>(null);
+  const [rawBilingualSuggestions, setRawBilingualSuggestions] = useState<Partial<ContentGuidelines> | null>(null);
+  const contentGuidelinesInitialized = useRef(false);
+
+  // Dynamic step calculation
+  const hasWebsite = !!formData.website?.trim();
+  const totalSteps = hasWebsite ? 10 : 3;
+
+  // Map logical step numbers to step content
+  // With website (10 steps): 1=website, 2=extraction, 3=brandReview, 4=goals, 5=tone, 6=audience, 7=guidelines, 8=language, 9=social, 10=payment
+  // Without website (3 steps): 1=website, 2=social, 3=payment
+  const getStepType = (step: number): string => {
+    if (hasWebsite) {
+      switch (step) {
+        case 1: return 'website';
+        case 2: return 'extraction';
+        case 3: return 'brandReview';
+        case 4: return 'goals';
+        case 5: return 'tone';
+        case 6: return 'audience';
+        case 7: return 'guidelines';
+        case 8: return 'language';
+        case 9: return 'social';
+        case 10: return 'payment';
+        default: return 'website';
+      }
+    } else {
+      switch (step) {
+        case 1: return 'website';
+        case 2: return 'social';
+        case 3: return 'payment';
+        default: return 'website';
+      }
+    }
+  };
+
+  const getSocialStep = () => hasWebsite ? 9 : 2;
+  const getPaymentStep = () => hasWebsite ? 10 : 3;
+
+  // Client-side website URL validation
   const validateWebsite = (url: string): string | null => {
     const errorKey = validateWebsiteFormat(url);
     if (errorKey) {
-      // Website is collected in Step 3 of onboarding copy
       return t(`steps.step3.validation.${errorKey}`);
     }
     return null;
   };
 
-  // Server-side website validation (checks if domain exists)
+  // Server-side website validation
   const validateWebsiteServer = useCallback(async (url: string): Promise<{ valid: boolean; error?: string; warning?: string }> => {
     if (!url || url.trim() === '') {
-      return { valid: true }; // Empty is allowed
+      return { valid: true };
     }
 
     try {
@@ -103,8 +220,6 @@ function OnboardingPageContent() {
       const data = await response.json();
 
       if (!data.valid) {
-        // Only block for DNS errors (domain doesn't exist)
-        // Other errors (timeout, ssl, reachability) are warnings - domain exists but not reachable
         switch (data.errorType) {
           case 'dns':
             return { valid: false, error: t('steps.step3.validation.domainNotFound') };
@@ -117,123 +232,64 @@ function OnboardingPageContent() {
           case 'format':
             return { valid: false, error: t('steps.step3.validation.invalidUrl') };
           default:
-            // Unknown errors - allow to proceed
             return { valid: true };
         }
       }
 
       return { valid: true };
     } catch {
-      // Network error - don't block the user
       console.warn('[Onboarding] Failed to validate website server-side');
       return { valid: true };
     }
   }, [t]);
 
+  // ========== Payment success handler ==========
   const handlePaymentSuccess = useCallback(async () => {
     if (!user?.uid || !workspaceId) {
       console.error('[Onboarding] Missing user or workspace after payment');
       toast.error('Something went wrong. Please refresh and try again.');
       return;
     }
-    
-    // Payment success - the webhook will set the subscription which is the source of truth
-    console.log('[Onboarding] Payment success - webhook will handle subscription setup');
+
     isCompletingOnboarding.current = true;
     hasCompletedRef.current = true;
 
     try {
-      
-      // Try to get website from formData, or load from brand profile if workspace exists
-      let websiteToExtract = formData.website?.trim();
-      
-      // Normalize the URL if present
-      if (websiteToExtract) {
-        websiteToExtract = normalizeWebsiteUrl(websiteToExtract);
-      }
-      
-      // ALWAYS load from database to ensure we have the latest data
-      if (workspaceId) {
-        try {
-          const brandDnaRef = doc(db, 'brand_dna', workspaceId);
-          const brandDnaSnap = await getDoc(brandDnaRef);
-          if (brandDnaSnap.exists()) {
-            const brandData = brandDnaSnap.data();
-            const dbWebsite = brandData?.brandIdentity?.website?.trim();
-            if (dbWebsite) {
-              websiteToExtract = dbWebsite;
-              setFormData(prev => ({ ...prev, website: dbWebsite }));
-              console.log('[Onboarding] Using website from database:', websiteToExtract);
-            }
-          }
-        } catch (error) {
-          console.error('[Onboarding] Error loading brand profile:', error);
-        }
-      }
-      
-      console.log('[Onboarding] Payment success - checking for website', {
-        websiteFromFormData: formData.website,
-        websiteToExtract: websiteToExtract,
-        workspaceId: workspaceId,
-      });
-      
-      // If website is provided, redirect to centralized brand setup flow
-      if (websiteToExtract && websiteToExtract.length > 0 && workspaceId) {
-        console.log('[Onboarding] Redirecting to brand setup with website:', websiteToExtract);
-        
-        // Save website to Brand DNA before redirecting
-        try {
-          const brandDnaRef = doc(db, 'brand_dna', workspaceId);
-          await setDoc(
-            brandDnaRef,
-            {
-              workspaceId,
-              brandIdentity: {
-                website: websiteToExtract,
-              },
-              updatedAt: Timestamp.now(),
-            },
-            { merge: true }
-          );
-          console.log('[Onboarding] Website saved to Brand DNA');
-        } catch (error) {
-          console.error('[Onboarding] Error saving website to Brand DNA:', error);
-        }
-        
-        // Brand extraction and datastore creation are now triggered server-side
-        // by the Stripe webhook when checkout.session.completed fires
-        toast.success('Payment setup complete! Setting up your workspace...');
-        
-        // Redirect to brand setup page immediately (using window.location for forceful navigation)
-        // This bypasses React Router to ensure immediate redirect before profile updates trigger re-render
-        window.location.href = `/workspace/${workspaceId}/brand-setup?from=onboarding`;
-      } else {
-        console.log('[Onboarding] No website provided, redirecting to dashboard');
-        toast.success('Welcome to Antwork! 🎉');
-        
-        // Redirect directly to dashboard (using window.location for forceful navigation)
-        window.location.href = `/workspace/${workspaceId}/dashboard`;
-      }
+      console.log('[Onboarding] Payment success - brand data already saved, redirecting to dashboard');
+      toast.success('Payment setup complete! Setting up your workspace...');
+
+      // Brand data was already saved before checkout in handleStartTrial
+      // Always redirect to dashboard (brand setup was done pre-payment)
+      window.location.href = `/workspace/${workspaceId}/dashboard`;
     } catch (error) {
       console.error('[Onboarding] Error during payment success handling:', error);
       toast.error('Setup complete, but something went wrong. Please refresh.');
       isCompletingOnboarding.current = false;
     }
-  }, [user, workspaceId, formData.website]);
+  }, [user, workspaceId]);
 
-  // Cleanup timeouts on unmount
+  // ========== Cleanup timeouts on unmount ==========
   useEffect(() => {
+    // Safety timeout: if step resolution hasn't completed within 3s, show whatever we have
+    const safetyTimeout = setTimeout(() => {
+      setIsResolvingStep(false);
+    }, 3000);
+
     return () => {
+      clearTimeout(safetyTimeout);
       if (websiteValidationTimeoutRef.current) {
         clearTimeout(websiteValidationTimeoutRef.current);
       }
       if (faviconTimeoutRef.current) {
         clearTimeout(faviconTimeoutRef.current);
       }
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+      }
     };
   }, []);
 
-  // Fetch favicon when website URL changes
+  // ========== Fetch favicon when website URL changes ==========
   useEffect(() => {
     if (!formData.website || formData.website.length < 4) {
       setFaviconUrl(null);
@@ -271,39 +327,27 @@ function OnboardingPageContent() {
     };
   }, [formData.website]);
 
+  // ========== Redirect logic ==========
   useEffect(() => {
-    // Prevent redirect loop during onboarding completion
     if (isCompletingOnboarding.current || hasCompletedRef.current) return;
-    
-    // Skip redirect if in recovery mode (user is being sent back to fix missing workspace)
+
     if (isRecoveryMode) {
       console.log('[Onboarding] Recovery mode detected, allowing workspace recreation');
-      // Clear any redirect flags
       if (user?.uid) {
         sessionStorage.removeItem(`onboarding_completed_redirect_${user.uid}`);
         sessionStorage.removeItem(`onboarding_loop_detected_${user.uid}`);
       }
       return;
     }
-    
-    // Check if we're returning from OAuth (success or error params)
+
     const success = searchParams.get('success');
     const error = searchParams.get('error');
     const isReturningFromOAuth = success || error;
-    
-    // CRITICAL: Only check/redirect if we're actually on the onboarding page
-    // Don't redirect if user is actively completing onboarding (payment in progress)
     const isOnOnboardingPage = typeof window !== 'undefined' && window.location.pathname.includes('/onboarding');
-    
-    // Check if we've already redirected a completed user to /home (persisted in sessionStorage)
     const hasRedirectedToHome = user?.uid && sessionStorage.getItem(`onboarding_completed_redirect_${user.uid}`) === 'true';
-    
-    // Check if we're in a redirect loop (home sent us back but we were just there)
     const redirectLoopCheck = user?.uid && sessionStorage.getItem(`onboarding_loop_detected_${user.uid}`) === 'true';
-    
+
     if (!user) {
-      // If returning from OAuth, don't redirect to login - just wait for auth to hydrate
-      // The user was already authenticated before connecting the social account
       if (isReturningFromOAuth) {
         console.log('[Onboarding] Returning from OAuth, waiting for auth to hydrate...');
         return;
@@ -312,66 +356,42 @@ function OnboardingPageContent() {
         router.push('/login');
       }
     } else if (subscription && !subscriptionLoading && !hasRedirectedCompleted.current && !hasRedirectedToHome && !redirectLoopCheck && isOnOnboardingPage) {
-      // Only redirect to home if user has subscription (completed onboarding)
-      // Don't redirect if they're just passing through during payment flow
-      // Don't redirect if we've detected a redirect loop
       console.log('[Onboarding] User has subscription, redirecting to home');
       hasRedirectedCompleted.current = true;
-      // Persist that we've redirected to /home to prevent re-triggering
       if (user?.uid) {
         sessionStorage.setItem(`onboarding_completed_redirect_${user.uid}`, 'true');
         sessionStorage.setItem(`onboarding_loop_detected_${user.uid}`, 'true');
       }
       window.location.href = '/home';
     } else if (redirectLoopCheck && subscription && isOnOnboardingPage) {
-      // We've detected a redirect loop - don't redirect, show the onboarding form
       console.log('[Onboarding] Redirect loop detected - showing onboarding form instead of redirecting');
     }
   }, [user, router, isRecoveryMode, searchParams, subscription, subscriptionLoading]);
 
-  // Check for existing workspace on mount (database is single source of truth)
-  // If no workspace exists, create one immediately so it's available for all steps
+  // ========== Check or create workspace on mount ==========
   useEffect(() => {
     const checkOrCreateWorkspace = async () => {
-      if (!user?.uid) {
-        return;
-      }
+      if (!user?.uid) return;
 
-      // Don't check workspaces if user has subscription - they should be redirected
       if (subscription && !subscriptionLoading) {
         console.log('[Onboarding] User has subscription, skipping workspace check');
         return;
       }
 
-      // Prevent multiple simultaneous checks (React Strict Mode + re-renders)
-      if (hasCheckedWorkspace.current) {
-        console.log('[Onboarding] Workspace check already performed, skipping...');
-        return;
-      }
-
+      if (hasCheckedWorkspace.current) return;
       hasCheckedWorkspace.current = true;
 
       console.log('[Onboarding] Checking for existing workspaces in database...');
 
       try {
-        // Check database for existing workspaces
         const existingWorkspaces = await DatabaseService.getWorkspacesByUser(user.uid);
         console.log('[Onboarding] Found existing workspaces:', existingWorkspaces.length);
 
         if (existingWorkspaces.length > 0) {
-          // Use the first existing workspace
           const firstWorkspace = existingWorkspaces[0];
           console.log('[Onboarding] Using existing workspace:', firstWorkspace.id);
-          setWorkspaceId(prev => {
-            // Only update if different to prevent unnecessary re-renders
-            if (prev !== firstWorkspace.id) {
-              return firstWorkspace.id;
-            }
-            return prev;
-          });
+          setWorkspaceId(prev => prev !== firstWorkspace.id ? firstWorkspace.id : prev);
         } else {
-          // Create workspace immediately so it's available for all onboarding steps
-          // This ensures social account connections work even if user skips Step 1
           console.log('[Onboarding] No existing workspace found. Creating workspace now...');
           try {
             const newWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
@@ -382,7 +402,6 @@ function OnboardingPageContent() {
             setWorkspaceId(newWorkspaceId);
           } catch (createError) {
             console.error('[Onboarding] Error creating workspace:', createError);
-            // Don't set workspaceId to null - leave it undefined so we can retry
           }
         }
       } catch (error) {
@@ -393,12 +412,11 @@ function OnboardingPageContent() {
     checkOrCreateWorkspace();
   }, [user, subscription, subscriptionLoading]);
 
-  // Load initial website from URL params or localStorage on first mount
+  // ========== Load initial website from URL params or localStorage ==========
   useEffect(() => {
     if (hasLoadedInitialWebsite.current) return;
 
     const loadInitialWebsite = () => {
-      // Check URL params first (highest priority)
       const websiteParam = searchParams.get('website');
       if (websiteParam) {
         const decodedWebsite = decodeURIComponent(websiteParam);
@@ -406,51 +424,43 @@ function OnboardingPageContent() {
         setFormData(prev => ({ ...prev, website: decodedWebsite }));
         hasLoadedInitialWebsite.current = true;
 
-        // Clear localStorage since we've loaded it
         if (typeof window !== 'undefined') {
           localStorage.removeItem('antwork_pending_website');
         }
         return;
       }
 
-      // Check localStorage (second priority)
       if (typeof window !== 'undefined') {
         const pendingWebsite = localStorage.getItem('antwork_pending_website');
         if (pendingWebsite) {
           console.log('[Onboarding] Loading website from localStorage:', pendingWebsite);
           setFormData(prev => ({ ...prev, website: pendingWebsite }));
           hasLoadedInitialWebsite.current = true;
-
-          // Clear localStorage after loading
           localStorage.removeItem('antwork_pending_website');
           return;
         }
       }
-
-      // Don't mark as loaded if no website found - allow loadSavedAnswers to load from brand_dna
-      // hasLoadedInitialWebsite will be set to true by loadSavedAnswers if it loads from database
     };
 
     loadInitialWebsite();
   }, [searchParams]);
 
-  // Load saved answers from database when workspace or userProfile is available
+  // ========== Load saved answers from database ==========
   useEffect(() => {
     const loadSavedAnswers = async () => {
       if (!user?.uid) return;
 
-      // Skip if we already loaded website from URL/localStorage
       if (hasLoadedInitialWebsite.current) {
         console.log('[Onboarding] Website already loaded from URL/localStorage, skipping brand_dna load');
+        // Website came from URL/localStorage — resume effect will run and resolve step
         return;
       }
 
       console.log('[Onboarding] Loading saved answers...', { workspaceId, hasUserProfile: !!userProfile });
 
       const loadedData: { website?: string } = {};
-      const completedSteps = new Set<number>([1]); // Always include step 1 as visited
+      const completedSteps = new Set<number>([1]);
 
-      // Load website from brand_dna
       if (workspaceId) {
         try {
           const brandDnaRef = doc(db, 'brand_dna', workspaceId);
@@ -471,78 +481,284 @@ function OnboardingPageContent() {
         }
       }
 
-      // Update formData if we found any saved answers
       if (Object.keys(loadedData).length > 0 && !formData.website) {
         console.log('[Onboarding] Restoring formData:', loadedData);
-        setFormData(prev => ({
-          ...prev,
-          ...loadedData
-        }));
-
-        // Mark as loaded since we successfully loaded from database
+        setFormData(prev => ({ ...prev, ...loadedData }));
         hasLoadedInitialWebsite.current = true;
-
-        // Update visitedSteps to include completed steps
         setVisitedSteps(prev => {
           const updated = new Set(prev);
           completedSteps.forEach(step => updated.add(step));
           return updated;
         });
+      } else if (workspaceId) {
+        // No saved website found — no extraction to resume, clear loading state
+        setIsResolvingStep(false);
       }
     };
 
     loadSavedAnswers();
   }, [user?.uid, workspaceId, userProfile, formData.website]);
 
-  // Handle return from Stripe Checkout
+  // ========== Auto-trigger extraction from landing page ==========
   useEffect(() => {
-    // Persistent latch key for preventing duplicate toasts across rapid re-renders
+    if (autoTriggerRef.current) return;
+    if (!workspaceId || !user?.uid) return;
+    if (!hasLoadedInitialWebsite.current) return;
+
+    // Check if website was pre-populated from landing page
+    const websiteFromParam = searchParams.get('website');
+    const websiteFromStorage = typeof window !== 'undefined' ? localStorage.getItem('antwork_pending_website') : null;
+    const isFromLandingPage = !!websiteFromParam || !!websiteFromStorage;
+
+    if (!isFromLandingPage || !formData.website?.trim()) return;
+
+    autoTriggerRef.current = true;
+
+    const autoTrigger = async () => {
+      try {
+        // Check if extraction was already triggered/completed for this workspace
+        const brandDnaRef = doc(db, 'brand_dna', workspaceId);
+        const brandDnaSnap = await getDoc(brandDnaRef);
+
+        if (brandDnaSnap.exists()) {
+          const brandData = brandDnaSnap.data();
+          const status = brandData?.extractionStatus;
+
+          if (status === 'completed' || status === 'queued' || status === 'extracting' || status === 'extracting_guidelines') {
+            console.log('[Onboarding] Extraction already in progress/completed, skipping auto-trigger');
+            extractionTriggeredRef.current = true;
+
+            if (status === 'completed') {
+              // Load existing brand data and skip to brand review
+              const existingBranding = brandData?.brandIdentity?.branding;
+              const existingBrandName = brandData?.brandIdentity?.brandName;
+              const websiteFromDb = brandData?.brandIdentity?.website?.trim() || '';
+
+              const loadedBrandDna: BrandDNA = {
+                workspaceId,
+                brandIdentity: {
+                  brandName: existingBrandName,
+                  website: websiteFromDb,
+                  branding: existingBranding,
+                },
+                contentGuidelines: brandData?.contentGuidelines || {},
+              };
+              setBrandDna(loadedBrandDna);
+              if (existingBranding?.logo) setLogoPreview(existingBranding.logo);
+
+              if (brandData?.contentGuidelinesSuggestions) {
+                const suggestions = brandData.contentGuidelinesSuggestions;
+                setRawBilingualSuggestions(suggestions);
+                setContentGuidelinesSuggestions({
+                  mainGoals: resolveBilingualArray(suggestions.mainGoals, locale),
+                  toneOfVoice: resolveBilingualArray(suggestions.toneOfVoice, locale),
+                  targetAudience: resolveBilingualArray(suggestions.targetAudience, locale),
+                  additionalGuidance: resolveBilingualString(suggestions.additionalGuidance, locale) || suggestions.doNotMention || '',
+                  language: suggestions.language || 'en',
+                });
+              }
+
+              setCurrentStep(3); // Skip to brand review
+            } else {
+              // In progress - go to extraction loading
+              setCurrentStep(2);
+            }
+            setIsResolvingStep(false);
+            return;
+          }
+        }
+
+        // Save website to brand_dna and trigger extraction
+        console.log('[Onboarding] Auto-triggering extraction from landing page');
+        const normalizedWebsite = normalizeWebsiteUrl(formData.website);
+
+        await setDoc(
+          brandDnaRef,
+          {
+            workspaceId,
+            brandIdentity: { website: normalizedWebsite },
+            updatedAt: Timestamp.now(),
+          },
+          { merge: true }
+        );
+
+        // Trigger extraction with skipDatastore=true (pre-payment)
+        const token = await user.getIdToken();
+        await fetch(`/api/workspace/${workspaceId}/setup`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify({ locale, skipDatastore: true }),
+        });
+
+        extractionTriggeredRef.current = true;
+        setCurrentStep(2); // Go directly to extraction loading
+      } catch (error) {
+        console.error('[Onboarding] Auto-trigger extraction error:', error);
+        // Don't block - user can still proceed manually
+      } finally {
+        setIsResolvingStep(false);
+      }
+    };
+
+    autoTrigger();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspaceId, user?.uid, formData.website]);
+
+  // ========== Resume at correct step on page reload ==========
+  // This handles the case where the user reloads the page after extraction has started/completed.
+  // The auto-trigger effect only handles the landing page flow; this handles all other reloads.
+  // IMPORTANT: This effect controls `isResolvingStep` which gates ALL rendering. Nothing shows
+  // until this completes, preventing flicker of step 1 when the user should be on a later step.
+  useEffect(() => {
+    if (hasResumedStepRef.current) return;
+    if (autoTriggerRef.current) {
+      // Auto-trigger handles its own step logic and will clear isResolvingStep
+      setIsResolvingStep(false);
+      return;
+    }
+    if (!workspaceId || !user?.uid) return;
+    // Wait until we know whether there's a website (either from URL/localStorage or brand_dna)
+    if (!hasLoadedInitialWebsite.current && !formData.website) return;
+
+    const resumeStep = async () => {
+      try {
+        const brandDnaRef = doc(db, 'brand_dna', workspaceId);
+        const brandDnaSnap = await getDoc(brandDnaRef);
+
+        if (!brandDnaSnap.exists()) {
+          setIsResolvingStep(false);
+          return;
+        }
+
+        const brandData = brandDnaSnap.data();
+        const status = brandData?.extractionStatus;
+        const existingBranding = brandData?.brandIdentity?.branding;
+        const existingBrandName = brandData?.brandIdentity?.brandName;
+        const websiteFromDb = brandData?.brandIdentity?.website?.trim() || '';
+
+        // No extraction ever happened - stay on step 1
+        if (!status && !existingBranding && !existingBrandName) {
+          setIsResolvingStep(false);
+          return;
+        }
+
+        hasResumedStepRef.current = true;
+        extractionTriggeredRef.current = true;
+
+        if (status === 'completed' && (existingBranding || existingBrandName)) {
+          console.log('[Onboarding] Resuming: extraction completed, loading brand data');
+
+          const loadedBrandDna: BrandDNA = {
+            workspaceId,
+            brandIdentity: {
+              brandName: existingBrandName,
+              website: websiteFromDb,
+              branding: existingBranding,
+            },
+            contentGuidelines: brandData?.contentGuidelines || {},
+          };
+          setBrandDna(loadedBrandDna);
+          if (existingBranding?.logo) setLogoPreview(existingBranding.logo);
+
+          if (brandData?.contentGuidelinesSuggestions) {
+            const suggestions = brandData.contentGuidelinesSuggestions;
+            setRawBilingualSuggestions(suggestions);
+            setContentGuidelinesSuggestions({
+              mainGoals: resolveBilingualArray(suggestions.mainGoals, locale),
+              toneOfVoice: resolveBilingualArray(suggestions.toneOfVoice, locale),
+              targetAudience: resolveBilingualArray(suggestions.targetAudience, locale),
+              additionalGuidance: resolveBilingualString(suggestions.additionalGuidance, locale) || suggestions.doNotMention || '',
+              language: suggestions.language || 'en',
+            });
+          }
+
+          // Restore website in formData if not already set
+          if (websiteFromDb && !formData.website) {
+            setFormData(prev => ({ ...prev, website: websiteFromDb }));
+            hasLoadedInitialWebsite.current = true;
+          }
+
+          setCurrentStep(3); // Brand review
+        } else if (status === 'queued' || status === 'extracting' || status === 'extracting_guidelines' || status === 'retrying') {
+          console.log('[Onboarding] Resuming: extraction in progress, going to loading step');
+
+          if (websiteFromDb && !formData.website) {
+            setFormData(prev => ({ ...prev, website: websiteFromDb }));
+            hasLoadedInitialWebsite.current = true;
+          }
+
+          setCurrentStep(2); // Extraction loading
+        } else if (status === 'failed') {
+          console.log('[Onboarding] Resuming: extraction failed, going to brand review with fallback');
+
+          const fallbackBrandDna: BrandDNA = {
+            workspaceId,
+            brandIdentity: {
+              brandName: getBrandNameFromDomain(websiteFromDb),
+              website: websiteFromDb,
+            },
+            contentGuidelines: {},
+          };
+          setBrandDna(fallbackBrandDna);
+
+          if (websiteFromDb && !formData.website) {
+            setFormData(prev => ({ ...prev, website: websiteFromDb }));
+            hasLoadedInitialWebsite.current = true;
+          }
+
+          setCurrentStep(3); // Brand review with fallback data
+        }
+      } catch (error) {
+        console.error('[Onboarding] Error resuming step:', error);
+      } finally {
+        setIsResolvingStep(false);
+      }
+    };
+
+    resumeStep();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspaceId, user?.uid, formData.website]);
+
+  // ========== Handle Stripe Checkout return ==========
+  useEffect(() => {
     const sessionKey = 'payment_canceled_toast_shown';
 
     const success = searchParams.get('success');
     const canceled = searchParams.get('canceled');
 
-    // Latch the payment success state when we first see it
     if (success === 'true' && !pendingPaymentSuccess.current) {
       console.log('[Onboarding] Payment success detected, setting pending flag');
       pendingPaymentSuccess.current = true;
     }
 
-    // Check persistent latch in sessionStorage to prevent duplicate toasts across rapid re-renders
     const hasShownToast = typeof window !== 'undefined' && sessionStorage.getItem(sessionKey) === 'true';
-    
-    // Latch the payment canceled state when we first see it (if not already shown)
+
     if (canceled === 'true' && !pendingPaymentCanceled.current && !hasShownToast) {
       console.log('[Onboarding] Payment canceled detected, setting pending flag');
       pendingPaymentCanceled.current = true;
     }
 
-    // Process payment success when conditions are met (even if URL param is gone)
     if (pendingPaymentSuccess.current) {
-      // Wait for user and workspace to be loaded before processing payment success
       if (!user?.uid || !workspaceId) {
         console.log('[Onboarding] Waiting for user and workspace to load...');
         return;
       }
-      
-      // Clear the flag immediately to prevent duplicate processing
+
       pendingPaymentSuccess.current = false;
-      
-      // Payment successful - complete onboarding
+
       console.log('[Onboarding] Payment successful, completing onboarding...');
-      
       toast.success(tToasts('paymentSuccess'));
-      
-      // Complete onboarding - await it to prevent router.replace conflicts
+
       const completeOnboarding = async () => {
         try {
-          // Set flags to prevent any further onboarding logic from running
           isCompletingOnboarding.current = true;
           hasCompletedRef.current = true;
-          
+
           await handlePaymentSuccess();
-          
-          // Clean up URL only if we're still on onboarding page (handlePaymentSuccess might have redirected)
+
           if (window.location.pathname.includes('/onboarding')) {
             router.replace('/onboarding');
           }
@@ -551,41 +767,29 @@ function OnboardingPageContent() {
           toast.error('Something went wrong. Please refresh and try again.');
         }
       };
-      
+
       completeOnboarding();
     } else if (pendingPaymentCanceled.current) {
-      // Set persistent flag in sessionStorage BEFORE showing toast to prevent duplicates
       if (typeof window !== 'undefined') {
         sessionStorage.setItem(sessionKey, 'true');
       }
-      
-      // Clear the flag immediately to prevent duplicate toasts
+
       pendingPaymentCanceled.current = false;
-      
-      // Payment canceled
       console.log('[Onboarding] Payment canceled, showing toast');
       toast.error(tToasts('paymentCanceled'));
-      
-      // Clean up URL using router.replace() to update Next.js router state
-      // This ensures searchParams gets updated, preventing duplicate effect runs
       router.replace('/onboarding');
     }
-    
-    // Clean up sessionStorage flag when URL is cleaned (canceled param is gone)
+
     if (!canceled && typeof window !== 'undefined' && sessionStorage.getItem(sessionKey) === 'true') {
       sessionStorage.removeItem(sessionKey);
     }
   }, [searchParams, user, workspaceId, formData.website, handlePaymentSuccess, router, tToasts]);
 
-  // Load connected social accounts
+  // ========== Load connected social accounts ==========
   const loadConnectedAccounts = useCallback(async () => {
-    if (!user?.uid || !workspaceId) {
-      console.log('Skipping loadConnectedAccounts - missing user or workspaceId', { userId: user?.uid, workspaceId });
-      return;
-    }
+    if (!user?.uid || !workspaceId) return;
 
     try {
-      console.log('Loading connected accounts for workspace:', workspaceId);
       setLoadingAccounts(true);
       const accountsRef = collection(db, 'social_accounts');
       const q = query(
@@ -609,7 +813,6 @@ function OnboardingPageContent() {
         accountsData.push(account);
       });
 
-      console.log('Loaded connected accounts:', accountsData.length);
       setConnectedAccounts(accountsData);
     } catch (error) {
       console.error('Error loading social accounts:', error);
@@ -618,46 +821,43 @@ function OnboardingPageContent() {
     }
   }, [user?.uid, workspaceId]);
 
-  // Load accounts when workspace is created or step changes to 2 (social connections)
+  // Load accounts when reaching the social step
   useEffect(() => {
-    if (workspaceId && currentStep === 2) {
+    const socialStep = getSocialStep();
+    if (workspaceId && currentStep === socialStep) {
       loadConnectedAccounts();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId, currentStep, loadConnectedAccounts]);
 
-  // Track visited steps - mark current step as visited whenever it changes
+  // ========== Track visited steps ==========
   useEffect(() => {
     setVisitedSteps(prev => new Set([...Array.from(prev), currentStep]));
   }, [currentStep]);
 
-  // Check if returning from OAuth (success or error) - run this ASAP after mount
-  // This determines the initial step to prevent flash of step 1 when returning from OAuth
+  // ========== OAuth return handling ==========
   useEffect(() => {
     const success = searchParams.get('success');
     const error = searchParams.get('error');
 
-    // If we have OAuth params, immediately navigate to step 2 (don't wait for user)
-    // This happens on client-side only after hydration, avoiding SSR mismatch
     const isReturningFromOAuth = success || error;
-    if (isReturningFromOAuth && currentStep !== 2) {
-      console.log('[Onboarding] Returning from OAuth, navigating to Step 2');
-      setCurrentStep(2);
-      setVisitedSteps(prev => new Set([...Array.from(prev), 2]));
-      // Mark step as initialized so UI can render step 2 immediately
+    const socialStep = getSocialStep();
+    if (isReturningFromOAuth && currentStep !== socialStep) {
+      console.log('[Onboarding] Returning from OAuth, navigating to social step');
+      setCurrentStep(socialStep);
+      setVisitedSteps(prev => new Set([...Array.from(prev), socialStep]));
       setHasInitializedStep(true);
-      return; // Early return - don't process toast/cleanup yet
+      setIsResolvingStep(false);
+      return;
     }
 
-    // Mark step as initialized for non-OAuth cases (normal page load)
     if (!hasInitializedStep) {
       setHasInitializedStep(true);
     }
 
     if (!user?.uid) return;
 
-    // Check if there's a success message from social connection
     if (success) {
-      // Map success codes to platform names
       const platformNames: Record<string, string> = {
         'linkedin_connected': 'LinkedIn',
         'x_connected': 'X (Twitter)',
@@ -670,28 +870,23 @@ function OnboardingPageContent() {
       };
 
       const platformName = platformNames[success] || 'Social account';
-      toast.success(`${platformName} connected successfully! 🎉`);
+      toast.success(`${platformName} connected successfully!`);
 
-      // Clean URL immediately to prevent duplicate toasts on re-render
       const newUrl = new URL(window.location.href);
       newUrl.searchParams.delete('success');
       window.history.replaceState({}, '', newUrl.pathname);
 
-      // Reload accounts if workspaceId is available
       if (workspaceId) {
-        console.log('[Onboarding] Reloading connected accounts after OAuth success');
         loadConnectedAccounts();
       }
     }
 
-    // Check if there's an error message from social connection
     if (error) {
-      // Map error codes to user-friendly messages
       const errorMessages: Record<string, string> = {
         'linkedin_auth_failed': 'Failed to connect LinkedIn. Please try again.',
         'x_auth_failed': 'Failed to connect X (Twitter). Please try again.',
         'facebook_auth_failed': 'Failed to connect Facebook. Please try again.',
-        'facebook_invalid_scope': 'Facebook connection failed due to invalid permissions. Please contact support or check your Facebook app settings.',
+        'facebook_invalid_scope': 'Facebook connection failed due to invalid permissions.',
         'facebook_user_denied': 'Facebook connection was cancelled. Please try again.',
         'threads_auth_failed': 'Failed to connect Threads. Please try again.',
         'threads_auth_invalid': 'Invalid Threads authentication. Please try again.',
@@ -699,15 +894,13 @@ function OnboardingPageContent() {
         'profile_fetch_failed': 'Failed to fetch profile information. Please try again.',
         'connection_failed': 'Failed to connect social account. Please try again.',
         'missing_parameters': 'Invalid connection request. Please try again.',
-        'social_limit_reached': 'You have reached the maximum number of social accounts allowed during onboarding. Please complete setup to upgrade your plan.',
-        'account_limit_reached': 'You have reached the limit of 5 social accounts during onboarding. You can connect more accounts after completing setup from your workspace settings.',
+        'social_limit_reached': 'You have reached the maximum number of social accounts allowed during onboarding.',
+        'account_limit_reached': 'You have reached the limit of 5 social accounts during onboarding.',
       };
 
       const errorMessage = errorMessages[error] || 'Failed to connect social account. Please try again.';
-      console.log('[Onboarding] Showing error toast:', errorMessage);
       toast.error(errorMessage);
 
-      // Clean URL
       const newUrl = new URL(window.location.href);
       newUrl.searchParams.delete('error');
       window.history.replaceState({}, '', newUrl.pathname);
@@ -715,8 +908,179 @@ function OnboardingPageContent() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, currentStep, user?.uid, workspaceId, loadConnectedAccounts, hasInitializedStep]);
 
+  // ========== Brand extraction polling (step 2) ==========
+  useEffect(() => {
+    if (!user || !workspaceId) return;
+    if (getStepType(currentStep) !== 'extraction') return;
+
+    const pollExtractionStatus = async () => {
+      try {
+        const brandDnaRef = doc(db, 'brand_dna', workspaceId);
+        const brandDnaSnap = await getDoc(brandDnaRef);
+
+        if (!brandDnaSnap.exists()) return;
+
+        const brandData = brandDnaSnap.data();
+        const status = brandData?.extractionStatus as BrandDNA['extractionStatus'];
+        const existingBranding = brandData?.brandIdentity?.branding;
+        const existingBrandName = brandData?.brandIdentity?.brandName;
+        const websiteFromDb = brandData?.brandIdentity?.website?.trim() || '';
+
+        setExtractionStatus(status);
+
+        // Track extraction start time for timeout
+        if ((status === 'extracting' || status === 'queued' || status === 'extracting_guidelines') && !extractionStartTimeRef.current) {
+          extractionStartTimeRef.current = Date.now();
+        }
+
+        // Show skip option after 90 seconds
+        if (extractionStartTimeRef.current) {
+          const elapsed = Date.now() - extractionStartTimeRef.current;
+          if (elapsed > 90000 && (status === 'extracting' || status === 'retrying' || status === 'queued' || status === 'extracting_guidelines')) {
+            setShowSkipExtraction(true);
+          }
+        }
+
+        // Update progress based on status
+        if (status === 'queued') setExtractionProgress(25);
+        else if (status === 'extracting') setExtractionProgress(40);
+        else if (status === 'retrying') setExtractionProgress(50);
+        else if (status === 'extracting_guidelines') setExtractionProgress(60);
+
+        // Extraction completed
+        if (status === 'completed' && (existingBranding || existingBrandName)) {
+          if (pollIntervalRef.current) {
+            clearInterval(pollIntervalRef.current);
+            pollIntervalRef.current = null;
+          }
+
+          const loadedBrandDna: BrandDNA = {
+            workspaceId,
+            brandIdentity: {
+              brandName: existingBrandName,
+              website: websiteFromDb,
+              branding: existingBranding,
+            },
+            contentGuidelines: brandData?.contentGuidelines || {},
+          };
+
+          setBrandDna(loadedBrandDna);
+          if (existingBranding?.logo) setLogoPreview(existingBranding.logo);
+
+          if (brandData?.contentGuidelinesSuggestions) {
+            const suggestions = brandData.contentGuidelinesSuggestions;
+            setRawBilingualSuggestions(suggestions);
+            setContentGuidelinesSuggestions({
+              mainGoals: resolveBilingualArray(suggestions.mainGoals, locale),
+              toneOfVoice: resolveBilingualArray(suggestions.toneOfVoice, locale),
+              targetAudience: resolveBilingualArray(suggestions.targetAudience, locale),
+              additionalGuidance: resolveBilingualString(suggestions.additionalGuidance, locale) || suggestions.doNotMention || '',
+              language: suggestions.language || 'en',
+            });
+          }
+
+          setExtractionProgress(100);
+
+          // Auto-advance to brand review after a brief delay
+          setTimeout(() => {
+            setCurrentStep(3);
+          }, 800);
+          return;
+        }
+
+        // Extraction failed
+        if (status === 'failed') {
+          if (pollIntervalRef.current) {
+            clearInterval(pollIntervalRef.current);
+            pollIntervalRef.current = null;
+          }
+
+          const fallbackBrandDna: BrandDNA = {
+            workspaceId,
+            brandIdentity: {
+              brandName: getBrandNameFromDomain(websiteFromDb || formData.website),
+              website: websiteFromDb || formData.website,
+            },
+            contentGuidelines: {},
+          };
+
+          setBrandDna(fallbackBrandDna);
+          toast.error(brandData?.extractionError || tToasts('failedExtractBrand'));
+          setCurrentStep(3); // Proceed to brand review with fallback
+          return;
+        }
+
+        // No status after many polls - fallback
+        pollCountRef.current += 1;
+        if (!status && !existingBranding && !existingBrandName && pollCountRef.current >= 15) {
+          if (pollIntervalRef.current) {
+            clearInterval(pollIntervalRef.current);
+            pollIntervalRef.current = null;
+          }
+
+          const fallbackBrandDna: BrandDNA = {
+            workspaceId,
+            brandIdentity: {
+              brandName: getBrandNameFromDomain(websiteFromDb || formData.website),
+              website: websiteFromDb || formData.website,
+            },
+            contentGuidelines: {},
+          };
+
+          setBrandDna(fallbackBrandDna);
+          setExtractionProgress(100);
+          setCurrentStep(3);
+        }
+      } catch (error) {
+        console.error('[Onboarding] Polling error:', error);
+      }
+    };
+
+    // Initial check
+    pollExtractionStatus();
+
+    // Start polling every 2 seconds
+    pollIntervalRef.current = setInterval(pollExtractionStatus, 2000);
+
+    return () => {
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+        pollIntervalRef.current = null;
+      }
+      pollCountRef.current = 0;
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, workspaceId, currentStep, locale]);
+
+  // ========== Initialize content guidelines from brand data ==========
+  React.useEffect(() => {
+    if (contentGuidelinesInitialized.current) return;
+
+    if (brandDna?.contentGuidelines) {
+      setContentGuidelinesData({
+        mainGoals: resolveBilingualArray(brandDna.contentGuidelines.mainGoals, locale),
+        toneOfVoice: resolveBilingualArray(brandDna.contentGuidelines.toneOfVoice, locale),
+        additionalGuidance: resolveBilingualString(brandDna.contentGuidelines.additionalGuidance, locale) ||
+                           (brandDna.contentGuidelines.doNotMention || ''),
+        targetAudience: resolveBilingualArray(brandDna.contentGuidelines.targetAudience, locale),
+        language: brandDna.contentGuidelines.language || 'en',
+      });
+      contentGuidelinesInitialized.current = true;
+    } else if (contentGuidelinesSuggestions) {
+      setContentGuidelinesData({
+        mainGoals: contentGuidelinesSuggestions.mainGoals || [],
+        toneOfVoice: contentGuidelinesSuggestions.toneOfVoice || [],
+        additionalGuidance: contentGuidelinesSuggestions.additionalGuidance || '',
+        targetAudience: contentGuidelinesSuggestions.targetAudience || [],
+        language: contentGuidelinesSuggestions.language || 'en',
+      });
+      contentGuidelinesInitialized.current = true;
+    }
+  }, [brandDna, contentGuidelinesSuggestions, locale]);
+
+  // ========== Handlers ==========
+
   const handleChange = async (field: string, value: string) => {
-    // Prevent console errors from browser extensions by using try-catch
     try {
       console.log('[Onboarding] handleChange:', { field, value, currentStep, workspaceId });
     } catch {
@@ -725,23 +1089,18 @@ function OnboardingPageContent() {
 
     setFormData(prev => ({ ...prev, [field]: value }));
 
-    // Validate website URL with debouncing
     if (field === 'website') {
-      // Reset server validation when website changes
       setWebsiteServerValidated(false);
 
-      // Clear previous timeout
       if (websiteValidationTimeoutRef.current) {
         clearTimeout(websiteValidationTimeoutRef.current);
       }
 
-      // Set new timeout for validation (debounce)
       websiteValidationTimeoutRef.current = setTimeout(() => {
         const error = validateWebsite(value);
         setWebsiteError(error);
-      }, 300); // Wait 300ms after user stops typing
+      }, 300);
 
-      // Persist website to localStorage so it survives OAuth redirects
       if (typeof window !== 'undefined') {
         if (value.trim()) {
           localStorage.setItem('antwork_pending_website', value.trim());
@@ -750,33 +1109,37 @@ function OnboardingPageContent() {
         }
       }
     }
-
   };
 
   const canProceedStep = () => {
-    switch (currentStep) {
-      case 1:
-        return true; // Website is optional
-      case 2:
-        return true; // Social accounts are optional
-      case 3:
-        return true; // Plans have individual buttons
-      default:
-        return false;
+    const stepType = getStepType(currentStep);
+    switch (stepType) {
+      case 'website': return true;
+      case 'extraction': return false; // Auto-advances
+      case 'brandReview': return true;
+      case 'goals': return contentGuidelinesData.mainGoals.length > 0;
+      case 'tone': return contentGuidelinesData.toneOfVoice.length > 0;
+      case 'audience': return contentGuidelinesData.targetAudience.length > 0;
+      case 'guidelines': return true; // Optional
+      case 'language': return true;
+      case 'social': return true;
+      case 'payment': return true;
+      default: return false;
     }
   };
 
   const handleNext = async () => {
     if (!canProceedStep() || currentStep >= totalSteps) return;
 
-    // Handle step 1: website entry - ensure workspace exists and save website
-    if (currentStep === 1) {
+    const stepType = getStepType(currentStep);
+
+    // Handle step 1: website entry
+    if (stepType === 'website') {
       if (!user?.uid) {
         toast.error(tToasts('userNotAuthenticated'));
         return;
       }
 
-      // Prevent multiple concurrent workspace creation attempts
       if (isCreatingWorkspace) {
         console.log('[Onboarding] Workspace setup already in progress');
         return;
@@ -789,38 +1152,32 @@ function OnboardingPageContent() {
         setIsValidatingWebsite(false);
 
         if (!validationResult.valid) {
-          // Block only for actual errors (e.g., domain not found)
           setWebsiteError(validationResult.error || t('steps.step3.validation.invalidUrl'));
           return;
         }
 
-        // Show warning as toast but allow proceeding
         if (validationResult.warning) {
           toast.info(validationResult.warning);
         }
 
         setWebsiteServerValidated(true);
-        setWebsiteError(null); // Clear any previous errors
+        setWebsiteError(null);
       }
 
       setIsCreatingWorkspace(true);
 
       try {
-        // ALWAYS check database first to prevent duplicates
         console.log('[Onboarding] Checking database for existing workspace...');
         const existingWorkspaces = await DatabaseService.getWorkspacesByUser(user.uid);
 
         let targetWorkspaceId: string;
 
         if (existingWorkspaces.length > 0) {
-          // Use existing workspace
           targetWorkspaceId = existingWorkspaces[0].id;
           console.log('[Onboarding] Using existing workspace:', targetWorkspaceId);
           setWorkspaceId(prev => prev !== targetWorkspaceId ? targetWorkspaceId : prev);
         } else {
-          // Create new workspace only if none exists
           console.log('[Onboarding] No existing workspace found, creating new workspace...');
-
           targetWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
             name: 'My Workspace',
             description: ''
@@ -831,11 +1188,12 @@ function OnboardingPageContent() {
 
         // Save website to brand DNA if provided
         if (formData.website) {
+          const normalizedWebsite = normalizeWebsiteUrl(formData.website);
           const brandDnaData: Partial<BrandDNA> = {
             workspaceId: targetWorkspaceId,
             updatedAt: Timestamp.now().toDate(),
             brandIdentity: {
-              website: normalizeWebsiteUrl(formData.website)
+              website: normalizedWebsite
             }
           };
 
@@ -843,6 +1201,26 @@ function OnboardingPageContent() {
           const brandDnaRef = doc(db, 'brand_dna', targetWorkspaceId);
           await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true });
           console.log('[Onboarding] Brand DNA data saved successfully');
+
+          // Trigger brand extraction (skipDatastore=true, pre-payment)
+          if (!extractionTriggeredRef.current) {
+            try {
+              const token = await user.getIdToken();
+              await fetch(`/api/workspace/${targetWorkspaceId}/setup`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${token}`,
+                },
+                body: JSON.stringify({ locale, skipDatastore: true }),
+              });
+              extractionTriggeredRef.current = true;
+              console.log('[Onboarding] Brand extraction triggered');
+            } catch (error) {
+              console.error('[Onboarding] Error triggering brand extraction:', error);
+              // Don't block progression
+            }
+          }
         }
       } catch (error) {
         console.error('[Onboarding] Error in workspace setup:', error);
@@ -858,10 +1236,60 @@ function OnboardingPageContent() {
   };
 
   const handleBack = () => {
-    if (currentStep > 1) {
-      setCurrentStep(currentStep - 1);
-    }
+    if (currentStep <= 1) return;
+
+    const stepType = getStepType(currentStep);
+
+    // If extraction has been triggered, don't allow going back to step 1
+    if (extractionTriggeredRef.current && currentStep === 2) return;
+
+    // If on brand review or later brand steps, don't go back to extraction or website
+    if (stepType === 'brandReview' && extractionTriggeredRef.current) return;
+
+    setCurrentStep(currentStep - 1);
   };
+
+  const handleSkipExtraction = () => {
+    console.log('[Onboarding] User skipped extraction, proceeding to brand review');
+
+    if (pollIntervalRef.current) {
+      clearInterval(pollIntervalRef.current);
+      pollIntervalRef.current = null;
+    }
+
+    const fallbackBrandDna: BrandDNA = {
+      workspaceId: workspaceId || '',
+      brandIdentity: {
+        brandName: getBrandNameFromDomain(formData.website),
+        website: formData.website,
+      },
+      contentGuidelines: {},
+    };
+
+    setBrandDna(fallbackBrandDna);
+    toast.info(t('steps.brandExtraction.skippedExtraction'));
+    setCurrentStep(3); // Advance to brand review
+  };
+
+  const handleBrandReviewDataChange = (updates: Partial<BrandReviewStepData>) => {
+    if (updates.brandDna) setBrandDna(updates.brandDna);
+    if (updates.logoPreview !== undefined) setLogoPreview(updates.logoPreview);
+    if (updates.selectedFile !== undefined) setSelectedFile(updates.selectedFile);
+  };
+
+  const handleFileSelect = async (file: File) => {
+    setSelectedFile(file);
+    const previewUrl = URL.createObjectURL(file);
+    setLogoPreview(previewUrl);
+  };
+
+  const handleContentGuidelinesChange = (updates: Partial<ContentGuidelinesStepData>) => {
+    setContentGuidelinesData(prev => ({ ...prev, ...updates }));
+  };
+
+  // No-op for step navigation within content guidelines (handled by parent)
+  const noopNext = () => {};
+  const noopBack = () => {};
 
   const handleStartTrial = async (plan: string) => {
     if (!user) {
@@ -878,44 +1306,97 @@ function OnboardingPageContent() {
     setIsLoadingPayment(true);
 
     try {
-      // Dynamically import the price IDs helper
       const { getMonthlyPriceId } = await import('@/lib/stripe-price-ids');
       const priceId = getMonthlyPriceId(plan as 'starter' | 'growth' | 'business' | 'agency');
-
-      // Get auth token for API call
       const token = await user.getIdToken();
 
-      // Determine the success redirect URL
-      // If website is provided, go directly to brand setup; otherwise go directly to dashboard
-      // Both bypass the onboarding page to avoid the brief flash
-      const websiteToUse = formData.website?.trim() ? normalizeWebsiteUrl(formData.website.trim()) : '';
-      const successRedirectUrl = websiteToUse
-        ? `${window.location.origin}/workspace/${workspaceId}/brand-setup?from=onboarding`
-        : `${window.location.origin}/workspace/${workspaceId}/dashboard?from=onboarding`;
-
-      // IMPORTANT: Save website to Brand DNA BEFORE checkout
-      // This ensures brand-setup page can trigger datastore creation when user returns from Stripe
-      if (websiteToUse) {
+      // Save complete brand data to Firestore BEFORE redirecting to Stripe
+      if (brandDna && hasWebsite) {
         try {
-          console.log('[Onboarding] Saving website to Brand DNA before checkout:', websiteToUse);
+          console.log('[Onboarding] Saving complete brand data before checkout...');
+
+          // Handle logo upload if there's a selected file
+          let finalLogoUrl = brandDna.brandIdentity?.branding?.logo;
+          if (selectedFile) {
+            try {
+              if (finalLogoUrl) {
+                const { StorageService } = await import('@/services/storage-service');
+                await StorageService.deleteWorkspaceLogo(finalLogoUrl);
+              }
+              const { StorageService } = await import('@/services/storage-service');
+              finalLogoUrl = await StorageService.uploadWorkspaceLogo(workspaceId, selectedFile);
+            } catch (uploadError) {
+              console.error('[Onboarding] Logo upload failed:', uploadError);
+            }
+          }
+
+          // Build content guidelines in bilingual format
+          const contentGuidelines: Partial<BrandDNA['contentGuidelines']> = {};
+          const currentLang = locale === 'es' ? 'es' : 'en';
+          const otherLang = currentLang === 'en' ? 'es' : 'en';
+
+          const toBilingualArray = (values: string[], rawField: 'mainGoals' | 'toneOfVoice' | 'targetAudience') => {
+            const rawValue = rawBilingualSuggestions?.[rawField];
+            const otherLangValues = rawValue && isBilingualStringArray(rawValue)
+              ? rawValue[otherLang] || []
+              : values;
+            return { [currentLang]: values, [otherLang]: otherLangValues } as { en: string[]; es: string[] };
+          };
+
+          const toBilingualString = (value: string) => {
+            const rawValue = rawBilingualSuggestions?.additionalGuidance;
+            const otherLangValue = rawValue && isBilingualString(rawValue)
+              ? rawValue[otherLang] || ''
+              : value;
+            return { [currentLang]: value, [otherLang]: otherLangValue } as { en: string; es: string };
+          };
+
+          if (contentGuidelinesData.mainGoals?.length > 0) {
+            contentGuidelines.mainGoals = toBilingualArray(contentGuidelinesData.mainGoals, 'mainGoals');
+          }
+          if (contentGuidelinesData.toneOfVoice?.length > 0) {
+            contentGuidelines.toneOfVoice = toBilingualArray(contentGuidelinesData.toneOfVoice, 'toneOfVoice');
+          }
+          if (contentGuidelinesData.targetAudience?.length > 0) {
+            contentGuidelines.targetAudience = toBilingualArray(contentGuidelinesData.targetAudience, 'targetAudience');
+          }
+          if (contentGuidelinesData.additionalGuidance?.trim()) {
+            contentGuidelines.additionalGuidance = toBilingualString(contentGuidelinesData.additionalGuidance.trim());
+          }
+          contentGuidelines.language = contentGuidelinesData.language || 'en';
+
+          // Build complete brand DNA
+          const branding = { ...brandDna.brandIdentity?.branding };
+          if (finalLogoUrl !== undefined) branding.logo = finalLogoUrl;
+
+          const completeBrandDna = {
+            ...brandDna,
+            brandIdentity: { ...brandDna.brandIdentity, branding },
+            contentGuidelines: Object.fromEntries(
+              Object.entries(contentGuidelines).filter(([, value]) => value !== undefined)
+            ),
+            updatedAt: Timestamp.now(),
+          };
+
+          // Update workspace name and logo
+          const workspaceName = brandDna.brandIdentity?.brandName || 'My Workspace';
+          await DatabaseService.updateWorkspace(workspaceId, {
+            name: workspaceName,
+            ...(finalLogoUrl ? { logoUrl: finalLogoUrl } : {}),
+          });
+
+          // Save brand DNA
           const brandDnaRef = doc(db, 'brand_dna', workspaceId);
-          await setDoc(
-            brandDnaRef,
-            {
-              workspaceId,
-              brandIdentity: {
-                website: websiteToUse,
-              },
-              updatedAt: Timestamp.now(),
-            },
-            { merge: true }
-          );
-          console.log('[Onboarding] Website saved to Brand DNA before checkout');
+          await setDoc(brandDnaRef, completeBrandDna as unknown as Record<string, unknown>, { merge: true });
+          console.log('[Onboarding] Complete brand data saved before checkout');
         } catch (error) {
-          console.error('[Onboarding] Error saving website to Brand DNA:', error);
-          // Don't block checkout - brand-setup can still work without this
+          console.error('[Onboarding] Error saving brand data before checkout:', error);
+          // Don't block checkout
         }
       }
+
+      // Always redirect to dashboard after payment (brand setup was done pre-payment)
+      const successRedirectUrl = `${window.location.origin}/workspace/${workspaceId}/dashboard?from=onboarding`;
 
       // Create Stripe Checkout session
       const response = await fetch('/api/stripe/create-checkout-session', {
@@ -940,32 +1421,25 @@ function OnboardingPageContent() {
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         console.error('Checkout session error:', errorData);
-        
-        // Handle 409 Conflict - user already has an active subscription
+
         if (response.status === 409) {
-          console.log('[Onboarding] User already has an active subscription, skipping payment step');
           toast.success('You already have an active subscription! Continuing with setup...');
           setIsLoadingPayment(false);
-
-          // Subscription already exists - redirect to home (auth guard will route appropriately)
           window.location.href = '/home';
           return;
         }
-        
-        // Handle 400 - redirect to portal for plan changes
+
         if (response.status === 400 && errorData.redirectToPortal) {
           toast.error('You already have a subscription. Please manage it from your billing portal.');
           setIsLoadingPayment(false);
           return;
         }
-        
+
         throw new Error(errorData.error || 'Failed to create checkout session');
       }
 
       const data = await response.json();
-      console.log('[Onboarding] Checkout session created:', { sessionId: data.sessionId });
 
-      // Redirect to Stripe Checkout
       if (data.url) {
         window.location.href = data.url;
       } else {
@@ -978,139 +1452,35 @@ function OnboardingPageContent() {
     }
   };
 
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const handleComplete = async () => {
-    if (!user?.uid) {
-      toast.error(tToasts('userNotAuthenticated'));
-      return;
-    }
-
-    // Prevent redirect loop by blocking the useEffect redirect
-    isCompletingOnboarding.current = true;
-    hasCompletedRef.current = true;
-
-    try {
-      console.log('[Onboarding] Starting completion process...');
-      
-      // Workspace should already exist from step 1
-      if (!workspaceId) {
-        console.error('[Onboarding] CRITICAL: No workspace found after creation attempt!');
-        toast.error(tToasts('failedCreateWorkspaceRefresh'));
-        isCompletingOnboarding.current = false;
-        return;
-      }
-      
-      const finalWorkspaceId = workspaceId;
-      console.log('[Onboarding] Using workspace:', finalWorkspaceId);
-      
-      // Subscription existence (set by Stripe webhook) is the single source of truth
-      
-      // Step 2: Create/update brand profile with all collected data
-      console.log('[Onboarding] Saving brand profile...');
-      console.log('[Onboarding] Current formData:', formData);
-      
-      // Only include website if it has a value to avoid overwriting with empty strings
-      const brandDnaData: Partial<BrandDNA> = {
-        workspaceId: finalWorkspaceId,
-        updatedAt: Timestamp.now().toDate(),
-        brandIdentity: {}
-      };
-      
-      // Only add website if it has a value
-      if (formData.website) {
-        brandDnaData.brandIdentity = {
-          website: formData.website
-        };
-      }
-      
-      console.log('[Onboarding] Brand DNA data to save:', brandDnaData);
-      const brandDnaRef = doc(db, 'brand_dna', finalWorkspaceId);
-      await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true });
-      console.log('[Onboarding] Brand DNA saved successfully');
-      
-      // Step 3: Refresh workspace context and verify
-      console.log('[Onboarding] Refreshing workspace data...');
-      await refreshData();
-      
-      // Verify workspace exists before redirecting
-      const verifyWorkspace = await DatabaseService.getWorkspacesByUser(user.uid);
-      console.log('[Onboarding] Verification: workspaces found:', verifyWorkspace.length);
-      
-      if (verifyWorkspace.length === 0) {
-        console.error('[Onboarding] CRITICAL: No workspace found after creation attempt!');
-        toast.error(tToasts('failedCreateWorkspaceRefresh'));
-        isCompletingOnboarding.current = false;
-        return;
-      }
-      
-      // Step 4: Clean up onboarding flag in localStorage (tour completed flag)
-      console.log('[Onboarding] Cleaning up localStorage...');
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('antwork_tour_completed');
-      }
-      
-      // Step 5: Redirect to dashboard
-      const redirectUrl = `/workspace/${finalWorkspaceId}/dashboard`;
-      
-      // Note: Vertex AI Search datastore creation now starts automatically in the background
-      // immediately after workspace creation (if website was provided)
-      // See workspace-setup-service.ts for the datastore creation trigger
-      
-      toast.success(tToasts('welcome'));
-      
-      console.log('[Onboarding] Redirecting to workspace dashboard...', { redirectUrl });
-      // Use replace instead of push to avoid back button issues
-      router.replace(redirectUrl);
-    } catch (error) {
-      console.error('[Onboarding] Error during onboarding completion:', error);
-      toast.error(tToasts('failedCompleteSetup'));
-      isCompletingOnboarding.current = false;
-    }
-  };
-
   const handleConnectSocial = async (platform: 'twitter' | 'facebook' | 'instagram' | 'linkedin' | 'youtube' | 'threads' | 'tiktok' | 'pinterest') => {
     if (!user?.uid) {
       toast.error('Please sign in to continue');
       return;
     }
 
-    // Check account limit during onboarding (5 accounts max)
     if (connectedAccounts.length >= 5) {
       toast.error(tToasts('socialLimitReached'));
       return;
     }
 
-    // Workspace should already exist from step 1
-    // If it doesn't exist, something went wrong - show error
     if (!workspaceId) {
       console.error('[Onboarding] No workspace found when trying to connect social account');
       toast.error(tToasts('failedCreateWorkspace'));
       return;
     }
-    
-    const targetWorkspaceId = workspaceId;
 
-    // Map platform names to API endpoints
+    const targetWorkspaceId = workspaceId;
     const platformMap: Record<string, string> = {
-      twitter: 'x',
-      facebook: 'facebook',
-      instagram: 'instagram',
-      linkedin: 'linkedin',
-      youtube: 'youtube',
-      threads: 'threads',
-      tiktok: 'tiktok',
-      pinterest: 'pinterest'
+      twitter: 'x', facebook: 'facebook', instagram: 'instagram',
+      linkedin: 'linkedin', youtube: 'youtube', threads: 'threads',
+      tiktok: 'tiktok', pinterest: 'pinterest'
     };
 
     const apiPlatform = platformMap[platform];
-    
     if (!apiPlatform) {
       toast.error(`${platform} connection coming soon!`);
       return;
     }
-
-    // YouTube is now supported, no need to block it
 
     try {
       if (apiPlatform === 'threads') {
@@ -1119,13 +1489,13 @@ function OnboardingPageContent() {
         url.searchParams.set('token', token);
         url.searchParams.set('workspaceId', targetWorkspaceId);
         url.searchParams.set('userId', user.uid);
-        url.searchParams.set('onboarding', 'true'); // Mark as onboarding flow
+        url.searchParams.set('onboarding', 'true');
         window.location.href = url.toString();
       } else {
         const url = new URL(`/api/socials/${apiPlatform}/connect`, window.location.origin);
         url.searchParams.set('workspaceId', targetWorkspaceId);
         url.searchParams.set('userId', user.uid);
-        url.searchParams.set('onboarding', 'true'); // Mark as onboarding flow
+        url.searchParams.set('onboarding', 'true');
         window.location.href = url.toString();
       }
     } catch (error) {
@@ -1134,76 +1504,100 @@ function OnboardingPageContent() {
     }
   };
 
+  // ========== Render guards ==========
 
-  // Check if we're returning from OAuth - if so, don't show loading screen while auth hydrates
   const success = searchParams.get('success');
   const error = searchParams.get('error');
   const isReturningFromOAuth = success || error;
-  
-  // Check if loop was detected - if so, don't show redirecting screen, show onboarding form
   const loopWasDetected = user?.uid ? sessionStorage.getItem(`onboarding_loop_detected_${user.uid}`) === 'true' : false;
-  
+
   if (!user) {
-    // If returning from OAuth, show the onboarding page even without user (auth will hydrate)
     if (!isReturningFromOAuth) {
       return <BrandedLoading message={t('loading.redirecting')} size="sm" />;
     }
   } else if (subscription && !subscriptionLoading && !loopWasDetected && !isRecoveryMode) {
-    // Only show redirecting if loop was NOT detected and NOT in recovery mode
     return <BrandedLoading message={t('loading.redirecting')} size="sm" />;
   }
 
-  const steps = [
-    { number: 1, title: t('steps.step3.title') }, // Website
-    { number: 2, title: t('steps.step4.title') }, // Social connections
-    { number: 3, title: t('steps.step5.title') }, // Plan selection
-  ];
+  // Show loading while determining the correct starting step (prevents flicker of step 1)
+  if (isResolvingStep) {
+    return <BrandedLoading message={t('loading.redirecting')} size="sm" />;
+  }
+
+  // Build step list for sidebar
+  const steps = hasWebsite
+    ? [
+        { number: 1, title: t('steps.step3.title') },
+        { number: 2, title: t('steps.brandExtraction.title') },
+        { number: 3, title: t('steps.brandReview.title') },
+        { number: 4, title: tSetup('steps.mainGoals') },
+        { number: 5, title: tSetup('steps.toneOfVoice') },
+        { number: 6, title: tSetup('steps.targetAudience') },
+        { number: 7, title: tSetup('steps.contentGuidelines') },
+        { number: 8, title: t('steps.language.title') },
+        { number: 9, title: t('steps.step4.title') },
+        { number: 10, title: t('steps.step5.title') },
+      ]
+    : [
+        { number: 1, title: t('steps.step3.title') },
+        { number: 2, title: t('steps.step4.title') },
+        { number: 3, title: t('steps.step5.title') },
+      ];
+
+  const stepType = getStepType(currentStep);
+  const paymentStep = getPaymentStep();
+
+  // Determine max-width for content area
+  const getContentMaxWidth = () => {
+    if (stepType === 'payment') return 'max-w-7xl';
+    if (stepType === 'social') return 'max-w-5xl';
+    if (stepType === 'brandReview' || stepType === 'goals' || stepType === 'tone' || stepType === 'audience' || stepType === 'guidelines' || stepType === 'language') return 'max-w-3xl';
+    return 'max-w-2xl';
+  };
+
+  // Determine if footer should show Continue button (not on payment or extraction steps)
+  const showContinueButton = stepType !== 'payment' && stepType !== 'extraction';
+
+  // Determine if back button should be disabled
+  const isBackDisabled = currentStep === 1
+    || (stepType === 'extraction' && extractionTriggeredRef.current)
+    || (stepType === 'brandReview' && extractionTriggeredRef.current);
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-palette-dark">
       {/* Left Sidebar - Navy Blue with Progress - Hidden on Mobile */}
       <div className="hidden md:flex w-[400px] bg-palette-navy text-white p-8 flex-col relative overflow-hidden border-r border-palette-cream/10">
-        {/* Decorative background pattern */}
         <div className="absolute inset-0 opacity-5">
           <div className="absolute top-0 left-0 w-64 h-64 bg-palette-gold rounded-full -translate-x-1/2 -translate-y-1/2"></div>
           <div className="absolute bottom-0 right-0 w-96 h-96 bg-palette-blue rounded-full translate-x-1/3 translate-y-1/3"></div>
         </div>
 
         <div className="relative z-10 flex flex-col h-full">
-          {/* Logo and Welcome */}
           <div className="mb-12">
             <div className="mb-6">
-              <Image 
-                src="/logo.svg" 
-                alt="Antwork Logo" 
-                width={48} 
-                height={48}
-                className="object-contain brightness-0 invert"
-              />
+              <Image src="/logo.svg" alt="Antwork Logo" width={48} height={48} className="object-contain brightness-0 invert" />
             </div>
             <h1 className="text-3xl font-bold mb-2">{t('welcome.title')}</h1>
-            <p className="text-white/70 text-sm">
-              {t('welcome.subtitleExtended')}
-            </p>
+            <p className="text-white/70 text-sm">{t('welcome.subtitleExtended')}</p>
           </div>
 
-          {/* Setup Progress */}
           <div className="mb-6">
             <h3 className="text-sm font-semibold mb-4 text-white/90">{t('steps.setupProgress')}</h3>
             <div className="space-y-3">
               {steps.map((step) => {
                 const isVisited = visitedSteps.has(step.number);
                 const isCurrent = currentStep === step.number;
-                const isClickable = isVisited;
-                
+                const isExtractionStep = hasWebsite && step.number === 2;
+                const isClickable = isVisited && !(isExtractionStep && extractionTriggeredRef.current) && !(extractionTriggeredRef.current && step.number === 1);
+
                 return (
-                  <div 
+                  <div
                     key={step.number}
                     className={`flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 ${
                       isCurrent ? 'bg-white/10' : ''
                     } ${
-                      isClickable 
-                        ? 'cursor-pointer hover:bg-white/5' 
+                      isClickable
+                        ? 'cursor-pointer hover:bg-white/5'
                         : 'cursor-not-allowed opacity-60'
                     }`}
                     onClick={() => {
@@ -1214,20 +1608,24 @@ function OnboardingPageContent() {
                   >
                     <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                       isCurrent
-                        ? 'bg-white text-palette-navy' 
-                        : isVisited
+                        ? 'bg-white text-palette-navy'
+                        : isVisited && !isCurrent
                         ? 'bg-white/30 text-white'
                         : 'bg-white/10 text-white/50'
                     }`}>
-                      {step.number}
+                      {isExtractionStep && isCurrent && extractionProgress < 100 ? (
+                        <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      ) : isVisited && !isCurrent ? (
+                        <CheckCircle2 className="w-4 h-4" />
+                      ) : (
+                        step.number
+                      )}
                     </div>
                     <div className="flex-1">
                       <div className={`text-sm font-medium transition-all ${
-                        isCurrent
-                          ? 'text-white' 
-                          : isVisited
-                          ? 'text-white/80'
-                          : 'text-white/50'
+                        isCurrent ? 'text-white'
+                        : isVisited ? 'text-white/80'
+                        : 'text-white/50'
                       }`}>
                         {step.title}
                       </div>
@@ -1238,14 +1636,13 @@ function OnboardingPageContent() {
             </div>
           </div>
 
-          {/* Progress Bar */}
           <div className="mt-auto">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm text-white/70">{t('steps.progress')}</span>
               <span className="text-sm font-semibold text-white">{currentStep} of {totalSteps}</span>
             </div>
             <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-              <div 
+              <div
                 className="h-full bg-palette-gold rounded-full transition-all duration-500 ease-out"
                 style={{ width: `${(currentStep / totalSteps) * 100}%` }}
               ></div>
@@ -1254,16 +1651,10 @@ function OnboardingPageContent() {
         </div>
       </div>
 
-      {/* Mobile Progress Header - Shown only on Mobile */}
+      {/* Mobile Progress Header */}
       <div className="md:hidden bg-palette-navy text-white px-4 py-4">
         <div className="flex items-center gap-3 mb-3">
-          <Image 
-            src="/logo.svg" 
-            alt="Antwork Logo" 
-            width={32} 
-            height={32}
-            className="object-contain brightness-0 invert"
-          />
+          <Image src="/logo.svg" alt="Antwork Logo" width={32} height={32} className="object-contain brightness-0 invert" />
           <div className="flex-1">
             <h1 className="text-lg font-bold">{t('welcome.mobileTitle')}</h1>
             <p className="text-xs text-white/70">
@@ -1272,7 +1663,7 @@ function OnboardingPageContent() {
           </div>
         </div>
         <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-          <div 
+          <div
             className="h-full bg-palette-gold rounded-full transition-all duration-500 ease-out"
             style={{ width: `${(currentStep / totalSteps) * 100}%` }}
           ></div>
@@ -1284,18 +1675,16 @@ function OnboardingPageContent() {
 
       {/* Right Content Area */}
       <div className="flex-1 flex flex-col">
-        {/* Main Content - Add padding bottom on mobile for fixed footer */}
         <div className="flex-1 flex px-4 sm:px-6 md:px-12 pb-24 md:pb-12 pt-6 md:pt-12 items-start md:items-center justify-center overflow-y-auto">
-          <div className={`w-full ${currentStep === 3 ? 'max-w-7xl' : currentStep === 2 ? 'max-w-5xl' : 'max-w-2xl'}`}>
-            {/* Show loading state until we've determined the correct initial step (prevents flash when returning from OAuth) */}
+          <div className={`w-full ${getContentMaxWidth()}`}>
             {!hasInitializedStep && (
               <div className="flex items-center justify-center py-12">
                 <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-palette-gold"></div>
               </div>
             )}
 
-            {/* Step 1: Website */}
-            {hasInitializedStep && currentStep === 1 && (
+            {/* Step: Website */}
+            {hasInitializedStep && stepType === 'website' && (
               <div className="animate-in fade-in duration-300">
                 <div className="flex items-center gap-2 mb-3">
                   <h2 className="text-2xl md:text-3xl font-bold text-palette-cream">{t('steps.step3.title')}</h2>
@@ -1306,10 +1695,7 @@ function OnboardingPageContent() {
                           <Info className="w-5 h-5" />
                         </button>
                       </TooltipTrigger>
-                      <TooltipContent 
-                        side="right" 
-                        className="max-w-xs bg-palette-navy text-white border-palette-cream/20 p-4"
-                      >
+                      <TooltipContent side="right" className="max-w-xs bg-palette-navy text-white border-palette-cream/20 p-4">
                         <p className="text-sm">
                           We&apos;ll use your website to create a personalized knowledge base for AI-powered content generation:
                         </p>
@@ -1326,10 +1712,9 @@ function OnboardingPageContent() {
                 <p className="text-palette-cream/70 mb-6 md:mb-8 text-sm md:text-base">
                   We&apos;ll analyze your website to create AI-powered, on-brand content.
                 </p>
-                
+
                 <div className="space-y-4">
                   <div className="relative group">
-                    {/* Favicon or Globe icon on the left */}
                     <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center pointer-events-none z-10">
                       {faviconUrl && !faviconError && !websiteError ? (
                         <div className="w-5 h-5 relative flex items-center justify-center">
@@ -1348,23 +1733,18 @@ function OnboardingPageContent() {
                         </div>
                       ) : (
                         <Globe className={`w-5 h-5 transition-colors duration-200 ${
-                          websiteError
-                            ? 'text-red-500'
-                            : formData.website
-                            ? 'text-green-500'
-                            : 'text-palette-cream/60 group-hover:text-palette-gold'
+                          websiteError ? 'text-red-500'
+                          : formData.website ? 'text-green-500'
+                          : 'text-palette-cream/60 group-hover:text-palette-gold'
                         }`} />
                       )}
                     </div>
 
-                    {/* https:// prefix */}
                     <div className="absolute left-12 top-1/2 -translate-y-1/2 flex items-center pointer-events-none z-10">
                       <span className={`text-sm font-medium transition-colors ${
-                        websiteError
-                          ? 'text-red-400'
-                          : formData.website
-                          ? 'text-palette-cream'
-                          : 'text-palette-cream/60'
+                        websiteError ? 'text-red-400'
+                        : formData.website ? 'text-palette-cream'
+                        : 'text-palette-cream/60'
                       }`}>
                         https://
                       </span>
@@ -1377,15 +1757,11 @@ function OnboardingPageContent() {
                       value={formData.website}
                       onChange={(e) => {
                         const value = e.target.value;
-                        try {
-                          handleChange('website', value);
-                        } catch {
-                          setFormData(prev => ({ ...prev, website: value }));
-                        }
+                        try { handleChange('website', value); } catch { setFormData(prev => ({ ...prev, website: value })); }
                       }}
                       onBlur={(e) => {
-                        const error = validateWebsite(e.target.value);
-                        setWebsiteError(error);
+                        const err = validateWebsite(e.target.value);
+                        setWebsiteError(err);
                       }}
                       className={`bg-palette-dark-lighter/80 border-2 transition-all duration-200 h-12 pl-24 pr-12 text-base rounded-lg ${
                         websiteError
@@ -1396,7 +1772,6 @@ function OnboardingPageContent() {
                       } text-palette-cream placeholder:text-palette-cream/40`}
                     />
 
-                    {/* Status icon on the right */}
                     {websiteError && (
                       <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none animate-in fade-in">
                         <div className="flex items-center justify-center w-6 h-6 rounded-full bg-red-500/20">
@@ -1415,98 +1790,276 @@ function OnboardingPageContent() {
 
                   {websiteError && (
                     <div className="flex items-start gap-3 p-3 bg-red-500/10 border border-red-500/30 rounded-lg animate-in fade-in slide-in-from-top-1">
-                      <div className="flex-shrink-0 mt-0.5">
-                        <AlertCircle className="w-4 h-4 text-red-400" />
-                      </div>
-                      <p className="text-sm text-red-300 leading-relaxed">
-                        {websiteError}
-                      </p>
+                      <div className="flex-shrink-0 mt-0.5"><AlertCircle className="w-4 h-4 text-red-400" /></div>
+                      <p className="text-sm text-red-300 leading-relaxed">{websiteError}</p>
                     </div>
                   )}
                   {!websiteError && formData.website && (
                     <div className="flex items-start gap-3 p-3 bg-green-500/10 border border-green-500/30 rounded-lg animate-in fade-in slide-in-from-top-1">
-                      <div className="flex-shrink-0 mt-0.5">
-                        <CheckCircle2 className="w-4 h-4 text-green-400" />
-                      </div>
-                      <p className="text-sm text-green-300 leading-relaxed">
-                        {t('steps.step3.validation.looksGood')}
-                      </p>
+                      <div className="flex-shrink-0 mt-0.5"><CheckCircle2 className="w-4 h-4 text-green-400" /></div>
+                      <p className="text-sm text-green-300 leading-relaxed">{t('steps.step3.validation.looksGood')}</p>
                     </div>
                   )}
                   {!formData.website && (
-                    <p className="text-xs text-palette-cream/50 italic text-center">
-                      {t('steps.step3.optional')}
-                    </p>
+                    <p className="text-xs text-palette-cream/50 italic text-center">{t('steps.step3.optional')}</p>
                   )}
                 </div>
               </div>
             )}
 
-            {/* Step 2: Social Media Accounts (previously step 3) */}
-            {hasInitializedStep && currentStep === 2 && (
+            {/* Step: Brand Extraction Loading */}
+            {hasInitializedStep && stepType === 'extraction' && (
+              <div className="animate-in fade-in duration-300">
+                <div className="flex flex-col items-center max-w-md w-full mx-auto">
+                  {/* Brand Logo/Favicon */}
+                  <div className="mb-6 relative">
+                    {logoPreview ? (
+                      <Image src={logoPreview} alt="Brand Logo" width={80} height={80} className="rounded-full object-contain bg-white/10 p-2" />
+                    ) : formData.website && getFaviconFromWebsite(formData.website) && !extractionFaviconError ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={getFaviconFromWebsite(formData.website)!}
+                        alt="Brand Favicon"
+                        width={64}
+                        height={64}
+                        className="rounded-lg object-contain bg-white p-3"
+                        onError={() => setExtractionFaviconError(true)}
+                      />
+                    ) : (
+                      <Image src="/logo.svg" alt="Antwork Logo" width={64} height={64} className="rounded-lg object-contain bg-white/10 p-3" />
+                    )}
+                  </div>
+
+                  {/* Domain Name */}
+                  {formData.website && (
+                    <p className="text-palette-orange font-semibold text-lg mb-2 text-center">
+                      {getDomainFromUrl(formData.website)}
+                    </p>
+                  )}
+
+                  <h2 className="text-2xl font-bold text-white mb-6 text-center">
+                    {t('steps.brandExtraction.title')}
+                  </h2>
+
+                  {/* Progress Bar */}
+                  <div className="w-full mb-6">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm text-white/60">{t('steps.brandExtraction.progress')}</span>
+                      <span className="text-sm font-semibold text-white">{Math.round(extractionProgress)}%</span>
+                    </div>
+                    <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-palette-orange to-palette-orange/80 rounded-full transition-all duration-500 ease-out"
+                        style={{ width: `${extractionProgress}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Task indicators */}
+                  <div className="w-full space-y-2">
+                    <div className={`flex items-center gap-3 p-3 rounded-lg ${extractionProgress >= 20 ? 'bg-green-500/10 border border-green-500/30' : 'bg-palette-orange/10 border border-palette-orange/30'}`}>
+                      <div className={`flex items-center justify-center w-6 h-6 rounded-full ${extractionProgress >= 20 ? 'bg-green-500/20 text-green-500' : 'bg-palette-orange/20 text-palette-orange'}`}>
+                        {extractionProgress >= 20 ? <CheckCircle2 className="w-4 h-4" /> : <div className="w-3 h-3 border-2 border-palette-orange border-t-transparent rounded-full animate-spin" />}
+                      </div>
+                      <span className="text-sm text-white/90">{t('steps.brandExtraction.loadingWorkspace')}</span>
+                    </div>
+
+                    <div className={`flex items-center gap-3 p-3 rounded-lg ${extractionProgress >= 60 ? 'bg-green-500/10 border border-green-500/30' : extractionProgress >= 20 ? 'bg-palette-orange/10 border border-palette-orange/30' : 'bg-white/5 border border-white/10'}`}>
+                      <div className={`flex items-center justify-center w-6 h-6 rounded-full ${extractionProgress >= 60 ? 'bg-green-500/20 text-green-500' : extractionProgress >= 20 ? 'bg-palette-orange/20 text-palette-orange' : 'bg-white/10 text-white/40'}`}>
+                        {extractionProgress >= 60 ? <CheckCircle2 className="w-4 h-4" /> : extractionProgress >= 20 ? <div className="w-3 h-3 border-2 border-palette-orange border-t-transparent rounded-full animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                      </div>
+                      <div className="flex-1">
+                        <span className="text-sm text-white/90">{t('steps.brandExtraction.extractingBrandIdentity')}</span>
+                        {extractionStatus === 'retrying' && (
+                          <p className="text-xs text-palette-orange/80 mt-0.5">{t('steps.brandExtraction.retrying')}</p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className={`flex items-center gap-3 p-3 rounded-lg ${extractionProgress >= 100 ? 'bg-green-500/10 border border-green-500/30' : extractionProgress >= 60 ? 'bg-palette-orange/10 border border-palette-orange/30' : 'bg-white/5 border border-white/10'}`}>
+                      <div className={`flex items-center justify-center w-6 h-6 rounded-full ${extractionProgress >= 100 ? 'bg-green-500/20 text-green-500' : extractionProgress >= 60 ? 'bg-palette-orange/20 text-palette-orange' : 'bg-white/10 text-white/40'}`}>
+                        {extractionProgress >= 100 ? <CheckCircle2 className="w-4 h-4" /> : extractionProgress >= 60 ? <div className="w-3 h-3 border-2 border-palette-orange border-t-transparent rounded-full animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                      </div>
+                      <span className="text-sm text-white/90">{t('steps.brandExtraction.extractingContentGuidelines')}</span>
+                    </div>
+                  </div>
+
+                  {/* Skip option */}
+                  {showSkipExtraction && (
+                    <div className="mt-6 text-center">
+                      <p className="text-white/60 text-sm mb-3">{t('steps.brandExtraction.takingLonger')}</p>
+                      <Button
+                        variant="ghost"
+                        onClick={handleSkipExtraction}
+                        className="text-palette-orange hover:text-palette-orange/80 hover:bg-palette-orange/10"
+                      >
+                        {t('steps.brandExtraction.skip')}
+                      </Button>
+                    </div>
+                  )}
+
+                  {!showSkipExtraction && (
+                    <p className="text-white/40 text-xs text-center mt-6">{t('steps.brandExtraction.hint')}</p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Step: Brand Review */}
+            {hasInitializedStep && stepType === 'brandReview' && brandDna && (
+              <div className="animate-in fade-in duration-300">
+                <div className="mb-6 md:mb-8 text-center">
+                  <h2 className="text-2xl md:text-3xl font-bold text-white mb-2 md:mb-3">
+                    {t('steps.brandReview.title')}
+                  </h2>
+                  <p className="text-sm md:text-base text-gray-400">
+                    {t('steps.brandReview.description')}
+                  </p>
+                </div>
+                <BasicInformationStep
+                  data={{ brandDna, logoPreview, selectedFile }}
+                  onChange={handleBrandReviewDataChange}
+                  onFileSelect={handleFileSelect}
+                />
+              </div>
+            )}
+
+            {/* Step: Main Goals */}
+            {hasInitializedStep && stepType === 'goals' && (
+              <div className="animate-in fade-in duration-300">
+                <div className="mb-6 md:mb-8 text-center">
+                  <h2 className="text-2xl md:text-4xl font-bold text-white mb-2 md:mb-3">
+                    {tSetup('contentSteps.goals.title')}
+                  </h2>
+                  <p className="text-sm md:text-base text-gray-400">
+                    {tSetup('contentSteps.goals.description')}
+                  </p>
+                </div>
+                <MainGoalsStep
+                  data={contentGuidelinesData}
+                  suggestions={contentGuidelinesSuggestions || undefined}
+                  onChange={handleContentGuidelinesChange}
+                  onNext={noopNext}
+                  onBack={noopBack}
+                  isFirst={true}
+                  isLast={false}
+                />
+              </div>
+            )}
+
+            {/* Step: Tone of Voice */}
+            {hasInitializedStep && stepType === 'tone' && (
+              <div className="animate-in fade-in duration-300">
+                <div className="mb-6 md:mb-8 text-center">
+                  <h2 className="text-2xl md:text-4xl font-bold text-white mb-2 md:mb-3">
+                    {tSetup('contentSteps.tone.title')}
+                  </h2>
+                  <p className="text-sm md:text-base text-gray-400">
+                    {tSetup('contentSteps.tone.description')}
+                  </p>
+                </div>
+                <ToneOfVoiceStep
+                  data={contentGuidelinesData}
+                  suggestions={contentGuidelinesSuggestions || undefined}
+                  onChange={handleContentGuidelinesChange}
+                  onNext={noopNext}
+                  onBack={noopBack}
+                  isFirst={false}
+                  isLast={false}
+                />
+              </div>
+            )}
+
+            {/* Step: Target Audience */}
+            {hasInitializedStep && stepType === 'audience' && (
+              <div className="animate-in fade-in duration-300">
+                <div className="mb-6 md:mb-8 text-center">
+                  <h2 className="text-2xl md:text-4xl font-bold text-white mb-2 md:mb-3">
+                    {tSetup('contentSteps.audience.title')}
+                  </h2>
+                  <p className="text-sm md:text-base text-gray-400">
+                    {tSetup('contentSteps.audience.description')}
+                  </p>
+                </div>
+                <TargetAudienceStep
+                  data={contentGuidelinesData}
+                  suggestions={contentGuidelinesSuggestions || undefined}
+                  onChange={handleContentGuidelinesChange}
+                  onNext={noopNext}
+                  onBack={noopBack}
+                  isFirst={false}
+                  isLast={false}
+                />
+              </div>
+            )}
+
+            {/* Step: Additional Guidance */}
+            {hasInitializedStep && stepType === 'guidelines' && (
+              <div className="animate-in fade-in duration-300">
+                <div className="mb-6 md:mb-8 text-center">
+                  <h2 className="text-2xl md:text-4xl font-bold text-white mb-2 md:mb-3">
+                    {tSetup('contentSteps.guidelines.title')}
+                  </h2>
+                  <p className="text-sm md:text-base text-gray-400">
+                    {tSetup('contentSteps.guidelines.description')}
+                  </p>
+                </div>
+                <ContentGuidelinesStep
+                  data={contentGuidelinesData}
+                  suggestions={contentGuidelinesSuggestions || undefined}
+                  onChange={handleContentGuidelinesChange}
+                  onNext={noopNext}
+                  onBack={noopBack}
+                  isFirst={false}
+                  isLast={false}
+                />
+              </div>
+            )}
+
+            {/* Step: Language */}
+            {hasInitializedStep && stepType === 'language' && (
+              <div className="animate-in fade-in duration-300">
+                <div className="mb-6 md:mb-8 text-center">
+                  <h2 className="text-2xl md:text-4xl font-bold text-white mb-2 md:mb-3">
+                    {tSetup('contentSteps.language.title')}
+                  </h2>
+                  <p className="text-sm md:text-base text-gray-400">
+                    {tSetup('contentSteps.language.description')}
+                  </p>
+                </div>
+                <LanguageStep
+                  data={contentGuidelinesData}
+                  suggestions={contentGuidelinesSuggestions || undefined}
+                  onChange={handleContentGuidelinesChange}
+                  onNext={noopNext}
+                  onBack={noopBack}
+                  isFirst={false}
+                  isLast={true}
+                />
+              </div>
+            )}
+
+            {/* Step: Social Media Accounts */}
+            {hasInitializedStep && stepType === 'social' && (
               <div className="animate-in fade-in duration-300">
                 <div className="mb-4 md:mb-6 p-3 md:p-4 bg-palette-dark border border-palette-cream/10 rounded-lg">
-                  <p className="text-xs md:text-sm text-palette-cream/80">
-                    {t('steps.step4.tip')}
-                  </p>
+                  <p className="text-xs md:text-sm text-palette-cream/80">{t('steps.step4.tip')}</p>
                 </div>
 
                 <h2 className="text-2xl md:text-3xl font-bold text-palette-cream mb-3">{t('steps.step4.title')}</h2>
-                <p className="text-palette-cream/70 mb-6 md:mb-8 text-sm md:text-base">
-                  {t('steps.step4.description')}
-                </p>
-                
-                {/* Social Icon Buttons */}
+                <p className="text-palette-cream/70 mb-6 md:mb-8 text-sm md:text-base">{t('steps.step4.description')}</p>
+
                 <div className="flex items-center gap-3 md:gap-4 flex-wrap mb-6 md:mb-8">
-                  <SocialIconButton
-                    platform="linkedin"
-                    onConnect={() => handleConnectSocial('linkedin')}
-                    disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
-                  />
-                  <SocialIconButton
-                    platform="youtube"
-                    onConnect={() => handleConnectSocial('youtube')}
-                    disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
-                  />
-                  <SocialIconButton
-                    platform="x"
-                    onConnect={() => handleConnectSocial('twitter')}
-                    disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
-                  />
-                  <SocialIconButton
-                    platform="facebook"
-                    onConnect={() => handleConnectSocial('facebook')}
-                    disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
-                  />
-                  <SocialIconButton
-                    platform="instagram"
-                    onConnect={() => handleConnectSocial('instagram')}
-                    disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
-                  />
-                  {/* Hidden for MVP - Reddit */}
-                  {/* <SocialIconButton
-                    platform="reddit"
-                    onConnect={() => handleConnectSocial('reddit')}
-                    disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
-                  /> */}
-                  <SocialIconButton
-                    platform="tiktok"
-                    onConnect={() => handleConnectSocial('tiktok')}
-                    disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
-                  />
-                  <SocialIconButton
-                    platform="pinterest"
-                    onConnect={() => handleConnectSocial('pinterest')}
-                    disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
-                  />
-                  <SocialIconButton
-                    platform="threads"
-                    onConnect={() => handleConnectSocial('threads')}
-                    disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
-                  />
+                  <SocialIconButton platform="linkedin" onConnect={() => handleConnectSocial('linkedin')} disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5} />
+                  <SocialIconButton platform="youtube" onConnect={() => handleConnectSocial('youtube')} disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5} />
+                  <SocialIconButton platform="x" onConnect={() => handleConnectSocial('twitter')} disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5} />
+                  <SocialIconButton platform="facebook" onConnect={() => handleConnectSocial('facebook')} disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5} />
+                  <SocialIconButton platform="instagram" onConnect={() => handleConnectSocial('instagram')} disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5} />
+                  <SocialIconButton platform="tiktok" onConnect={() => handleConnectSocial('tiktok')} disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5} />
+                  <SocialIconButton platform="pinterest" onConnect={() => handleConnectSocial('pinterest')} disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5} />
+                  <SocialIconButton platform="threads" onConnect={() => handleConnectSocial('threads')} disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5} />
                 </div>
 
-                {/* Connected Accounts */}
                 {loadingAccounts ? (
                   <BrandedLoading variant="inline" message={t('steps.step4.loadingAccounts')} size="sm" />
                 ) : connectedAccounts.length > 0 ? (
@@ -1515,11 +2068,7 @@ function OnboardingPageContent() {
                     <div className="flex flex-wrap gap-6 sm:gap-8">
                       {connectedAccounts.map((account) => (
                         <div key={account.id} className="w-[120px] sm:w-[140px] flex-shrink-0">
-                        <ConnectedSocialAccount
-                          account={account}
-                          showDisconnect={false}
-                          size="md"
-                        />
+                          <ConnectedSocialAccount account={account} showDisconnect={false} size="md" />
                         </div>
                       ))}
                     </div>
@@ -1528,70 +2077,21 @@ function OnboardingPageContent() {
               </div>
             )}
 
-            {/* Step 3: Choose Plan (previously step 4) */}
-            {hasInitializedStep && currentStep === 3 && (
+            {/* Step: Choose Plan */}
+            {hasInitializedStep && stepType === 'payment' && (
               <div className="animate-in fade-in duration-300 mt-4 md:mt-20">
                 <h2 className="text-2xl md:text-3xl font-bold text-palette-cream mb-2">{t('steps.step5.subtitle')}</h2>
                 <p className="text-palette-cream/70 mb-6 md:mb-8 text-sm md:text-base">
                   {t('steps.step5.description', { days: 7 })}
                 </p>
-                
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 md:mb-8">
-                  <PlanCard
-                    planId="starter"
-                    name={PLANS.starter.name}
-                    description={PLANS.starter.onboardingDescription}
-                    price={PLANS.starter.price}
-                    features={PLANS.starter.features}
-                    isPopular={PLANS.starter.isPopular}
-                    buttonText={t('steps.step5.buttonText')}
-                    buttonOnClick={() => handleStartTrial('starter')}
-                    isLoading={isLoadingPayment && selectedPlan === 'starter'}
-                    disabled={isLoadingPayment}
-                    variant="onboarding"
-                  />
-                  <PlanCard
-                    planId="growth"
-                    name={PLANS.growth.name}
-                    description={PLANS.growth.onboardingDescription}
-                    price={PLANS.growth.price}
-                    features={PLANS.growth.features}
-                    isPopular={PLANS.growth.isPopular}
-                    buttonText={t('steps.step5.buttonText')}
-                    buttonOnClick={() => handleStartTrial('growth')}
-                    isLoading={isLoadingPayment && selectedPlan === 'growth'}
-                    disabled={isLoadingPayment}
-                    variant="onboarding"
-                  />
-                  <PlanCard
-                    planId="business"
-                    name={PLANS.business.name}
-                    description={PLANS.business.onboardingDescription}
-                    price={PLANS.business.price}
-                    features={PLANS.business.features}
-                    isPopular={PLANS.business.isPopular}
-                    buttonText={t('steps.step5.buttonText')}
-                    buttonOnClick={() => handleStartTrial('business')}
-                    isLoading={isLoadingPayment && selectedPlan === 'business'}
-                    disabled={isLoadingPayment}
-                    variant="onboarding"
-                  />
-                  <PlanCard
-                    planId="agency"
-                    name={PLANS.agency.name}
-                    description={PLANS.agency.onboardingDescription}
-                    price={PLANS.agency.price}
-                    features={PLANS.agency.features}
-                    isPopular={PLANS.agency.isPopular}
-                    buttonText={t('steps.step5.buttonText')}
-                    buttonOnClick={() => handleStartTrial('agency')}
-                    isLoading={isLoadingPayment && selectedPlan === 'agency'}
-                    disabled={isLoadingPayment}
-                    variant="onboarding"
-                  />
+                  <PlanCard planId="starter" name={PLANS.starter.name} description={PLANS.starter.onboardingDescription} price={PLANS.starter.price} features={PLANS.starter.features} isPopular={PLANS.starter.isPopular} buttonText={t('steps.step5.buttonText')} buttonOnClick={() => handleStartTrial('starter')} isLoading={isLoadingPayment && selectedPlan === 'starter'} disabled={isLoadingPayment} variant="onboarding" />
+                  <PlanCard planId="growth" name={PLANS.growth.name} description={PLANS.growth.onboardingDescription} price={PLANS.growth.price} features={PLANS.growth.features} isPopular={PLANS.growth.isPopular} buttonText={t('steps.step5.buttonText')} buttonOnClick={() => handleStartTrial('growth')} isLoading={isLoadingPayment && selectedPlan === 'growth'} disabled={isLoadingPayment} variant="onboarding" />
+                  <PlanCard planId="business" name={PLANS.business.name} description={PLANS.business.onboardingDescription} price={PLANS.business.price} features={PLANS.business.features} isPopular={PLANS.business.isPopular} buttonText={t('steps.step5.buttonText')} buttonOnClick={() => handleStartTrial('business')} isLoading={isLoadingPayment && selectedPlan === 'business'} disabled={isLoadingPayment} variant="onboarding" />
+                  <PlanCard planId="agency" name={PLANS.agency.name} description={PLANS.agency.onboardingDescription} price={PLANS.agency.price} features={PLANS.agency.features} isPopular={PLANS.agency.isPopular} buttonText={t('steps.step5.buttonText')} buttonOnClick={() => handleStartTrial('agency')} isLoading={isLoadingPayment && selectedPlan === 'agency'} disabled={isLoadingPayment} variant="onboarding" />
                 </div>
 
-                {/* Detailed Comparison Table */}
                 <div className="mt-6 md:mt-12 overflow-x-auto">
                   <PlanComparisonTable />
                 </div>
@@ -1601,21 +2101,20 @@ function OnboardingPageContent() {
           </div>
         </div>
 
-        {/* Footer Navigation - Fixed on mobile, static on desktop */}
+        {/* Footer Navigation */}
         <div className="fixed md:relative bottom-0 left-0 right-0 md:bottom-auto md:left-auto md:right-auto border-t border-palette-cream/10 bg-palette-dark px-4 sm:px-6 md:px-12 py-3 md:py-4 z-40 safe-area-bottom">
           <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
             <Button
               variant="ghost"
               onClick={handleBack}
-              disabled={currentStep === 1}
+              disabled={isBackDisabled}
               className="flex-1 text-palette-cream hover:bg-palette-cream/10 hover:text-palette-cream gap-1 h-11 md:h-10 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <ChevronLeft className="w-4 h-4" />
               <span className="text-sm font-medium">{t('navigation.back')}</span>
             </Button>
 
-            {/* Only show Continue button for steps 1-2 (step 3 has plan buttons) */}
-            {currentStep < totalSteps && (
+            {showContinueButton && currentStep < paymentStep && (
               <Button
                 onClick={handleNext}
                 disabled={!canProceedStep() || isValidatingWebsite || isCreatingWorkspace}
@@ -1639,4 +2138,4 @@ export default function OnboardingPage() {
       <OnboardingPageContent />
     </Suspense>
   );
-} 
+}

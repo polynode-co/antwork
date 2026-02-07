@@ -4164,6 +4164,28 @@
         "subtitle": "Comienza tu prueba gratuita",
         "description": "Obtendrás {days} días gratis - ¡puedes cancelar en cualquier momento!",
         "buttonText": "Comenzar prueba gratuita"
+      },
+      "brandExtraction": {
+        "title": "Analizando tu marca",
+        "subtitle": "Estamos extrayendo la identidad de tu marca desde tu sitio web",
+        "skip": "Omitir e ingresar manualmente",
+        "loadingWorkspace": "Cargando espacio de trabajo",
+        "extractingBrandIdentity": "Extrayendo logo, colores y tipografía",
+        "extractingContentGuidelines": "Objetivos, tono y audiencia",
+        "progress": "Progreso",
+        "hint": "Esto generalmente toma 30-40 segundos",
+        "takingLonger": "Esto está tomando más tiempo de lo esperado.",
+        "retrying": "Tomando más tiempo de lo esperado, reintentando...",
+        "skippedExtraction": "Puedes agregar información de marca manualmente. La extracción continúa en segundo plano.",
+        "completed": "¡Extracción de marca completada!"
+      },
+      "brandReview": {
+        "title": "Revisa tu Identidad de Marca",
+        "description": "Revisa el logo, nombre, colores y tipografía de tu marca"
+      },
+      "language": {
+        "title": "Idioma del Contenido",
+        "description": "Selecciona el idioma predeterminado para el contenido generado por IA"
       }
     },
     "brandTypes": {

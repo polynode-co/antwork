@@ -5,8 +5,8 @@ import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import React, { useEffect, useState, useRef } from 'react';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
-import type { BrandDNA } from '@/types/database';
-import { resolveBilingualArray, resolveBilingualString } from '@/types/database';
+import type { BrandDNA, ContentGuidelines } from '@/types/database';
+import { resolveBilingualArray, resolveBilingualString, isBilingualStringArray, isBilingualString } from '@/types/database';
 import { Button } from '@/components/ui/button';
 import { Sparkles, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -107,6 +107,8 @@ export default function BrandSetupPage() {
   const [brandDna, setBrandDna] = useState<BrandDNA | null>(null);
   const [website, setWebsite] = useState<string>('');
   const [contentGuidelinesSuggestions, setContentGuidelinesSuggestions] = useState<Partial<ContentGuidelinesStepData> | null>(null);
+  // Store the raw bilingual suggestions from Firestore to preserve both languages when saving
+  const [rawBilingualSuggestions, setRawBilingualSuggestions] = useState<Partial<ContentGuidelines> | null>(null);
   const [contentGuidelinesData, setContentGuidelinesData] = useState<ContentGuidelinesStepData>({
     mainGoals: [],
     toneOfVoice: [],
@@ -175,9 +177,31 @@ export default function BrandSetupPage() {
       return;
     }
 
-    // Handle onboarding completion - just show success toast
-    // Setup tasks (extraction, datastore) are now triggered in the polling logic when needed
-    const completeOnboarding = () => {
+    // Redirect guard: if brand data already has content guidelines (completed in onboarding),
+    // redirect to dashboard instead of showing the brand-setup wizard again.
+    // This handles stale bookmarks/URLs after the new onboarding flow.
+    const checkAndRedirect = async () => {
+      try {
+        const brandDnaRef = doc(db, 'brand_dna', workspaceId);
+        const brandDnaSnap = await getDoc(brandDnaRef);
+        if (brandDnaSnap.exists()) {
+          const brandData = brandDnaSnap.data();
+          const mainGoals = brandData?.contentGuidelines?.mainGoals;
+          const hasMainGoals = Array.isArray(mainGoals)
+            ? mainGoals.length > 0
+            : mainGoals && typeof mainGoals === 'object' && (mainGoals.en?.length > 0 || mainGoals.es?.length > 0);
+          if (hasMainGoals) {
+            console.log('[Brand Setup] Brand data already has content guidelines from onboarding, redirecting to dashboard');
+            hasCompletedOnboardingRef.current = true;
+            router.replace(`/workspace/${workspaceId}/dashboard`);
+            return;
+          }
+        }
+      } catch (error) {
+        console.error('[Brand Setup] Error checking brand data for redirect guard:', error);
+      }
+
+      // No existing content guidelines - proceed with normal onboarding completion
       console.log('[Brand Setup] Running completeOnboarding (from=onboarding)...');
       hasCompletedOnboardingRef.current = true;
       toast.success('Payment complete! Setting up your workspace...');
@@ -190,8 +214,8 @@ export default function BrandSetupPage() {
       }
     };
 
-    completeOnboarding();
-  }, [user, authLoading, searchParams, workspaceId, isMounted]);
+    checkAndRedirect();
+  }, [user, authLoading, searchParams, workspaceId, isMounted, router]);
 
   // Poll for brand extraction status (Cloud Tasks approach)
   // This replaces the old direct HTTP call with polling for task completion
@@ -321,6 +345,7 @@ export default function BrandSetupPage() {
             // Load existing content guidelines suggestions if available
             if (brandData?.contentGuidelinesSuggestions) {
               const suggestions = brandData.contentGuidelinesSuggestions;
+              setRawBilingualSuggestions(suggestions);
               setContentGuidelinesSuggestions({
                 mainGoals: resolveBilingualArray(suggestions.mainGoals, locale),
                 toneOfVoice: resolveBilingualArray(suggestions.toneOfVoice, locale),
@@ -344,6 +369,7 @@ export default function BrandSetupPage() {
           // Load content guidelines suggestions from Firestore if available
           if (brandData?.contentGuidelinesSuggestions) {
             const suggestions = brandData.contentGuidelinesSuggestions;
+            setRawBilingualSuggestions(suggestions);
             setContentGuidelinesSuggestions({
               mainGoals: resolveBilingualArray(suggestions.mainGoals, locale),
               toneOfVoice: resolveBilingualArray(suggestions.toneOfVoice, locale),
@@ -401,6 +427,7 @@ export default function BrandSetupPage() {
           // Load content guidelines suggestions if available
           if (brandData?.contentGuidelinesSuggestions) {
             const suggestions = brandData.contentGuidelinesSuggestions;
+            setRawBilingualSuggestions(suggestions);
             setContentGuidelinesSuggestions({
               mainGoals: resolveBilingualArray(suggestions.mainGoals, locale),
               toneOfVoice: resolveBilingualArray(suggestions.toneOfVoice, locale),
@@ -656,30 +683,46 @@ export default function BrandSetupPage() {
 
       // Step 2: Build content guidelines from step data
       // Save in bilingual format to support language switching
+      // The user edits content in their current locale - preserve the AI-generated content for the other locale
       const contentGuidelines: Partial<BrandDNA['contentGuidelines']> = {};
 
-      // Helper to create bilingual structure from user-edited content
-      // When user edits, we save their content to both languages to maintain consistency
-      const toBilingualArray = (values: string[]) => ({
-        en: values,
-        es: values,
-      });
+      const currentLang = locale === 'es' ? 'es' : 'en';
+      const otherLang = currentLang === 'en' ? 'es' : 'en';
 
-      const toBilingualString = (value: string) => ({
-        en: value,
-        es: value,
-      });
+      // Helper to create bilingual array: user's edits for current locale, AI suggestion for other locale
+      const toBilingualArray = (values: string[], rawField: typeof rawBilingualSuggestions extends null ? never : 'mainGoals' | 'toneOfVoice' | 'targetAudience') => {
+        const rawValue = rawBilingualSuggestions?.[rawField];
+        const otherLangValues = rawValue && isBilingualStringArray(rawValue)
+          ? rawValue[otherLang] || []
+          : values; // Fallback to duplicating if no bilingual suggestion exists
+        return {
+          [currentLang]: values,
+          [otherLang]: otherLangValues,
+        } as { en: string[]; es: string[] };
+      };
+
+      // Helper to create bilingual string: user's edits for current locale, AI suggestion for other locale
+      const toBilingualString = (value: string) => {
+        const rawValue = rawBilingualSuggestions?.additionalGuidance;
+        const otherLangValue = rawValue && isBilingualString(rawValue)
+          ? rawValue[otherLang] || ''
+          : value; // Fallback to duplicating if no bilingual suggestion exists
+        return {
+          [currentLang]: value,
+          [otherLang]: otherLangValue,
+        } as { en: string; es: string };
+      };
 
       if (contentGuidelinesData.mainGoals && contentGuidelinesData.mainGoals.length > 0) {
-        contentGuidelines.mainGoals = toBilingualArray(contentGuidelinesData.mainGoals);
+        contentGuidelines.mainGoals = toBilingualArray(contentGuidelinesData.mainGoals, 'mainGoals');
       }
 
       if (contentGuidelinesData.toneOfVoice && contentGuidelinesData.toneOfVoice.length > 0) {
-        contentGuidelines.toneOfVoice = toBilingualArray(contentGuidelinesData.toneOfVoice);
+        contentGuidelines.toneOfVoice = toBilingualArray(contentGuidelinesData.toneOfVoice, 'toneOfVoice');
       }
 
       if (contentGuidelinesData.targetAudience && contentGuidelinesData.targetAudience.length > 0) {
-        contentGuidelines.targetAudience = toBilingualArray(contentGuidelinesData.targetAudience);
+        contentGuidelines.targetAudience = toBilingualArray(contentGuidelinesData.targetAudience, 'targetAudience');
       }
 
       if (contentGuidelinesData.additionalGuidance && contentGuidelinesData.additionalGuidance.trim()) {
