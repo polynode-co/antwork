@@ -1525,23 +1525,24 @@ function OnboardingPageContent() {
   }
 
   // Build step list for sidebar
+  // Steps 4-7 already have emojis in their translation keys (brandSetup.steps.*)
   const steps = hasWebsite
     ? [
-        { number: 1, title: t('steps.step3.title') },
-        { number: 2, title: t('steps.brandExtraction.title') },
-        { number: 3, title: t('steps.brandReview.title') },
+        { number: 1, title: `🌐 ${t('steps.step3.title')}` },
+        { number: 2, title: `🔍 ${t('steps.brandExtraction.title')}` },
+        { number: 3, title: `🎨 ${t('steps.brandReview.title')}` },
         { number: 4, title: tSetup('steps.mainGoals') },
         { number: 5, title: tSetup('steps.toneOfVoice') },
         { number: 6, title: tSetup('steps.targetAudience') },
         { number: 7, title: tSetup('steps.contentGuidelines') },
-        { number: 8, title: t('steps.language.title') },
-        { number: 9, title: t('steps.step4.title') },
-        { number: 10, title: t('steps.step5.title') },
+        { number: 8, title: `🌍 ${t('steps.language.title')}` },
+        { number: 9, title: `📱 ${t('steps.step4.title')}` },
+        { number: 10, title: `💳 ${t('steps.step5.title')}` },
       ]
     : [
-        { number: 1, title: t('steps.step3.title') },
-        { number: 2, title: t('steps.step4.title') },
-        { number: 3, title: t('steps.step5.title') },
+        { number: 1, title: `🌐 ${t('steps.step3.title')}` },
+        { number: 2, title: `📱 ${t('steps.step4.title')}` },
+        { number: 3, title: `💳 ${t('steps.step5.title')}` },
       ];
 
   const stepType = getStepType(currentStep);
@@ -1555,8 +1556,11 @@ function OnboardingPageContent() {
     return 'max-w-2xl';
   };
 
-  // Determine if footer should show Continue button (not on payment or extraction steps)
-  const showContinueButton = stepType !== 'payment' && stepType !== 'extraction';
+  // Determine if footer should show Continue button (not on payment, extraction, or website steps)
+  const showContinueButton = stepType !== 'payment' && stepType !== 'extraction' && stepType !== 'website';
+
+  // Hide back button on steps 1 (website), 2 (extraction), and 3 (brand review)
+  const hideBackButton = stepType === 'website' || stepType === 'extraction' || stepType === 'brandReview';
 
   // Determine if back button should be disabled
   const isBackDisabled = currentStep === 1
@@ -1710,7 +1714,7 @@ function OnboardingPageContent() {
                   </TooltipProvider>
                 </div>
                 <p className="text-palette-cream/70 mb-6 md:mb-8 text-sm md:text-base">
-                  We&apos;ll analyze your website to create AI-powered, on-brand content.
+                  {t('steps.step3.description')}
                 </p>
 
                 <div className="space-y-4">
@@ -1763,7 +1767,7 @@ function OnboardingPageContent() {
                         const err = validateWebsite(e.target.value);
                         setWebsiteError(err);
                       }}
-                      className={`bg-palette-dark-lighter/80 border-2 transition-all duration-200 h-12 pl-24 pr-12 text-base rounded-lg ${
+                      className={`!bg-white/10 border-2 transition-all duration-200 h-12 pl-24 pr-12 text-base rounded-lg ${
                         websiteError
                           ? 'border-red-500/50 focus:border-red-500 focus:ring-2 focus:ring-red-500/20'
                           : formData.website
@@ -1794,15 +1798,25 @@ function OnboardingPageContent() {
                       <p className="text-sm text-red-300 leading-relaxed">{websiteError}</p>
                     </div>
                   )}
-                  {!websiteError && formData.website && (
-                    <div className="flex items-start gap-3 p-3 bg-green-500/10 border border-green-500/30 rounded-lg animate-in fade-in slide-in-from-top-1">
-                      <div className="flex-shrink-0 mt-0.5"><CheckCircle2 className="w-4 h-4 text-green-400" /></div>
-                      <p className="text-sm text-green-300 leading-relaxed">{t('steps.step3.validation.looksGood')}</p>
-                    </div>
+                  {/* Big Extract Brand DNA button */}
+                  {formData.website && !websiteError && (
+                    <Button
+                      onClick={handleNext}
+                      disabled={!canProceedStep() || isValidatingWebsite || isCreatingWorkspace}
+                      className="w-full bg-palette-orange text-white hover:bg-palette-orange/90 font-semibold disabled:opacity-50 disabled:cursor-not-allowed h-14 text-base mt-2"
+                    >
+                      {isValidatingWebsite ? t('navigation.validating') : isCreatingWorkspace ? t('navigation.creatingWorkspace') : t('steps.step3.extractBrandDna')}
+                    </Button>
                   )}
-                  {!formData.website && (
-                    <p className="text-xs text-palette-cream/50 italic text-center">{t('steps.step3.optional')}</p>
-                  )}
+
+                  {/* Skip / proceed without website */}
+                  <button
+                    onClick={handleNext}
+                    disabled={isCreatingWorkspace}
+                    className="text-sm text-palette-cream/50 hover:text-palette-cream/80 transition-colors mt-2 mx-auto block disabled:opacity-40"
+                  >
+                    {t('steps.step3.optional')}
+                  </button>
                 </div>
               </div>
             )}
@@ -2101,30 +2115,34 @@ function OnboardingPageContent() {
           </div>
         </div>
 
-        {/* Footer Navigation */}
-        <div className="fixed md:relative bottom-0 left-0 right-0 md:bottom-auto md:left-auto md:right-auto border-t border-palette-cream/10 bg-palette-dark px-4 sm:px-6 md:px-12 py-3 md:py-4 z-40 safe-area-bottom">
-          <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
-            <Button
-              variant="ghost"
-              onClick={handleBack}
-              disabled={isBackDisabled}
-              className="flex-1 text-palette-cream hover:bg-palette-cream/10 hover:text-palette-cream gap-1 h-11 md:h-10 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              <span className="text-sm font-medium">{t('navigation.back')}</span>
-            </Button>
+        {/* Footer Navigation - hidden when no buttons to show */}
+        {(!hideBackButton || (showContinueButton && currentStep < paymentStep)) && (
+          <div className="fixed md:relative bottom-0 left-0 right-0 md:bottom-auto md:left-auto md:right-auto border-t border-palette-cream/10 bg-palette-dark px-4 sm:px-6 md:px-12 py-3 md:py-4 z-40 safe-area-bottom">
+            <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
+              {!hideBackButton && (
+                <Button
+                  variant="ghost"
+                  onClick={handleBack}
+                  disabled={isBackDisabled}
+                  className="flex-1 text-palette-cream hover:bg-palette-cream/10 hover:text-palette-cream gap-1 h-11 md:h-10 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span className="text-sm font-medium">{t('navigation.back')}</span>
+                </Button>
+              )}
 
-            {showContinueButton && currentStep < paymentStep && (
-              <Button
-                onClick={handleNext}
-                disabled={!canProceedStep() || isValidatingWebsite || isCreatingWorkspace}
-                className="flex-1 bg-palette-orange text-white hover:bg-palette-orange/90 font-semibold disabled:opacity-50 disabled:cursor-not-allowed h-11 md:h-10 text-sm"
-              >
-                {isValidatingWebsite ? t('navigation.validating') : t('navigation.continue')}
-              </Button>
-            )}
+              {showContinueButton && currentStep < paymentStep && (
+                <Button
+                  onClick={handleNext}
+                  disabled={!canProceedStep() || isValidatingWebsite || isCreatingWorkspace}
+                  className="flex-1 bg-palette-orange text-white hover:bg-palette-orange/90 font-semibold disabled:opacity-50 disabled:cursor-not-allowed h-11 md:h-10 text-sm"
+                >
+                  {isValidatingWebsite ? t('navigation.validating') : t('navigation.continue')}
+                </Button>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
     </div>

@@ -3855,7 +3855,8 @@
       },
       "step3": {
         "title": "Add your website",
-        "description": "Help us personalize your experience.",
+        "description": "We'll analyze your website to create AI-powered, on-brand content.",
+        "extractBrandDna": "Extract Brand DNA",
         "optional": "Optional - You can skip this step if you don't have a website yet",
         "placeholder": "example.com",
         "validation": {

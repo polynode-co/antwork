@@ -4139,7 +4139,8 @@
       },
       "step3": {
         "title": "Agrega tu sitio web",
-        "description": "Ayúdanos a personalizar tu experiencia.",
+        "description": "Analizaremos tu sitio web para crear contenido de marca con IA.",
+        "extractBrandDna": "Extraer ADN de Marca",
         "optional": "Opcional - Puedes omitir este paso si aún no tienes un sitio web",
         "placeholder": "ejemplo.com",
         "validation": {
