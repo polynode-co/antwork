@@ -2001,6 +2001,7 @@ export function ComposeCanvas({
                 return (
                   <div
                     className="flex flex-col"
+                    data-tour="compose-editor"
                   >
                       <PostContentEditor
                     content={editContent}
@@ -2081,7 +2082,7 @@ export function ComposeCanvas({
                 const isGeneratingNewImage = isGeneratingImage && isImageRefinementMode && !selectedImageUrl
                 
                 return (
-                  <div className="flex-shrink-0 flex flex-col mt-4">
+                  <div className="flex-shrink-0 flex flex-col mt-4" data-tour="compose-media">
                   <div className="flex flex-col gap-3">
                     {/* Media Section Header */}
                     <div className="flex items-center gap-2 px-1">

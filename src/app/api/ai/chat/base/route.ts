@@ -290,20 +290,12 @@ CRITICAL:
     };
 
     // Generate with search tools (Vertex AI Search if datastore available, otherwise Google Web Search)
-    // Use MINIMAL thinking level for faster responses and to prevent thinking output
-    // Gemini 3 Flash has thinking enabled by default at HIGH level
-    // MINIMAL reduces latency and prevents reasoning from appearing in output
     // Wrapped with retry logic to handle 429 rate limit errors gracefully
     const result = await generateContentStreamWithRetry(generativeModel, {
       contents: conversationHistory,
       generationConfig,
       tools,
-      // thinkingConfig is a Gemini 3 feature not yet in SDK types
-      thinkingConfig: {
-        thinkingLevel: 'MINIMAL',
-      },
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any);
+    });
 
     // Create and return stream
     const stream = createStreamHandler(result, userId, undefined, {

@@ -25,6 +25,7 @@
     "success": "Éxito",
     "popular": "Popular",
     "selectDate": "Seleccionar fecha",
+    "selectTime": "Seleccionar hora",
     "search": "Buscar",
     "searchPlaceholder": "Buscar posts, campañas, medios...",
     "submit": "Enviar",
@@ -1981,6 +1982,27 @@
             "placeholder": "Selecciona un idioma",
             "tooltip": "El idioma predeterminado para el contenido generado por IA. Esto se puede cambiar por campaña."
           },
+          "optimizeByPlatform": {
+            "title": "Optimizar por plataforma",
+            "description": "Generar contenido único para cada plataforma",
+            "tooltip": "Cuando está habilitado, la IA adaptará el contenido específicamente para cada plataforma (tono, longitud, hashtags). Cuando está deshabilitado, se usará el mismo contenido en todas las plataformas seleccionadas."
+          },
+          "includeHashtags": {
+            "title": "Incluir hashtags",
+            "description": "Añadir hashtags relevantes a los posts generados",
+            "tooltip": "Controla si la IA añade hashtags a los posts generados. \"Siempre\" asegura hashtags en cada post, \"A veces\" deja que la IA decida según el contexto, \"Nunca\" omite los hashtags por completo.",
+            "always": "Siempre",
+            "sometimes": "A veces",
+            "never": "Nunca"
+          },
+          "includeEmojis": {
+            "title": "Incluir emojis",
+            "description": "Añadir emojis a los posts generados",
+            "tooltip": "Controla si la IA añade emojis a los posts generados. \"Siempre\" asegura emojis en cada post, \"A veces\" deja que la IA decida según el contexto, \"Nunca\" omite los emojis por completo.",
+            "always": "Siempre",
+            "sometimes": "A veces",
+            "never": "Nunca"
+          },
           "guidelines": {
             "title": "Pautas de Contenido",
             "additionalGuidance": {
@@ -2957,6 +2979,10 @@
       "suggestionAccepted": "Sugerencia aceptada",
       "imageGenerated": "Imagen generada exitosamente",
       "imageAdded": "Imagen agregada al post",
+      "addToPost": "Agregar al post",
+      "startFresh": "Empezar de cero",
+      "discard": "Descartar",
+      "createImage": "Crear Imagen",
       "clearChat": "Limpiar chat",
       "clearChatConfirm": "¿Estás seguro de que quieres limpiar el historial de conversación?",
       "conversationCleared": "Conversación limpiada",
@@ -3038,6 +3064,7 @@
         "refreshBoards": "Actualizar lista de tableros de Pinterest"
       },
       "disabledReasons": {
+        "noAccountsConnected": "Conecta una cuenta social primero para publicar",
         "noPlatformSelected": "Selecciona al menos una plataforma para publicar",
         "contentValidationFailed": "Corrige los errores de contenido antes de publicar",
         "noDateTimeSelected": "Selecciona una fecha y hora para programar",
@@ -3050,6 +3077,8 @@
       "clear": "Limpiar",
       "discard": "Descartar",
       "approve": "Aprobar",
+      "noAccountsConnected": "Aún no hay cuentas sociales conectadas. Conecta tus cuentas para empezar a publicar.",
+      "goToSocials": "Conectar cuentas sociales",
       "publishPost": "Publicar Post",
       "publishReelShort": "Publicar Reel/Short",
       "chooseDateTime": "Elegir Fecha/Hora",
@@ -4241,6 +4270,63 @@
       "socialLimitReached": "Has alcanzado el límite de 5 cuentas sociales durante la configuración. Puedes conectar más cuentas después de completar la configuración desde la configuración de tu espacio de trabajo.",
       "paymentSuccess": "¡Pago exitoso! Configurando tu espacio de trabajo...",
       "paymentCanceled": "El pago fue cancelado. Puedes intentarlo de nuevo cuando estés listo."
+    },
+    "tour": {
+      "stepProgress": "Paso {current} de {total}",
+      "next": "Siguiente",
+      "previous": "Atrás",
+      "finish": "¡Entendido!",
+      "skipTour": "Omitir tour",
+      "steps": {
+        "dashboard": {
+          "title": "Tu Panel de Control",
+          "description": "Este es tu centro de mando. Rastrea publicaciones, campañas, cuentas conectadas y el datastore de IA de tu marca — todo en un solo lugar."
+        },
+        "datastore": {
+          "title": "Datastore de Marca con IA",
+          "description": "Pronto recibirás un correo para conectar tu cuenta de Google Search Console a Antwork. Esto permite que nuestra IA indexe el contenido de tu sitio web para generar publicaciones basadas en la información real de tu marca — reduciendo alucinaciones y manteniendo cada publicación alineada con tu marca."
+        },
+        "socialConnections": {
+          "title": "Conexiones Sociales",
+          "description": "Ven aquí para gestionar todas tus cuentas de redes sociales conectadas."
+        },
+        "socialsPage": {
+          "title": "Conecta tus Cuentas",
+          "description": "Conecta tus cuentas de redes sociales — LinkedIn, X, Instagram, Facebook y más. Las publicaciones se enviarán directamente a las plataformas que conectes."
+        },
+        "compose": {
+          "title": "El Compositor",
+          "description": "Usa el Compositor para escribir, previsualizar y publicar en todas las plataformas."
+        },
+        "composeEditor": {
+          "title": "Escribe tu Publicación",
+          "description": "Escribe tu contenido aquí. El editor soporta texto multiplataforma con límites de caracteres por plataforma."
+        },
+        "composeMedia": {
+          "title": "Agregar Medios",
+          "description": "Arrastra y suelta imágenes o videos, o haz clic para explorar tu biblioteca de medios."
+        },
+        "composeSidebar": {
+          "title": "Programar y Publicar",
+          "description": "Elige tus plataformas objetivo, luego publica de inmediato o programa para una fecha y hora específica. Tu publicación se publicará automáticamente en todas las cuentas seleccionadas."
+        },
+        "composeAiChat": {
+          "title": "Chat de IA",
+          "description": "Escribe un prompt para generar, reescribir o refinar tu publicación. La IA conoce la voz de tu marca y optimiza el texto según las mejores prácticas y límites de caracteres de cada plataforma."
+        },
+        "composeAiImage": {
+          "title": "Crear Imagen",
+          "description": "Haz clic aquí para cambiar al modo de generación de imágenes. Describe la imagen que quieres y la IA la creará para tu publicación."
+        },
+        "campaigns": {
+          "title": "Planificación de Campañas",
+          "description": "Define los objetivos, audiencia y frecuencia de tu campaña. La IA generará automáticamente todas las publicaciones, listas para que las revises, edites y programes — ahorrándote horas de creación de contenido."
+        },
+        "calendar": {
+          "title": "Calendario de Contenido",
+          "description": "Ve todo tu contenido programado en el calendario visual."
+        }
+      }
     }
   },
   "onboardingSocials": {

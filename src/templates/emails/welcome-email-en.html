@@ -24,7 +24,7 @@
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
       margin: 0;
       padding: 0;
-      background-color: #FAF3E1;
+      background-color: #222222;
       color: #222222;
       line-height: 1.6;
       width: 100% !important;
@@ -32,7 +32,7 @@
 
     .email-wrapper {
       width: 100%;
-      background-color: #FAF3E1;
+      background-color: #222222;
       padding: 40px 0;
     }
 
@@ -42,7 +42,7 @@
       background: #ffffff;
       border-radius: 16px;
       overflow: hidden;
-      box-shadow: 0 8px 30px rgba(34, 34, 34, 0.08);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
     }
 
     /* Hero header */
@@ -52,7 +52,12 @@
       text-align: center;
     }
     .hero-logo {
-      margin-bottom: 20px;
+      margin-bottom: 16px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 4px;
+      color: #FAF3E1;
+      text-transform: uppercase;
     }
     .hero h1 {
       margin: 0;
@@ -74,7 +79,7 @@
     /* Orange accent bar */
     .accent-bar {
       height: 4px;
-      background: linear-gradient(90deg, #FF6D1F 0%, #F5E7C6 100%);
+      background: linear-gradient(90deg, #FF6D1F 0%, #FF9F5F 100%);
     }
 
     /* Content */
@@ -132,18 +137,21 @@
       color: #999999;
       margin: 0 0 16px;
     }
-    .platforms-row {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
+    .platforms-text {
+      font-size: 14px;
+      color: #888888;
+      line-height: 1.8;
+      margin: 0;
     }
-    .platform-logo {
+    .platform-name {
       display: inline-block;
-      width: 32px;
-      height: 32px;
-      opacity: 0.7;
+      background: #f5f5f5;
+      border-radius: 6px;
+      padding: 4px 10px;
+      margin: 3px 2px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #555555;
     }
     .feature-title {
       font-size: 15px;
@@ -191,7 +199,7 @@
     /* Divider */
     .divider {
       height: 1px;
-      background: #F5E7C6;
+      background: #eeeeee;
       margin: 0 40px;
     }
 
@@ -271,7 +279,6 @@
       .feature-card { padding: 14px 16px !important; }
       .feature-desc { margin-left: 50px !important; }
       .platforms-section { padding: 0 24px 28px !important; }
-      .platform-logo { width: 28px !important; height: 28px !important; }
       .cta-section { padding: 8px 24px 32px !important; }
       .cta-button { padding: 14px 32px !important; }
       .divider { margin: 0 24px !important; }
@@ -287,9 +294,7 @@
 
       <!-- Hero Header -->
       <div class="hero">
-        <div class="hero-logo">
-          <img src="https://antwork.io/logo.svg" alt="Antwork" width="48" height="48" style="display: inline-block; vertical-align: middle; filter: brightness(0) invert(1);">
-        </div>
+        <div class="hero-logo">Antwork</div>
         <h1>Welcome to <span>Antwork</span>!</h1>
         <p class="hero-tagline">Your all-in-one social media command center</p>
       </div>
@@ -299,44 +304,44 @@
 
       <!-- Main content -->
       <div class="content">
-        <p class="greeting">Hi {{displayName}}! 👋</p>
+        <p class="greeting">Hi {{displayName}}!</p>
         <p class="intro-text">
-          We're thrilled to have you on board! Antwork is your AI-powered social media platform — create on-brand content, plan campaigns, and publish across LinkedIn, X, Facebook, Instagram, TikTok, Threads, and more from a single dashboard.
+          We're thrilled to have you on board! Antwork is your AI-powered social media platform &mdash; create on-brand content, plan campaigns, and publish across all your social channels from a single dashboard.
         </p>
 
         <p class="features-label">Here's what's waiting for you</p>
 
         <!-- Feature 1 -->
         <div class="feature-card">
-          <span class="feature-icon">🤖</span>
+          <span class="feature-icon">&#x1F916;</span>
           <p class="feature-title">AI Content Creation</p>
-          <p class="feature-desc">Generate posts, images, and captions that match your brand voice — powered by AI that learns your brand DNA</p>
+          <p class="feature-desc">Generate posts, images, and captions that match your brand voice &mdash; powered by AI that learns your brand DNA</p>
         </div>
 
         <!-- Feature 2 -->
         <div class="feature-card">
-          <span class="feature-icon">🎯</span>
+          <span class="feature-icon">&#x1F3AF;</span>
           <p class="feature-title">Smart Campaigns</p>
           <p class="feature-desc">Plan campaigns with goals and frequency, and let AI generate all the posts you need automatically</p>
         </div>
 
         <!-- Feature 3 -->
         <div class="feature-card">
-          <span class="feature-icon">🧬</span>
+          <span class="feature-icon">&#x1F9EC;</span>
           <p class="feature-title">Brand DNA</p>
-          <p class="feature-desc">We extract your brand identity from your website — colors, tone, audience — so every piece of content stays on brand</p>
+          <p class="feature-desc">We extract your brand identity from your website &mdash; colors, tone, audience &mdash; so every piece of content stays on brand</p>
         </div>
 
         <!-- Feature 4 -->
         <div class="feature-card">
-          <span class="feature-icon">📅</span>
+          <span class="feature-icon">&#x1F4C5;</span>
           <p class="feature-title">Visual Calendar &amp; Scheduling</p>
           <p class="feature-desc">Schedule and publish across 8+ platforms from one calendar. Connect multiple accounts per platform</p>
         </div>
 
         <!-- Feature 5 -->
         <div class="feature-card">
-          <span class="feature-icon">👥</span>
+          <span class="feature-icon">&#x1F465;</span>
           <p class="feature-title">Team Workspaces</p>
           <p class="feature-desc">Invite your team, assign roles, and collaborate on campaigns and content together in real time</p>
         </div>
@@ -345,17 +350,17 @@
       <!-- Supported Platforms -->
       <div class="platforms-section">
         <p class="platforms-label">Publish everywhere</p>
-        <div class="platforms-row">
-          <img class="platform-logo" src="https://antwork.io/linkedin-logo.svg" alt="LinkedIn" width="32" height="32">
-          <img class="platform-logo" src="https://antwork.io/x-logo.svg" alt="X" width="32" height="32">
-          <img class="platform-logo" src="https://antwork.io/facebook-logo.svg" alt="Facebook" width="32" height="32">
-          <img class="platform-logo" src="https://antwork.io/instagram-logo.svg" alt="Instagram" width="32" height="32">
-          <img class="platform-logo" src="https://antwork.io/tiktok-logo.svg" alt="TikTok" width="32" height="32">
-          <img class="platform-logo" src="https://antwork.io/threads-logo.webp" alt="Threads" width="32" height="32">
-          <img class="platform-logo" src="https://antwork.io/youtube-logo.svg" alt="YouTube" width="32" height="32">
-          <img class="platform-logo" src="https://antwork.io/pinterest-logo.svg" alt="Pinterest" width="32" height="32">
-          <img class="platform-logo" src="https://antwork.io/reddit-logo.svg" alt="Reddit" width="32" height="32">
-        </div>
+        <p class="platforms-text">
+          <span class="platform-name">LinkedIn</span>
+          <span class="platform-name">X</span>
+          <span class="platform-name">Facebook</span>
+          <span class="platform-name">Instagram</span>
+          <span class="platform-name">TikTok</span>
+          <span class="platform-name">Threads</span>
+          <span class="platform-name">YouTube</span>
+          <span class="platform-name">Pinterest</span>
+          <span class="platform-name">Reddit</span>
+        </p>
       </div>
 
       <!-- CTA -->
@@ -380,7 +385,7 @@
       <!-- Sign-off -->
       <div class="signoff">
         <p class="signoff-text">
-          Happy posting! 🚀<br>
+          Happy posting! &#x1F680;<br>
           The <span class="signoff-brand">Antwork</span> Team
         </p>
       </div>

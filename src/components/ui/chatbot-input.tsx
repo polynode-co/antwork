@@ -2,16 +2,9 @@
 
 import * as React from "react"
 import { useTranslations } from 'next-intl'
-import { ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 
 export type ToolType = 'image-generation' | null
 
@@ -55,6 +48,7 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
     ref
   ) => {
     const t = useTranslations('compose.editor.refinementPrompts')
+    const tChat = useTranslations('compose.aiChat')
     const samplePrompts = React.useMemo(() => [
       t('moreEngaging'),
       t('friendlyCasual'),
@@ -74,8 +68,8 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const [textContent, setTextContent] = React.useState(value)
     const [selectedTool, setSelectedTool] = React.useState<ToolType>(null)
-    const [selectedTextModel, setSelectedTextModel] = React.useState<TextModelType>('gemini-2.5-flash')
-    const [selectedImageModel, setSelectedImageModel] = React.useState<ImageModelType>('gemini-2.5-flash-image')
+    const selectedTextModel: TextModelType = 'gemini-2.5-flash'
+    const selectedImageModel: ImageModelType = 'gemini-2.5-flash-image'
     const [isCleared, setIsCleared] = React.useState(false) // Track if we manually cleared
     const contentEditableRef = React.useRef<HTMLDivElement | null>(null)
     const elementRef = React.useRef<HTMLDivElement | null>(null) // Store actual element for reliable access
@@ -225,7 +219,7 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
     const getToolConfig = (tool: ToolType) => {
       switch (tool) {
         case 'image-generation':
-          return { label: '🍌 Create Image', color: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/30 border-purple-200 dark:border-purple-700' }
+          return { label: `🍌 ${tChat('createImage')}`, color: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/30 border-purple-200 dark:border-purple-700' }
         default:
           return null
       }
@@ -270,10 +264,11 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
           `
         }} />
         <div
+          data-tour="ai-chat-input"
           className={cn(
             "relative rounded-xl border p-3 pb-12 shadow-sm transition-all duration-200",
-            isGenerating 
-              ? "bg-gray-200 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10" 
+            isGenerating
+              ? "bg-gray-200 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10"
               : "bg-gray-100 dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10 hover:border-palette-orange/40 dark:hover:border-palette-orange/40 hover:shadow-md",
             className
           )}
@@ -343,6 +338,7 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
               type="button"
               variant="ghost"
               size="sm"
+              data-tour="ai-create-image"
               className={cn(
                 "h-8 px-3 rounded-full transition-all duration-200 text-xs font-medium",
                 selectedTool === 'image-generation'
@@ -352,65 +348,8 @@ const ChatbotInput = React.forwardRef<HTMLDivElement, ChatbotInputProps>(
               onClick={() => toggleTool('image-generation')}
               disabled={disabled || isGenerating}
             >
-              🍌 Create Image
+              🍌 {tChat('createImage')}
             </Button>
-
-            {/* Model Selector */}
-            <div className="ml-2 pl-2 border-l border-gray-300 dark:border-palette-cream/20">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 px-2 text-xs text-gray-500 dark:text-palette-cream/70 hover:text-gray-700 dark:hover:text-palette-cream"
-                    disabled={disabled || isGenerating}
-                  >
-                    {selectedTool === 'image-generation'
-                      ? IMAGE_MODELS.find(m => m.id === selectedImageModel)?.label
-                      : TEXT_MODELS.find(m => m.id === selectedTextModel)?.label}
-                    <ChevronDown className="h-3 w-3 ml-1" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="min-w-[160px]">
-                  {selectedTool === 'image-generation' ? (
-                    // Image models
-                    IMAGE_MODELS.map((model) => (
-                      <DropdownMenuItem
-                        key={model.id}
-                        onClick={() => setSelectedImageModel(model.id)}
-                        className={cn(
-                          "text-xs cursor-pointer",
-                          selectedImageModel === model.id && "bg-gray-100 dark:bg-palette-dark-lighter"
-                        )}
-                      >
-                        {model.label}
-                        {selectedImageModel === model.id && (
-                          <span className="ml-auto text-palette-orange">✓</span>
-                        )}
-                      </DropdownMenuItem>
-                    ))
-                  ) : (
-                    // Text models
-                    TEXT_MODELS.map((model) => (
-                      <DropdownMenuItem
-                        key={model.id}
-                        onClick={() => setSelectedTextModel(model.id)}
-                        className={cn(
-                          "text-xs cursor-pointer",
-                          selectedTextModel === model.id && "bg-gray-100 dark:bg-palette-dark-lighter"
-                        )}
-                      >
-                        {model.label}
-                        {selectedTextModel === model.id && (
-                          <span className="ml-auto text-palette-orange">✓</span>
-                        )}
-                      </DropdownMenuItem>
-                    ))
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
             </div>
           </TooltipProvider>
         </div>

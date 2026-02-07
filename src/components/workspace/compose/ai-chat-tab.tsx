@@ -8,12 +8,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { getAuth } from 'firebase/auth'
 import { useAICreditToast } from '@/hooks/use-ai-credit-toast'
-import Image from 'next/image'
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
 import { StorageService } from '@/services/storage-service'
 import { TextSuggestions, hasPendingChanges } from '@/lib/text-refinement'
 import {
@@ -79,6 +74,7 @@ const MessageItem = React.memo(function MessageItem({
   const isLastAssistantMessage = isLast && message.role === 'assistant'
   const hasPending = hasPendingChanges(textSuggestions)
   const shouldShowButtonsOnMessage = isLastAssistantMessage && !!textSuggestions && hasPending && !!onAcceptAll && !!onDiscardAll && message.mode === 'text'
+  const [imageLoaded, setImageLoaded] = React.useState(false)
 
   return (
     <div className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
@@ -91,44 +87,38 @@ const MessageItem = React.memo(function MessageItem({
       >
         {/* Status indicator for accepted/discarded suggestions */}
         {message.role === 'assistant' && message.status && (
-          <div className="absolute top-2 right-2">
+          <div className={`absolute -top-2 -right-2 h-5 w-5 rounded-full flex items-center justify-center ${
+            message.status === 'accepted'
+              ? 'bg-green-500'
+              : 'bg-red-500'
+          }`}>
             {message.status === 'accepted' ? (
-              <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
+              <Check className="h-3 w-3 text-white" />
             ) : (
-              <X className="h-4 w-4 text-red-600 dark:text-red-400" />
+              <X className="h-3 w-3 text-white" />
             )}
           </div>
         )}
         {message.imageUrl ? (
           <div className="space-y-2">
             <div
-              className="relative w-full h-48 rounded-md overflow-hidden cursor-pointer hover:opacity-90 transition-opacity bg-gray-100"
-              onClick={() => setPreviewImageUrl(message.imageUrl || null)}
+              className="relative w-full h-48 rounded-md overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
+              onClick={() => imageLoaded ? setPreviewImageUrl(message.imageUrl || null) : undefined}
             >
-              {message.imageUrl.startsWith('data:') ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={message.imageUrl}
-                  alt="Generated image"
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    console.error('Image load error:', e);
-                  }}
-                  onLoad={() => {
-                  }}
-                />
-              ) : (
-                <Image
-                  src={message.imageUrl}
-                  alt="Generated image"
-                  fill
-                  className="object-cover"
-                  unoptimized={message.imageUrl.startsWith('data:')}
-                  onError={(e) => {
-                    console.error('Image load error:', e);
-                  }}
-                />
+              {!imageLoaded && (
+                <div className="absolute inset-0 bg-gray-200 dark:bg-palette-dark-lighter animate-pulse rounded-md" />
               )}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={message.imageUrl}
+                alt="Generated image"
+                className={`w-full h-full object-cover transition-opacity duration-200 ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
+                onLoad={() => setImageLoaded(true)}
+                onError={(e) => {
+                  console.error('Image load error:', e);
+                  setImageLoaded(true)
+                }}
+              />
             </div>
             {message.content && (
               <p className="text-sm whitespace-pre-wrap">{message.content}</p>
@@ -771,9 +761,23 @@ export function AIChatTab({
     
     // If there's a pending image suggestion, add it to history
     // Upload to Firebase Storage first if it's a base64 data URL
+    // IMPORTANT: Extract base64 BEFORE uploading so we can pass it to the image generation API for iteration
+    let pendingImageBase64: string | undefined
+    let pendingImageMimeType: string | undefined
+
+    if (currentImageUrl && currentMode === 'image' && sendMode === 'image') {
+      if (currentImageUrl.startsWith('data:')) {
+        const matches = currentImageUrl.match(/^data:([^;]+);base64,(.+)$/)
+        if (matches) {
+          pendingImageMimeType = matches[1]
+          pendingImageBase64 = matches[2]
+        }
+      }
+    }
+
     if (currentImageUrl && currentMode === 'image') {
       let imageUrlToStore = currentImageUrl
-      
+
       // If it's a base64 data URL, upload to Firebase Storage first
       if (currentImageUrl.startsWith('data:')) {
         try {
@@ -829,28 +833,11 @@ export function AIChatTab({
 
       if (sendMode === 'image') {
 
-        // Find the most recent generated image for iteration
-        let existingImageBase64: string | undefined
-        let existingImageMimeType: string | undefined
-        
-        // Look for the most recent assistant image message in the updated messages
-        // (which now includes any pending suggestion that was just added)
-        for (let i = updatedMessages.length - 1; i >= 0; i--) {
-          if (updatedMessages[i].role === 'assistant' && updatedMessages[i].imageUrl && updatedMessages[i].mode === 'image') {
-            const imageUrl = updatedMessages[i].imageUrl!
-            
-            // Extract base64 and mime type from data URL
-            if (imageUrl.startsWith('data:')) {
-              const matches = imageUrl.match(/^data:([^;]+);base64,(.+)$/)
-              if (matches) {
-                existingImageMimeType = matches[1]
-                existingImageBase64 = matches[2]
-              } else {
-              }
-            }
-            break
-          }
-        }
+        // Use the base64 extracted before Firebase upload (pendingImageBase64/pendingImageMimeType)
+        // This avoids the issue where the image URL in updatedMessages is already a Firebase URL
+        // (which can't be parsed for base64 data)
+        const existingImageBase64 = pendingImageBase64
+        const existingImageMimeType = pendingImageMimeType
 
 
         // Handle image generation
@@ -1114,32 +1101,34 @@ export function AIChatTab({
       }
       
     } else if (currentMode === 'image' && currentImageUrl && onMediaUpdate) {
-      // Handle image suggestion - upload to Firebase Storage first
+      // Handle image suggestion - show immediately, upload in background
       setIsAccepting(true)
+      const imageToUpload = currentImageUrl
+
+      // Immediately move image to chat history using base64 (instant, no flicker)
+      const tempMessage: Message = {
+        role: 'assistant',
+        content: 'Image generated',
+        imageUrl: imageToUpload,
+        mode: 'image',
+        status: 'accepted'
+      }
+      setMessages(prev => [...prev, tempMessage])
+      setCurrentImageUrl(null)
+
+      // Clear pending suggestion from storage
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem(pendingSuggestionKey)
+        clearImageFromIndexedDB(`pending-image-${workspaceId}`)
+      }
+
+      // Upload to Firebase in background and update message URL
       try {
         const auth = getAuth()
         const userId = auth.currentUser?.uid
-        
-        if (!userId) {
-          throw new Error('Not authenticated')
-        }
-        
-        toast.info('Uploading image...')
-        
-        // Convert base64 to File
-        const base64Data = currentImageUrl.split(',')[1]
-        const mimeType = currentImageUrl.match(/data:([^;]+);/)?.[1] || 'image/png'
-        const byteCharacters = atob(base64Data)
-        const byteNumbers = new Array(byteCharacters.length)
-        for (let i = 0; i < byteCharacters.length; i++) {
-          byteNumbers[i] = byteCharacters.charCodeAt(i)
-        }
-        const byteArray = new Uint8Array(byteNumbers)
-        const blob = new Blob([byteArray], { type: mimeType })
-        const file = new File([blob], `ai-generated-${Date.now()}.${mimeType.split('/')[1] || 'png'}`, { type: mimeType })
-        
-        // Upload to Firebase Storage
-        const firebaseUrl = await StorageService.uploadWorkspaceMedia(workspaceId, file)
+        if (!userId) throw new Error('Not authenticated')
+
+        const firebaseUrl = await uploadBase64ImageToStorage(imageToUpload)
 
         // Save metadata to Firestore
         const mediaToken = await getCachedToken()
@@ -1151,31 +1140,21 @@ export function AIChatTab({
           },
           body: JSON.stringify({
             url: firebaseUrl,
-            name: file.name,
+            name: `ai-generated-${Date.now()}.png`,
             type: 'image',
-            size: file.size,
-            userId: userId,
+            size: 0,
+            userId,
             tags: ['ai-generated', 'compose']
           })
         })
-        
-        // Add the Firebase URL to the post's media
+
+        // Add to post media
         onMediaUpdate([...currentMediaUrls, firebaseUrl])
-        
-        // Store the Firebase URL in the message instead of base64
-        const assistantMessage: Message = { 
-          role: 'assistant', 
-          content: 'Image generated',
-          imageUrl: firebaseUrl, // Use Firebase Storage URL instead of base64
-          mode: 'image'
-        }
-        setMessages(prev => [...prev, assistantMessage])
-        setCurrentImageUrl(null)
-        // Clear pending suggestion from storage when accepted
-        if (typeof window !== 'undefined') {
-          localStorage.removeItem(pendingSuggestionKey)
-          await clearImageFromIndexedDB(`pending-image-${workspaceId}`)
-        }
+
+        // Swap base64 URL with Firebase URL in the message (for persistence)
+        setMessages(prev => prev.map(m =>
+          m === tempMessage ? { ...m, imageUrl: firebaseUrl } : m
+        ))
       } catch (error) {
         console.error('Error uploading image:', error)
         toast.error('Failed to upload image')
@@ -1186,12 +1165,42 @@ export function AIChatTab({
   }
 
   const handleReject = async () => {
-    setCurrentSuggestion(null)
-    setCurrentImageUrl(null)
-    // Clear pending suggestion from storage when rejected
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem(pendingSuggestionKey)
-      await clearImageFromIndexedDB(`pending-image-${workspaceId}`)
+    // For images, move to chat history with 'discarded' status instantly, upload in background
+    if (currentMode === 'image' && currentImageUrl) {
+      const imageToUpload = currentImageUrl
+
+      // Immediately move to history with base64 (no flicker)
+      const tempMessage: Message = {
+        role: 'assistant',
+        content: '',
+        imageUrl: imageToUpload,
+        mode: 'image',
+        status: 'discarded'
+      }
+      setMessages(prev => [...prev, tempMessage])
+      setCurrentImageUrl(null)
+
+      // Clear pending suggestion from storage
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem(pendingSuggestionKey)
+        clearImageFromIndexedDB(`pending-image-${workspaceId}`)
+      }
+
+      // Upload to Firebase in background for persistence
+      uploadBase64ImageToStorage(imageToUpload).then(firebaseUrl => {
+        setMessages(prev => prev.map(m =>
+          m === tempMessage ? { ...m, imageUrl: firebaseUrl } : m
+        ))
+      }).catch(error => {
+        console.error('Error uploading discarded image:', error)
+      })
+    } else {
+      setCurrentSuggestion(null)
+      setCurrentImageUrl(null)
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem(pendingSuggestionKey)
+        await clearImageFromIndexedDB(`pending-image-${workspaceId}`)
+      }
     }
   }
 
@@ -1377,33 +1386,23 @@ export function AIChatTab({
           <div className="flex justify-start">
             <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 dark:bg-palette-dark-lighter text-gray-900 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10">
               <div 
-                className="relative w-full h-64 rounded-md overflow-hidden mb-2 cursor-pointer hover:opacity-90 transition-opacity bg-gray-100"
+                className="relative w-full h-48 rounded-md overflow-hidden mb-2 cursor-pointer hover:opacity-90 transition-opacity bg-gray-100"
                 onClick={() => setPreviewImageUrl(currentImageUrl)}
               >
-                {currentImageUrl.startsWith('data:') ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={currentImageUrl}
-                    alt="Generated image"
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <Image
-                    src={currentImageUrl}
-                    alt="Generated image"
-                    fill
-                    className="object-cover"
-                    unoptimized={currentImageUrl.startsWith('data:')}
-                  />
-                )}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={currentImageUrl}
+                  alt="Generated image"
+                  className="w-full h-full object-cover"
+                />
               </div>
               {!isGenerating && (
-                <div className="flex gap-2 pt-2 border-t border-gray-200 dark:border-palette-cream/10">
+                <div className="pt-2 border-t border-gray-200 dark:border-palette-cream/10 space-y-1.5">
                   <Button
                     size="sm"
                     onClick={handleAccept}
                     disabled={isAccepting}
-                    className="bg-green-600 hover:bg-green-600 text-white flex-1"
+                    className="bg-green-600 hover:bg-green-600 text-white w-full"
                   >
                     {isAccepting ? (
                       <>
@@ -1413,19 +1412,17 @@ export function AIChatTab({
                     ) : (
                       <>
                         <Check className="h-4 w-4 mr-1" />
-                        Apply All Changes
+                        {t('addToPost')}
                       </>
                     )}
                   </Button>
-                  <Button
-                    size="sm"
+                  <button
                     onClick={handleReject}
                     disabled={isAccepting}
-                    className="bg-gray-500 hover:bg-gray-600 text-white flex-1"
+                    className="w-full text-xs text-gray-400 dark:text-palette-cream/50 hover:text-gray-600 dark:hover:text-palette-cream/80 transition-colors py-1"
                   >
-                    <X className="h-4 w-4 mr-1" />
-                    Discard All
-                  </Button>
+                    {t('startFresh')}
+                  </button>
                 </div>
               )}
             </div>
@@ -1434,14 +1431,20 @@ export function AIChatTab({
 
         {isGenerating && !currentSuggestion && !currentImageUrl && (
           <div className="flex justify-start">
-            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 dark:bg-palette-dark border border-gray-200 dark:border-palette-cream/10">
-              <div className="flex items-center gap-2">
-                <Loader2 className="h-4 w-4 animate-spin text-gray-500 dark:text-palette-cream/70" />
-                <p className="text-sm text-gray-500 dark:text-palette-cream/70">
-                  {currentMode === 'image' ? t('generatingImage') : t('thinking')}
-                </p>
+            {currentMode === 'image' ? (
+              <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 dark:bg-palette-dark border border-gray-200 dark:border-palette-cream/10">
+                <div className="w-48 h-48 rounded-md bg-gray-200 dark:bg-palette-dark-lighter animate-pulse" />
               </div>
-            </div>
+            ) : (
+              <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 dark:bg-palette-dark border border-gray-200 dark:border-palette-cream/10">
+                <div className="flex items-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin text-gray-500 dark:text-palette-cream/70" />
+                  <p className="text-sm text-gray-500 dark:text-palette-cream/70">
+                    {t('thinking')}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -1473,31 +1476,11 @@ export function AIChatTab({
       </div>
 
       {/* Image Preview Dialog */}
-      <Dialog open={!!previewImageUrl} onOpenChange={(open) => !open && setPreviewImageUrl(null)}>
-        <DialogContent className="max-w-4xl w-[90vw] max-h-[90vh] p-0">
-          <DialogTitle className="sr-only">Image Preview</DialogTitle>
-          {previewImageUrl && (
-            <div className="relative w-full h-[80vh] bg-gray-100">
-              {previewImageUrl.startsWith('data:') ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={previewImageUrl}
-                  alt="Image preview"
-                  className="w-full h-full object-contain"
-                />
-              ) : (
-                <Image
-                  src={previewImageUrl}
-                  alt="Image preview"
-                  fill
-                  className="object-contain"
-                  unoptimized={previewImageUrl.startsWith('data:')}
-                />
-              )}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <MediaPreviewDialog
+        mediaUrls={previewImageUrl ? [previewImageUrl] : []}
+        open={!!previewImageUrl}
+        onOpenChange={(open) => !open && setPreviewImageUrl(null)}
+      />
     </div>
   )
 }

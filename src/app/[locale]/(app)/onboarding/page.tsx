@@ -258,9 +258,16 @@ function OnboardingPageContent() {
       console.log('[Onboarding] Payment success - brand data already saved, redirecting to dashboard');
       toast.success('Payment setup complete! Setting up your workspace...');
 
+      // Clean up onboarding localStorage
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('antwork_pending_website');
+        localStorage.removeItem('antwork_onboarding_return_step');
+      }
+
       // Brand data was already saved before checkout in handleStartTrial
       // Always redirect to dashboard (brand setup was done pre-payment)
-      window.location.href = `/workspace/${workspaceId}/dashboard`;
+      // Trigger guided tour for new users
+      window.location.href = `/workspace/${workspaceId}/dashboard?showTour=true`;
     } catch (error) {
       console.error('[Onboarding] Error during payment success handling:', error);
       toast.error('Setup complete, but something went wrong. Please refresh.');
@@ -424,8 +431,9 @@ function OnboardingPageContent() {
         setFormData(prev => ({ ...prev, website: decodedWebsite }));
         hasLoadedInitialWebsite.current = true;
 
+        // Persist to localStorage so it survives reloads
         if (typeof window !== 'undefined') {
-          localStorage.removeItem('antwork_pending_website');
+          localStorage.setItem('antwork_pending_website', decodedWebsite);
         }
         return;
       }
@@ -436,7 +444,7 @@ function OnboardingPageContent() {
           console.log('[Onboarding] Loading website from localStorage:', pendingWebsite);
           setFormData(prev => ({ ...prev, website: pendingWebsite }));
           hasLoadedInitialWebsite.current = true;
-          localStorage.removeItem('antwork_pending_website');
+          // Keep in localStorage so it survives further reloads
           return;
         }
       }
@@ -502,6 +510,7 @@ function OnboardingPageContent() {
   // ========== Auto-trigger extraction from landing page ==========
   useEffect(() => {
     if (autoTriggerRef.current) return;
+    if (hasResumedStepRef.current) return; // OAuth return already set the step
     if (!workspaceId || !user?.uid) return;
     if (!hasLoadedInitialWebsite.current) return;
 
@@ -519,6 +528,12 @@ function OnboardingPageContent() {
         // Check if extraction was already triggered/completed for this workspace
         const brandDnaRef = doc(db, 'brand_dna', workspaceId);
         const brandDnaSnap = await getDoc(brandDnaRef);
+
+        // After async fetch, check if another handler (e.g. OAuth return) already claimed the step
+        if (hasResumedStepRef.current) {
+          setIsResolvingStep(false);
+          return;
+        }
 
         if (brandDnaSnap.exists()) {
           const brandData = brandDnaSnap.data();
@@ -627,6 +642,12 @@ function OnboardingPageContent() {
       try {
         const brandDnaRef = doc(db, 'brand_dna', workspaceId);
         const brandDnaSnap = await getDoc(brandDnaRef);
+
+        // After the async fetch, check if another handler (e.g. OAuth return) already claimed the step
+        if (hasResumedStepRef.current) {
+          setIsResolvingStep(false);
+          return;
+        }
 
         if (!brandDnaSnap.exists()) {
           setIsResolvingStep(false);
@@ -841,14 +862,24 @@ function OnboardingPageContent() {
     const error = searchParams.get('error');
 
     const isReturningFromOAuth = success || error;
-    const socialStep = getSocialStep();
-    if (isReturningFromOAuth && currentStep !== socialStep) {
-      console.log('[Onboarding] Returning from OAuth, navigating to social step');
-      setCurrentStep(socialStep);
-      setVisitedSteps(prev => new Set([...Array.from(prev), socialStep]));
-      setHasInitializedStep(true);
-      setIsResolvingStep(false);
-      return;
+    if (isReturningFromOAuth) {
+      // Use saved step from before OAuth redirect (prevents wrong step when hasWebsite isn't loaded yet)
+      const savedStepStr = typeof window !== 'undefined' ? localStorage.getItem('antwork_onboarding_return_step') : null;
+      const returnStep = savedStepStr ? parseInt(savedStepStr, 10) : getSocialStep();
+      if (savedStepStr) {
+        localStorage.removeItem('antwork_onboarding_return_step');
+      }
+      // Prevent the resume step effect from overriding our step
+      hasResumedStepRef.current = true;
+
+      if (currentStep !== returnStep) {
+        console.log('[Onboarding] Returning from OAuth, navigating to step', returnStep);
+        setCurrentStep(returnStep);
+        setVisitedSteps(prev => new Set([...Array.from(prev), returnStep]));
+        setHasInitializedStep(true);
+        setIsResolvingStep(false);
+        return;
+      }
     }
 
     if (!hasInitializedStep) {
@@ -1408,7 +1439,7 @@ function OnboardingPageContent() {
       }
 
       // Always redirect to dashboard after payment (brand setup was done pre-payment)
-      const successRedirectUrl = `${window.location.origin}/workspace/${workspaceId}/dashboard?from=onboarding`;
+      const successRedirectUrl = `${window.location.origin}/workspace/${workspaceId}/dashboard?from=onboarding&showTour=true`;
 
       // Create Stripe Checkout session
       const response = await fetch('/api/stripe/create-checkout-session', {
@@ -1495,6 +1526,9 @@ function OnboardingPageContent() {
     }
 
     try {
+      // Save current step so we can return to it after OAuth redirect
+      localStorage.setItem('antwork_onboarding_return_step', String(currentStep));
+
       if (apiPlatform === 'threads') {
         const token = await user.getIdToken();
         const url = new URL(`/api/socials/threads/connect`, window.location.origin);
@@ -1604,7 +1638,8 @@ function OnboardingPageContent() {
                 const isVisited = visitedSteps.has(step.number);
                 const isCurrent = currentStep === step.number;
                 const isExtractionStep = hasWebsite && step.number === 2;
-                const isClickable = isVisited && !(isExtractionStep && extractionTriggeredRef.current) && !(extractionTriggeredRef.current && step.number === 1);
+                const isExtractionInProgress = extractionTriggeredRef.current && extractionProgress < 100;
+                const isClickable = isVisited && !(isExtractionStep && extractionTriggeredRef.current) && !(extractionTriggeredRef.current && step.number === 1) && !(isExtractionInProgress && step.number > 2);
 
                 return (
                   <div

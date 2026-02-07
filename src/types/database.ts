@@ -118,6 +118,9 @@ export interface ContentGuidelines {
   contentPurpose?: string[]; // e.g., ['Educate', 'Entertain', 'Inspire', 'Promote']
   postStructure?: string[]; // e.g., ['Hook', 'Body', 'CTA']
 
+  // Default content generation preferences
+  optimizeByPlatform?: boolean; // If true, AI will generate platform-specific content
+
   // Default language for AI-generated content
   language?: string; // Language code from SUPPORTED_LANGUAGES (e.g., 'en', 'es', 'fr')
 }

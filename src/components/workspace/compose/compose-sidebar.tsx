@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
+import React, { useMemo, useState, useEffect } from 'react'
 import Image from 'next/image'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { ComposeActions } from './compose-actions'
@@ -13,6 +13,7 @@ import { usePreviewTheme } from '@/components/posts/previews/platform-previews/u
 import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { useTranslations } from 'next-intl'
+import { useSearchParams } from 'next/navigation'
 import { AIChatTab } from './ai-chat-tab'
 
 interface ComposeSidebarProps {
@@ -187,7 +188,20 @@ export function ComposeSidebar({
   isReadOnly = false,
 }: ComposeSidebarProps) {
   const t = useTranslations('compose.sidebar')
-  
+  const searchParams = useSearchParams()
+
+  // Support ?tab=ai|preview|schedule to control active tab (e.g. from guided tour)
+  const tabParam = searchParams.get('tab')
+  const initialTab = tabParam === 'ai' || tabParam === 'preview' ? tabParam : 'schedule'
+  const [activeTab, setActiveTab] = useState(initialTab)
+
+  // Update tab when URL param changes (e.g. tour navigation)
+  useEffect(() => {
+    if (tabParam === 'ai' || tabParam === 'preview') {
+      setActiveTab(tabParam)
+    }
+  }, [tabParam])
+
   // State to track which preview is active (scrollable) - per account
   const [activePreviewIds, setActivePreviewIds] = useState<Set<string>>(new Set())
 
@@ -363,8 +377,8 @@ export function ComposeSidebar({
   }
 
   return (
-    <div className="w-[448px] border-l border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark flex flex-col h-screen overflow-hidden fixed top-0 right-0">
-      <Tabs defaultValue="schedule" className="flex flex-col h-full w-full overflow-hidden">
+    <div className="w-[448px] border-l border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark flex flex-col h-screen overflow-hidden fixed top-0 right-0" data-tour="compose-sidebar">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-full w-full overflow-hidden">
         <div className="border-b border-gray-300 dark:border-palette-cream/10 px-6 pt-6 pb-0 flex-shrink-0 overflow-hidden">
           <TabsList className="w-full grid grid-cols-3 bg-transparent h-auto p-0 border-b-0 rounded-none gap-0">
             <TabsTrigger 
@@ -373,9 +387,10 @@ export function ComposeSidebar({
             >
               <span className="truncate">{t('preview')}</span>
             </TabsTrigger>
-            <TabsTrigger 
-              value="ai" 
+            <TabsTrigger
+              value="ai"
               className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
+              data-tour="compose-ai-tab"
             >
               <span className="truncate">{t('ai')}</span>
             </TabsTrigger>

@@ -85,6 +85,24 @@ export function AuthProvider({ children }: AuthProviderProps) {
           updatedAt: createdAt,
           ...additionalData,
         });
+
+        // Send welcome email to new user (fire-and-forget)
+        if (email) {
+          const token = await user.getIdToken();
+          // Detect locale from URL path (e.g. /es/... or /en/...)
+          const pathLocale = typeof window !== 'undefined'
+            ? window.location.pathname.split('/')[1]
+            : 'en';
+          const emailLocale = pathLocale === 'es' ? 'es' : 'en';
+          fetch('/api/user/send-welcome-email', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`,
+            },
+            body: JSON.stringify({ email, displayName: displayName || '', locale: emailLocale }),
+          }).catch((err) => console.error('Failed to send welcome email:', err));
+        }
       } catch (error) {
         console.error('Error creating user profile:', error);
         throw error;
@@ -282,7 +300,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Monitor authentication state
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      
+
       // CRITICAL: Always reload user to get latest emailVerified status from Firebase servers
       // This is essential after email verification
       let user = firebaseUser;
@@ -290,33 +308,33 @@ export function AuthProvider({ children }: AuthProviderProps) {
         await firebaseUser.reload();
         // Get the refreshed user from auth.currentUser (has latest emailVerified status)
         user = auth.currentUser;
-        
+
       }
-      
+
       // Check if user is allowed before processing authentication
       // This prevents race condition where onAuthStateChanged fires before signInWithGoogle completes
       if (user?.email && !isAllowedUser(user.email)) {
         await signOut(auth);
         return; // Exit early, don't process this user
       }
-      
+
       // Allow unverified email/password users to stay signed in
       // They will be blocked from accessing the app in the login page
       // This allows them to resend verification emails
-      
+
       setUser(user);
-      
+
       if (user) {
         // User is signed in, fetch their profile
         let profile = await fetchUserProfile(user.uid);
-        
+
         // Only create profile if email is verified
         // This ensures unverified users don't have data in Firestore
         if (!profile && user.emailVerified) {
           console.log('✅ Email verified - creating user profile for', user.email);
           profile = await createUserProfile(user);
         }
-        
+
         // Only set profile if user is verified (unverified users will have null profile)
         setUserProfile(user.emailVerified ? profile : null);
         

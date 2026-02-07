@@ -25,6 +25,7 @@
     "success": "Success",
     "popular": "Popular",
     "selectDate": "Select date",
+    "selectTime": "Select time",
     "search": "Search",
     "searchPlaceholder": "Search posts, campaigns, media...",
     "submit": "Submit",
@@ -1991,6 +1992,27 @@
             "placeholder": "Select a language",
             "tooltip": "The default language for AI-generated content. This can be overridden per campaign."
           },
+          "optimizeByPlatform": {
+            "title": "Optimize per platform",
+            "description": "Generate unique content for each platform",
+            "tooltip": "When enabled, AI will tailor the content specifically for each platform (tone, length, hashtags). When disabled, the same content will be used across all selected platforms."
+          },
+          "includeHashtags": {
+            "title": "Include hashtags",
+            "description": "Add relevant hashtags to generated posts",
+            "tooltip": "Controls whether AI adds hashtags to generated posts. \"Always\" ensures hashtags on every post, \"Sometimes\" lets AI decide based on context, \"Never\" omits hashtags entirely.",
+            "always": "Always",
+            "sometimes": "Sometimes",
+            "never": "Never"
+          },
+          "includeEmojis": {
+            "title": "Include emojis",
+            "description": "Add emojis to generated posts",
+            "tooltip": "Controls whether AI adds emojis to generated posts. \"Always\" ensures emojis on every post, \"Sometimes\" lets AI decide based on context, \"Never\" omits emojis entirely.",
+            "always": "Always",
+            "sometimes": "Sometimes",
+            "never": "Never"
+          },
           "guidelines": {
             "title": "Content Guidelines",
             "additionalGuidance": {
@@ -2971,6 +2993,8 @@
       "clear": "Clear",
       "discard": "Discard",
       "approve": "Approve",
+      "noAccountsConnected": "No social accounts connected yet. Connect your accounts to start publishing.",
+      "goToSocials": "Connect social accounts",
       "publishPost": "Publish Post",
       "publishReelShort": "Publish Reel/Short",
       "chooseDateTime": "Choose Date/Time",
@@ -3031,6 +3055,7 @@
         "refreshBoards": "Refresh boards list from Pinterest"
       },
       "disabledReasons": {
+        "noAccountsConnected": "Connect a social account first to publish",
         "noPlatformSelected": "Select at least one platform to publish",
         "contentValidationFailed": "Fix content errors before publishing",
         "noDateTimeSelected": "Select a date and time to schedule",
@@ -3062,6 +3087,10 @@
       "suggestionAccepted": "Suggestion accepted",
       "imageGenerated": "Image generated successfully",
       "imageAdded": "Image added to post",
+      "addToPost": "Add to post",
+      "startFresh": "Start fresh",
+      "discard": "Discard",
+      "createImage": "Create Image",
       "clearChat": "Clear chat",
       "clearChatConfirm": "Are you sure you want to clear the conversation history?",
       "conversationCleared": "Conversation cleared",
@@ -3957,6 +3986,63 @@
       "socialLimitReached": "You have reached the limit of 5 social accounts during onboarding. You can connect more accounts after completing setup from your workspace settings.",
       "paymentSuccess": "Payment successful! Setting up your workspace...",
       "paymentCanceled": "Payment was canceled. You can try again when you're ready."
+    },
+    "tour": {
+      "stepProgress": "Step {current} of {total}",
+      "next": "Next",
+      "previous": "Back",
+      "finish": "Got it!",
+      "skipTour": "Skip tour",
+      "steps": {
+        "dashboard": {
+          "title": "Your Dashboard",
+          "description": "This is your command center. Track posts, campaigns, connected accounts, and your brand's AI datastore — all in one place."
+        },
+        "datastore": {
+          "title": "AI Brand Datastore",
+          "description": "You'll shortly receive an email to connect your Google Search Console account to Antwork. This lets our AI index your website content so it can generate posts grounded in your real brand information — reducing hallucinations and keeping every post on-brand."
+        },
+        "socialConnections": {
+          "title": "Social Connections",
+          "description": "Head here to manage all your connected social media accounts."
+        },
+        "socialsPage": {
+          "title": "Connect Your Accounts",
+          "description": "Connect your social media accounts — LinkedIn, X, Instagram, Facebook, and more. Posts will be published directly to the platforms you connect."
+        },
+        "compose": {
+          "title": "The Composer",
+          "description": "Use the Composer to write, preview, and publish across all platforms."
+        },
+        "composeEditor": {
+          "title": "Write Your Post",
+          "description": "Type your content here. The editor supports multi-platform text with character limits per platform."
+        },
+        "composeMedia": {
+          "title": "Add Media",
+          "description": "Drag and drop images or videos, or click to browse your media library."
+        },
+        "composeSidebar": {
+          "title": "Schedule & Publish",
+          "description": "Choose your target platforms, then publish immediately or schedule for a specific date and time. Your post will be automatically published to all selected accounts."
+        },
+        "composeAiChat": {
+          "title": "AI Chat",
+          "description": "Type a prompt to generate, rewrite, or refine your post. The AI knows your brand voice and optimizes text for each platform's best practices and character limits."
+        },
+        "composeAiImage": {
+          "title": "Create Image",
+          "description": "Click here to switch to image generation mode. Describe the image you want and the AI will create it for your post."
+        },
+        "campaigns": {
+          "title": "Campaign Planning",
+          "description": "Define your campaign goals, target audience, and posting frequency. The AI will auto-generate all the posts, ready for you to review, edit, and schedule — saving you hours of content creation."
+        },
+        "calendar": {
+          "title": "Content Calendar",
+          "description": "See all your scheduled content on the visual calendar."
+        }
+      }
     }
   },
   "onboardingSocials": {

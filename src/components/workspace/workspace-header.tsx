@@ -371,6 +371,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
           </Popover>
 
           <Button
+            data-tour="new-post"
             size="icon"
             className="hidden md:flex h-9 w-9 bg-palette-dark dark:bg-palette-orange hover:bg-palette-dark/90 text-white rounded-full ml-1"
             title="Compose"

@@ -38,6 +38,10 @@ export function BrandDnaFormContent({
     additionalGuidance: resolveBilingualString(brandDna.contentGuidelines?.additionalGuidance, locale) ||
                        brandDna.contentGuidelines?.doNotMention || '', // Fallback to doNotMention for backward compatibility
     targetAudience: resolveBilingualArray(brandDna.contentGuidelines?.targetAudience, locale),
+    language: brandDna.contentGuidelines?.language,
+    optimizeByPlatform: brandDna.contentGuidelines?.optimizeByPlatform,
+    includeHashtags: brandDna.contentGuidelines?.includeHashtags,
+    includeEmojis: brandDna.contentGuidelines?.includeEmojis,
   }
 
   const handleContentGuidelinesChange = (data: ContentGuidelinesFormData) => {
@@ -88,6 +92,14 @@ export function BrandDnaFormContent({
     if (data.additionalGuidance && data.additionalGuidance.trim()) {
       contentGuidelines.additionalGuidance = toBilingualString(data.additionalGuidance)
     }
+
+    if (data.language) {
+      contentGuidelines.language = data.language
+    }
+
+    contentGuidelines.optimizeByPlatform = data.optimizeByPlatform ?? false
+    contentGuidelines.includeHashtags = data.includeHashtags || 'sometimes'
+    contentGuidelines.includeEmojis = data.includeEmojis || 'sometimes'
 
     const updatedBrandDna: BrandDNA = {
       ...brandDna,

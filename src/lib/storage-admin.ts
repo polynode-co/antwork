@@ -49,22 +49,26 @@ export async function downloadAndStoreImage(
     const bucket = admin.storage().bucket();
     const file = bucket.file(storagePath);
 
+    // Generate a download token so we can construct a Firebase download URL
+    // This avoids getSignedUrl() which requires a service account client_email
+    const downloadToken = crypto.randomUUID();
+
     await file.save(imageBuffer, {
       metadata: {
         contentType,
         cacheControl: 'public, max-age=31536000', // Cache for 1 year
+        metadata: {
+          firebaseStorageDownloadTokens: downloadToken,
+        },
       },
       // Don't set predefinedAcl - bucket uses uniform bucket-level access
     });
 
-    // Get a signed URL that expires in 10 years (effectively permanent for profile images)
-    // This works with uniform bucket-level access enabled
-    const [signedUrl] = await file.getSignedUrl({
-      action: 'read',
-      expires: Date.now() + 10 * 365 * 24 * 60 * 60 * 1000, // 10 years
-    });
+    // Construct Firebase Storage download URL (works without signing)
+    const bucketName = bucket.name;
+    const downloadUrl = `https://firebasestorage.googleapis.com/v0/b/${bucketName}/o/${encodeURIComponent(storagePath)}?alt=media&token=${downloadToken}`;
 
-    return signedUrl;
+    return downloadUrl;
   } catch (error) {
     console.error('Error downloading and storing image:', error);
     return null;

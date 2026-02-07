@@ -1,59 +1,46 @@
 "use client"
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useTour } from '@/contexts/tour-context';
 
-export interface TourStep {
-  id: string;
-  target: string; // CSS selector
-  title: string;
-  description: string;
-  position?: 'top' | 'bottom' | 'left' | 'right';
-  action?: () => void; // Optional action to perform when showing the step
-}
+export type { TourStep } from '@/contexts/tour-context';
 
-interface GuidedTourProps {
-  steps: TourStep[];
-  isActive: boolean;
-  onComplete: () => void;
-  onSkip: () => void;
-}
-
-export function GuidedTour({ steps, isActive, onComplete, onSkip }: GuidedTourProps) {
+export function GuidedTour() {
   const t = useTranslations('onboarding.tour');
-  const [currentStep, setCurrentStep] = useState(0);
+  const { shouldShowTour, currentStep, tourSteps: steps, setCurrentStep, completeTour, skipTour } = useTour();
   const [tooltipPosition, setTooltipPosition] = useState({ top: 0, left: 0 });
   const [tooltipStyle, setTooltipStyle] = useState<'top' | 'bottom' | 'left' | 'right'>('bottom');
-  const [hasSkipped, setHasSkipped] = useState(false);
-  const [arrowOffset, setArrowOffset] = useState(20); // Horizontal offset for arrow
+  const [arrowOffset, setArrowOffset] = useState(20);
+  const [waitingForTarget, setWaitingForTarget] = useState(false);
+  const pollTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Reset to first step when tour becomes active
+  // Clean up polling on unmount
   useEffect(() => {
-    if (isActive) {
-      setCurrentStep(0);
-      setHasSkipped(false);
-    }
-  }, [isActive]);
+    return () => {
+      if (pollTimerRef.current) {
+        clearTimeout(pollTimerRef.current);
+      }
+    };
+  }, []);
 
   const updateTooltipPosition = useCallback(() => {
-    if (!isActive || currentStep >= steps.length) return;
+    if (!shouldShowTour || currentStep >= steps.length) return;
 
     const step = steps[currentStep];
     const targetElement = document.querySelector(step.target);
-    
+
     if (!targetElement) {
-      console.warn(`Tour target not found: ${step.target}`);
       return;
     }
 
     const rect = targetElement.getBoundingClientRect();
     const preferredPosition = step.position || 'bottom';
-    const tooltipWidth = 384; // max-w-sm (24rem = 384px)
+    const tooltipWidth = 384;
     const windowWidth = window.innerWidth;
-    
-    // Calculate position based on preference
+
     let top = 0;
     let left = 0;
     const position: 'top' | 'bottom' | 'left' | 'right' = preferredPosition;
@@ -63,26 +50,19 @@ export function GuidedTour({ steps, isActive, onComplete, onSkip }: GuidedTourPr
       case 'bottom':
       case 'top':
         top = preferredPosition === 'bottom' ? rect.bottom + 10 : rect.top - 10;
-        
-        // Smart horizontal positioning to avoid overflow
-        // If element is on the right side of screen, align tooltip to the right
+
         if (rect.right > windowWidth * 0.6) {
-          // Element on right side - align tooltip's right edge with element's right edge
           left = Math.max(10, rect.right - tooltipWidth);
-          // Calculate arrow position relative to tooltip (point to center of target)
           const targetCenter = rect.left + rect.width / 2;
           calculatedArrowOffset = Math.max(20, Math.min(tooltipWidth - 20, targetCenter - left));
         } else {
-          // Element on left/center - offset slightly from left edge
           left = Math.max(10, rect.left + Math.min(rect.width * 0.3, 100));
           calculatedArrowOffset = 20;
         }
-        
-        // Ensure tooltip doesn't overflow right edge
+
         if (left + tooltipWidth > windowWidth - 10) {
           const oldLeft = left;
           left = windowWidth - tooltipWidth - 10;
-          // Adjust arrow offset if we had to move the tooltip
           if (oldLeft !== left) {
             const targetCenter = rect.left + rect.width / 2;
             calculatedArrowOffset = Math.max(20, Math.min(tooltipWidth - 20, targetCenter - left));
@@ -102,82 +82,114 @@ export function GuidedTour({ steps, isActive, onComplete, onSkip }: GuidedTourPr
     setTooltipPosition({ top, left });
     setTooltipStyle(position);
     setArrowOffset(calculatedArrowOffset);
-    
-    // Scroll element into view
-    targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [isActive, currentStep, steps]);
 
-  useEffect(() => {
-    if (isActive && currentStep < steps.length) {
-      // Execute step action if provided
-      const step = steps[currentStep];
-      if (step.action) {
-        step.action();
+    targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [shouldShowTour, currentStep, steps]);
+
+  // Poll for target element after navigation
+  const waitForTarget = useCallback((stepIndex: number) => {
+    setWaitingForTarget(true);
+    let attempts = 0;
+    const maxAttempts = 10; // 10 * 200ms = 2 seconds
+
+    const poll = () => {
+      if (stepIndex >= steps.length) {
+        setWaitingForTarget(false);
+        return;
       }
 
-      // Small delay to ensure DOM is ready
-      setTimeout(() => {
-        updateTooltipPosition();
-      }, 100);
+      const step = steps[stepIndex];
+      const targetElement = document.querySelector(step.target);
 
-      // Update position on window resize
-      window.addEventListener('resize', updateTooltipPosition);
-      return () => window.removeEventListener('resize', updateTooltipPosition);
+      if (targetElement) {
+        setWaitingForTarget(false);
+        updateTooltipPosition();
+        return;
+      }
+
+      attempts++;
+      if (attempts < maxAttempts) {
+        pollTimerRef.current = setTimeout(poll, 200);
+      } else {
+        // Target not found after 2s — skip to next step
+        setWaitingForTarget(false);
+        if (stepIndex < steps.length - 1) {
+          setCurrentStep(stepIndex + 1);
+        } else {
+          completeTour();
+        }
+      }
+    };
+
+    poll();
+  }, [steps, updateTooltipPosition, setCurrentStep, completeTour]);
+
+  // When step changes, execute action and wait for target
+  useEffect(() => {
+    if (!shouldShowTour || currentStep >= steps.length) return;
+
+    // Clear any existing poll
+    if (pollTimerRef.current) {
+      clearTimeout(pollTimerRef.current);
     }
-  }, [isActive, currentStep, steps, updateTooltipPosition]);
+
+    const step = steps[currentStep];
+
+    // Execute step action if provided (e.g., navigation)
+    if (step.action) {
+      step.action();
+    }
+
+    // Wait for action to take effect (navigation, tab clicks, etc.), then find target
+    const delay = step.action ? 400 : 150;
+    const timer = setTimeout(() => {
+      const targetElement = document.querySelector(step.target);
+      if (targetElement) {
+        updateTooltipPosition();
+      } else {
+        // Target not found immediately — poll for it (page may be navigating)
+        waitForTarget(currentStep);
+      }
+    }, delay);
+
+    window.addEventListener('resize', updateTooltipPosition);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', updateTooltipPosition);
+    };
+  }, [shouldShowTour, currentStep, steps, updateTooltipPosition, waitForTarget]);
 
   const handleNext = () => {
     if (currentStep < steps.length - 1) {
-      const nextStep = currentStep + 1;
-      setCurrentStep(nextStep);
-      setHasSkipped(false);
-      
-      // Check if next step's target exists, if not, skip to the one after
-      setTimeout(() => {
-        const nextStepTarget = steps[nextStep]?.target;
-        const nextElement = document.querySelector(nextStepTarget);
-        if (!nextElement && nextStep < steps.length - 1) {
-          console.warn(`Skipping step ${nextStep + 1} - target not found`);
-          setCurrentStep(nextStep + 1);
-        }
-      }, 150);
+      setCurrentStep(currentStep + 1);
     } else {
-      onComplete();
+      completeTour();
     }
   };
 
   const handlePrevious = () => {
     if (currentStep > 0) {
       setCurrentStep(currentStep - 1);
-      setHasSkipped(false);
     }
   };
 
   const handleSkip = () => {
-    onSkip();
+    skipTour();
   };
 
-  if (!isActive || currentStep >= steps.length) {
+  if (!shouldShowTour || currentStep >= steps.length || steps.length === 0) {
+    return null;
+  }
+
+  // While waiting for a target after navigation, show nothing (overlay stays hidden)
+  if (waitingForTarget) {
     return null;
   }
 
   const step = steps[currentStep];
   const targetElement = document.querySelector(step.target);
 
-  // If target not found, don't render but don't end the tour
-  // The handleNext will skip to the next available step
   if (!targetElement) {
-    // Auto-skip to next step if current target is missing (only once per step)
-    if (currentStep < steps.length - 1 && !hasSkipped) {
-      setHasSkipped(true);
-      setTimeout(() => {
-        setCurrentStep(currentStep + 1);
-        setHasSkipped(false);
-      }, 100);
-    } else if (currentStep >= steps.length - 1) {
-      // If on last step and element not found, complete tour
-      onComplete();
-    }
     return null;
   }
 
@@ -210,7 +222,6 @@ export function GuidedTour({ steps, isActive, onComplete, onSkip }: GuidedTourPr
             fill="rgba(0, 0, 0, 0.7)"
             mask="url(#tour-mask)"
             className="pointer-events-auto"
-            onClick={handleSkip}
           />
         </svg>
 
@@ -232,35 +243,35 @@ export function GuidedTour({ steps, isActive, onComplete, onSkip }: GuidedTourPr
         style={{
           top: tooltipPosition.top,
           left: tooltipPosition.left,
-          transform: 
+          transform:
             tooltipStyle === 'bottom' ? 'translateX(0)' :
             tooltipStyle === 'top' ? 'translate(0, -100%)' :
             tooltipStyle === 'right' ? 'translateY(-50%)' :
             'translate(-100%, -50%)',
         }}
       >
-        <div className="bg-white border border-gray-300 rounded-lg shadow-xl p-4 max-w-sm">
+        <div className="bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/20 rounded-lg shadow-xl p-4 max-w-sm">
           {/* Close button */}
           <button
             onClick={handleSkip}
-            className="absolute top-2 right-2 p-1 hover:bg-gray-100 rounded-full transition-colors"
+            className="absolute top-2 right-2 p-1 hover:bg-gray-100 dark:hover:bg-palette-dark rounded-full transition-colors"
           >
-            <X className="h-4 w-4 text-gray-500" />
+            <X className="h-4 w-4 text-gray-500 dark:text-gray-400" />
           </button>
 
           {/* Content */}
           <div className="mb-4">
-            <h3 className="text-lg font-semibold text-palette-navy mb-2">
+            <h3 className="text-lg font-semibold text-palette-navy dark:text-palette-cream mb-2">
               {step.title}
             </h3>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-gray-600 dark:text-gray-400">
               {step.description}
             </p>
           </div>
 
           {/* Progress and navigation */}
           <div className="flex items-center justify-between">
-            <div className="text-xs text-gray-500">
+            <div className="text-xs text-gray-500 dark:text-gray-400">
               {t('stepProgress', { current: currentStep + 1, total: steps.length })}
             </div>
             <div className="flex gap-2">
@@ -269,7 +280,7 @@ export function GuidedTour({ steps, isActive, onComplete, onSkip }: GuidedTourPr
                   variant="outline"
                   size="sm"
                   onClick={handlePrevious}
-                  className="bg-white border-gray-300 text-palette-navy hover:bg-gray-50"
+                  className="bg-white dark:bg-palette-dark border-gray-300 dark:border-palette-cream/20 text-palette-navy dark:text-palette-cream hover:bg-gray-50 dark:hover:bg-palette-dark-lighter"
                 >
                   {t('previous')}
                 </Button>
@@ -277,7 +288,7 @@ export function GuidedTour({ steps, isActive, onComplete, onSkip }: GuidedTourPr
               <Button
                 size="sm"
                 onClick={handleNext}
-                className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold"
+                className="bg-palette-navy hover:bg-palette-navy/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white font-semibold"
               >
                 {currentStep === steps.length - 1 ? t('finish') : t('next')}
               </Button>
@@ -287,7 +298,7 @@ export function GuidedTour({ steps, isActive, onComplete, onSkip }: GuidedTourPr
           {/* Skip button */}
           <button
             onClick={handleSkip}
-            className="mt-3 text-xs text-gray-500 hover:text-gray-700 underline w-full text-center"
+            className="mt-3 text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 underline w-full text-center"
           >
             {t('skipTour')}
           </button>
@@ -295,37 +306,30 @@ export function GuidedTour({ steps, isActive, onComplete, onSkip }: GuidedTourPr
 
         {/* Pointer arrow */}
         <div
-          className="absolute w-0 h-0"
+          className={`absolute w-0 h-0 ${
+            tooltipStyle === 'bottom' ? 'border-l-[8px] border-l-transparent border-r-[8px] border-r-transparent border-b-[8px] border-b-white dark:border-b-palette-dark-lighter' :
+            tooltipStyle === 'top' ? 'border-l-[8px] border-l-transparent border-r-[8px] border-r-transparent border-t-[8px] border-t-white dark:border-t-palette-dark-lighter' :
+            tooltipStyle === 'right' ? 'border-t-[8px] border-t-transparent border-b-[8px] border-b-transparent border-r-[8px] border-r-white dark:border-r-palette-dark-lighter' :
+            'border-t-[8px] border-t-transparent border-b-[8px] border-b-transparent border-l-[8px] border-l-white dark:border-l-palette-dark-lighter'
+          }`}
           style={{
             ...(tooltipStyle === 'bottom' && {
               top: -8,
               left: arrowOffset,
-              borderLeft: '8px solid transparent',
-              borderRight: '8px solid transparent',
-              borderBottom: '8px solid white',
             }),
             ...(tooltipStyle === 'top' && {
               bottom: -8,
               left: arrowOffset,
-              borderLeft: '8px solid transparent',
-              borderRight: '8px solid transparent',
-              borderTop: '8px solid white',
             }),
             ...(tooltipStyle === 'right' && {
               left: -8,
               top: '50%',
               transform: 'translateY(-50%)',
-              borderTop: '8px solid transparent',
-              borderBottom: '8px solid transparent',
-              borderRight: '8px solid white',
             }),
             ...(tooltipStyle === 'left' && {
               right: -8,
               top: '50%',
               transform: 'translateY(-50%)',
-              borderTop: '8px solid transparent',
-              borderBottom: '8px solid transparent',
-              borderLeft: '8px solid white',
             }),
           }}
         />
@@ -333,4 +337,3 @@ export function GuidedTour({ steps, isActive, onComplete, onSkip }: GuidedTourPr
     </>
   );
 }
-
