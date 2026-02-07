@@ -63,7 +63,7 @@ export function MainGoalsStep({
   return (
     <div className="space-y-4 w-full">
       {suggestions?.mainGoals && suggestions.mainGoals.length > 0 && (
-        <div className="flex items-center gap-2 text-xs text-gray-500">
+        <div className="flex items-center gap-2 text-xs text-white/60">
           <Sparkles className="w-3.5 h-3.5 text-palette-orange/70" />
           <span>{tSetup('aiExtractedNote')}</span>
         </div>
@@ -76,7 +76,7 @@ export function MainGoalsStep({
         className="!border-0 !bg-white/5 !min-h-[280px] !max-h-none !shadow-none rounded-xl"
       />
 
-      <div className="flex items-center gap-2 text-xs text-gray-500">
+      <div className="flex items-center gap-2 text-xs text-white/60">
         <Keyboard className="w-3.5 h-3.5" />
         <span>{tSetup('hint')}</span>
       </div>
@@ -125,7 +125,7 @@ export function ToneOfVoiceStep({
   return (
     <div className="space-y-4 w-full">
       {suggestions?.toneOfVoice && suggestions.toneOfVoice.length > 0 && (
-        <div className="flex items-center gap-2 text-xs text-gray-500">
+        <div className="flex items-center gap-2 text-xs text-white/60">
           <Sparkles className="w-3.5 h-3.5 text-palette-orange/70" />
           <span>{tSetup('aiExtractedNote')}</span>
         </div>
@@ -138,7 +138,7 @@ export function ToneOfVoiceStep({
         className="!border-0 !bg-white/5 !min-h-[280px] !max-h-none !shadow-none rounded-xl"
       />
 
-      <div className="flex items-center gap-2 text-xs text-gray-500">
+      <div className="flex items-center gap-2 text-xs text-white/60">
         <Keyboard className="w-3.5 h-3.5" />
         <span>{tSetup('hint')}</span>
       </div>
@@ -186,7 +186,7 @@ export function TargetAudienceStep({
   return (
     <div className="space-y-4 w-full">
       {suggestions?.targetAudience && suggestions.targetAudience.length > 0 && (
-        <div className="flex items-center gap-2 text-xs text-gray-500">
+        <div className="flex items-center gap-2 text-xs text-white/60">
           <Sparkles className="w-3.5 h-3.5 text-palette-orange/70" />
           <span>{tSetup('aiExtractedNote')}</span>
         </div>
@@ -199,7 +199,7 @@ export function TargetAudienceStep({
         className="!border-0 !bg-white/5 !min-h-[280px] !max-h-none !shadow-none rounded-xl"
       />
 
-      <div className="flex items-center gap-2 text-xs text-gray-500">
+      <div className="flex items-center gap-2 text-xs text-white/60">
         <Keyboard className="w-3.5 h-3.5" />
         <span>{tSetup('hint')}</span>
       </div>
@@ -242,7 +242,7 @@ export function ContentGuidelinesStep({
   return (
     <div className="space-y-4 w-full">
       {suggestions?.additionalGuidance && suggestions.additionalGuidance.trim() !== '' && (
-        <div className="flex items-center gap-2 text-xs text-gray-500">
+        <div className="flex items-center gap-2 text-xs text-white/60">
           <Sparkles className="w-3.5 h-3.5 text-palette-orange/70" />
           <span>{tSetup('aiExtractedNote')}</span>
         </div>
@@ -294,7 +294,7 @@ export function LanguageStep({
   return (
     <div className="space-y-4 w-full">
       {suggestions?.language && (
-        <div className="flex items-center gap-2 text-xs text-gray-500">
+        <div className="flex items-center gap-2 text-xs text-white/60">
           <Sparkles className="w-3.5 h-3.5 text-palette-orange/70" />
           <span>{tSetup('aiExtractedNote')}</span>
         </div>
