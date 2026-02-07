@@ -28,6 +28,8 @@ interface ValidationBarProps {
   // Platform optimization mode props
   isPlatformOptimized?: boolean // When true, use optimizedPlatformTexts keyed by platform name (lowercase)
   optimizedPlatformTexts?: Record<string, string> // Platform-name-keyed texts (e.g., "twitter", "threads") when isPlatformOptimized is true
+  // Pinterest board validation
+  pinterestBoardIds?: Record<string, string> // accountId -> boardId
 }
 
 interface PlatformValidation {
@@ -40,6 +42,8 @@ interface PlatformValidation {
   textMax: number
   mediaValid: boolean
   mediaError?: string
+  configValid?: boolean
+  configError?: string
   overallValid: boolean
 }
 
@@ -80,6 +84,7 @@ export function ValidationBar({
   reelsPlatforms = [],
   isPlatformOptimized = false,
   optimizedPlatformTexts = {},
+  pinterestBoardIds = {},
 }: ValidationBarProps) {
   const t = useTranslations('compose.validation')
 
@@ -229,7 +234,16 @@ export function ValidationBar({
         }
       }
 
-      const overallValid = textValidation.valid && mediaValid
+      // Validate platform-specific configuration
+      let configValid = true
+      let configError: string | undefined
+
+      if (platformName === 'pinterest' && !pinterestBoardIds[platformId]) {
+        configValid = false
+        configError = t('pinterestBoardRequired')
+      }
+
+      const overallValid = textValidation.valid && mediaValid && configValid
 
       return {
         platformId,
@@ -241,10 +255,12 @@ export function ValidationBar({
         textMax: textValidation.maxLength,
         mediaValid,
         mediaError,
+        configValid,
+        configError,
         overallValid,
       }
     })
-  }, [selectedPlatforms, socialAccounts, textToValidate, mediaUrls, platformTexts, hasImageMedia, hasVideoMedia, reelsPlatforms, t, isPlatformOptimized, optimizedPlatformTexts])
+  }, [selectedPlatforms, socialAccounts, textToValidate, mediaUrls, platformTexts, hasImageMedia, hasVideoMedia, reelsPlatforms, t, isPlatformOptimized, optimizedPlatformTexts, pinterestBoardIds])
 
   const allValid = validations.length > 0 ? validations.every(v => v.overallValid) : true
 
@@ -404,7 +420,7 @@ export function ValidationBar({
               const platformIcon = getPlatformIcon(validation.platformName)
               const errorMessage = !validation.textValid
                 ? `${validation.textCount} / ${validation.textMax} characters`
-                : validation.mediaError
+                : validation.mediaError || validation.configError
 
               return (
                 <div key={validation.platformName} className="flex items-center gap-3">

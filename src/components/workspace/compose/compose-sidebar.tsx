@@ -16,6 +16,26 @@ import { useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
 import { AIChatTab } from './ai-chat-tab'
 
+// Defined outside ComposeSidebar to maintain stable component identity across renders.
+// If defined inside, React treats it as a new component type on every parent render,
+// which unmounts/remounts the entire preview tree and forces images to reload.
+function PreviewWrapper({
+  account,
+  children
+}: {
+  account: SocialAccount
+  onToggleScrollLock: () => void
+  children: (theme: 'light' | 'dark', toggleTheme: () => void) => React.ReactNode
+}) {
+  const { theme, toggleTheme: internalToggleTheme } = usePreviewTheme(account.platform)
+
+  const handleToggleTheme = () => {
+    internalToggleTheme()
+  }
+
+  return <>{children(theme, handleToggleTheme)}</>
+}
+
 interface ComposeSidebarProps {
   mode: 'compose' | 'review'
   displayPost: ScheduledPost | null
@@ -355,27 +375,6 @@ export function ComposeSidebar({
     }
   }
 
-  // Component wrapper for each preview that manages its own theme and scroll lock
-  const PreviewWrapper = ({ 
-    account, 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    onToggleScrollLock: _onToggleScrollLock,
-    children 
-  }: { 
-    account: SocialAccount
-    onToggleScrollLock: () => void
-    children: (theme: 'light' | 'dark', toggleTheme: () => void) => React.ReactNode 
-  }) => {
-    const { theme, toggleTheme: internalToggleTheme } = usePreviewTheme(account.platform)
-    
-    const handleToggleTheme = () => {
-      // Toggle theme - this will cause the component to re-render with new theme
-      internalToggleTheme()
-    }
-    
-    return <>{children(theme, handleToggleTheme)}</>
-  }
-
   return (
     <div className="w-[448px] border-l border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark flex flex-col h-screen overflow-hidden fixed top-0 right-0" data-tour="compose-sidebar">
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-full w-full overflow-hidden">
@@ -425,9 +424,16 @@ export function ComposeSidebar({
                       return acc
                     }, new Map<string, SocialAccount>())
 
-                    // When platform optimization is enabled, only show the active platform preview
-                    const accountsToPreview = isPlatformOptimized && activePlatformTab
-                      ? selectedAccounts.filter(acc => acc.id === activePlatformTab)
+                    // When platform optimization is enabled:
+                    // - If a specific platform tab is active, show only that platform's preview
+                    // - If the base tab is active (activePlatformTab is null), show only platforms
+                    //   that don't have their own optimization tab (i.e., still using base text)
+                    const accountsToPreview = isPlatformOptimized
+                      ? activePlatformTab
+                        ? selectedAccounts.filter(acc => acc.id === activePlatformTab)
+                        : Array.from(uniquePlatformAccounts.values()).filter(acc =>
+                            !(acc.platform.toLowerCase() in optimizedPlatformTexts)
+                          )
                       : Array.from(uniquePlatformAccounts.values())
 
                     return accountsToPreview.map((account, index) => {

@@ -327,8 +327,8 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
         <style dangerouslySetInnerHTML={{
           __html: `
             .recharts-rectangle.recharts-tooltip-cursor {
-              fill: ${isLightMode ? 'rgba(107, 114, 128, 0.15)' : 'hsl(var(--muted) / 0.3)'} !important;
-              stroke: ${isLightMode ? 'rgba(107, 114, 128, 0.3)' : 'hsl(var(--muted) / 0.3)'} !important;
+              fill: ${isLightMode ? 'rgba(107, 114, 128, 0.15)' : 'rgba(255, 255, 255, 0.1)'} !important;
+              stroke: ${isLightMode ? 'rgba(107, 114, 128, 0.3)' : 'rgba(255, 255, 255, 0.2)'} !important;
               stroke-width: 0.5px !important;
             }
             .recharts-cartesian-axis-line {
@@ -390,11 +390,11 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
               }}
             />
             <ChartTooltip
-              cursor={{ fill: isLightMode ? 'rgba(107, 114, 128, 0.15)' : 'hsl(var(--muted) / 0.3)', stroke: isLightMode ? 'rgba(107, 114, 128, 0.3)' : 'hsl(var(--muted) / 0.3)', strokeWidth: 0.5 }}
+              cursor={{ fill: isLightMode ? 'rgba(107, 114, 128, 0.15)' : 'rgba(255, 255, 255, 0.1)', stroke: isLightMode ? 'rgba(107, 114, 128, 0.3)' : 'rgba(255, 255, 255, 0.2)', strokeWidth: 0.5 }}
               content={
                 <ChartTooltipContent
-                  className={`w-[150px] ${isLightMode ? 'bg-white' : ''}`}
-                  style={isLightMode ? { borderColor: 'rgb(107, 114, 128)', borderWidth: '1px', borderStyle: 'solid' } : undefined}
+                  className="w-[180px] bg-white dark:bg-palette-dark-lighter border-gray-200 dark:border-palette-cream/10 text-gray-900 dark:text-palette-cream"
+                  hideIndicator
                   labelFormatter={(value) => {
                     return new Date(value).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
                       month: 'short',
@@ -403,10 +403,40 @@ export function CampaignsPostsChart({ posts, socialAccounts = [], dateRange = 30
                     })
                   }}
                   formatter={(value, name, item) => {
-                    // item.dataKey is the platform key (e.g., 'facebook', 'linkedin')
                     const platformKey = item.dataKey as string
-                    const platformLabel = chartConfig[platformKey]?.label || platformKey
-                    return [`${value} `, platformLabel]
+                    const platformLabel = (chartConfig[platformKey]?.label || platformKey) as string
+                    const iconMap: Record<string, { icon: string; isImage: boolean; bgColor: string }> = {
+                      linkedin: { icon: 'in', isImage: false, bgColor: '#0A66C2' },
+                      x: { icon: '𝕏', isImage: false, bgColor: '#000000' },
+                      facebook: { icon: 'f', isImage: false, bgColor: '#1877F2' },
+                      threads: { icon: '/threads-logo.webp', isImage: true, bgColor: '#000000' },
+                      youtube: { icon: '/youtube-logo.svg', isImage: true, bgColor: '#FFFFFF' },
+                      instagram: { icon: '/instagram-logo.png', isImage: true, bgColor: 'linear-gradient(135deg, #833AB4, #FD1D1D, #F77737)' },
+                      tiktok: { icon: '/tiktok-logo.svg', isImage: true, bgColor: '#FFFFFF' },
+                      pinterest: { icon: '/pinterest-logo.svg', isImage: true, bgColor: '#FFFFFF' },
+                    }
+                    const iconInfo = iconMap[platformKey]
+                    return (
+                      <div className="flex w-full items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          {iconInfo && (
+                            <div
+                              className="w-4 h-4 rounded flex items-center justify-center text-white text-[8px] font-bold flex-shrink-0"
+                              style={{ background: iconInfo.bgColor }}
+                            >
+                              {iconInfo.isImage ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={iconInfo.icon} alt={platformLabel} width={11} height={11} className="object-contain" />
+                              ) : (
+                                <span>{iconInfo.icon}</span>
+                              )}
+                            </div>
+                          )}
+                          <span className="text-gray-600 dark:text-palette-cream/70">{platformLabel}</span>
+                        </div>
+                        <span className="font-mono font-semibold tabular-nums text-gray-900 dark:text-palette-cream">{value}</span>
+                      </div>
+                    )
                   }}
                 />
               }

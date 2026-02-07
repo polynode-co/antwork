@@ -117,18 +117,22 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
 
         // Adapt image for platform (resize/convert/compress) — skip videos
         if (!isVideo) {
-          const [fileMetadata] = await file.getMetadata();
-          const fileContentType = fileMetadata.contentType || 'image/jpeg';
-          const [downloadBuffer] = await file.download();
-          const adapted = await adaptAndUploadForPlatform(path, 'instagram', fileContentType, downloadBuffer);
-          if (adapted.wasProcessed) {
-            console.log(`✓ Image adapted for Instagram, using processed URL`);
-            mediaItems.push({
-              url: adapted.url,
-              type: 'image'
-            });
-            console.log(`✓ Added adapted image to media items (${mediaItems.length}/${post.content!.mediaUrls!.length})`);
-            continue; // Skip normal URL generation
+          try {
+            const [fileMetadata] = await file.getMetadata();
+            const fileContentType = fileMetadata.contentType || 'image/jpeg';
+            const [downloadBuffer] = await file.download();
+            const adapted = await adaptAndUploadForPlatform(path, 'instagram', fileContentType, downloadBuffer);
+            if (adapted.wasProcessed) {
+              console.log(`✓ Image adapted for Instagram, using processed URL`);
+              mediaItems.push({
+                url: adapted.url,
+                type: 'image'
+              });
+              console.log(`✓ Added adapted image to media items (${mediaItems.length}/${post.content!.mediaUrls!.length})`);
+              continue; // Skip normal URL generation
+            }
+          } catch (adaptError) {
+            console.warn(`⚠️ Image adaptation failed for Instagram, falling back to original:`, adaptError instanceof Error ? adaptError.message : adaptError);
           }
         }
 
@@ -222,10 +226,11 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
           }
         }
         
-        // If we still don't have a URL, we cannot proceed
-        // Note: Firebase Storage URLs with download tokens are acceptable for Instagram
+        // If we still don't have a URL, fall back to the original Firebase Storage URL
+        // Firebase Storage URLs with download tokens (?alt=media&token=...) are publicly accessible
         if (!publicUrl) {
-          throw new Error(`Instagram requires accessible media URLs. Unable to generate signed URL, make file public, or get URL via API endpoint. Please ensure service account credentials are configured for URL signing (GOOGLE_APPLICATION_CREDENTIALS environment variable).`);
+          publicUrl = firebaseStorageUrl;
+          console.log(`ℹ️ Using original Firebase Storage URL for Instagram (token-based access)`);
         }
 
         if (publicUrl) {

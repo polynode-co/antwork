@@ -204,15 +204,6 @@ export function ComposeCanvas({
   // Derive isPlatformOptimized from platformTexts
   const isPlatformOptimized = Object.keys(platformTexts).length > 0
 
-  // Convert activeTab to activePlatformTab (account ID) for backward compatibility with internal logic
-  // activeTab is 'base' or platform name (lowercase), but some internal logic expects account ID
-  const activePlatformTab = React.useMemo(() => {
-    if (activeTab === 'base') return null
-    // Find the account ID for this platform name
-    const account = socialAccounts.find(acc => acc.platform.toLowerCase() === activeTab)
-    return account?.id || null
-  }, [activeTab, socialAccounts])
-
   // Derive read-only state from review decision
   const isReadOnly = reviewDecision != null
   
@@ -285,6 +276,23 @@ export function ComposeCanvas({
       setEditPlatformsLocal(value)
     }
   }, [mode, onPlatformsChange, editPlatforms])
+
+  // Convert activeTab to activePlatformTab (account ID) for backward compatibility with internal logic
+  // activeTab is 'base' or platform name (lowercase), but some internal logic expects account ID
+  const activePlatformTab = React.useMemo(() => {
+    if (activeTab === 'base') return null
+    // Prefer accounts that are already in editPlatforms (the selected platforms for this post)
+    // This ensures we pick the same account the sidebar uses in selectedAccounts
+    const editPlatformSet = new Set(editPlatforms)
+    const accountInPost = socialAccounts.find(acc =>
+      acc.platform.toLowerCase() === activeTab && editPlatformSet.has(acc.id)
+    )
+    if (accountInPost) return accountInPost.id
+    // Fallback: find any matching account
+    const account = socialAccounts.find(acc => acc.platform.toLowerCase() === activeTab && acc.isActive)
+      || socialAccounts.find(acc => acc.platform.toLowerCase() === activeTab)
+    return account?.id || null
+  }, [activeTab, socialAccounts, editPlatforms])
 
   const [keptMediaUrls, setKeptMediaUrls] = React.useState<string[]>(displayPost?.content?.mediaUrls || [])
   // Refs to access current values in useEffect without causing dependency issues
@@ -1924,7 +1932,7 @@ export function ComposeCanvas({
   }
 
   return (
-    <div className="flex items-stretch h-full overflow-hidden mr-[448px]">
+    <div className="flex items-stretch h-full overflow-hidden mr-[448px] min-w-0">
       {/* Left Column: Post Card */}
       <div className={`flex-1 min-w-0 flex flex-col overflow-y-auto ${
         isSidebarCollapsed
@@ -1932,8 +1940,8 @@ export function ComposeCanvas({
           : 'max-w-4xl xl:max-w-5xl 2xl:max-w-6xl pr-24'
       }`}>
         <div className="flex flex-col px-0 gap-6 min-w-0">
-          <Card className="bg-white dark:bg-palette-dark border-0 shadow-none overflow-hidden">
-            <CardContent className="p-0 flex flex-col overflow-hidden">
+          <Card className="bg-white dark:bg-palette-dark border-0 shadow-none">
+            <CardContent className="p-0 flex flex-col min-w-0">
               <div className="flex flex-col gap-6 min-w-0">
                 {/* Post Content */}
               {(() => {
@@ -1993,6 +2001,7 @@ export function ComposeCanvas({
                           />
                         }
                         hideActionsBar
+                        pinterestBoardIds={pinterestBoardIds}
                       />
                     </div>
                   )
@@ -2064,6 +2073,7 @@ export function ComposeCanvas({
                     reelsPlatforms={reelsPlatforms}
                     isPlatformOptimized={isPlatformOptimized}
                     optimizedPlatformTexts={platformTexts}
+                    pinterestBoardIds={pinterestBoardIds}
                   />
                   </div>
                 )

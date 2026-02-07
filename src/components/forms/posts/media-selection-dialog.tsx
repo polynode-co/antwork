@@ -467,16 +467,16 @@ export function MediaSelectionDialog({
         </DialogHeader>
 
         <Tabs defaultValue="upload" className="flex-1 flex flex-col overflow-hidden">
-          <TabsList className="grid w-full grid-cols-2 gap-1 mb-6 bg-gray-100 dark:bg-palette-dark p-1 rounded-lg border border-gray-300 dark:border-border !h-auto">
-            <TabsTrigger 
-              value="upload" 
-              className="text-sm font-medium text-gray-600 dark:text-palette-cream/70 data-[state=active]:bg-white dark:data-[state=active]:bg-palette-dark data-[state=active]:text-gray-900 dark:data-[state=active]:text-palette-cream data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 dark:data-[state=active]:border-border data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 dark:data-[state=inactive]:text-palette-cream/50 data-[state=inactive]:bg-transparent transition-all rounded-md py-2 px-4 !h-auto m-0"
+          <TabsList className="grid w-full grid-cols-2 gap-0 mb-6 bg-gray-100 dark:bg-palette-dark-lighter p-1 rounded-lg border border-gray-200 dark:border-palette-cream/10 !h-auto shadow-inner">
+            <TabsTrigger
+              value="upload"
+              className="text-sm font-medium transition-all duration-200 rounded-md py-2.5 px-4 !h-auto m-0 data-[state=active]:bg-palette-dark data-[state=active]:dark:bg-palette-orange data-[state=active]:text-white data-[state=active]:font-semibold data-[state=active]:shadow-md data-[state=active]:border data-[state=active]:border-palette-dark data-[state=active]:dark:border-palette-orange data-[state=active]:ring-1 data-[state=active]:ring-palette-dark/50 data-[state=active]:dark:ring-palette-orange/50 data-[state=inactive]:bg-transparent data-[state=inactive]:text-gray-500 data-[state=inactive]:dark:text-palette-cream/70"
             >
               {t('tabs.uploadFromComputer')}
             </TabsTrigger>
-            <TabsTrigger 
-              value="workspace" 
-              className="text-sm font-medium text-gray-600 dark:text-palette-cream/70 data-[state=active]:bg-white dark:data-[state=active]:bg-palette-dark data-[state=active]:text-gray-900 dark:data-[state=active]:text-palette-cream data-[state=active]:font-semibold data-[state=active]:border data-[state=active]:border-gray-300 dark:data-[state=active]:border-border data-[state=active]:shadow-sm data-[state=inactive]:text-gray-500 dark:data-[state=inactive]:text-palette-cream/50 data-[state=inactive]:bg-transparent transition-all rounded-md py-2 px-4 !h-auto m-0"
+            <TabsTrigger
+              value="workspace"
+              className="text-sm font-medium transition-all duration-200 rounded-md py-2.5 px-4 !h-auto m-0 data-[state=active]:bg-palette-dark data-[state=active]:dark:bg-palette-orange data-[state=active]:text-white data-[state=active]:font-semibold data-[state=active]:shadow-md data-[state=active]:border data-[state=active]:border-palette-dark data-[state=active]:dark:border-palette-orange data-[state=active]:ring-1 data-[state=active]:ring-palette-dark/50 data-[state=active]:dark:ring-palette-orange/50 data-[state=inactive]:bg-transparent data-[state=inactive]:text-gray-500 data-[state=inactive]:dark:text-palette-cream/70"
             >
               {t('tabs.selectFromWorkspace')}
             </TabsTrigger>

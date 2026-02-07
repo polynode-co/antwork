@@ -197,7 +197,7 @@ export function MediaPreviewDialog({
 
             {/* Media Content - fixed size container, all images kept in DOM */}
             <div
-              className="relative flex items-center justify-center bg-black/5 dark:bg-black/20 p-4 min-w-0"
+              className="relative flex items-center justify-center bg-black/5 dark:bg-transparent p-4 min-w-0"
               style={{ width: '85vw', height: 'calc(95vh - 180px)' }}
             >
               {mediaUrls.map((url, index) => {

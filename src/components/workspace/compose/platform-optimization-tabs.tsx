@@ -39,6 +39,8 @@ interface PlatformOptimizationTabsProps {
   // Content override - when provided, renders this instead of textarea (e.g., TextSuggestionsView)
   contentOverride?: React.ReactNode
   hideActionsBar?: boolean
+  // Pinterest board validation
+  pinterestBoardIds?: Record<string, string>
 }
 
 // Platform icon/logo helper - returns platform-specific icon info
@@ -115,6 +117,7 @@ export function PlatformOptimizationTabs({
   optimizedPlatformTexts,
   contentOverride,
   hideActionsBar = false,
+  pinterestBoardIds,
 }: PlatformOptimizationTabsProps) {
   const t = useTranslations('compose.platformOptimization')
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
@@ -245,6 +248,7 @@ export function PlatformOptimizationTabs({
           reelsPlatforms={reelsPlatforms}
           isPlatformOptimized={isPlatformOptimized}
           optimizedPlatformTexts={optimizedPlatformTexts}
+          pinterestBoardIds={pinterestBoardIds}
           className="rounded-b-none border-b-0"
         />
       )}
@@ -491,7 +495,7 @@ export function PlatformOptimizationTabs({
               className={cn(
                 "border-0 bg-transparent whitespace-pre-wrap overflow-hidden pt-0 pl-0 pr-3 pb-4 focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed w-full rounded-md",
                 "text-base leading-relaxed tracking-wide font-normal",
-                "placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 placeholder:font-normal placeholder:text-sm",
+                "placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 placeholder:font-normal",
                 (isOptimizing || isReadOnly) ? "text-gray-500 dark:text-palette-cream/70" : "text-palette-dark dark:text-palette-cream"
               )}
               placeholder={isBaseTab ? t('basePlaceholder') : t('placeholder')}

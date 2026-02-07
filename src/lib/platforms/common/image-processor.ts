@@ -163,14 +163,22 @@ export async function adaptAndUploadForPlatform(
     },
   });
 
-  // Generate a signed URL (2 hours — platforms need time to download)
-  const [signedUrl] = await file.getSignedUrl({
-    action: 'read',
-    expires: Date.now() + 7200000,
-    version: 'v4',
-  });
+  // Generate a URL for the processed image
+  let url: string;
+  try {
+    const [signedUrl] = await file.getSignedUrl({
+      action: 'read',
+      expires: Date.now() + 7200000,
+      version: 'v4',
+    });
+    url = signedUrl;
+    console.log(`[image-processor] Processed image for ${platform}: ${originalPath} → ${tempPath} (signed URL)`);
+  } catch {
+    // Fallback: make file public (works without service account credentials)
+    await file.makePublic();
+    url = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(tempPath)}`;
+    console.log(`[image-processor] Processed image for ${platform}: ${originalPath} → ${tempPath} (public URL)`);
+  }
 
-  console.log(`[image-processor] Processed image for ${platform}: ${originalPath} → ${tempPath}`);
-
-  return { url: signedUrl, wasProcessed: true };
+  return { url, wasProcessed: true };
 }
