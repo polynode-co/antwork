@@ -471,14 +471,15 @@ export async function POST(
       const firstSuccessResult = publishResults.find(r => r.result && !r.error);
       
       // Collect account-specific results for all successful publishes
+      // IMPORTANT: Only include defined values — Firestore rejects undefined
       const accountResults: { [accountId: string]: { postId?: string; publishedUrl?: string } } = {};
       publishResults.forEach(({ account, result }) => {
         if (result && !result.postId && !result.publishedUrl) return; // Skip if no useful data
         if (result && (result.postId || result.publishedUrl)) {
-          accountResults[account.id] = {
-            postId: result.postId,
-            publishedUrl: result.publishedUrl,
-          };
+          const entry: { postId?: string; publishedUrl?: string } = {};
+          if (result.postId !== undefined) entry.postId = result.postId;
+          if (result.publishedUrl !== undefined) entry.publishedUrl = result.publishedUrl;
+          accountResults[account.id] = entry;
         }
       });
       

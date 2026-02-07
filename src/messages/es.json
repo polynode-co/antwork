@@ -1654,7 +1654,7 @@
     },
     "postsByPlatform": {
       "title": "Posts por Plataforma",
-      "description": "Estado de posts (publicados, programados, fallidos) en plataformas sociales durante los últimos {dateRange} días",
+      "description": "Estado de posts - últimos {dateRange} días",
       "noPostsAvailable": "No hay posts disponibles",
       "platforms": {
         "x": "X (Twitter)",
@@ -1665,6 +1665,12 @@
         "instagram": "Instagram",
         "tiktok": "TikTok",
         "pinterest": "Pinterest"
+      },
+      "statuses": {
+        "published": "Publicados",
+        "scheduled": "Programados",
+        "draft": "Borradores",
+        "failed": "Fallidos"
       }
     },
     "brandDna": {
@@ -3038,7 +3044,7 @@
       "commentsEnabled": "Comentarios habilitados",
       "commentsDisabled": "Comentarios deshabilitados",
       "instagramConfiguration": "Configuración de Instagram",
-      "postToGrid": "Publicar en la cuadrícula",
+      "postToGrid": "Publicar como Post adicionalmente",
       "publishType": "Tipo de Publicación",
       "timeline": "Post",
       "story": "Historia",

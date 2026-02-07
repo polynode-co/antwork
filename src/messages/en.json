@@ -1664,7 +1664,7 @@
     },
     "postsByPlatform": {
       "title": "Posts by Platform",
-      "description": "Posts status (published, scheduled, failed) across social platforms over the last {dateRange} days",
+      "description": "Post status - last {dateRange} days",
       "noPostsAvailable": "No posts available",
       "platforms": {
         "x": "X (Twitter)",
@@ -1675,6 +1675,12 @@
         "instagram": "Instagram",
         "tiktok": "TikTok",
         "pinterest": "Pinterest"
+      },
+      "statuses": {
+        "published": "Published",
+        "scheduled": "Scheduled",
+        "draft": "Draft",
+        "failed": "Failed"
       }
     },
     "brandDna": {
