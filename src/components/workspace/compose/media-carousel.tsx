@@ -202,8 +202,8 @@ export function MediaCarousel({
       onDragEnd={handleDragEnd}
     >
       <SortableContext items={getAllMediaIds} strategy={horizontalListSortingStrategy}>
-        <div 
-          className="flex gap-2 items-center overflow-x-auto overflow-y-visible py-2 px-3"
+        <div
+          className="flex gap-2 items-center overflow-x-auto overflow-y-visible py-2 px-3 media-carousel-scrollbar max-w-full"
           style={{ scrollPaddingLeft: '0.75rem', scrollPaddingRight: '0.75rem' }}
         >
           {unifiedMedia.map((item, unifiedIndex) => {

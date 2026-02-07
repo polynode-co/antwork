@@ -1,7 +1,6 @@
 'use client'
 
 import React from 'react'
-import Image from 'next/image'
 import { Loader2, Sparkles, X, Plus, Globe } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
@@ -54,13 +53,13 @@ const getPlatformIcon = (platform: string): { icon: string; isImage: boolean; bg
     case 'threads':
       return { icon: '/threads-logo.webp', isImage: true, bgColor: 'bg-black' }
     case 'youtube':
-      return { icon: '/youtube-logo.svg', isImage: true, bgColor: 'bg-[#FF0000]' }
+      return { icon: '/youtube-logo.svg', isImage: true, bgColor: 'bg-white' }
     case 'instagram':
       return { icon: '/instagram-logo.png', isImage: true, bgColor: 'bg-gradient-to-br from-[#833AB4] via-[#FD1D1D] to-[#F77737]' }
     case 'tiktok':
-      return { icon: '/tiktok-logo.svg', isImage: true, bgColor: 'bg-black' }
+      return { icon: '/tiktok-logo.svg', isImage: true, bgColor: 'bg-white' }
     case 'pinterest':
-      return { icon: '/pinterest-logo.svg', isImage: true, bgColor: 'bg-[#E60023]' }
+      return { icon: '/pinterest-logo.svg', isImage: true, bgColor: 'bg-white' }
     default:
       return { icon: '?', isImage: false, bgColor: 'bg-gray-500' }
   }
@@ -268,7 +267,7 @@ export function PlatformOptimizationTabs({
                 className={cn(
                   "relative flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-all cursor-pointer",
                   isBaseTab
-                    ? "bg-black dark:bg-palette-orange text-white shadow-sm"
+                    ? "bg-black dark:bg-black text-white shadow-sm"
                     : "bg-white dark:bg-gray-700 text-palette-dark dark:text-palette-cream hover:bg-gray-100 dark:hover:bg-gray-600 border border-gray-200 dark:border-gray-600"
                 )}
               >
@@ -282,13 +281,14 @@ export function PlatformOptimizationTabs({
                         <div
                           key={account.platform.toLowerCase()}
                           className={cn(
-                            "w-5 h-5 rounded flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0 ring-1",
+                            "w-5 h-5 rounded-md flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0 ring-1",
                             platformIcon.bgColor,
                             isBaseTab ? "ring-black dark:ring-palette-orange" : "ring-white dark:ring-gray-700"
                           )}
                         >
                           {platformIcon.isImage ? (
-                            <Image
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
                               src={platformIcon.icon}
                               alt={displayName}
                               width={14}
@@ -350,17 +350,18 @@ export function PlatformOptimizationTabs({
                       className={cn(
                         "relative flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-all cursor-pointer",
                         isActive
-                          ? "bg-black dark:bg-palette-orange text-white shadow-sm"
+                          ? "bg-black dark:bg-black text-white shadow-sm"
                           : "bg-white dark:bg-gray-700 text-palette-dark dark:text-palette-cream hover:bg-gray-100 dark:hover:bg-gray-600 border border-gray-200 dark:border-gray-600"
                       )}
                     >
                       {/* Platform Icon */}
                       <div className={cn(
-                        "w-5 h-5 rounded flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0",
+                        "w-5 h-5 rounded-md flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0",
                         platformIcon.bgColor
                       )}>
                         {platformIcon.isImage ? (
-                          <Image
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
                             src={platformIcon.icon}
                             alt={displayName}
                             width={14}
@@ -435,11 +436,12 @@ export function PlatformOptimizationTabs({
                         className="flex items-center gap-2.5 px-2 py-1.5 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
                       >
                         <div className={cn(
-                          "w-6 h-6 rounded flex items-center justify-center text-white text-xs font-bold flex-shrink-0",
+                          "w-6 h-6 rounded-md flex items-center justify-center text-white text-xs font-bold flex-shrink-0",
                           platformIcon.bgColor
                         )}>
                           {platformIcon.isImage ? (
-                            <Image
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
                               src={platformIcon.icon}
                               alt={displayName}
                               width={16}

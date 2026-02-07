@@ -299,8 +299,9 @@ export function ComposeCanvas({
 
   const [showAvailablePlatforms, setShowAvailablePlatforms] = React.useState(false)
   const [mediaSelectionDialogOpen, setMediaSelectionDialogOpen] = React.useState(false)
-  const [selectedMediaUrls, setSelectedMediaUrls] = React.useState<string[] | null>(null)
+  const [selectedMediaUrls, setSelectedMediaUrls] = React.useState<string[]>([])
   const [selectedMediaIndex, setSelectedMediaIndex] = React.useState<number>(0)
+  const [mediaPreviewOpen, setMediaPreviewOpen] = React.useState(false)
   const [refinementModes] = React.useState<Map<string, 'text' | 'image'>>(new Map())
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [aiPrompts, setAiPrompts] = React.useState<Map<string, string>>(new Map())
@@ -1930,10 +1931,10 @@ export function ComposeCanvas({
           ? 'max-w-5xl xl:max-w-6xl 2xl:max-w-7xl pr-12'
           : 'max-w-4xl xl:max-w-5xl 2xl:max-w-6xl pr-24'
       }`}>
-        <div className="flex flex-col px-0 gap-6">
-          <Card className="bg-white dark:bg-palette-dark border-0 shadow-none">
-            <CardContent className="p-0 flex flex-col">
-              <div className="flex flex-col gap-6">
+        <div className="flex flex-col px-0 gap-6 min-w-0">
+          <Card className="bg-white dark:bg-palette-dark border-0 shadow-none overflow-hidden">
+            <CardContent className="p-0 flex flex-col overflow-hidden">
+              <div className="flex flex-col gap-6 min-w-0">
                 {/* Post Content */}
               {(() => {
                 const postId = post?.id || draftPost?.id || 'draft-preview'
@@ -2082,7 +2083,7 @@ export function ComposeCanvas({
                 const isGeneratingNewImage = isGeneratingImage && isImageRefinementMode && !selectedImageUrl
                 
                 return (
-                  <div className="flex-shrink-0 flex flex-col mt-4" data-tour="compose-media">
+                  <div className="flex-shrink-0 flex flex-col mt-4 min-w-0 overflow-hidden" data-tour="compose-media">
                   <div className="flex flex-col gap-3">
                     {/* Media Section Header */}
                     <div className="flex items-center gap-2 px-1">
@@ -2117,6 +2118,7 @@ export function ComposeCanvas({
                     onMediaClick={(urls, index) => {
                       setSelectedMediaUrls(urls)
                       setSelectedMediaIndex(index)
+                      setMediaPreviewOpen(true)
                     }}
                     onAddMedia={() => setMediaSelectionDialogOpen(true)}
                     isEditing={true}
@@ -2233,23 +2235,25 @@ export function ComposeCanvas({
             }
           }}
           onPlatformRemove={(platformOrId) => {
-            // Compute the updated platforms
-            const updated = editPlatforms.filter(p => p !== platformOrId)
+            // Use functional update to handle batched removals correctly
+            // (when switching sections, multiple removes are called in a loop)
+            setEditPlatforms(prev => {
+              const updated = prev.filter(p => p !== platformOrId)
 
-            // Update platforms (wrapper handles both modes)
-            setEditPlatforms(updated)
+              // Side effects for compose mode
+              if (mode === 'compose' && onDraftUpdate && draftPost) {
+                onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
+              }
 
-            // Side effects for compose mode
-            if (mode === 'compose' && onDraftUpdate && draftPost) {
-              onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
-            }
+              return updated
+            })
 
             // Get the platform key for the removed account
             const removedAccount = socialAccounts.find(acc => acc.id === platformOrId)
             const removedPlatformKey = removedAccount?.platform.toLowerCase()
 
             // Check if there are still other accounts of the same platform in the remaining selection
-            const hasOtherAccountsOfSamePlatform = updated.some(accountId => {
+            const hasOtherAccountsOfSamePlatform = editPlatforms.filter(id => id !== platformOrId).some(accountId => {
               const account = socialAccounts.find(acc => acc.id === accountId)
               return account?.platform.toLowerCase() === removedPlatformKey
             })
@@ -2267,16 +2271,18 @@ export function ComposeCanvas({
             }
           }}
           onPlatformAdd={(platformId) => {
-            // Compute the updated platforms
-            const updated = [...editPlatforms, platformId]
+            // Use functional update to handle batched operations correctly
+            // (this is called right after batched removals when switching sections)
+            setEditPlatforms(prev => {
+              const updated = [...prev, platformId]
 
-            // Update platforms (wrapper handles both modes)
-            setEditPlatforms(updated)
+              // Side effects for compose mode
+              if (mode === 'compose' && onDraftUpdate && draftPost) {
+                onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
+              }
 
-            // Side effects for compose mode
-            if (mode === 'compose' && onDraftUpdate && draftPost) {
-              onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
-            }
+              return updated
+            })
 
             // If the added platform already has an optimized text, switch to that tab
             const account = socialAccounts.find(acc => acc.id === platformId)
@@ -2416,15 +2422,13 @@ export function ComposeCanvas({
         acceptTypes="image/jpeg,image/jpg,image/png,image/gif,image/avif,image/apng,video/*"
       />
 
-      {/* Media Preview Dialog */}
-      {selectedMediaUrls && selectedMediaUrls.length > 0 && (
-        <MediaPreviewDialog
-          mediaUrls={selectedMediaUrls}
-          initialIndex={selectedMediaIndex}
-          open={!!selectedMediaUrls}
-          onOpenChange={(open) => !open && setSelectedMediaUrls(null)}
-        />
-      )}
+      {/* Media Preview Dialog - always mounted to preserve loaded image cache */}
+      <MediaPreviewDialog
+        mediaUrls={selectedMediaUrls}
+        initialIndex={selectedMediaIndex}
+        open={mediaPreviewOpen}
+        onOpenChange={setMediaPreviewOpen}
+      />
 
       {/* Post Details Modal */}
       {selectedPostForPreview && (
@@ -2486,6 +2490,41 @@ export function ComposeCanvas({
         
         .post-textarea-scrollbar::-webkit-scrollbar-thumb:hover {
           background-color: rgba(156, 163, 175, 0.7);
+        }
+
+        .media-carousel-scrollbar {
+          scrollbar-width: thin;
+          scrollbar-color: rgba(156, 163, 175, 0.3) transparent;
+        }
+
+        .media-carousel-scrollbar::-webkit-scrollbar {
+          height: 6px;
+        }
+
+        .media-carousel-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+          margin: 0 12px;
+        }
+
+        .media-carousel-scrollbar::-webkit-scrollbar-thumb {
+          background-color: rgba(156, 163, 175, 0.3);
+          border-radius: 3px;
+        }
+
+        .media-carousel-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(156, 163, 175, 0.5);
+        }
+
+        :is(.dark) .media-carousel-scrollbar {
+          scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+        }
+
+        :is(.dark) .media-carousel-scrollbar::-webkit-scrollbar-thumb {
+          background-color: rgba(255, 255, 255, 0.15);
+        }
+
+        :is(.dark) .media-carousel-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(255, 255, 255, 0.25);
         }
       `}</style>
     </div>

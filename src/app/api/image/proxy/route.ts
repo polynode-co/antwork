@@ -3,6 +3,102 @@ import { initializeAdmin, admin } from '@/lib/firebase-admin';
 
 export const dynamic = 'force-dynamic';
 
+// In-memory cache for proxied files (survives across requests in the same server process)
+const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const MAX_CACHE_SIZE = 50; // Max cached files to prevent unbounded memory growth
+
+interface CacheEntry {
+  buffer: Uint8Array;
+  contentType: string;
+  timestamp: number;
+}
+
+const fileCache = new Map<string, CacheEntry>();
+
+// Deduplication: if the same path is already being fetched, share the promise
+const inflightRequests = new Map<string, Promise<CacheEntry>>();
+
+function evictStaleEntries() {
+  const now = Date.now();
+  const keysToDelete: string[] = [];
+  fileCache.forEach((entry, key) => {
+    if (now - entry.timestamp > CACHE_TTL_MS) {
+      keysToDelete.push(key);
+    }
+  });
+  keysToDelete.forEach(key => fileCache.delete(key));
+
+  // If still over limit, evict oldest entries
+  if (fileCache.size > MAX_CACHE_SIZE) {
+    const sorted = Array.from(fileCache.entries()).sort((a, b) => a[1].timestamp - b[1].timestamp);
+    const toEvict = sorted.slice(0, fileCache.size - MAX_CACHE_SIZE);
+    toEvict.forEach(([key]) => fileCache.delete(key));
+  }
+}
+
+async function fetchAndCache(path: string): Promise<CacheEntry> {
+  const bucket = admin.storage().bucket();
+  const file = bucket.file(path);
+
+  const [exists] = await file.exists();
+  if (!exists) {
+    throw new Error('FILE_NOT_FOUND');
+  }
+
+  const [fileBuffer] = await file.download();
+  const [metadata] = await file.getMetadata();
+  let contentType = metadata.contentType;
+
+  if (!contentType) {
+    const ext = path.split('.').pop()?.toLowerCase();
+    const mimeTypes: Record<string, string> = {
+      'jpg': 'image/jpeg',
+      'jpeg': 'image/jpeg',
+      'png': 'image/png',
+      'gif': 'image/gif',
+      'webp': 'image/webp',
+      'svg': 'image/svg+xml',
+      'mp4': 'video/mp4',
+      'mov': 'video/quicktime',
+      'avi': 'video/x-msvideo',
+      'webm': 'video/webm',
+      'mkv': 'video/x-matroska',
+    };
+    contentType = mimeTypes[ext || ''] || 'application/octet-stream';
+  }
+
+  const entry: CacheEntry = {
+    buffer: new Uint8Array(fileBuffer),
+    contentType,
+    timestamp: Date.now(),
+  };
+
+  evictStaleEntries();
+  fileCache.set(path, entry);
+
+  return entry;
+}
+
+async function getFile(path: string): Promise<CacheEntry> {
+  // Check cache first
+  const cached = fileCache.get(path);
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
+    return cached;
+  }
+
+  // Deduplicate concurrent requests for the same path
+  const inflight = inflightRequests.get(path);
+  if (inflight) {
+    return inflight;
+  }
+
+  const promise = fetchAndCache(path).finally(() => {
+    inflightRequests.delete(path);
+  });
+  inflightRequests.set(path, promise);
+  return promise;
+}
+
 /**
  * Proxy endpoint for Firebase Storage and Google Cloud Storage media (images and videos)
  * Generates signed URLs or proxies content for storage media to avoid authentication issues
@@ -63,67 +159,32 @@ export async function GET(request: NextRequest) {
         { status: 400 }
       );
     }
-    
-    // Get file from Firebase Storage
-    const bucket = admin.storage().bucket();
-    const file = bucket.file(path);
-    
-    // Check if file exists
-    const [exists] = await file.exists();
-    if (!exists) {
-      return NextResponse.json(
-        { error: 'File not found in storage' },
-        { status: 404 }
-      );
-    }
 
-    // Always proxy the image content directly instead of redirecting
-    // This prevents Next.js Image optimization from trying to optimize Firebase Storage URLs
-    // which would fail due to authentication requirements
-    // This is the default behavior in local dev without service account credentials
-    // We fetch the file content and serve it to avoid CORS issues
     try {
-      const [fileBuffer] = await file.download();
-      
-      // Determine content type from metadata or file extension
-      const [metadata] = await file.getMetadata();
-      let contentType = metadata.contentType;
-      
-      // Fallback: detect content type from file extension if metadata doesn't have it
-      if (!contentType) {
-        const ext = path.split('.').pop()?.toLowerCase();
-        const mimeTypes: Record<string, string> = {
-          'jpg': 'image/jpeg',
-          'jpeg': 'image/jpeg',
-          'png': 'image/png',
-          'gif': 'image/gif',
-          'webp': 'image/webp',
-          'svg': 'image/svg+xml',
-          'mp4': 'video/mp4',
-          'mov': 'video/quicktime',
-          'avi': 'video/x-msvideo',
-          'webm': 'video/webm',
-          'mkv': 'video/x-matroska',
-        };
-        contentType = mimeTypes[ext || ''] || 'application/octet-stream';
-      }
-      
-      return new NextResponse(Uint8Array.from(fileBuffer), {
+      const entry = await getFile(path);
+
+      return new NextResponse(entry.buffer as unknown as BodyInit, {
         status: 200,
         headers: {
-          'Content-Type': contentType,
-          'Cache-Control': 'public, max-age=3600, s-maxage=3600', // Cache for 1 hour
+          'Content-Type': entry.contentType,
+          'Cache-Control': 'public, max-age=86400, s-maxage=86400', // Cache for 24 hours
           'Access-Control-Allow-Origin': '*', // Allow CORS
         },
       });
     } catch (downloadError) {
+      if (downloadError instanceof Error && downloadError.message === 'FILE_NOT_FOUND') {
+        return NextResponse.json(
+          { error: 'File not found in storage' },
+          { status: 404 }
+        );
+      }
       console.error('Error downloading file:', downloadError);
       // Last resort: redirect to original URL
       if (imageUrl) {
         return NextResponse.redirect(imageUrl, {
           status: 302,
           headers: {
-            'Cache-Control': 'public, max-age=3600, s-maxage=3600',
+            'Cache-Control': 'public, max-age=86400, s-maxage=86400',
           },
         });
       }
@@ -131,18 +192,18 @@ export async function GET(request: NextRequest) {
     }
   } catch (error) {
     console.error('Error proxying image:', error);
-    
+
     // Final fallback: try to return the original URL
     const { searchParams: errorSearchParams } = new URL(request.url);
     const fallbackUrl = errorSearchParams.get('url');
-    
+
     if (fallbackUrl) {
       // Return redirect to original URL as final fallback
       return NextResponse.redirect(fallbackUrl, {
         status: 302,
       });
     }
-    
+
     return NextResponse.json(
       { error: 'Failed to proxy image' },
       { status: 500 }

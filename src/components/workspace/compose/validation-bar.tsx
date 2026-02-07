@@ -1,7 +1,6 @@
 'use client'
 
 import React from 'react'
-import Image from 'next/image'
 import { CheckCircle2, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react'
 import { SocialAccount } from '@/types/database'
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations'
@@ -56,13 +55,13 @@ const getPlatformIcon = (platform: string): { icon: string; isImage: boolean; bg
     case 'threads':
       return { icon: '/threads-logo.webp', isImage: true, bgColor: 'bg-black' }
     case 'youtube':
-      return { icon: '/youtube-logo.svg', isImage: true, bgColor: 'bg-[#FF0000]' }
+      return { icon: '/youtube-logo.svg', isImage: true, bgColor: 'bg-white' }
     case 'instagram':
       return { icon: '/instagram-logo.png', isImage: true, bgColor: 'bg-gradient-to-br from-[#833AB4] via-[#FD1D1D] to-[#F77737]' }
     case 'tiktok':
-      return { icon: '/tiktok-logo.svg', isImage: true, bgColor: 'bg-black' }
+      return { icon: '/tiktok-logo.svg', isImage: true, bgColor: 'bg-white' }
     case 'pinterest':
-      return { icon: '/pinterest-logo.svg', isImage: true, bgColor: 'bg-[#E60023]' }
+      return { icon: '/pinterest-logo.svg', isImage: true, bgColor: 'bg-white' }
     default:
       return { icon: '?', isImage: false, bgColor: 'bg-gray-500' }
   }
@@ -318,7 +317,8 @@ export function ValidationBar({
                         platformIcon.bgColor
                       )}>
                         {platformIcon.isImage ? (
-                          <Image
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
                             src={platformIcon.icon}
                             alt={validation.displayName}
                             width={16}
@@ -414,7 +414,8 @@ export function ValidationBar({
                     platformIcon.bgColor
                   )}>
                     {platformIcon.isImage ? (
-                      <Image
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
                         src={platformIcon.icon}
                         alt={validation.displayName}
                         width={14}

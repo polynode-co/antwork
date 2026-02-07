@@ -3,6 +3,7 @@ import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshPinterestToken, getPinterestApiBaseUrl } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
+import { adaptAndUploadForPlatform } from '../common/image-processor';
 
 const adminDb = getAdminDb();
 
@@ -89,6 +90,19 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
       if (!exists) {
         console.warn(`File not found in storage: ${path}`);
         continue;
+      }
+
+      // Adapt image for platform (resize/convert/compress) — skip videos
+      if (isImageFile && !isVideoFile) {
+        const [fileMetadata] = await file.getMetadata();
+        const fileContentType = fileMetadata.contentType || 'image/jpeg';
+        const [downloadBuffer] = await file.download();
+        const adapted = await adaptAndUploadForPlatform(path, 'pinterest', fileContentType, downloadBuffer);
+        if (adapted.wasProcessed) {
+          mediaUrl = adapted.url;
+          console.log(`✓ Image adapted for Pinterest, using processed URL`);
+          break; // Use first image
+        }
       }
 
       // Try to get signed URL first (if credentials are available)
