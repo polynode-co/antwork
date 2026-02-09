@@ -2977,7 +2977,11 @@
       "baseContent": "Base",
       "optimized": "Optimizado",
       "optimizedFor": "Optimizado para {platform}",
-      "usesBaseContent": "Usa contenido base"
+      "usesBaseContent": "Usa contenido base",
+      "statusDraft": "Borrador",
+      "statusScheduled": "Programado",
+      "statusPublished": "Publicado",
+      "statusFailed": "Fallido"
     }
   },
   "compose": {

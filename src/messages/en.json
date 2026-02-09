@@ -2987,7 +2987,11 @@
       "baseContent": "Base",
       "optimized": "Optimized",
       "optimizedFor": "Optimized for {platform}",
-      "usesBaseContent": "Uses base content"
+      "usesBaseContent": "Uses base content",
+      "statusDraft": "Draft",
+      "statusScheduled": "Scheduled",
+      "statusPublished": "Published",
+      "statusFailed": "Failed"
     }
   },
   "compose": {
