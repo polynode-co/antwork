@@ -138,7 +138,7 @@ export async function initializeWorkspaceSetup(
     if (searchConfig?.dataStoreId) {
       console.log(`[Workspace Setup] ℹ️ Datastore already exists`);
       result.datastoreCreation = { status: 'already_exists' };
-    } else if (searchConfig?.status === 'creating') {
+    } else if (searchConfig?.status === 'provisioning') {
       console.log(`[Workspace Setup] ℹ️ Datastore creation already in progress`);
       result.datastoreCreation = { status: 'already_in_progress' };
     } else {
@@ -153,7 +153,7 @@ export async function initializeWorkspaceSetup(
 
         // Update workspace with creating status
         await workspaceRef.update({
-          'searchConfig.status': 'creating',
+          'searchConfig.status': 'provisioning',
           'searchConfig.taskName': taskName,
           updatedAt: new Date(),
         });
