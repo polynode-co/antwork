@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { Plus, Megaphone } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -53,7 +53,6 @@ export default function CampaignsPage() {
   const { socialAccounts } = useSocialAccounts()
   const router = useRouter()
   const params = useParams()
-  const searchParams = useSearchParams()
   const workspaceId = params.workspaceId as string
   const t = useTranslations('campaigns')
   const [deletingCampaign, setDeletingCampaign] = React.useState<{ id: string; name: string } | null>(null)
@@ -61,12 +60,12 @@ export default function CampaignsPage() {
 
   // Auto-open modal if create query parameter is present
   React.useEffect(() => {
-    if (searchParams.get('create') === 'true') {
+    const urlParams = new URLSearchParams(window.location.search)
+    if (urlParams.get('create') === 'true') {
       setIsCreateModalOpen(true)
-      // Remove query parameter from URL
       router.replace(`/workspace/${workspaceId}/campaigns`, { scroll: false })
     }
-  }, [searchParams, router, workspaceId])
+  }, [router, workspaceId])
 
   
   // Selected post for preview

@@ -85,6 +85,13 @@ export function AuthGuard({ children }: AuthGuardProps) {
 
     // Still loading auth or subscription data
     if (authLoading || subscriptionLoading) {
+      // If subscription is already available (from sessionStorage cache),
+      // optimistically render children instead of showing a loading screen.
+      // Auth resolves in ~50ms for cached sessions; if it fails, the redirect
+      // kicks in on the next render.
+      if (subscription && !subscriptionLoading) {
+        return { status: 'authorized' };
+      }
       return { status: 'loading' };
     }
 

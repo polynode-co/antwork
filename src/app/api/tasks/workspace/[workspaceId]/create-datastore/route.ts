@@ -85,7 +85,7 @@ export async function POST(
 
     // Update workspace to show datastore creation is in progress
     await workspaceRef.update({
-      'searchConfig.status': 'creating',
+      'searchConfig.status': 'provisioning',
       'searchConfig.createdAt': admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });

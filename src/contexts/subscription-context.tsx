@@ -19,6 +19,69 @@ export type UserSubscription = {
 
 // Cache configuration
 const CACHE_DURATION_MS = 5 * 60 * 1000; // 5 minutes
+const SESSION_CACHE_PREFIX = 'antwork_sub_';
+const SESSION_CACHE_UID_KEY = 'antwork_sub_uid';
+
+// Parse subscription dates (standalone, used both in hooks and lazy initializers)
+function parseSubscriptionDates(data: UserSubscription): UserSubscription {
+  return {
+    ...data,
+    currentPeriodStart: data.currentPeriodStart ? new Date(data.currentPeriodStart) : undefined,
+    currentPeriodEnd: data.currentPeriodEnd ? new Date(data.currentPeriodEnd) : undefined,
+    trialEnd: data.trialEnd ? new Date(data.trialEnd) : undefined,
+  };
+}
+
+// sessionStorage helpers (scoped by userId)
+function getSessionCache(userId: string): { subscription: UserSubscription; timestamp: number } | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = sessionStorage.getItem(`${SESSION_CACHE_PREFIX}${userId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.subscription && typeof parsed.timestamp === 'number') {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+// Read cache for the last known user (used for synchronous initialization)
+function getInitialCache(): { subscription: UserSubscription; timestamp: number } | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const uid = sessionStorage.getItem(SESSION_CACHE_UID_KEY);
+    if (!uid) return null;
+    return getSessionCache(uid);
+  } catch {
+    return null;
+  }
+}
+
+function setSessionCache(userId: string, subscription: UserSubscription): void {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem(SESSION_CACHE_UID_KEY, userId);
+    sessionStorage.setItem(
+      `${SESSION_CACHE_PREFIX}${userId}`,
+      JSON.stringify({ subscription, timestamp: Date.now() })
+    );
+  } catch {
+    // Silently fail if sessionStorage is full or unavailable
+  }
+}
+
+function clearSessionCache(userId: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.removeItem(`${SESSION_CACHE_PREFIX}${userId}`);
+    sessionStorage.removeItem(SESSION_CACHE_UID_KEY);
+  } catch {
+    // Silently fail
+  }
+}
 
 interface SubscriptionContextType {
   subscription: UserSubscription | null;
@@ -36,13 +99,25 @@ interface SubscriptionProviderProps {
 
 export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
   const { user } = useAuth();
-  const [subscription, setSubscription] = useState<UserSubscription | null>(null);
-  const [loading, setLoading] = useState(true);
+
+  // Synchronous cache hydration: read sessionStorage BEFORE first render
+  // This prevents the "Verifying access..." flash on page reload
+  const [cachedInit] = useState(() => {
+    const cached = getInitialCache();
+    if (!cached) return null;
+    return {
+      subscription: parseSubscriptionDates(cached.subscription),
+      timestamp: cached.timestamp,
+    };
+  });
+
+  const [subscription, setSubscription] = useState<UserSubscription | null>(cachedInit?.subscription ?? null);
+  const [loading, setLoading] = useState(!cachedInit);
   const [error, setError] = useState<string | null>(null);
-  const [lastFetched, setLastFetched] = useState<number | null>(null);
+  const [lastFetched, setLastFetched] = useState<number | null>(cachedInit?.timestamp ?? null);
 
   // Track if initial fetch has completed
-  const initialFetchDone = useRef(false);
+  const initialFetchDone = useRef(!!cachedInit);
   // Track the current user ID to detect user changes
   const currentUserIdRef = useRef<string | null>(null);
   // Prevent concurrent fetches
@@ -51,13 +126,7 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
   // Parse subscription data from API response
   const parseSubscriptionData = useCallback((data: UserSubscription | null): UserSubscription | null => {
     if (!data) return null;
-
-    return {
-      ...data,
-      currentPeriodStart: data.currentPeriodStart ? new Date(data.currentPeriodStart) : undefined,
-      currentPeriodEnd: data.currentPeriodEnd ? new Date(data.currentPeriodEnd) : undefined,
-      trialEnd: data.trialEnd ? new Date(data.trialEnd) : undefined,
-    };
+    return parseSubscriptionDates(data);
   }, []);
 
   // Fetch subscription from API
@@ -90,6 +159,11 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
       setSubscription(parsedSubscription);
       setLastFetched(Date.now());
       initialFetchDone.current = true;
+
+      // Persist to sessionStorage for instant hydration on reload
+      if (parsedSubscription && user.uid) {
+        setSessionCache(user.uid, parsedSubscription);
+      }
     } catch (err) {
       console.error('Error loading subscription:', err);
       setError('Failed to load subscription data');
@@ -117,24 +191,42 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
 
   // Effect: Handle user changes and initial fetch
   useEffect(() => {
-    const userChanged = user?.uid !== currentUserIdRef.current;
+    const currentUid = user?.uid ?? null;
+    const userChanged = currentUid !== currentUserIdRef.current;
 
     if (userChanged) {
-      currentUserIdRef.current = user?.uid || null;
+      const previousUserId = currentUserIdRef.current;
+      currentUserIdRef.current = currentUid;
       initialFetchDone.current = false;
 
       if (user) {
-        // New user, fetch their subscription
-        fetchSubscription(true);
+        // Check sessionStorage for cached subscription data
+        const cached = getSessionCache(user.uid);
+        if (cached) {
+          // Hydrate from cache instantly — no loading screen
+          const parsedCached = parseSubscriptionData(cached.subscription);
+          setSubscription(parsedCached);
+          setLastFetched(cached.timestamp);
+          setLoading(false);
+          initialFetchDone.current = true;
+          // Validate in background (non-blocking)
+          fetchSubscription(false);
+        } else {
+          // No cache — blocking fetch as before
+          fetchSubscription(true);
+        }
       } else {
-        // User signed out, clear subscription
+        // User signed out — clear subscription and cached data
+        if (previousUserId) {
+          clearSessionCache(previousUserId);
+        }
         setSubscription(null);
         setLoading(false);
         setError(null);
         setLastFetched(null);
       }
     }
-  }, [user, fetchSubscription]);
+  }, [user, fetchSubscription, parseSubscriptionData]);
 
   // Effect: Background refresh when cache is stale
   useEffect(() => {
