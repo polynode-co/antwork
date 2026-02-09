@@ -63,7 +63,7 @@ const getPostPlatforms = (post: ScheduledPost, socialAccounts: SocialAccount[] =
 export function PostHoverPreview({ post, campaignName, className = '' }: PostHoverPreviewProps) {
   const { socialAccounts } = useSocialAccounts()
   const [isVisible, setIsVisible] = useState(false)
-  const [position, setPosition] = useState({ top: 0, left: 0, maxHeight: 384 })
+  const [position, setPosition] = useState({ top: 0, left: 0, maxHeight: 384, showAbove: false })
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -79,50 +79,48 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current)
     }
-    
+
     const rect = e.currentTarget.getBoundingClientRect()
-    const scrollX = window.scrollX || window.pageXOffset
-    
+
     const previewWidth = 320
     const previewHeight = 400
     const padding = 16
     const bottomPadding = 16
-    
-    // Calculate dot position in viewport coordinates
+
     const dotTopInViewport = rect.top
     const dotBottomInViewport = rect.bottom
     const viewportHeight = window.innerHeight
     const viewportMidpoint = viewportHeight / 2
-    
+
     let top: number
     let maxHeight = previewHeight
-    let left = rect.left + scrollX + rect.width / 2
-    
-    // Simple rule: if dot is in upper half of viewport, show below; otherwise show above
-    // IMPORTANT: Using position:fixed, so we work with VIEWPORT coordinates, not document coordinates
+    let showAbove = false
+    let left = rect.left + rect.width / 2
+
     if (dotTopInViewport < viewportMidpoint) {
-      // Upper half - show below (viewport coordinates)
+      // Upper half - show below
       top = dotBottomInViewport + padding
       const availableSpace = viewportHeight - top - bottomPadding
       maxHeight = Math.max(200, Math.min(previewHeight, availableSpace))
     } else {
-      // Lower half - show above (viewport coordinates)
+      // Lower half - show above: anchor bottom edge near the dot
+      showAbove = true
+      top = dotTopInViewport - padding
       const availableSpace = dotTopInViewport - padding
       maxHeight = Math.max(200, Math.min(previewHeight, availableSpace))
-      top = dotTopInViewport - maxHeight - padding
     }
-    
+
     // Check if preview would go off screen to the right
-    if (left + previewWidth > window.innerWidth + scrollX) {
-      left = rect.right + scrollX - previewWidth
+    if (left + previewWidth / 2 > window.innerWidth) {
+      left = window.innerWidth - previewWidth / 2 - padding
     }
-    
+
     // Check if preview would go off screen to the left
-    if (left < scrollX) {
-      left = scrollX + padding
+    if (left - previewWidth / 2 < 0) {
+      left = previewWidth / 2 + padding
     }
-    
-    setPosition({ top, left, maxHeight })
+
+    setPosition({ top, left, maxHeight, showAbove })
     setIsVisible(true)
   }
 
@@ -157,30 +155,30 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
         {/* This div captures hover events - children can render normally */}
         <div className="contents">{/* Children will be rendered here */}</div>
       </div>
-      
+
       {isVisible && (
         <div
           className="fixed z-[100] pointer-events-auto"
           style={{
             top: `${position.top}px`,
             left: `${position.left}px`,
-            transform: 'translateX(-50%)',
+            transform: position.showAbove ? 'translateX(-50%) translateY(-100%)' : 'translateX(-50%)',
             maxHeight: `${position.maxHeight}px`,
           }}
           onMouseEnter={handlePreviewMouseEnter}
           onMouseLeave={handlePreviewMouseLeave}
         >
-          <div className="bg-white border border-gray-300 rounded-lg shadow-xl w-80 overflow-hidden flex flex-col" style={{ maxHeight: `${position.maxHeight}px` }}>
+          <div className="bg-white dark:bg-palette-dark border border-gray-300 dark:border-palette-cream/10 rounded-lg shadow-xl w-80 overflow-hidden flex flex-col" style={{ maxHeight: `${position.maxHeight}px` }}>
             {/* Header */}
-            <div className="p-3 border-b border-gray-200 bg-gray-50">
+            <div className="p-3 border-b border-gray-200 dark:border-palette-cream/10 bg-gray-50 dark:bg-palette-dark-lighter">
               {/* First row: Date, Time, and Link icon */}
               <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-4 text-xs text-gray-600">
+                <div className="flex items-center gap-4 text-xs text-gray-600 dark:text-palette-cream/70">
                   <div className="flex items-center gap-1.5">
                     <Calendar className="h-3 w-3" />
                     <span className="font-bold">
-                      {post.scheduledFor.toLocaleDateString('en-US', { 
-                        month: 'short', 
+                      {post.scheduledFor.toLocaleDateString('en-US', {
+                        month: 'short',
                         day: 'numeric',
                         year: 'numeric'
                       })}
@@ -189,8 +187,8 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
                   <div className="flex items-center gap-1.5">
                     <Clock className="h-3 w-3" />
                     <span className="font-bold">
-                      {post.scheduledFor.toLocaleTimeString('en-US', { 
-                        hour: '2-digit', 
+                      {post.scheduledFor.toLocaleTimeString('en-US', {
+                        hour: '2-digit',
                         minute: '2-digit',
                         hour12: true
                       })}
@@ -198,7 +196,7 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
                   </div>
                 </div>
               </div>
-              
+
               {/* Second row: Platform icons */}
               <div className="flex items-center gap-2 flex-wrap">
                 {uniquePlatforms.map((platform) => {
@@ -220,7 +218,7 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
                           />
                         </div>
                       ) : (
-                        <span className="text-xs font-semibold px-2 py-0.5 bg-gray-200 rounded">
+                        <span className="text-xs font-semibold px-2 py-0.5 bg-gray-200 dark:bg-palette-dark-lighter rounded">
                           {platform}
                         </span>
                       )}
@@ -228,10 +226,10 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
                   )
                 })}
               </div>
-              
+
               {/* Campaign name if available */}
               {campaignName && (
-                <div className="flex items-center gap-1.5 mt-2 text-xs text-gray-600">
+                <div className="flex items-center gap-1.5 mt-2 text-xs text-gray-600 dark:text-palette-cream/70">
                   <Target className="h-3 w-3" />
                   <span className="truncate">{campaignName}</span>
                 </div>
@@ -240,15 +238,15 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
 
             {/* Content */}
             <div className="p-3 flex-1 overflow-y-auto">
-              <p className="text-sm text-palette-navy whitespace-pre-wrap break-words mb-3">
+              <p className="text-sm text-palette-navy dark:text-palette-cream whitespace-pre-wrap break-words mb-3">
                 {renderBoldText(post.content?.text || '')}
               </p>
-              
+
               {/* Hashtags */}
               {post.content?.hashtags && post.content.hashtags.length > 0 && (
                 <div className="flex flex-wrap gap-1 mb-3">
                   {post.content.hashtags.map((tag, idx) => (
-                    <span key={idx} className="text-xs text-blue-600">
+                    <span key={idx} className="text-xs text-blue-600 dark:text-palette-cream/50">
                       {tag}
                     </span>
                   ))}
@@ -257,35 +255,28 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
 
               {/* Media Preview */}
               {hasMedia && (
-                <div className={`mt-2 rounded-lg overflow-hidden border border-gray-200 ${
+                <div className={`mt-2 rounded-lg overflow-hidden border border-gray-200 dark:border-palette-cream/10 ${
                   post.content.mediaUrls!.length === 1 ? '' : 'grid grid-cols-2 gap-0.5'
                 }`}>
                   {post.content.mediaUrls!.slice(0, 4).map((url, index) => {
-                    // Extract path from Firebase Storage URL or use URL directly
-                    // Firebase Storage URLs have format: .../o/path%2Fto%2Ffile.png?alt=media&token=...
-                    // Proxy URLs have format: /api/image/proxy?url=... (encoded Firebase Storage URL)
                     let path = url
-                    
-                    // Check if it's a proxy URL - extract the original URL first
+
                     if (url.startsWith('/api/image/proxy?url=')) {
                       const decodedUrl = decodeURIComponent(url.split('url=')[1] || '')
                       path = decodedUrl
                     }
-                    
-                    // Extract path from Firebase Storage URL
+
                     const pathMatch = path.match(/\/o\/(.+?)(\?|$)/) || path.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
                     const extractedPath = pathMatch ? decodeURIComponent(pathMatch[1]) : path
-                    
-                    // Use centralized media type detection
+
                     const mediaType = detectMediaTypeFromPath(extractedPath) || detectMediaTypeFromPath(url)
                     const isVideo = mediaType === 'video'
                     const isImage = mediaType === 'image' || mediaType === 'gif'
-                    
-                    // Use proxy endpoint for Firebase Storage URLs (for images)
+
                     const imageUrl = isImage ? getImageUrl(url) || url : url
-                    
+
                     return (
-                      <div key={index} className="relative bg-gray-100 aspect-square">
+                      <div key={index} className="relative bg-gray-100 dark:bg-palette-dark-lighter aspect-square">
                         {isVideo ? (
                           <video
                             src={url}
@@ -307,7 +298,7 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
                             }}
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-gray-400">
+                          <div className="w-full h-full flex items-center justify-center text-gray-400 dark:text-palette-cream/50">
                             <FileText className="w-6 h-6" />
                           </div>
                         )}
@@ -340,7 +331,7 @@ export function PostHoverPreviewWrapper({
 }: PostHoverPreviewWrapperProps) {
   const { socialAccounts } = useSocialAccounts()
   const [isVisible, setIsVisible] = useState(false)
-  const [position, setPosition] = useState({ top: 0, left: 0, maxHeight: 384 })
+  const [position, setPosition] = useState({ top: 0, left: 0, maxHeight: 384, showAbove: false })
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   useEffect(() => {
@@ -355,56 +346,48 @@ export function PostHoverPreviewWrapper({
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current)
     }
-    
+
     const rect = e.currentTarget.getBoundingClientRect()
-    const scrollX = window.scrollX || window.pageXOffset
-    
+
     const previewWidth = 320
     const previewHeight = 400
     const padding = 16
     const bottomPadding = 16
-    
-    // Calculate dot position in viewport coordinates
+
     const dotTopInViewport = rect.top
     const dotBottomInViewport = rect.bottom
     const viewportHeight = window.innerHeight
     const viewportMidpoint = viewportHeight / 2
-    
+
     let top: number
     let maxHeight = previewHeight
-    let left = rect.left + scrollX + rect.width / 2
-    
-    // Simple rule: if dot is in upper half of viewport, show below; otherwise show above
-    // IMPORTANT: Using position:fixed, so we work with VIEWPORT coordinates, not document coordinates
+    let showAbove = false
+    let left = rect.left + rect.width / 2
+
     if (dotTopInViewport < viewportMidpoint) {
-      // Upper half - show below (viewport coordinates)
+      // Upper half - show below
       top = dotBottomInViewport + padding
       const availableSpace = viewportHeight - top - bottomPadding
       maxHeight = Math.max(200, Math.min(previewHeight, availableSpace))
     } else {
-      // Lower half - show above (viewport coordinates)
+      // Lower half - show above: anchor bottom edge near the dot
+      showAbove = true
+      top = dotTopInViewport - padding
       const availableSpace = dotTopInViewport - padding
       maxHeight = Math.max(200, Math.min(previewHeight, availableSpace))
-      top = dotTopInViewport - maxHeight - padding
     }
-    
+
     // Check if preview would go off screen to the right
-    if (left + previewWidth / 2 > window.innerWidth + scrollX) {
-      left = rect.right + scrollX - previewWidth / 2
-      if (left - previewWidth / 2 < scrollX) {
-        left = scrollX + previewWidth / 2
-      }
+    if (left + previewWidth / 2 > window.innerWidth) {
+      left = window.innerWidth - previewWidth / 2 - padding
     }
-    
+
     // Check if preview would go off screen to the left
-    if (left - previewWidth / 2 < scrollX) {
-      left = rect.left + scrollX + previewWidth / 2
-      if (left + previewWidth / 2 > window.innerWidth + scrollX) {
-        left = window.innerWidth + scrollX - previewWidth / 2
-      }
+    if (left - previewWidth / 2 < 0) {
+      left = previewWidth / 2 + padding
     }
-    
-    setPosition({ top, left, maxHeight })
+
+    setPosition({ top, left, maxHeight, showAbove })
     setIsVisible(true)
   }
 
@@ -437,30 +420,30 @@ export function PostHoverPreviewWrapper({
       >
         {children}
       </div>
-      
+
       {isVisible && (
         <div
           className="fixed z-[100] pointer-events-auto"
           style={{
             top: `${position.top}px`,
             left: `${position.left}px`,
-            transform: 'translateX(-50%)',
+            transform: position.showAbove ? 'translateX(-50%) translateY(-100%)' : 'translateX(-50%)',
             maxHeight: `${position.maxHeight}px`,
           }}
           onMouseEnter={handlePreviewMouseEnter}
           onMouseLeave={handlePreviewMouseLeave}
         >
-          <div className="bg-white border border-gray-300 rounded-lg shadow-xl w-80 overflow-hidden flex flex-col" style={{ maxHeight: `${position.maxHeight}px` }}>
+          <div className="bg-white dark:bg-palette-dark border border-gray-300 dark:border-palette-cream/10 rounded-lg shadow-xl w-80 overflow-hidden flex flex-col" style={{ maxHeight: `${position.maxHeight}px` }}>
             {/* Header */}
-            <div className="p-3 border-b border-gray-200 bg-gray-50">
+            <div className="p-3 border-b border-gray-200 dark:border-palette-cream/10 bg-gray-50 dark:bg-palette-dark-lighter">
               {/* First row: Date, Time, and Link icon */}
               <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-4 text-xs text-gray-600">
+                <div className="flex items-center gap-4 text-xs text-gray-600 dark:text-palette-cream/70">
                   <div className="flex items-center gap-1.5">
                     <Calendar className="h-3 w-3" />
                     <span className="font-bold">
-                      {post.scheduledFor.toLocaleDateString('en-US', { 
-                        month: 'short', 
+                      {post.scheduledFor.toLocaleDateString('en-US', {
+                        month: 'short',
                         day: 'numeric',
                         year: 'numeric'
                       })}
@@ -469,8 +452,8 @@ export function PostHoverPreviewWrapper({
                   <div className="flex items-center gap-1.5">
                     <Clock className="h-3 w-3" />
                     <span className="font-bold">
-                      {post.scheduledFor.toLocaleTimeString('en-US', { 
-                        hour: '2-digit', 
+                      {post.scheduledFor.toLocaleTimeString('en-US', {
+                        hour: '2-digit',
                         minute: '2-digit',
                         hour12: true
                       })}
@@ -478,7 +461,7 @@ export function PostHoverPreviewWrapper({
                   </div>
                 </div>
               </div>
-              
+
               {/* Second row: Platform icons */}
               <div className="flex items-center gap-2 flex-wrap">
                 {uniquePlatforms.map((platform) => {
@@ -500,7 +483,7 @@ export function PostHoverPreviewWrapper({
                           />
                         </div>
                       ) : (
-                        <span className="text-xs font-semibold px-2 py-0.5 bg-gray-200 rounded">
+                        <span className="text-xs font-semibold px-2 py-0.5 bg-gray-200 dark:bg-palette-dark-lighter rounded">
                           {platform}
                         </span>
                       )}
@@ -508,10 +491,10 @@ export function PostHoverPreviewWrapper({
                   )
                 })}
               </div>
-              
+
               {/* Campaign name if available */}
               {campaignName && (
-                <div className="flex items-center gap-1.5 mt-2 text-xs text-gray-600">
+                <div className="flex items-center gap-1.5 mt-2 text-xs text-gray-600 dark:text-palette-cream/70">
                   <Target className="h-3 w-3" />
                   <span className="truncate">{campaignName}</span>
                 </div>
@@ -520,15 +503,15 @@ export function PostHoverPreviewWrapper({
 
             {/* Content */}
             <div className="p-3 flex-1 overflow-y-auto">
-              <p className="text-sm text-palette-navy whitespace-pre-wrap break-words mb-3">
+              <p className="text-sm text-palette-navy dark:text-palette-cream whitespace-pre-wrap break-words mb-3">
                 {renderBoldText(post.content?.text || '')}
               </p>
-              
+
               {/* Hashtags */}
               {post.content?.hashtags && post.content.hashtags.length > 0 && (
                 <div className="flex flex-wrap gap-1 mb-3">
                   {post.content.hashtags.map((tag, idx) => (
-                    <span key={idx} className="text-xs text-blue-600">
+                    <span key={idx} className="text-xs text-blue-600 dark:text-palette-cream/50">
                       {tag}
                     </span>
                   ))}
@@ -537,35 +520,28 @@ export function PostHoverPreviewWrapper({
 
               {/* Media Preview */}
               {hasMedia && (
-                <div className={`mt-2 rounded-lg overflow-hidden border border-gray-200 ${
+                <div className={`mt-2 rounded-lg overflow-hidden border border-gray-200 dark:border-palette-cream/10 ${
                   post.content.mediaUrls!.length === 1 ? '' : 'grid grid-cols-2 gap-0.5'
                 }`}>
                   {post.content.mediaUrls!.slice(0, 4).map((url, index) => {
-                    // Extract path from Firebase Storage URL or use URL directly
-                    // Firebase Storage URLs have format: .../o/path%2Fto%2Ffile.png?alt=media&token=...
-                    // Proxy URLs have format: /api/image/proxy?url=... (encoded Firebase Storage URL)
                     let path = url
-                    
-                    // Check if it's a proxy URL - extract the original URL first
+
                     if (url.startsWith('/api/image/proxy?url=')) {
                       const decodedUrl = decodeURIComponent(url.split('url=')[1] || '')
                       path = decodedUrl
                     }
-                    
-                    // Extract path from Firebase Storage URL
+
                     const pathMatch = path.match(/\/o\/(.+?)(\?|$)/) || path.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
                     const extractedPath = pathMatch ? decodeURIComponent(pathMatch[1]) : path
-                    
-                    // Use centralized media type detection
+
                     const mediaType = detectMediaTypeFromPath(extractedPath) || detectMediaTypeFromPath(url)
                     const isVideo = mediaType === 'video'
                     const isImage = mediaType === 'image' || mediaType === 'gif'
-                    
-                    // Use proxy endpoint for Firebase Storage URLs (for images)
+
                     const imageUrl = isImage ? getImageUrl(url) || url : url
-                    
+
                     return (
-                      <div key={index} className="relative bg-gray-100 aspect-square">
+                      <div key={index} className="relative bg-gray-100 dark:bg-palette-dark-lighter aspect-square">
                         {isVideo ? (
                           <video
                             src={url}
@@ -587,7 +563,7 @@ export function PostHoverPreviewWrapper({
                             }}
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-gray-400">
+                          <div className="w-full h-full flex items-center justify-center text-gray-400 dark:text-palette-cream/50">
                             <FileText className="w-6 h-6" />
                           </div>
                         )}

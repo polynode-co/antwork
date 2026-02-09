@@ -665,6 +665,19 @@ export default function ComposePage() {
     return accountIds
   }, [socialAccounts])
 
+  // Re-convert pending platforms when socialAccounts loads (handles race condition)
+  useEffect(() => {
+    if (pendingRawPlatformsRef.current && socialAccounts.length > 0) {
+      const rawPlatforms = pendingRawPlatformsRef.current
+      const accountIds = convertPlatformsToAccountIds(rawPlatforms)
+      if (accountIds.length > 0) {
+        console.log('Re-converted pending platforms after socialAccounts loaded:', accountIds)
+        setSelectedPlatforms(accountIds)
+        pendingRawPlatformsRef.current = null
+      }
+    }
+  }, [socialAccounts, convertPlatformsToAccountIds])
+
   // Actually load the draft (internal function)
   const performLoadDraft = useCallback(async (draftPost: ScheduledPost) => {
     try {

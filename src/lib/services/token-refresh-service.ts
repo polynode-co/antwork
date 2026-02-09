@@ -253,28 +253,36 @@ export async function refreshExpiringTokens(daysAhead: number = 7): Promise<{
   let failed = 0;
   let skipped = 0;
   
+  // Platforms that use lastSyncAt for expiration (access tokens expire in hours, not days)
+  // These platforms set expiresAt to 1 year for tracking, so the daysAhead check would always skip them
+  const usesLastSyncAt = new Set(['x', 'youtube']);
+
   for (const account of accounts) {
     // Check if token needs refresh
     if (!needsTokenRefresh(account)) {
       skipped++;
       continue;
     }
-    
-    // Check if token expires within the specified days
-    if (!account.expiresAt) {
-      console.warn(`Account ${account.id} (${account.platform}) missing expiresAt, skipping refresh`);
-      skipped++;
-      continue;
-    }
-    
-    const expiresAt = account.expiresAt instanceof Date 
-      ? account.expiresAt 
-      : (account.expiresAt as { toDate: () => Date }).toDate();
-    
-    const daysUntilExpiry = (expiresAt.getTime() - Date.now()) / (24 * 60 * 60 * 1000);
-    if (daysUntilExpiry > daysAhead) {
-      skipped++;
-      continue;
+
+    // For platforms that use lastSyncAt (X, YouTube), needsTokenRefresh() already
+    // checks if the access token is stale, so skip the expiresAt/daysAhead check
+    if (!usesLastSyncAt.has(account.platform)) {
+      // Check if token expires within the specified days
+      if (!account.expiresAt) {
+        console.warn(`Account ${account.id} (${account.platform}) missing expiresAt, skipping refresh`);
+        skipped++;
+        continue;
+      }
+
+      const expiresAt = account.expiresAt instanceof Date
+        ? account.expiresAt
+        : (account.expiresAt as { toDate: () => Date }).toDate();
+
+      const daysUntilExpiry = (expiresAt.getTime() - Date.now()) / (24 * 60 * 60 * 1000);
+      if (daysUntilExpiry > daysAhead) {
+        skipped++;
+        continue;
+      }
     }
     
     // Attempt to refresh

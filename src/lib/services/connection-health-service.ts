@@ -207,13 +207,19 @@ export async function checkAccountHealth(account: SocialAccount): Promise<Health
     // If expiration date is in the future but API validation failed,
     // this could be a temporary API issue or token revocation
     // For platforms that can't refresh tokens (like Threads), mark as needs_reconnection
-    // For other platforms, mark based on expiration date
     if (account.platform === 'threads' || account.platform === 'instagram') {
-      // These platforms can't refresh tokens, so API failure likely means reconnection needed
       result.tokenHealthStatus = 'needs_reconnection';
       return result;
     }
-    
+
+    // For platforms that use lastSyncAt (X, YouTube), the fake expiresAt (1 year)
+    // doesn't reflect actual token validity. If API validation failed after a
+    // proactive refresh attempt, the token is genuinely expired.
+    if (account.platform === 'x' || account.platform === 'youtube') {
+      result.tokenHealthStatus = account.refreshToken ? 'expired' : 'needs_reconnection';
+      return result;
+    }
+
     // For other platforms, determine status based on expiration date
     if (daysUntilExpiry <= 7) {
       result.tokenHealthStatus = 'expiring_soon';
