@@ -473,9 +473,10 @@ export function PostDetailsModal({
                       ) : isVideo ? (
                         <div className="relative w-full h-full">
                           <video
-                            src={url}
+                            src={imageUrl}
                             className="w-full h-full object-cover"
                             muted
+                            preload="metadata"
                           />
                           <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
                             <div className="w-10 h-10 rounded-full bg-white/90 dark:bg-white/80 flex items-center justify-center shadow-lg">
