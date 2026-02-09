@@ -3,7 +3,7 @@
 import React from "react";
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { Globe, Sparkles, Wand2, Calendar, Rocket, ArrowRight, CheckCircle2, X, Edit3, Link2, Target, Users, Palette, MessageCircle } from "lucide-react";
+import { Globe, Sparkles, Wand2, Calendar, Rocket, ArrowRight, CheckCircle2, X, Edit3, Link2, Target, Users, MessageCircle } from "lucide-react";
 import { motion } from "framer-motion";
 import Image from "next/image";
 
@@ -64,102 +64,90 @@ export default function HowItWorksSection() {
           viewport={{ once: true }}
           transition={{ duration: 0.5, delay: 0.2 }}
         >
-          {/* 2x2 Grid layout */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
-            {/* Row 1: Identity | Goals */}
-            {/* Identity */}
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <Palette className="w-3.5 h-3.5 text-palette-orange" />
-                <span className="text-xs text-palette-cream/60 font-medium">{t('identity.title')}</span>
-              </div>
+          {/* Compact brand card */}
+          <div className="space-y-3">
+            {/* Logo + Colors inline */}
+            <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <motion.div
-                  initial={{ scale: 0, rotate: -180 }}
-                  whileInView={{ scale: 1, rotate: 0 }}
+                  initial={{ scale: 0 }}
+                  whileInView={{ scale: 1 }}
                   viewport={{ once: true }}
                   transition={{ delay: 0.25, type: "spring", stiffness: 200 }}
-                  className="w-9 h-9 flex items-center justify-center flex-shrink-0"
+                  className="w-8 h-8 rounded-lg bg-palette-cream/10 flex items-center justify-center"
                 >
-                  <Image src="/logo.svg" alt="Logo" width={36} height={36} className="brightness-0 invert opacity-90" />
+                  <Image src="/logo.svg" alt="Logo" width={20} height={20} className="brightness-0 invert opacity-90" />
                 </motion.div>
-                {["#FF6D1F", "#222222", "#F5E7C6"].map((color, idx) => (
+                <span className="text-xs font-semibold text-palette-cream/70">{t('identity.title')}</span>
+              </div>
+              <div className="flex gap-1.5">
+                {["#FF6D1F", "#1A1A2E", "#F5E7C6"].map((color, idx) => (
                   <motion.div
                     key={idx}
-                    initial={{ scale: 0, rotate: -180 }}
-                    whileInView={{ scale: 1, rotate: 0 }}
+                    initial={{ scale: 0 }}
+                    whileInView={{ scale: 1 }}
                     viewport={{ once: true }}
-                    transition={{ delay: 0.3 + idx * 0.1, type: "spring", stiffness: 200 }}
-                    className="w-9 h-9 rounded-lg shadow-lg border-2 border-palette-cream/20"
+                    transition={{ delay: 0.3 + idx * 0.08, type: "spring", stiffness: 200 }}
+                    className="w-7 h-7 rounded-md ring-1 ring-white/10"
                     style={{ backgroundColor: color }}
                   />
                 ))}
               </div>
             </div>
 
-            {/* Goals */}
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <Target className="w-3.5 h-3.5 text-palette-blue" />
-                <span className="text-xs text-palette-cream/60 font-medium">{t('goals.title')}</span>
-              </div>
-              <div className="space-y-1.5">
+            {/* Goals row */}
+            <div className="flex items-center gap-2">
+              <Target className="w-3 h-3 text-blue-400 flex-shrink-0" />
+              <div className="flex gap-1.5 flex-wrap flex-1">
                 {[t('goals.item1'), t('goals.item2')].map((goal, idx) => (
-                  <motion.div
+                  <motion.span
                     key={idx}
-                    initial={{ opacity: 0, x: 10 }}
-                    whileInView={{ opacity: 1, x: 0 }}
+                    initial={{ opacity: 0 }}
+                    whileInView={{ opacity: 1 }}
                     viewport={{ once: true }}
-                    transition={{ delay: 0.4 + idx * 0.1 }}
-                    className="text-xs text-palette-cream/70 bg-palette-blue/10 px-2 py-1.5 rounded-md border border-palette-blue/20"
+                    transition={{ delay: 0.4 + idx * 0.08 }}
+                    className="text-[10px] text-blue-300/80 bg-blue-500/10 px-2 py-1 rounded border border-blue-500/15 leading-none"
                   >
                     {goal}
-                  </motion.div>
+                  </motion.span>
                 ))}
               </div>
             </div>
 
-            {/* Row 2: Tone of Voice | Audience */}
-            {/* Tone of Voice */}
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <MessageCircle className="w-3.5 h-3.5 text-purple-500" />
-                <span className="text-xs text-palette-cream/60 font-medium">{t('voice.title')}</span>
-              </div>
-              <div className="flex gap-1.5 flex-wrap">
+            {/* Tone row */}
+            <div className="flex items-center gap-2">
+              <MessageCircle className="w-3 h-3 text-purple-400 flex-shrink-0" />
+              <div className="flex gap-1.5 flex-wrap flex-1">
                 {[t('voice.professional'), t('voice.clear'), t('voice.direct')].map((tone, idx) => (
-                  <motion.div
+                  <motion.span
                     key={idx}
-                    initial={{ opacity: 0, y: 10 }}
-                    whileInView={{ opacity: 1, y: 0 }}
+                    initial={{ opacity: 0 }}
+                    whileInView={{ opacity: 1 }}
                     viewport={{ once: true }}
-                    transition={{ delay: 0.5 + idx * 0.1 }}
-                    className="text-xs text-palette-cream/70 bg-purple-500/10 px-2 py-1.5 rounded-md border border-purple-500/20"
+                    transition={{ delay: 0.5 + idx * 0.08 }}
+                    className="text-[10px] text-purple-300/80 bg-purple-500/10 px-2 py-1 rounded border border-purple-500/15 leading-none"
                   >
                     {tone}
-                  </motion.div>
+                  </motion.span>
                 ))}
               </div>
             </div>
 
-            {/* Audience */}
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <Users className="w-3.5 h-3.5 text-green-500" />
-                <span className="text-xs text-palette-cream/60 font-medium">{t('audience.title')}</span>
-              </div>
-              <div className="space-y-1.5">
+            {/* Audience row */}
+            <div className="flex items-center gap-2">
+              <Users className="w-3 h-3 text-emerald-400 flex-shrink-0" />
+              <div className="flex gap-1.5 flex-wrap flex-1">
                 {[t('audience.item1'), t('audience.item2')].map((audience, idx) => (
-                  <motion.div
+                  <motion.span
                     key={idx}
-                    initial={{ opacity: 0, x: 10 }}
-                    whileInView={{ opacity: 1, x: 0 }}
+                    initial={{ opacity: 0 }}
+                    whileInView={{ opacity: 1 }}
                     viewport={{ once: true }}
-                    transition={{ delay: 0.6 + idx * 0.1 }}
-                    className="text-xs text-palette-cream/70 bg-green-500/10 px-2 py-1.5 rounded-md border border-green-500/20"
+                    transition={{ delay: 0.6 + idx * 0.08 }}
+                    className="text-[10px] text-emerald-300/80 bg-emerald-500/10 px-2 py-1 rounded border border-emerald-500/15 leading-none"
                   >
                     {audience}
-                  </motion.div>
+                  </motion.span>
                 ))}
               </div>
             </div>
@@ -183,9 +171,8 @@ export default function HowItWorksSection() {
         >
           {/* Social platforms - carousel on mobile, grid on desktop */}
           <div className="relative">
-            {/* Mobile carousel */}
-            <div className="md:hidden overflow-x-auto scrollbar-hide">
-              <div className="flex gap-3 pb-2" style={{ width: 'max-content' }}>
+            {/* Mobile grid */}
+            <div className="md:hidden grid grid-cols-4 gap-2">
                 {[
                   { name: "LinkedIn", logo: "/linkedin-logo.svg", isWebp: false },
                   { name: "X", logo: "/x-logo.svg", isWebp: false },
@@ -201,31 +188,28 @@ export default function HowItWorksSection() {
                     initial={{ scale: 0, rotate: -180 }}
                     whileInView={{ scale: 1, rotate: 0 }}
                     viewport={{ once: true }}
-                    transition={{ 
+                    transition={{
                       delay: 0.4 + idx * 0.05,
                       type: "spring",
                       stiffness: 200
                     }}
-                    className="w-16 h-16 flex-shrink-0 rounded-lg bg-[#1a1a1a] border border-palette-cream/10 flex items-center justify-center relative overflow-hidden group hover:border-[#4A9EFF]/30 transition-colors p-3"
+                    className="w-full aspect-square rounded-lg bg-[#1a1a1a] border border-palette-cream/10 flex items-center justify-center relative overflow-hidden group hover:border-[#4A9EFF]/30 transition-colors p-2"
                   >
-                    {/* Shimmer effect on hover */}
                     <motion.div
                       className="absolute inset-0 bg-gradient-to-r from-transparent via-[#4A9EFF]/10 to-transparent opacity-0 group-hover:opacity-100"
                       animate={{ x: ["-100%", "100%"] }}
-                      transition={{ 
+                      transition={{
                         duration: 1.5,
                         repeat: Infinity,
                         ease: "linear"
                       }}
                     />
-                    
-                    {/* Platform logo */}
                     <div className="relative w-full h-full flex items-center justify-center">
-                      <Image 
-                        src={platform.logo} 
+                      <Image
+                        src={platform.logo}
                         alt={platform.name}
-                        width={36}
-                        height={36}
+                        width={28}
+                        height={28}
                         className={`object-contain w-full h-full ${platform.isWebp ? '' : 'brightness-0 invert opacity-70'}`}
                         style={platform.isWebp ? { filter: 'invert(1) opacity(0.7)' } : {}}
                         unoptimized={platform.isWebp}
@@ -233,7 +217,6 @@ export default function HowItWorksSection() {
                     </div>
                   </motion.div>
                 ))}
-              </div>
             </div>
             
             {/* Desktop grid */}
@@ -444,7 +427,7 @@ export default function HowItWorksSection() {
             </div>
           </motion.div>
           
-          <div className="flex justify-center items-center gap-2 flex-wrap">
+          <div className="flex justify-center items-center gap-1.5 sm:gap-2 flex-wrap">
             {[
               { name: "LinkedIn", logo: "/linkedin-logo.svg", bgColor: "#0A66C2", isWebp: false, hasGradient: false },
               { name: "X", logo: "/x-logo.svg", bgColor: "#000000", isWebp: false, hasGradient: false },
@@ -476,7 +459,7 @@ export default function HowItWorksSection() {
                     stiffness: 200
                   }}
                   whileHover={{ scale: 1.2, rotate: 5 }}
-                  className="w-10 h-10 rounded-full flex items-center justify-center relative overflow-hidden p-2"
+                  className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center relative overflow-hidden p-1.5 sm:p-2"
                   style={backgroundStyle}
                 >
                   <motion.div

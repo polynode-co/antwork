@@ -3,20 +3,22 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
-import { 
-  MessageSquare, 
-  Sparkles, 
-  Search, 
-  Globe, 
-  ImagePlus, 
-  Check, 
+import {
+  MessageSquare,
+  Sparkles,
+  Search,
+  Globe,
+  ImagePlus,
+  Check,
   X as XIcon,
   User,
   Bot
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useTranslations } from 'next-intl';
 
 export function AIContentChatDemo() {
+  const t = useTranslations('landing.aiContentDemo');
   const [activeTool, setActiveTool] = useState<string | null>(null);
   const [acceptedSuggestions, setAcceptedSuggestions] = useState<Set<string>>(new Set(['2', '3', '5']));
 
@@ -33,28 +35,28 @@ export function AIContentChatDemo() {
   const chatMessages = [
     {
       role: 'user',
-      content: 'Write a LinkedIn post about AI in social media management',
+      content: t('chat.userMessage1'),
       timestamp: '2:34 PM'
     },
     {
       role: 'ai',
-      content: 'I\'ll create a compelling LinkedIn post using your brand voice. Let me search your brand guidelines first.',
+      content: t('chat.aiMessage1'),
       timestamp: '2:34 PM',
       tool: 'brand-search'
     },
     {
       role: 'ai',
-      content: 'Found your brand voice: professional yet approachable, data-driven. I\'ve drafted a post with inline suggestions on the left. Review the changes marked in green (additions) and red (removals).',
+      content: t('chat.aiMessage2'),
       timestamp: '2:35 PM'
     },
     {
       role: 'user',
-      content: 'Can you add a relevant image?',
+      content: t('chat.userMessage2'),
       timestamp: '2:36 PM'
     },
     {
       role: 'ai',
-      content: 'Creating a custom image that matches your brand colors and style...',
+      content: t('chat.aiMessage3'),
       timestamp: '2:36 PM',
       tool: 'image-generation',
       image: '/logo.png'
@@ -67,7 +69,7 @@ export function AIContentChatDemo() {
         {/* Demo Header */}
         <div className="text-center space-y-4 mb-8">
           <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold text-palette-cream">
-            Chat with AI to refine your content in real-time with inline suggestions
+            {t('title')}
           </h2>
         </div>
 
@@ -76,7 +78,7 @@ export function AIContentChatDemo() {
           {/* Left Side - Post Preview with Inline Suggestions */}
           <div className="bg-[#1a1a1a] rounded-xl border border-palette-cream/10 p-6 space-y-4 h-[700px] flex flex-col">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-palette-cream">Post Preview</h3>
+              <h3 className="text-lg font-semibold text-palette-cream">{t('postPreview')}</h3>
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded bg-[#0077B5] flex items-center justify-center">
                   <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
@@ -96,11 +98,11 @@ export function AIContentChatDemo() {
                 className="relative"
               >
                 <div className={`${
-                  acceptedSuggestions.has('1') 
-                    ? 'line-through bg-red-500/10 border-l-4 border-red-500' 
+                  acceptedSuggestions.has('1')
+                    ? 'line-through bg-red-500/10 border-l-4 border-red-500'
                     : 'bg-red-500/20 border-l-4 border-red-500'
                 } p-3 rounded-r text-palette-cream/60`}>
-                  AI is changing everything.
+                  {t('post.removedLine1')}
                 </div>
                 {!acceptedSuggestions.has('1') && (
                   <div className="absolute -right-2 top-2 flex gap-1">
@@ -135,7 +137,7 @@ export function AIContentChatDemo() {
                     ? 'bg-green-500/10 border-l-4 border-green-500'
                     : 'bg-green-500/20 border-l-4 border-green-500'
                 } p-3 rounded-r text-palette-cream`}>
-                  AI is revolutionizing how teams manage social media.
+                  {t('post.addedLine1')}
                 </div>
                 {acceptedSuggestions.has('2') && (
                   <div className="absolute -right-2 top-2 flex gap-1">
@@ -162,7 +164,7 @@ export function AIContentChatDemo() {
                     ? 'bg-green-500/10 border-l-4 border-green-500'
                     : 'bg-green-500/20 border-l-4 border-green-500'
                 } p-3 rounded-r text-palette-cream`}>
-                  Here&apos;s what we&apos;re seeing:
+                  {t('post.addedLine2')}
                 </div>
                 {acceptedSuggestions.has('3') && (
                   <div className="absolute -right-2 top-2 flex gap-1">
@@ -190,7 +192,7 @@ export function AIContentChatDemo() {
                     ? 'line-through bg-red-500/10 border-l-4 border-red-500'
                     : 'bg-red-500/20 border-l-4 border-red-500'
                 } p-3 rounded-r text-palette-cream/60`}>
-                  It makes things faster
+                  {t('post.removedLine2')}
                 </div>
                 {!acceptedSuggestions.has('4') && (
                   <div className="absolute -right-2 top-2 flex gap-1">
@@ -225,7 +227,7 @@ export function AIContentChatDemo() {
                     ? 'bg-green-500/10 border-l-4 border-green-500'
                     : 'bg-green-500/20 border-l-4 border-green-500'
                 } p-3 rounded-r text-palette-cream whitespace-pre-line`}>
-                  • 70% faster content creation{'\n'}• Perfect brand consistency{'\n'}• Data-backed insights
+                  {t('post.bulletPoints')}
                 </div>
                 {acceptedSuggestions.has('5') && (
                   <div className="absolute -right-2 top-2 flex gap-1">
@@ -243,7 +245,7 @@ export function AIContentChatDemo() {
 
               {/* Normal content */}
               <div className="p-3 text-palette-cream">
-                The future of social media management is here. 🚀
+                {t('post.closingLine')}
               </div>
 
               {/* Generated Image Preview */}
@@ -262,11 +264,11 @@ export function AIContentChatDemo() {
                   />
                   <div className="absolute top-2 right-2 bg-green-500 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
                     <Sparkles className="w-3 h-3" />
-                    AI Generated
+                    {t('aiGenerated')}
                   </div>
                 </div>
                 <div className="p-2 bg-palette-dark-lighter text-xs text-palette-cream/60">
-                  Brand-matched image • 1200x630px
+                  {t('brandMatchedImage')} • 1200x630px
                 </div>
               </motion.div>
             </div>
@@ -274,7 +276,7 @@ export function AIContentChatDemo() {
             {/* Action Buttons */}
             <div className="flex items-center justify-between pt-4 border-t border-palette-cream/10">
               <div className="text-xs text-palette-cream/50">
-                3 suggestions accepted • 2 pending
+                {t('suggestionsStatus', { accepted: 3, pending: 2 })}
               </div>
               <div className="flex gap-2">
                 <Button
@@ -282,13 +284,13 @@ export function AIContentChatDemo() {
                   variant="outline"
                   className="text-xs border-palette-cream/20 text-palette-cream/70 hover:bg-palette-cream/5"
                 >
-                  Accept All
+                  {t('acceptAll')}
                 </Button>
                 <Button
                   size="sm"
                   className="text-xs bg-palette-orange text-white hover:bg-palette-orange/90"
                 >
-                  Publish Post
+                  {t('publishPost')}
                 </Button>
               </div>
             </div>
@@ -299,11 +301,11 @@ export function AIContentChatDemo() {
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-palette-cream flex items-center gap-2">
                 <Bot className="w-5 h-5 text-palette-orange" />
-                AI Assistant
+                {t('aiAssistant')}
               </h3>
               <div className="flex items-center gap-1">
                 <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
-                <span className="text-xs text-palette-cream/50">Active</span>
+                <span className="text-xs text-palette-cream/50">{t('active')}</span>
               </div>
             </div>
 
@@ -319,8 +321,8 @@ export function AIContentChatDemo() {
                 >
                   {/* Avatar */}
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                    message.role === 'user' 
-                      ? 'bg-palette-cream/10' 
+                    message.role === 'user'
+                      ? 'bg-palette-cream/10'
                       : 'bg-palette-orange/20'
                   }`}>
                     {message.role === 'user' ? (
@@ -342,13 +344,13 @@ export function AIContentChatDemo() {
                           {message.tool === 'brand-search' && (
                             <>
                               <Search className="w-3 h-3" />
-                              <span>Brand Search Active</span>
+                              <span>{t('brandSearchActive')}</span>
                             </>
                           )}
                           {message.tool === 'image-generation' && (
                             <>
                               <ImagePlus className="w-3 h-3" />
-                              <span>Generating Image</span>
+                              <span>{t('generatingImage')}</span>
                             </>
                           )}
                         </div>
@@ -387,7 +389,7 @@ export function AIContentChatDemo() {
                         : 'text-palette-cream/50 hover:text-palette-orange hover:bg-palette-orange/10'
                     }`}
                     onClick={() => setActiveTool(activeTool === 'brand-search' ? null : 'brand-search')}
-                    title="Brand Search"
+                    title={t('brandSearch')}
                   >
                     <Search className="w-3 h-3 md:w-4 md:h-4" />
                   </Button>
@@ -400,7 +402,7 @@ export function AIContentChatDemo() {
                         : 'text-palette-cream/50 hover:text-palette-orange hover:bg-palette-orange/10'
                     }`}
                     onClick={() => setActiveTool(activeTool === 'web-search' ? null : 'web-search')}
-                    title="Web Search"
+                    title={t('webSearch')}
                   >
                     <Globe className="w-3 h-3 md:w-4 md:h-4" />
                   </Button>
@@ -413,19 +415,19 @@ export function AIContentChatDemo() {
                         : 'text-palette-cream/50 hover:text-palette-orange hover:bg-palette-orange/10'
                     }`}
                     onClick={() => setActiveTool(activeTool === 'image-gen' ? null : 'image-gen')}
-                    title="Generate Image"
+                    title={t('generateImage')}
                   >
                     <ImagePlus className="w-3 h-3 md:w-4 md:h-4" />
                   </Button>
                 </div>
-                
+
                 {/* Input Field */}
                 <input
                   type="text"
-                  placeholder="Ask AI to refine your post..."
+                  placeholder={t('inputPlaceholder')}
                   className="ai-chat-input flex-1 bg-transparent border-0 text-[10px] md:text-sm text-palette-cream placeholder:text-palette-cream/40 focus:outline-none min-w-0"
                 />
-                
+
                 {/* Send Button */}
                 <Button
                   size="sm"
@@ -434,7 +436,7 @@ export function AIContentChatDemo() {
                   <MessageSquare className="w-3 h-3 md:w-4 md:h-4" />
                 </Button>
               </div>
-              
+
               {/* Active Tool Indicator */}
               {activeTool && (
                 <motion.div
@@ -444,9 +446,9 @@ export function AIContentChatDemo() {
                 >
                   <Sparkles className="w-3 h-3" />
                   <span>
-                    {activeTool === 'brand-search' && 'Brand Search Active'}
-                    {activeTool === 'web-search' && 'Web Search Active'}
-                    {activeTool === 'image-gen' && 'Image Generation Active'}
+                    {activeTool === 'brand-search' && t('brandSearchActive')}
+                    {activeTool === 'web-search' && t('webSearchActive')}
+                    {activeTool === 'image-gen' && t('imageGenActive')}
                   </span>
                 </motion.div>
               )}
@@ -458,25 +460,25 @@ export function AIContentChatDemo() {
         <div className="mt-6 flex flex-wrap gap-4 justify-center text-xs text-palette-cream/60">
           <div className="flex items-center gap-2">
             <div className="w-4 h-1 bg-green-500"></div>
-            <span>Added text</span>
+            <span>{t('legend.addedText')}</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-4 h-1 bg-red-500"></div>
-            <span>Removed text</span>
+            <span>{t('legend.removedText')}</span>
           </div>
           <div className="flex items-center gap-2">
             <Check className="w-3 h-3 text-green-500" />
-            <span>Accept suggestion</span>
+            <span>{t('legend.acceptSuggestion')}</span>
           </div>
           <div className="flex items-center gap-2">
             <XIcon className="w-3 h-3 text-red-500" />
-            <span>Reject suggestion</span>
+            <span>{t('legend.rejectSuggestion')}</span>
           </div>
           <div className="flex items-center gap-2">
             <Search className="w-3 h-3 text-palette-orange" />
             <Globe className="w-3 h-3 text-palette-orange" />
             <ImagePlus className="w-3 h-3 text-palette-orange" />
-            <span>AI Tools</span>
+            <span>{t('legend.aiTools')}</span>
           </div>
         </div>
       </div>

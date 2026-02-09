@@ -276,15 +276,15 @@
   "landing": {
     "hero": {
       "title": "Create Social Media Content at Scale using AI",
-      "subtitle": "Your brand deserves better than ChatGPT copy-paste. Antwork actually learns your voice from your website and creates content that sounds like you, not a robot.",
-      "platforms": "Works with all the platforms you actually use",
+      "subtitle": "AI that learns your brand voice from your website and creates on-brand content for 8+ platforms.",
+      "platforms": "Publish to all major platforms",
       "watchDemo": "Watch 60-Second Demo",
       "poweredBy": "Built with Google Gemini"
     },
     "brandDnaDemo": {
-      "badge": "The Magic Part",
-      "title": "Drop Your URL, Get Your Brand Voice",
-      "subtitle": "I crawl your website and figure out your colors, writing style, and who you're talking to. Literally takes 30 seconds.",
+      "badge": "Brand Extraction",
+      "title": "Enter Your URL, Get Your Brand Voice",
+      "subtitle": "AI extracts your brand colors, writing style, and target audience from your website in 30 seconds.",
       "tryYourWebsite": "Try with your website",
       "demoSteps": {
         "colors": "Extracting brand colors...",
@@ -315,7 +315,7 @@
       "extracting": "Learning your brand",
       "understanding": "Getting who your audience is",
       "building": "Setting up your voice",
-      "complete": "Got it!",
+      "complete": "Done",
       "extracted": {
         "identity": "What I Found",
         "voice": "How You Sound",
@@ -324,33 +324,33 @@
       }
     },
     "howItWorks": {
-      "badge": "Simple Process",
+      "badge": "How It Works",
       "title": "From Website to Published Posts in 6 Steps",
-      "subtitle": "Stop overthinking it. Here's exactly how you get from zero to scheduled posts in minutes.",
+      "subtitle": "From your website URL to scheduled posts in minutes.",
       "steps": {
         "step1": {
-          "title": "Drop Your Website URL",
-          "description": "Paste your website. That's it. No forms, no onboarding calls, no complicated setup."
+          "title": "Enter Your Website URL",
+          "description": "Paste your website URL. No forms or setup required."
         },
         "step2": {
           "title": "AI Extracts Your Brand",
-          "description": "I crawl your site and learn your brand colors, voice, tone, and target audience in 30 seconds."
+          "description": "AI analyzes your site and extracts brand colors, voice, tone, and target audience in 30 seconds."
         },
         "step3": {
           "title": "Connect Your Socials",
-          "description": "Link your social accounts in one click. LinkedIn, X, Instagram, TikTok—whatever platforms you use."
+          "description": "Link your social accounts. LinkedIn, X, Instagram, TikTok, and 4 more platforms."
         },
         "step4": {
           "title": "Create Campaigns or Posts",
-          "description": "Tell me what you want to talk about. Campaign themes, product updates, whatever. AI generates 30+ posts in your voice."
+          "description": "Define campaign themes or topics. AI generates 30+ posts in your brand voice."
         },
         "step5": {
           "title": "Review & Schedule",
-          "description": "Review the posts, edit what you want, set your schedule. Or just let it auto-post. Your call."
+          "description": "Review posts, edit as needed, and set your schedule. Auto-post or manual approval."
         },
         "step6": {
           "title": "Publish Everywhere",
-          "description": "Content goes live across LinkedIn, X, Instagram, TikTok, and all the platforms you actually use. Done."
+          "description": "Content goes live across LinkedIn, X, Instagram, TikTok, and 4 more platforms."
         }
       },
       "identity": {
@@ -375,14 +375,14 @@
       "cta": "Try It Free for 7 Days"
     },
     "aiCapabilities": {
-      "badge": "Real Talk",
-      "title": "This Isn't Generic AI Content",
-      "subtitle": "I actually trained it on YOUR stuff. It writes like you, references your website, and doesn't sound like every other AI post on LinkedIn.",
+      "badge": "AI Content",
+      "title": "Content That Matches Your Brand",
+      "subtitle": "AI trained on your website. Writes in your voice and adapts to each platform.",
       "contentGeneration": {
         "title": "The Difference",
         "subtitle": "See for yourself",
-        "generic": "Regular AI (boring)",
-        "antwork": "What I Built",
+        "generic": "Generic AI",
+        "antwork": "Antwork",
         "genericExample": "Check out our latest product update! It's amazing and you'll love it. Click the link to learn more!",
         "antworkExample": "We've shipped multi-platform publishing. It lets you post to 8 platforms from one place.",
         "feature1": "Actually sounds like you",
@@ -396,9 +396,9 @@
         }
       },
       "campaignIntelligence": {
-        "title": "Whole Campaigns, Not Just Posts",
-        "subtitle": "Because who wants to write 30 posts manually?",
-        "description": "Give me a campaign idea, I'll create 30 posts with different angles. All in your voice. All ready to go.",
+        "title": "Full Campaigns, Not Just Posts",
+        "subtitle": "Generate complete campaigns from a single idea.",
+        "description": "Provide a campaign idea. AI creates 30+ posts with different angles, all in your brand voice.",
         "feature1": "30 posts in minutes",
         "feature2": "All sound like you",
         "feature3": "Already formatted right",
@@ -415,9 +415,9 @@
         }
       },
       "aiChat": {
-        "title": "Just Talk to It",
-        "subtitle": "Make it better without starting over",
-        "description": "Don't like something? Just tell the AI to fix it. You're in control, accept what works, ignore what doesn't.",
+        "title": "Refine with AI Chat",
+        "subtitle": "Edit content through conversation",
+        "description": "Tell the AI what to change. Accept suggestions you like, skip what you don't.",
         "feature1": "Helps you improve it",
         "feature2": "Your call on every change",
         "feature3": "Knows your brand already",
@@ -516,9 +516,9 @@
       }
     },
     "features": {
-      "badge": "Who This Is For",
-      "title": "I Built This For People Like Us",
-      "subtitle": "Founders grinding on content. Agencies juggling clients. Anyone tired of sounding like a bot.",
+      "badge": "Use Cases",
+      "title": "Built for Content Teams",
+      "subtitle": "Brands, agencies, and SaaS founders managing content across platforms.",
       "tabs": {
         "brands": "For Brands",
         "agencies": "For Agencies",
@@ -526,7 +526,7 @@
       },
         "brands": {
         "title": "For Content Creators",
-        "description": "Generate posts that match your brand without spending hours writing",
+        "description": "Generate on-brand posts without manual writing",
         "timeSaved": "time saved",
         "consistency": "Brand Consistency",
         "setupTime": "Setup",
@@ -534,7 +534,7 @@
       },
         "agencies": {
         "title": "For Agencies",
-        "description": "Manage content for multiple clients. AI learns each client's brand separately.",
+        "description": "Manage content for multiple clients with separate brand voices.",
         "timeSaved": "per client",
         "brandsClients": "Clients",
         "dnaExtraction": "Brand Extraction",
@@ -542,7 +542,7 @@
       },
       "saas": {
         "title": "For SaaS Founders",
-        "description": "Generate social content for multiple products from one place",
+        "description": "Generate social content for multiple products from one dashboard",
         "management": "multi-product",
         "oneDashboard": "Dashboard",
         "contentFromDocs": "Auto-extract from docs",
@@ -571,41 +571,41 @@
       "cta": "Try Free for 7 Days"
     },
     "faq": {
-      "title": "Questions People Actually Ask",
-      "subtitle": "Straight answers, no BS",
+      "title": "Frequently Asked Questions",
+      "subtitle": "Common questions about Antwork",
       "questions": [
         {
           "question": "Will this actually sound like my brand?",
-          "answer": "Yeah, that's literally why I built it. I feed your website into the AI so it learns how you write, what you care about, and who you talk to. Then it creates content that sounds like you, not like ChatGPT. You can still edit everything before posting if you want to tweak it.",
+          "answer": "Yes. AI analyzes your website to learn your writing style, topics, and audience. Content is generated in your brand voice. You can review and edit everything before publishing.",
           "popular": true
         },
         {
           "question": "Can I edit posts before they're published?",
-          "answer": "Of course. You're in full control. Review everything before it goes live, tweak what you want, reject what you don't like. Or set it to auto-post if you trust it (spoiler: it's pretty good). Your call.",
+          "answer": "Yes. You have full control. Review, edit, or reject any post before it goes live. You can also enable auto-posting.",
           "popular": true
         },
         {
           "question": "What if my website isn't content-heavy?",
-          "answer": "Still works. I can learn from a simple landing page, or you can add brand information manually to supplement what I extract from your website. The more you give me, the better it gets, but it doesn't need a ton to start.",
+          "answer": "It works with minimal content. AI can extract from a simple landing page, and you can add brand information manually. The more content available, the better the results.",
           "popular": true
         },
         {
           "question": "Do I need to connect accounts immediately?",
-          "answer": "Nope. Just drop your website URL first. I'll show you what it can do with sample posts. Connect your accounts when you're ready to actually post stuff."
+          "answer": "No. Start by entering your website URL to see sample posts generated from your brand. Connect social accounts when you're ready to publish."
         },
         {
           "question": "Is there a free trial?",
-          "answer": "Yeah, 7 days free. Try everything, connect accounts, generate posts, schedule stuff. If you don't like it, cancel. No gotchas.",
+          "answer": "Yes, 7 days free with full access to all features. Connect accounts, generate posts, and schedule content. Cancel anytime.",
           "popular": true
         },
         {
           "question": "Can I cancel my subscription anytime?",
-          "answer": "Yes. No annual contracts, no tricks. Cancel from settings whenever. You keep access until your billing period ends, then you're done. Simple.",
+          "answer": "Yes. No annual contracts. Cancel from settings anytime. You keep access until your billing period ends.",
           "popular": true
         },
         {
           "question": "How does AI brand learning work?",
-          "answer": "I crawl your website and pull out your brand colors, how you write, who you're targeting, what you talk about. Then I use that to generate content that actually sounds like you. Works great if you're managing multiple brands or clients, each one gets its own voice."
+          "answer": "AI analyzes your website and extracts brand colors, writing style, target audience, and key topics. This is used to generate on-brand content. Each brand or client gets a separate voice profile."
         },
         {
           "question": "Which social media platforms are supported?",
@@ -613,7 +613,7 @@
         },
         {
           "question": "Is this good for agencies or if I have multiple brands?",
-          "answer": "That's exactly what I built it for. Each brand gets its own workspace with its own voice. Perfect if you're juggling clients or running multiple SaaS products. I get it, I've been there."
+          "answer": "Yes. Each brand gets its own workspace with a separate brand voice. Designed for agencies managing multiple clients and SaaS founders with multiple products."
         }
       ]
     },
@@ -625,10 +625,10 @@
       "noCreditCard": "Cancel anytime"
     },
     "comparison": {
-      "badge": "Honest Comparison",
-      "title": "Why I Built This",
-      "titleHighlight": "Instead of Using What Exists",
-      "subtitle": "Here's what makes this different from doing it manually or using the big tools",
+      "badge": "Comparison",
+      "title": "Antwork vs.",
+      "titleHighlight": "Alternatives",
+      "subtitle": "How Antwork compares to manual posting and other social media tools.",
       "table": {
         "header": {
           "feature": "Feature",
@@ -667,52 +667,52 @@
       },
       "differentiators": {
         "autoExtract": {
-          "title": "Actually Learns Your Brand",
-          "description": "Drop your URL. I read it. That's your brand voice. No other tool does this."
+          "title": "AI Brand Learning",
+          "description": "Extracts brand identity, audience, and knowledge base from your website."
         },
         "multiBrand": {
-          "title": "Built for Multiple Brands",
-          "description": "Agencies and SaaS founders, manage as many brands as you want. Each one gets its own AI brain."
+          "title": "Multi-Brand Support",
+          "description": "Manage unlimited brands with separate workspaces and AI voice profiles."
         },
         "reviewApproval": {
-          "title": "You Stay In Control",
-          "description": "Auto-post or review everything. Your choice. Your brand."
+          "title": "Review & Approval",
+          "description": "Auto-post or review everything before publishing."
         }
       },
-      "cta": "See Why Antwork Wins"
+      "cta": "Start Free Trial"
     },
     "benefits": {
-      "badge": "What Changes",
-      "title": "Stop Doing This Manually",
-      "subtitle": "Seriously, it's 2026. Let the AI handle it.",
+      "badge": "Before & After",
+      "title": "Replace Manual Work",
+      "subtitle": "How Antwork automates your social media workflow.",
       "items": [
         {
           "problem": "Stop spending hours on brand setup",
           "solution": "I learn it from your website",
           "before": "Hours filling out forms",
           "after": "30 seconds to learn your brand",
-          "outcome": "Done before your coffee gets cold"
+          "outcome": "Brand setup in under a minute"
         },
         {
           "problem": "Stop guessing who you're talking to",
           "solution": "I figure out your audience automatically",
           "before": "Research and guesswork",
           "after": "Already know from your site",
-          "outcome": "Content that actually resonates"
+          "outcome": "Targeted content from day one"
         },
         {
           "problem": "Stop posting generic AI content",
           "solution": "Brand DNA means it sounds like YOU",
-          "before": "ChatGPT garbage",
-          "after": "Your actual voice",
-          "outcome": "People can't tell it's AI"
+          "before": "Generic AI output",
+          "after": "Your brand voice",
+          "outcome": "Consistent brand messaging"
         },
         {
           "problem": "Stop juggling multiple tools",
           "solution": "One dashboard, unlimited brands",
           "before": "Different tool per client",
           "after": "Everything in one place",
-          "outcome": "Actually scales"
+          "outcome": "Scales with your business"
         }
       ]
     },
@@ -722,8 +722,8 @@
       "role": "Founder",
       "story": {
         "paragraph1": "I've spent years building systems for big companies and startups. The kind that need to scale, be reliable, and actually work. Along the way, I worked with a lot of founders and marketing teams.",
-        "paragraph2": "And I kept seeing the same thing everywhere: generic AI content that all sounds the same. Everyone's using ChatGPT, copy-pasting prompts, getting the same robotic output. It doesn't sound like them. It doesn't feel human. It's just... noise.",
-        "paragraph3": "So I built something different. Something that actually learns your voice from your website and creates content that sounds like you wrote it. Not because I thought it would be a business. But because I was tired of seeing people struggle with something that should be simple."
+        "paragraph2": "I kept seeing the same problem everywhere: teams using generic AI tools for social media content that all sounds the same. The output doesn't match their brand voice. It doesn't feel authentic.",
+        "paragraph3": "So I built Antwork. It learns your brand voice from your website and generates content that matches how you actually communicate. The goal was simple: make branded social media content easy to produce at scale."
       }
     },
     "socialProof": {
@@ -759,12 +759,53 @@
         }
       ]
     },
+    "aiContentDemo": {
+      "title": "Chat with AI to refine your content in real-time with inline suggestions",
+      "postPreview": "Post Preview",
+      "aiAssistant": "AI Assistant",
+      "active": "Active",
+      "aiGenerated": "AI Generated",
+      "brandMatchedImage": "Brand-matched image",
+      "suggestionsStatus": "{accepted} suggestions accepted \u2022 {pending} pending",
+      "acceptAll": "Accept All",
+      "publishPost": "Publish Post",
+      "inputPlaceholder": "Ask AI to refine your post...",
+      "brandSearch": "Brand Search",
+      "webSearch": "Web Search",
+      "generateImage": "Generate Image",
+      "brandSearchActive": "Brand Search Active",
+      "webSearchActive": "Web Search Active",
+      "imageGenActive": "Image Generation Active",
+      "generatingImage": "Generating Image",
+      "legend": {
+        "addedText": "Added text",
+        "removedText": "Removed text",
+        "acceptSuggestion": "Accept suggestion",
+        "rejectSuggestion": "Reject suggestion",
+        "aiTools": "AI Tools"
+      },
+      "post": {
+        "removedLine1": "AI is changing everything.",
+        "addedLine1": "AI is revolutionizing how teams manage social media.",
+        "addedLine2": "Here's what we're seeing:",
+        "removedLine2": "It makes things faster",
+        "bulletPoints": "\u2022 70% faster content creation\n\u2022 Perfect brand consistency\n\u2022 Data-backed insights",
+        "closingLine": "The future of social media management is here. \ud83d\ude80"
+      },
+      "chat": {
+        "userMessage1": "Write a LinkedIn post about AI in social media management",
+        "aiMessage1": "I'll create a compelling LinkedIn post using your brand voice. Let me search your brand guidelines first.",
+        "aiMessage2": "Found your brand voice: professional yet approachable, data-driven. I've drafted a post with inline suggestions on the left. Review the changes marked in green (additions) and red (removals).",
+        "userMessage2": "Can you add a relevant image?",
+        "aiMessage3": "Creating a custom image that matches your brand colors and style..."
+      }
+    },
     "allFeatures": {
       "badge": "Features",
-      "title": "Advanced features",
-      "titleHighlight": "professional",
-      "titleSuffix": "marketers love.",
-      "subtitle": "Everything you need to create, schedule, and publish authentic content at scale.",
+      "title": "All the tools",
+      "titleHighlight": "you need.",
+      "titleSuffix": "",
+      "subtitle": "Create, schedule, and publish on-brand content across all platforms.",
       "cta": {
         "note": "New features are being added regularly based on user feedback.",
         "button": "Start Free Trial"
@@ -845,7 +886,7 @@
       }
     },
     "footer": {
-      "description": "Social media content that actually sounds like you. Built by Iker, a cloud architect tired of generic AI.",
+      "description": "AI-powered social media content that matches your brand voice. Publish to 8+ platforms.",
       "sections": {
         "product": "Product",
         "solutions": "Solutions",
@@ -877,9 +918,9 @@
       }
     },
     "pricing": {
-      "badge": "No Tricks",
+      "badge": "Pricing",
       "title": "Pricing",
-      "subtitle": "7-day free trial. Cancel whenever. No contracts.",
+      "subtitle": "7-day free trial. Cancel anytime.",
       "buttons": {
         "currentPlan": "Current Plan",
         "choosePlan": "Choose Plan",
@@ -5569,6 +5610,57 @@
           "title": "Approve & Schedule",
           "description": "Approve posts and schedule across all connected platforms",
           "details": "Posts publish automatically at optimal times"
+        },
+        "demo": {
+          "inputs": "Inputs",
+          "outputs": "Outputs",
+          "campaignSetup": "Campaign Setup",
+          "name": "Name",
+          "duration": "Duration",
+          "frequency": "Frequency",
+          "estPosts": "Est. Posts",
+          "nameValue": "Summer Product Launch",
+          "durationValue": "30 days",
+          "frequencyValue": "3x per week",
+          "estPostsValue": "12 posts",
+          "aiGeneratingPosts": "AI Generating Posts",
+          "postOf": "Post {current} of {total}",
+          "reviewPosts": "Review Posts",
+          "aiRefine": "AI Refine",
+          "aiEdit": "AI Edit",
+          "approve": "Approve",
+          "campaignScheduled": "Campaign Scheduled",
+          "postsApproved": "Posts Approved",
+          "totalScheduled": "Total Scheduled",
+          "posts": "{count} posts",
+          "autoPublishing": "Auto-publishing enabled for all posts",
+          "previousStep": "Previous Step",
+          "previous": "Previous",
+          "nextStep": "Next Step",
+          "next": "Next",
+          "inputPlaceholder": "Ask AI to refine this post...",
+          "aiHelp": "AI can help you adjust tone, add CTAs, optimize hashtags, and more",
+          "step1Inputs": ["Campaign name: \"Summer Product Launch\"", "Duration: June 1-30", "Frequency: 3 times per week", "Target: Tech enthusiasts, 25-45"],
+          "step1Outputs": ["Campaign created", "Ready for AI generation"],
+          "step2Inputs": ["Brand DNA: Tech startup voice", "Campaign theme: Product features", "Connected platforms: 5"],
+          "step2Outputs": ["12 posts generated", "All drafts ready", "~2 minutes"],
+          "step3Inputs": ["12 draft posts to review", "Edit content, dates, times", "Preview on each platform"],
+          "step3Outputs": ["8 posts approved", "3 edited", "1 deleted"],
+          "step4Inputs": ["11 approved posts", "Schedule across 5 platforms", "Automated publishing"],
+          "step4Outputs": ["55 total scheduled posts", "Cloud tasks created", "Auto-publish enabled"],
+          "chatUser1": "Make this post more engaging and add a call to action",
+          "chatAiIntro": "I've enhanced your post with:",
+          "chatAiItem1": "Added emotional hook at the beginning",
+          "chatAiItem2": "Included clear call-to-action at the end",
+          "chatAiItem3": "Optimized hashtags for better reach",
+          "chatUpdatedPost": "Updated Post:",
+          "chatUpdatedContent": "Exciting news! Our AI-powered analytics dashboard is here to revolutionize how you track social media. Get real-time insights across all platforms and make data-driven decisions faster.\n\nTry it free for 14 days - link in bio!",
+          "chatUser2": "Perfect! Apply this to all posts in the campaign",
+          "examplePosts": [
+            {"platform": "LinkedIn", "content": "Excited to unveil our new AI-powered analytics dashboard! Track engagement across all your platforms...", "date": "Jun 3, 9:00 AM"},
+            {"platform": "X", "content": "New feature alert! Our AI dashboard is here to revolutionize how you track social media...", "date": "Jun 3, 2:00 PM"},
+            {"platform": "Instagram", "content": "Say hello to smarter analytics. Our new AI-powered dashboard gives you insights that actually...", "date": "Jun 5, 11:00 AM"}
+          ]
         }
       },
       "features": {

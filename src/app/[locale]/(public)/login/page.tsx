@@ -616,7 +616,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
               variant="outline"
               onClick={handleGoogleAuth}
               disabled={loading}
-              className="w-full border-palette-cream/10 bg-palette-dark-lighter text-palette-cream hover:bg-palette-dark-lighter/80 hover:text-palette-cream h-11 shadow-sm hover:shadow transition-all"
+              className="w-full border-palette-cream/10 bg-palette-dark-lighter text-palette-cream hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream dark:hover:text-palette-cream h-11 shadow-sm hover:shadow transition-all"
             >
               {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               <svg className="w-5 h-5 mr-3" viewBox="0 0 24 24">
