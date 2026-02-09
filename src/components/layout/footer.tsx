@@ -147,27 +147,11 @@ export function Footer({ className }: FooterProps) {
             </h3>
             <ul className="space-y-3">
               <li>
-                <Link 
-                  href="/about"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  {t('links.aboutUs')}
-                </Link>
-              </li>
-              <li>
-                <Link 
+                <Link
                   href="/contact"
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
                   {t('links.contact')}
-                </Link>
-              </li>
-              <li>
-                <Link 
-                  href="/help"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  {t('links.helpCenter')}
                 </Link>
               </li>
               <li>

@@ -250,13 +250,13 @@ export default function BrandDnaDemo() {
               </motion.div>
             </motion.div>
 
-            {/* Right: Extracted Results */}
+            {/* Right: Extracted Results (hidden on mobile) */}
             <motion.div
               initial={{ opacity: 0, x: 50 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6, delay: 0.2 }}
-              className="flex flex-col"
+              className="hidden lg:flex flex-col"
             >
               <Card className="bg-palette-dark-lighter border-palette-cream/10 p-8 shadow-xl flex-1 flex flex-col h-full">
                 <h3 className="text-2xl font-bold text-palette-cream mb-6">

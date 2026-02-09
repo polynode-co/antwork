@@ -95,7 +95,7 @@ export function Header({
               <button
                 className={cn(
                   buttonVariants({ variant: "ghost" }),
-                  "hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream flex items-center gap-1"
+                  "hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream text-palette-cream flex items-center gap-1"
                 )}
               >
                 Features
@@ -117,7 +117,7 @@ export function Header({
                         <Link
                           key={feature.slug}
                           href={`/features/${feature.slug}`}
-                          className="flex items-center gap-3 px-3 py-2 text-sm text-palette-cream/70 hover:text-palette-cream hover:bg-palette-cream/10 rounded-md transition-colors"
+                          className="flex items-center gap-3 px-3 py-2 text-sm text-palette-cream/70 hover:text-palette-cream hover:bg-[#383838] dark:hover:bg-[#383838] rounded-md transition-colors"
                         >
                           <Icon className="w-5 h-5 text-palette-orange flex-shrink-0" />
                           <span>{feature.name}</span>
@@ -138,7 +138,7 @@ export function Header({
               <button
                 className={cn(
                   buttonVariants({ variant: "ghost" }),
-                  "hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream flex items-center gap-1"
+                  "hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream text-palette-cream flex items-center gap-1"
                 )}
               >
                 Socials
@@ -161,7 +161,7 @@ export function Header({
                       <Link
                         key={platform.slug}
                         href={`/platforms/${platform.slug}`}
-                        className="flex items-center gap-3 px-3 py-2 text-sm text-palette-cream/70 hover:text-palette-cream hover:bg-palette-cream/10 rounded-md transition-colors"
+                        className="flex items-center gap-3 px-3 py-2 text-sm text-palette-cream/70 hover:text-palette-cream hover:bg-[#383838] dark:hover:bg-[#383838] rounded-md transition-colors"
                       >
                         <Image
                           src={platform.logo}
@@ -184,7 +184,7 @@ export function Header({
               href="/pricing"
               className={cn(
                 buttonVariants({ variant: "ghost" }),
-                "hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
+                "hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream text-palette-cream"
               )}
             >
               {t('pricing')}
@@ -195,7 +195,7 @@ export function Header({
                 href="/home"
                 className={cn(
                   buttonVariants({ variant: "ghost" }),
-                  "hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
+                  "hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream text-palette-cream"
                 )}
               >
                 {t('dashboard')}
@@ -206,7 +206,7 @@ export function Header({
               <Button 
                 variant="ghost" 
                 onClick={handleAuthClick} 
-                className="hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
+                className="hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream text-palette-cream"
               >
                 {t('signOut')}
               </Button>
@@ -215,7 +215,7 @@ export function Header({
                 href="/login"
                 className={cn(
                   buttonVariants({ variant: "ghost" }),
-                  "hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream"
+                  "hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream text-palette-cream"
                 )}
               >
                 {t('signIn')}
@@ -225,7 +225,7 @@ export function Header({
 
           {/* Right: Mobile Hamburger */}
           <button
-            className="md:hidden p-2 hover:bg-palette-cream/10 rounded-lg transition-colors"
+            className="md:hidden p-2 hover:bg-[#383838] dark:hover:bg-[#383838] rounded-lg transition-colors"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle menu"
           >
@@ -246,7 +246,7 @@ export function Header({
               onClick={() => setMobileFeaturesOpen(!mobileFeaturesOpen)}
               className={cn(
                 buttonVariants({ variant: "ghost" }),
-                "w-full justify-between hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream px-3"
+                "w-full justify-between hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream text-palette-cream px-3"
               )}
             >
               <span className="text-palette-cream">Features</span>
@@ -272,7 +272,7 @@ export function Header({
                       }}
                       className={cn(
                         buttonVariants({ variant: "ghost" }),
-                        "w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream pl-6 flex items-center gap-3"
+                        "w-full justify-start hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream text-palette-cream pl-6 flex items-center gap-3"
                       )}
                     >
                       <Icon className="w-5 h-5 text-palette-orange flex-shrink-0" />
@@ -289,7 +289,7 @@ export function Header({
               onClick={() => setMobileSocialsOpen(!mobileSocialsOpen)}
               className={cn(
                 buttonVariants({ variant: "ghost" }),
-                "w-full justify-between hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream px-3"
+                "w-full justify-between hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream text-palette-cream px-3"
               )}
             >
               <span className="text-palette-cream">Socials</span>
@@ -316,7 +316,7 @@ export function Header({
                     }}
                     className={cn(
                       buttonVariants({ variant: "ghost" }),
-                      "w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream pl-6 flex items-center gap-3"
+                      "w-full justify-start hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream text-palette-cream pl-6 flex items-center gap-3"
                     )}
                   >
                     <Image
@@ -338,7 +338,7 @@ export function Header({
             onClick={() => setMobileMenuOpen(false)} 
             className={cn(
               buttonVariants({ variant: "ghost" }),
-              "w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream px-3"
+              "w-full justify-start hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream text-palette-cream px-3"
             )}
           >
             {t('pricing')}
@@ -349,7 +349,7 @@ export function Header({
               onClick={() => setMobileMenuOpen(false)} 
               className={cn(
                 buttonVariants({ variant: "ghost" }),
-                "w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream px-3"
+                "w-full justify-start hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream text-palette-cream px-3"
               )}
             >
               {t('dashboard')}
@@ -359,7 +359,7 @@ export function Header({
             <Button 
               variant="ghost" 
               onClick={handleAuthClick} 
-              className="w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream px-3"
+              className="w-full justify-start hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream text-palette-cream px-3"
             >
               {t('signOut')}
             </Button>
@@ -369,7 +369,7 @@ export function Header({
               onClick={() => setMobileMenuOpen(false)} 
               className={cn(
                 buttonVariants({ variant: "ghost" }),
-                "w-full justify-start hover:bg-palette-cream/10 hover:text-palette-cream text-palette-cream px-3"
+                "w-full justify-start hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream text-palette-cream px-3"
               )}
             >
               {t('signIn')}

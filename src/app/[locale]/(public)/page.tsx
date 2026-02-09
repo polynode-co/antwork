@@ -13,7 +13,6 @@ import BrandDnaDemo from '@/components/landing/brand-dna-demo';
 import HowItWorksSection from '@/components/landing/how-it-works-section';
 import { CampaignWorkflowDemo } from '@/components/features/campaign-workflow-demo';
 import { AIContentChatDemo } from '@/components/features/ai-content-chat-demo';
-import PlatformPreviews from '@/components/landing/platform-previews';
 import AllFeaturesGrid from '@/components/landing/all-features-grid';
 import dynamicImport from 'next/dynamic';
 
@@ -200,9 +199,6 @@ export default async function LandingPage({
           <CampaignWorkflowDemo />
         </div>
       </section>
-
-      {/* Platform Previews */}
-      <PlatformPreviews />
 
       {/* All Features Grid */}
       <AllFeaturesGrid />

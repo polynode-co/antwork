@@ -2,11 +2,11 @@
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  FileText, 
-  Sparkles, 
-  Eye, 
-  CheckCircle, 
+import {
+  FileText,
+  Sparkles,
+  Eye,
+  CheckCircle,
   Calendar,
   Zap,
   ArrowRight,
@@ -36,59 +36,25 @@ export function CampaignWorkflowDemo() {
     { number: 4, icon: CheckCircle, color: '#10b981' },
   ];
 
-  const stepDetails = {
-    1: {
-      inputs: [
-        'Campaign name: "Summer Product Launch"',
-        'Duration: June 1-30',
-        'Frequency: 3 times per week',
-        'Target: Tech enthusiasts, 25-45'
-      ],
-      outputs: ['Campaign created', 'Ready for AI generation']
-    },
-    2: {
-      inputs: [
-        'Brand DNA: Tech startup voice',
-        'Campaign theme: Product features',
-        'Connected platforms: 5'
-      ],
-      outputs: ['12 posts generated', 'All drafts ready', '~2 minutes']
-    },
-    3: {
-      inputs: [
-        '12 draft posts to review',
-        'Edit content, dates, times',
-        'Preview on each platform'
-      ],
-      outputs: ['8 posts approved', '3 edited', '1 deleted']
-    },
-    4: {
-      inputs: [
-        '11 approved posts',
-        'Schedule across 5 platforms',
-        'Automated publishing'
-      ],
-      outputs: ['55 total scheduled posts', 'Cloud tasks created', 'Auto-publish enabled']
-    }
+  const stepInputs: Record<number, string[]> = {
+    1: t.raw('demo.step1Inputs'),
+    2: t.raw('demo.step2Inputs'),
+    3: t.raw('demo.step3Inputs'),
+    4: t.raw('demo.step4Inputs'),
   };
 
-  const examplePosts = [
-    {
-      platform: 'LinkedIn',
-      content: 'Excited to unveil our new AI-powered analytics dashboard! 🚀 Track engagement across all your platforms...',
-      date: 'Jun 3, 9:00 AM'
-    },
-    {
-      platform: 'X',
-      content: 'New feature alert 🎉 Our AI dashboard is here to revolutionize how you track social media...',
-      date: 'Jun 3, 2:00 PM'
-    },
-    {
-      platform: 'Instagram',
-      content: '✨ Say hello to smarter analytics. Our new AI-powered dashboard gives you insights that actually...',
-      date: 'Jun 5, 11:00 AM'
-    }
-  ];
+  const stepOutputs: Record<number, string[]> = {
+    1: t.raw('demo.step1Outputs'),
+    2: t.raw('demo.step2Outputs'),
+    3: t.raw('demo.step3Outputs'),
+    4: t.raw('demo.step4Outputs'),
+  };
+
+  const examplePosts = t.raw('demo.examplePosts') as Array<{
+    platform: string;
+    content: string;
+    date: string;
+  }>;
 
   return (
     <div className="bg-palette-dark rounded-2xl border border-palette-cream/10 p-6 md:p-10">
@@ -182,10 +148,10 @@ export function CampaignWorkflowDemo() {
                 <div>
                   <div className="flex items-center gap-2 mb-3">
                     <ArrowRight className="w-4 h-4 text-palette-orange" />
-                    <span className="text-sm font-semibold text-palette-cream/70">Inputs</span>
+                    <span className="text-sm font-semibold text-palette-cream/70">{t('demo.inputs')}</span>
                   </div>
                   <div className="space-y-2">
-                    {stepDetails[activeStep].inputs.map((input, index) => (
+                    {stepInputs[activeStep].map((input: string, index: number) => (
                       <motion.div
                         key={index}
                         initial={{ opacity: 0, x: -10 }}
@@ -204,10 +170,10 @@ export function CampaignWorkflowDemo() {
                 <div>
                   <div className="flex items-center gap-2 mb-3">
                     <CheckCircle className="w-4 h-4 text-green-500" />
-                    <span className="text-sm font-semibold text-palette-cream/70">Outputs</span>
+                    <span className="text-sm font-semibold text-palette-cream/70">{t('demo.outputs')}</span>
                   </div>
                   <div className="space-y-2">
-                    {stepDetails[activeStep].outputs.map((output, index) => (
+                    {stepOutputs[activeStep].map((output: string, index: number) => (
                       <motion.div
                         key={index}
                         initial={{ opacity: 0, x: -10 }}
@@ -233,24 +199,24 @@ export function CampaignWorkflowDemo() {
                   >
                     <div className="flex items-center gap-3 mb-4">
                       <Calendar className="w-5 h-5 text-palette-orange" />
-                      <h5 className="font-semibold text-palette-cream">Campaign Setup</h5>
+                      <h5 className="font-semibold text-palette-cream">{t('demo.campaignSetup')}</h5>
                     </div>
                     <div className="space-y-3 text-sm">
                       <div className="flex justify-between items-center p-3 bg-palette-dark rounded">
-                        <span className="text-palette-cream/60">Name</span>
-                        <span className="text-palette-cream font-medium">Summer Product Launch</span>
+                        <span className="text-palette-cream/60">{t('demo.name')}</span>
+                        <span className="text-palette-cream font-medium">{t('demo.nameValue')}</span>
                       </div>
                       <div className="flex justify-between items-center p-3 bg-palette-dark rounded">
-                        <span className="text-palette-cream/60">Duration</span>
-                        <span className="text-palette-cream font-medium">30 days</span>
+                        <span className="text-palette-cream/60">{t('demo.duration')}</span>
+                        <span className="text-palette-cream font-medium">{t('demo.durationValue')}</span>
                       </div>
                       <div className="flex justify-between items-center p-3 bg-palette-dark rounded">
-                        <span className="text-palette-cream/60">Frequency</span>
-                        <span className="text-palette-cream font-medium">3x per week</span>
+                        <span className="text-palette-cream/60">{t('demo.frequency')}</span>
+                        <span className="text-palette-cream font-medium">{t('demo.frequencyValue')}</span>
                       </div>
                       <div className="flex justify-between items-center p-3 bg-palette-dark rounded">
-                        <span className="text-palette-cream/60">Est. Posts</span>
-                        <span className="text-green-400 font-bold">12 posts</span>
+                        <span className="text-palette-cream/60">{t('demo.estPosts')}</span>
+                        <span className="text-green-400 font-bold">{t('demo.estPostsValue')}</span>
                       </div>
                     </div>
                   </motion.div>
@@ -264,7 +230,7 @@ export function CampaignWorkflowDemo() {
                   >
                     <div className="flex items-center gap-2 mb-4">
                       <Sparkles className="w-5 h-5 text-palette-orange" />
-                      <h5 className="font-semibold text-palette-cream">AI Generating Posts</h5>
+                      <h5 className="font-semibold text-palette-cream">{t('demo.aiGeneratingPosts')}</h5>
                     </div>
                     {[1, 2, 3, 4].map((post, index) => (
                       <motion.div
@@ -275,7 +241,7 @@ export function CampaignWorkflowDemo() {
                         className="bg-palette-dark-lighter rounded-lg border border-palette-cream/5 p-4"
                       >
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-xs text-palette-cream/50">Post {post} of 12</span>
+                          <span className="text-xs text-palette-cream/50">{t('demo.postOf', { current: post, total: 12 })}</span>
                           <motion.div
                             animate={{ rotate: 360 }}
                             transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
@@ -313,7 +279,7 @@ export function CampaignWorkflowDemo() {
                         }`}
                       >
                         <Eye className="w-4 h-4" />
-                        <span className="text-sm font-medium">Review Posts</span>
+                        <span className="text-sm font-medium">{t('demo.reviewPosts')}</span>
                       </button>
                       <button
                         onClick={() => setReviewTab('ai')}
@@ -324,7 +290,7 @@ export function CampaignWorkflowDemo() {
                         }`}
                       >
                         <MessageSquare className="w-4 h-4" />
-                        <span className="text-sm font-medium">AI Refine</span>
+                        <span className="text-sm font-medium">{t('demo.aiRefine')}</span>
                       </button>
                     </div>
 
@@ -353,16 +319,16 @@ export function CampaignWorkflowDemo() {
                                 {post.content}
                               </p>
                               <div className="flex gap-2 mt-3">
-                                <Button 
-                                  size="sm" 
-                                  variant="outline" 
+                                <Button
+                                  size="sm"
+                                  variant="outline"
                                   onClick={() => setReviewTab('ai')}
                                   className="text-xs h-7 border-palette-cream/20 text-palette-cream/70 hover:border-palette-orange hover:text-palette-orange"
                                 >
-                                  AI Edit
+                                  {t('demo.aiEdit')}
                                 </Button>
                                 <Button size="sm" className="text-xs h-7 bg-green-500/20 text-green-400">
-                                  Approve
+                                  {t('demo.approve')}
                                 </Button>
                               </div>
                             </motion.div>
@@ -380,7 +346,7 @@ export function CampaignWorkflowDemo() {
                               <div className="flex-1">
                                 <div className="bg-palette-dark rounded-lg p-3 border border-palette-cream/5">
                                   <p className="text-sm text-palette-cream/80">
-                                    Make this post more engaging and add a call to action
+                                    {t('demo.chatUser1')}
                                   </p>
                                 </div>
                                 <span className="text-xs text-palette-cream/40 mt-1 block">2:34 PM</span>
@@ -395,29 +361,26 @@ export function CampaignWorkflowDemo() {
                               <div className="flex-1">
                                 <div className="bg-purple-500/10 rounded-lg p-3 border border-purple-500/20">
                                   <p className="text-sm text-palette-cream/80 mb-2">
-                                    I&apos;ve enhanced your post with:
+                                    {t('demo.chatAiIntro')}
                                   </p>
                                   <ul className="text-xs text-palette-cream/70 space-y-1">
                                     <li className="flex items-start gap-2">
                                       <CheckCircle className="w-3 h-3 text-green-400 mt-0.5 flex-shrink-0" />
-                                      <span>Added emotional hook at the beginning</span>
+                                      <span>{t('demo.chatAiItem1')}</span>
                                     </li>
                                     <li className="flex items-start gap-2">
                                       <CheckCircle className="w-3 h-3 text-green-400 mt-0.5 flex-shrink-0" />
-                                      <span>Included clear call-to-action at the end</span>
+                                      <span>{t('demo.chatAiItem2')}</span>
                                     </li>
                                     <li className="flex items-start gap-2">
                                       <CheckCircle className="w-3 h-3 text-green-400 mt-0.5 flex-shrink-0" />
-                                      <span>Optimized hashtags for better reach</span>
+                                      <span>{t('demo.chatAiItem3')}</span>
                                     </li>
                                   </ul>
                                   <div className="mt-3 pt-3 border-t border-purple-500/20">
-                                    <p className="text-xs font-medium text-palette-cream/60 mb-2">Updated Post:</p>
-                                    <p className="text-sm text-palette-cream/90 leading-relaxed">
-                                      🚀 Exciting news! Our AI-powered analytics dashboard is here to revolutionize how you track social media. 
-                                      Get real-time insights across all platforms and make data-driven decisions faster.
-                                      <br /><br />
-                                      👉 Try it free for 14 days - link in bio!
+                                    <p className="text-xs font-medium text-palette-cream/60 mb-2">{t('demo.chatUpdatedPost')}</p>
+                                    <p className="text-sm text-palette-cream/90 leading-relaxed whitespace-pre-line">
+                                      {t('demo.chatUpdatedContent')}
                                     </p>
                                   </div>
                                 </div>
@@ -433,7 +396,7 @@ export function CampaignWorkflowDemo() {
                               <div className="flex-1">
                                 <div className="bg-palette-dark rounded-lg p-3 border border-palette-cream/5">
                                   <p className="text-sm text-palette-cream/80">
-                                    Perfect! Apply this to all posts in the campaign
+                                    {t('demo.chatUser2')}
                                   </p>
                                 </div>
                                 <span className="text-xs text-palette-cream/40 mt-1 block">2:36 PM</span>
@@ -446,7 +409,7 @@ export function CampaignWorkflowDemo() {
                             <div className="flex gap-2">
                               <input
                                 type="text"
-                                placeholder="Ask AI to refine this post..."
+                                placeholder={t('demo.inputPlaceholder')}
                                 className="flex-1 bg-palette-dark border border-palette-cream/10 rounded-lg px-4 py-2 text-sm text-palette-cream placeholder:text-palette-cream/40 focus:outline-none focus:border-palette-orange/50"
                               />
                               <button className="bg-palette-orange hover:bg-palette-orange/90 text-white p-2 rounded-lg transition-colors">
@@ -454,7 +417,7 @@ export function CampaignWorkflowDemo() {
                               </button>
                             </div>
                             <p className="text-xs text-palette-cream/40 mt-2">
-                              AI can help you adjust tone, add CTAs, optimize hashtags, and more
+                              {t('demo.aiHelp')}
                             </p>
                           </div>
                         </div>
@@ -471,46 +434,32 @@ export function CampaignWorkflowDemo() {
                   >
                     <div className="flex items-center gap-2 mb-4">
                       <CheckCircle className="w-5 h-5 text-green-500" />
-                      <h5 className="font-semibold text-palette-cream">Campaign Scheduled</h5>
+                      <h5 className="font-semibold text-palette-cream">{t('demo.campaignScheduled')}</h5>
                     </div>
-                    
+
                     <div className="grid grid-cols-2 gap-4">
                       <div className="bg-palette-dark rounded-lg p-4 text-center">
                         <div className="text-3xl font-bold text-green-400 mb-1">11</div>
-                        <div className="text-xs text-palette-cream/60">Posts Approved</div>
+                        <div className="text-xs text-palette-cream/60">{t('demo.postsApproved')}</div>
                       </div>
                       <div className="bg-palette-dark rounded-lg p-4 text-center">
                         <div className="text-3xl font-bold text-palette-orange mb-1">55</div>
-                        <div className="text-xs text-palette-cream/60">Total Scheduled</div>
+                        <div className="text-xs text-palette-cream/60">{t('demo.totalScheduled')}</div>
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between p-3 bg-palette-dark rounded">
-                        <span className="text-sm text-palette-cream/60">LinkedIn</span>
-                        <span className="text-sm text-green-400 font-medium">11 posts</span>
-                      </div>
-                      <div className="flex items-center justify-between p-3 bg-palette-dark rounded">
-                        <span className="text-sm text-palette-cream/60">X (Twitter)</span>
-                        <span className="text-sm text-green-400 font-medium">11 posts</span>
-                      </div>
-                      <div className="flex items-center justify-between p-3 bg-palette-dark rounded">
-                        <span className="text-sm text-palette-cream/60">Facebook</span>
-                        <span className="text-sm text-green-400 font-medium">11 posts</span>
-                      </div>
-                      <div className="flex items-center justify-between p-3 bg-palette-dark rounded">
-                        <span className="text-sm text-palette-cream/60">Instagram</span>
-                        <span className="text-sm text-green-400 font-medium">11 posts</span>
-                      </div>
-                      <div className="flex items-center justify-between p-3 bg-palette-dark rounded">
-                        <span className="text-sm text-palette-cream/60">Threads</span>
-                        <span className="text-sm text-green-400 font-medium">11 posts</span>
-                      </div>
+                      {['LinkedIn', 'X (Twitter)', 'Facebook', 'Instagram', 'Threads'].map((platform) => (
+                        <div key={platform} className="flex items-center justify-between p-3 bg-palette-dark rounded">
+                          <span className="text-sm text-palette-cream/60">{platform}</span>
+                          <span className="text-sm text-green-400 font-medium">{t('demo.posts', { count: 11 })}</span>
+                        </div>
+                      ))}
                     </div>
 
                     <div className="pt-4 border-t border-palette-cream/10 flex items-center gap-2 text-xs text-green-400">
                       <Zap className="w-4 h-4" />
-                      <span>Auto-publishing enabled for all posts</span>
+                      <span>{t('demo.autoPublishing')}</span>
                     </div>
                   </motion.div>
                 )}
@@ -544,8 +493,8 @@ export function CampaignWorkflowDemo() {
                 disabled={activeStep === 1}
                 className="border-palette-cream/20 text-palette-cream/70 text-xs md:text-sm"
               >
-                <span className="hidden sm:inline">Previous Step</span>
-                <span className="sm:hidden">Previous</span>
+                <span className="hidden sm:inline">{t('demo.previousStep')}</span>
+                <span className="sm:hidden">{t('demo.previous')}</span>
               </Button>
               <Button
                 size="sm"
@@ -553,8 +502,8 @@ export function CampaignWorkflowDemo() {
                 disabled={activeStep === 4}
                 className="bg-palette-orange text-white hover:bg-palette-orange/90 text-xs md:text-sm"
               >
-                <span className="hidden sm:inline">Next Step</span>
-                <span className="sm:hidden">Next</span>
+                <span className="hidden sm:inline">{t('demo.nextStep')}</span>
+                <span className="sm:hidden">{t('demo.next')}</span>
                 <ArrowRight className="w-3 h-3 md:w-4 md:h-4 ml-1 md:ml-2" />
               </Button>
             </div>
@@ -582,8 +531,8 @@ export function CampaignWorkflowDemo() {
                   <motion.div
                     className="hidden md:block absolute top-6 left-1/2 h-1 bg-palette-orange z-0"
                     initial={{ width: 0 }}
-                    animate={{ 
-                      width: activeStep > step.number ? 'calc(100% + 1rem)' : 0 
+                    animate={{
+                      width: activeStep > step.number ? 'calc(100% + 1rem)' : 0
                     }}
                     transition={{ duration: 0.5 }}
                   />
