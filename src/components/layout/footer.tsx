@@ -3,7 +3,7 @@
 import React from 'react';
 import Image from 'next/image';
 import { Link } from '@/i18n/routing';
-import { Linkedin, Mail } from 'lucide-react';
+import { Mail } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 interface FooterProps {
@@ -48,16 +48,7 @@ export function Footer({ className }: FooterProps) {
             </p>
             {/* Social Links */}
             <div className="flex space-x-4 pt-2">
-              <a 
-                href="https://www.linkedin.com/company/antworkx/" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="w-10 h-10 rounded-full bg-palette-cream/10 hover:bg-palette-gold/20 flex items-center justify-center transition-colors group"
-                aria-label="LinkedIn"
-              >
-                <Linkedin className="w-5 h-5 text-palette-cream/70 group-hover:text-palette-gold transition-colors" />
-              </a>
-              <a 
+<a 
                 href="mailto:hello@antwork.io" 
                 className="w-10 h-10 rounded-full bg-palette-cream/10 hover:bg-palette-gold/20 flex items-center justify-center transition-colors group"
                 aria-label="Email"
