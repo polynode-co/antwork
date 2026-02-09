@@ -1875,7 +1875,8 @@ function OnboardingPageContent() {
                   {/* Brand Logo/Favicon */}
                   <div className="mb-6 relative">
                     {logoPreview ? (
-                      <Image src={logoPreview} alt="Brand Logo" width={80} height={80} className="rounded-full object-contain bg-white/10 p-2" />
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={logoPreview} alt="Brand Logo" width={80} height={80} className="rounded-full object-contain bg-white/10 p-2" />
                     ) : formData.website && getFaviconFromWebsite(formData.website) && !extractionFaviconError ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
