@@ -293,9 +293,16 @@ export async function POST(
     for (const id of validAccountIds) {
       const accountSnap = await accountsRef.doc(id).get();
       if (accountSnap.exists) {
-        const accountData = accountSnap.data() as Omit<SocialAccount, 'id'>;
-        accounts.push({ id: accountSnap.id, ...accountData });
-        console.log(`✓ Loaded account ${accountSnap.id} (${accountData.accountName}) for platform ${platform}`);
+        const accountData = accountSnap.data();
+        accounts.push({
+          id: accountSnap.id,
+          ...accountData,
+          connectedAt: accountData?.connectedAt?.toDate(),
+          lastSyncAt: accountData?.lastSyncAt?.toDate(),
+          expiresAt: accountData?.expiresAt?.toDate(),
+          lastHealthCheckAt: accountData?.lastHealthCheckAt?.toDate(),
+        } as SocialAccount);
+        console.log(`✓ Loaded account ${accountSnap.id} (${accountData?.accountName}) for platform ${platform}`);
       } else {
         console.warn(`⚠️ Account ID ${id} not found in social_accounts`);
       }

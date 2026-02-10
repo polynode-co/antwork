@@ -816,6 +816,7 @@ export class DatabaseService {
         role: msg.role,
         content: msg.content
       };
+      if (msg.reasoning !== undefined) cleaned.reasoning = msg.reasoning;
       if (msg.imageUrl !== undefined) cleaned.imageUrl = msg.imageUrl;
       if (msg.mode !== undefined) cleaned.mode = msg.mode;
       if (msg.mentionedPages !== undefined && msg.mentionedPages.length > 0) cleaned.mentionedPages = msg.mentionedPages;

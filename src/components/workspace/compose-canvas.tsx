@@ -316,6 +316,13 @@ export function ComposeCanvas({
   const [isGeneratingAI, setIsGeneratingAI] = React.useState<Map<string, boolean>>(new Map())
   const [selectedImageForRefinement, setSelectedImageForRefinement] = React.useState<Map<string, { original: string, refined?: string }>>(new Map()) // Post ID -> { original image URL, optional refined image URL }
   const [textSuggestions, setTextSuggestions] = React.useState<Map<string, TextSuggestions>>(new Map()) // Post ID -> text suggestions with diff chunks
+  // Always-current refs — eliminates stale closure issues in callbacks.
+  // Updated synchronously on every render, so reading .current in any
+  // callback always returns the latest value regardless of useCallback recreation timing.
+  const editContentRef = React.useRef(editContent)
+  editContentRef.current = editContent
+  const textSuggestionsRef = React.useRef(textSuggestions)
+  textSuggestionsRef.current = textSuggestions
   const [isContentValid, setIsContentValid] = React.useState(true)
   const [platformValidations, setPlatformValidations] = React.useState<Record<string, boolean>>({})
 
@@ -766,7 +773,6 @@ export function ComposeCanvas({
       }
     }
   }, [mode, draftPost, draftPostMediaUrls, draftPostPlatforms, draftPost?.platformTexts, editContent, keptMediaUrls, getPostText, socialAccounts, setEditPlatforms])
-
 
   // Helper function to convert image URL to base64
   const imageUrlToBase64 = React.useCallback(async (imageUrl: string): Promise<string> => {
@@ -1268,7 +1274,9 @@ export function ComposeCanvas({
 
   // Handle accept all changes
   const handleAcceptAll = React.useCallback(async (postId: string) => {
-    const suggestions = textSuggestions.get(postId)
+    // Read from ref to guarantee latest value, avoiding stale closure issues
+    // where textSuggestions in the closure may not have the entry yet
+    const suggestions = textSuggestionsRef.current.get(postId) || textSuggestions.get(postId)
     if (!suggestions) return
 
     // Use the refined text directly - this is the AI-generated suggestion
@@ -1361,10 +1369,11 @@ export function ComposeCanvas({
 
   // Handle discard all changes
   const handleDiscardAll = React.useCallback(async (postId: string) => {
-    const suggestions = textSuggestions.get(postId)
+    // Read from ref to guarantee latest value, avoiding stale closure issues
+    const suggestions = textSuggestionsRef.current.get(postId) || textSuggestions.get(postId)
     if (!suggestions) return
 
-    // Get original text
+    // Get original text that was captured when the suggestion was first created
     const originalText = suggestions.original
 
     // Check if this was a platform-optimized suggestion
@@ -1476,10 +1485,23 @@ export function ComposeCanvas({
       : null
     const activePlatformKey = activeAccount?.platform.toLowerCase()
 
-    // Use platform-specific text as original when platform optimization is enabled
-    const originalText = isPlatformOptimized && activePlatformKey && activePlatformKey in platformTexts
-      ? platformTexts[activePlatformKey]
-      : editContent
+    // Determine the original text to preserve for discard-all.
+    // Priority:
+    // 1. Existing suggestion's original (preserves through multiple AI iterations)
+    // 2. Platform-specific text (if platform optimization is on)
+    // 3. editContentRef.current (always-current ref, avoids stale closure issues)
+    const existingSuggestion = textSuggestionsRef.current.get(postId) || textSuggestions.get(postId)
+    let originalText: string
+    if (existingSuggestion) {
+      originalText = existingSuggestion.original
+    } else if (isPlatformOptimized && activePlatformKey && activePlatformKey in platformTexts) {
+      originalText = platformTexts[activePlatformKey]
+    } else {
+      // Read from the always-current ref rather than the closure's editContent,
+      // which guarantees we get the latest value even if the callback hasn't been
+      // recreated yet due to React's batching/timing.
+      originalText = editContentRef.current
+    }
 
 
     // Create text diff to show suggestions
@@ -1511,11 +1533,11 @@ export function ComposeCanvas({
     // The user must explicitly click "Apply All Changes" to update the content
     // This prevents AI suggestions from being auto-saved to localStorage before user approval
 
-  }, [displayPost, draftPost, editContent, isPlatformOptimized, activePlatformTab, platformTexts, socialAccounts])
+  }, [displayPost, draftPost, isPlatformOptimized, activePlatformTab, platformTexts, socialAccounts, textSuggestions])
 
   // Handle chunk discard
   const handleDiscardChunk = React.useCallback(async (postId: string, chunkId: string) => {
-    const suggestions = textSuggestions.get(postId)
+    const suggestions = textSuggestionsRef.current.get(postId) || textSuggestions.get(postId)
     if (!suggestions) return
 
     // Get platform context - prefer from suggestion, but fall back to current state
@@ -1681,7 +1703,7 @@ export function ComposeCanvas({
 
   // Handle chunk acceptance
   const handleAcceptChunk = React.useCallback(async (postId: string, chunkId: string) => {
-    const suggestions = textSuggestions.get(postId)
+    const suggestions = textSuggestionsRef.current.get(postId) || textSuggestions.get(postId)
     if (!suggestions) return
 
     // Get platform context - prefer from suggestion, but fall back to current state

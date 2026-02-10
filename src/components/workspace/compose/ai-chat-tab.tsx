@@ -19,10 +19,37 @@ import {
 } from '@/lib/chat-history-sync'
 import { ChatMessage } from '@/types/database'
 import { DatabaseService } from '@/services/database-service'
+import { SuggestedContentBox } from './suggested-content-box'
+
+const SUGGESTED_POST_DELIMITER = '<<<SUGGESTED_POST>>>'
+
+/**
+ * Parse AI response to separate reasoning from suggested content.
+ * During streaming (isComplete=false), text before the delimiter is reasoning.
+ * When complete (isComplete=true) and no delimiter found, entire text is content (fallback).
+ */
+function parseAIResponse(text: string, isComplete: boolean): { reasoning: string | null; content: string } {
+  const delimiterIndex = text.indexOf(SUGGESTED_POST_DELIMITER)
+  if (delimiterIndex === -1) {
+    if (isComplete) {
+      // Stream complete, no delimiter found - treat entire text as content (backward compatible)
+      return { reasoning: null, content: text }
+    }
+    // Still streaming, no delimiter yet - everything is reasoning so far
+    return { reasoning: text, content: '' }
+  }
+  const reasoning = text.substring(0, delimiterIndex).trim()
+  const content = text.substring(delimiterIndex + SUGGESTED_POST_DELIMITER.length).trim()
+  return {
+    reasoning: reasoning || null,
+    content,
+  }
+}
 
 interface Message {
   role: 'user' | 'assistant'
   content: string
+  reasoning?: string // AI reasoning/explanation (displayed in chat, not applied to post)
   imageUrl?: string // For image generation results
   mode?: 'text' | 'image' // Track what mode was used
   mentionedPages?: string[] // URLs of pages mentioned for context
@@ -122,6 +149,13 @@ const MessageItem = React.memo(function MessageItem({
             </div>
             {message.content && (
               <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+            )}
+          </div>
+        ) : message.role === 'assistant' && message.reasoning ? (
+          <div>
+            <p className="text-sm whitespace-pre-wrap text-gray-600 dark:text-palette-cream/80">{message.reasoning}</p>
+            {message.content && (
+              <SuggestedContentBox content={message.content} />
             )}
           </div>
         ) : (
@@ -322,29 +356,30 @@ export function AIChatTab({
   }, [workspaceId])
 
   // Load pending text suggestion from localStorage on mount
-  const loadPendingTextSuggestion = (): string | null => {
+  const loadPendingTextSuggestion = (): { content: string | null; reasoning: string | null } => {
     if (typeof window !== 'undefined') {
       try {
         const stored = localStorage.getItem(pendingSuggestionKey)
         if (stored) {
           const parsed = JSON.parse(stored)
           if (parsed.type === 'text') {
-            return parsed.content
+            return { content: parsed.content, reasoning: parsed.reasoning || null }
           }
         }
       } catch (error) {
         console.error('Error loading pending text suggestion:', error)
       }
     }
-    return null
+    return { content: null, reasoning: null }
   }
-  
+
   const pendingTextSuggestion = loadPendingTextSuggestion()
-  
+
   const [input, setInput] = useState('')
   const [isGenerating, setIsGenerating] = useState(false)
-  const [currentSuggestion, setCurrentSuggestion] = useState<string | null>(pendingTextSuggestion)
-  
+  const [currentSuggestion, setCurrentSuggestion] = useState<string | null>(pendingTextSuggestion.content)
+  const [currentReasoning, setCurrentReasoning] = useState<string | null>(pendingTextSuggestion.reasoning)
+
   const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(null)
   const [currentMode, setCurrentMode] = useState<'text' | 'image'>('text')
   const isReloadingRef = useRef<boolean>(false)
@@ -450,11 +485,13 @@ export function AIChatTab({
       const assistantMessage: Message = {
         role: 'assistant',
         content: currentSuggestion,
+        reasoning: currentReasoning || undefined,
         mode: 'text',
         status: 'accepted'
       }
       setMessages(prev => [...prev, assistantMessage])
       setCurrentSuggestion(null)
+      setCurrentReasoning(null)
 
       // Clear from storage
       if (typeof window !== 'undefined') {
@@ -464,8 +501,8 @@ export function AIChatTab({
 
     // Update ref for next render
     prevHadPendingChangesRef.current = currentHasPending
-  }, [currentSuggestion, textSuggestions, pendingSuggestionKey, isGenerating])
-  
+  }, [currentSuggestion, currentReasoning, textSuggestions, pendingSuggestionKey, isGenerating])
+
   // Load pending image from IndexedDB on mount
   useEffect(() => {
     const loadPendingImage = async () => {
@@ -548,15 +585,17 @@ export function AIChatTab({
             setMessages(localMessages)
           }
 
-          // Reload pending text suggestion
+          // Reload pending text suggestion (including reasoning)
           const pendingStored = localStorage.getItem(pendingSuggestionKey)
           if (pendingStored) {
             const pendingParsed = JSON.parse(pendingStored)
             if (pendingParsed.type === 'text') {
               setCurrentSuggestion(pendingParsed.content)
+              setCurrentReasoning(pendingParsed.reasoning || null)
             }
           } else {
             setCurrentSuggestion(null)
+            setCurrentReasoning(null)
           }
 
           // Reload pending image (post-specific)
@@ -657,11 +696,12 @@ export function AIChatTab({
     const savePending = async () => {
       if (typeof window !== 'undefined') {
         try {
-          // Save text suggestions to localStorage
+          // Save text suggestions to localStorage (including reasoning)
     if (currentSuggestion) {
             const pending = {
               type: 'text',
               content: currentSuggestion,
+              reasoning: currentReasoning || undefined,
               timestamp: Date.now()
             }
             localStorage.setItem(pendingSuggestionKey, JSON.stringify(pending))
@@ -681,7 +721,7 @@ export function AIChatTab({
       }
     }
     savePending()
-  }, [currentSuggestion, currentImageUrl, pendingSuggestionKey, workspaceId, saveImageToIndexedDB, clearImageFromIndexedDB])
+  }, [currentSuggestion, currentReasoning, currentImageUrl, pendingSuggestionKey, workspaceId, saveImageToIndexedDB, clearImageFromIndexedDB])
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -689,7 +729,7 @@ export function AIChatTab({
 
   useEffect(() => {
     scrollToBottom()
-  }, [messages, currentSuggestion, currentImageUrl])
+  }, [messages, currentSuggestion, currentReasoning, currentImageUrl])
 
   // Auto-apply to create text refinement chunks (diff view)
   // This doesn't finalize the changes - user must click "Apply All Changes" to accept
@@ -753,6 +793,7 @@ export function AIChatTab({
       const assistantMessage: Message = {
         role: 'assistant',
         content: currentSuggestion,
+        reasoning: currentReasoning || undefined,
         mode: 'text'
       }
       updatedMessages.push(assistantMessage)
@@ -815,6 +856,7 @@ export function AIChatTab({
     
     setIsGenerating(true)
     setCurrentSuggestion(null)
+    setCurrentReasoning(null)
     setCurrentImageUrl(null)
     setCurrentMode(sendMode)
 
@@ -953,15 +995,24 @@ export function AIChatTab({
         return accumulated.endsWith(newText)
       }
 
+      // Parse accumulated text into reasoning + suggested content
+      // During streaming: text before delimiter is reasoning, after is suggested content
+      // When complete: if no delimiter, treat entire text as content (backward compatible)
+      const updateFromAccumulated = (text: string, isComplete: boolean) => {
+        const parsed = parseAIResponse(text, isComplete)
+        setCurrentReasoning(parsed.reasoning)
+        setCurrentSuggestion(parsed.content || null)
+      }
+
       if (!reader) {
         throw new Error('No reader available')
       }
-      
-      
+
+
       while (true) {
         const { done, value } = await reader.read()
-        
-        
+
+
         if (done) {
           // Process remaining buffer before breaking
           if (buffer.trim()) {
@@ -971,12 +1022,12 @@ export function AIChatTab({
                 try {
                   const dataStr = line.slice(6).trim()
                   const data = JSON.parse(dataStr)
-                  
-                  
+
+
                   if (data.error) {
                     throw new Error(data.error)
                   }
-                  
+
                   if (data.text) {
                     // Check for duplicate chunks before adding
                     if (isDuplicateChunk(data.text, accumulatedText)) {
@@ -984,19 +1035,19 @@ export function AIChatTab({
                     }
                     textChunks.push(data.text)
                     accumulatedText = textChunks.join('')
-                    setCurrentSuggestion(accumulatedText)
+                    updateFromAccumulated(accumulatedText, false)
                   }
 
                   if (data.correctedText) {
                     textChunks = [data.correctedText]
                     accumulatedText = data.correctedText
-                    setCurrentSuggestion(accumulatedText)
+                    updateFromAccumulated(accumulatedText, true)
                   }
 
                   if (data.done && data.finalText) {
                     textChunks = [data.finalText]
                     accumulatedText = data.finalText
-                    setCurrentSuggestion(accumulatedText)
+                    updateFromAccumulated(accumulatedText, true)
                   }
                 } catch (parseError) {
                   console.error('Failed to parse SSE message:', line, parseError)
@@ -1007,7 +1058,7 @@ export function AIChatTab({
           }
           // Ensure final state is set when stream completes
           if (accumulatedText) {
-            setCurrentSuggestion(accumulatedText)
+            updateFromAccumulated(accumulatedText, true)
           } else {
           }
           break
@@ -1040,19 +1091,19 @@ export function AIChatTab({
                 }
                 textChunks.push(data.text)
                 accumulatedText = textChunks.join('')
-                setCurrentSuggestion(accumulatedText)
+                updateFromAccumulated(accumulatedText, false)
               }
 
               if (data.correctedText) {
                 textChunks = [data.correctedText]
                 accumulatedText = data.correctedText
-                setCurrentSuggestion(accumulatedText)
+                updateFromAccumulated(accumulatedText, true)
               }
 
               if (data.done && data.finalText) {
                 textChunks = [data.finalText]
                 accumulatedText = data.finalText
-                setCurrentSuggestion(accumulatedText)
+                updateFromAccumulated(accumulatedText, true)
               }
               } catch (parseError) {
                 console.error('Failed to parse SSE message:', line, parseError)
@@ -1081,7 +1132,7 @@ export function AIChatTab({
 
   const handleAccept = async () => {
     if (currentMode === 'text' && currentSuggestion) {
-      // Handle text suggestion
+      // Handle text suggestion - only apply the suggested content, not reasoning
     if (onApplySuggestionWithDiff) {
       onApplySuggestionWithDiff(currentSuggestion)
     } else {
@@ -1091,15 +1142,17 @@ export function AIChatTab({
       const assistantMessage: Message = {
         role: 'assistant',
         content: currentSuggestion,
+        reasoning: currentReasoning || undefined,
         mode: 'text',
       }
     setMessages(prev => [...prev, assistantMessage])
     setCurrentSuggestion(null)
+    setCurrentReasoning(null)
       // Clear pending suggestion from storage when accepted
       if (typeof window !== 'undefined') {
         localStorage.removeItem(pendingSuggestionKey)
       }
-      
+
     } else if (currentMode === 'image' && currentImageUrl && onMediaUpdate) {
       // Handle image suggestion - show immediately, upload in background
       setIsAccepting(true)
@@ -1196,6 +1249,7 @@ export function AIChatTab({
       })
     } else {
       setCurrentSuggestion(null)
+      setCurrentReasoning(null)
       setCurrentImageUrl(null)
       if (typeof window !== 'undefined') {
         localStorage.removeItem(pendingSuggestionKey)
@@ -1206,12 +1260,13 @@ export function AIChatTab({
 
   // Wrapper for onAcceptAll that moves currentSuggestion to messages with accepted status
   const handleAcceptAllWithStatus = async () => {
-    
+
     if (currentSuggestion && currentMode === 'text') {
       // Move the suggestion to chat history with accepted status
       const assistantMessage: Message = {
         role: 'assistant',
         content: currentSuggestion,
+        reasoning: currentReasoning || undefined,
         mode: 'text',
         status: 'accepted'
       }
@@ -1219,6 +1274,7 @@ export function AIChatTab({
 
       setMessages(prev => [...prev, assistantMessage])
       setCurrentSuggestion(null)
+      setCurrentReasoning(null)
 
       // Clear pending suggestion from storage
       if (typeof window !== 'undefined') {
@@ -1240,6 +1296,7 @@ export function AIChatTab({
       const assistantMessage: Message = {
         role: 'assistant',
         content: currentSuggestion,
+        reasoning: currentReasoning || undefined,
         mode: 'text',
         status: 'discarded'
       }
@@ -1247,13 +1304,14 @@ export function AIChatTab({
 
       setMessages(prev => [...prev, assistantMessage])
       setCurrentSuggestion(null)
-      
+      setCurrentReasoning(null)
+
       // Clear pending suggestion from storage
       if (typeof window !== 'undefined') {
         localStorage.removeItem(pendingSuggestionKey)
       }
     }
-    
+
     // Call the original onDiscardAll
     if (onDiscardAll) {
       await onDiscardAll()
@@ -1264,6 +1322,7 @@ export function AIChatTab({
     if (messages.length > 0 || currentSuggestion || currentImageUrl) {
       setMessages([])
       setCurrentSuggestion(null)
+      setCurrentReasoning(null)
       setCurrentImageUrl(null)
       
       // Clear from localStorage
@@ -1324,11 +1383,31 @@ export function AIChatTab({
           />
         ))}
 
-        {/* Current streaming text suggestion */}
+        {/* Current streaming reasoning (shown while AI is still generating before delimiter) */}
+        {currentReasoning && !currentSuggestion && currentMode === 'text' && (
+          <div className="flex justify-start">
+            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 dark:bg-palette-dark text-gray-900 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10">
+              <p className="text-sm whitespace-pre-wrap text-gray-600 dark:text-palette-cream/80">{currentReasoning}</p>
+              {isGenerating && (
+                <div className="flex items-center gap-1.5 mt-2">
+                  <Loader2 className="h-3 w-3 animate-spin text-gray-400 dark:text-palette-cream/50" />
+                  <span className="text-xs text-gray-400 dark:text-palette-cream/50">Generating suggestion...</span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Current streaming text suggestion with reasoning */}
         {currentSuggestion && currentMode === 'text' && (
           <div className="flex justify-start">
-            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 dark:bg-palette-dark-lighter text-gray-900 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10">
-              <p className="text-sm whitespace-pre-wrap">{currentSuggestion}</p>
+            <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 dark:bg-palette-dark text-gray-900 dark:text-palette-cream border border-gray-200 dark:border-palette-cream/10">
+              {/* Show reasoning text above the suggested content box */}
+              {currentReasoning && (
+                <p className="text-sm whitespace-pre-wrap text-gray-600 dark:text-palette-cream/80 mb-1">{currentReasoning}</p>
+              )}
+              {/* Show suggested content in a distinct box */}
+              <SuggestedContentBox content={currentSuggestion} isStreaming={isGenerating} />
               {/* Show Apply All / Discard All buttons when textSuggestions has pending changes */}
               {(() => {
                 const hasPending = hasPendingChanges(textSuggestions)
@@ -1429,7 +1508,7 @@ export function AIChatTab({
           </div>
         )}
 
-        {isGenerating && !currentSuggestion && !currentImageUrl && (
+        {isGenerating && !currentSuggestion && !currentReasoning && !currentImageUrl && (
           <div className="flex justify-start">
             {currentMode === 'image' ? (
               <div className="max-w-[85%] rounded-lg px-4 py-3 bg-gray-100 dark:bg-palette-dark border border-gray-200 dark:border-palette-cream/10">

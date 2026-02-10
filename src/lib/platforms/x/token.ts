@@ -12,6 +12,26 @@ export async function refreshXToken(account: SocialAccount): Promise<string> {
     throw new Error('No refresh token available for X account. Please reconnect your account.');
   }
 
+  // Re-fetch the latest refresh token from Firestore to avoid race conditions.
+  // X rotates refresh tokens on every use (old token becomes permanently invalid),
+  // so if another process already refreshed this account, we must use the new token.
+  let refreshToken = account.refreshToken;
+  try {
+    const latestDoc = await adminDb.collection('social_accounts').doc(account.id).get();
+    const latestData = latestDoc.data();
+    if (latestData?.refreshToken && latestData.refreshToken !== account.refreshToken) {
+      console.log(`ℹ️ X refresh token was updated by another process for ${account.accountName}, using latest token`);
+      refreshToken = latestData.refreshToken;
+      account.refreshToken = latestData.refreshToken;
+      // Also update access token if it was refreshed
+      if (latestData.accessToken) {
+        account.accessToken = latestData.accessToken;
+      }
+    }
+  } catch (fetchError) {
+    console.warn('Failed to re-fetch latest refresh token, using existing one:', fetchError);
+  }
+
   const basicAuth = Buffer.from(
     `${process.env.X_CLIENT_ID}:${process.env.X_CLIENT_SECRET}`
   ).toString('base64');
@@ -24,7 +44,7 @@ export async function refreshXToken(account: SocialAccount): Promise<string> {
     },
     body: new URLSearchParams({
       grant_type: 'refresh_token',
-      refresh_token: account.refreshToken,
+      refresh_token: refreshToken,
     }),
   });
 
@@ -56,22 +76,21 @@ export async function refreshXToken(account: SocialAccount): Promise<string> {
       
       if (isInvalidRefreshToken) {
         console.error(`⚠️ X refresh token is permanently invalid for account ${account.accountName}. Account needs reconnection.`);
-        
-        // Only clear tokens if refresh token is confirmed invalid
-        // Don't mark as inactive immediately - let user try to reconnect
+
+        // Mark account health status but DON'T delete tokens.
+        // Another process may have already rotated the refresh token (race condition),
+        // so the token in Firestore might still be valid even though our copy failed.
+        // Deleting tokens would destroy the valid rotated token saved by the other process.
         try {
           const accountRef = adminDb.collection('social_accounts').doc(account.id);
           await accountRef.update({
-            refreshToken: admin.firestore.FieldValue.delete(),
-            accessToken: admin.firestore.FieldValue.delete(),
-            expiresAt: admin.firestore.FieldValue.delete(),
-            // Don't set isActive to false - user might reconnect soon
+            tokenHealthStatus: 'needs_reconnection',
             lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
           });
         } catch (updateError) {
-          console.error('Failed to clear invalid X token from database:', updateError);
+          console.error('Failed to update X token health status:', updateError);
         }
-        
+
         throw new Error(`X account needs to be reconnected. The refresh token has expired or been revoked. Please reconnect your X account in the social media settings.`);
       }
       
