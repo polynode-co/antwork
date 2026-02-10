@@ -336,7 +336,7 @@ export function PostDetailsModal({
                         </p>
                         {account && (
                           <p className="text-[11px] text-gray-500 dark:text-white/40 truncate leading-tight mt-0.5">
-                            @{account.accountHandle || account.accountName}
+                            @{(account.accountHandle || account.accountName).replace(/^@/, '')}
                           </p>
                         )}
                       </div>
@@ -402,7 +402,7 @@ export function PostDetailsModal({
                 <span className="text-[11px] text-gray-400 dark:text-white/30">
                   — {getPlatformDisplayName(platformAccounts[selectedPlatformIndex]?.platform || '')}
                   {platformAccounts[selectedPlatformIndex]?.account && (
-                    <> @{platformAccounts[selectedPlatformIndex].account!.accountHandle || platformAccounts[selectedPlatformIndex].account!.accountName}</>
+                    <> @{(platformAccounts[selectedPlatformIndex].account!.accountHandle || platformAccounts[selectedPlatformIndex].account!.accountName).replace(/^@/, '')}</>
                   )}
                 </span>
               )}
