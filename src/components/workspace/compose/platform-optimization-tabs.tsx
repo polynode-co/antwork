@@ -225,10 +225,11 @@ export function PlatformOptimizationTabs({
     }
   }, [activeTab, autoResize])
 
-  // Auto-resize when content changes
+  // Auto-resize when content changes or when textarea reappears after contentOverride is removed
+  const hasContentOverride = !!contentOverride
   React.useEffect(() => {
     autoResize()
-  }, [currentText, autoResize])
+  }, [currentText, autoResize, hasContentOverride])
 
   // Track if validation bar is visible (platforms are selected)
   const showValidationBar = selectedPlatforms.length > 0

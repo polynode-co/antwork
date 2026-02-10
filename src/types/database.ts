@@ -502,6 +502,7 @@ export interface ChatCitation {
 export interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
+  reasoning?: string // AI reasoning/explanation for the suggested change (displayed in chat, not applied to post)
   imageUrl?: string // For image generation results
   mode?: 'text' | 'image' // Track what mode was used
   mentionedPages?: string[] // URLs of pages mentioned for context

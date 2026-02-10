@@ -219,7 +219,15 @@ FORMATTING RULES:
 - For emphasis, use CAPS or strong vocabulary instead.
 - Write in pure plain text only.
 
-Return ONLY the edited post. No explanations.`;
+RESPONSE FORMAT:
+First, write a short reasoning (1-2 sentences max) in Spanish from Spain explaining what you're changing and why. Use present tense (NOT past tense - you are presenting the change, not reporting what you did). Keep it natural and conversational, like a colleague explaining their suggestion casually. Avoid robotic or overly formal language.
+Then on a new line, write exactly: <<<SUGGESTED_POST>>>
+Then on a new line, write the edited post text.
+
+Example format:
+Le doy un tono más cercano y quito las partes que sonaban demasiado corporativas para que conecte mejor con tu audiencia.
+<<<SUGGESTED_POST>>>
+[the edited post text here]`;
     } else {
       // Generation mode
       const searchInstructions = hasDatastore
@@ -239,13 +247,23 @@ You have Google Search available. Use it to find current, relevant information w
 
       messageWithContext = `${latestMessage.content}${brandContext}${platformContext}${validationContextStr}${searchInstructions}
 
-Write a social media post based on this request. Use your knowledge and writing expertise to create an authentic, engaging post that aligns with the brand context above (if provided). Return ONLY the final post text.
+Write a social media post based on this request. Use your knowledge and writing expertise to create an authentic, engaging post that aligns with the brand context above (if provided).
 
 CRITICAL:
 - Do NOT use asterisks (*), underscores (_), or any markdown formatting
 - Do NOT add inline citations like [cite: 1]
 - Do NOT include a "Sources:" section at the end
-- Write in pure plain text only`;
+- Write in pure plain text only
+
+RESPONSE FORMAT:
+First, write a short reasoning (1-2 sentences max) in Spanish from Spain explaining the approach you're taking and why. Use present tense (NOT past tense - you are presenting the result, not reporting what you did). Keep it natural and conversational, like a colleague explaining their suggestion casually. Avoid robotic or overly formal language.
+Then on a new line, write exactly: <<<SUGGESTED_POST>>>
+Then on a new line, write the post text.
+
+Example format:
+Te propongo un post con un tono más cercano y directo, enfocado en enganchar desde la primera frase.
+<<<SUGGESTED_POST>>>
+[the post text here]`;
     }
 
     // Build conversation history for generation

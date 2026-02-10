@@ -81,14 +81,35 @@ export function mergeChatHistories(
     return remote;
   }
 
-  // If timestamps are available, use the newer one
+  // Pick the base array (newer timestamp or more messages)
+  let base: ChatMessage[];
+  let other: ChatMessage[];
   if (localTimestamp && remoteTimestamp) {
-    return remoteTimestamp > localTimestamp ? remote : local;
+    if (remoteTimestamp > localTimestamp) {
+      base = remote;
+      other = local;
+    } else {
+      base = local;
+      other = remote;
+    }
+  } else {
+    base = remote.length > local.length ? remote : local;
+    other = remote.length > local.length ? local : remote;
   }
 
-  // If remote has more messages, it's likely more complete
-  // Otherwise, prefer local (user's current session)
-  return remote.length > local.length ? remote : local;
+  // Preserve fields (like reasoning) from the other array that may be missing in the base.
+  // This handles the case where Firestore data doesn't yet have reasoning but localStorage does.
+  if (base.length === other.length) {
+    return base.map((msg, i) => {
+      const otherMsg = other[i];
+      if (msg.role === 'assistant' && !msg.reasoning && otherMsg?.reasoning && msg.content === otherMsg.content) {
+        return { ...msg, reasoning: otherMsg.reasoning };
+      }
+      return msg;
+    });
+  }
+
+  return base;
 }
 
 /**

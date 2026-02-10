@@ -8,6 +8,7 @@ import { recordAICreditUsage, AICreditUsageMetadata } from '@/lib/stripe-usage-t
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
+  reasoning?: string;
   mentionedPages?: string[];
   status?: 'accepted' | 'discarded' | null;
 }
