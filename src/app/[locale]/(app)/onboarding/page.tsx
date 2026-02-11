@@ -262,6 +262,7 @@ function OnboardingPageContent() {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('antwork_pending_website');
         localStorage.removeItem('antwork_onboarding_return_step');
+        if (workspaceId) localStorage.removeItem(`antwork_onboarding_visited_${workspaceId}`);
       }
 
       // Brand data was already saved before checkout in handleStartTrial
@@ -573,6 +574,7 @@ function OnboardingPageContent() {
                 });
               }
 
+              setExtractionProgress(100);
               setCurrentStep(3); // Skip to brand review
             } else {
               // In progress - go to extraction loading
@@ -702,6 +704,7 @@ function OnboardingPageContent() {
             hasLoadedInitialWebsite.current = true;
           }
 
+          setExtractionProgress(100);
           setCurrentStep(3); // Brand review
         } else if (status === 'queued' || status === 'extracting' || status === 'extracting_guidelines' || status === 'retrying') {
           console.log('[Onboarding] Resuming: extraction in progress, going to loading step');
@@ -730,6 +733,7 @@ function OnboardingPageContent() {
             hasLoadedInitialWebsite.current = true;
           }
 
+          setExtractionProgress(100);
           setCurrentStep(3); // Brand review with fallback data
         }
       } catch (error) {
@@ -851,10 +855,28 @@ function OnboardingPageContent() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId, currentStep, loadConnectedAccounts]);
 
-  // ========== Track visited steps ==========
+  // ========== Track visited steps (with localStorage persistence) ==========
   useEffect(() => {
-    setVisitedSteps(prev => new Set([...Array.from(prev), currentStep]));
-  }, [currentStep]);
+    setVisitedSteps(prev => {
+      const updated = new Set([...Array.from(prev), currentStep]);
+      if (workspaceId && typeof window !== 'undefined') {
+        localStorage.setItem(`antwork_onboarding_visited_${workspaceId}`, JSON.stringify(Array.from(updated)));
+      }
+      return updated;
+    });
+  }, [currentStep, workspaceId]);
+
+  // Restore visited steps from localStorage when workspaceId is available
+  useEffect(() => {
+    if (!workspaceId || typeof window === 'undefined') return;
+    const saved = localStorage.getItem(`antwork_onboarding_visited_${workspaceId}`);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved) as number[];
+        setVisitedSteps(prev => new Set([...Array.from(prev), ...parsed]));
+      } catch { /* ignore invalid data */ }
+    }
+  }, [workspaceId]);
 
   // ========== OAuth return handling ==========
   useEffect(() => {

@@ -300,82 +300,99 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Monitor authentication state
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-
-      // CRITICAL: Always reload user to get latest emailVerified status from Firebase servers
-      // This is essential after email verification
-      let user = firebaseUser;
-      if (firebaseUser) {
-        await firebaseUser.reload();
-        // Get the refreshed user from auth.currentUser (has latest emailVerified status)
-        user = auth.currentUser;
-
-      }
-
-      // Check if user is allowed before processing authentication
-      // This prevents race condition where onAuthStateChanged fires before signInWithGoogle completes
-      if (user?.email && !isAllowedUser(user.email)) {
-        await signOut(auth);
-        return; // Exit early, don't process this user
-      }
-
-      // Allow unverified email/password users to stay signed in
-      // They will be blocked from accessing the app in the login page
-      // This allows them to resend verification emails
-
-      setUser(user);
-
-      if (user) {
-        // User is signed in, fetch their profile
-        let profile = await fetchUserProfile(user.uid);
-
-        // Only create profile if email is verified
-        // This ensures unverified users don't have data in Firestore
-        if (!profile && user.emailVerified) {
-          console.log('✅ Email verified - creating user profile for', user.email);
-          profile = await createUserProfile(user);
+      try {
+        // CRITICAL: Always reload user to get latest emailVerified status from Firebase servers
+        // This is essential after email verification
+        let user = firebaseUser;
+        if (firebaseUser) {
+          try {
+            await firebaseUser.reload();
+          } catch (reloadError) {
+            // Reload can fail with stale/expired sessions — treat as signed out
+            console.warn('Failed to reload user, treating as signed out:', reloadError);
+            setUser(null);
+            setUserProfile(null);
+            setLoading(false);
+            return;
+          }
+          // Get the refreshed user from auth.currentUser (has latest emailVerified status)
+          user = auth.currentUser;
         }
 
-        // Only set profile if user is verified (unverified users will have null profile)
-        setUserProfile(user.emailVerified ? profile : null);
-        
-        // Identify user in PostHog when they sign in and email is verified
-        if (user.emailVerified) {
-          // Helper to safely convert Firestore Timestamp or Date to ISO string
-          const getCreatedAtISO = () => {
-            if (!profile?.createdAt) return undefined
-            // Check if it's a Firestore Timestamp (has toDate method)
-            if (typeof profile.createdAt === 'object' && 'toDate' in profile.createdAt && typeof profile.createdAt.toDate === 'function') {
-              return profile.createdAt.toDate().toISOString()
+        // Check if user is allowed before processing authentication
+        // This prevents race condition where onAuthStateChanged fires before signInWithGoogle completes
+        if (user?.email && !isAllowedUser(user.email)) {
+          await signOut(auth);
+          return; // Exit early, don't process this user
+        }
+
+        // Allow unverified email/password users to stay signed in
+        // They will be blocked from accessing the app in the login page
+        // This allows them to resend verification emails
+
+        setUser(user);
+
+        if (user) {
+          let profile: UserProfile | null = null;
+
+          // Only fetch/create profile for verified users
+          // Unverified email/password users don't have profiles in Firestore yet,
+          // and calling Firestore during auth transitions can cause permission errors
+          if (user.emailVerified) {
+            profile = await fetchUserProfile(user.uid);
+
+            if (!profile) {
+              console.log('✅ Email verified - creating user profile for', user.email);
+              profile = await createUserProfile(user);
             }
-            // Otherwise assume it's already a Date
-            if (profile.createdAt instanceof Date) {
-              return profile.createdAt.toISOString()
-            }
-            return undefined
           }
 
-          posthogAnalytics.identify(user.uid, {
-            email: user.email,
-            displayName: user.displayName,
-            emailVerified: user.emailVerified,
-            ...(profile && {
-              createdAt: getCreatedAtISO(),
-            }),
-          })
+          setUserProfile(profile);
+
+          // Identify user in PostHog when they sign in and email is verified
+          if (user.emailVerified) {
+            // Helper to safely convert Firestore Timestamp or Date to ISO string
+            const getCreatedAtISO = () => {
+              if (!profile?.createdAt) return undefined
+              // Check if it's a Firestore Timestamp (has toDate method)
+              if (typeof profile.createdAt === 'object' && 'toDate' in profile.createdAt && typeof profile.createdAt.toDate === 'function') {
+                return profile.createdAt.toDate().toISOString()
+              }
+              // Otherwise assume it's already a Date
+              if (profile.createdAt instanceof Date) {
+                return profile.createdAt.toISOString()
+              }
+              return undefined
+            }
+
+            posthogAnalytics.identify(user.uid, {
+              email: user.email,
+              displayName: user.displayName,
+              emailVerified: user.emailVerified,
+              ...(profile && {
+                createdAt: getCreatedAtISO(),
+              }),
+            })
+          }
+
+          // Update previous verification status
+          prevEmailVerifiedRef.current = user.emailVerified;
+        } else {
+          // User is signed out
+          setUserProfile(null);
+          prevEmailVerifiedRef.current = null;
+
+          // Reset PostHog identification on logout
+          posthogAnalytics.reset();
         }
-        
-        // Update previous verification status
-        prevEmailVerifiedRef.current = user.emailVerified;
-      } else {
-        // User is signed out
+      } catch (error) {
+        console.error('Error in auth state handler:', error);
+        // Ensure we don't leave the app in a loading state
+        setUser(null);
         setUserProfile(null);
-        prevEmailVerifiedRef.current = null;
-        
-        // Reset PostHog identification on logout
-        posthogAnalytics.reset();
+      } finally {
+        setLoading(false);
       }
-      
-      setLoading(false);
     });
 
     return unsubscribe;
