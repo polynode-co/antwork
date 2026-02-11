@@ -67,7 +67,7 @@ export interface WelcomeEmailData {
 export class EmailService {
   // Using notifications.polynode.co subdomain (already configured in DNS and Resend)
   // IMPORTANT: Must use @notifications.polynode.co (the verified subdomain), not @polynode.co
-  private static fromEmail = process.env.RESEND_FROM_EMAIL || 'Antwork <hello@notifications.polynode.co>';
+  private static fromEmail = process.env.RESEND_FROM_EMAIL || 'Iker from antwork <hello@notifications.polynode.co>';
   private static adminEmail = process.env.ADMIN_EMAIL || 'hello@antwork.io';
 
   // Lazy initialization of Resend client to avoid build-time errors
@@ -245,6 +245,10 @@ export class EmailService {
               <a href="${data.declineUrl}" class="button button-decline">Decline</a>
             </div>
             
+            <div style="text-align: center; padding: 0 32px 24px;">
+              <img src="https://antwork.io/profile.jpg" alt="Iker" width="48" height="48" style="border-radius: 50%; width: 48px; height: 48px; object-fit: cover; margin-bottom: 8px;" /><br>
+              <span style="font-size: 14px; color: #666;">Iker from antwork</span>
+            </div>
             <div class="footer">
               <p>This invitation will expire in 7 days.</p>
               <p>&copy; ${new Date().getFullYear()} Antwork. All rights reserved.</p>
@@ -454,9 +458,10 @@ export class EmailService {
               If you have any questions, please contact our support team at <strong>hello@antwork.io</strong>.
             </p>
 
-            <p style="font-size: 14px; color: #666; margin-top: 20px;">
+            <p style="font-size: 14px; color: #666; margin-top: 20px; text-align: center;">
+              <img src="https://antwork.io/profile.jpg" alt="Iker" width="48" height="48" style="border-radius: 50%; width: 48px; height: 48px; object-fit: cover; margin-bottom: 8px;" /><br>
               Best regards,<br>
-              <strong>The Antwork Team</strong>
+              <strong>Iker from antwork</strong>
             </p>
           </div>
         </body>
