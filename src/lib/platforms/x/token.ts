@@ -69,18 +69,77 @@ export async function refreshXToken(account: SocialAccount): Promise<string> {
     // Only clear tokens if the refresh token itself is confirmed invalid (not just access token)
     // X API returns specific errors for invalid refresh tokens
     if (tokenResp.status === 400 || tokenResp.status === 401) {
-      const isInvalidRefreshToken = errorData.error === 'invalid_grant' || 
-                                    (errorData.error === 'invalid_request' && 
-                                     (errorText.includes('refresh_token') || 
+      const isInvalidRefreshToken = errorData.error === 'invalid_grant' ||
+                                    (errorData.error === 'invalid_request' &&
+                                     (errorText.includes('refresh_token') ||
                                       errorText.includes('Value passed for the token was invalid')));
-      
+
       if (isInvalidRefreshToken) {
+        // Before giving up, re-fetch from Firestore one more time.
+        // Another process (e.g. cron job) may have rotated the refresh token
+        // AFTER our initial fetch but BEFORE our API call, making our copy stale.
+        try {
+          const retryDoc = await adminDb.collection('social_accounts').doc(account.id).get();
+          const retryData = retryDoc.data();
+          if (retryData?.refreshToken && retryData.refreshToken !== refreshToken) {
+            console.log(`🔄 X refresh token was rotated by another process for ${account.accountName}, retrying with latest token`);
+            const retryResp = await fetch('https://api.x.com/2/oauth2/token', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'Authorization': `Basic ${basicAuth}`,
+              },
+              body: new URLSearchParams({
+                grant_type: 'refresh_token',
+                refresh_token: retryData.refreshToken,
+              }),
+            });
+
+            if (retryResp.ok) {
+              // Retry succeeded - save new tokens and return
+              const retryTokenData = await retryResp.json() as {
+                access_token: string;
+                refresh_token?: string;
+                expires_in?: number;
+                token_type: 'bearer';
+              };
+
+              const retryAccountRef = adminDb.collection('social_accounts').doc(account.id);
+              const retryUpdateData: Record<string, unknown> = {
+                accessToken: retryTokenData.access_token,
+                isActive: true,
+                tokenHealthStatus: 'healthy',
+                lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+              };
+              if (retryTokenData.refresh_token) {
+                retryUpdateData.refreshToken = retryTokenData.refresh_token;
+              }
+              if (account.refreshToken || retryTokenData.refresh_token) {
+                retryUpdateData.expiresAt = admin.firestore.Timestamp.fromDate(
+                  new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+                );
+              }
+              await retryAccountRef.update(retryUpdateData);
+
+              account.accessToken = retryTokenData.access_token;
+              if (retryTokenData.refresh_token) account.refreshToken = retryTokenData.refresh_token;
+              account.isActive = true;
+
+              console.log(`✓ X token refresh succeeded on retry for account: ${account.accountName}`);
+              return retryTokenData.access_token;
+            } else {
+              console.error(`X token refresh retry also failed for ${account.accountName}:`, await retryResp.text());
+            }
+          } else {
+            console.log(`X refresh token unchanged in Firestore for ${account.accountName} (token prefix: ${refreshToken.substring(0, 8)}...) — token is genuinely invalid`);
+          }
+        } catch (retryError) {
+          console.error('Failed to retry X token refresh after re-fetch:', retryError);
+        }
+
         console.error(`⚠️ X refresh token is permanently invalid for account ${account.accountName}. Account needs reconnection.`);
 
         // Mark account health status but DON'T delete tokens.
-        // Another process may have already rotated the refresh token (race condition),
-        // so the token in Firestore might still be valid even though our copy failed.
-        // Deleting tokens would destroy the valid rotated token saved by the other process.
         try {
           const accountRef = adminDb.collection('social_accounts').doc(account.id);
           await accountRef.update({
@@ -93,12 +152,12 @@ export async function refreshXToken(account: SocialAccount): Promise<string> {
 
         throw new Error(`X account needs to be reconnected. The refresh token has expired or been revoked. Please reconnect your X account in the social media settings.`);
       }
-      
+
       // For other 400/401 errors that aren't refresh token issues, throw but don't clear tokens
       // This might be a temporary issue or configuration problem
       console.warn(`X token refresh returned ${tokenResp.status}, but refresh token may still be valid. Error: ${errorText}`);
     }
-    
+
     throw new Error(`Failed to refresh X token: ${errorText}`);
   }
 

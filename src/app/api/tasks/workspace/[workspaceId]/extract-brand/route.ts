@@ -146,24 +146,45 @@ Return ONLY a valid JSON object with no markdown formatting:
       },
     });
 
-    const result = await model.generateContent({
-      contents: [{
-        role: 'user',
-        parts: [{ text: prompt }],
-      }],
-      generationConfig: {
-        temperature: 0.7,
-        topP: 0.95,
-        maxOutputTokens: 4096,
-      },
-      tools: [{ google_search: {} }],
-      thinkingConfig: {
-        thinkingLevel: 'MINIMAL',
-      },
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any);
+    // Retry with exponential backoff for rate limit (429) errors
+    let result;
+    const maxRetries = 3;
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        result = await model.generateContent({
+          contents: [{
+            role: 'user',
+            parts: [{ text: prompt }],
+          }],
+          generationConfig: {
+            temperature: 0.7,
+            topP: 0.95,
+            maxOutputTokens: 4096,
+          },
+          tools: [{ google_search: {} }],
+          thinkingConfig: {
+            thinkingLevel: 'MINIMAL',
+          },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        } as any);
+        break; // Success, exit retry loop
+      } catch (aiError: unknown) {
+        const isRateLimit = aiError instanceof Error && (
+          aiError.message?.includes('429') ||
+          aiError.message?.includes('RESOURCE_EXHAUSTED') ||
+          (aiError as { code?: number }).code === 429
+        );
+        if (isRateLimit && attempt < maxRetries) {
+          const delay = Math.pow(2, attempt) * 5000; // 10s, 20s, 40s
+          console.warn(`[Brand Task] Rate limited (429) on attempt ${attempt}/${maxRetries}, retrying in ${delay / 1000}s...`);
+          await new Promise(resolve => setTimeout(resolve, delay));
+        } else {
+          throw aiError; // Non-retryable or last attempt
+        }
+      }
+    }
 
-    const responseText = result.response.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const responseText = result?.response?.candidates?.[0]?.content?.parts?.[0]?.text || '';
 
     if (!responseText) {
       console.warn('[Brand Task] No response from AI for content guidelines');
