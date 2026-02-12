@@ -6466,5 +6466,12 @@
       "domainVerification": "Domain Verification",
       "domainVerificationDescription": "Complete guide to domain verification for Vertex AI Search datastores."
     }
+  },
+  "blogPost": {
+    "backToBlog": "← Back to Blog",
+    "relatedPosts": "Related Posts",
+    "ctaTitle": "Try Antwork Today",
+    "ctaDescription": "Automate your social media content with AI-powered brand learning",
+    "ctaButton": "Get Started Free"
   }
 }

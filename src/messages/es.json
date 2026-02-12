@@ -6462,5 +6462,12 @@
       "domainVerification": "Verificación de Dominio",
       "domainVerificationDescription": "Guía completa sobre verificación de dominio para almacenes de datos de Vertex AI Search."
     }
+  },
+  "blogPost": {
+    "backToBlog": "← Volver al Blog",
+    "relatedPosts": "Artículos Relacionados",
+    "ctaTitle": "Prueba Antwork Hoy",
+    "ctaDescription": "Automatiza tu contenido en redes sociales con IA que aprende tu marca",
+    "ctaButton": "Empieza Gratis"
   }
 }
