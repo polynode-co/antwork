@@ -19,7 +19,7 @@ import {
   Lightbulb,
   Play
 } from 'lucide-react'
-import { getPostPlatformAccounts, getPlatformStatus, getPublishedUrl } from '@/components/posts/shared/table-utils'
+import { getPostPlatformAccounts, getPlatformStatus, getPublishedUrl, getPostOverallStatus } from '@/components/posts/shared/table-utils'
 import { POST_STATUS_COLORS, type PostStatus } from '@/lib/status-constants'
 import { getImageUrl } from '@/lib/image-utils'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
@@ -136,6 +136,14 @@ export function PostDetailsModal({
     return getPostPlatformAccounts(post, socialAccounts)
   }, [post, socialAccounts])
 
+  // Compute the real status from platformStatus (same logic as the posts table)
+  const computedStatus = useMemo(() => {
+    if (!post) return 'scheduled'
+    const overall = getPostOverallStatus(post, socialAccounts, platformAccounts)
+    // Map 'success' to 'published' for display
+    return overall === 'success' ? 'published' : overall
+  }, [post, socialAccounts, platformAccounts])
+
   // Get the content text for the selected platform
   const selectedContentText = useMemo(() => {
     if (!post || platformAccounts.length === 0) return post?.content.text || ''
@@ -186,11 +194,11 @@ export function PostDetailsModal({
     }
   }
 
-  const statusAccentColor = post.status === 'published'
+  const statusAccentColor = computedStatus === 'published'
     ? 'from-green-500/80 to-emerald-500/80'
-    : post.status === 'failed'
+    : computedStatus === 'failed'
     ? 'from-red-500/80 to-rose-500/80'
-    : post.status === 'scheduled'
+    : computedStatus === 'scheduled'
     ? 'from-blue-500/80 to-indigo-500/80'
     : 'from-gray-400/80 to-gray-500/80'
 
@@ -211,14 +219,14 @@ export function PostDetailsModal({
                 <span
                   className={cn(
                     'shrink-0 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium border',
-                    post.status === 'scheduled' && 'text-blue-600 dark:text-blue-400 border-blue-200/60 dark:border-blue-500/20',
-                    post.status === 'published' && 'text-green-600 dark:text-green-400 border-green-200/60 dark:border-green-500/20',
-                    post.status === 'failed' && 'text-red-600 dark:text-red-400 border-red-200/60 dark:border-red-500/20',
-                    post.status === 'draft' && 'text-gray-600 dark:text-gray-400 border-gray-200/60 dark:border-gray-500/20'
+                    computedStatus === 'scheduled' && 'text-blue-600 dark:text-blue-400 border-blue-200/60 dark:border-blue-500/20',
+                    computedStatus === 'published' && 'text-green-600 dark:text-green-400 border-green-200/60 dark:border-green-500/20',
+                    computedStatus === 'failed' && 'text-red-600 dark:text-red-400 border-red-200/60 dark:border-red-500/20',
+                    computedStatus === 'draft' && 'text-gray-600 dark:text-gray-400 border-gray-200/60 dark:border-gray-500/20'
                   )}
                 >
-                  {getStatusIcon(post.status)}
-                  {tDetails(`status${post.status.charAt(0).toUpperCase() + post.status.slice(1)}` as 'statusDraft' | 'statusScheduled' | 'statusPublished' | 'statusFailed')}
+                  {getStatusIcon(computedStatus)}
+                  {tDetails(`status${computedStatus.charAt(0).toUpperCase() + computedStatus.slice(1)}` as 'statusDraft' | 'statusScheduled' | 'statusPublished' | 'statusFailed')}
                 </span>
                 {campaign && (
                   <Badge variant="outline" className="text-xs bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-700 shrink-0 rounded-full">
