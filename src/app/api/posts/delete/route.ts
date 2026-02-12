@@ -46,7 +46,7 @@ export async function DELETE(request: NextRequest) {
         { status: 403 }
       );
     }
-    
+
     // Check if any platform has been published or failed
     const platformStatus = postData?.platformStatus;
     if (platformStatus) {
@@ -65,7 +65,7 @@ export async function DELETE(request: NextRequest) {
         }
         return false;
       });
-      
+
       if (hasPublished || hasFailed) {
         return NextResponse.json(
           { error: 'Cannot delete posts that have been published or failed' },
