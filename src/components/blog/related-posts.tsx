@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { BlogPost } from '@/lib/blog';
 import {
@@ -12,12 +13,14 @@ import {
 } from '@/components/ui/carousel';
 
 export function RelatedPosts({ posts }: { posts: BlogPost[] }) {
+  const t = useTranslations('blogPost');
+
   if (posts.length === 0) return null;
 
   return (
     <section className="mt-16">
       <h2 className="text-2xl font-bold text-palette-cream mb-6">
-        Related Posts
+        {t('relatedPosts')}
       </h2>
       <Carousel opts={{ align: 'start', loop: false }}>
         <CarouselContent>

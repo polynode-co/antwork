@@ -5,8 +5,9 @@ import { getAllPosts, getPostBySlug, getRelatedPosts, postExistsInLocale } from 
 import { siteConfig } from '@/lib/seo';
 import { mdxComponents } from '@/components/blog/mdx-components';
 import { MDXRemote } from 'next-mdx-remote/rsc';
-import { Link } from '@/i18n/routing';
 import { RelatedPosts } from '@/components/blog/related-posts';
+import { BlogCta } from '@/components/blog/blog-cta';
+import { BlogBackLink } from '@/components/blog/blog-back-link';
 
 // Prevent Next.js from attempting to render params not in generateStaticParams
 export const dynamicParams = false;
@@ -125,12 +126,7 @@ export default async function BlogPostPage({
     <article className="pt-32 pb-20 bg-palette-dark min-h-screen">
       <div className="container mx-auto px-4 max-w-4xl">
         {/* Back link */}
-        <Link
-          href="/blog"
-          className="inline-flex items-center text-palette-orange hover:underline mb-8"
-        >
-          ← Back to Blog
-        </Link>
+        <BlogBackLink />
 
         {/* Post Header */}
         <header className="mb-12">
@@ -158,7 +154,7 @@ export default async function BlogPostPage({
             <span>{post.author}</span>
             <span>•</span>
             <time dateTime={post.date}>
-              {new Date(post.date).toLocaleDateString('en-US', {
+              {new Date(post.date).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
                 year: 'numeric',
                 month: 'long',
                 day: 'numeric',
@@ -178,72 +174,7 @@ export default async function BlogPostPage({
         <RelatedPosts posts={relatedPosts} />
 
         {/* Footer CTA */}
-        <div className="mt-16 pt-8 border-t border-palette-cream/10">
-          <div className="relative overflow-hidden bg-gradient-to-br from-palette-dark-lighter via-palette-dark-lighter to-palette-orange/5 border border-palette-orange/20 rounded-2xl p-10 text-center">
-            {/* Decorative glow */}
-            <div className="absolute -top-16 -right-16 h-40 w-40 rounded-full bg-palette-orange/10 blur-3xl" />
-            <div className="absolute -bottom-12 -left-12 h-32 w-32 rounded-full bg-palette-orange/5 blur-2xl" />
-
-            {/* Decorative ants */}
-            <svg className="absolute top-4 left-6 w-6 h-6 text-palette-orange/20 -rotate-45" viewBox="0 0 24 24" fill="currentColor">
-              <circle cx="12" cy="3" r="2.5" />
-              <ellipse cx="12" cy="9.5" rx="3.5" ry="3" />
-              <ellipse cx="12" cy="18" rx="4" ry="4" />
-              <line x1="8.5" y1="8" x2="5" y2="4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="15.5" y1="8" x2="19" y2="4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="8" y1="12" x2="4" y2="13" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="16" y1="12" x2="20" y2="13" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="8" y1="18" x2="4" y2="21" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="16" y1="18" x2="20" y2="21" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-            </svg>
-            <svg className="absolute top-10 left-16 w-4 h-4 text-palette-orange/15 -rotate-12" viewBox="0 0 24 24" fill="currentColor">
-              <circle cx="12" cy="3" r="2.5" />
-              <ellipse cx="12" cy="9.5" rx="3.5" ry="3" />
-              <ellipse cx="12" cy="18" rx="4" ry="4" />
-              <line x1="8.5" y1="8" x2="5" y2="4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="15.5" y1="8" x2="19" y2="4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="8" y1="12" x2="4" y2="13" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="16" y1="12" x2="20" y2="13" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="8" y1="18" x2="4" y2="21" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="16" y1="18" x2="20" y2="21" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-            </svg>
-            <svg className="absolute bottom-6 right-8 w-7 h-7 text-palette-orange/20 rotate-[135deg]" viewBox="0 0 24 24" fill="currentColor">
-              <circle cx="12" cy="3" r="2.5" />
-              <ellipse cx="12" cy="9.5" rx="3.5" ry="3" />
-              <ellipse cx="12" cy="18" rx="4" ry="4" />
-              <line x1="8.5" y1="8" x2="5" y2="4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="15.5" y1="8" x2="19" y2="4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="8" y1="12" x2="4" y2="13" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="16" y1="12" x2="20" y2="13" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="8" y1="18" x2="4" y2="21" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="16" y1="18" x2="20" y2="21" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-            </svg>
-            <svg className="absolute bottom-12 right-20 w-4 h-4 text-palette-orange/10 rotate-[160deg]" viewBox="0 0 24 24" fill="currentColor">
-              <circle cx="12" cy="3" r="2.5" />
-              <ellipse cx="12" cy="9.5" rx="3.5" ry="3" />
-              <ellipse cx="12" cy="18" rx="4" ry="4" />
-              <line x1="8.5" y1="8" x2="5" y2="4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="15.5" y1="8" x2="19" y2="4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="8" y1="12" x2="4" y2="13" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="16" y1="12" x2="20" y2="13" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="8" y1="18" x2="4" y2="21" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="16" y1="18" x2="20" y2="21" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-            </svg>
-
-            <h3 className="relative text-2xl font-bold text-palette-cream mb-4">
-              Try Antwork Today
-            </h3>
-            <p className="relative text-palette-cream/70 mb-6">
-              Automate your social media content with AI-powered brand learning
-            </p>
-            <Link
-              href="/login"
-              className="relative inline-block bg-palette-orange text-white px-8 py-3 rounded-lg font-semibold hover:brightness-110 transition-all"
-            >
-              Get Started Free
-            </Link>
-          </div>
-        </div>
+        <BlogCta />
       </div>
     </article>
   );
