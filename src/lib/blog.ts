@@ -60,6 +60,39 @@ export function getAvailableLocalesForPost(slug: string): string[] {
   return locales.filter(locale => postExistsInLocale(slug, locale));
 }
 
+// Get related posts by tag overlap, filling remaining slots with recent posts
+export async function getRelatedPosts(
+  currentSlug: string,
+  locale: string = 'en',
+  maxPosts: number = 3
+): Promise<BlogPost[]> {
+  const allPosts = await getAllPosts(locale);
+  const currentPost = allPosts.find(p => p.slug === currentSlug);
+  if (!currentPost) return [];
+
+  const currentTags = currentPost.tags.map(t => t.toLowerCase());
+  const candidates = allPosts.filter(p => p.slug !== currentSlug);
+
+  // Score by shared tags
+  const scored = candidates.map(post => {
+    const postTags = post.tags.map(t => t.toLowerCase());
+    const score = postTags.filter(t => currentTags.includes(t)).length;
+    return { post, score };
+  });
+
+  // Sort by score desc, then date desc
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return new Date(b.post.date).getTime() - new Date(a.post.date).getTime();
+  });
+
+  // Strip content to avoid shipping MDX to the client
+  return scored.slice(0, maxPosts).map(({ post }) => ({
+    ...post,
+    content: '',
+  }));
+}
+
 // Get single post by slug
 export function getPostBySlug(slug: string, locale: string = 'en'): BlogPost {
   const fullPath = path.join(
