@@ -132,6 +132,7 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
   // Fetch subscription from API
   const fetchSubscription = useCallback(async (showLoading = true): Promise<void> => {
     if (!user) return;
+    if (!user.emailVerified) return; // Don't fetch subscription for unverified users
     if (fetchingRef.current) return; // Prevent concurrent fetches
 
     fetchingRef.current = true;

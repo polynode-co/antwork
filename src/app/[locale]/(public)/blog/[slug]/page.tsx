@@ -9,8 +9,9 @@ import { RelatedPosts } from '@/components/blog/related-posts';
 import { BlogCta } from '@/components/blog/blog-cta';
 import { BlogBackLink } from '@/components/blog/blog-back-link';
 
-// Prevent Next.js from attempting to render params not in generateStaticParams
-export const dynamicParams = false;
+// Allow dynamic params so that non-existent locale+slug combos get a proper 404
+// instead of a hard crash (blog posts don't have 1:1 locale translations)
+export const dynamicParams = true;
 
 export async function generateStaticParams() {
   // Only generate paths for posts that actually exist in each locale

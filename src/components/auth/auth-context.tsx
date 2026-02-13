@@ -318,6 +318,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
           }
           // Get the refreshed user from auth.currentUser (has latest emailVerified status)
           user = auth.currentUser;
+
+          // If emailVerified just changed to true, force a token refresh so subsequent
+          // API calls carry the updated email_verified claim in the ID token
+          if (user?.emailVerified && prevEmailVerifiedRef.current === false) {
+            try {
+              await user.getIdToken(true);
+            } catch (tokenError) {
+              console.warn('Failed to force token refresh after email verification:', tokenError);
+            }
+          }
         }
 
         // Check if user is allowed before processing authentication

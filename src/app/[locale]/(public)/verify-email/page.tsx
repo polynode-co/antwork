@@ -66,9 +66,15 @@ function VerifyEmailPageContent() {
       if (currentUser) {
         setStatusMessage(t('signingIn'));
         await currentUser.reload();
-        // Redirect to home - auth guard will route to onboarding if needed
+        // Force token refresh so the new ID token includes email_verified: true.
+        // Without this, cached tokens still carry the old claim and server-side
+        // checks (e.g. create-checkout-session) would reject with 403.
+        await currentUser.getIdToken(true);
         setStatusMessage(t('success'));
-        router.push('/home');
+        // Full page navigation to force AuthProvider to reinitialize with updated emailVerified.
+        // router.push would keep the stale React auth state since onAuthStateChanged
+        // doesn't fire on reload().
+        window.location.href = '/home';
         return;
       }
 
