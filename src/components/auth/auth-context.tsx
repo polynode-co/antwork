@@ -176,15 +176,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
     try {
       if (result.user && !result.user.emailVerified) {
         const actionCodeSettings = {
-          url: typeof window !== 'undefined' ? `${window.location.origin}/login` : 'https://antwork-app-dev-01.firebaseapp.com/login',
+          url: typeof window !== 'undefined' ? `${window.location.origin}/verify-email` : 'https://antwork-app-dev-01.firebaseapp.com/verify-email',
           handleCodeInApp: false,
         };
         await sendEmailVerification(result.user, actionCodeSettings);
         console.log('✅ Email verification sent to', result.user.email);
-        
-        // Sign out the user immediately after signup
-        // They must verify their email before they can sign in
-        await signOut(auth);
+        // User stays signed in with emailVerified: false
+        // Auth guard blocks unverified users from accessing the app
       } else {
       }
     } catch (emailVerificationError) {
@@ -218,9 +216,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     // Send email verification using Firebase Authentication
     try {
-      // Configure action code settings to redirect back to login page after verification
+      // Configure action code settings to redirect to verify-email page after verification
       const actionCodeSettings = {
-        url: typeof window !== 'undefined' ? `${window.location.origin}/login` : 'https://antwork-app-dev-01.firebaseapp.com/login',
+        url: typeof window !== 'undefined' ? `${window.location.origin}/verify-email` : 'https://antwork-app-dev-01.firebaseapp.com/verify-email',
         handleCodeInApp: false,
       };
       

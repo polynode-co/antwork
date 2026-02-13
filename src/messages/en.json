@@ -6473,5 +6473,16 @@
     "ctaTitle": "Try Antwork Today",
     "ctaDescription": "Automate your social media content with AI-powered brand learning",
     "ctaButton": "Get Started Free"
+  },
+  "verifyEmailPage": {
+    "verifying": "Verifying your email...",
+    "signingIn": "Signing you in...",
+    "success": "Email verified! Redirecting...",
+    "alreadyUsedTitle": "Link Already Used",
+    "alreadyUsedDescription": "This verification link has already been used. If you've already verified your email, you can sign in below.",
+    "errorTitle": "Verification Failed",
+    "expiredError": "This verification link has expired. Please sign in and request a new verification email.",
+    "genericError": "Something went wrong verifying your email. Please try again or request a new verification link.",
+    "backToLogin": "Back to Login"
   }
 }

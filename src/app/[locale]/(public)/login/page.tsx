@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useRef, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useRouter } from '@/i18n/routing';
 import Image from 'next/image';
@@ -16,7 +16,6 @@ import { BrandedLoading } from '@/components/ui/branded-loading';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { getAuth, applyActionCode } from 'firebase/auth';
 
 // Helper function to convert Firebase auth error codes to user-friendly messages
 function getAuthErrorMessage(errorCode: string, t: ReturnType<typeof useTranslations<'login.errors'>>): string {
@@ -87,60 +86,21 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
   // Get the website from URL params
   const websiteParam = searchParams?.get('website');
 
-  // Track if verification has been attempted to prevent duplicate calls
-  const verificationAttemptedRef = useRef(false);
-  
-  // Handle email verification from Firebase redirect
-  const handleEmailVerificationFromURL = async (oobCode: string) => {
-    // Prevent multiple verification attempts with the same code
-    if (verificationAttemptedRef.current) {
-      console.log('Verification already attempted, skipping');
-      return;
-    }
-    
-    verificationAttemptedRef.current = true;
-    
-    try {
-      const auth = getAuth();
-      await applyActionCode(auth, oobCode);
-      
-      toast.success('✓ Email verified! You can now sign in.');
-      
-      // Clean up URL parameters
-      const newUrl = window.location.pathname;
-      window.history.replaceState({}, '', newUrl);
-      
-    } catch (error) {
-      console.error('Email verification failed:', error);
-      
-      // Only show error if it's not "invalid-action-code" (which means already verified)
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      if (!errorMessage.includes('invalid-action-code')) {
-        toast.error('Failed to verify email. The link may have expired.');
-      }
-    }
-  };
-  
   // Check for error or success in URL params
   useEffect(() => {
     const errorParam = searchParams?.get('error');
     const resetParam = searchParams?.get('reset');
     const mode = searchParams?.get('mode');
     const oobCode = searchParams?.get('oobCode');
-    
+
     if (errorParam === 'not-authorized') {
       toast.error(tErrors('notAuthorized'));
     }
-    
+
     if (resetParam === 'success') {
       toast.success(tResetPassword('successMessage'));
     }
-    
-    // Handle email verification from Firebase redirect (only once)
-    if (mode === 'verifyEmail' && oobCode && !verificationAttemptedRef.current) {
-      handleEmailVerificationFromURL(oobCode);
-    }
-    
+
     // Handle password reset from Firebase redirect - redirect to dedicated reset page
     if (mode === 'resetPassword' && oobCode) {
       // Preserve all query params and redirect to reset-password page

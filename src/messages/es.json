@@ -6469,5 +6469,16 @@
     "ctaTitle": "Prueba Antwork Hoy",
     "ctaDescription": "Automatiza tu contenido en redes sociales con IA que aprende tu marca",
     "ctaButton": "Empieza Gratis"
+  },
+  "verifyEmailPage": {
+    "verifying": "Verificando tu correo electrónico...",
+    "signingIn": "Iniciando sesión...",
+    "success": "¡Correo verificado! Redirigiendo...",
+    "alreadyUsedTitle": "Enlace Ya Utilizado",
+    "alreadyUsedDescription": "Este enlace de verificación ya fue utilizado. Si ya verificaste tu correo, puedes iniciar sesión a continuación.",
+    "errorTitle": "Verificación Fallida",
+    "expiredError": "Este enlace de verificación ha expirado. Por favor inicia sesión y solicita un nuevo correo de verificación.",
+    "genericError": "Algo salió mal al verificar tu correo. Por favor intenta de nuevo o solicita un nuevo enlace de verificación.",
+    "backToLogin": "Volver al Inicio de Sesión"
   }
 }
