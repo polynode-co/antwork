@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useSafePathname } from '@/hooks/use-safe-pathname';
 import { useSubscription } from '@/hooks/use-subscription';
-import { isExemptFromPaymentGuard } from '@/lib/auth-utils';
+import { isPublicRoute, isExemptFromPaymentGuard } from '@/lib/auth-utils';
 import { useTranslations } from 'next-intl';
 
 const DEBUG = process.env.NODE_ENV === 'development';
@@ -41,12 +41,12 @@ type AuthState =
  *
  * This guard enforces the following access control rules:
  * 1. Public routes (from (public) directory) - accessible to everyone
- * 2. Auth-only routes (/onboarding, /billing, /home) - require authentication only
- * 3. Protected routes (/workspace, /settings, etc.) - require authentication + payment + active subscription
+ * 2. Auth-only routes (/onboarding, /billing, /home) - require authentication + email verification
+ * 3. Protected routes (/workspace, /settings, etc.) - require authentication + email verification + payment + active subscription
  *
  * Redirect flow:
  * - Not authenticated → /login
- * - Email not verified → /login
+ * - Email not verified → /login (all non-public routes)
  * - No payment method → /onboarding
  * - Subscription expired → /billing
  * - Subscription past due → /billing (with grace period consideration)
@@ -68,8 +68,10 @@ export function AuthGuard({ children }: AuthGuardProps) {
   // to allow search engines to crawl public pages. Guards only apply on-client-side.
   const isServer = typeof window === 'undefined';
 
-  // Check if current route is exempt from auth guards
-  const isExempt = isExemptFromPaymentGuard(pathname);
+  // Public routes bypass all checks (login, pricing, blog, verify-email, etc.)
+  const isPublic = isPublicRoute(pathname);
+  // Auth-only and onboarding flow routes require auth + email verification but skip payment
+  const isPaymentExempt = isExemptFromPaymentGuard(pathname);
 
   // Compute the current authentication state
   const authState = useMemo((): AuthState => {
@@ -78,17 +80,14 @@ export function AuthGuard({ children }: AuthGuardProps) {
       return { status: 'exempt' };
     }
 
-    // Exempt routes bypass all checks
-    if (isExempt) {
+    // Public routes bypass all checks
+    if (isPublic) {
       return { status: 'exempt' };
     }
 
-    // Still loading auth or subscription data
-    if (authLoading || subscriptionLoading) {
-      // If subscription is already available (from sessionStorage cache),
-      // optimistically render children instead of showing a loading screen.
-      // Auth resolves in ~50ms for cached sessions; if it fails, the redirect
-      // kicks in on the next render.
+    // All non-public routes require authentication - check auth loading first
+    if (authLoading) {
+      // Optimistic rendering: if subscription data is cached, allow through
       if (subscription && !subscriptionLoading) {
         return { status: 'authorized' };
       }
@@ -100,8 +99,26 @@ export function AuthGuard({ children }: AuthGuardProps) {
       return { status: 'not_authenticated' };
     }
 
-    // Email not verified (userProfile is null for unverified users)
-    if (user && userProfile === null) {
+    // Email not verified - blocks ALL non-public routes (including onboarding)
+    if (!user.emailVerified) {
+      return { status: 'email_not_verified' };
+    }
+
+    // Auth-only routes (onboarding, billing, home) only need auth + email verification
+    if (isPaymentExempt) {
+      return { status: 'authorized' };
+    }
+
+    // Protected routes also need subscription - check subscription loading
+    if (subscriptionLoading) {
+      if (subscription) {
+        return { status: 'authorized' };
+      }
+      return { status: 'loading' };
+    }
+
+    // Email verified but no profile yet (userProfile is null for new users)
+    if (userProfile === null) {
       return { status: 'email_not_verified' };
     }
 
@@ -128,7 +145,8 @@ export function AuthGuard({ children }: AuthGuardProps) {
   }, [
     isServer,
     pathname,
-    isExempt,
+    isPublic,
+    isPaymentExempt,
     authLoading,
     subscriptionLoading,
     user,

@@ -16,6 +16,14 @@ export async function POST(request: NextRequest) {
     }
     const authenticatedUserId = authResult.userId;
 
+    // Require email verification before allowing checkout
+    if (!authResult.decodedToken.email_verified) {
+      return NextResponse.json(
+        { error: 'Email verification required before checkout' },
+        { status: 403 }
+      );
+    }
+
     // Initialize Stripe only when the route is called
     if (!process.env.STRIPE_SECRET_KEY) {
       return NextResponse.json(

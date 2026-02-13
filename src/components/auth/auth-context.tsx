@@ -71,11 +71,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const userRef = doc(db, 'users', user.uid);
     const userSnap = await getDoc(userRef);
 
-    if (!userSnap.exists()) {
+    const isNewProfile = !userSnap.exists() || !userSnap.data()?.email;
+
+    if (isNewProfile) {
       const { displayName, email, photoURL, uid } = user;
       const createdAt = new Date();
 
       try {
+        // Use merge to preserve any fields already written by Stripe webhook
         await setDoc(userRef, {
           uid,
           displayName,
@@ -84,7 +87,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           createdAt,
           updatedAt: createdAt,
           ...additionalData,
-        });
+        }, { merge: true });
 
         // Send welcome email to new user (fire-and-forget)
         if (email) {
@@ -315,6 +318,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
           }
           // Get the refreshed user from auth.currentUser (has latest emailVerified status)
           user = auth.currentUser;
+
+          // If emailVerified just changed to true, force a token refresh so subsequent
+          // API calls carry the updated email_verified claim in the ID token
+          if (user?.emailVerified && prevEmailVerifiedRef.current === false) {
+            try {
+              await user.getIdToken(true);
+            } catch (tokenError) {
+              console.warn('Failed to force token refresh after email verification:', tokenError);
+            }
+          }
         }
 
         // Check if user is allowed before processing authentication
