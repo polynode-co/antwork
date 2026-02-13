@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { useAuth } from '@/components/auth/auth-context';
 import { Link, useRouter } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
-import { Menu, X, ChevronDown, Sparkles, Zap, Calendar, Users, Megaphone } from 'lucide-react';
+import { Menu, X, ChevronDown, Sparkles, Zap, Calendar, Megaphone } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { cn } from '@/lib/utils';
 
@@ -98,7 +98,7 @@ export function Header({
                   "hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream text-palette-cream flex items-center gap-1"
                 )}
               >
-                Features
+                {t('featuresMenu')}
                 <ChevronDown className={cn("w-4 h-4 transition-transform", featuresOpen && "rotate-180")} />
               </button>
               {featuresOpen && (
@@ -106,11 +106,10 @@ export function Header({
                   <div className="bg-palette-dark-lighter border border-palette-cream/10 rounded-md shadow-lg p-2">
                   <div className="space-y-1">
                     {[
-                      { name: 'Brand DNA', slug: 'brand-dna', icon: Sparkles },
-                      { name: 'AI Content', slug: 'ai-content', icon: Zap },
-                      { name: 'Campaigns', slug: 'campaigns', icon: Megaphone },
-                      { name: 'Scheduling', slug: 'scheduling', icon: Calendar },
-                      { name: 'Collaboration', slug: 'collaboration', icon: Users },
+                      { nameKey: 'featureBrandDna' as const, slug: 'brand-dna', icon: Sparkles },
+                      { nameKey: 'featureAiContent' as const, slug: 'ai-content', icon: Zap },
+                      { nameKey: 'featureCampaigns' as const, slug: 'campaigns', icon: Megaphone },
+                      { nameKey: 'featureScheduling' as const, slug: 'scheduling', icon: Calendar },
                     ].map((feature) => {
                       const Icon = feature.icon;
                       return (
@@ -120,7 +119,7 @@ export function Header({
                           className="flex items-center gap-3 px-3 py-2 text-sm text-palette-cream/70 hover:text-palette-cream hover:bg-[#383838] dark:hover:bg-[#383838] rounded-md transition-colors"
                         >
                           <Icon className="w-5 h-5 text-palette-orange flex-shrink-0" />
-                          <span>{feature.name}</span>
+                          <span>{t(feature.nameKey)}</span>
                         </Link>
                       );
                     })}
@@ -141,7 +140,7 @@ export function Header({
                   "hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream text-palette-cream flex items-center gap-1"
                 )}
               >
-                Socials
+                {t('platformsMenu')}
                 <ChevronDown className={cn("w-4 h-4 transition-transform", socialsOpen && "rotate-180")} />
               </button>
               {socialsOpen && (
@@ -249,17 +248,16 @@ export function Header({
                 "w-full justify-between hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream text-palette-cream px-3"
               )}
             >
-              <span className="text-palette-cream">Features</span>
+              <span className="text-palette-cream">{t('featuresMenu')}</span>
               <ChevronDown className={cn("w-4 h-4 transition-transform text-palette-cream", mobileFeaturesOpen && "rotate-180")} />
             </button>
             {mobileFeaturesOpen && (
               <div className="pl-4 space-y-1 mt-1">
                 {[
-                  { name: 'Brand DNA', slug: 'brand-dna', icon: Sparkles },
-                  { name: 'AI Content', slug: 'ai-content', icon: Zap },
-                  { name: 'Campaigns', slug: 'campaigns', icon: Megaphone },
-                  { name: 'Scheduling', slug: 'scheduling', icon: Calendar },
-                  { name: 'Collaboration', slug: 'collaboration', icon: Users },
+                  { nameKey: 'featureBrandDna' as const, slug: 'brand-dna', icon: Sparkles },
+                  { nameKey: 'featureAiContent' as const, slug: 'ai-content', icon: Zap },
+                  { nameKey: 'featureCampaigns' as const, slug: 'campaigns', icon: Megaphone },
+                  { nameKey: 'featureScheduling' as const, slug: 'scheduling', icon: Calendar },
                 ].map((feature) => {
                   const Icon = feature.icon;
                   return (
@@ -276,7 +274,7 @@ export function Header({
                       )}
                     >
                       <Icon className="w-5 h-5 text-palette-orange flex-shrink-0" />
-                      <span>{feature.name}</span>
+                      <span>{t(feature.nameKey)}</span>
                     </Link>
                   );
                 })}
@@ -292,7 +290,7 @@ export function Header({
                 "w-full justify-between hover:bg-[#383838] dark:hover:bg-[#383838] hover:text-palette-cream text-palette-cream px-3"
               )}
             >
-              <span className="text-palette-cream">Socials</span>
+              <span className="text-palette-cream">{t('platformsMenu')}</span>
               <ChevronDown className={cn("w-4 h-4 transition-transform text-palette-cream", mobileSocialsOpen && "rotate-180")} />
             </button>
             {mobileSocialsOpen && (
