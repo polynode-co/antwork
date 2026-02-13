@@ -3,7 +3,7 @@ import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
-import { ArrowRight, Sparkles, Users, Calendar, Zap, Megaphone } from 'lucide-react';
+import { ArrowRight, Sparkles, Calendar, Zap, Megaphone } from 'lucide-react';
 import PageHero from '@/components/landing/page-hero';
 import Link from 'next/link';
 
@@ -74,13 +74,6 @@ export default async function FeaturesPage({
       title: String(t('list.scheduling.title')),
       description: String(t('list.scheduling.description')),
       color: 'from-green-600 to-green-700'
-    },
-    {
-      slug: 'collaboration',
-      icon: Users,
-      title: String(t('list.collaboration.title')),
-      description: String(t('list.collaboration.description')),
-      color: 'from-orange-600 to-orange-700'
     }
   ];
 

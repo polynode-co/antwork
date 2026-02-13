@@ -137,7 +137,13 @@
     "loading": "Loading...",
     "expandSidebar": "Expand",
     "collapseSidebar": "Collapse",
-    "loggingOut": "Logging out..."
+    "loggingOut": "Logging out...",
+    "featuresMenu": "Features",
+    "platformsMenu": "Platforms",
+    "featureBrandDna": "AI Brand Kit",
+    "featureAiContent": "AI Post Generator",
+    "featureCampaigns": "Campaign Planner",
+    "featureScheduling": "Content Calendar"
   },
   "workspaceForm": {
     "createDialog": {
@@ -5146,118 +5152,151 @@
     "learnMore": "Learn more",
     "list": {
       "brandDna": {
-        "title": "Brand DNA Extraction",
-        "description": "AI automatically learns your brand voice, colors, and audience from your website in seconds."
+        "title": "AI Brand Kit Generator",
+        "description": "AI-powered brand kit generator that extracts your brand voice, style guidelines, and identity from your website in seconds."
       },
       "aiContent": {
-        "title": "AI Content Generation",
-        "description": "Generate on-brand content across 8 platforms in minutes, not hours."
+        "title": "AI Social Media Post Generator",
+        "description": "AI social media post generator that creates on-brand content for Instagram, LinkedIn, Facebook, X, TikTok, and more in minutes."
       },
       "scheduling": {
-        "title": "Smart Scheduling",
-        "description": "Schedule posts across all platforms with optimal timing and automatic formatting."
-      },
-      "collaboration": {
-        "title": "Team Collaboration",
-        "description": "Manage multiple workspaces with role-based permissions and approval workflows."
+        "title": "Social Media Scheduler",
+        "description": "The social media scheduling tool that lets you schedule posts, manage your content calendar, and auto post to Instagram, LinkedIn, Facebook, X, TikTok, and more."
       },
       "campaigns": {
-        "title": "Campaign Auto-Generation",
-        "description": "Plan and auto-generate weeks of content with AI. Review, approve, and schedule across all platforms."
+        "title": "AI Social Media Campaign Planner",
+        "description": "AI social media campaign planner that auto-generates your content calendar, schedules bulk posts, and automates social media marketing across all platforms."
       }
     },
     "brandDna": {
       "meta": {
-        "title": "Brand DNA Extraction - Learn Your Brand Identity with AI | Antwork",
-        "description": "AI-powered Brand DNA extraction automatically learns your brand voice, colors, typography, and audience from your website in seconds. Start creating on-brand content instantly."
+        "title": "AI Brand Kit Generator - Brand Voice, Style Guidelines & Identity | Antwork",
+        "description": "Generate your brand guidelines template automatically with AI. Extract brand voice, tone of voice, colors, and typography from your website in seconds. The AI-powered brand kit generator for consistent brand identity."
       },
       "hero": {
-        "title": "Instant Brand DNA Extraction",
-        "subtitle": "Let AI learn your brand identity in seconds. Extract colors, voice, typography, and audience insights from your website automatically.",
-        "cta": "Try Brand DNA Extraction"
+        "title": "AI Brand Kit Generator",
+        "subtitle": "Automatically generate your brand style guidelines, brand voice, and complete brand identity from your website. Get a ready-to-use brand guidelines template in seconds.",
+        "cta": "Generate Your Brand Kit Free"
       },
       "demo": {
         "title": "See It In Action",
-        "description": "Watch how Antwork analyzes your website and extracts your complete brand profile"
+        "description": "Watch how Antwork analyzes your website and generates your complete brand guidelines and brand voice profile"
       },
       "howItWorks": {
-        "title": "How Brand DNA Extraction Works",
+        "title": "How the AI Brand Kit Generator Works",
         "steps": [
           {
             "title": "Enter Your Website",
-            "description": "Simply paste your website URL and let our AI crawl and analyze your brand."
+            "description": "Simply paste your website URL and let our AI crawl and analyze your brand identity."
           },
           {
-            "title": "AI Analyzes Your Brand",
-            "description": "Our AI examines your website's design, content, messaging, and visual identity to understand your brand."
+            "title": "AI Extracts Your Brand DNA",
+            "description": "Our AI examines your website's design, content, and messaging to extract your brand voice, tone of voice, and visual identity."
           },
           {
-            "title": "Extract Complete Profile",
-            "description": "Get a comprehensive brand profile including colors, fonts, voice, tone, and target audience."
+            "title": "Get Your Brand Guidelines",
+            "description": "Receive a complete brand guidelines template including colors, fonts, brand voice examples, tone of voice, and target audience."
           },
           {
             "title": "Generate On-Brand Content",
-            "description": "Use your Brand DNA to automatically generate content that matches your unique brand identity."
+            "description": "Use your brand style guidelines to automatically generate content that matches your unique brand identity across every platform."
           }
         ]
       },
       "highlights": {
-        "title": "Powerful Brand Analysis",
-        "subtitle": "Everything you need to understand and maintain your brand identity",
+        "title": "Complete Brand Identity Analysis",
+        "subtitle": "Everything you need to create, understand, and maintain your brand style guidelines",
         "items": [
           {
             "title": "Visual Identity Extraction",
-            "description": "Automatically extract brand colors, logo, typography, and design elements from your website."
+            "description": "Automatically extract brand colors, logo, typography, and design elements to build your brand identity guidelines."
           },
           {
-            "title": "Voice & Tone Analysis",
-            "description": "AI learns your brand's communication style, tone, and messaging patterns."
+            "title": "Brand Voice & Tone Analysis",
+            "description": "AI analyzes and defines your brand voice, brand tone of voice, and messaging patterns — with real brand voice examples from your content."
           },
           {
             "title": "Audience Insights",
-            "description": "Understand your target audience based on your content and positioning."
+            "description": "Understand your target audience based on your content and market positioning."
           },
           {
-            "title": "Industry Context",
-            "description": "Get relevant industry keywords and positioning insights for your market."
+            "title": "Brand Guidelines Template",
+            "description": "Get a structured brand guidelines template covering voice, visuals, and positioning — ready to share with your team."
           },
           {
             "title": "One-Click Updates",
-            "description": "Re-analyze your website anytime to keep your Brand DNA fresh and current."
+            "description": "Re-analyze your website anytime to keep your brand style guidelines fresh and current."
           },
           {
             "title": "Multi-Brand Support",
-            "description": "Manage multiple brands with separate DNA profiles in different workspaces."
+            "description": "Manage multiple brand identities with separate brand guidelines in different workspaces."
           }
         ]
       },
       "useCases": {
         "title": "Perfect For Every Team",
-        "subtitle": "See how different teams use Brand DNA to maintain consistency",
+        "subtitle": "See how different teams use the AI brand kit generator to maintain brand consistency",
         "cases": [
           {
             "title": "Agencies Managing Multiple Clients",
-            "description": "Extract and store Brand DNA for each client to ensure consistent, on-brand content across all campaigns."
+            "description": "Generate brand guidelines for each client to ensure consistent, on-brand content across all campaigns."
           },
           {
             "title": "Growing Startups",
-            "description": "Establish and maintain brand consistency as your team grows and more people create content."
+            "description": "Create brand style guidelines and define your brand voice as your team grows and more people create content."
           },
           {
             "title": "Enterprise Marketing Teams",
-            "description": "Ensure brand guidelines are followed across departments and regional teams automatically."
+            "description": "Ensure brand identity guidelines are followed across departments and regional teams automatically."
           },
           {
             "title": "Content Creators",
-            "description": "Build your personal brand with AI that understands your unique voice and style."
+            "description": "Define your personal brand voice and tone of voice with AI that understands your unique style."
           },
           {
             "title": "SaaS Companies",
-            "description": "Maintain consistent product messaging across all channels and customer touchpoints."
+            "description": "Build brand guidelines that maintain consistent product messaging across all channels and customer touchpoints."
           },
           {
             "title": "E-commerce Brands",
-            "description": "Keep product descriptions, social posts, and marketing copy perfectly aligned with your brand."
+            "description": "Keep product descriptions, social posts, and marketing copy aligned with your brand identity guidelines."
+          }
+        ]
+      },
+      "faq": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "What is Brand Voice and why does it matter?",
+            "answer": "Brand voice is the consistent personality and style your brand uses across all communication. It defines how you sound to your audience — whether professional, playful, authoritative, or friendly. A well-defined brand voice builds recognition and trust, making your content instantly recognizable. Antwork's AI analyzes your existing content to identify and document your unique brand voice automatically."
+          },
+          {
+            "question": "What are brand guidelines and how do I create them?",
+            "answer": "Brand guidelines are a set of rules that define how your brand is presented visually and verbally. They typically include your logo usage, color palette, typography, brand voice, tone of voice, and messaging standards. Instead of spending weeks creating them manually, Antwork generates a complete brand guidelines template in seconds by analyzing your website — covering colors, fonts, voice, tone, and audience."
+          },
+          {
+            "question": "Can you share brand voice examples?",
+            "answer": "Brand voice examples vary by industry and personality. A tech startup might use a casual, innovative voice ('We're rethinking how teams collaborate'), while a law firm uses an authoritative, trustworthy tone ('Our expertise protects your interests'). Antwork extracts real brand voice examples directly from your website content, so your guidelines reflect how you actually communicate — not generic templates."
+          },
+          {
+            "question": "What is brand tone of voice and how is it different from brand voice?",
+            "answer": "Brand voice is your consistent personality (e.g., friendly, expert), while brand tone of voice is how that personality adapts to different situations. Your voice stays the same, but your tone might shift — more empathetic in support messages, more energetic in product launches. Antwork identifies both your core brand voice and the tonal variations in your content to give you a complete picture."
+          },
+          {
+            "question": "How does an AI brand kit generator work?",
+            "answer": "An AI brand kit generator analyzes your website to automatically extract your brand identity elements — colors, typography, logo, voice, tone, and target audience. Instead of manually building brand guidelines from scratch, the AI does a deep analysis of your existing content and design to create a comprehensive brand kit in seconds. Antwork's generator goes beyond surface-level extraction by understanding your messaging patterns and audience positioning."
+          },
+          {
+            "question": "What's included in the brand guidelines template?",
+            "answer": "Antwork's brand guidelines template includes your brand colors (with hex codes), typography and font pairings, brand voice definition with real examples, tone of voice guidelines, target audience profile, and core messaging pillars. Everything is structured and ready to share with your team or use as the foundation for all AI-generated content across your social media channels."
+          },
+          {
+            "question": "Can I use this for multiple brands?",
+            "answer": "Yes. Antwork supports multiple workspaces, each with its own Brand DNA profile. This is ideal for agencies managing multiple clients or companies with sub-brands. Each workspace generates independent brand guidelines, brand voice profiles, and content — so switching between brands is seamless and every post stays perfectly on-brand."
+          },
+          {
+            "question": "Do I need brand tone of voice examples to get started?",
+            "answer": "No. You don't need to prepare any brand tone of voice examples beforehand. Antwork's AI extracts them directly from your website content. It identifies how your tone shifts across different contexts — from product pages to blog posts to support content — and documents these variations automatically. You can review and refine the results at any time."
           }
         ]
       },
@@ -5265,103 +5304,140 @@
         "title": "Explore Related Features"
       },
       "cta": {
-        "title": "Ready to Extract Your Brand DNA?",
-        "description": "Join thousands of teams using AI to maintain perfect brand consistency across all channels.",
+        "title": "Ready to Generate Your Brand Guidelines?",
+        "description": "Join thousands of teams using AI to create brand style guidelines and maintain brand voice consistency across all channels.",
         "button": "Start Free Trial"
       }
     },
     "aiContent": {
       "meta": {
-        "title": "AI Content Generation - Create On-Brand Social Media Content | Antwork",
-        "description": "Generate high-quality, on-brand social media content with AI for LinkedIn, Instagram, X, Facebook, TikTok, and more. Get engaging content using your brand DNA in minutes."
+        "title": "AI Social Media Post Generator - Create Content for Every Platform | Antwork",
+        "description": "Free AI social media post generator for Instagram, Facebook, LinkedIn, X, TikTok and more. The best social media content creation tool that generates on-brand posts in minutes."
       },
       "hero": {
-        "title": "AI Content Generation",
-        "subtitle": "Generate engaging, on-brand content for 8 platforms in minutes. Chat with AI to refine your posts in real-time with inline suggestions.",
-        "cta": "Try AI Content Generation"
+        "title": "AI Social Media Post Generator",
+        "subtitle": "The social media content creation tool that generates on-brand posts for Instagram, LinkedIn, Facebook, X, TikTok, YouTube, Threads, and Pinterest. Create weeks of content in minutes, not hours.",
+        "cta": "Try the AI Post Generator Free"
       },
       "demo": {
-        "title": "See AI Content Creation",
-        "description": "Watch how our AI generates platform-optimized content based on your Brand DNA"
+        "title": "See the AI Post Generator in Action",
+        "description": "Watch how our AI social media content generator creates platform-optimized posts from your Brand DNA"
       },
       "howItWorks": {
-        "title": "How AI Content Generation Works",
+        "title": "How the AI Social Media Post Generator Works",
         "steps": [
           {
-            "title": "Describe Your Topic",
-            "description": "Tell our AI what you want to post about - a product launch, industry news, thought leadership, or anything else."
+            "title": "Describe Your Topic or Idea",
+            "description": "Tell our AI content idea generator what you want to post about — a product launch, industry news, thought leadership, or any topic. It turns a single idea into multi-platform content."
           },
           {
-            "title": "AI Creates Multiple Versions",
-            "description": "Get platform-optimized variations for LinkedIn, Instagram, X, TikTok, and more - all matching your Brand DNA."
+            "title": "AI Generates Posts for Every Platform",
+            "description": "Get platform-optimized variations instantly: an AI Instagram post generator for visual captions, an AI LinkedIn post generator for professional content, an AI Facebook post generator for engagement, and more — all matching your Brand DNA."
           },
           {
-            "title": "Review & Refine",
-            "description": "Review AI suggestions with inline edits. Accept or reject changes in real-time to perfect your content."
+            "title": "Review & Refine with AI Chat",
+            "description": "Review AI suggestions with inline edits. Accept or reject changes in real-time, or chat with AI to adjust tone, length, and messaging to perfection."
           },
           {
-            "title": "Refine & Publish",
-            "description": "Use our AI chat to refine content, adjust tone, or make changes. Then schedule across all platforms."
+            "title": "Schedule & Publish Everywhere",
+            "description": "Finalize your AI-generated content and schedule it across all platforms from a single dashboard. Consistent social media content creation, on autopilot."
           }
         ]
       },
       "highlights": {
-        "title": "Smart Content Creation",
-        "subtitle": "AI that understands your brand and each platform's unique requirements",
+        "title": "The Best AI Social Media Post Generator",
+        "subtitle": "A complete social media content creation tool that understands your brand and each platform's unique requirements",
         "items": [
           {
-            "title": "Multi-Platform Optimization",
-            "description": "Generate content optimized for LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads, and Pinterest."
+            "title": "8-Platform Post Generator",
+            "description": "Generate optimized posts for LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads, and Pinterest — each adapted to the platform's format and audience."
           },
           {
-            "title": "Real-Time Refinement",
-            "description": "Chat with AI to refine content, adjust tone, or make changes. See inline suggestions you can accept or reject."
+            "title": "Real-Time AI Chat Refinement",
+            "description": "Chat with AI to refine content, adjust tone, or make changes. See inline suggestions you can accept or reject — like having a copywriter on demand."
           },
           {
             "title": "Brand Voice Matching",
-            "description": "AI uses your Brand DNA to ensure every post sounds authentically like your brand."
+            "description": "Every post sounds authentically like your brand. The AI uses your Brand DNA to maintain your voice across all AI-generated content for social media."
           },
           {
             "title": "Smart Hashtag Generation",
-            "description": "Get platform-specific, trending hashtags that boost discoverability."
+            "description": "Get platform-specific, trending hashtags that boost discoverability. Our AI analyzes what performs best for your niche and audience."
           },
           {
-            "title": "AI Chat Refinement",
-            "description": "Chat with AI to refine tone, length, call-to-action, or any other aspect of your content."
+            "title": "AI Content Idea Generator",
+            "description": "Stuck on what to post? The built-in AI content idea generator suggests topics, angles, and content themes based on your industry and audience."
           },
           {
-            "title": "Content Variations",
-            "description": "Generate multiple versions to test different approaches and find what resonates."
+            "title": "Content Variations & A/B Testing",
+            "description": "Generate multiple versions of every post to test different approaches. Find what resonates best with your audience across platforms."
           }
         ]
       },
       "useCases": {
-        "title": "Content Creation Made Easy",
-        "subtitle": "See how teams use AI to create more content, faster",
+        "title": "Social Media Content Creation Made Easy",
+        "subtitle": "See how teams use the AI post generator to create more content, faster",
         "cases": [
           {
             "title": "Thought Leadership Posts",
-            "description": "Share industry insights and expertise with well-researched, cited content that establishes authority."
+            "description": "Use the AI LinkedIn post generator to share industry insights and expertise with well-researched content that establishes authority."
           },
           {
-            "title": "Product Announcements",
-            "description": "Launch new features or products with perfectly crafted posts for each platform."
+            "title": "Product Launches & Announcements",
+            "description": "Generate coordinated announcements across all platforms. One idea becomes optimized posts for Instagram, LinkedIn, Facebook, X, and TikTok."
           },
           {
-            "title": "Educational Content",
-            "description": "Create how-to guides, tips, and tutorials that provide real value to your audience."
+            "title": "Educational Content & How-To Guides",
+            "description": "Create how-to guides, tips, and tutorials that provide real value. The AI adapts educational content for each platform's format."
           },
           {
-            "title": "Company News & Updates",
-            "description": "Share company milestones, team updates, and achievements with authentic, engaging content."
+            "title": "Visual-First Social Content",
+            "description": "The AI Instagram post generator crafts engaging captions and stories, while the AI Facebook post generator creates share-worthy content that drives engagement."
           },
           {
             "title": "Industry News Commentary",
-            "description": "React to trending topics with timely, insightful commentary backed by sources."
+            "description": "React to trending topics with timely, insightful commentary. Generate responses across all platforms in minutes, not hours."
           },
           {
-            "title": "Campaign Content",
-            "description": "Generate complete campaign content across all platforms while maintaining perfect brand consistency."
+            "title": "Full Campaign Content",
+            "description": "Generate a complete social media content creation campaign across all platforms from a single brief, maintaining perfect brand consistency throughout."
+          }
+        ]
+      },
+      "faq": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "What is an AI social media post generator?",
+            "answer": "An AI social media post generator is a tool that uses artificial intelligence to create ready-to-publish social media posts. Unlike generic AI writers, Antwork's post generator uses your Brand DNA — your voice, tone, colors, and audience — to produce content that sounds like you wrote it. It generates optimized posts for Instagram, LinkedIn, Facebook, X, TikTok, YouTube, Threads, and Pinterest from a single topic."
+          },
+          {
+            "question": "Is the AI social media post generator free?",
+            "answer": "Yes, Antwork offers a free 7-day trial that includes full access to the AI social media post generator. You can generate unlimited on-brand posts across all 8 platforms during the trial. After that, paid plans start affordable and scale with your needs."
+          },
+          {
+            "question": "How is this different from other social media content creation tools?",
+            "answer": "Most social media content creation tools generate generic text that sounds robotic. Antwork is different because it first extracts your Brand DNA from your website — your voice, tone, visual identity, and target audience. Every post it generates is already on-brand, so you spend minutes editing instead of hours rewriting. It's a complete social media content creation app: generate, refine, schedule, and publish from one place."
+          },
+          {
+            "question": "Can I use it as an AI Instagram post generator?",
+            "answer": "Absolutely. Antwork works as a dedicated AI Instagram post generator that creates engaging captions, story ideas, and Reels scripts optimized for Instagram's format. It includes relevant hashtags, appropriate length, and visual-first messaging — all matching your brand voice."
+          },
+          {
+            "question": "Does it work as an AI LinkedIn post generator too?",
+            "answer": "Yes. The AI LinkedIn post generator creates professional, thought-leadership content optimized for LinkedIn's algorithm. It formats posts with hooks, insights, and calls-to-action that drive engagement on the platform — all while maintaining your brand's professional voice."
+          },
+          {
+            "question": "Can I generate Facebook posts with AI?",
+            "answer": "Yes. The AI Facebook post generator creates share-worthy content optimized for Facebook's engagement patterns. Whether it's a company update, promotional post, or community-building content, the AI adapts your message for maximum reach and interaction on Facebook."
+          },
+          {
+            "question": "What makes this the best AI social media post generator?",
+            "answer": "Three things set Antwork apart: (1) Brand DNA integration — it doesn't just write generic posts, it writes as your brand. (2) Multi-platform generation — one idea becomes 8 platform-optimized posts. (3) AI chat refinement — you can chat with AI to adjust tone, length, or messaging in real-time, with inline suggestions you can accept or reject."
+          },
+          {
+            "question": "Can I use this as an AI content idea generator?",
+            "answer": "Yes. Beyond generating posts, Antwork includes a built-in AI content idea generator that suggests topics, angles, and content themes based on your industry, audience, and brand positioning. It helps you overcome creative blocks and maintain a consistent publishing schedule."
           }
         ]
       },
@@ -5369,103 +5445,140 @@
         "title": "Explore Related Features"
       },
       "cta": {
-        "title": "Ready to Create Better Content?",
-        "description": "Join teams creating authentic, engaging social media content with AI in minutes instead of hours.",
-        "button": "Start Creating Content"
+        "title": "Try the AI Social Media Post Generator Free",
+        "description": "Join thousands of teams using the best social media content creation tool to generate on-brand posts for Instagram, LinkedIn, Facebook, X, and more — in minutes.",
+        "button": "Start Generating Posts Free"
       }
     },
     "scheduling": {
       "meta": {
-        "title": "Smart Scheduling - Multi-Platform Social Media Scheduler | Antwork",
-        "description": "Schedule posts across LinkedIn, Instagram, X, Facebook, TikTok, YouTube, and more. Optimal timing suggestions, queue management, and automatic formatting."
+        "title": "Social Media Scheduler - Content Calendar & Scheduling Tool | Antwork",
+        "description": "Free social media scheduling tool to schedule posts across Instagram, LinkedIn, X, Facebook, TikTok, YouTube, and more. Built-in content calendar, best time to post suggestions, and social media automation for every platform."
       },
       "hero": {
-        "title": "Smart Multi-Platform Scheduling",
-        "subtitle": "Schedule posts across all platforms with optimal timing suggestions, automatic formatting, and queue management. Publish at the perfect time, every time.",
-        "cta": "Try Smart Scheduling"
+        "title": "Social Media Scheduler & Content Calendar",
+        "subtitle": "The social media scheduling tool that lets you schedule social media posts across 8 platforms, find the best time to post, and auto post content with built-in social media automation. Plan your entire social media content calendar in minutes.",
+        "cta": "Try the Social Media Scheduler Free"
       },
       "demo": {
-        "title": "See Scheduling In Action",
-        "description": "Watch how easy it is to schedule content across multiple platforms"
+        "title": "See the Social Media Scheduling Tool in Action",
+        "description": "Watch how Antwork lets you schedule social media posts, manage your content calendar, and auto post across every platform"
       },
       "howItWorks": {
-        "title": "How Smart Scheduling Works",
+        "title": "How the Social Media Scheduler Works",
         "steps": [
           {
-            "title": "Create Your Content",
-            "description": "Write or generate content with AI, add media, and select which platforms to publish to."
+            "title": "Create or Generate Content",
+            "description": "Write posts manually or use the AI post generator to create on-brand content. Add media, hashtags, and select which platforms to publish to — all from one social media scheduling tool."
           },
           {
-            "title": "Choose Optimal Times",
-            "description": "Get AI-powered suggestions for the best times to post based on your audience engagement patterns."
+            "title": "Find the Best Time to Post",
+            "description": "Get AI-powered suggestions for the best time to post on social media based on your audience engagement patterns. Optimize timing for each platform automatically."
           },
           {
-            "title": "Review Calendar View",
-            "description": "See your entire content calendar at a glance. Drag and drop to reschedule posts easily."
+            "title": "Plan Your Content Calendar",
+            "description": "Visualize your entire social media content calendar at a glance. Drag and drop to reschedule posts, spot gaps in your content strategy, and maintain a consistent posting cadence."
           },
           {
-            "title": "Publish Automatically",
-            "description": "Posts go live automatically at the scheduled time with platform-specific formatting applied."
+            "title": "Auto Post & Publish",
+            "description": "Posts go live automatically at the scheduled time with platform-specific formatting applied. Social media automation handles the publishing so you can focus on strategy."
           }
         ]
       },
       "highlights": {
-        "title": "Powerful Scheduling Features",
-        "subtitle": "Everything you need to manage your content calendar efficiently",
+        "title": "The Complete Social Media Scheduling Tool",
+        "subtitle": "Everything you need to schedule social media posts, manage your content calendar, and automate publishing",
         "items": [
           {
-            "title": "Multi-Platform Publishing",
-            "description": "Schedule to LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads, and Pinterest from one place."
+            "title": "8-Platform Social Media Scheduler",
+            "description": "Schedule social media posts to LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads, and Pinterest — all from one social media scheduling tool."
           },
           {
-            "title": "Optimal Time Suggestions",
-            "description": "AI analyzes your audience to suggest the best times to post for maximum engagement."
+            "title": "Best Time to Post Suggestions",
+            "description": "AI analyzes your audience to find the best time to post on social media for maximum engagement. Get platform-specific timing recommendations for every post."
           },
           {
-            "title": "Calendar View",
-            "description": "Visualize your entire content strategy with an intuitive calendar interface."
+            "title": "Visual Content Calendar",
+            "description": "Plan and manage your social media content calendar with an intuitive drag-and-drop interface. See your entire content strategy across days, weeks, and months."
           },
           {
-            "title": "Queue Management",
-            "description": "Set up posting queues that automatically distribute content at optimal intervals."
+            "title": "Queue & Auto Post",
+            "description": "Set up posting queues that auto post content at optimal intervals. Social media automation distributes your content throughout the day without manual scheduling."
           },
           {
-            "title": "Automatic Formatting",
-            "description": "Posts are automatically formatted for each platform's specific requirements and character limits."
+            "title": "Automatic Platform Formatting",
+            "description": "Posts are automatically formatted for each platform's requirements — character limits, hashtag optimization, mention formatting, and media sizing handled for you."
           },
           {
-            "title": "Timezone Support",
-            "description": "Schedule posts in any timezone to reach global audiences at the right local time."
+            "title": "Global Timezone Scheduling",
+            "description": "Schedule posts in any timezone to reach global audiences at the right local time. Perfect for international social media marketing automation."
           }
         ]
       },
       "useCases": {
-        "title": "Schedule Smarter, Not Harder",
-        "subtitle": "See how teams use smart scheduling to stay consistent",
+        "title": "Schedule Social Media Posts for Every Need",
+        "subtitle": "See how teams use the social media scheduling tool to stay consistent and save time",
         "cases": [
           {
-            "title": "Consistent Daily Posting",
-            "description": "Set up queues to maintain consistent presence without manual daily work."
+            "title": "Agencies Managing Client Calendars",
+            "description": "Manage multiple social media content calendars across different brands. Schedule social media posts for every client from a single dashboard with workspace separation."
           },
           {
-            "title": "Global Campaigns",
-            "description": "Schedule posts to reach audiences in different timezones at optimal local times."
+            "title": "Small Business Social Media Automation",
+            "description": "Auto post to all your social media platforms without hiring a dedicated manager. The social media scheduler handles publishing while you focus on your business."
           },
           {
-            "title": "Product Launches",
-            "description": "Coordinate multi-platform launch announcements to go live simultaneously."
+            "title": "Product Launches & Campaigns",
+            "description": "Coordinate multi-platform launch announcements that go live simultaneously. Schedule social media posts in advance and let automation handle the execution."
           },
           {
-            "title": "Content Series",
-            "description": "Plan and schedule entire content series in advance to maintain narrative flow."
+            "title": "Content Creators & Influencers",
+            "description": "Build a social media content calendar weeks in advance. Batch-create content, find the best time to post, and maintain a consistent presence across every platform."
           },
           {
-            "title": "Event Coverage",
-            "description": "Pre-schedule event content and announcements to ensure timely posting during busy events."
+            "title": "Enterprise Marketing Teams",
+            "description": "Social media marketing automation at scale. Schedule posts across departments, regions, and sub-brands with approval workflows and role-based permissions."
           },
           {
-            "title": "Batch Content Creation",
-            "description": "Create a week or month of content in one session, then schedule it strategically."
+            "title": "E-commerce & Seasonal Planning",
+            "description": "Plan seasonal campaigns, holiday promotions, and product drops on your content calendar. Schedule social media posts months ahead and auto post on the right day."
+          }
+        ]
+      },
+      "faq": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "What is a social media scheduler and why do I need one?",
+            "answer": "A social media scheduler is a tool that lets you plan, create, and schedule social media posts in advance across multiple platforms. Instead of manually posting in real-time, you can batch-create content and set it to auto post at the best time for engagement. Antwork's social media scheduling tool supports 8 platforms — Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Threads, and Pinterest — so you can manage all your accounts from one place."
+          },
+          {
+            "question": "What is the best time to post on social media?",
+            "answer": "The best time to post on social media varies by platform and audience. Generally, weekday mornings (9-11 AM) and early afternoons (1-3 PM) see higher engagement for LinkedIn and Facebook, while Instagram and TikTok perform well in evenings (7-9 PM). However, optimal timing depends on your specific audience's behavior. Antwork's social media scheduler uses AI to analyze your audience engagement patterns and recommends the best time to post for each platform automatically."
+          },
+          {
+            "question": "How do I schedule social media posts across multiple platforms?",
+            "answer": "With Antwork's social media scheduling tool, you create or generate content once, select which platforms to publish to, and choose your posting time. The scheduler automatically formats each post for the platform's specific requirements — character limits, hashtags, media sizing — and publishes it at the scheduled time. You can schedule individual posts or set up recurring queues to auto post content at regular intervals."
+          },
+          {
+            "question": "What is a social media content calendar and how do I create one?",
+            "answer": "A social media content calendar is a visual plan of what you'll post, when, and on which platforms. It helps you maintain consistency, spot content gaps, and align posts with campaigns or events. To create one in Antwork, simply schedule your posts and they automatically appear on the visual calendar. You can drag and drop to reschedule, view by day, week, or month, and see your entire content strategy at a glance."
+          },
+          {
+            "question": "Can I auto post to all social media platforms at once?",
+            "answer": "Yes. Antwork's social media automation lets you auto post to Instagram, LinkedIn, X (Twitter), Facebook, TikTok, YouTube, Threads, and Pinterest simultaneously or at staggered times. Each post is automatically formatted for the target platform's requirements, so a single piece of content gets optimized versions everywhere. You can also set platform-specific variations if you want different messaging for different audiences."
+          },
+          {
+            "question": "Is there a free social media scheduling tool?",
+            "answer": "Antwork offers a free trial so you can test the full social media scheduling tool before committing. Unlike limited free schedulers, the trial gives you access to all features — multi-platform scheduling, content calendar, best time to post suggestions, AI content generation, and social media automation — across all 8 supported platforms."
+          },
+          {
+            "question": "How does social media automation save time?",
+            "answer": "Social media automation eliminates repetitive tasks like manually posting at specific times, reformatting content for each platform, and switching between apps. With Antwork's social media scheduling tool, you can batch-create a week or month of content in one session, set it to auto post at optimal times, and let the automation handle the rest. Teams typically save 5-10 hours per week compared to manual posting."
+          },
+          {
+            "question": "What makes Antwork different from other social media scheduling tools?",
+            "answer": "Antwork combines a social media scheduler with AI content generation and Brand DNA technology. While other scheduling tools only let you schedule pre-written posts, Antwork generates on-brand content using your brand voice, suggests the best time to post, and schedules everything from a single content calendar. It's a complete social media automation platform — from content creation to publishing — not just a scheduling tool."
           }
         ]
       },
@@ -5473,127 +5586,27 @@
         "title": "Explore Related Features"
       },
       "cta": {
-        "title": "Ready to Master Your Schedule?",
-        "description": "Join teams saving hours every week with smart, automated social media scheduling.",
-        "button": "Start Scheduling"
-      }
-    },
-    "collaboration": {
-      "meta": {
-        "title": "Team Collaboration - Multi-Workspace Social Media Management | Antwork",
-        "description": "Manage multiple brands and clients with role-based permissions, approval workflows, and team collaboration. Perfect for agencies and enterprise teams."
-      },
-      "hero": {
-        "title": "Powerful Team Collaboration",
-        "subtitle": "Manage multiple workspaces with role-based permissions, approval workflows, and seamless team coordination. Perfect for agencies and growing teams.",
-        "cta": "Try Team Collaboration"
-      },
-      "demo": {
-        "title": "See Team Collaboration",
-        "description": "Watch how teams work together efficiently with workspaces and approvals"
-      },
-      "howItWorks": {
-        "title": "How Team Collaboration Works",
-        "steps": [
-          {
-            "title": "Create Workspaces",
-            "description": "Set up separate workspaces for different brands, clients, or departments with isolated content and settings."
-          },
-          {
-            "title": "Invite Team Members",
-            "description": "Add team members and assign roles: Admin, Editor, or Contributor with appropriate permissions."
-          },
-          {
-            "title": "Set Up Approvals",
-            "description": "Configure approval workflows so content is reviewed before publishing. Perfect for client approvals or compliance."
-          },
-          {
-            "title": "Collaborate Seamlessly",
-            "description": "Team members can create, review, and approve content with clear visibility of who did what and when."
-          }
-        ]
-      },
-      "highlights": {
-        "title": "Built for Teams",
-        "subtitle": "Everything you need to collaborate effectively on social media",
-        "items": [
-          {
-            "title": "Multi-Workspace Management",
-            "description": "Manage unlimited workspaces for different brands, clients, or departments in one account."
-          },
-          {
-            "title": "Role-Based Permissions",
-            "description": "Control what each team member can do with Admin, Editor, and Contributor roles."
-          },
-          {
-            "title": "Approval Workflows",
-            "description": "Set up multi-level approval processes to ensure content meets your standards before publishing."
-          },
-          {
-            "title": "Activity Feed",
-            "description": "See who created, edited, or approved content with a complete audit trail."
-          },
-          {
-            "title": "Team Comments",
-            "description": "Leave feedback and discuss content directly within posts before they go live."
-          },
-          {
-            "title": "Client Access",
-            "description": "Give clients view-only or approval access without exposing your full workspace."
-          }
-        ]
-      },
-      "useCases": {
-        "title": "Perfect for Every Team Structure",
-        "subtitle": "See how different teams collaborate effectively",
-        "cases": [
-          {
-            "title": "Agencies Managing Multiple Clients",
-            "description": "Separate workspace for each client with brand-specific settings and team members."
-          },
-          {
-            "title": "Enterprise Marketing Departments",
-            "description": "Coordinate across multiple departments, regions, or product lines with dedicated workspaces."
-          },
-          {
-            "title": "Regulated Industries",
-            "description": "Ensure compliance with mandatory approval workflows before any content goes live."
-          },
-          {
-            "title": "Growing Startups",
-            "description": "Add team members as you scale without losing control over your brand voice and quality."
-          },
-          {
-            "title": "Franchise Organizations",
-            "description": "Give each franchise location its own workspace while maintaining brand consistency."
-          },
-          {
-            "title": "In-House Teams with Contractors",
-            "description": "Collaborate with freelancers and contractors with appropriate access controls."
-          }
-        ]
-      },
-      "related": {
-        "title": "Explore Related Features"
-      },
-      "cta": {
-        "title": "Ready to Empower Your Team?",
-        "description": "Join agencies and enterprises using Antwork to coordinate social media across teams and clients.",
-        "button": "Start Collaborating"
+        "title": "Ready to Automate Your Social Media Schedule?",
+        "description": "Join thousands of teams using Antwork's social media scheduling tool to plan content calendars, find the best time to post, and auto post across every platform.",
+        "button": "Start Scheduling Free"
       }
     },
     "campaigns": {
       "meta": {
-        "title": "Campaign Auto-Generation - AI-Powered Social Media Campaigns | Antwork",
-        "description": "Create multi-post campaigns automatically with AI. Schedule weeks of content in minutes using your Brand DNA. Review and approve before publishing."
+        "title": "AI Social Media Campaign Planner - Auto-Generate & Schedule Campaigns | Antwork",
+        "description": "AI social media campaign planner that auto-generates your content calendar and schedules bulk posts across all platforms. The best social media marketing automation tool for batch content creation and campaign management."
       },
       "hero": {
-        "title": "Campaign Auto-Generation",
-        "subtitle": "Plan, generate, and schedule weeks of social media content in minutes. AI creates on-brand posts for your entire campaign.",
-        "cta": "Try Campaign Generation"
+        "title": "AI Social Media Campaign Planner",
+        "subtitle": "The social media campaign planner that auto-generates your entire content calendar in minutes. Plan social media content, automate social media posts, and schedule bulk campaigns across every platform — all powered by AI and your Brand DNA.",
+        "cta": "Try the Campaign Planner Free"
+      },
+      "demo": {
+        "title": "See the AI Campaign Planner in Action",
+        "description": "Watch how Antwork auto-generates weeks of on-brand social media content, builds your content calendar, and schedules posts across all platforms"
       },
       "workflow": {
-        "title": "How Campaign Generation Works",
+        "title": "How the AI Social Media Campaign Planner Works",
         "subtitle": "From idea to scheduled posts in 4 simple steps",
         "step1": {
           "title": "Create Campaign",
@@ -5667,77 +5680,131 @@
           ]
         }
       },
-      "features": {
-        "title": "Everything You Need for Campaign Success",
-        "aiGeneration": {
-          "title": "AI Content Generation",
-          "description": "Generate weeks of content in minutes using your Brand DNA"
-        },
-        "multiPlatform": {
-          "title": "Multi-Platform Publishing",
-          "description": "One campaign, all platforms - X, LinkedIn, Facebook, Instagram, and more"
-        },
-        "smartScheduling": {
-          "title": "Smart Scheduling",
-          "description": "Automatic date calculation based on your frequency settings"
-        },
-        "reviewApproval": {
-          "title": "Review & Approval",
-          "description": "Review and edit every post before it goes live"
-        },
-        "flexible": {
-          "title": "Flexible Frequency",
-          "description": "Daily, weekly, bi-weekly, monthly, or custom schedules"
-        },
-        "brandConsistency": {
-          "title": "Brand Consistency",
-          "description": "RAG-powered generation ensures every post matches your brand voice"
-        }
+      "howItWorks": {
+        "title": "How the AI Campaign Planner Works",
+        "steps": [
+          {
+            "title": "Set Up Your Campaign",
+            "description": "Define your social media campaign strategy — name, dates, posting frequency, target platforms, and goals. The campaign planner calculates how many posts you need automatically."
+          },
+          {
+            "title": "AI Generates Your Content Calendar",
+            "description": "Our AI content calendar generator creates weeks of on-brand posts using your Brand DNA. Batch content creation across Instagram, LinkedIn, Facebook, X, TikTok, and more — in under 2 minutes."
+          },
+          {
+            "title": "Review, Edit & Refine with AI",
+            "description": "Review every generated post before it goes live. Edit content, adjust dates, or chat with AI to refine tone, messaging, and hashtags. Full social media campaign management in one place."
+          },
+          {
+            "title": "Approve & Auto-Schedule",
+            "description": "Approve your posts and let the social media marketing automation take over. Bulk social media posting across all connected platforms with auto-publishing at optimal times."
+          }
+        ]
       },
-      "benefits": {
-        "title": "Transform Your Content Workflow",
-        "before": {
-          "title": "Without Campaigns",
-          "point1": "Manual posting every day",
-          "point2": "Inconsistent schedule",
-          "point3": "Off-brand content",
-          "point4": "Time-consuming planning"
-        },
-        "after": {
-          "title": "With Campaigns",
-          "point1": "Automated posting workflow",
-          "point2": "Consistent presence",
-          "point3": "On-brand every time",
-          "point4": "Plan weeks in minutes"
-        }
+      "highlights": {
+        "title": "Complete Social Media Campaign Management",
+        "subtitle": "Everything you need to plan social media content, automate campaigns, and maintain brand consistency at scale",
+        "items": [
+          {
+            "title": "AI Content Calendar Generator",
+            "description": "Auto-generate a full social media content calendar from a single campaign brief. Weeks of posts created in minutes, not hours — the fastest way to plan social media content."
+          },
+          {
+            "title": "Bulk Social Media Posting",
+            "description": "Create and schedule dozens of posts at once with batch content creation. One campaign generates platform-optimized content for Instagram, LinkedIn, Facebook, X, TikTok, and more."
+          },
+          {
+            "title": "Social Media Marketing Automation",
+            "description": "Automate social media posts from creation to publishing. Set your frequency, let AI generate the content, approve, and posts go live automatically — true marketing automation."
+          },
+          {
+            "title": "Brand Voice Consistency",
+            "description": "Every post matches your brand voice, tone, and style. AI uses your Brand DNA to ensure on-brand content across every platform and every post in the campaign."
+          },
+          {
+            "title": "Flexible Campaign Scheduling",
+            "description": "Choose your posting frequency: multiple times daily, daily, weekly, or custom schedules. The campaign planner automatically calculates dates and distributes content evenly."
+          },
+          {
+            "title": "Review & Approval Workflow",
+            "description": "Full control over every post before publishing. Review drafts, edit with AI assistance, and approve content — built-in social media campaign management for teams."
+          }
+        ]
       },
       "useCases": {
-        "title": "Perfect for Every Campaign Type",
-        "productLaunch": {
-          "title": "Product Launches",
-          "description": "Schedule coordinated announcements across all platforms"
-        },
-        "eventPromotion": {
-          "title": "Event Promotion",
-          "description": "Build anticipation with pre-event, during, and post-event content"
-        },
-        "contentSeries": {
-          "title": "Content Series",
-          "description": "Maintain narrative flow with scheduled series posts"
-        },
-        "seasonal": {
-          "title": "Seasonal Campaigns",
-          "description": "Plan holiday and seasonal campaigns in advance"
-        },
-        "awareness": {
-          "title": "Brand Awareness",
-          "description": "Consistent posting for long-term brand building"
-        }
+        "title": "Built for Every Social Media Campaign Strategy",
+        "subtitle": "See how teams use the AI campaign planner to automate their content workflow",
+        "cases": [
+          {
+            "title": "Product Launch Campaigns",
+            "description": "Auto-generate coordinated launch announcements across all platforms. One campaign brief creates weeks of teaser, launch day, and follow-up posts."
+          },
+          {
+            "title": "Event Promotion & Coverage",
+            "description": "Plan social media content for pre-event buzz, live coverage, and post-event recaps. The AI campaign planner schedules it all automatically."
+          },
+          {
+            "title": "Always-On Content Series",
+            "description": "Maintain a consistent social media content calendar with ongoing content series. Batch content creation keeps your feeds active without daily effort."
+          },
+          {
+            "title": "Seasonal & Holiday Campaigns",
+            "description": "Plan holiday campaigns weeks in advance with AI-generated, on-brand content. Bulk social media posting ensures you never miss a seasonal opportunity."
+          },
+          {
+            "title": "Brand Awareness Campaigns",
+            "description": "Build long-term brand presence with automated, consistent posting. Social media marketing automation keeps your brand top-of-mind across every channel."
+          },
+          {
+            "title": "Multi-Platform Growth Campaigns",
+            "description": "Grow your audience on every platform simultaneously. The campaign planner generates platform-optimized content for Instagram, LinkedIn, X, Facebook, TikTok, and more from a single brief."
+          }
+        ]
+      },
+      "faq": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "What is a social media campaign planner?",
+            "answer": "A social media campaign planner is a tool that helps you plan, create, and schedule multi-post campaigns across platforms. Antwork's AI-powered campaign planner goes further — it auto-generates your entire social media content calendar using your Brand DNA, so every post is on-brand and ready to publish. You define the campaign strategy, and AI handles the content creation and scheduling."
+          },
+          {
+            "question": "How does the AI content calendar generator work?",
+            "answer": "Antwork's AI content calendar generator creates your full campaign in minutes. You set the campaign name, dates, posting frequency, and target platforms. The AI then generates unique, platform-optimized posts using your Brand DNA — your brand voice, tone, colors, and audience. The result is a complete social media content calendar with posts distributed across your chosen schedule, ready for review and publishing."
+          },
+          {
+            "question": "Can I automate social media posts with Antwork?",
+            "answer": "Yes. Antwork provides full social media marketing automation — from content generation to scheduling to auto-publishing. Once you approve your campaign posts, they publish automatically at the scheduled times across all connected platforms. You can automate social media posts for Instagram, LinkedIn, Facebook, X, TikTok, YouTube, Threads, and Pinterest."
+          },
+          {
+            "question": "What is batch content creation and how does it save time?",
+            "answer": "Batch content creation means generating multiple posts at once instead of creating them one by one. With Antwork's campaign planner, you can generate 10, 20, or more posts in a single session — all on-brand and platform-optimized. This turns weeks of content planning into a few minutes of review and approval, saving social media managers hours of manual work."
+          },
+          {
+            "question": "How is this different from regular social media scheduling tools?",
+            "answer": "Regular scheduling tools only let you schedule content you've already created. Antwork's social media campaign planner creates the content for you using AI and your Brand DNA, then schedules it. It combines an AI content calendar generator, bulk social media posting, and marketing automation in one tool — so you go from campaign idea to published posts without switching between apps."
+          },
+          {
+            "question": "Does the campaign planner work for multiple social media platforms?",
+            "answer": "Yes. Antwork's campaign planner generates platform-optimized content for 8 platforms: Instagram, LinkedIn, Facebook, X (Twitter), TikTok, YouTube, Threads, and Pinterest. Each post is adapted to the platform's format, character limits, and best practices — so one campaign brief becomes optimized content for every channel."
+          },
+          {
+            "question": "Can I edit AI-generated campaign posts before publishing?",
+            "answer": "Absolutely. Every AI-generated post goes through your review before publishing. You can edit text, adjust dates, change platforms, or use the AI chat to refine tone, add calls-to-action, or optimize hashtags. Full social media campaign management means nothing goes live without your approval."
+          },
+          {
+            "question": "How does Antwork ensure brand consistency across campaign posts?",
+            "answer": "Antwork uses your Brand DNA — your extracted brand voice, tone of voice, visual identity, and target audience — to generate every post. This means whether it's post 1 or post 50 in a campaign, they all sound authentically like your brand. Combined with platform-specific optimization, you get consistent messaging across every channel and every post."
+          }
+        ]
+      },
+      "related": {
+        "title": "Explore Related Features"
       },
       "cta": {
-        "title": "Ready to Launch Your First Campaign?",
-        "description": "Start creating multi-post campaigns powered by AI and your Brand DNA",
-        "button": "Get Started with Campaigns"
+        "title": "Plan Your Next Social Media Campaign with AI",
+        "description": "Join teams using the AI social media campaign planner to auto-generate content calendars, automate social media posts, and schedule bulk campaigns across every platform.",
+        "button": "Start Planning Campaigns Free"
       }
     }
   },

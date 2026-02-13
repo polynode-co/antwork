@@ -1,7 +1,7 @@
 import React from 'react';
 import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
-import { generatePageMetadata, featureStructuredData, siteConfig } from '@/lib/seo';
+import { generatePageMetadata, featureStructuredData, faqStructuredData, siteConfig } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { FeaturePageTemplate } from '@/components/features/feature-page-template';
 import { StructuredData } from '@/components/seo/structured-data';
@@ -76,13 +76,9 @@ export default async function AIContentFeaturePage({
       description: String(tFeatures('list.scheduling.description')),
       icon: 'Calendar' as const,
     },
-    {
-      slug: 'collaboration',
-      title: String(tFeatures('collaboration.hero.title')),
-      description: String(tFeatures('list.collaboration.description')),
-      icon: 'Users' as const,
-    },
   ];
+
+  const faqItems = t.raw('faq.items') as Array<{ question: string; answer: string }>;
 
   const localePath = locale === 'en' ? '' : `/${locale}`;
   const structuredData = featureStructuredData({
@@ -91,6 +87,8 @@ export default async function AIContentFeaturePage({
     url: `${siteConfig.url}${localePath}/features/ai-content`,
     locale,
   });
+
+  const faqSchema = faqStructuredData(faqItems);
 
   return (
     <>
@@ -111,6 +109,8 @@ export default async function AIContentFeaturePage({
         useCasesTitle={String(t('useCases.title'))}
         useCasesSubtitle={String(t('useCases.subtitle'))}
         useCases={useCases}
+        faqTitle={String(t('faq.title'))}
+        faqItems={faqItems}
         relatedFeaturesTitle={String(t('related.title'))}
         relatedFeatures={relatedFeatures}
         ctaTitle={String(t('cta.title'))}
@@ -118,6 +118,7 @@ export default async function AIContentFeaturePage({
         ctaButton={String(t('cta.button'))}
       />
       <StructuredData data={structuredData} />
+      <StructuredData data={faqSchema} />
     </>
   );
 }

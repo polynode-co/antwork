@@ -1,11 +1,11 @@
 "use client";
 
-import React from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { useRouter } from '@/i18n/routing';
 import { useAuth } from '@/components/auth/auth-context-lite';
-import { ArrowRight, Sparkles, Wand2, Calendar, Users, Globe, Target, Palette, Eye, RefreshCw, FolderOpen, Zap, MessageSquare, CheckCircle, Hash, Share2, Clock, Shield } from 'lucide-react';
+import { ArrowRight, ChevronDown, Sparkles, Wand2, Calendar, Users, Globe, Target, Palette, Eye, RefreshCw, FolderOpen, Zap, MessageSquare, CheckCircle, Hash, Share2, Clock, Shield } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { paletteColors } from '@/lib/colors';
 
@@ -99,10 +99,44 @@ export interface FeaturePageProps {
   relatedFeaturesTitle: string;
   relatedFeatures: RelatedFeature[];
   
+  // FAQ section (optional)
+  faqTitle?: string;
+  faqItems?: { question: string; answer: string }[];
+
   // CTA section
   ctaTitle: string;
   ctaDescription: string;
   ctaButton: string;
+}
+
+function FaqAccordionItem({ question, answer, index }: { question: string; answer: string; index: number }) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.5, delay: index * 0.05 }}
+      className="bg-palette-dark border border-palette-cream/10 rounded-xl overflow-hidden"
+    >
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="w-full flex items-center justify-between p-6 text-left hover:bg-palette-cream/5 transition-colors"
+      >
+        <h3 className="text-lg font-bold text-palette-cream pr-4">{question}</h3>
+        <ChevronDown className={`w-5 h-5 text-palette-orange shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+      </button>
+      <motion.div
+        initial={false}
+        animate={{ height: isOpen ? 'auto' : 0, opacity: isOpen ? 1 : 0 }}
+        transition={{ duration: 0.3 }}
+        className="overflow-hidden"
+      >
+        <p className="px-6 pb-6 text-palette-cream/70 leading-relaxed">{answer}</p>
+      </motion.div>
+    </motion.div>
+  );
 }
 
 export function FeaturePageTemplate({
@@ -119,11 +153,16 @@ export function FeaturePageTemplate({
   highlightsTitle,
   highlightsSubtitle,
   highlights,
+  useCasesTitle,
+  useCasesSubtitle,
+  useCases,
   relatedFeaturesTitle,
   relatedFeatures,
   ctaTitle,
   ctaDescription,
   ctaButton,
+  faqTitle,
+  faqItems,
 }: FeaturePageProps) {
   const router = useRouter();
   const { user } = useAuth();
@@ -372,6 +411,94 @@ export function FeaturePageTemplate({
         </Container>
       </section>
 
+
+      {/* Use Cases Section */}
+      {useCases && useCases.length > 0 && (
+        <>
+          <div className="relative h-24 bg-palette-dark-lighter">
+            <svg className="absolute bottom-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill={paletteColors.dark} opacity="0.8"/>
+              <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill={paletteColors.dark}/>
+            </svg>
+          </div>
+          <section className="py-24 md:py-32 bg-palette-dark">
+            <Container>
+              <div className="text-center mb-16 max-w-3xl mx-auto">
+                {useCasesTitle && (
+                  <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
+                    {useCasesTitle}
+                  </h2>
+                )}
+                {useCasesSubtitle && (
+                  <p className="text-lg text-palette-cream/70">
+                    {useCasesSubtitle}
+                  </p>
+                )}
+              </div>
+
+              <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {useCases.map((useCase, index) => {
+                  const UseCaseIcon = useCase.icon ? iconMap[useCase.icon] : null;
+
+                  return (
+                    <motion.div
+                      key={index}
+                      initial={{ opacity: 0, y: 20 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.5, delay: index * 0.1 }}
+                      className="group bg-palette-dark-lighter border border-palette-cream/10 hover:border-palette-orange/30 rounded-2xl p-6 transition-all duration-300 hover:scale-105 hover:shadow-xl"
+                    >
+                      {UseCaseIcon && (
+                        <div className="w-14 h-14 bg-palette-orange/10 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                          <UseCaseIcon className="w-7 h-7 text-palette-orange" />
+                        </div>
+                      )}
+
+                      <h3 className="text-xl font-bold text-palette-cream mb-3 group-hover:text-palette-orange transition-colors">
+                        {useCase.title}
+                      </h3>
+
+                      {useCase.description && (
+                        <p className="text-palette-cream/70 leading-relaxed">
+                          {useCase.description}
+                        </p>
+                      )}
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </Container>
+          </section>
+          <div className="relative h-24 bg-palette-dark">
+            <svg className="absolute bottom-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill={paletteColors.darkLighter} opacity="0.8"/>
+              <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill={paletteColors.darkLighter}/>
+            </svg>
+          </div>
+        </>
+      )}
+
+      {/* FAQ Section */}
+      {faqItems && faqItems.length > 0 && (
+        <section className="py-24 md:py-32 bg-palette-dark-lighter">
+          <Container>
+            <div className="text-center mb-16 max-w-3xl mx-auto">
+              {faqTitle && (
+                <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
+                  {faqTitle}
+                </h2>
+              )}
+            </div>
+
+            <div className="max-w-3xl mx-auto space-y-4">
+              {faqItems.map((item, index) => (
+                <FaqAccordionItem key={index} question={item.question} answer={item.answer} index={index} />
+              ))}
+            </div>
+          </Container>
+        </section>
+      )}
 
       {/* Related Features Section */}
       <section className="py-24 md:py-32 bg-palette-dark-lighter">
