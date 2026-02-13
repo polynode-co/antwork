@@ -71,11 +71,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const userRef = doc(db, 'users', user.uid);
     const userSnap = await getDoc(userRef);
 
-    if (!userSnap.exists()) {
+    const isNewProfile = !userSnap.exists() || !userSnap.data()?.email;
+
+    if (isNewProfile) {
       const { displayName, email, photoURL, uid } = user;
       const createdAt = new Date();
 
       try {
+        // Use merge to preserve any fields already written by Stripe webhook
         await setDoc(userRef, {
           uid,
           displayName,
@@ -84,7 +87,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           createdAt,
           updatedAt: createdAt,
           ...additionalData,
-        });
+        }, { merge: true });
 
         // Send welcome email to new user (fire-and-forget)
         if (email) {
