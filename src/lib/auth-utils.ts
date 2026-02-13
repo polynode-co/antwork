@@ -11,6 +11,7 @@ const PUBLIC_ROUTE_PATTERNS = [
   '/', // root/home page
   '/login',
   '/reset-password',
+  '/verify-email',
   '/pricing',
   '/blog', // and all sub-routes
   '/privacy',
