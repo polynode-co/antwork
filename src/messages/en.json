@@ -281,8 +281,9 @@
   },
   "landing": {
     "hero": {
-      "title": "Create Social Media Content at Scale using AI",
-      "subtitle": "AI that learns your brand voice from your website and creates on-brand content for 8+ platforms.",
+      "title": "AI Social Media Management for",
+      "titleAudiences": ["Community Managers", "Content Creators", "Agencies", "Businesses", "Startups"],
+      "subtitle": "AI social media post generator that learns your brand voice from your website. Automated content creation for 8+ platforms.",
       "platforms": "Publish to all major platforms",
       "watchDemo": "Watch 60-Second Demo",
       "poweredBy": "Built with Google Gemini"
@@ -290,7 +291,7 @@
     "brandDnaDemo": {
       "badge": "Brand Extraction",
       "title": "Enter Your URL, Get Your Brand Voice",
-      "subtitle": "AI extracts your brand colors, writing style, and target audience from your website in 30 seconds.",
+      "subtitle": "Our AI content creation tool extracts your brand colors, writing style, and target audience from your website in 30 seconds.",
       "tryYourWebsite": "Try with your website",
       "demoSteps": {
         "colors": "Extracting brand colors...",
@@ -331,8 +332,8 @@
     },
     "howItWorks": {
       "badge": "How It Works",
-      "title": "From Website to Published Posts in 6 Steps",
-      "subtitle": "From your website URL to scheduled posts in minutes.",
+      "title": "Social Media Automation Tool in 6 Steps",
+      "subtitle": "From your website URL to automated social media posting in minutes.",
       "steps": {
         "step1": {
           "title": "Enter Your Website URL",
@@ -382,8 +383,8 @@
     },
     "aiCapabilities": {
       "badge": "AI Content",
-      "title": "Content That Matches Your Brand",
-      "subtitle": "AI trained on your website. Writes in your voice and adapts to each platform.",
+      "title": "AI Social Media Content Generator",
+      "subtitle": "Automated content creation trained on your website. Writes in your voice and adapts to each platform.",
       "contentGeneration": {
         "title": "The Difference",
         "subtitle": "See for yourself",
@@ -402,9 +403,9 @@
         }
       },
       "campaignIntelligence": {
-        "title": "Full Campaigns, Not Just Posts",
+        "title": "AI Social Media Post Generator for Full Campaigns",
         "subtitle": "Generate complete campaigns from a single idea.",
-        "description": "Provide a campaign idea. AI creates 30+ posts with different angles, all in your brand voice.",
+        "description": "Provide a campaign idea. Our AI post generator creates 30+ posts with different angles, all in your brand voice.",
         "feature1": "30 posts in minutes",
         "feature2": "All sound like you",
         "feature3": "Already formatted right",
@@ -439,8 +440,8 @@
     },
     "platformPreviews": {
       "badge": "Smart Formatting",
-      "title": "One Voice, Every Platform",
-      "subtitle": "Same brand, adapted perfectly for each platform",
+      "title": "Social Media Management Tools for Every Platform",
+      "subtitle": "Same brand voice, adapted perfectly for each platform",
       "samplePost": "Excited to share our latest AI-powered feature: instant brand DNA extraction from any website. Just drop your URL and watch your brand profile build itself in real-time.",
       "tryItYourself": "Try it yourself",
       "platforms": {
@@ -513,8 +514,8 @@
     },
     "socialProof": {
       "badge": "Usage",
-      "title": "What People Use It For",
-      "subtitle": "Teams use Antwork to generate social media content faster.",
+      "title": "AI Marketing Automation in Action",
+      "subtitle": "Teams use Antwork to automate social media content creation and posting.",
       "stats": {
         "posts": "Posts Generated",
         "hours": "Time Saved",
@@ -523,7 +524,7 @@
     },
     "features": {
       "badge": "Use Cases",
-      "title": "Built for Content Teams",
+      "title": "AI Tools for Social Media Teams",
       "subtitle": "Brands, agencies, and SaaS founders managing content across platforms.",
       "tabs": {
         "brands": "For Brands",
@@ -591,8 +592,18 @@
           "popular": true
         },
         {
+          "question": "Can I generate social media posts with AI for free?",
+          "answer": "Yes. Antwork offers a 7-day free trial with full access to the AI social media post generator. Create posts for LinkedIn, X, Instagram, and 5 more platforms. No credit card required to start.",
+          "popular": true
+        },
+        {
           "question": "What if my website isn't content-heavy?",
           "answer": "It works with minimal content. AI can extract from a simple landing page, and you can add brand information manually. The more content available, the better the results.",
+          "popular": true
+        },
+        {
+          "question": "How does AI automated content creation work?",
+          "answer": "Enter your website URL and our AI content creation tool extracts your brand voice, colors, and audience in 30 seconds. Then it generates on-brand social media posts tailored to each platform. You review, edit, and schedule—or enable auto-posting.",
           "popular": true
         },
         {
@@ -615,11 +626,15 @@
         },
         {
           "question": "Which social media platforms are supported?",
-          "answer": "LinkedIn, X (Twitter), YouTube, Facebook, Threads, Instagram, TikTok, Pinterest. Pretty much everywhere you actually post. All from one dashboard."
+          "answer": "LinkedIn, X (Twitter), YouTube, Facebook, Threads, Instagram, TikTok, Pinterest. Our social media automation tools let you publish everywhere from one dashboard."
         },
         {
           "question": "Is this good for agencies or if I have multiple brands?",
           "answer": "Yes. Each brand gets its own workspace with a separate brand voice. Designed for agencies managing multiple clients and SaaS founders with multiple products."
+        },
+        {
+          "question": "What makes Antwork different from other social media management tools?",
+          "answer": "Antwork is the only tool that learns your brand voice directly from your website. Other tools require manual setup. Just paste your URL and the AI extracts your brand identity, tone, and audience automatically—then generates content that actually sounds like you."
         }
       ]
     },
@@ -634,7 +649,7 @@
       "badge": "Comparison",
       "title": "Antwork vs.",
       "titleHighlight": "Alternatives",
-      "subtitle": "How Antwork compares to manual posting and other social media tools.",
+      "subtitle": "How Antwork compares to manual posting and other social media automation tools.",
       "table": {
         "header": {
           "feature": "Feature",
@@ -689,7 +704,7 @@
     },
     "benefits": {
       "badge": "Before & After",
-      "title": "Replace Manual Work",
+      "title": "Social Media Marketing Automation",
       "subtitle": "How Antwork automates your social media workflow.",
       "items": [
         {
@@ -729,7 +744,7 @@
       "story": {
         "paragraph1": "I've spent years building systems for big companies and startups. The kind that need to scale, be reliable, and actually work. Along the way, I worked with a lot of founders and marketing teams.",
         "paragraph2": "I kept seeing the same problem everywhere: teams using generic AI tools for social media content that all sounds the same. The output doesn't match their brand voice. It doesn't feel authentic.",
-        "paragraph3": "So I built Antwork. It learns your brand voice from your website and generates content that matches how you actually communicate. The goal was simple: make branded social media content easy to produce at scale."
+        "paragraph3": "So I built Antwork — an AI social media post generator that learns your brand voice from your website and creates content that matches how you actually communicate. The goal was simple: make social media marketing automation accessible to everyone."
       }
     },
     "socialProof": {
@@ -766,7 +781,7 @@
       ]
     },
     "aiContentDemo": {
-      "title": "Chat with AI to refine your content in real-time with inline suggestions",
+      "title": "AI Content Creation Tool with Real-Time Chat & Inline Suggestions",
       "postPreview": "Post Preview",
       "aiAssistant": "AI Assistant",
       "active": "Active",
@@ -808,10 +823,10 @@
     },
     "allFeatures": {
       "badge": "Features",
-      "title": "All the tools",
+      "title": "All the AI tools for social media",
       "titleHighlight": "you need.",
       "titleSuffix": "",
-      "subtitle": "Create, schedule, and publish on-brand content across all platforms.",
+      "subtitle": "AI content creation, social media scheduling, and automated publishing across 8+ platforms.",
       "cta": {
         "note": "New features are being added regularly based on user feedback.",
         "button": "Start Free Trial"
@@ -822,16 +837,16 @@
           "description": "Automatically extract your brand voice, colors, and identity from your website in seconds."
         },
         "aiContentGeneration": {
-          "title": "AI Content Generation",
-          "description": "Create authentic, on-brand content that sounds like you, not generic AI."
+          "title": "AI Content Generator",
+          "description": "AI content generator that creates authentic, on-brand posts that sound like you, not generic AI."
         },
         "smartCampaigns": {
-          "title": "Smart Campaigns",
-          "description": "Generate complete 30+ post campaigns with strategic themes and timing in minutes."
+          "title": "Automated Content Creation",
+          "description": "Generate complete 30+ post campaigns with strategic themes and automated social media posting."
         },
         "intelligentScheduling": {
-          "title": "Intelligent Scheduling",
-          "description": "Schedule posts to optimal times across 8+ platforms with Smart Scheduling."
+          "title": "Social Media Scheduling",
+          "description": "Social media scheduling that posts at optimal times across 8+ platforms automatically."
         },
         "aiChatAssistant": {
           "title": "AI Chat Assistant",
@@ -867,19 +882,19 @@
         },
         "crossPlatformPublishing": {
           "title": "Cross-Platform Publishing",
-          "description": "Publish the same content to multiple platforms simultaneously with platform-specific optimizations."
+          "description": "Automated social media posting to multiple platforms simultaneously with platform-specific optimizations."
         },
         "ragPoweredAi": {
           "title": "RAG-Powered AI",
-          "description": "AI content generation using your website and brand knowledge base for accurate, on-brand content."
+          "description": "AI social media content generator using your website and brand knowledge base for accurate, on-brand posts."
         },
         "platformSpecificOptimization": {
           "title": "Platform-Specific Optimization",
           "description": "AI adapts content for each platform's character limits, best practices, and audience."
         },
         "contentCalendarView": {
-          "title": "Content Calendar View",
-          "description": "Visualize your entire content strategy across all platforms in one calendar."
+          "title": "Social Media Calendar",
+          "description": "Social media calendar to visualize your entire content strategy across all platforms."
         },
         "postManagement": {
           "title": "Post Management",
@@ -892,7 +907,7 @@
       }
     },
     "footer": {
-      "description": "AI-powered social media content that matches your brand voice. Publish to 8+ platforms.",
+      "description": "AI social media post generator that matches your brand voice. Social media automation tools for 8+ platforms.",
       "sections": {
         "product": "Product",
         "solutions": "Solutions",

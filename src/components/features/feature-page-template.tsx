@@ -145,8 +145,6 @@ export function FeaturePageTemplate({
   heroTitle,
   heroSubtitle,
   heroCta,
-  demoTitle,
-  demoDescription,
   demoComponent,
   howItWorksTitle,
   howItWorksSteps,

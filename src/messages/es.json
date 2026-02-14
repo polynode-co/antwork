@@ -281,16 +281,17 @@
   },
   "landing": {
     "hero": {
-      "title": "Crea contenido social de marca a escala usando IA",
-      "subtitle": "IA que aprende la voz de tu marca desde tu sitio web y crea contenido para 8+ plataformas.",
+      "title": "Gestión de Redes Sociales con IA para",
+      "titleAudiences": ["Community Managers", "Creadores Contenido", "Agencias", "Empresas", "Startups"],
+      "subtitle": "Crea contenido para redes sociales con IA que aprende tu identidad de marca. Calendario de contenido y publicación automática en 8+ plataformas.",
       "platforms": "Publica en todas las plataformas principales",
       "watchDemo": "Ver Demo de 60 Segundos",
       "poweredBy": "Construido con Google Gemini"
     },
     "brandDnaDemo": {
       "badge": "Extracción de Marca",
-      "title": "Extracción de Identidad Corporativa con IA",
-      "subtitle": "La IA extrae los colores de tu marca, estilo de escritura y audiencia objetivo desde tu sitio web en 30 segundos.",
+      "title": "Extracción de Identidad de Marca con IA",
+      "subtitle": "La IA extrae tu identidad de marca — colores, estilo de escritura y audiencia objetivo — desde tu sitio web en 30 segundos.",
       "tryYourWebsite": "Prueba con tu sitio web",
       "demoSteps": {
         "colors": "Extrayendo colores de marca...",
@@ -331,8 +332,8 @@
     },
     "howItWorks": {
       "badge": "Cómo Funciona",
-      "title": "De Tu Sitio Web a Posts Publicados en 6 Pasos",
-      "subtitle": "De la URL de tu web a posts programados en minutos.",
+      "title": "De Tu Sitio Web a Contenido para Redes Sociales en 6 Pasos",
+      "subtitle": "Automatiza tu estrategia de redes sociales. De la URL de tu web a posts programados en minutos.",
       "steps": {
         "step1": {
           "title": "Ingresa la URL de Tu Sitio Web",
@@ -347,8 +348,8 @@
           "description": "Vincula tus cuentas sociales. LinkedIn, X, Instagram, TikTok y 4 plataformas más."
         },
         "step4": {
-          "title": "Crea Campañas o Posts",
-          "description": "Define los temas de tu campaña. La IA genera 30+ posts adaptados a tu marca y audiencia."
+          "title": "Crea Campañas de Marketing en Redes Sociales",
+          "description": "Define los temas de tu campaña. La IA genera 30+ posts adaptados a tu identidad de marca y audiencia."
         },
         "step5": {
           "title": "Revisa y Programa",
@@ -382,7 +383,7 @@
     },
     "aiCapabilities": {
       "badge": "Contenido IA",
-      "title": "Contenido Que Coincide con Tu Marca",
+      "title": "Contenido para Redes Sociales Que Coincide con Tu Marca",
       "subtitle": "IA entrenada en tu sitio web. Escribe con tu voz y se adapta a cada plataforma.",
       "contentGeneration": {
         "title": "La Diferencia",
@@ -402,7 +403,7 @@
         }
       },
       "campaignIntelligence": {
-        "title": "Campañas Completas, No Solo Posts",
+        "title": "Campañas de Marketing en Redes Sociales Completas",
         "subtitle": "Genera campañas completas desde una sola idea.",
         "description": "Proporciona una idea de campaña. La IA crea 30+ posts con diferentes ángulos, todos con la voz de tu marca.",
         "feature1": "30 posts en minutos",
@@ -513,8 +514,8 @@
     },
     "features": {
       "badge": "Casos de Uso",
-      "title": "Hecho para Equipos de Contenido",
-      "subtitle": "Marcas, agencias y fundadores SaaS gestionando contenido en múltiples plataformas.",
+      "title": "Hecho para Community Managers y Equipos de Contenido",
+      "subtitle": "Marcas, agencias y community managers gestionando contenido en múltiples plataformas.",
       "tabs": {
         "brands": "Para Marcas",
         "agencies": "Para Agencias",
@@ -571,6 +572,15 @@
       "subtitle": "Todo lo que necesitas saber sobre Antwork",
       "questions": [
         {
+          "question": "¿Qué es Antwork y cómo ayuda a los community managers?",
+          "answer": "Antwork es una herramienta de gestión de redes sociales con IA diseñada para community managers. Automatiza la creación de contenido para redes sociales, programa publicaciones y mantiene la voz de tu marca en 8+ plataformas. Ideal para profesionales que necesitan gestionar múltiples cuentas de forma eficiente.",
+          "popular": true
+        },
+        {
+          "question": "¿Cómo funciona el calendario de contenido para redes sociales?",
+          "answer": "El calendario de contenido te permite visualizar y organizar toda tu estrategia de redes sociales en un solo lugar. Programa posts en múltiples plataformas, arrastra y suelta para reorganizar, y mantén una visión completa de tu calendario de contenido semanal o mensual."
+        },
+        {
           "question": "¿Realmente sonará como mi marca?",
           "answer": "Sí. La IA analiza tu sitio web para aprender tu estilo de escritura, temas y audiencia. El contenido se genera con la voz de tu marca. Puedes revisar y editar todo antes de publicar.",
           "popular": true
@@ -601,11 +611,11 @@
         },
         {
           "question": "¿Cómo funciona el aprendizaje de marca con IA?",
-          "answer": "La IA analiza tu sitio web y extrae colores de marca, estilo de escritura, audiencia objetivo y temas clave. Esto se usa para generar contenido de marca. Cada marca o cliente tiene su propio perfil de voz."
+          "answer": "La IA analiza tu sitio web y extrae tu identidad de marca — colores, estilo de escritura, audiencia objetivo y temas clave. Esto se usa para generar contenido de marca. Cada marca o cliente tiene su propio perfil de voz."
         },
         {
           "question": "¿Qué plataformas de redes sociales son compatibles?",
-          "answer": "Antwork es compatible con más de 8 plataformas principales, incluyendo LinkedIn, X (Twitter), YouTube, Facebook, Threads, Instagram, TikTok y Pinterest. Todas las plataformas se pueden gestionar desde un solo dashboard, facilitando mantener una presencia consistente en todos tus canales."
+          "answer": "Antwork es compatible con más de 8 plataformas principales, incluyendo LinkedIn, X (Twitter), YouTube, Facebook, Threads, Instagram, TikTok y Pinterest. La gestión de redes sociales se centraliza en un solo dashboard, facilitando mantener una presencia consistente en todos tus canales."
         },
         {
           "question": "¿Es Antwork adecuado para agencias que gestionan múltiples clientes o startups que ejecutan múltiples productos SaaS?",
@@ -614,10 +624,10 @@
       ]
     },
     "websiteInputCta": {
-      "button": "Extraer ADN de Marca",
+      "button": "Extraer Identidad de Marca",
       "placeholder": "tu-sitio.com",
       "noSignup": "Prueba gratis de 7 días",
-      "takesSeconds": "Toma ~30 segundos",
+      "takesSeconds": "Tarda ~30 segundos",
       "noCreditCard": "Cancela cuando quieras"
     },
     "comparison": {
@@ -798,10 +808,10 @@
     },
     "allFeatures": {
       "badge": "Características",
-      "title": "Todas las herramientas",
+      "title": "Todas las herramientas de gestión de redes sociales",
       "titleHighlight": "que necesitas.",
       "titleSuffix": "",
-      "subtitle": "Crea, programa y publica contenido de marca en todas las plataformas.",
+      "subtitle": "Crea, programa y publica contenido para redes sociales con tu identidad de marca en todas las plataformas.",
       "cta": {
         "note": "Nuevas funciones se agregan regularmente según los comentarios de los usuarios.",
         "button": "Comenzar Prueba Gratuita"
@@ -868,8 +878,8 @@
           "description": "La IA adapta el contenido para los límites de caracteres, mejores prácticas y audiencia de cada plataforma."
         },
         "contentCalendarView": {
-          "title": "Vista de Calendario de Contenido",
-          "description": "Visualiza toda tu estrategia de contenido en todas las plataformas en un solo calendario."
+          "title": "Calendario de Contenido para Redes Sociales",
+          "description": "Visualiza toda tu estrategia de redes sociales y calendario de contenido en todas las plataformas."
         },
         "postManagement": {
           "title": "Gestión de Publicaciones",
@@ -1250,7 +1260,7 @@
             "title": "Procesamiento de Solicitudes:",
             "items": [
               "Las solicitudes de eliminación son revisadas manualmente por nuestro equipo para prevenir eliminaciones no intencionales",
-              "El procesamiento generalmente toma 24-48 horas después de la revisión",
+              "El procesamiento generalmente tarda 24-48 horas después de la revisión",
               "Recibirás una confirmación por correo electrónico una vez que la eliminación esté completa",
               "Puedes verificar el estado de tu solicitud usando tu código de confirmación en nuestra página de Estado de Eliminación de Datos"
             ]
@@ -1645,7 +1655,7 @@
         "setupDatastore": "Configura el datastore para habilitar la generación de contenido impulsado por IA desde tu sitio web",
         "statusInfo": {
           "active": "Tu datastore está listo. La IA ahora puede generar contenido usando los datos de tu sitio web.",
-          "indexing": "Las páginas de tu sitio web se están indexando. Esto generalmente toma 24-48 horas.",
+          "indexing": "Las páginas de tu sitio web se están indexando. Esto generalmente tarda 24-48 horas.",
           "verificationPending": "Google enviará un correo electrónico de verificación al propietario del dominio. Revisa tu correo electrónico y sigue las instrucciones.",
           "provisioning": "Configurando tu datastore. Esto puede tomar unos minutos.",
           "failed": "La configuración del datastore encontró un error. Por favor intenta configurarlo nuevamente.",
@@ -3300,7 +3310,7 @@
       "importantItems": {
         "permanent": "La eliminación de datos es permanente y no se puede deshacer",
         "manual": "Las solicitudes se revisan manualmente para prevenir eliminaciones no intencionales",
-        "processing": "El procesamiento generalmente toma 24-48 horas después de la revisión",
+        "processing": "El procesamiento generalmente tarda 24-48 horas después de la revisión",
         "confirmation": "Recibirás una confirmación por correo electrónico una vez que la eliminación esté completa",
         "reconnect": "Si deseas usar nuestro servicio nuevamente, necesitarás reconectar tus cuentas"
       },
@@ -4157,7 +4167,7 @@
       "task2": "Analizando personalidad de marca",
       "task3": "Extrayendo productos y servicios",
       "task4": "Identificando audiencia objetivo",
-      "timeEstimate": "Esto generalmente toma 30-60 segundos"
+      "timeEstimate": "Esto generalmente tarda 30-40 segundos"
     },
     "review": {
       "title": "Tu Identidad de Marca",
@@ -4262,9 +4272,9 @@
         "extractingBrandIdentity": "Extrayendo logo, colores y tipografía",
         "extractingContentGuidelines": "Objetivos, tono y audiencia",
         "progress": "Progreso",
-        "hint": "Esto generalmente toma 30-40 segundos",
-        "takingLonger": "Esto está tomando más tiempo de lo esperado.",
-        "retrying": "Tomando más tiempo de lo esperado, reintentando...",
+        "hint": "Esto generalmente tarda 30-40 segundos",
+        "takingLonger": "Esto está tardando más tiempo de lo esperado.",
+        "retrying": "Tardando más tiempo de lo esperado, reintentando...",
         "skippedExtraction": "Puedes agregar información de marca manualmente. La extracción continúa en segundo plano.",
         "completed": "¡Extracción de marca completada!"
       },
@@ -5421,7 +5431,7 @@
           },
           {
             "question": "¿Cómo crear contenido para redes sociales con IA?",
-            "answer": "Con Antwork es muy sencillo: (1) La IA extrae tu ADN de Marca desde tu sitio web. (2) Describes tu idea o tema. (3) El generador de posts con IA crea variaciones optimizadas para cada plataforma. (4) Refinas con chat IA y publicas. Todo el proceso de creación de contenido digital toma minutos, no horas."
+            "answer": "Con Antwork es muy sencillo: (1) La IA extrae tu ADN de Marca desde tu sitio web. (2) Describes tu idea o tema. (3) El generador de posts con IA crea variaciones optimizadas para cada plataforma. (4) Refinas con chat IA y publicas. Todo el proceso de creación de contenido digital tarda minutos, no horas."
           },
           {
             "question": "¿En qué se diferencia de otros generadores de contenido?",
