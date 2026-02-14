@@ -5,15 +5,7 @@ import { useTranslations } from 'next-intl';
 import { trackToolView, trackToolUsage } from '@/lib/tool-analytics';
 import { Platform, platformIcons, platformSizesData } from './size-data';
 
-const platformNames: Record<Platform, string> = {
-  instagram: 'Instagram',
-  linkedin: 'LinkedIn',
-  x: 'X (Twitter)',
-  facebook: 'Facebook',
-  tiktok: 'TikTok',
-  youtube: 'YouTube',
-  pinterest: 'Pinterest',
-};
+const platformKeys: Platform[] = ['instagram', 'linkedin', 'x', 'facebook', 'tiktok', 'youtube', 'pinterest'];
 
 export default function ImageSizeGuide() {
   const t = useTranslations('tools.imageSizeGuide.component');
@@ -47,7 +39,7 @@ export default function ImageSizeGuide() {
           {/* Platform Tabs */}
           <div className="bg-palette-dark border border-palette-cream/10 rounded-2xl p-6 mb-8">
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
-              {(Object.keys(platformNames) as Platform[]).map((platform) => (
+              {platformKeys.map((platform) => (
                 <button
                   key={platform}
                   onClick={() => handlePlatformChange(platform)}
@@ -58,7 +50,7 @@ export default function ImageSizeGuide() {
                   }`}
                 >
                   {platformIcons[platform]}
-                  <span className="text-sm">{platformNames[platform]}</span>
+                  <span className="text-sm">{t(`platforms.${platform}`)}</span>
                 </button>
               ))}
             </div>
@@ -117,14 +109,14 @@ export default function ImageSizeGuide() {
           {/* Quick Reference Table */}
           <div className="mt-12 bg-palette-dark border border-palette-cream/10 rounded-2xl p-8">
             <h3 className="text-2xl font-bold text-palette-cream mb-6">
-              Quick Reference: {platformNames[selectedPlatform]}
+              {t('quickReference', { platform: t(`platforms.${selectedPlatform}`) })}
             </h3>
 
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-palette-cream/20">
-                    <th className="text-left py-3 px-4 text-palette-cream font-semibold">Type</th>
+                    <th className="text-left py-3 px-4 text-palette-cream font-semibold">{t('type')}</th>
                     <th className="text-left py-3 px-4 text-palette-cream font-semibold">{t('dimensions')}</th>
                     <th className="text-left py-3 px-4 text-palette-cream font-semibold">{t('aspectRatio')}</th>
                   </tr>

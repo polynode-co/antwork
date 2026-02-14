@@ -917,7 +917,6 @@
       "links": {
         "features": "Features",
         "freeTools": "Free Tools",
-        "docs": "Docs",
         "pricing": "Pricing",
         "alternatives": "Alternatives",
         "blog": "Blog",
@@ -926,7 +925,6 @@
         "forContentCreators": "For Content Creators",
         "forStartups": "For Startups",
         "forBusinesses": "For Businesses",
-        "forBrands": "For Brands",
         "aboutUs": "About Us",
         "contact": "Contact",
         "helpCenter": "Help Center",
@@ -2398,6 +2396,7 @@
       "generatingPlan": "Generating campaign plan...",
       "steps": {
         "campaignDetails": "Campaign Details",
+        "campaignBrief": "Campaign Brief",
         "targetAudience": "Target Audience",
         "contentGuidelines": "Content Guidelines"
       },
@@ -2440,6 +2439,9 @@
           "dateRange": "Campaigns must be within 30 days to maintain content quality and relevance. Select dates within the next 30 days."
         }
       },
+      "briefLabel": "Campaign Brief",
+      "briefPlaceholder": "Describe what you'd like to achieve with this campaign...\n\nExamples:\n• Launch our new product line to build awareness and drive early sales\n• Build thought leadership in AI and attract enterprise clients\n• Drive holiday engagement with festive content and special promotions",
+      "briefHelp": "Describe your campaign goals, themes, and desired outcomes in your own words. The AI will use this to generate relevant topic proposals for your campaign.",
       "step2": {},
       "step3": {
         "note": "Note:",
@@ -2891,6 +2893,32 @@
       "more": "more",
       "noAudienceOrGoals": "No audience or goals defined",
       "campaignFocus": "Campaign Focus"
+    },
+    "topics": {
+      "title": "Topic Proposals",
+      "subtitle": "Accept, reject, or edit topics for your campaign",
+      "backToCampaign": "Back to campaign",
+      "accepted": "accepted",
+      "suggestMore": "Suggest More Topics",
+      "approveTopics": "Approve Selection ({count})",
+      "topicAccepted": "Accept",
+      "topicRejected": "Reject",
+      "topicPending": "Pending",
+      "minTopicsError": "Select at least 3 topics",
+      "noTopics": "No topics generated yet. Check back soon.",
+      "loadError": "Failed to load topics",
+      "moreTopicsGenerated": "{count} new topics generated!",
+      "suggestMoreError": "Failed to generate more topics",
+      "topicsApproved": "Topics approved! Generating posts...",
+      "approveError": "Failed to approve topics",
+      "campaignNotFound": "Campaign not found",
+      "contentTypes": {
+        "educational": "Educational",
+        "storytelling": "Storytelling",
+        "engagement": "Engagement",
+        "promotional": "Promotional",
+        "thought-leadership": "Thought Leadership"
+      }
     }
   },
   "posts": {
@@ -4822,6 +4850,15 @@
     }
   },
   "solutions": {
+    "template": {
+      "challengesTitle": "Challenges We Solve for {audience}",
+      "theProblem": "The Problem",
+      "ourSolution": "Our Solution",
+      "featuresTitle": "Features Built for {audience}",
+      "benefitsTitle": "Why {audience} Choose Antwork",
+      "ctaTitle": "Ready to Transform Your Social Media?",
+      "ctaSubtitle": "Join {audience} already using Antwork to scale their social media presence"
+    },
     "meta": {
       "title": "Solutions for Agencies, SaaS & Brands | Antwork",
       "description": "Social media management solutions tailored for agencies, SaaS companies, and brands. Multi-workspace management with AI-powered content generation."
@@ -4881,6 +4918,7 @@
         "keywords": "social media management for agencies, social media management software for agencies, social media management tools for agencies, white label social media management, social media scheduling tool, best social media management tool for agencies, social media agency software, multi client social media tool, agency social media management"
       },
       "tagline": "Social Media Management Software Built for Agencies",
+      "audience": "Agencies",
       "description": "The social media management tool for agencies that need to scale. Manage unlimited clients from one dashboard with AI that learns each brand's unique voice. White label ready.",
       "cta": "Start Your Free 7-Day Trial",
       "challenges": {
@@ -4953,6 +4991,7 @@
         "keywords": "community manager tools, ai social media post generator, social media content creation tools, community management software, social media scheduling tool, community management social media, social media management tool, best ai social media post generator, social media community management tools"
       },
       "tagline": "The AI Social Media Post Generator for Community Managers",
+      "audience": "Community Managers",
       "description": "Stop spending hours writing posts for every platform. AI learns your brand voice and generates on-brand social media content in seconds. Schedule, publish, and manage community engagement from one tool.",
       "cta": "Try the AI Post Generator Free",
       "challenges": {
@@ -5025,6 +5064,7 @@
         "keywords": "social media management for startups, social media marketing for startups, content marketing for startup, social media for startups, social media strategy for startups, startup social media management, social media management for small business, startup content marketing, ai social media for startups, startup brand voice"
       },
       "tagline": "Social Media Management Built for Startups",
+      "audience": "Startups",
       "description": "You're building a product, not a media company. AI learns your brand voice and handles social media content marketing so you can focus on what matters — shipping your product.",
       "cta": "Start Free Trial",
       "challenges": {
@@ -5097,6 +5137,7 @@
         "keywords": "content creator tools, content creation tools for social media, social media content creator tools, best content creator tools, digital content creator tools, ai content creation for social media, best ai for social media content creation, free content creation tools for social media, best tools for social media content creation, ai content creator tools"
       },
       "tagline": "Content Creator Tools for Social Media",
+      "audience": "Content Creators",
       "description": "You create the ideas — AI handles the rest. Content creator tools that learn your voice, generate posts for every platform, and publish everywhere so you can focus on what you do best: creating.",
       "cta": "Start Creating Free",
       "challenges": {
@@ -5169,6 +5210,7 @@
         "keywords": "social media management for small business, social media management tools for small business, social media tools for business, social media marketing tools for small business, brand management social media, social media management services for small business, best social media management tools for small business, social media management for business, social media tools for small business, brand management on social media"
       },
       "tagline": "Social Media Management for Small Business",
+      "audience": "Businesses",
       "description": "You're running a business, not a social media agency. AI learns your brand voice and handles content creation, scheduling, and publishing across all platforms — so you can focus on growing your business.",
       "cta": "Start Free Trial",
       "challenges": {
@@ -5231,77 +5273,6 @@
         "benefit4": {
           "title": "Grow Without Hiring",
           "description": "Scale your social media presence across all platforms without hiring a social media manager. AI-powered social media management for small business that grows with you."
-        }
-      }
-    },
-    "brands": {
-      "meta": {
-        "title": "Enterprise Brand Social Media Management | Antwork",
-        "description": "Scale your brand's social media presence across 8 platforms with AI-powered content that maintains brand consistency."
-      },
-      "tagline": "Scale Your Brand Across All Social Platforms",
-      "description": "Building a strong brand presence requires consistency, frequency, and platform-specific content. We automate the hard parts.",
-      "cta": "Start Building Your Brand",
-      "challenges": {
-        "challenge1": {
-          "problem": "Maintaining brand voice consistency across 8 platforms is nearly impossible manually",
-          "solution": "AI learns your brand voice once, applies it consistently to all platform-specific content"
-        },
-        "challenge2": {
-          "problem": "Each platform has different formats, character limits, and best practices",
-          "solution": "Automatic platform optimization. One post becomes 8 platform-specific versions"
-        },
-        "challenge3": {
-          "problem": "Posting frequently enough to build presence while maintaining quality",
-          "solution": "Bulk content generation. Create weeks of on-brand content in minutes"
-        },
-        "challenge4": {
-          "problem": "Brand guidelines exist but aren't consistently applied to social content",
-          "solution": "Brand DNA extraction from website. AI automatically follows your brand guidelines"
-        }
-      },
-      "features": {
-        "feature1": {
-          "title": "8-Platform Management",
-          "description": "Post to LinkedIn, X, Instagram, Facebook, YouTube, TikTok, Pinterest, and Threads from one dashboard"
-        },
-        "feature2": {
-          "title": "Brand Voice Consistency",
-          "description": "AI maintains your brand's tone, style, and messaging across all platforms and content types"
-        },
-        "feature3": {
-          "title": "Visual Brand Guidelines",
-          "description": "Upload brand colors, fonts, and style guides. AI incorporates them into content suggestions"
-        },
-        "feature4": {
-          "title": "Content Calendar",
-          "description": "Visualize your entire social media strategy across platforms in one unified calendar"
-        },
-        "feature5": {
-          "title": "Campaign Management",
-          "description": "Plan and execute multi-platform campaigns with coordinated messaging and timing"
-        },
-        "feature6": {
-          "title": "Brand Safety Controls",
-          "description": "Set prohibited topics, required disclaimers, and approval workflows to protect brand reputation"
-        }
-      },
-      "benefits": {
-        "benefit1": {
-          "title": "Build Brand Recognition Faster",
-          "description": "Consistent, frequent posting across all platforms accelerates brand awareness"
-        },
-        "benefit2": {
-          "title": "Reduce Brand Inconsistency",
-          "description": "AI-enforced brand guidelines eliminate off-brand content before it posts"
-        },
-        "benefit3": {
-          "title": "Professional Quality at Scale",
-          "description": "Every post maintains professional standards even when generating 100+ posts per month"
-        },
-        "benefit4": {
-          "title": "Enterprise Security",
-          "description": "SOC2 compliance, SSO, and audit logs for regulated industries"
         }
       }
     }
@@ -6605,6 +6576,16 @@
           "smallCaps": "Small Caps",
           "superscript": "Superscript",
           "subscript": "Subscript"
+        },
+        "proTips": {
+          "title": "Pro Tips",
+          "tips": [
+            "Click \"Copy\" next to any font style to copy it to your clipboard",
+            "Paste the copied text directly into Instagram, X, TikTok, or any social platform",
+            "Not all fonts support all characters - some may display as regular text",
+            "Use sparingly for maximum impact - less is more!",
+            "Test on mobile devices to ensure readability"
+          ]
         }
       }
     },
@@ -6706,7 +6687,18 @@
         "aspectRatio": "Aspect Ratio",
         "dimensions": "Dimensions",
         "note": "Note",
+        "quickReference": "Quick Reference: {platform}",
+        "type": "Type",
         "lastUpdated": "We update these dimensions whenever platforms make changes. Last updated: January 2026.",
+        "platforms": {
+          "instagram": "Instagram",
+          "linkedin": "LinkedIn",
+          "x": "X (Twitter)",
+          "facebook": "Facebook",
+          "tiktok": "TikTok",
+          "youtube": "YouTube",
+          "pinterest": "Pinterest"
+        },
         "imageTypes": {
           "profilePicture": "Profile Picture",
           "coverPhoto": "Cover Photo",
@@ -6753,21 +6745,6 @@
           "maxDuration": "Max {duration}"
         }
       }
-    }
-  },
-  "docs": {
-    "title": "Documentation",
-    "version": "v1.0.0",
-    "description": "Complete guides and technical documentation for Antwork platform.",
-    "gettingStarted": {
-      "title": "Getting Started",
-      "overview": "Overview",
-      "overviewDescription": "Learn the basics of Antwork and get started with your first workspace."
-    },
-    "technical": {
-      "title": "Technical Documentation",
-      "domainVerification": "Domain Verification",
-      "domainVerificationDescription": "Complete guide to domain verification for Vertex AI Search datastores."
     }
   },
   "blogPost": {

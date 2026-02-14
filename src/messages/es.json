@@ -902,7 +902,6 @@
       "links": {
         "features": "Funcionalidades",
         "freeTools": "Herramientas Gratis",
-        "docs": "Documentación",
         "pricing": "Precios",
         "alternatives": "Alternativas",
         "blog": "Blog",
@@ -911,7 +910,6 @@
         "forContentCreators": "Para Creadores de Contenido",
         "forStartups": "Para Startups",
         "forBusinesses": "Para Empresas",
-        "forBrands": "Para Marcas",
         "aboutUs": "Acerca de Nosotros",
         "contact": "Contacto",
         "helpCenter": "Centro de Ayuda",
@@ -2383,6 +2381,7 @@
       "generatingPlan": "Generando plan de campaña...",
       "steps": {
         "campaignDetails": "Detalles de la Campaña",
+        "campaignBrief": "Brief de Campaña",
         "targetAudience": "Audiencia Objetivo",
         "contentGuidelines": "Pautas de Contenido"
       },
@@ -2425,6 +2424,9 @@
           "dateRange": "Las campañas deben estar dentro de 30 días para mantener la calidad y relevancia del contenido. Selecciona fechas dentro de los próximos 30 días."
         }
       },
+      "briefLabel": "Brief de Campaña",
+      "briefPlaceholder": "Describe lo que te gustaría lograr con esta campaña...\n\nEjemplos:\n• Lanzar nuestra nueva línea de productos para generar reconocimiento e impulsar ventas iniciales\n• Construir liderazgo de pensamiento en IA y atraer clientes empresariales\n• Impulsar la interacción navideña con contenido festivo y promociones especiales",
+      "briefHelp": "Describe los objetivos, temas y resultados deseados de tu campaña con tus propias palabras. La IA usará esto para generar propuestas de temas relevantes para tu campaña.",
       "step2": {},
       "step3": {
         "note": "Nota:",
@@ -2876,6 +2878,32 @@
       "more": "más",
       "noAudienceOrGoals": "Sin audiencia ni objetivos definidos",
       "campaignFocus": "Enfoque de Campaña"
+    },
+    "topics": {
+      "title": "Propuestas de Temas",
+      "subtitle": "Acepta, rechaza o edita temas para tu campaña",
+      "backToCampaign": "Volver a la campaña",
+      "accepted": "aceptados",
+      "suggestMore": "Sugerir Más Temas",
+      "approveTopics": "Aprobar Selección ({count})",
+      "topicAccepted": "Aceptar",
+      "topicRejected": "Rechazar",
+      "topicPending": "Pendiente",
+      "minTopicsError": "Selecciona al menos 3 temas",
+      "noTopics": "Aún no se han generado temas. Vuelve pronto.",
+      "loadError": "Error al cargar los temas",
+      "moreTopicsGenerated": "¡{count} nuevos temas generados!",
+      "suggestMoreError": "Error al generar más temas",
+      "topicsApproved": "¡Temas aprobados! Generando posts...",
+      "approveError": "Error al aprobar los temas",
+      "campaignNotFound": "Campaña no encontrada",
+      "contentTypes": {
+        "educational": "Educativo",
+        "storytelling": "Narrativo",
+        "engagement": "Interacción",
+        "promotional": "Promocional",
+        "thought-leadership": "Liderazgo de Pensamiento"
+      }
     }
   },
   "posts": {
@@ -4813,6 +4841,15 @@
     }
   },
   "solutions": {
+    "template": {
+      "challengesTitle": "Desafíos Que Resolvemos para {audience}",
+      "theProblem": "El Problema",
+      "ourSolution": "Nuestra Solución",
+      "featuresTitle": "Funcionalidades para {audience}",
+      "benefitsTitle": "Por Qué {audience} Eligen Antwork",
+      "ctaTitle": "¿Listo para Transformar Tus Redes Sociales?",
+      "ctaSubtitle": "Únete a {audience} que ya usan Antwork para escalar su presencia en redes sociales"
+    },
     "meta": {
       "title": "Soluciones para Agencias, SaaS y Marcas | Antwork",
       "description": "Soluciones de gestión de redes sociales adaptadas para agencias, empresas SaaS y marcas. Gestión de múltiples espacios de trabajo con generación de contenido impulsada por IA."
@@ -4872,6 +4909,7 @@
         "keywords": "gestión de redes sociales para agencias, herramienta de redes sociales para agencias, software de gestión de redes sociales, community manager agencia"
       },
       "tagline": "Construido para Agencias que Gestionan Múltiples Clientes",
+      "audience": "Agencias",
       "description": "Deja de hacer malabares con herramientas e inicios de sesión. Gestiona todos tus clientes desde un panel con IA que aprende la voz única de cada marca.",
       "cta": "Comenzar a Gestionar Clientes",
       "challenges": {
@@ -4944,6 +4982,7 @@
         "keywords": "community manager, herramientas community manager, gestión de redes sociales, contenido para redes sociales, crear contenido para redes sociales, calendario de contenido, marketing en redes sociales, programar publicaciones, community manager freelance, identidad de marca, estrategia de redes sociales, herramientas para community manager, creación de contenido para redes sociales"
       },
       "tagline": "Herramientas de Gestión de Redes Sociales con IA para Community Managers",
+      "audience": "Community Managers",
       "description": "Deja de pasar horas escribiendo posts para cada plataforma. La IA aprende tu identidad de marca y genera contenido para redes sociales en segundos. Calendario de contenido, programar publicaciones y marketing en redes sociales desde una sola herramienta. Ideal para community manager freelance y equipos.",
       "cta": "Prueba Gratis 7 Días",
       "challenges": {
@@ -5016,6 +5055,7 @@
         "keywords": "redes sociales para emprendedores, marketing digital para startups, gestión de redes sociales para pymes, redes sociales para pymes, marketing en redes sociales para startups, contenido para redes sociales startups, estrategia de redes sociales para emprendedores, community manager para startups, identidad de marca startup, herramienta redes sociales emprendedores"
       },
       "tagline": "Gestión de Redes Sociales para Startups y Emprendedores",
+      "audience": "Startups",
       "description": "Estás construyendo un producto, no una agencia de contenido. La IA aprende tu identidad de marca y gestiona tu marketing en redes sociales para que te enfoques en lo importante — lanzar tu producto.",
       "cta": "Empezar Prueba Gratis",
       "challenges": {
@@ -5088,6 +5128,7 @@
         "keywords": "herramientas para creadores de contenido, creación de contenido para redes sociales, creador de contenido redes sociales, herramientas de gestión de redes sociales, software de gestión de redes sociales, herramientas para crear contenido en redes sociales, creación de contenido digital para redes sociales, herramientas redes sociales, programar publicaciones en redes sociales, herramientas de ia para redes sociales"
       },
       "tagline": "Herramientas para Creadores de Contenido en Redes Sociales",
+      "audience": "Creadores de Contenido",
       "description": "Tú creas las ideas — la IA hace el resto. Herramientas para creadores de contenido que aprenden tu voz, generan posts para cada plataforma y publican en todas partes para que te enfoques en lo que mejor haces: crear.",
       "cta": "Empezar a Crear Gratis",
       "challenges": {
@@ -5160,6 +5201,7 @@
         "keywords": "gestión de redes sociales para empresas, manejo de redes sociales para empresas, redes sociales para negocios, gestión redes sociales, marketing en redes sociales para empresas, herramienta de redes sociales para empresas, redes sociales para pequeños negocios, publicidad en redes sociales, manejo de redes sociales para negocios, identidad de marca redes sociales"
       },
       "tagline": "Gestión de Redes Sociales para Empresas",
+      "audience": "Empresas",
       "description": "Diriges un negocio, no una agencia de redes sociales. La IA aprende tu identidad de marca y se encarga de la creación de contenido, programación y publicación en todas las plataformas — para que te enfoques en hacer crecer tu empresa.",
       "cta": "Empezar Prueba Gratis",
       "challenges": {
@@ -5222,77 +5264,6 @@
         "benefit4": {
           "title": "Crece Sin Contratar",
           "description": "Escala tu presencia en redes sociales en todas las plataformas sin contratar un community manager. Gestión de redes sociales para empresas potenciada por IA que crece contigo."
-        }
-      }
-    },
-    "brands": {
-      "meta": {
-        "title": "Gestión de Redes Sociales de Marca Empresarial | Antwork",
-        "description": "Escala la presencia de tu marca en redes sociales en 8 plataformas con contenido impulsado por IA que mantiene la consistencia de marca."
-      },
-      "tagline": "Escala Tu Marca en Todas las Plataformas Sociales",
-      "description": "Construir una fuerte presencia de marca requiere consistencia, frecuencia y contenido específico por plataforma. Automatizamos las partes difíciles.",
-      "cta": "Comenzar a Construir Tu Marca",
-      "challenges": {
-        "challenge1": {
-          "problem": "Mantener la consistencia de voz de marca en 8 plataformas es casi imposible manualmente",
-          "solution": "La IA aprende tu voz de marca una vez, la aplica consistentemente a todo el contenido específico por plataforma"
-        },
-        "challenge2": {
-          "problem": "Cada plataforma tiene diferentes formatos, límites de caracteres y mejores prácticas",
-          "solution": "Optimización automática por plataforma. Una publicación se convierte en 8 versiones específicas por plataforma"
-        },
-        "challenge3": {
-          "problem": "Publicar con suficiente frecuencia para construir presencia mientras se mantiene la calidad",
-          "solution": "Generación de contenido en masa. Crea semanas de contenido acorde a la marca en minutos"
-        },
-        "challenge4": {
-          "problem": "Existen pautas de marca pero no se aplican consistentemente al contenido social",
-          "solution": "Extracción de ADN de marca del sitio web. La IA sigue automáticamente tus pautas de marca"
-        }
-      },
-      "features": {
-        "feature1": {
-          "title": "Gestión de 8 Plataformas",
-          "description": "Publica en LinkedIn, X, Instagram, Facebook, YouTube, TikTok, Pinterest y Threads desde un panel"
-        },
-        "feature2": {
-          "title": "Consistencia de Voz de Marca",
-          "description": "La IA mantiene el tono, estilo y mensajes de tu marca en todas las plataformas y tipos de contenido"
-        },
-        "feature3": {
-          "title": "Pautas de Marca Visual",
-          "description": "Sube colores de marca, fuentes y guías de estilo. La IA las incorpora en sugerencias de contenido"
-        },
-        "feature4": {
-          "title": "Calendario de Contenido",
-          "description": "Visualiza toda tu estrategia de redes sociales en plataformas en un calendario unificado"
-        },
-        "feature5": {
-          "title": "Gestión de Campañas",
-          "description": "Planifica y ejecuta campañas multiplataforma con mensajes y momento coordinados"
-        },
-        "feature6": {
-          "title": "Controles de Seguridad de Marca",
-          "description": "Establece temas prohibidos, descargos de responsabilidad requeridos y flujos de aprobación para proteger la reputación de la marca"
-        }
-      },
-      "benefits": {
-        "benefit1": {
-          "title": "Construye Reconocimiento de Marca Más Rápido",
-          "description": "Publicación consistente y frecuente en todas las plataformas acelera el conocimiento de marca"
-        },
-        "benefit2": {
-          "title": "Reduce la Inconsistencia de Marca",
-          "description": "Las pautas de marca aplicadas por IA eliminan el contenido fuera de marca antes de que se publique"
-        },
-        "benefit3": {
-          "title": "Calidad Profesional a Escala",
-          "description": "Cada publicación mantiene estándares profesionales incluso al generar más de 100 publicaciones por mes"
-        },
-        "benefit4": {
-          "title": "Seguridad Empresarial",
-          "description": "Cumplimiento SOC2, SSO y registros de auditoría para industrias reguladas"
         }
       }
     }
@@ -6612,6 +6583,16 @@
           "smallCaps": "Versalitas",
           "superscript": "Superíndice",
           "subscript": "Subíndice"
+        },
+        "proTips": {
+          "title": "Consejos Pro",
+          "tips": [
+            "Haz clic en \"Copiar\" junto a cualquier estilo de fuente para copiarlo al portapapeles",
+            "Pega el texto copiado directamente en Instagram, X, TikTok o cualquier red social",
+            "No todas las fuentes soportan todos los caracteres - algunos pueden mostrarse como texto normal",
+            "Usa con moderación para máximo impacto - ¡menos es más!",
+            "Prueba en dispositivos móviles para asegurar la legibilidad"
+          ]
         }
       }
     },
@@ -6713,7 +6694,18 @@
         "aspectRatio": "Relación de Aspecto",
         "dimensions": "Dimensiones",
         "note": "Nota",
+        "quickReference": "Referencia Rápida: {platform}",
+        "type": "Tipo",
         "lastUpdated": "Actualizamos estas dimensiones cuando las plataformas hacen cambios. Última actualización: Enero 2026.",
+        "platforms": {
+          "instagram": "Instagram",
+          "linkedin": "LinkedIn",
+          "x": "X (Twitter)",
+          "facebook": "Facebook",
+          "tiktok": "TikTok",
+          "youtube": "YouTube",
+          "pinterest": "Pinterest"
+        },
         "imageTypes": {
           "profilePicture": "Foto de Perfil",
           "coverPhoto": "Foto de Portada",
@@ -6760,21 +6752,6 @@
           "maxDuration": "Máx {duration}"
         }
       }
-    }
-  },
-  "docs": {
-    "title": "Documentación",
-    "version": "v1.0.0",
-    "description": "Guías completas y documentación técnica para la plataforma Antwork.",
-    "gettingStarted": {
-      "title": "Primeros Pasos",
-      "overview": "Resumen",
-      "overviewDescription": "Aprende lo básico de Antwork y comienza con tu primer espacio de trabajo."
-    },
-    "technical": {
-      "title": "Documentación Técnica",
-      "domainVerification": "Verificación de Dominio",
-      "domainVerificationDescription": "Guía completa sobre verificación de dominio para almacenes de datos de Vertex AI Search."
     }
   },
   "blogPost": {
