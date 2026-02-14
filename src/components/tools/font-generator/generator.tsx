@@ -293,14 +293,12 @@ export default function FontGenerator() {
           {/* Tips */}
           <div className="mt-8 p-6 bg-palette-dark border border-palette-orange/20 rounded-xl">
             <h3 className="text-lg font-bold text-palette-cream mb-3">
-              💡 Pro Tips
+              💡 {t('proTips.title')}
             </h3>
             <ul className="space-y-2 text-sm text-palette-cream/80">
-              <li>• Click &quot;Copy&quot; next to any font style to copy it to your clipboard</li>
-              <li>• Paste the copied text directly into Instagram, X, TikTok, or any social platform</li>
-              <li>• Not all fonts support all characters - some may display as regular text</li>
-              <li>• Use sparingly for maximum impact - less is more!</li>
-              <li>• Test on mobile devices to ensure readability</li>
+              {[0, 1, 2, 3, 4].map((i) => (
+                <li key={i}>• {t(`proTips.tips.${i}`)}</li>
+              ))}
             </ul>
           </div>
         </div>
