@@ -14,31 +14,35 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   setRequestLocale(locale);
-  
+
   const messages = getMessages(locale);
-  const t = createTranslator(messages, 'solutions.saas');
-  
+  const t = createTranslator(messages, 'solutions.communityManagers');
+
   const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
-  
+
+  const keywordsStr = String(t('meta.keywords'));
+  const keywords = keywordsStr ? keywordsStr.split(', ') : undefined;
+
   return generatePageMetadata({
     locale,
     title: String(t('meta.title')),
     description: String(t('meta.description')),
-    path: '/solutions/saas',
+    path: '/solutions/community-managers',
+    keywords,
     noIndex: isDev,
   });
 }
 
-export default async function SaaSSolutionPage({
+export default async function CommunityManagersSolutionPage({
   params,
 }: {
   params: Promise<{ locale: string }>
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  
+
   const messages = getMessages(locale);
-  const t = createTranslator(messages, 'solutions.saas');
+  const t = createTranslator(messages, 'solutions.communityManagers');
 
   const challenges = [
     {
@@ -107,7 +111,7 @@ export default async function SaaSSolutionPage({
 
   return (
     <SolutionPageTemplate
-      audience="SaaS Companies"
+      audience="Community Managers"
       tagline={String(t('tagline'))}
       description={String(t('description'))}
       challenges={challenges}

@@ -20,11 +20,15 @@ export async function generateMetadata({
   
   const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
   
+  const keywordsStr = String(t('meta.keywords'));
+  const keywords = keywordsStr ? keywordsStr.split(', ') : undefined;
+
   return generatePageMetadata({
     locale,
     title: String(t('meta.title')),
     description: String(t('meta.description')),
     path: '/solutions/agencies',
+    keywords,
     noIndex: isDev,
   });
 }

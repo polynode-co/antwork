@@ -922,7 +922,10 @@
         "alternatives": "Alternatives",
         "blog": "Blog",
         "forAgencies": "For Agencies",
-        "forSaaS": "For SaaS",
+        "forCommunityManagers": "For Community Managers",
+        "forContentCreators": "For Content Creators",
+        "forStartups": "For Startups",
+        "forBusinesses": "For Businesses",
         "forBrands": "For Brands",
         "aboutUs": "About Us",
         "contact": "Contact",
@@ -4873,143 +4876,361 @@
     },
     "agencies": {
       "meta": {
-        "title": "Social Media Management for Agencies | Antwork",
-        "description": "Manage unlimited clients with individual brand voices, team collaboration, and automated content generation. Built for agencies that scale."
+        "title": "Social Media Management Software for Agencies — Multi-Client Tool | Antwork",
+        "description": "The social media management tool for agencies that manages unlimited clients with individual brand voices. White label ready, AI content generation, team collaboration, and social media scheduling tool built for agencies that scale.",
+        "keywords": "social media management for agencies, social media management software for agencies, social media management tools for agencies, white label social media management, social media scheduling tool, best social media management tool for agencies, social media agency software, multi client social media tool, agency social media management"
       },
-      "tagline": "Built for Agencies Managing Multiple Clients",
-      "description": "Stop juggling tools and logins. Manage all your clients from one dashboard with AI that learns each brand's unique voice.",
-      "cta": "Start Managing Clients",
+      "tagline": "Social Media Management Software Built for Agencies",
+      "description": "The social media management tool for agencies that need to scale. Manage unlimited clients from one dashboard with AI that learns each brand's unique voice. White label ready.",
+      "cta": "Start Your Free 7-Day Trial",
       "challenges": {
         "challenge1": {
-          "problem": "Switching between multiple tools and accounts wastes hours every day",
-          "solution": "One dashboard for all clients. Switch workspaces with a click, no re-login required"
+          "problem": "Switching between multiple social media management tools and client accounts wastes hours every day",
+          "solution": "One social media management dashboard for all clients. Switch between client workspaces with a click — no re-login, no separate tools"
         },
         "challenge2": {
-          "problem": "Each client's brand voice is different, making content creation time-consuming",
-          "solution": "AI learns each client's brand from their website. Generate on-brand content for each client instantly"
+          "problem": "Each client's brand voice is different, making social media content creation time-consuming and error-prone",
+          "solution": "AI learns each client's brand from their website in 30 seconds. Generate on-brand social media content for every client instantly"
         },
         "challenge3": {
-          "problem": "Team members need access to specific clients without seeing everything",
-          "solution": "Granular permissions. Assign team members to specific clients with role-based access"
+          "problem": "Scaling means hiring more people. More clients = more team members = higher costs",
+          "solution": "AI-powered content generation lets your team manage 2-3x more clients. One social media manager can handle what used to take three"
         },
         "challenge4": {
-          "problem": "Clients want approval workflows but most tools make it complicated",
-          "solution": "Built-in review and approval system. Clients can review posts before they go live"
+          "problem": "Clients want to review and approve posts but most social media tools make approval workflows complicated",
+          "solution": "Built-in review and approval system. Clients see only their content, approve with one click, and you keep full control"
         }
       },
       "features": {
         "feature1": {
           "title": "Unlimited Client Workspaces",
-          "description": "Create separate workspaces for each client with isolated content, brand DNA, and social accounts"
+          "description": "Create isolated workspaces for each client with their own brand DNA, social accounts, content calendar, and team members. The social media management software for agencies that actually scales."
         },
         "feature2": {
-          "title": "Individual Brand Learning",
-          "description": "AI extracts brand voice, colors, and audience from each client's website automatically"
+          "title": "AI Brand Voice Per Client",
+          "description": "AI extracts each client's brand voice, colors, tone, and target audience from their website automatically. Every post sounds like the client, not like generic AI."
         },
         "feature3": {
-          "title": "Team Collaboration",
-          "description": "Assign team members to specific clients with role-based permissions and approval workflows"
+          "title": "Team Collaboration & Permissions",
+          "description": "Assign team members to specific clients with role-based permissions. Editors, reviewers, and admins — everyone sees only what they need."
         },
         "feature4": {
-          "title": "White-Label Ready",
-          "description": "Present content to clients without Antwork branding (coming soon)"
+          "title": "White Label Social Media Management",
+          "description": "Present content and reports to clients under your agency's brand. White label social media management software that makes your agency look bigger (coming soon)."
         },
         "feature5": {
-          "title": "Bulk Content Generation",
-          "description": "Generate 30+ posts per campaign for multiple clients simultaneously"
+          "title": "Bulk Content & Campaign Generation",
+          "description": "Generate 30+ on-brand posts per campaign for multiple clients simultaneously. The AI social media scheduling tool that turns one idea into a month of content."
         },
         "feature6": {
-          "title": "Client Reporting",
-          "description": "Performance reports per client showing engagement, reach, and post analytics"
+          "title": "Multi-Platform Scheduling & Publishing",
+          "description": "Schedule and auto-publish to LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, and Pinterest. One social media scheduling tool for all 8+ platforms."
         }
       },
       "benefits": {
         "benefit1": {
-          "title": "Take On More Clients",
-          "description": "Manage 2-3x more clients with the same team size using AI automation"
+          "title": "Take On 2-3x More Clients",
+          "description": "AI automation means your team produces more content in less time. Scale your client roster without scaling your headcount."
         },
         "benefit2": {
-          "title": "Faster Onboarding",
-          "description": "Extract brand DNA from client website in 30 seconds instead of hours of brand workshops"
+          "title": "30-Second Client Onboarding",
+          "description": "New client? Paste their website URL and the AI extracts their complete brand profile in 30 seconds. No more multi-hour brand discovery workshops."
         },
         "benefit3": {
-          "title": "Consistent Quality",
-          "description": "AI ensures every post matches the client's brand voice, reducing revisions"
+          "title": "Zero Brand Voice Mistakes",
+          "description": "AI ensures every post matches the client's brand voice across all platforms. Fewer revisions, happier clients, less back-and-forth."
         },
         "benefit4": {
-          "title": "Higher Margins",
-          "description": "Reduce time spent on content creation, increase profitability per client"
+          "title": "Higher Margins Per Client",
+          "description": "Reduce the time spent on content creation from hours to minutes. More clients per team member means higher profitability for your agency."
         }
       }
     },
-    "saas": {
+    "communityManagers": {
       "meta": {
-        "title": "Multi-Product Social Media for SaaS Companies | Antwork",
-        "description": "Manage social media for multiple SaaS products with distinct brand voices. Coordinate launches and maintain product-specific messaging."
+        "title": "AI Social Media Post Generator & Community Management Tools | Antwork",
+        "description": "The AI social media post generator built for community managers. Create on-brand social media content, schedule posts across 8+ platforms, and manage community engagement — all from one tool. Free 7-day trial.",
+        "keywords": "community manager tools, ai social media post generator, social media content creation tools, community management software, social media scheduling tool, community management social media, social media management tool, best ai social media post generator, social media community management tools"
       },
-      "tagline": "Social Media Management for Multi-Product SaaS",
-      "description": "Managing social media for multiple products? Each product needs its own voice, audience, and content strategy. We make it simple.",
-      "cta": "Start Managing Products",
+      "tagline": "The AI Social Media Post Generator for Community Managers",
+      "description": "Stop spending hours writing posts for every platform. AI learns your brand voice and generates on-brand social media content in seconds. Schedule, publish, and manage community engagement from one tool.",
+      "cta": "Try the AI Post Generator Free",
       "challenges": {
         "challenge1": {
-          "problem": "Each product has a different target audience and messaging strategy",
-          "solution": "Separate brand DNA per product. AI adapts content for each product's unique audience"
+          "problem": "Writing unique, on-brand posts for 8+ platforms every day takes hours of your week",
+          "solution": "AI social media post generator creates platform-optimized content in your brand voice. One idea becomes 8 ready-to-publish posts in seconds"
         },
         "challenge2": {
-          "problem": "Product launches require coordinated campaigns across all platforms",
-          "solution": "Campaign management across products. Schedule coordinated launches with product-specific content"
+          "problem": "Maintaining a consistent brand voice across platforms while adapting tone for each audience is exhausting",
+          "solution": "AI learns your brand voice from your website. Every post sounds like you — professional on LinkedIn, casual on Instagram, punchy on X — automatically"
         },
         "challenge3": {
-          "problem": "Feature updates need different messaging for each product",
-          "solution": "Product-aware content generation. AI tailors feature announcements for each product's audience"
+          "problem": "Jumping between scheduling tools, content creation tools, and analytics wastes time and creates gaps",
+          "solution": "One social media management tool for everything. Create content, schedule posts, and publish across all platforms from a single dashboard"
         },
         "challenge4": {
-          "problem": "Maintaining distinct brand voices while keeping company-level consistency",
-          "solution": "Hierarchical brand management. Set company guidelines while allowing product-level customization"
+          "problem": "Coming up with fresh content ideas day after day leads to creative burnout",
+          "solution": "AI generates complete campaigns with 30+ post ideas from one topic. Weeks of social media content created in minutes, not hours"
         }
       },
       "features": {
         "feature1": {
-          "title": "Multi-Product Workspaces",
-          "description": "Separate workspace for each product with its own brand voice, social accounts, and content calendar"
+          "title": "AI Social Media Post Generator",
+          "description": "Generate on-brand posts for LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, and Pinterest. The AI social media post generator that actually sounds like you."
         },
         "feature2": {
-          "title": "Product-Specific Brand DNA",
-          "description": "AI learns each product's unique positioning, audience, and messaging from product pages"
+          "title": "Brand Voice AI",
+          "description": "AI extracts your brand voice, tone, colors, and audience from your website in 30 seconds. Every piece of content stays on-brand without manual style guides."
         },
         "feature3": {
-          "title": "Coordinated Launch Campaigns",
-          "description": "Schedule product launches across all platforms with audience-specific messaging"
+          "title": "Social Media Scheduling Tool",
+          "description": "Schedule and auto-publish posts across 8+ platforms. Visual content calendar, optimal time suggestions, and bulk scheduling for community managers who plan ahead."
         },
         "feature4": {
-          "title": "Cross-Product Insights",
-          "description": "Dashboard view of all products' social media performance in one place"
+          "title": "Social Media Content Creation Tools",
+          "description": "Create text posts, add images, and format content for each platform. Built-in AI chat helps you refine posts through conversation — no design skills needed."
         },
         "feature5": {
-          "title": "Feature Announcement Automation",
-          "description": "Generate product update posts that explain features for each product's audience"
+          "title": "Campaign Generator",
+          "description": "Turn one topic into a complete campaign. AI creates 30+ posts with different angles, all in your brand voice. Weeks of content in minutes."
         },
         "feature6": {
-          "title": "Integration with Product Roadmap",
-          "description": "Connect content calendar with product launches and feature releases"
+          "title": "Multi-Platform Publishing",
+          "description": "Publish the same content optimized for each platform simultaneously. Character limits, hashtag strategies, and formatting handled automatically."
         }
       },
       "benefits": {
         "benefit1": {
-          "title": "Launch Products Faster",
-          "description": "Pre-generate launch campaigns for all platforms in minutes, not weeks"
+          "title": "Save 15+ Hours Per Week",
+          "description": "AI social media content creation replaces hours of writing, formatting, and scheduling. Focus on community engagement instead of content production."
         },
         "benefit2": {
-          "title": "Consistent Product Messaging",
-          "description": "Ensure each product's unique value prop is clear across all social content"
+          "title": "Never Run Out of Ideas",
+          "description": "AI generates unlimited content ideas and complete campaigns from your brand knowledge. Creative burnout becomes a thing of the past."
         },
         "benefit3": {
-          "title": "Scale Product Portfolio",
-          "description": "Add new products without increasing social media team headcount"
+          "title": "Consistent Brand Voice Everywhere",
+          "description": "AI maintains your brand voice across every platform and post. Your community recognizes your brand whether they see you on LinkedIn or TikTok."
         },
         "benefit4": {
-          "title": "Better Product-Market Fit",
-          "description": "AI analyzes what content resonates per product, informing positioning"
+          "title": "Manage 8+ Platforms from One Place",
+          "description": "One social media management tool instead of five. Create, schedule, and publish everywhere from a single dashboard built for community managers."
+        }
+      }
+    },
+    "startups": {
+      "meta": {
+        "title": "Social Media Management for Startups — AI-Powered Content Marketing | Antwork",
+        "description": "Social media management for startups that scales with you. AI learns your brand voice, generates content marketing campaigns, and publishes across 8+ platforms. Save 15+ hours per week. Free 7-day trial.",
+        "keywords": "social media management for startups, social media marketing for startups, content marketing for startup, social media for startups, social media strategy for startups, startup social media management, social media management for small business, startup content marketing, ai social media for startups, startup brand voice"
+      },
+      "tagline": "Social Media Management Built for Startups",
+      "description": "You're building a product, not a media company. AI learns your brand voice and handles social media content marketing so you can focus on what matters — shipping your product.",
+      "cta": "Start Free Trial",
+      "challenges": {
+        "challenge1": {
+          "problem": "No dedicated social media manager — founders wear every hat including content marketing",
+          "solution": "AI becomes your social media team. Enter your website URL, and it learns your brand voice, audience, and messaging in 30 seconds"
+        },
+        "challenge2": {
+          "problem": "Inconsistent posting kills momentum — weeks of silence followed by random bursts of activity",
+          "solution": "Content calendar with AI-generated campaigns keeps you posting consistently. Schedule weeks of content in minutes, not hours"
+        },
+        "challenge3": {
+          "problem": "Every dollar and minute counts — can't justify expensive social media management tools or agencies",
+          "solution": "One affordable tool replaces your entire social media stack. Content creation, scheduling, and publishing across all platforms from a single dashboard"
+        },
+        "challenge4": {
+          "problem": "Need to build brand awareness fast but don't know what content resonates with your audience",
+          "solution": "AI generates content marketing campaigns tailored to your startup's audience. 30+ posts per campaign with different angles to test what works"
+        }
+      },
+      "features": {
+        "feature1": {
+          "title": "30-Second Brand Setup",
+          "description": "Paste your website URL. AI extracts your brand identity — colors, voice, audience, and messaging. No brand guidelines document needed. Perfect for early-stage startups still defining their brand."
+        },
+        "feature2": {
+          "title": "AI Content Marketing Campaigns",
+          "description": "Turn one topic into a complete content marketing campaign. AI creates 30+ posts with different angles, hooks, and formats — all in your startup's brand voice."
+        },
+        "feature3": {
+          "title": "8+ Platform Publishing",
+          "description": "Publish to LinkedIn, X, Instagram, Facebook, TikTok, Pinterest, Threads, and Bluesky from one place. Each post is automatically optimized for the platform's format and audience."
+        },
+        "feature4": {
+          "title": "Content Calendar & Scheduling",
+          "description": "Visualize your entire social media strategy in a content calendar. Drag, drop, and reschedule posts. Never miss a posting window or leave gaps in your content."
+        },
+        "feature5": {
+          "title": "Brand Voice Consistency",
+          "description": "AI maintains your startup's voice across every platform and post. Whether it's a LinkedIn thought leadership piece or an Instagram story, your brand sounds like you."
+        },
+        "feature6": {
+          "title": "Launch Campaign Generator",
+          "description": "Launching a feature or product? Generate a coordinated campaign across all platforms. Pre-launch teasers, launch day announcements, and follow-up content — all on brand."
+        }
+      },
+      "benefits": {
+        "benefit1": {
+          "title": "Save 15+ Hours Per Week",
+          "description": "Stop spending founder time on social media content creation. AI generates, formats, and schedules everything. Redirect those hours to building your product."
+        },
+        "benefit2": {
+          "title": "Build Brand Awareness Fast",
+          "description": "Consistent, high-quality content marketing across 8+ platforms builds your startup's presence. AI ensures you're always visible to your target audience."
+        },
+        "benefit3": {
+          "title": "Replace Your Entire Social Media Stack",
+          "description": "One tool for content creation, scheduling, and multi-platform publishing. No more juggling Buffer, Canva, and ChatGPT. Everything your startup needs in one dashboard."
+        },
+        "benefit4": {
+          "title": "Scale Content Without Scaling Headcount",
+          "description": "Go from zero to consistent posting across all platforms without hiring a social media manager. AI scales your content marketing as your startup grows."
+        }
+      }
+    },
+    "contentCreators": {
+      "meta": {
+        "title": "Content Creator Tools for Social Media — AI Content Creation | Antwork",
+        "description": "Content creator tools that learn your brand voice and generate social media content across 8+ platforms. AI-powered content creation tools for social media — posts, campaigns, and scheduling in one place. Free 7-day trial.",
+        "keywords": "content creator tools, content creation tools for social media, social media content creator tools, best content creator tools, digital content creator tools, ai content creation for social media, best ai for social media content creation, free content creation tools for social media, best tools for social media content creation, ai content creator tools"
+      },
+      "tagline": "Content Creator Tools for Social Media",
+      "description": "You create the ideas — AI handles the rest. Content creator tools that learn your voice, generate posts for every platform, and publish everywhere so you can focus on what you do best: creating.",
+      "cta": "Start Creating Free",
+      "challenges": {
+        "challenge1": {
+          "problem": "Spending hours reformatting the same content for different platforms — LinkedIn needs a different format than Instagram, TikTok, or X",
+          "solution": "AI adapts your content for each platform automatically. Write once, publish everywhere with platform-optimized formatting, hashtags, and character limits"
+        },
+        "challenge2": {
+          "problem": "Creative burnout — constantly needing fresh content ideas while maintaining a consistent posting schedule",
+          "solution": "AI generates unlimited content ideas and complete campaigns from your existing content. Turn one idea into 30+ posts with different angles and hooks"
+        },
+        "challenge3": {
+          "problem": "Managing 5+ social media accounts is a full-time job on top of actually creating content",
+          "solution": "One dashboard for all your platforms. Content creator tools that handle scheduling, publishing, and content calendar management across LinkedIn, Instagram, TikTok, X, and 4 more"
+        },
+        "challenge4": {
+          "problem": "Your content sounds different on every platform — followers don't recognize your voice across channels",
+          "solution": "AI learns your unique creator voice and maintains it everywhere. Your brand sounds like you whether it's a LinkedIn article or an Instagram caption"
+        }
+      },
+      "features": {
+        "feature1": {
+          "title": "AI Brand Voice Learning",
+          "description": "Paste your website or social profile. AI extracts your unique creator voice — tone, style, and messaging. Every piece of content sounds authentically you. The best content creator tools start with understanding your voice."
+        },
+        "feature2": {
+          "title": "AI Content Creation for Social Media",
+          "description": "Generate weeks of social media content in minutes. AI creates platform-optimized posts with the right tone, hashtags, and formatting. Content creation tools for social media that actually understand your niche."
+        },
+        "feature3": {
+          "title": "Multi-Platform Publishing",
+          "description": "Publish to LinkedIn, X, Instagram, Facebook, TikTok, Pinterest, Threads, and Bluesky from one place. Digital content creator tools shouldn't mean switching between 8 different apps."
+        },
+        "feature4": {
+          "title": "Content Calendar & Scheduling",
+          "description": "Visualize your entire content strategy in a drag-and-drop calendar. Schedule posts at optimal times for each platform. Never miss a posting window or break your consistency streak."
+        },
+        "feature5": {
+          "title": "Campaign Generator",
+          "description": "Turn one topic into a complete content campaign. AI creates 30+ posts with different hooks, angles, and formats — all in your creator voice. Weeks of content from a single idea."
+        },
+        "feature6": {
+          "title": "Cross-Platform Content Adaptation",
+          "description": "Write once, post everywhere. AI automatically adapts your content for each platform — turning a long LinkedIn post into a punchy tweet, an Instagram caption, and a TikTok script."
+        }
+      },
+      "benefits": {
+        "benefit1": {
+          "title": "Save 15+ Hours Per Week",
+          "description": "Stop spending creator time on formatting and scheduling. AI content creation for social media handles the repetitive work so you can focus on creating original content your audience loves."
+        },
+        "benefit2": {
+          "title": "Never Run Out of Content Ideas",
+          "description": "AI generates unlimited content variations from your existing ideas. Best content creator tools turn creative blocks into creative breakthroughs with fresh angles you hadn't considered."
+        },
+        "benefit3": {
+          "title": "Consistent Voice Across Every Platform",
+          "description": "Your audience recognizes you whether they find you on LinkedIn, Instagram, or TikTok. AI maintains your unique creator voice across all platforms and posts."
+        },
+        "benefit4": {
+          "title": "Grow Your Audience Everywhere",
+          "description": "Be present on 8+ platforms without 8x the work. Content creation tools for social media that help you reach new audiences while maintaining quality and consistency."
+        }
+      }
+    },
+    "businesses": {
+      "meta": {
+        "title": "Social Media Management for Small Business — AI Brand Voice Tool | Antwork",
+        "description": "Social media management for small business that learns your brand voice. AI creates content, manages your content calendar, and publishes across 8+ platforms. Brand management on social media made simple. Free 7-day trial.",
+        "keywords": "social media management for small business, social media management tools for small business, social media tools for business, social media marketing tools for small business, brand management social media, social media management services for small business, best social media management tools for small business, social media management for business, social media tools for small business, brand management on social media"
+      },
+      "tagline": "Social Media Management for Small Business",
+      "description": "You're running a business, not a social media agency. AI learns your brand voice and handles content creation, scheduling, and publishing across all platforms — so you can focus on growing your business.",
+      "cta": "Start Free Trial",
+      "challenges": {
+        "challenge1": {
+          "problem": "No time or budget for a dedicated social media manager — you're handling everything yourself",
+          "solution": "AI becomes your social media management team. Enter your website URL and it learns your brand voice, audience, and messaging in 30 seconds"
+        },
+        "challenge2": {
+          "problem": "Inconsistent posting hurts your brand — weeks of silence followed by random posts that don't connect",
+          "solution": "Content calendar with AI-generated campaigns keeps your brand visible. Schedule weeks of social media content in minutes with consistent brand management"
+        },
+        "challenge3": {
+          "problem": "Managing multiple social media platforms is overwhelming — each one needs different content and formatting",
+          "solution": "One social media management tool for all platforms. Create once, publish everywhere. AI optimizes each post for LinkedIn, Instagram, Facebook, TikTok, and 4 more"
+        },
+        "challenge4": {
+          "problem": "You know social media matters for your business but don't know what content to post or when",
+          "solution": "AI generates complete social media marketing campaigns tailored to your business. 30+ posts per campaign with different angles, all in your brand voice"
+        }
+      },
+      "features": {
+        "feature1": {
+          "title": "Instant Brand Voice Setup",
+          "description": "Paste your website URL. AI extracts your brand identity — colors, tone, audience, and messaging. No brand guidelines needed. Your social media brand management starts in 30 seconds."
+        },
+        "feature2": {
+          "title": "AI Content Creation",
+          "description": "Generate weeks of social media content in minutes. AI creates posts in your brand voice with the right tone, hashtags, and formatting for each platform. The best social media management tool for small business."
+        },
+        "feature3": {
+          "title": "8+ Platform Publishing",
+          "description": "Publish to LinkedIn, X, Instagram, Facebook, TikTok, Pinterest, Threads, and Bluesky from one dashboard. Social media management tools for small business shouldn't require switching between apps."
+        },
+        "feature4": {
+          "title": "Content Calendar & Scheduling",
+          "description": "Visualize your entire social media strategy in a drag-and-drop content calendar. Schedule posts at optimal times. Never miss a posting window or leave gaps in your content."
+        },
+        "feature5": {
+          "title": "Campaign Generator",
+          "description": "Turn one topic into a complete social media marketing campaign. AI creates 30+ posts with different hooks, angles, and formats — all maintaining your brand voice across every platform."
+        },
+        "feature6": {
+          "title": "Brand Voice Consistency",
+          "description": "AI maintains your brand voice across every platform and post. Whether it's a professional LinkedIn article or a casual Instagram story, your brand management on social media stays consistent."
+        }
+      },
+      "benefits": {
+        "benefit1": {
+          "title": "Save 15+ Hours Per Week",
+          "description": "Stop spending business hours on social media content creation. AI generates, formats, and schedules everything. Redirect that time to serving your customers and growing your business."
+        },
+        "benefit2": {
+          "title": "Professional Brand Presence Everywhere",
+          "description": "Consistent, high-quality social media content across 8+ platforms builds trust with your audience. AI ensures your brand management on social media looks professional — even without a dedicated team."
+        },
+        "benefit3": {
+          "title": "One Tool Replaces Your Entire Stack",
+          "description": "The only social media management tool for small business you need. Content creation, scheduling, multi-platform publishing, and brand management — all in one affordable dashboard."
+        },
+        "benefit4": {
+          "title": "Grow Without Hiring",
+          "description": "Scale your social media presence across all platforms without hiring a social media manager. AI-powered social media management for small business that grows with you."
         }
       }
     },
