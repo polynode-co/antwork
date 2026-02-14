@@ -14,6 +14,7 @@ import HowItWorksSection from '@/components/landing/how-it-works-section';
 import { CampaignWorkflowDemo } from '@/components/features/campaign-workflow-demo';
 import { AIContentChatDemo } from '@/components/features/ai-content-chat-demo';
 import AllFeaturesGrid from '@/components/landing/all-features-grid';
+import { RotatingText } from '@/components/ui/rotating-text';
 import dynamicImport from 'next/dynamic';
 
 // Only lazy load the pricing section (furthest below fold)
@@ -50,15 +51,12 @@ export async function generateMetadata({
   // Set the locale for this request
   setRequestLocale(locale)
   
-  const messages = getMessages(locale)
-  const t = createTranslator(messages, 'landing')
-  
   const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development'
   
   return generatePageMetadata({
     locale,
-    title: String(t('hero.title')),
-    description: String(t('hero.subtitle')),
+    // Use seo.ts defaults for both title and description (keyword-optimized)
+    // H1 (hero.title) and visible subtitle (hero.subtitle) stay user-friendly
     path: '', // Root path - generatePageMetadata will add locale prefix automatically
     noIndex: isDev,
   })
@@ -76,6 +74,9 @@ export default async function LandingPage({
   const t = createTranslator(messages, 'landing');
   const tFAQ = createTranslator(messages, 'landing.faq');
   
+  // Get hero audiences for rotating text
+  const heroAudiences = t.raw('hero.titleAudiences') as string[];
+
   // Get FAQs from translations
   const faqs = tFAQ.raw('questions') as Array<{
     question: string;
@@ -103,6 +104,7 @@ export default async function LandingPage({
               
               <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-palette-cream leading-tight animate-fadeIn relative z-10 px-4 max-w-4xl mx-auto">
                 {t('hero.title')}
+                <RotatingText words={heroAudiences} className="text-palette-orange" />
               </h1>
               <p className="text-base sm:text-lg md:text-2xl text-palette-cream/70 max-w-2xl mx-auto leading-relaxed font-medium relative z-10 px-4 mt-3 md:mt-4">
                 {t('hero.subtitle')}
