@@ -43,6 +43,18 @@ export default async function BusinessesSolutionPage({
 
   const messages = getMessages(locale);
   const t = createTranslator(messages, 'solutions.businesses');
+  const tpl = createTranslator(messages, 'solutions.template');
+  const audience = String(t('audience'));
+
+  const labels = {
+    challengesTitle: String(tpl('challengesTitle', { audience })),
+    theProblem: String(tpl('theProblem')),
+    ourSolution: String(tpl('ourSolution')),
+    featuresTitle: String(tpl('featuresTitle', { audience })),
+    benefitsTitle: String(tpl('benefitsTitle', { audience })),
+    ctaTitle: String(tpl('ctaTitle')),
+    ctaSubtitle: String(tpl('ctaSubtitle', { audience: audience.toLowerCase() })),
+  };
 
   const challenges = [
     {
@@ -111,13 +123,14 @@ export default async function BusinessesSolutionPage({
 
   return (
     <SolutionPageTemplate
-      audience={String(t('audience'))}
+      audience={audience}
       tagline={String(t('tagline'))}
       description={String(t('description'))}
       challenges={challenges}
       features={features}
       benefits={benefits}
       cta={String(t('cta'))}
+      labels={labels}
     />
   );
 }

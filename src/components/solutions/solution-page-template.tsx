@@ -5,7 +5,6 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { useRouter } from '@/i18n/routing';
 import { useAuth } from '@/components/auth/auth-context';
-import { useTranslations } from 'next-intl';
 import { Check, ArrowRight } from 'lucide-react';
 
 interface Feature {
@@ -23,6 +22,16 @@ interface Benefit {
   description: string;
 }
 
+interface TemplateLabels {
+  challengesTitle: string;
+  theProblem: string;
+  ourSolution: string;
+  featuresTitle: string;
+  benefitsTitle: string;
+  ctaTitle: string;
+  ctaSubtitle: string;
+}
+
 interface SolutionPageProps {
   audience: string;
   tagline: string;
@@ -31,6 +40,7 @@ interface SolutionPageProps {
   features: Feature[];
   benefits: Benefit[];
   cta: string;
+  labels: TemplateLabels;
 }
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
@@ -44,11 +54,11 @@ export function SolutionPageTemplate({
   challenges,
   features,
   benefits,
-  cta
+  cta,
+  labels
 }: SolutionPageProps) {
   const router = useRouter();
   const { user } = useAuth();
-  const t = useTranslations('solutions.template');
 
   const handleCTA = () => {
     if (user) {
@@ -101,7 +111,7 @@ export function SolutionPageTemplate({
         <Container>
           <div className="max-w-5xl mx-auto">
             <h2 className="text-3xl sm:text-4xl font-black text-palette-cream mb-12 text-center">
-              {t('challengesTitle', { audience })}
+              {labels.challengesTitle}
             </h2>
 
             <div className="space-y-6">
@@ -112,11 +122,11 @@ export function SolutionPageTemplate({
                 >
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <p className="text-sm font-semibold text-red-400 mb-2">❌ {t('theProblem')}</p>
+                      <p className="text-sm font-semibold text-red-400 mb-2">❌ {labels.theProblem}</p>
                       <p className="text-palette-cream/70">{challenge.problem}</p>
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-green-400 mb-2">✓ {t('ourSolution')}</p>
+                      <p className="text-sm font-semibold text-green-400 mb-2">✓ {labels.ourSolution}</p>
                       <p className="text-palette-cream/70">{challenge.solution}</p>
                     </div>
                   </div>
@@ -132,7 +142,7 @@ export function SolutionPageTemplate({
         <Container>
           <div className="max-w-6xl mx-auto">
             <h2 className="text-3xl sm:text-4xl font-black text-palette-cream mb-12 text-center">
-              {t('featuresTitle', { audience })}
+              {labels.featuresTitle}
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -162,7 +172,7 @@ export function SolutionPageTemplate({
         <Container>
           <div className="max-w-5xl mx-auto">
             <h2 className="text-3xl sm:text-4xl font-black text-palette-cream mb-12 text-center">
-              {t('benefitsTitle', { audience })}
+              {labels.benefitsTitle}
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -194,10 +204,10 @@ export function SolutionPageTemplate({
         <Container>
           <div className="max-w-3xl mx-auto text-center">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
-              {t('ctaTitle')}
+              {labels.ctaTitle}
             </h2>
             <p className="text-lg text-palette-cream/70 mb-8">
-              {t('ctaSubtitle', { audience: audience.toLowerCase() })}
+              {labels.ctaSubtitle}
             </p>
             <Button
               onClick={handleCTA}
