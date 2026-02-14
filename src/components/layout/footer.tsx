@@ -114,7 +114,7 @@ export function Footer({ className }: FooterProps) {
             </h3>
             <ul className="space-y-3">
               <li>
-                <Link 
+                <Link
                   href="/solutions/agencies"
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
@@ -122,15 +122,39 @@ export function Footer({ className }: FooterProps) {
                 </Link>
               </li>
               <li>
-                <Link 
-                  href="/solutions/saas"
+                <Link
+                  href="/solutions/community-managers"
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
-                  {t('links.forSaaS')}
+                  {t('links.forCommunityManagers')}
                 </Link>
               </li>
               <li>
-                <Link 
+                <Link
+                  href="/solutions/content-creators"
+                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
+                >
+                  {t('links.forContentCreators')}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/solutions/startups"
+                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
+                >
+                  {t('links.forStartups')}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/solutions/businesses"
+                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
+                >
+                  {t('links.forBusinesses')}
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/solutions/brands"
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >
