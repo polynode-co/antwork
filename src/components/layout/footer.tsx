@@ -82,14 +82,6 @@ export function Footer({ className }: FooterProps) {
               </li>
               <li>
                 <Link 
-                  href="/docs"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  {t('links.docs')}
-                </Link>
-              </li>
-              <li>
-                <Link 
                   href="/pricing"
                   className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
                 >

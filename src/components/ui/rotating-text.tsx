@@ -16,10 +16,12 @@ export function RotatingText({ words, className, interval = 3000 }: RotatingText
   const [phase, setPhase] = useState<Phase>('visible')
   const [textWidth, setTextWidth] = useState(0)
   const textRef = useRef<HTMLSpanElement>(null)
+  const hasMeasured = useRef(false)
 
   const measureText = useCallback(() => {
     if (textRef.current) {
       setTextWidth(textRef.current.offsetWidth)
+      hasMeasured.current = true
     }
   }, [])
 
@@ -88,14 +90,14 @@ export function RotatingText({ words, className, interval = 3000 }: RotatingText
       <svg
         className={cn(
           'mx-auto transition-opacity duration-500',
-          phase === 'visible' ? 'opacity-70' : 'opacity-0'
+          phase === 'visible' && textWidth > 0 ? 'opacity-70' : 'opacity-0'
         )}
         viewBox="0 0 200 16"
         preserveAspectRatio="none"
         style={{
-          width: textWidth > 0 ? textWidth : '100%',
+          width: textWidth > 0 ? textWidth : 0,
           height: '0.18em',
-          transition: 'width 0.4s ease-out, opacity 0.5s',
+          transition: hasMeasured.current ? 'width 0.4s ease-out, opacity 0.5s' : 'opacity 0.5s',
           filter: 'drop-shadow(0 0 3px currentColor)',
         }}
       >
