@@ -2439,9 +2439,9 @@
           "dateRange": "Campaigns must be within 30 days to maintain content quality and relevance. Select dates within the next 30 days."
         }
       },
-      "briefLabel": "Campaign Brief",
-      "briefPlaceholder": "Describe what you'd like to achieve with this campaign...\n\nExamples:\n• Launch our new product line to build awareness and drive early sales\n• Build thought leadership in AI and attract enterprise clients\n• Drive holiday engagement with festive content and special promotions",
-      "briefHelp": "Describe your campaign goals, themes, and desired outcomes in your own words. The AI will use this to generate relevant topic proposals for your campaign.",
+      "goalsLabel": "Campaign Goals",
+      "goalsPlaceholder": "Type a goal and press Enter...",
+      "goalsHelp": "Add your campaign goals. Press Enter after each one.",
       "step2": {},
       "step3": {
         "note": "Note:",
@@ -2904,6 +2904,10 @@
       "topicAccepted": "Accept",
       "topicRejected": "Reject",
       "topicPending": "Pending",
+      "addTitle": "Add title...",
+      "addDescription": "Add description...",
+      "addTopic": "Add topic",
+      "deleteTopic": "Delete topic",
       "minTopicsError": "Select at least 3 topics",
       "noTopics": "No topics generated yet. Check back soon.",
       "loadError": "Failed to load topics",

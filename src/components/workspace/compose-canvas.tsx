@@ -37,6 +37,16 @@ import {
   TextSuggestions 
 } from '@/lib/text-refinement'
 
+// Stable default values to prevent infinite re-render loops.
+// Using `prop = {}` in destructuring creates a new object reference every render,
+// which cascades through useMemo/useEffect dependency arrays.
+const EMPTY_OBJECT = {} as Record<string, never>
+const EMPTY_RECORD_STRING = {} as Record<string, string>
+const EMPTY_TIKTOK_CONFIGS = {} as Record<string, { privacyLevel?: string; allowComments?: boolean }>
+const EMPTY_REEL_CONFIGS = {} as Record<string, { postToGrid?: boolean }>
+const EMPTY_POST_CONFIGS = {} as Record<string, { publishType?: 'timeline' | 'story' }>
+const EMPTY_YOUTUBE_CONFIGS = {} as Record<string, { privacyStatus?: string }>
+
 interface ComposeCanvasProps {
   workspaceId: string
   campaignId?: string
@@ -166,25 +176,25 @@ export function ComposeCanvas({
   onDiscard,
   onClearDecision,
   // Pinterest board selection props
-  pinterestBoardIds = {},
+  pinterestBoardIds = EMPTY_OBJECT,
   onPinterestBoardChange,
   // Pinterest pin title props
-  pinterestPinTitles = {},
+  pinterestPinTitles = EMPTY_RECORD_STRING,
   onPinterestPinTitleChange,
   // TikTok configuration props
-  tiktokConfigs = {},
+  tiktokConfigs = EMPTY_TIKTOK_CONFIGS,
   onTiktokConfigChange,
   // Instagram Reel configuration props
-  instagramReelConfigs = {},
+  instagramReelConfigs = EMPTY_REEL_CONFIGS,
   onInstagramReelConfigChange,
   // Instagram/Facebook Post configuration props
-  instagramFacebookPostConfigs = {},
+  instagramFacebookPostConfigs = EMPTY_POST_CONFIGS,
   onInstagramFacebookPostConfigChange,
   // YouTube configuration props
-  youtubeConfigs = {},
+  youtubeConfigs = EMPTY_YOUTUBE_CONFIGS,
   onYoutubeConfigChange,
   // Platform optimization props
-  platformTexts = {},
+  platformTexts = EMPTY_RECORD_STRING,
   onPlatformTextsChange,
   activeTab = 'base',
   onActiveTabChange,
@@ -264,18 +274,26 @@ export function ComposeCanvas({
   // In compose mode, use local state
   const editPlatforms = (mode === 'review' && platformsProp) ? platformsProp : editPlatformsLocal
 
+  // Keep a ref to avoid stale closure in setEditPlatforms
+  const editPlatformsRefLocal = React.useRef(editPlatforms)
+  editPlatformsRefLocal.current = editPlatforms
+
   // Wrapper to update platforms - in review mode, only call onPlatformsChange
   // In compose mode, update local state
+  // Uses ref for editPlatforms to keep callback identity stable
   const setEditPlatforms = React.useCallback((value: string[] | ((prev: string[]) => string[])) => {
     if (mode === 'review' && onPlatformsChange) {
       // In review mode, compute new value and pass to parent
-      const newValue = typeof value === 'function' ? value(editPlatforms) : value
+      const newValue = typeof value === 'function' ? value(editPlatformsRefLocal.current) : value
+      // Update ref immediately so subsequent calls in the same synchronous loop
+      // (e.g. multiple onPlatformRemove calls during section switching) see the correct value
+      editPlatformsRefLocal.current = newValue
       onPlatformsChange(newValue)
     } else {
       // In compose mode, update local state
       setEditPlatformsLocal(value)
     }
-  }, [mode, onPlatformsChange, editPlatforms])
+  }, [mode, onPlatformsChange])
 
   // Convert activeTab to activePlatformTab (account ID) for backward compatibility with internal logic
   // activeTab is 'base' or platform name (lowercase), but some internal logic expects account ID
@@ -325,6 +343,15 @@ export function ComposeCanvas({
   textSuggestionsRef.current = textSuggestions
   const [isContentValid, setIsContentValid] = React.useState(true)
   const [platformValidations, setPlatformValidations] = React.useState<Record<string, boolean>>({})
+
+  // Stable callback for validation changes - avoids infinite re-render loops
+  // from inline arrow functions that create new references every render
+  const onValidationChangeRef = React.useRef(onValidationChange)
+  onValidationChangeRef.current = onValidationChange
+  const handleValidationChange = React.useCallback((hasErrors: boolean) => {
+    setIsContentValid(!hasErrors)
+    onValidationChangeRef.current?.(!hasErrors)
+  }, [])
 
   // Compute which platforms are in the reels/shorts section
   // A platform is considered to be in reels section if:
@@ -2004,10 +2031,7 @@ export function ComposeCanvas({
                         socialAccounts={socialAccounts}
                         // Validation props - keep validation bar visible
                         mediaUrls={currentMediaUrls}
-                        onValidationChange={(hasErrors) => {
-                          setIsContentValid(!hasErrors)
-                          onValidationChange?.(!hasErrors)
-                        }}
+                        onValidationChange={handleValidationChange}
                         onPlatformValidationsChange={setPlatformValidations}
                         reelsPlatforms={reelsPlatforms}
                         isPlatformOptimized={isPlatformOptimized}
@@ -2087,10 +2111,7 @@ export function ComposeCanvas({
                     isOptimizingPlatforms={isOptimizingPlatforms}
                     // Validation props
                     mediaUrls={currentMediaUrls}
-                    onValidationChange={(hasErrors) => {
-                      setIsContentValid(!hasErrors)
-                      onValidationChange?.(!hasErrors)
-                    }}
+                    onValidationChange={handleValidationChange}
                     onPlatformValidationsChange={setPlatformValidations}
                     reelsPlatforms={reelsPlatforms}
                     isPlatformOptimized={isPlatformOptimized}

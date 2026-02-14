@@ -14,6 +14,7 @@ import {
   buildToolsForGeneration,
   TEXT_MODEL,
 } from '@/lib/ai/shared-helpers';
+import { firestoreCache } from '@/lib/cache/firestore-cache';
 
 const adminDb = getAdminDb();
 
@@ -65,31 +66,43 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Fetch brand DNA
-    const brandDnaQuery = await adminDb
-      .collection('brand_dna')
-      .where('workspaceId', '==', workspaceId)
-      .limit(1)
-      .get();
+    // Fetch brand DNA (with in-memory cache)
+    const brandDnaCacheKey = `brand_dna:${workspaceId}`;
+    let brandDna = firestoreCache.get<BrandDNA>(brandDnaCacheKey);
+    if (!brandDna) {
+      const brandDnaQuery = await adminDb
+        .collection('brand_dna')
+        .where('workspaceId', '==', workspaceId)
+        .limit(1)
+        .get();
 
-    if (brandDnaQuery.empty) {
-      return NextResponse.json(
-        { error: getTranslatedError(locale, 'brand_dna_not_found') },
-        { status: 404 }
-      );
+      if (brandDnaQuery.empty) {
+        return NextResponse.json(
+          { error: getTranslatedError(locale, 'brand_dna_not_found') },
+          { status: 404 }
+        );
+      }
+
+      brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
+      firestoreCache.set(brandDnaCacheKey, brandDna);
     }
 
-    const brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
-
-    // Fetch workspace for Vertex AI Search configuration
+    // Fetch workspace for Vertex AI Search configuration (with cache)
+    const workspaceCacheKey = `workspace:${workspaceId}`;
     let datastoreId: string | undefined;
     let workspaceName: string | undefined;
     try {
-      const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
-      if (workspaceDoc.exists) {
-        const workspace = workspaceDoc.data() as Workspace;
-        workspaceName = workspace?.name;
-        const searchConfig = workspace?.searchConfig;
+      let workspace = firestoreCache.get<Workspace>(workspaceCacheKey);
+      if (!workspace) {
+        const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
+        if (workspaceDoc.exists) {
+          workspace = workspaceDoc.data() as Workspace;
+          firestoreCache.set(workspaceCacheKey, workspace);
+        }
+      }
+      if (workspace) {
+        workspaceName = workspace.name;
+        const searchConfig = workspace.searchConfig;
         if (searchConfig?.dataStoreId && searchConfig.status === 'active') {
           datastoreId = searchConfig.dataStoreId;
           console.log('[Generate Post Idea] ✓ Vertex AI Search available for brand grounding');
@@ -173,7 +186,11 @@ Generate something fresh and distinctly different while still being relevant to 
     // Determine language for content generation
     const outputLanguage = locale === 'es' ? 'Spanish' : 'English';
 
-    const prompt = `You are a creative social media strategist. Your task is to generate a single compelling post focus idea for a brand.
+    // === PROMPT RESTRUCTURING FOR IMPLICIT CACHING ===
+    // Turn 1: Brand context and rules (shared across requests for same workspace)
+    // Turn 3: Per-request dynamic content (theme, regeneration context, etc.)
+
+    const sharedContext = `You are a creative social media strategist. Your task is to generate a single compelling post focus idea for a brand.
 
 === LANGUAGE REQUIREMENT ===
 CRITICAL: Generate ALL content (postFocus and topics) in ${outputLanguage}. The entire response must be in ${outputLanguage}.
@@ -185,27 +202,6 @@ ${brandDna.contentGuidelines?.toneOfVoice ? `- Brand Voice: ${resolveBilingualAr
 ${brandDna.contentGuidelines?.targetAudience ? `- Primary Audience: ${resolveBilingualArray(brandDna.contentGuidelines.targetAudience, locale).join(', ')}` : ''}
 ${brandSearchInstructions}
 ${campaignContext}
-=== REQUEST CONTEXT ===
-${platformContext}
-${themeContext}
-${audienceContext}
-${goalContext}
-${regenerationContext}
-=== INSTRUCTIONS ===
-${datastoreId ? '1. First, search the brand knowledge base for relevant information about products, services, and brand positioning' : ''}
-${datastoreId ? '2' : '1'}. Generate ONE compelling post focus idea that:
-   - Is specific and actionable (not vague or generic)
-   - Aligns with the brand's voice and values
-   - Would resonate with the target audience
-   - Has potential for engagement
-   - Is grounded in real brand data (if available)
-
-${datastoreId ? '3' : '2'}. Suggest 3-5 specific topics that could be covered in this post:
-   - Topics should be concrete and specific
-   - Based on actual brand information (products, features, benefits, case studies)
-   - Do NOT invent features or claims - only use information from the brand data
-   - If no specific brand data is available, suggest general topic angles
-
 === OUTPUT FORMAT ===
 Respond with a valid JSON object:
 
@@ -230,6 +226,27 @@ CRITICAL:
 - Match goal, audience, and voice to the CONTENT of the post idea - different ideas naturally call for different combinations
 - Do not include markdown formatting or citations in the content`;
 
+    const dynamicPrompt = `=== REQUEST CONTEXT ===
+${platformContext}
+${themeContext}
+${audienceContext}
+${goalContext}
+${regenerationContext}
+=== INSTRUCTIONS ===
+${datastoreId ? '1. First, search the brand knowledge base for relevant information about products, services, and brand positioning' : ''}
+${datastoreId ? '2' : '1'}. Generate ONE compelling post focus idea that:
+   - Is specific and actionable (not vague or generic)
+   - Aligns with the brand's voice and values
+   - Would resonate with the target audience
+   - Has potential for engagement
+   - Is grounded in real brand data (if available)
+
+${datastoreId ? '3' : '2'}. Suggest 3-5 specific topics that could be covered in this post:
+   - Topics should be concrete and specific
+   - Based on actual brand information (products, features, benefits, case studies)
+   - Do NOT invent features or claims - only use information from the brand data
+   - If no specific brand data is available, suggest general topic angles`;
+
     // Generate content with Vertex AI
     const model = getVertexAIModel(TEXT_MODEL);
 
@@ -241,20 +258,20 @@ CRITICAL:
         })
       : undefined;
 
+    // Multi-turn format for implicit caching
     const generationRequest = {
-      contents: [{
-        role: 'user' as const,
-        parts: [{ text: prompt }]
-      }],
+      contents: [
+        { role: 'user' as const, parts: [{ text: sharedContext }] },
+        { role: 'model' as const, parts: [{ text: 'Understood. Ready to generate a post idea based on the brand context.' }] },
+        { role: 'user' as const, parts: [{ text: dynamicPrompt }] },
+      ],
       generationConfig: {
-        temperature: 0.9, // Higher temperature for creative ideas
-        maxOutputTokens: 2048, // Increased to ensure full JSON completion
+        temperature: 0.9,
+        maxOutputTokens: 2048,
         topP: 0.95,
         topK: 40,
       },
       ...(tools && { tools }),
-      // Use MINIMAL thinking for faster responses
-      // Gemini 3 Flash has thinking enabled by default at HIGH level
       thinkingConfig: {
         thinkingLevel: 'MINIMAL',
       },

@@ -14,7 +14,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PlatformSelector, useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { Sparkles, CalendarDays, Target, FileText, Megaphone, Repeat, Calendar, ChevronRight, ChevronLeft, Info, Layers, Hash, Smile } from 'lucide-react'
+import { Sparkles, CalendarDays, FileText, Megaphone, Repeat, Calendar, Info } from 'lucide-react'
+import { ChipInput } from '@/components/ui/chip-input'
 import Image from 'next/image'
 import { 
   calculateBrandDnaCompletion
@@ -30,9 +31,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { ContentGuidelinesForm, ContentGuidelinesFormData } from '@/components/forms/brand-dna/content-guidelines-form'
-import { ChipInput } from '@/components/ui/chip-input'
-import { Switch } from '@/components/ui/switch'
+import { ContentGuidelinesFormData } from '@/components/forms/brand-dna/content-guidelines-form'
+
 import { useTranslations, useLocale } from 'next-intl'
 import { SUPPORTED_LANGUAGES, getLanguageByCode, getDefaultLanguage } from '@/lib/languages'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -52,8 +52,10 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
   const locale = useLocale()
 
   // Step management
-  const [currentStep, setCurrentStep] = React.useState(1)
-  const totalSteps = 3
+
+
+  // V2: Campaign goals (chips)
+  const [campaignGoals, setCampaignGoals] = React.useState<string[]>([])
 
   // Posting frequency options
   const POSTING_FREQUENCY_OPTIONS = [
@@ -93,9 +95,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
   })
   
   const [isSubmitting, setIsSubmitting] = React.useState(false)
-  const [optimizePerPlatform, setOptimizePerPlatform] = React.useState(false)
-  const [includeHashtags, setIncludeHashtags] = React.useState<'always' | 'sometimes' | 'never'>('sometimes')
-  const [includeEmojis, setIncludeEmojis] = React.useState<'always' | 'sometimes' | 'never'>('sometimes')
 
   // Check for brand DNA and prefill form
   React.useEffect(() => {
@@ -169,15 +168,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       }))
 
       // Prepopulate content generation defaults from workspace brand DNA
-      if (contentGuidelines.optimizeByPlatform !== undefined) {
-        setOptimizePerPlatform(contentGuidelines.optimizeByPlatform)
-      }
-      if (contentGuidelines.includeHashtags) {
-        setIncludeHashtags(contentGuidelines.includeHashtags as 'always' | 'sometimes' | 'never')
-      }
-      if (contentGuidelines.includeEmojis) {
-        setIncludeEmojis(contentGuidelines.includeEmojis as 'always' | 'sometimes' | 'never')
-      }
     }
   }, [brandDna, locale, open])
 
@@ -221,9 +211,14 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     )
   }, [campaignDetails.startDate, campaignDetails.endDate, campaignDetails.postingFrequency])
 
-  // Validate step 1 (Campaign Details)  
+  // Validate step 1 (Campaign Setup: name, dates, frequency, platforms, language)
   const isStep1Valid = React.useMemo(() => {
-    if (!campaignDetails.name?.trim() || !campaignDetails.startDate || !campaignDetails.endDate || !campaignDetails.campaignGoals || campaignDetails.campaignGoals.length === 0) {
+    if (!campaignDetails.name?.trim() || !campaignDetails.startDate || !campaignDetails.endDate || !campaignDetails.postingFrequency) {
+      return false
+    }
+
+    // Must have at least one platform
+    if (campaignDetails.selectedPlatforms.length === 0) {
       return false
     }
 
@@ -235,14 +230,13 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         return false
       }
 
-      // Validate that dates are not more than 30 days from today
       const today = new Date()
       today.setHours(0, 0, 0, 0)
       const maxDate = getMaxDate()
-      
+
       startDate.setHours(0, 0, 0, 0)
       endDate.setHours(0, 0, 0, 0)
-      
+
       if (startDate > maxDate || endDate > maxDate) {
         return false
       }
@@ -253,58 +247,13 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     return true
   }, [campaignDetails, getMaxDate])
 
-  // Validate step 3 (Target Platforms)
-  const isStep3Valid = React.useMemo(() => {
-    // At least one platform must be selected
-    if (campaignDetails.selectedPlatforms.length === 0) {
-      return false
-    }
-    return true
-  }, [campaignDetails.selectedPlatforms])
-
-  // Validate step 2 (Content Guidelines) - check required fields
-  const isStep2Valid = React.useMemo(() => {
-    return !!(
-      contentGuidelinesData.toneOfVoice.length > 0 &&
-      (contentGuidelinesData.targetAudience || []).length > 0
-    )
-  }, [contentGuidelinesData])
-
-  // Validate if form is ready to submit (all steps valid)
   const isFormValid = React.useMemo(() => {
-    return isStep1Valid && isStep2Valid && isStep3Valid
-  }, [isStep1Valid, isStep2Valid, isStep3Valid])
-
-  // Navigation handlers
-  const handleNext = (e?: React.MouseEvent) => {
-    if (e) {
-      e.preventDefault()
-      e.stopPropagation()
-    }
-    if (currentStep < totalSteps) {
-      // Validate current step before proceeding
-      if (currentStep === 1 && !isStep1Valid) {
-        toast.error(t('errors.completeRequiredFields'))
-        return
-      }
-      if (currentStep === 2 && !isStep2Valid) {
-        toast.error(t('errors.completeRequiredFields'))
-        return
-      }
-      setCurrentStep(currentStep + 1)
-    }
-  }
-
-  const handlePrevious = () => {
-    if (currentStep > 1) {
-      setCurrentStep(currentStep - 1)
-    }
-  }
+    return isStep1Valid && campaignGoals.length >= 1
+  }, [isStep1Valid, campaignGoals])
 
   // Reset form when modal closes
   React.useEffect(() => {
     if (!open) {
-      setCurrentStep(1)
       setCampaignDetails({
         name: '',
         startDate: '',
@@ -314,11 +263,8 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         selectedPlatforms: [],
         language: locale || 'en',
       })
-      // Content guidelines will be repopulated from brand DNA when modal opens
+      setCampaignGoals([])
       setIsSubmitting(false)
-      setOptimizePerPlatform(false)
-      setIncludeHashtags('sometimes')
-      setIncludeEmojis('sometimes')
     }
   }, [open, locale])
 
@@ -328,24 +274,24 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       e.stopPropagation()
     }
     
-    // Only allow submission on the final step
-    if (currentStep !== totalSteps) {
-      return
-    }
-    
     if (!user?.uid) {
       toast.error(t('errors.mustBeLoggedIn'))
       return
     }
 
     // Validate all required fields
-    if (!campaignDetails.name?.trim() || !campaignDetails.startDate || !campaignDetails.endDate || !campaignDetails.campaignGoals || campaignDetails.campaignGoals.length === 0) {
+    if (!campaignDetails.name?.trim() || !campaignDetails.startDate || !campaignDetails.endDate) {
       toast.error(t('errors.fillRequiredFields'))
       return
     }
-    
+
     if (campaignDetails.selectedPlatforms.length === 0) {
       toast.error(t('errors.selectAtLeastOneAccount'))
+      return
+    }
+
+    if (campaignGoals.length === 0) {
+      toast.error(t('errors.fillRequiredFields'))
       return
     }
 
@@ -391,14 +337,16 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       }
 
       const settings: Record<string, unknown> = {}
-      
-      // Save Content Guidelines fields
-      // Note: postStructure, contentFormats, contentTheme, and contentLength are not saved in campaign creation
-      
+
+      // Store goals as brief (joined for AI pipeline)
+      settings.brief = campaignGoals.join('. ')
+      settings.goals = campaignGoals
+
+      // Store Brand DNA content guidelines silently (for post generation context)
       if (contentGuidelinesData.additionalGuidance && contentGuidelinesData.additionalGuidance.trim()) {
         settings.additionalGuidance = contentGuidelinesData.additionalGuidance.trim()
       }
-      
+
       if (contentGuidelinesData.toneOfVoice && contentGuidelinesData.toneOfVoice.length > 0) {
         settings.toneOfVoice = contentGuidelinesData.toneOfVoice
       }
@@ -406,17 +354,13 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       if (contentGuidelinesData.targetAudience && contentGuidelinesData.targetAudience.length > 0) {
         settings.targetAudience = contentGuidelinesData.targetAudience
       }
-      
-      // Save campaign goals as both string (for backward compatibility) and array (for contentPurpose)
+
+      // Store campaign goals from Brand DNA
       if (campaignDetails.campaignGoals && campaignDetails.campaignGoals.length > 0) {
-        // Join goals with comma for display/storage as string
-        const goalsString = campaignDetails.campaignGoals.join(', ')
-        settings.campaignGoals = goalsString
-        // Store as array for contentPurpose to allow distribution across posts
+        settings.campaignGoals = campaignDetails.campaignGoals.join(', ')
         settings.contentPurpose = campaignDetails.campaignGoals
       }
-      
-      
+
       if (campaignDetails.postingFrequency && campaignDetails.postingFrequency.trim()) {
         settings.postingFrequency = campaignDetails.postingFrequency.trim()
       }
@@ -446,10 +390,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       const campaignSettings = {
         ...settings,
         platforms: platforms,
-        optimizeByPlatform: optimizePerPlatform,
-        includeHashtags,
-        includeEmojis,
-        language: campaignDetails.language || locale || 'en', // Store language for content generation
+        language: campaignDetails.language || locale || 'en',
       } as Campaign['settings']
 
       const campaignId = await DatabaseService.createCampaign(user.uid, {
@@ -461,9 +402,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         settings: campaignSettings
       })
 
-      // Start plan generation in the background (fire and forget)
-      // The campaign details page will show progress via real-time status listener
-      // IMPORTANT: keepalive: true ensures the request continues even after page navigation
+      // V2: Dispatch topic generation via Cloud Tasks
       const token = await user.getIdToken()
       fetch(`/api/ai/campaigns/${campaignId}/plan`, {
         method: 'POST',
@@ -475,12 +414,11 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
           userId: user.uid,
           workspaceId,
           platforms: platforms,
-          userLocale: locale, // Pass user's application language for plan content
+          userLocale: campaignDetails.language || locale,
         }),
-        keepalive: true, // Keep request alive during page navigation
+        keepalive: true,
       }).catch((error) => {
-        // Log error but don't block - user will see status on campaign details page
-        console.error('Error starting plan generation:', error)
+        console.error('Error starting topic generation:', error)
       })
 
       // Close modal and redirect to campaign details page
@@ -530,75 +468,14 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
             </div>
           ) : (
             <div className="space-y-6">
-              {/* Step Indicator */}
-              <div className="flex items-center justify-between mb-6">
-                {[1, 2, 3].map((step) => (
-                  <React.Fragment key={step}>
-                    <div className="flex items-center">
-                      <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-all ${
-                        currentStep === step
-                          ? 'bg-palette-navy dark:bg-palette-orange text-white border-palette-navy dark:border-palette-orange'
-                          : currentStep > step
-                          ? 'bg-green-500 text-white border-green-500'
-                          : 'bg-white dark:bg-palette-dark-lighter text-gray-400 dark:text-palette-cream/60 border-gray-300 dark:border-palette-cream/10'
-                      }`}>
-                        {currentStep > step ? (
-                          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                          </svg>
-                        ) : (
-                          <span className="font-semibold">{step}</span>
-                        )}
-                      </div>
-                      <span className={`ml-2 text-sm font-medium ${
-                        currentStep === step ? 'text-palette-navy dark:text-palette-cream' : currentStep > step ? 'text-green-600 dark:text-green-400' : 'text-gray-400 dark:text-palette-cream/60'
-                      }`}>
-                        {step === 1 ? t('steps.campaignDetails') : step === 2 ? t('steps.contentGuidelines') : t('step1.targetPlatforms')}
-                      </span>
-                    </div>
-                    {step < totalSteps && (
-                      <div className={`flex-1 h-0.5 mx-4 ${
-                        currentStep > step ? 'bg-green-500' : 'bg-gray-300 dark:bg-palette-cream/10'
-                      }`} />
-                    )}
-                  </React.Fragment>
-                ))}
-              </div>
-
-              <form className="space-y-5" onSubmit={handleCreateCampaign}>
-              {/* Step Content */}
-              {currentStep === 1 && (
-                <div className="space-y-5">
-                  {/* Campaign Details Section */}
-                  <div className="bg-white dark:bg-palette-dark-lighter rounded-xl p-5 shadow-sm border border-gray-200 dark:border-palette-cream/10">
-                      <div className="flex items-center justify-between mb-5">
-                      <div className="flex items-center gap-2">
-                        <div className="p-1.5 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-palette-orange/20 dark:to-palette-orange/10 rounded-lg">
-                          <Sparkles className="h-4 w-4 text-blue-600 dark:text-palette-orange" />
-                        </div>
-                        <h2 className="text-lg font-semibold text-palette-navy dark:text-palette-cream">{t('step1.campaignDetails')}</h2>
-                      </div>
-                      {postCount > 0 && campaignDetails.startDate && campaignDetails.endDate && campaignDetails.postingFrequency && (
-                        <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 dark:bg-palette-orange/20 border border-blue-200 dark:border-palette-orange/30 rounded-lg">
-                          <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 bg-blue-500 dark:bg-palette-orange rounded-full"></div>
-                            <p className="text-sm text-blue-700 dark:text-palette-cream font-medium">
-                              {t('step1.postsWillBeGenerated', { 
-                                count: postCount, 
-                                post: postCount === 1 ? t('step1.posts') : t('step1.postsPlural')
-                              })}
-                            </p>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                    <div className="space-y-5">
-                      {/* Campaign Name */}
-                      <div className="space-y-2">
-                        <Label htmlFor="name" className="text-palette-navy dark:text-palette-cream flex items-center gap-2 text-sm font-semibold">
-                          <FileText className="h-3.5 w-3.5 text-gray-600 dark:text-palette-cream/70" />
-                          {t('step1.name')} <span className="text-red-500">*</span>
-                        </Label>
+              <form className="space-y-4" onSubmit={handleCreateCampaign}>
+                <div className="space-y-4">
+                  {/* Campaign Name */}
+                  <div className="space-y-2">
+                    <Label htmlFor="name" className="text-palette-navy dark:text-palette-cream flex items-center gap-2 text-sm font-semibold">
+                      <FileText className="h-3.5 w-3.5 text-gray-600 dark:text-palette-cream/70" />
+                      {t('step1.name')} <span className="text-red-500">*</span>
+                    </Label>
                         <Input
                           id="name"
                           placeholder={t('step1.namePlaceholder')}
@@ -832,202 +709,62 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                         </div>
                       </div>
 
-                      {/* Campaign Goals at the bottom */}
+                      {/* Target Platforms */}
                       <div className="space-y-2">
-                        <Label htmlFor="campaignGoals" className="text-palette-navy dark:text-palette-cream flex items-center gap-2 text-sm font-semibold">
-                          <Target className="h-3.5 w-3.5 text-gray-600 dark:text-palette-cream/70" />
-                          {t('step1.goals')} <span className="text-red-500">*</span>
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
-                              </TooltipTrigger>
-                              <TooltipContent side="top" className="max-w-xs bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-                                <p className="text-sm text-gray-700 dark:text-palette-cream">
-                                  {t('step1.tooltips.campaignGoals')}
-                                </p>
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                        </Label>
-
-                        <div className="bg-gray-100 dark:bg-palette-dark-lighter border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus-within:border-blue-500 dark:focus-within:border-palette-orange focus-within:ring-2 focus-within:ring-blue-500/20 dark:focus-within:ring-palette-orange/20 transition-all rounded-md min-h-[100px]">
-                          <ChipInput
-                            value={campaignDetails.campaignGoals}
-                            onChange={(goals) => setCampaignDetails({ ...campaignDetails, campaignGoals: goals })}
-                            placeholder={t('step1.goalsPlaceholder')}
-                            className="border-0 shadow-none"
+                        <div className="flex items-center gap-2 mb-2">
+                          <div className="p-1.5 bg-gradient-to-br from-pink-50 to-pink-100 dark:from-palette-orange/20 dark:to-palette-orange/10 rounded-lg">
+                            <Megaphone className="h-4 w-4 text-pink-600 dark:text-palette-orange" />
+                          </div>
+                          <Label className="text-sm font-semibold text-palette-navy dark:text-palette-cream">
+                            {t('step1.targetPlatforms')} <span className="text-red-500">*</span>
+                          </Label>
+                        </div>
+                        {socialAccounts.length === 0 ? (
+                          <div className="p-4 bg-gray-50 dark:bg-palette-dark-lighter border-2 border-gray-200 dark:border-palette-cream/10 rounded-lg shadow-sm">
+                            <p className="text-sm text-gray-800 dark:text-palette-cream font-medium">
+                              {t('step1.noAccounts')}{' '}
+                              <Link
+                                href={`/workspace/${workspaceId}/socials`}
+                                className="text-palette-gold dark:text-palette-orange hover:underline font-semibold"
+                              >
+                                {t('step1.connectAccounts')}
+                              </Link>
+                            </p>
+                          </div>
+                        ) : (
+                          <PlatformSelector
+                            selectedPlatforms={campaignDetails.selectedPlatforms}
+                            onSelectedPlatformsChange={(accountIds) => setCampaignDetails({ ...campaignDetails, selectedPlatforms: accountIds })}
+                            mode="detailed"
                             size="sm"
+                            contentFormats={[]}
+                            excludePlatforms={['tiktok', 'youtube']}
+                            alwaysSelectable={true}
+                            allowWrap={true}
                           />
-                        </div>
+                        )}
                       </div>
-                    </div>
+
+                  {/* Campaign Goals */}
+                  <div className="space-y-2">
+                    <Label htmlFor="goals" className="text-palette-navy dark:text-palette-cream text-sm font-semibold">
+                      {t('goalsLabel', { defaultValue: 'Campaign Goals' })} <span className="text-red-500">*</span>
+                    </Label>
+                    <ChipInput
+                      value={campaignGoals}
+                      onChange={setCampaignGoals}
+                      placeholder={t('goalsPlaceholder', { defaultValue: 'Type a goal and press Enter...' })}
+                      size="sm"
+                      className="min-h-[180px] max-h-[300px]"
+                    />
+                    <p className="text-xs text-gray-500 dark:text-palette-cream/70">
+                      {t('goalsHelp', { defaultValue: 'Add your campaign goals. Press Enter after each one.' })}
+                    </p>
                   </div>
+
                 </div>
-              )}
 
-              {currentStep === 2 && (
-                <div className="space-y-5">
-                  <ContentGuidelinesForm
-                    data={contentGuidelinesData}
-                    onChange={setContentGuidelinesData}
-                    showCampaignFields={true}
-                  />
-                </div>
-              )}
-
-              {currentStep === 3 && (
-                <div className="space-y-5">
-                  {/* Target Platforms Section */}
-                  <div className="bg-white dark:bg-palette-dark-lighter rounded-xl px-5 py-6 shadow-sm border border-gray-200 dark:border-palette-cream/10">
-                    <div className="flex items-center gap-2 mb-4">
-                      <div className="p-1.5 bg-gradient-to-br from-pink-50 to-pink-100 dark:from-palette-orange/20 dark:to-palette-orange/10 rounded-lg">
-                        <Megaphone className="h-4 w-4 text-pink-600 dark:text-palette-orange" />
-                      </div>
-                      <Label className="text-lg font-semibold text-palette-navy dark:text-palette-cream">
-                        {t('step1.targetPlatforms')} <span className="text-red-500">*</span>
-                      </Label>
-                    </div>
-                    {socialAccounts.length === 0 ? (
-                      <div className="p-4 bg-gray-50 dark:bg-palette-dark-lighter border-2 border-gray-200 dark:border-palette-cream/10 rounded-lg shadow-sm">
-                        <p className="text-sm text-gray-800 dark:text-palette-cream font-medium">
-                          {t('step1.noAccounts')}{' '}
-                          <Link 
-                            href={`/workspace/${workspaceId}/socials`}
-                            className="text-palette-gold dark:text-palette-orange hover:underline font-semibold"
-                          >
-                            {t('step1.connectAccounts')}
-                          </Link>
-                        </p>
-                      </div>
-                    ) : (
-                      <PlatformSelector
-                        selectedPlatforms={campaignDetails.selectedPlatforms}
-                        onSelectedPlatformsChange={(accountIds) => setCampaignDetails({ ...campaignDetails, selectedPlatforms: accountIds })}
-                        mode="detailed"
-                        size="sm"
-                        contentFormats={[]}
-                        excludePlatforms={['tiktok', 'youtube']}
-                        alwaysSelectable={true}
-                        allowWrap={true}
-                      />
-                    )}
-                  </div>
-
-                  {/* Optimize Per Platform Toggle */}
-                  <div className="bg-white dark:bg-palette-dark-lighter rounded-xl px-5 py-4 shadow-sm border border-gray-200 dark:border-palette-cream/10">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Layers className="h-4 w-4 text-palette-orange" />
-                        <div>
-                          <p className="text-sm font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
-                            {t('step3.optimizePerPlatform', { defaultValue: 'Optimize per platform' })}
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-[250px] bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-                                  <p className="text-xs text-gray-700 dark:text-palette-cream">{t('step3.optimizePerPlatformTooltip', { defaultValue: 'When enabled, AI will tailor the content specifically for each platform (tone, length, hashtags). When disabled, the same content will be used across all selected platforms.' })}</p>
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400">
-                            {t('step3.optimizePerPlatformDescription', { defaultValue: 'Generate unique content for each platform' })}
-                          </p>
-                        </div>
-                      </div>
-                      <Switch
-                        checked={optimizePerPlatform}
-                        onCheckedChange={setOptimizePerPlatform}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Include Hashtags Selector */}
-                  <div className="bg-white dark:bg-palette-dark-lighter rounded-xl px-5 py-4 shadow-sm border border-gray-200 dark:border-palette-cream/10">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Hash className="h-4 w-4 text-palette-orange" />
-                        <div>
-                          <p className="text-sm font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
-                            {t('step3.includeHashtags', { defaultValue: 'Include hashtags' })}
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-[250px] bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-                                  <p className="text-xs text-gray-700 dark:text-palette-cream">{t('step3.includeHashtagsTooltip', { defaultValue: 'Controls whether AI adds hashtags to generated posts. "Always" ensures hashtags on every post, "Sometimes" lets AI decide based on context, "Never" omits hashtags entirely.' })}</p>
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400">
-                            {t('step3.includeHashtagsDescription', { defaultValue: 'Add relevant hashtags to generated posts' })}
-                          </p>
-                        </div>
-                      </div>
-                      <Select
-                        value={includeHashtags}
-                        onValueChange={(value) => setIncludeHashtags(value as 'always' | 'sometimes' | 'never')}
-                      >
-                        <SelectTrigger className="w-[140px] bg-gray-100 dark:bg-palette-dark-lighter border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-palette-orange focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-palette-orange/20 h-9 transition-all text-palette-navy dark:text-palette-cream text-sm">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10">
-                          <SelectItem value="always">{t('step3.hashtagsAlways', { defaultValue: 'Always' })}</SelectItem>
-                          <SelectItem value="sometimes">{t('step3.hashtagsSometimes', { defaultValue: 'Sometimes' })}</SelectItem>
-                          <SelectItem value="never">{t('step3.hashtagsNever', { defaultValue: 'Never' })}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-
-                  {/* Include Emojis Selector */}
-                  <div className="bg-white dark:bg-palette-dark-lighter rounded-xl px-5 py-4 shadow-sm border border-gray-200 dark:border-palette-cream/10">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Smile className="h-4 w-4 text-palette-orange" />
-                        <div>
-                          <p className="text-sm font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
-                            {t('step3.includeEmojis', { defaultValue: 'Include emojis' })}
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Info className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/50 cursor-help" />
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-[250px] bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-                                  <p className="text-xs text-gray-700 dark:text-palette-cream">{t('step3.includeEmojisTooltip', { defaultValue: 'Controls whether AI adds emojis to generated posts. "Always" ensures emojis on every post, "Sometimes" lets AI decide based on context, "Never" omits emojis entirely.' })}</p>
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400">
-                            {t('step3.includeEmojisDescription', { defaultValue: 'Add emojis to generated posts' })}
-                          </p>
-                        </div>
-                      </div>
-                      <Select
-                        value={includeEmojis}
-                        onValueChange={(value) => setIncludeEmojis(value as 'always' | 'sometimes' | 'never')}
-                      >
-                        <SelectTrigger className="w-[140px] bg-gray-100 dark:bg-palette-dark-lighter border-2 border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-blue-500 dark:focus:border-palette-orange focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-palette-orange/20 h-9 transition-all text-palette-navy dark:text-palette-cream text-sm">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent className="bg-white dark:bg-palette-dark-lighter border-gray-300 dark:border-palette-cream/10">
-                          <SelectItem value="always">{t('step3.emojisAlways', { defaultValue: 'Always' })}</SelectItem>
-                          <SelectItem value="sometimes">{t('step3.emojisSometimes', { defaultValue: 'Sometimes' })}</SelectItem>
-                          <SelectItem value="never">{t('step3.emojisNever', { defaultValue: 'Never' })}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Navigation Buttons */}
+              {/* Action Buttons */}
               <div className="flex justify-between gap-3 pt-4 border-t border-gray-200 dark:border-palette-cream/10">
                 <Button
                   type="button"
@@ -1037,52 +774,23 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                 >
                   {t('navigation.cancel')}
                 </Button>
-                <div className="flex gap-3">
-                  {currentStep > 1 && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handlePrevious}
-                      disabled={isSubmitting}
-                    >
-                      <ChevronLeft className="h-4 w-4 mr-2" />
-                      {t('navigation.previous')}
-                    </Button>
-                  )}
-                  {currentStep < totalSteps ? (
-                    <Button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault()
-                        e.stopPropagation()
-                        handleNext(e)
-                      }}
-                      disabled={isSubmitting || (currentStep === 1 && !isStep1Valid) || (currentStep === 2 && !isStep2Valid) || (currentStep === 3 && !isStep3Valid)}
-                      className="bg-palette-navy hover:bg-palette-navy/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white"
-                    >
-                      {t('navigation.next')}
-                      <ChevronRight className="h-4 w-4 ml-2" />
-                    </Button>
+                <Button
+                  type="submit"
+                  disabled={isSubmitting || !isFormValid}
+                  className="bg-palette-navy hover:bg-palette-navy/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Sparkles className="h-4 w-4 mr-2 animate-spin" />
+                      {t('navigation.creating')}
+                    </>
                   ) : (
-                    <Button
-                      type="submit"
-                      disabled={isSubmitting || !isFormValid}
-                      className="bg-palette-navy hover:bg-palette-navy/90 dark:bg-palette-orange dark:hover:bg-palette-orange/90 text-white"
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <Sparkles className="h-4 w-4 mr-2 animate-spin" />
-                          {t('navigation.creating')}
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles className="h-4 w-4 mr-2" />
-                          {t('navigation.createCampaignPlan')}
-                        </>
-                      )}
-                    </Button>
+                    <>
+                      <Sparkles className="h-4 w-4 mr-2" />
+                      {t('navigation.createCampaignPlan')}
+                    </>
                   )}
-                </div>
+                </Button>
               </div>
             </form>
             </div>

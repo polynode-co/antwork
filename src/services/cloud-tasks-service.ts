@@ -317,58 +317,6 @@ export class CloudTasksService {
   }
 
   /**
-   * Schedule campaign plan generation via Cloud Tasks
-   * @param payload - Campaign plan task payload
-   * @returns Task name
-   */
-  static async scheduleCampaignPlanGeneration(
-    payload: CampaignPlanTaskPayload
-  ): Promise<string> {
-    if (!this.projectId) {
-      throw new Error('NEXT_PUBLIC_PROJECT_ID environment variable is required');
-    }
-    if (!this.location) {
-      throw new Error('NEXT_PUBLIC_LOCATION environment variable is required');
-    }
-    if (!this.campaignPlanQueue) {
-      throw new Error('CLOUD_TASKS_CAMPAIGN_PLAN_QUEUE environment variable is required');
-    }
-
-    const projectId = this.projectId;
-    const location = this.location;
-    const queue = this.campaignPlanQueue;
-
-    const parent = client.queuePath(projectId, location, queue);
-    const serviceUrl = this.getServiceUrl();
-    const url = `${serviceUrl}/api/tasks/campaigns/${payload.campaignId}/plan`;
-
-    const task = {
-      httpRequest: {
-        httpMethod: 'POST' as const,
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: Buffer.from(JSON.stringify(payload)).toString('base64'),
-        oidcToken: {
-          serviceAccountEmail: this.getServiceAccountEmail(),
-          audience: url,
-        },
-      },
-    };
-
-    try {
-      const [response] = await client.createTask({ parent, task });
-      const taskName = response.name!;
-      console.log(`Campaign plan generation task created: ${taskName} for campaign ${payload.campaignId}`);
-      return taskName;
-    } catch (error) {
-      console.error('Error creating campaign plan generation task:', error);
-      throw error;
-    }
-  }
-
-  /**
    * Schedule a single campaign post generation via Cloud Tasks
    * @param payload - Campaign post task payload
    * @returns Task name
@@ -506,6 +454,58 @@ export class CloudTasksService {
       return taskName;
     } catch (error) {
       console.error('Error creating datastore creation task:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Schedule campaign topic generation via Cloud Tasks (V2 pipeline)
+   * @param payload - Campaign plan task payload (reuses same structure)
+   * @returns Task name
+   */
+  static async scheduleCampaignTopicGeneration(
+    payload: CampaignPlanTaskPayload
+  ): Promise<string> {
+    if (!this.projectId) {
+      throw new Error('NEXT_PUBLIC_PROJECT_ID environment variable is required');
+    }
+    if (!this.location) {
+      throw new Error('NEXT_PUBLIC_LOCATION environment variable is required');
+    }
+    if (!this.campaignPlanQueue) {
+      throw new Error('CLOUD_TASKS_CAMPAIGN_PLAN_QUEUE environment variable is required');
+    }
+
+    const projectId = this.projectId;
+    const location = this.location;
+    const queue = this.campaignPlanQueue;
+
+    const parent = client.queuePath(projectId, location, queue);
+    const serviceUrl = this.getServiceUrl();
+    const url = `${serviceUrl}/api/tasks/campaigns/${payload.campaignId}/topics`;
+
+    const task = {
+      httpRequest: {
+        httpMethod: 'POST' as const,
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: Buffer.from(JSON.stringify(payload)).toString('base64'),
+        oidcToken: {
+          serviceAccountEmail: this.getServiceAccountEmail(),
+          audience: url,
+        },
+      },
+    };
+
+    try {
+      const [response] = await client.createTask({ parent, task });
+      const taskName = response.name!;
+      console.log(`Campaign topic generation task created: ${taskName} for campaign ${payload.campaignId}`);
+      return taskName;
+    } catch (error) {
+      console.error('Error creating campaign topic generation task:', error);
       throw error;
     }
   }

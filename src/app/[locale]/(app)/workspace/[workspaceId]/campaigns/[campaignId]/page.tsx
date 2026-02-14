@@ -112,16 +112,14 @@ export default function CampaignDetailsPage() {
 
   // Show toast when plan generation completes successfully (only on transition)
   React.useEffect(() => {
-    // Only show toast if we were previously generating and now completed
     if (prevPlanGeneratingRef.current && isPlanCompleted) {
       toast.success(t('planGenerationCompleted'), {
         action: {
           label: t('viewPlan'),
-          onClick: () => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
+          onClick: () => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/topics`)
         }
       })
     }
-    // Track the current generating state for next render
     prevPlanGeneratingRef.current = isPlanGenerating
   }, [isPlanCompleted, isPlanGenerating, router, workspaceId, campaignId, t])
 

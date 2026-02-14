@@ -17,6 +17,7 @@ import {
 } from '@/lib/ai/shared-helpers';
 import { PLATFORM_TEXT_LIMITS, Platform } from '@/lib/platforms/common/text-validations';
 import { PLATFORM_RULES } from '@/lib/platforms/common/platform-rules';
+import { firestoreCache } from '@/lib/cache/firestore-cache';
 
 const adminDb = getAdminDb();
 
@@ -121,21 +122,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Fetch brand DNA
-    const brandDnaQuery = await adminDb
-      .collection('brand_dna')
-      .where('workspaceId', '==', workspaceId)
-      .limit(1)
-      .get();
+    // Fetch brand DNA (with in-memory cache to avoid redundant reads in generation chains)
+    const brandDnaCacheKey = `brand_dna:${workspaceId}`;
+    let brandDna = firestoreCache.get<BrandDNA>(brandDnaCacheKey);
+    if (!brandDna) {
+      const brandDnaQuery = await adminDb
+        .collection('brand_dna')
+        .where('workspaceId', '==', workspaceId)
+        .limit(1)
+        .get();
 
-    if (brandDnaQuery.empty) {
-      return NextResponse.json(
-        { error: getTranslatedError(locale, 'brand_dna_not_found') },
-        { status: 404 }
-      );
+      if (brandDnaQuery.empty) {
+        return NextResponse.json(
+          { error: getTranslatedError(locale, 'brand_dna_not_found') },
+          { status: 404 }
+        );
+      }
+
+      brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
+      firestoreCache.set(brandDnaCacheKey, brandDna);
     }
-
-    const brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
 
     // Validate Brand DNA completeness
     // Pass voice parameter so it can override Brand DNA requirement
@@ -233,21 +239,22 @@ Most restrictive limit: ${mostRestrictiveLimit} characters. Your post MUST fit w
       }
     }
 
-    // Build generation prompt
-    let prompt = '';
-    
     // User prompt takes absolute highest priority - always use userPrompt if provided, otherwise fallback to campaign.description for new generation only
     const primaryUserRequest = userPrompt || (campaign?.description && !refinementPrompt && !existingContent ? campaign.description : null);
-    
-    if (refinementPrompt && existingContent) {
-      // Refinement mode
-      // User prompt takes precedence over refinement prompt if provided
-      
-      prompt = `You are refining an existing social media post for ${brandContext.brandName}.
+
+    // === PROMPT RESTRUCTURING FOR IMPLICIT CACHING ===
+    // Gemini's implicit caching gives a 90% discount on input tokens when consecutive requests
+    // share a common prefix. We split the prompt into two turns:
+    //   Turn 1 (shared context): brand identity, information sources, campaign context, platform rules
+    //   Turn 2 (per-post dynamic): goal, postFocus, voice, existing content, refinement request
+    // For campaign batches (30+ posts), Turn 1 is identical across all posts → cache hits.
+
+    // --- Turn 1: Shared/static context (identical per workspace+campaign) ---
+    const sharedContext = `You are a social media content creator for ${brandContext.brandName}.
 
 INFORMATION SOURCES:
 ${websiteContent?.source === 'vertex_search' && websiteContent.dataStoreId ? `
-- Vertex AI Search: You have access to the brand's complete website via Vertex AI Search (datastore ID: ${websiteContent.dataStoreId}). 
+- Vertex AI Search: You have access to the brand's complete website via Vertex AI Search (datastore ID: ${websiteContent.dataStoreId}).
   Use it to find relevant brand information, products, services, or any details that help fulfill the user's request.
   Query the website whenever you need specific information not provided in the sections below.
 ` : ''}
@@ -260,17 +267,7 @@ ${websiteContent?.source === 'vertex_search' && websiteContent.dataStoreId ? `
 
 CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ', the website content/tool provided above' : ''}, and Google Search results. DO NOT invent, fabricate, or make up ANY information including: target audience characteristics, products, customers, metrics, news, or content themes. Use Google Search to find current, relevant information to enhance the post.
 
-
-${primaryUserRequest ? `USER REQUEST (HIGHEST PRIORITY - FOLLOW THIS EXACTLY):
-${primaryUserRequest}
-
-` : ''}EXISTING POST:
-${existingContent}
-
-${primaryUserRequest ? '' : `REFINEMENT REQUEST:
-${refinementPrompt}
-
-`}=== BRAND IDENTITY (REQUIRED - USE ONLY THESE VALUES) ===
+=== BRAND IDENTITY (REQUIRED - USE ONLY THESE VALUES) ===
 - Brand Name: ${brandContext.brandName}
 ${brandContext.keyMessages ? `- Key Messages: ${brandContext.keyMessages}` : ''}
 
@@ -278,99 +275,52 @@ CRITICAL: You MUST use ONLY the brand identity provided above. DO NOT invent or 
 
 ${targetAudienceContext ? `=== TARGET AUDIENCE ===\n- Description: ${targetAudienceContext.description}\n\nNote: Use the website content/tool above to find additional audience insights if needed.` : `=== TARGET AUDIENCE ===\nNot specified - refer to website content for audience insights if available, or create general engaging content.`}
 
-
-${previouslyGeneratedContext}
-
-${campaign ? `CAMPAIGN CONTEXT:\n- Name: ${campaign.name}\n${campaign.description ? `- Description: ${campaign.description}` : ''}\n` : ''}
-
-${goal ? `GOAL: ${goal}\n` : ''}
-${postFocus ? `POST FOCUS: ${postFocus}\n` : ''}
-${voice ? `VOICE: ${voice}\n` : ''}
-${includeHashtags === 'always' ? 'INCLUDE HASHTAGS: Yes, add relevant hashtags\n' : includeHashtags === 'never' ? 'INCLUDE HASHTAGS: No, do not include hashtags\n' : includeHashtags === 'sometimes' ? 'INCLUDE HASHTAGS: Include hashtags if appropriate\n' : ''}
-${includeEmojis === 'always' ? 'INCLUDE EMOJIS: Yes, add emojis to the post\n' : includeEmojis === 'never' ? 'INCLUDE EMOJIS: No, do not include emojis\n' : includeEmojis === 'sometimes' ? 'INCLUDE EMOJIS: Use emojis if appropriate\n' : ''}
-
-${primaryUserRequest ? `CRITICAL: The user's request above is the PRIMARY directive. Follow it exactly. Use the brand context below only to inform tone and style, but the user's request takes absolute priority.` : 'Refine the post according to the refinement request while maintaining brand voice and ensuring it\'s engaging and appropriate for social media. Use ONLY the information provided in Brand DNA section above.'}
+${campaign ? `=== CAMPAIGN CONTEXT ===\n- Name: ${campaign.name}\n${campaign.description ? `- Description: ${campaign.description}` : ''}\n` : ''}
 ${platformContextSection}
-CRITICAL: Output ONLY the refined post text content as plain text. Do NOT include any markdown formatting (no asterisks *, no bold **text**, no headers #, no bullet points with *, no code blocks). Do NOT include any explanations, headers, labels, or formatting like "Here's a social media post" or "**Post Copy:**" or "**Image/Video Suggestion:**". Return ONLY plain text that can be directly used in the social media post. Use regular line breaks for paragraphs, but no markdown syntax whatsoever.
-
-CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure the post has a proper ending with complete sentences. The post must be fully formed and complete.`;
-    } else {
-      // New generation mode
-      prompt = `You are creating a social media post for ${brandContext.brandName}.
-
-INFORMATION SOURCES:
-${websiteContent?.source === 'vertex_search' && websiteContent.dataStoreId ? `
-- Vertex AI Search: You have access to the brand's complete website via Vertex AI Search (datastore ID: ${websiteContent.dataStoreId}). 
-  Use it to find relevant brand information, products, services, or any details that help fulfill the user's request.
-  Query the website whenever you need specific information not provided in the sections below.
-` : ''}
-- Google Search: You have access to Google Search to find current, up-to-date information about:
-  * Recent trends and developments in the industry
-  * Current statistics and market data
-  * Expert opinions and insights
-  * Real-world examples and case studies
-  Use Google Search to enhance the post with timely, relevant information.
-
-CRITICAL RULE: You MUST ONLY use information from the sections below${websiteContent ? ', the website content/tool provided above' : ''}, and Google Search results. DO NOT invent, fabricate, or make up ANY information including: target audience characteristics, products, customers, metrics, news, or content themes. Use Google Search to find current, relevant information to enhance the post.
-
-
-${primaryUserRequest ? `USER REQUEST (HIGHEST PRIORITY - FOLLOW THIS EXACTLY):
-${primaryUserRequest}
-
-CRITICAL: The user's request above is the PRIMARY directive. Follow it exactly. Use the brand context below only to inform tone and style, but the user's request takes absolute priority. Create content that directly addresses what the user asked for.
-
-` : ''}=== BRAND IDENTITY (REQUIRED - USE ONLY THESE VALUES) ===
-- Brand Name: ${brandContext.brandName}
-${brandContext.keyMessages ? `- Key Messages: ${brandContext.keyMessages}` : ''}
-
-CRITICAL: You MUST use ONLY the brand identity provided above. DO NOT invent or modify these values.
-
-${targetAudienceContext ? `=== TARGET AUDIENCE ===\n- Description: ${targetAudienceContext.description}\n\nNote: Use the website content/tool above to find additional audience insights if needed.` : `=== TARGET AUDIENCE ===\nNot specified - refer to website content for audience insights if available, or create general engaging content.`}
-
-
-${previouslyGeneratedContext}
-
-${campaign ? `CAMPAIGN CONTEXT:\n- Name: ${campaign.name}\n${campaign.description && !primaryUserRequest ? `- Description: ${campaign.description}` : ''}\n` : ''}
-
-${goal ? `GOAL: ${goal}\n` : ''}
-${postFocus ? `POST FOCUS: ${postFocus}\n` : ''}
-${voice ? `VOICE: ${voice}\n` : ''}
-${includeHashtags === 'always' ? 'INCLUDE HASHTAGS: Yes, add relevant hashtags\n' : includeHashtags === 'never' ? 'INCLUDE HASHTAGS: No, do not include hashtags\n' : includeHashtags === 'sometimes' ? 'INCLUDE HASHTAGS: Include hashtags if appropriate\n' : ''}
-${includeEmojis === 'always' ? 'INCLUDE EMOJIS: Yes, add emojis to the post\n' : includeEmojis === 'never' ? 'INCLUDE EMOJIS: No, do not include emojis\n' : includeEmojis === 'sometimes' ? 'INCLUDE EMOJIS: Use emojis if appropriate\n' : ''}
-
-${primaryUserRequest ? '' : 'Create an engaging social media post that aligns with the brand voice and guidelines. Make it authentic, valuable, and appropriate for the target audience. Use ONLY the information provided in Brand DNA section above. Before using any value, verify it exists in the provided section above.'}
-${platformContextSection}
-${effectiveLanguage && effectiveLanguage !== 'en' ? `CRITICAL LANGUAGE REQUIREMENT: Generate the post content entirely in the language with code "${effectiveLanguage}". All text, including hashtags if included, must be in this language. Do NOT mix languages.` : ''}
-
+=== OUTPUT RULES ===
 CRITICAL: Output ONLY the post text content as plain text. Do NOT include any markdown formatting (no asterisks *, no bold **text**, no headers #, no bullet points with *, no code blocks). Do NOT include any explanations, headers, labels, or formatting like "Here's a social media post" or "**Post Copy:**" or "**Image/Video Suggestion:**". Return ONLY plain text that can be directly used in the social media post. Use regular line breaks for paragraphs, but no markdown syntax whatsoever.
 
 CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure the post has a proper ending with complete sentences. The post must be fully formed and complete.`;
+
+    // --- Turn 3: Per-post dynamic content ---
+    let dynamicPrompt = '';
+
+    if (refinementPrompt && existingContent) {
+      // Refinement mode
+      dynamicPrompt = `${primaryUserRequest ? `USER REQUEST (HIGHEST PRIORITY - FOLLOW THIS EXACTLY):\n${primaryUserRequest}\n\n` : ''}EXISTING POST:\n${existingContent}\n\n${primaryUserRequest ? '' : `REFINEMENT REQUEST:\n${refinementPrompt}\n\n`}`;
+    } else {
+      // New generation mode
+      dynamicPrompt = primaryUserRequest ? `USER REQUEST (HIGHEST PRIORITY - FOLLOW THIS EXACTLY):\n${primaryUserRequest}\n\nCRITICAL: The user's request above is the PRIMARY directive. Follow it exactly. Use the brand context from the previous message only to inform tone and style, but the user's request takes absolute priority. Create content that directly addresses what the user asked for.\n\n` : '';
+    }
+
+    // Add per-post variables
+    const dynamicParts: string[] = [];
+    if (goal) dynamicParts.push(`GOAL: ${goal}`);
+    if (postFocus) dynamicParts.push(`POST FOCUS: ${postFocus}`);
+    if (voice) dynamicParts.push(`VOICE: ${voice}`);
+    if (includeHashtags === 'always') dynamicParts.push('INCLUDE HASHTAGS: Yes, add relevant hashtags');
+    else if (includeHashtags === 'never') dynamicParts.push('INCLUDE HASHTAGS: No, do not include hashtags');
+    else if (includeHashtags === 'sometimes') dynamicParts.push('INCLUDE HASHTAGS: Include hashtags if appropriate');
+    if (includeEmojis === 'always') dynamicParts.push('INCLUDE EMOJIS: Yes, add emojis to the post');
+    else if (includeEmojis === 'never') dynamicParts.push('INCLUDE EMOJIS: No, do not include emojis');
+    else if (includeEmojis === 'sometimes') dynamicParts.push('INCLUDE EMOJIS: Use emojis if appropriate');
+    if (effectiveLanguage && effectiveLanguage !== 'en') {
+      dynamicParts.push(`CRITICAL LANGUAGE REQUIREMENT: Generate the post content entirely in the language with code "${effectiveLanguage}". All text, including hashtags if included, must be in this language. Do NOT mix languages.`);
+    }
+
+    dynamicPrompt += dynamicParts.join('\n');
+
+    if (!dynamicPrompt.trim()) {
+      // Fallback instruction if no specific dynamic content
+      if (refinementPrompt && existingContent) {
+        dynamicPrompt = 'Refine the post according to the refinement request while maintaining brand voice and ensuring it\'s engaging and appropriate for social media.';
+      } else {
+        dynamicPrompt = 'Create an engaging social media post that aligns with the brand voice and guidelines. Make it authentic, valuable, and appropriate for the target audience.';
+      }
     }
 
     // Generate content with Vertex AI using shared helper
     const model = getVertexAIModel(TEXT_MODEL);
-
-    // Build generation request config
-    interface GenerationRequest {
-      contents: Array<{
-        role: 'user' | 'model';
-        parts: Array<{ text: string }>;
-      }>;
-      generationConfig: {
-        temperature: number;
-        maxOutputTokens: number;
-        topP: number;
-        topK: number;
-      };
-      tools?: Array<{
-        google_search?: Record<string, never>;
-        retrieval?: {
-          vertexAiSearch?: {
-            datastore: string;
-          };
-        };
-      }> | undefined;
-    }
 
     // Build tools using shared helper - enable both Google Search and Vertex AI Search
     const tools = buildToolsForGeneration({
@@ -379,21 +329,22 @@ CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure
       vertexAISearchDataStoreId: websiteContent?.dataStoreId,
     });
 
-    const generationRequest: GenerationRequest = {
-      contents: [{
-        role: 'user',
-        parts: [{ text: prompt }]
-      }],
+    // Multi-turn format for implicit caching:
+    // Turn 1 (user): shared context → Turn 2 (model): ack → Turn 3 (user): per-post dynamic content
+    // Turns 1+2 are identical across a campaign batch → Gemini caches them automatically (90% discount)
+    const generationRequest = {
+      contents: [
+        { role: 'user' as const, parts: [{ text: sharedContext }] },
+        { role: 'model' as const, parts: [{ text: 'Understood. Ready to generate content based on the brand context and rules provided.' }] },
+        { role: 'user' as const, parts: [{ text: dynamicPrompt }] },
+      ],
       generationConfig: {
         temperature: 0.9,
-        maxOutputTokens: 8192, // Increased to prevent truncation - Gemini 3 Flash supports up to 8192 output tokens
+        maxOutputTokens: 8192,
         topP: 0.95,
         topK: 40,
       },
       tools,
-      // Use MINIMAL thinking for faster responses
-      // Gemini 3 Flash has thinking enabled by default at HIGH level
-      // MINIMAL reduces latency - content generation doesn't need deep reasoning
       thinkingConfig: {
         thinkingLevel: 'MINIMAL',
       },

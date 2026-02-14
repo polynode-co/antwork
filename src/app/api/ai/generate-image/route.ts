@@ -8,6 +8,7 @@ import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { retryWithBackoff } from '@/lib/utils/retry';
 import { imageGenerationLimiter } from '@/lib/utils/rate-limiter';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
+import { firestoreCache } from '@/lib/cache/firestore-cache';
 
 const adminDb = getAdminDb();
 
@@ -90,21 +91,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Fetch brand DNA
-    const brandDnaQuery = await adminDb
-      .collection('brand_dna')
-      .where('workspaceId', '==', workspaceId)
-      .limit(1)
-      .get();
+    // Fetch brand DNA (with in-memory cache)
+    const brandDnaCacheKey = `brand_dna:${workspaceId}`;
+    let brandDna = firestoreCache.get<BrandDNA>(brandDnaCacheKey);
+    if (!brandDna) {
+      const brandDnaQuery = await adminDb
+        .collection('brand_dna')
+        .where('workspaceId', '==', workspaceId)
+        .limit(1)
+        .get();
 
-    if (brandDnaQuery.empty) {
-      return NextResponse.json(
-        { error: 'Brand DNA not found' },
-        { status: 404 }
-      );
+      if (brandDnaQuery.empty) {
+        return NextResponse.json(
+          { error: 'Brand DNA not found' },
+          { status: 404 }
+        );
+      }
+
+      brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
+      firestoreCache.set(brandDnaCacheKey, brandDna);
     }
-
-    const brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
 
     // Check AI credits before generation
     try {

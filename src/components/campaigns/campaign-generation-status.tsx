@@ -158,7 +158,7 @@ export function CampaignGenerationStatus({
           userId: user.uid,
           workspaceId,
           platforms,
-          userLocale: locale, // Pass user's application language for plan content
+          userLocale: locale,
         }),
       })
 
@@ -184,18 +184,18 @@ export function CampaignGenerationStatus({
     }
   }
 
-  // Default retry posts handler (redirects to plan page)
+  // Default retry posts handler (redirects to topics page)
   const handleRetryPosts = () => {
     if (onRetryPosts) {
       onRetryPosts()
       return
     }
-    router.push(`/workspace/${workspaceId}/campaigns/${campaign.id}/plan`)
+    router.push(`/workspace/${workspaceId}/campaigns/${campaign.id}/topics`)
   }
 
-  // Navigate to plan
+  // Navigate to topics page
   const goToPlan = () => {
-    router.push(`/workspace/${workspaceId}/campaigns/${campaign.id}/plan`)
+    router.push(`/workspace/${workspaceId}/campaigns/${campaign.id}/topics`)
   }
 
   // Navigate to review

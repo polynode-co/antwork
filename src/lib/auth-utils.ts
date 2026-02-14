@@ -24,7 +24,6 @@ const PUBLIC_ROUTE_PATTERNS = [
   '/help',
   '/platforms', // and all sub-routes (e.g., /platforms/facebook, /platforms/instagram)
   '/solutions', // and all sub-routes (e.g., /solutions/agencies, /solutions/brands)
-  '/docs', // and all sub-routes
   '/socials', // and all sub-routes (public social platform pages)
   '/tools', // and all sub-routes (free tools pages)
 ] as const;

@@ -589,6 +589,11 @@ export default function CampaignReviewPage() {
   // Get the currently selected post
   const selectedPost = selectedPostId ? reviewPosts.find(p => p.id === selectedPostId) : null
 
+  // Stable serialized media URLs for dependency comparison (avoids array reference changes)
+  const selectedPostMediaUrlsSerialized = React.useMemo(() => {
+    return (selectedPost?.content?.mediaUrls || []).join(',')
+  }, [selectedPost?.content?.mediaUrls])
+
   // Create stable dependency for review decisions
   // Convert Map to serializable format for stable comparison
   const reviewDecisionsSerialized = React.useMemo(() => {
@@ -1238,7 +1243,7 @@ export default function CampaignReviewPage() {
       setIsSaved(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedPost?.id, selectedPost?.content.mediaUrls, socialAccounts.length, reviewDecisionsSerialized])
+  }, [selectedPost?.id, selectedPostMediaUrlsSerialized, socialAccounts.length, reviewDecisionsSerialized])
 
 
   // Sync editContent when text suggestions are first loaded for the current editing post

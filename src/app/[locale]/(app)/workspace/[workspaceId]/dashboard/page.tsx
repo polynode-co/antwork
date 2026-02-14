@@ -1082,7 +1082,7 @@ export default function WorkspaceDashboard() {
                     {/* Datastore Verification Pending */}
                     {searchConfig?.status === 'verification_pending' && (
                       <Link
-                        href={locale === 'en' ? '/docs/domain-verification' : `/${locale}/docs/domain-verification`}
+                        href={locale === 'en' ? '/help' : `/${locale}/help`}
                         className="flex items-center justify-between p-3 rounded-lg border border-gray-200 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/80 hover:border-gray-300 dark:hover:border-palette-cream/20 transition-colors group"
                       >
                         <div className="flex items-center gap-3">

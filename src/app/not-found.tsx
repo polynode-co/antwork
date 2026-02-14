@@ -177,13 +177,6 @@ export default function NotFound() {
               Pricing
             </Link>
             <span className="text-[#f3e7d0]/30">|</span>
-            <Link
-              href="/docs"
-              className="text-[#f3e7d0]/70 hover:text-[#E86C3A] transition-colors"
-            >
-              Documentation
-            </Link>
-            <span className="text-[#f3e7d0]/30">|</span>
             <a
               href="mailto:support@antwork.io"
               className="text-[#f3e7d0]/70 hover:text-[#E86C3A] transition-colors"

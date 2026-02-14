@@ -16,6 +16,7 @@ import {
 } from '@/lib/ai/shared-helpers';
 import { PLATFORM_TEXT_LIMITS, Platform } from '@/lib/platforms/common/text-validations';
 import { PLATFORM_RULES } from '@/lib/platforms/common/platform-rules';
+import { firestoreCache } from '@/lib/cache/firestore-cache';
 
 const adminDb = getAdminDb();
 
@@ -54,31 +55,43 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Fetch brand DNA
-    const brandDnaQuery = await adminDb
-      .collection('brand_dna')
-      .where('workspaceId', '==', workspaceId)
-      .limit(1)
-      .get();
+    // Fetch brand DNA (with in-memory cache)
+    const brandDnaCacheKey = `brand_dna:${workspaceId}`;
+    let brandDna = firestoreCache.get<BrandDNA>(brandDnaCacheKey);
+    if (!brandDna) {
+      const brandDnaQuery = await adminDb
+        .collection('brand_dna')
+        .where('workspaceId', '==', workspaceId)
+        .limit(1)
+        .get();
 
-    if (brandDnaQuery.empty) {
-      return NextResponse.json(
-        { error: getTranslatedError(locale, 'brand_dna_not_found') },
-        { status: 404 }
-      );
+      if (brandDnaQuery.empty) {
+        return NextResponse.json(
+          { error: getTranslatedError(locale, 'brand_dna_not_found') },
+          { status: 404 }
+        );
+      }
+
+      brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
+      firestoreCache.set(brandDnaCacheKey, brandDna);
     }
 
-    const brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
-
-    // Fetch workspace to check for Vertex AI Search configuration
+    // Fetch workspace to check for Vertex AI Search configuration (with cache)
+    const workspaceCacheKey = `workspace:${workspaceId}`;
     let datastoreId: string | undefined;
     let workspaceName: string | undefined;
     try {
-      const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
-      if (workspaceDoc.exists) {
-        const workspace = workspaceDoc.data() as Workspace;
-        workspaceName = workspace?.name;
-        const searchConfig = workspace?.searchConfig;
+      let workspace = firestoreCache.get<Workspace>(workspaceCacheKey);
+      if (!workspace) {
+        const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
+        if (workspaceDoc.exists) {
+          workspace = workspaceDoc.data() as Workspace;
+          firestoreCache.set(workspaceCacheKey, workspace);
+        }
+      }
+      if (workspace) {
+        workspaceName = workspace.name;
+        const searchConfig = workspace.searchConfig;
         if (searchConfig?.dataStoreId && searchConfig.status === 'active') {
           datastoreId = searchConfig.dataStoreId;
           console.log('[Optimize Platforms] ✓ Vertex AI Search available for brand grounding');
@@ -131,28 +144,19 @@ CRITICAL: You have a retrieval tool that searches the brand's knowledge base. Us
 Search the brand knowledge base BEFORE generating content to ensure accuracy and brand alignment.
 ` : '';
 
-    const prompt = `You are an expert social media content optimizer. Your task is to adapt a single piece of content for multiple social media platforms while maintaining the brand's voice and core message.
+    // === PROMPT RESTRUCTURING FOR IMPLICIT CACHING ===
+    // Split into shared context (Turn 1) and per-request content (Turn 3).
+    // For campaign batches, Turn 1 is identical across posts → implicit cache hits.
+
+    const sharedContext = `You are an expert social media content optimizer. Your task is to adapt a single piece of content for multiple social media platforms while maintaining the brand's voice and core message.
 
 === BRAND CONTEXT ===
 - Brand Name: ${brandContext.brandName}
 ${brandContext.keyMessages ? `- Key Messages: ${brandContext.keyMessages}` : ''}
 ${brandDna.contentGuidelines?.toneOfVoice ? `- Brand Voice: ${resolveBilingualArray(brandDna.contentGuidelines.toneOfVoice, locale).join(', ')}` : ''}
 ${brandSearchInstructions}
-=== ORIGINAL CONTENT ===
-${baseContent}
-
 === PLATFORM REQUIREMENTS ===
 ${platformPrompts}
-
-=== INSTRUCTIONS ===
-${datastoreId ? '1. First, search the brand knowledge base for relevant brand information to enhance the content' : ''}
-${datastoreId ? '2' : '1'}. Adapt the original content for each platform listed above
-${datastoreId ? '3' : '2'}. Maintain the core message and brand voice across all versions
-${datastoreId ? '4' : '3'}. Respect each platform's character limit
-${datastoreId ? '5' : '4'}. Adjust the tone and format according to each platform's best practices
-${datastoreId ? '6' : '5'}. ${includeHashtags === 'never' ? 'Do NOT include any hashtags' : includeHashtags === 'always' ? 'Always include relevant hashtags for each platform' : 'Include appropriate hashtags for each platform'}
-${datastoreId ? '7' : '6'}. ${includeEmojis === 'never' ? 'Do NOT include emojis' : includeEmojis === 'always' ? 'Always include emojis where appropriate' : 'Use emojis if appropriate for each platform'}
-${datastoreId ? '8' : '7'}. Keep the content authentic and valuable for each audience
 
 === OUTPUT FORMAT ===
 You MUST respond with a valid JSON object containing optimized content for each platform. Use the following exact format:
@@ -175,6 +179,19 @@ CRITICAL:
 - Do not include citations like [cite: 1] in the content
 - Make each version unique and platform-appropriate while keeping the core message`;
 
+    const dynamicPrompt = `=== ORIGINAL CONTENT ===
+${baseContent}
+
+=== INSTRUCTIONS ===
+${datastoreId ? '1. First, search the brand knowledge base for relevant brand information to enhance the content' : ''}
+${datastoreId ? '2' : '1'}. Adapt the original content for each platform listed above
+${datastoreId ? '3' : '2'}. Maintain the core message and brand voice across all versions
+${datastoreId ? '4' : '3'}. Respect each platform's character limit
+${datastoreId ? '5' : '4'}. Adjust the tone and format according to each platform's best practices
+${datastoreId ? '6' : '5'}. ${includeHashtags === 'never' ? 'Do NOT include any hashtags' : includeHashtags === 'always' ? 'Always include relevant hashtags for each platform' : 'Include appropriate hashtags for each platform'}
+${datastoreId ? '7' : '6'}. ${includeEmojis === 'never' ? 'Do NOT include emojis' : includeEmojis === 'always' ? 'Always include emojis where appropriate' : 'Use emojis if appropriate for each platform'}
+${datastoreId ? '8' : '7'}. Keep the content authentic and valuable for each audience`;
+
     // Generate content with Vertex AI
     const model = getVertexAIModel(TEXT_MODEL);
 
@@ -186,21 +203,20 @@ CRITICAL:
         })
       : undefined;
 
+    // Multi-turn format for implicit caching
     const generationRequest = {
-      contents: [{
-        role: 'user' as const,
-        parts: [{ text: prompt }]
-      }],
+      contents: [
+        { role: 'user' as const, parts: [{ text: sharedContext }] },
+        { role: 'model' as const, parts: [{ text: 'Understood. Ready to optimize content for each platform.' }] },
+        { role: 'user' as const, parts: [{ text: dynamicPrompt }] },
+      ],
       generationConfig: {
         temperature: 0.8,
-        maxOutputTokens: 8192, // Increased to handle multiple platforms without truncation
+        maxOutputTokens: 8192,
         topP: 0.95,
         topK: 40,
       },
       ...(tools && { tools }),
-      // Use MINIMAL thinking for faster responses
-      // Gemini 3 Flash has thinking enabled by default at HIGH level
-      // MINIMAL reduces latency - content adaptation doesn't need deep reasoning
       thinkingConfig: {
         thinkingLevel: 'MINIMAL',
       },

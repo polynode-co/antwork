@@ -19,7 +19,7 @@ function isPublicRoute(pathname: string | null): boolean {
   // Remove locale prefix if present
   const pathWithoutLocale = pathname.replace(/^\/[a-z]{2}(\/|$)/, '/')
   // Public routes that should always be dark
-  const publicRoutes = ['/', '/login', '/pricing', '/blog', '/privacy', '/terms', '/about', '/contact', '/features', '/help', '/docs', '/socials', '/tools', '/solutions', '/data-deletion-request', '/data-deletion-status', '/reset-password']
+  const publicRoutes = ['/', '/login', '/pricing', '/blog', '/privacy', '/terms', '/about', '/contact', '/features', '/help', '/socials', '/tools', '/solutions', '/data-deletion-request', '/data-deletion-status', '/reset-password']
   return publicRoutes.some(route => pathWithoutLocale === route || pathWithoutLocale.startsWith(route + '/'))
 }
 

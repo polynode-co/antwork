@@ -2424,9 +2424,9 @@
           "dateRange": "Las campañas deben estar dentro de 30 días para mantener la calidad y relevancia del contenido. Selecciona fechas dentro de los próximos 30 días."
         }
       },
-      "briefLabel": "Brief de Campaña",
-      "briefPlaceholder": "Describe lo que te gustaría lograr con esta campaña...\n\nEjemplos:\n• Lanzar nuestra nueva línea de productos para generar reconocimiento e impulsar ventas iniciales\n• Construir liderazgo de pensamiento en IA y atraer clientes empresariales\n• Impulsar la interacción navideña con contenido festivo y promociones especiales",
-      "briefHelp": "Describe los objetivos, temas y resultados deseados de tu campaña con tus propias palabras. La IA usará esto para generar propuestas de temas relevantes para tu campaña.",
+      "goalsLabel": "Objetivos de la Campaña",
+      "goalsPlaceholder": "Escribe un objetivo y presiona Enter...",
+      "goalsHelp": "Añade los objetivos de tu campaña. Presiona Enter después de cada uno.",
       "step2": {},
       "step3": {
         "note": "Nota:",
@@ -2889,6 +2889,10 @@
       "topicAccepted": "Aceptar",
       "topicRejected": "Rechazar",
       "topicPending": "Pendiente",
+      "addTitle": "Añadir título...",
+      "addDescription": "Añadir descripción...",
+      "addTopic": "Añadir tema",
+      "deleteTopic": "Eliminar tema",
       "minTopicsError": "Selecciona al menos 3 temas",
       "noTopics": "Aún no se han generado temas. Vuelve pronto.",
       "loadError": "Error al cargar los temas",

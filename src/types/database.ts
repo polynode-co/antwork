@@ -293,6 +293,8 @@ export interface Campaign {
   postGenerationStatus?: 'idle' | 'pending' | 'generating' | 'completed' | 'failed';
   postGenerationError?: string; // Error message if post generation failed
   postGenerationProgress?: { current: number; total: number }; // Progress tracking
+  // Explicit context cache for batch generation (Vertex AI cached content resource name)
+  contextCacheName?: string;
   settings: {
     targetAudience?: string;
     contentTheme?: string;
@@ -333,7 +335,24 @@ export interface Campaign {
     platforms?: string[];
     // Content generation language
     language?: string; // Language code for AI content generation (e.g., 'en', 'es', 'fr')
+    brief?: string;
   };
+}
+
+// V2: Topic stored in campaign_plans document
+export interface CampaignTopic {
+  id: string;
+  title: string;
+  description: string;
+  contentType: string;
+  suggestedPlatforms: string[];
+  suggestedGoal: string;
+  suggestedVoice: string;
+  tags: string[];
+  dataSource?: string;
+  status: 'pending' | 'accepted' | 'rejected';
+  scheduledFor?: string;
+  suggestedTime?: string;
 }
 
 export interface ScheduledPost {

@@ -15,6 +15,7 @@ import {
 } from '@/lib/ai/shared-helpers';
 import { getAdminDb } from '@/lib/firebase-admin';
 import type { BrandDNA, BilingualString, BilingualStringArray } from '@/types/database';
+import { firestoreCache } from '@/lib/cache/firestore-cache';
 
 const adminDb = getAdminDb();
 
@@ -68,13 +69,20 @@ export async function POST(request: NextRequest) {
     }
     const hasDatastore = !!dataStoreIdOnly;
 
-    // Fetch brand DNA to provide brand context
+    // Fetch brand DNA to provide brand context (with in-memory cache)
     let brandContext = '';
     try {
-      const brandDnaRef = adminDb.collection('brand_dna').doc(workspaceId);
-      const brandDnaDoc = await brandDnaRef.get();
-      if (brandDnaDoc.exists) {
-        const brandDna = brandDnaDoc.data() as BrandDNA;
+      const brandDnaCacheKey = `brand_dna:${workspaceId}`;
+      let brandDna = firestoreCache.get<BrandDNA>(brandDnaCacheKey);
+      if (!brandDna) {
+        const brandDnaRef = adminDb.collection('brand_dna').doc(workspaceId);
+        const brandDnaDoc = await brandDnaRef.get();
+        if (brandDnaDoc.exists) {
+          brandDna = brandDnaDoc.data() as BrandDNA;
+          firestoreCache.set(brandDnaCacheKey, brandDna);
+        }
+      }
+      if (brandDna) {
         const identity = brandDna.brandIdentity;
         const guidelines = brandDna.contentGuidelines;
 

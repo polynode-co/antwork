@@ -122,17 +122,18 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
   const currentUserIdRef = useRef<string | null>(null);
   // Prevent concurrent fetches
   const fetchingRef = useRef(false);
+  // Stable ref for user to avoid recreating fetchSubscription on every user ref change
+  const userRef = useRef(user);
+  userRef.current = user;
+  // Ref mirror of lastFetched for the interval to read without causing effect re-runs
+  const lastFetchedRef = useRef(lastFetched);
+  lastFetchedRef.current = lastFetched;
 
-  // Parse subscription data from API response
-  const parseSubscriptionData = useCallback((data: UserSubscription | null): UserSubscription | null => {
-    if (!data) return null;
-    return parseSubscriptionDates(data);
-  }, []);
-
-  // Fetch subscription from API
+  // Fetch subscription from API — stable callback (no deps on user)
   const fetchSubscription = useCallback(async (showLoading = true): Promise<void> => {
-    if (!user) return;
-    if (!user.emailVerified) return; // Don't fetch subscription for unverified users
+    const currentUser = userRef.current;
+    if (!currentUser) return;
+    if (!currentUser.emailVerified) return; // Don't fetch subscription for unverified users
     if (fetchingRef.current) return; // Prevent concurrent fetches
 
     fetchingRef.current = true;
@@ -143,7 +144,7 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
       }
       setError(null);
 
-      const token = await user.getIdToken();
+      const token = await currentUser.getIdToken();
       const response = await fetch('/api/user/subscription', {
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -155,15 +156,15 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
       }
 
       const data = await response.json();
-      const parsedSubscription = parseSubscriptionData(data);
+      const parsedSubscription = data ? parseSubscriptionDates(data) : null;
 
       setSubscription(parsedSubscription);
       setLastFetched(Date.now());
       initialFetchDone.current = true;
 
       // Persist to sessionStorage for instant hydration on reload
-      if (parsedSubscription && user.uid) {
-        setSessionCache(user.uid, parsedSubscription);
+      if (parsedSubscription && currentUser.uid) {
+        setSessionCache(currentUser.uid, parsedSubscription);
       }
     } catch (err) {
       console.error('Error loading subscription:', err);
@@ -172,40 +173,31 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
       setLoading(false);
       fetchingRef.current = false;
     }
-  }, [user, parseSubscriptionData]);
+  }, []); // Stable — reads user from ref
 
   // Force refresh subscription (for use after payment)
   const refreshSubscription = useCallback(async (): Promise<void> => {
     await fetchSubscription(true);
   }, [fetchSubscription]);
 
-  // Background refresh (non-blocking, no loading state)
-  const backgroundRefresh = useCallback(async (): Promise<void> => {
-    await fetchSubscription(false);
-  }, [fetchSubscription]);
-
-  // Check if cache is stale
-  const isCacheStale = useCallback((): boolean => {
-    if (!lastFetched) return true;
-    return Date.now() - lastFetched > CACHE_DURATION_MS;
-  }, [lastFetched]);
+  // Track user UID to react only to actual user changes (not ref changes)
+  const userId = user?.uid ?? null;
 
   // Effect: Handle user changes and initial fetch
   useEffect(() => {
-    const currentUid = user?.uid ?? null;
-    const userChanged = currentUid !== currentUserIdRef.current;
+    const userChanged = userId !== currentUserIdRef.current;
 
     if (userChanged) {
       const previousUserId = currentUserIdRef.current;
-      currentUserIdRef.current = currentUid;
+      currentUserIdRef.current = userId;
       initialFetchDone.current = false;
 
-      if (user) {
+      if (userId) {
         // Check sessionStorage for cached subscription data
-        const cached = getSessionCache(user.uid);
+        const cached = getSessionCache(userId);
         if (cached) {
           // Hydrate from cache instantly — no loading screen
-          const parsedCached = parseSubscriptionData(cached.subscription);
+          const parsedCached = parseSubscriptionDates(cached.subscription);
           setSubscription(parsedCached);
           setLastFetched(cached.timestamp);
           setLoading(false);
@@ -227,21 +219,23 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
         setLastFetched(null);
       }
     }
-  }, [user, fetchSubscription, parseSubscriptionData]);
+  }, [userId, fetchSubscription]);
 
-  // Effect: Background refresh when cache is stale
+  // Effect: Background refresh when cache is stale (every 60s check, 5 min staleness)
   useEffect(() => {
-    if (!user || !initialFetchDone.current) return;
+    if (!userId || !initialFetchDone.current) return;
 
-    // Check staleness periodically
     const interval = setInterval(() => {
-      if (isCacheStale() && !fetchingRef.current) {
-        backgroundRefresh();
+      if (fetchingRef.current) return;
+      const lf = lastFetchedRef.current;
+      const isStale = !lf || Date.now() - lf > CACHE_DURATION_MS;
+      if (isStale) {
+        fetchSubscription(false);
       }
     }, 60000); // Check every minute
 
     return () => clearInterval(interval);
-  }, [user, isCacheStale, backgroundRefresh]);
+  }, [userId, fetchSubscription]);
 
   const value: SubscriptionContextType = {
     subscription,

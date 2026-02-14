@@ -1,43 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
-import { Campaign } from '@/types/database';
-import { checkAICredits } from '@/lib/quota-helpers';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 
 const adminDb = getAdminDb();
 
 /**
- * Validate campaign settings completeness
- * Only validates required fields that must be provided in the campaign create modal
- * Campaign plan endpoint uses ONLY campaign settings, not Brand DNA
- */
-function validateCampaignSettings(campaign: Campaign & { id?: string }): string | null {
-  const missing: string[] = []
-
-  // Content Guidelines tone of voice is required from campaign settings
-  const toneOfVoice = campaign?.settings?.toneOfVoice &&
-    (Array.isArray(campaign.settings.toneOfVoice)
-      ? campaign.settings.toneOfVoice.length > 0
-      : !!campaign.settings.toneOfVoice)
-
-  if (!toneOfVoice) {
-    missing.push('Tone of Voice')
-  }
-
-  if (missing.length > 0) {
-    return `Campaign settings incomplete. Please complete the following fields in the campaign: ${missing.join(', ')}`
-  }
-
-  return null
-}
-
-/**
  * POST /api/ai/campaigns/[campaignId]/plan
  *
- * Initiates campaign plan generation via Cloud Tasks.
+ * Initiates topic generation via Cloud Tasks.
  * This endpoint validates the request and queues a Cloud Task
- * for asynchronous plan generation.
+ * for asynchronous topic generation.
  */
 export async function POST(
   request: NextRequest,
@@ -47,7 +20,7 @@ export async function POST(
     // Verify authentication and subscription
     const authResult = await verifyAuthAndSubscription(request);
     if (authResult instanceof NextResponse) {
-      return authResult; // Return error response
+      return authResult;
     }
     const authenticatedUserId = authResult.userId;
 
@@ -89,12 +62,6 @@ export async function POST(
       );
     }
 
-    const campaignData = campaignDoc.data();
-    const campaign = {
-      id: campaignDoc.id,
-      ...campaignData,
-    } as Campaign & { id: string };
-
     // Fetch brand DNA to validate it exists
     const brandDnaQuery = await adminDb
       .collection('brand_dna')
@@ -109,74 +76,44 @@ export async function POST(
       );
     }
 
-    // Validate campaign settings completeness
-    const campaignValidationError = validateCampaignSettings(campaign);
-    if (campaignValidationError) {
-      await adminDb.collection('campaigns').doc(campaignId).update({
-        planGenerationStatus: 'failed',
-        planGenerationError: campaignValidationError,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-      return NextResponse.json(
-        { error: campaignValidationError },
-        { status: 400 }
-      );
-    }
-
-    // Check AI credits before queueing (estimate 10 credits for campaign plan)
-    try {
-      await checkAICredits(userId, 10);
-    } catch (error) {
-      await adminDb.collection('campaigns').doc(campaignId).update({
-        planGenerationStatus: 'failed',
-        planGenerationError: error instanceof Error ? error.message : 'Insufficient AI credits',
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-      return NextResponse.json(
-        { error: error instanceof Error ? error.message : 'Insufficient AI credits' },
-        { status: 403 }
-      );
-    }
-
-    // Update campaign status to 'pending' before queueing
+    // Update campaign status to 'pending'
     await adminDb.collection('campaigns').doc(campaignId).update({
       planGenerationStatus: 'pending',
       planGenerationError: null,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // Queue the plan generation task
-    const taskName = await CloudTasksService.scheduleCampaignPlanGeneration({
+    // Queue topic generation task
+    const taskName = await CloudTasksService.scheduleCampaignTopicGeneration({
       campaignId,
       userId,
       workspaceId,
       platforms: requestedPlatforms,
-      userLocale, // Pass user's application language for plan content
+      userLocale,
     });
 
-    // Update campaign with task name
     await adminDb.collection('campaigns').doc(campaignId).update({
       planGenerationTaskName: taskName,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    console.log(`[Campaign Plan] Queued plan generation task: ${taskName} for campaign ${campaignId}`);
+    console.log(`[Campaign Plan] Queued topic generation task: ${taskName} for campaign ${campaignId}`);
 
     return NextResponse.json({
       success: true,
       taskName,
-      message: 'Plan generation started. Check planGenerationStatus for progress.',
+      message: 'Topic generation started. Check planGenerationStatus for progress.',
     });
 
   } catch (error) {
-    console.error('Error queueing campaign plan generation:', error);
+    console.error('Error queueing topic generation:', error);
 
     // Update campaign status to 'failed'
     try {
       const campaignId = params.campaignId;
       await adminDb.collection('campaigns').doc(campaignId).update({
         planGenerationStatus: 'failed',
-        planGenerationError: error instanceof Error ? error.message : 'Failed to start plan generation',
+        planGenerationError: error instanceof Error ? error.message : 'Failed to start topic generation',
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
     } catch (updateError) {
@@ -184,7 +121,7 @@ export async function POST(
     }
 
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to start plan generation' },
+      { error: error instanceof Error ? error.message : 'Failed to start topic generation' },
       { status: 500 }
     );
   }

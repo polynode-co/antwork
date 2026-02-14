@@ -2,6 +2,7 @@ import { VertexAI, HarmCategory, HarmBlockThreshold, GenerativeModel } from '@go
 import { getAdminDb } from '@/lib/firebase-admin';
 import { BrandDNA, Workspace } from '@/types/database';
 import { getConfig } from '@/lib/config';
+import { firestoreCache } from '@/lib/cache/firestore-cache';
 
 /**
  * Retry configuration for API calls
@@ -195,13 +196,19 @@ export async function fetchWebsiteContent(workspaceId: string): Promise<{
   dataStoreId?: string;
 } | null> {
   try {
-    const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
-    if (!workspaceDoc.exists) {
-      console.log('[Website Content] Workspace not found');
-      return null;
+    // Use in-memory cache for workspace data
+    const workspaceCacheKey = `workspace:${workspaceId}`;
+    let workspace = firestoreCache.get<Workspace>(workspaceCacheKey);
+    if (!workspace) {
+      const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
+      if (!workspaceDoc.exists) {
+        console.log('[Website Content] Workspace not found');
+        return null;
+      }
+      workspace = workspaceDoc.data() as Workspace;
+      firestoreCache.set(workspaceCacheKey, workspace);
     }
 
-    const workspace = workspaceDoc.data() as Workspace;
     const searchConfig = workspace?.searchConfig;
 
     // Use Vertex AI Search RAG (if active)
@@ -461,5 +468,173 @@ export function buildBaseSystemInstruction(options?: {
     role: 'system',
     parts: [{ text: parts.join('\n') }],
   };
+}
+
+// === Explicit Context Caching for Campaign Batches ===
+// Uses @google/genai SDK for cache creation and cached generation.
+// This gives guaranteed 90% discount on shared context tokens for campaign batches.
+
+import { GoogleGenAI } from '@google/genai';
+
+let genaiInstance: GoogleGenAI | null = null;
+
+/**
+ * Get or create @google/genai client instance.
+ * Uses Application Default Credentials (same as Vertex AI SDK).
+ */
+function getGenAIClient(): GoogleGenAI {
+  if (!genaiInstance) {
+    const projectId = process.env.GOOGLE_CLOUD_PROJECT
+      || process.env.NEXT_PUBLIC_PROJECT_ID
+      || 'antwork-app-dev-01';
+    const location = 'global';
+    genaiInstance = new GoogleGenAI({
+      vertexai: true,
+      project: projectId,
+      location,
+    });
+  }
+  return genaiInstance;
+}
+
+/**
+ * Create an explicit context cache for a campaign batch.
+ * The cache stores shared brand context + campaign context that's identical across all posts.
+ * Each post generation can then reference this cache instead of sending the full context.
+ *
+ * @returns The cache resource name (e.g. "projects/.../cachedContents/xxx")
+ */
+export async function createCampaignCache(options: {
+  campaignId: string;
+  brandContext: { brandName: string; keyMessages: string };
+  campaignName: string;
+  campaignDescription?: string;
+  targetAudience?: string;
+  websiteDataStoreId?: string;
+  platformContextSection?: string;
+}): Promise<string | null> {
+  try {
+    const client = getGenAIClient();
+    const {
+      campaignId,
+      brandContext,
+      campaignName,
+      campaignDescription,
+      targetAudience,
+      websiteDataStoreId,
+      platformContextSection,
+    } = options;
+
+    // Build the shared context that's identical across all posts in this campaign
+    const sharedContextText = `You are a social media content creator for ${brandContext.brandName}.
+
+INFORMATION SOURCES:
+${websiteDataStoreId ? `
+- Vertex AI Search: You have access to the brand's complete website via Vertex AI Search.
+  Use it to find relevant brand information, products, services, or any details that help fulfill the user's request.
+` : ''}
+- Google Search: You have access to Google Search to find current, up-to-date information about:
+  * Recent trends and developments in the industry
+  * Current statistics and market data
+  * Expert opinions and insights
+  * Real-world examples and case studies
+  Use Google Search to enhance the post with timely, relevant information.
+
+CRITICAL RULE: You MUST ONLY use information from the sections below and search results. DO NOT invent, fabricate, or make up ANY information.
+
+=== BRAND IDENTITY (REQUIRED - USE ONLY THESE VALUES) ===
+- Brand Name: ${brandContext.brandName}
+${brandContext.keyMessages ? `- Key Messages: ${brandContext.keyMessages}` : ''}
+
+CRITICAL: You MUST use ONLY the brand identity provided above. DO NOT invent or modify these values.
+
+${targetAudience ? `=== TARGET AUDIENCE ===\n- Description: ${targetAudience}` : `=== TARGET AUDIENCE ===\nNot specified - refer to website content for audience insights if available, or create general engaging content.`}
+
+=== CAMPAIGN CONTEXT ===
+- Name: ${campaignName}
+${campaignDescription ? `- Description: ${campaignDescription}` : ''}
+${platformContextSection || ''}
+=== OUTPUT RULES ===
+CRITICAL: Output ONLY the post text content as plain text. Do NOT include any markdown formatting. Return ONLY plain text that can be directly used in the social media post.
+CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence.`;
+
+    const cache = await client.caches.create({
+      model: TEXT_MODEL,
+      config: {
+        contents: [
+          { role: 'user', parts: [{ text: sharedContextText }] },
+          { role: 'model', parts: [{ text: 'Understood. Ready to generate content based on the brand context and rules provided.' }] },
+        ],
+        displayName: `campaign-${campaignId}`,
+        ttl: '7200s', // 2 hours
+      },
+    });
+
+    console.log(`[Campaign Cache] Created cache for campaign ${campaignId}: ${cache.name}`);
+    return cache.name || null;
+  } catch (error) {
+    console.error(`[Campaign Cache] Failed to create cache for campaign ${options.campaignId}:`, error);
+    // Non-fatal: fall back to regular generation without cache
+    return null;
+  }
+}
+
+/**
+ * Generate content using an explicit context cache.
+ * Falls back to regular Vertex AI generation if cache reference fails.
+ */
+export async function generateWithCache(options: {
+  cacheName: string;
+  dynamicPrompt: string;
+  temperature?: number;
+  maxOutputTokens?: number;
+}): Promise<{
+  text: string;
+  promptTokens: number;
+  outputTokens: number;
+  cachedTokens: number;
+} | null> {
+  try {
+    const client = getGenAIClient();
+    const { cacheName, dynamicPrompt, temperature = 0.9, maxOutputTokens = 8192 } = options;
+
+    const response = await client.models.generateContent({
+      model: TEXT_MODEL,
+      contents: [{ role: 'user', parts: [{ text: dynamicPrompt }] }],
+      config: {
+        cachedContent: cacheName,
+        temperature,
+        maxOutputTokens,
+        topP: 0.95,
+        topK: 40,
+      },
+    });
+
+    const text = response.text || '';
+    const usage = response.usageMetadata;
+
+    return {
+      text,
+      promptTokens: usage?.promptTokenCount || 0,
+      outputTokens: usage?.candidatesTokenCount || 0,
+      cachedTokens: usage?.cachedContentTokenCount || 0,
+    };
+  } catch (error) {
+    console.error('[Campaign Cache] Cached generation failed:', error);
+    return null; // Caller should fall back to regular generation
+  }
+}
+
+/**
+ * Delete an explicit context cache (cleanup after campaign batch completes).
+ */
+export async function deleteCampaignCache(cacheName: string): Promise<void> {
+  try {
+    const client = getGenAIClient();
+    await client.caches.delete({ name: cacheName });
+    console.log(`[Campaign Cache] Deleted cache: ${cacheName}`);
+  } catch (error) {
+    console.error(`[Campaign Cache] Failed to delete cache ${cacheName}:`, error);
+  }
 }
 

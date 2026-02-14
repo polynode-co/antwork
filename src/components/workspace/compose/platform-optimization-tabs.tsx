@@ -11,6 +11,10 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { PostActionsBar } from './post-actions-bar'
 import { ValidationBar } from './validation-bar'
 
+// Stable defaults to prevent re-render loops from new array/object references
+const STABLE_EMPTY_URLS: string[] = []
+const STABLE_EMPTY_REELS: string[] = []
+
 interface PlatformOptimizationTabsProps {
   baseContent: string
   onBaseContentChange: (text: string) => void
@@ -109,10 +113,10 @@ export function PlatformOptimizationTabs({
   isSavingDraft = false,
   isLoadingDrafts = false,
   // Validation props
-  mediaUrls = [],
+  mediaUrls = STABLE_EMPTY_URLS,
   onValidationChange,
   onPlatformValidationsChange,
-  reelsPlatforms = [],
+  reelsPlatforms = STABLE_EMPTY_REELS,
   isPlatformOptimized = false,
   optimizedPlatformTexts,
   contentOverride,
