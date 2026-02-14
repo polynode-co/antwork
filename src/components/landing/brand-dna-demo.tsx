@@ -81,7 +81,7 @@ export default function BrandDnaDemo() {
   ];
 
   return (
-    <section id="brand-dna-demo" className="py-24 md:py-32 bg-gradient-to-b from-palette-dark to-[#1a1a1a] relative overflow-hidden">
+    <section id="brand-dna-demo" className="py-24 md:py-32 bg-palette-dark relative overflow-hidden">
       {/* Background decoration */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-20 left-10 w-96 h-96 bg-palette-orange/10 rounded-full blur-3xl animate-pulse"></div>

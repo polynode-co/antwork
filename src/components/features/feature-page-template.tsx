@@ -255,46 +255,16 @@ export function FeaturePageTemplate({
         </Container>
       </section>
 
-      {/* Wave Divider */}
-      <div className="relative h-24 bg-palette-dark">
-        <svg className="absolute bottom-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill={paletteColors.darkLighter} opacity="0.8"/>
-          <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill={paletteColors.darkLighter}/>
-        </svg>
-      </div>
-
       {/* Demo Section */}
       {demoComponent && (
-        <section className="py-24 md:py-32 bg-palette-dark-lighter relative overflow-hidden">
+        <section className="py-24 md:py-32 bg-palette-dark relative overflow-hidden">
           <Container>
-            {(demoTitle || demoDescription) && (
-              <div className="text-center mb-16 max-w-3xl mx-auto">
-                {demoTitle && (
-                  <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
-                    {demoTitle}
-                  </h2>
-                )}
-                {demoDescription && (
-                  <p className="text-lg text-palette-cream/70">
-                    {demoDescription}
-                  </p>
-                )}
-              </div>
-            )}
             <div className="max-w-6xl mx-auto">
               {demoComponent}
             </div>
           </Container>
         </section>
       )}
-
-      {/* Wave Divider */}
-      <div className="relative h-24 bg-palette-dark-lighter">
-        <svg className="absolute bottom-0 w-full h-24" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1350,72 1440,64 L1440,120 L0,120 Z" fill={paletteColors.dark} opacity="0.8"/>
-          <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1350,56 1440,64 L1440,120 L0,120 Z" fill={paletteColors.dark}/>
-        </svg>
-      </div>
 
       {/* How It Works Section */}
       <section className="py-24 md:py-32 bg-palette-dark">

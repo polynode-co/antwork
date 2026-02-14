@@ -289,7 +289,7 @@
     },
     "brandDnaDemo": {
       "badge": "Extracción de Marca",
-      "title": "Ingresa Tu URL, Obtén Tu Voz de Marca",
+      "title": "Extracción de Identidad Corporativa con IA",
       "subtitle": "La IA extrae los colores de tu marca, estilo de escritura y audiencia objetivo desde tu sitio web en 30 segundos.",
       "tryYourWebsite": "Prueba con tu sitio web",
       "demoSteps": {
@@ -5308,9 +5308,9 @@
         "title": "Explora Funciones Relacionadas"
       },
       "cta": {
-        "title": "Define tu Identidad de Marca con IA",
+        "title": "Crea tu Identidad Corporativa con IA",
         "description": "Únete a miles de equipos que usan IA para crear su identidad corporativa, manual de marca y estrategia de marca. Extrae tu identidad visual, posicionamiento de marca y propuesta de valor en segundos.",
-        "button": "Crear mi Identidad de Marca Gratis"
+        "button": "Crear mi Identidad Corporativa Gratis"
       }
     },
     "aiContent": {
