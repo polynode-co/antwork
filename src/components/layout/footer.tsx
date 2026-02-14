@@ -153,14 +153,6 @@ export function Footer({ className }: FooterProps) {
                   {t('links.forBusinesses')}
                 </Link>
               </li>
-              <li>
-                <Link
-                  href="/solutions/brands"
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  {t('links.forBrands')}
-                </Link>
-              </li>
             </ul>
           </div>
           

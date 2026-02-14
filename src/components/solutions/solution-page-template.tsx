@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { useRouter } from '@/i18n/routing';
 import { useAuth } from '@/components/auth/auth-context';
+import { useTranslations } from 'next-intl';
 import { Check, ArrowRight } from 'lucide-react';
 
 interface Feature {
@@ -47,6 +48,7 @@ export function SolutionPageTemplate({
 }: SolutionPageProps) {
   const router = useRouter();
   const { user } = useAuth();
+  const t = useTranslations('solutions.template');
 
   const handleCTA = () => {
     if (user) {
@@ -99,7 +101,7 @@ export function SolutionPageTemplate({
         <Container>
           <div className="max-w-5xl mx-auto">
             <h2 className="text-3xl sm:text-4xl font-black text-palette-cream mb-12 text-center">
-              Challenges We Solve for {audience}
+              {t('challengesTitle', { audience })}
             </h2>
 
             <div className="space-y-6">
@@ -110,11 +112,11 @@ export function SolutionPageTemplate({
                 >
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <p className="text-sm font-semibold text-red-400 mb-2">❌ The Problem</p>
+                      <p className="text-sm font-semibold text-red-400 mb-2">❌ {t('theProblem')}</p>
                       <p className="text-palette-cream/70">{challenge.problem}</p>
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-green-400 mb-2">✓ Our Solution</p>
+                      <p className="text-sm font-semibold text-green-400 mb-2">✓ {t('ourSolution')}</p>
                       <p className="text-palette-cream/70">{challenge.solution}</p>
                     </div>
                   </div>
@@ -130,7 +132,7 @@ export function SolutionPageTemplate({
         <Container>
           <div className="max-w-6xl mx-auto">
             <h2 className="text-3xl sm:text-4xl font-black text-palette-cream mb-12 text-center">
-              Features Built for {audience}
+              {t('featuresTitle', { audience })}
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -160,7 +162,7 @@ export function SolutionPageTemplate({
         <Container>
           <div className="max-w-5xl mx-auto">
             <h2 className="text-3xl sm:text-4xl font-black text-palette-cream mb-12 text-center">
-              Why {audience} Choose Antwork
+              {t('benefitsTitle', { audience })}
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -192,10 +194,10 @@ export function SolutionPageTemplate({
         <Container>
           <div className="max-w-3xl mx-auto text-center">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-palette-cream mb-6">
-              Ready to Transform Your Social Media?
+              {t('ctaTitle')}
             </h2>
             <p className="text-lg text-palette-cream/70 mb-8">
-              Join {audience.toLowerCase()} already using Antwork to scale their social media presence
+              {t('ctaSubtitle', { audience: audience.toLowerCase() })}
             </p>
             <Button
               onClick={handleCTA}

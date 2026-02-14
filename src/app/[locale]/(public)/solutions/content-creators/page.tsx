@@ -111,7 +111,7 @@ export default async function ContentCreatorsSolutionPage({
 
   return (
     <SolutionPageTemplate
-      audience="Content Creators"
+      audience={String(t('audience'))}
       tagline={String(t('tagline'))}
       description={String(t('description'))}
       challenges={challenges}

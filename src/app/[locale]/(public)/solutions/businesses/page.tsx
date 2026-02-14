@@ -111,7 +111,7 @@ export default async function BusinessesSolutionPage({
 
   return (
     <SolutionPageTemplate
-      audience="Businesses"
+      audience={String(t('audience'))}
       tagline={String(t('tagline'))}
       description={String(t('description'))}
       challenges={challenges}

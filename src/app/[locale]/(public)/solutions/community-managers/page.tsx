@@ -111,7 +111,7 @@ export default async function CommunityManagersSolutionPage({
 
   return (
     <SolutionPageTemplate
-      audience="Community Managers"
+      audience={String(t('audience'))}
       tagline={String(t('tagline'))}
       description={String(t('description'))}
       challenges={challenges}
