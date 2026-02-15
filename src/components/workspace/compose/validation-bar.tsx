@@ -71,6 +71,11 @@ const getPlatformIcon = (platform: string): { icon: string; isImage: boolean; bg
   }
 }
 
+// Stable defaults to avoid infinite re-render loops from useMemo dependency changes
+const STABLE_EMPTY_ARRAY: string[] = []
+const STABLE_EMPTY_RECORD: Record<string, string> = {}
+const STABLE_EMPTY_BOARD_IDS: Record<string, string> = {}
+
 export function ValidationBar({
   text,
   content,
@@ -81,10 +86,10 @@ export function ValidationBar({
   onValidationChange,
   onPlatformValidationsChange,
   className,
-  reelsPlatforms = [],
+  reelsPlatforms = STABLE_EMPTY_ARRAY,
   isPlatformOptimized = false,
-  optimizedPlatformTexts = {},
-  pinterestBoardIds = {},
+  optimizedPlatformTexts = STABLE_EMPTY_RECORD,
+  pinterestBoardIds = STABLE_EMPTY_BOARD_IDS,
 }: ValidationBarProps) {
   const t = useTranslations('compose.validation')
 
@@ -278,23 +283,40 @@ export function ValidationBar({
   const invalidValidations = uniqueValidations.filter(v => !v.overallValid)
   const errorCount = invalidValidations.length
 
+  // Use refs for callbacks to avoid infinite re-render loops
+  // (parent passes inline arrow functions that change identity every render)
+  const onValidationChangeRef = React.useRef(onValidationChange)
+  onValidationChangeRef.current = onValidationChange
+  const onPlatformValidationsChangeRef = React.useRef(onPlatformValidationsChange)
+  onPlatformValidationsChangeRef.current = onPlatformValidationsChange
+
   // Report validation status to parent
   React.useEffect(() => {
-    if (onValidationChange) {
-      onValidationChange(!allValid && selectedPlatforms.length > 0)
-    }
-  }, [allValid, selectedPlatforms.length, onValidationChange])
+    onValidationChangeRef.current?.(!allValid && selectedPlatforms.length > 0)
+  }, [allValid, selectedPlatforms.length])
 
   // Report per-platform validation status to parent
+  // Compare with previous values to avoid infinite re-render loops:
+  // new object reference → parent setState → parent re-render → new validations → effect → loop
+  const prevPlatformValidationsRef = React.useRef<Record<string, boolean>>({})
   React.useEffect(() => {
-    if (onPlatformValidationsChange) {
+    if (onPlatformValidationsChangeRef.current) {
       const platformValidationMap: Record<string, boolean> = {}
       validations.forEach(v => {
         platformValidationMap[v.platformId] = v.overallValid
       })
-      onPlatformValidationsChange(platformValidationMap)
+      // Only call setState if values actually changed
+      const prev = prevPlatformValidationsRef.current
+      const keys = Object.keys(platformValidationMap)
+      const prevKeys = Object.keys(prev)
+      const changed = keys.length !== prevKeys.length ||
+        keys.some(k => prev[k] !== platformValidationMap[k])
+      if (changed) {
+        prevPlatformValidationsRef.current = platformValidationMap
+        onPlatformValidationsChangeRef.current(platformValidationMap)
+      }
     }
-  }, [validations, onPlatformValidationsChange])
+  }, [validations])
 
   const [isExpanded, setIsExpanded] = React.useState(false)
 

@@ -5,6 +5,8 @@ import { checkAICredits } from '@/lib/quota-helpers';
 import { retryWithBackoff } from '@/lib/utils/retry';
 import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
+import { generateWithCache } from '@/lib/ai/shared-helpers';
+import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 
 const adminDb = getAdminDb();
 
@@ -23,6 +25,9 @@ async function generateAIContent(
     postFocus?: string;
     voice?: string;
     targetAudience?: string[];
+    topicTitle?: string;
+    contentType?: string;
+    dataSource?: string;
     additionalInstructions?: string; // User-provided additional instructions
     imageInstructions?: string; // User-provided image generation instructions
     includeImage?: boolean; // Whether to generate an associated image
@@ -37,34 +42,159 @@ async function generateAIContent(
     targetAudience?: string;
   }>,
   language?: string, // Language code for content generation (e.g., 'en', 'es', 'fr')
-  platforms?: string[] // Target platform names for platform-aware generation
-): Promise<{ 
-  content: string; 
-  imageUrl?: string; 
-  tokenUsage: { 
+  platforms?: string[], // Target platform names for platform-aware generation
+  contextCacheName?: string // Explicit context cache name for batch generation
+): Promise<{
+  content: string;
+  imageUrl?: string;
+  tokenUsage: {
     creditsUsed: number;
     promptTokens?: number;
     outputTokens?: number;
     totalTokens?: number;
-  } 
+  }
 }> {
   try {
     // For server-to-server API calls within Next.js, always use localhost
-    // APP_URL is for client-side and may point to ngrok (which we don't need for internal calls)
     const port = process.env.PORT || '3000';
     const baseUrl = `http://localhost:${port}`;
-    
+
+    // === TRY CACHED GENERATION FIRST ===
+    // If a context cache is available (from batch generation), use it directly
+    // via @google/genai SDK instead of making an HTTP call to generate-text.
+    // This guarantees a 90% discount on shared context tokens.
+    if (contextCacheName) {
+      try {
+        // Build per-post dynamic prompt
+        const dynamicParts: string[] = [];
+        if (planDetails?.additionalInstructions) {
+          dynamicParts.push(`USER REQUEST (HIGHEST PRIORITY - FOLLOW THIS EXACTLY):\n${planDetails.additionalInstructions}\n\nCRITICAL: Follow the user's request exactly.`);
+        }
+        if (planDetails?.topicTitle) dynamicParts.push(`POST TOPIC: ${planDetails.topicTitle}`);
+        if (planDetails?.goal) dynamicParts.push(`GOAL: ${planDetails.goal}`);
+        if (planDetails?.postFocus) dynamicParts.push(`TOPIC DESCRIPTION: ${planDetails.postFocus}`);
+        if (planDetails?.voice) dynamicParts.push(`VOICE: ${planDetails.voice}`);
+        if (planDetails?.contentType) dynamicParts.push(`CONTENT TYPE: ${planDetails.contentType}`);
+        if (planDetails?.dataSource) dynamicParts.push(`SUPPORTING DATA: ${planDetails.dataSource}`);
+        if (includeHashtags === 'always') dynamicParts.push('INCLUDE HASHTAGS: Yes, add relevant hashtags');
+        else if (includeHashtags === 'never') dynamicParts.push('INCLUDE HASHTAGS: No, do not include hashtags');
+        if (includeEmojis === 'always') dynamicParts.push('INCLUDE EMOJIS: Yes, add emojis to the post');
+        else if (includeEmojis === 'never') dynamicParts.push('INCLUDE EMOJIS: No, do not include emojis');
+        if (language && language !== 'en') {
+          dynamicParts.push(`CRITICAL LANGUAGE REQUIREMENT: Generate the post content entirely in the language with code "${language}". All text, including hashtags if included, must be in this language. Do NOT mix languages.`);
+        }
+        if (!dynamicParts.length) {
+          dynamicParts.push('Create an engaging social media post that aligns with the brand voice and guidelines.');
+        }
+
+        const cachedResult = await generateWithCache({
+          cacheName: contextCacheName,
+          dynamicPrompt: dynamicParts.join('\n'),
+        });
+
+        if (cachedResult && cachedResult.text) {
+          console.log(`[generate-post] Used cached generation (cached ${cachedResult.cachedTokens} tokens)`);
+
+          // Clean up markdown from the generated text
+          const content = cachedResult.text
+            .replace(/\*\*([^*]+)\*\*/g, '$1')
+            .replace(/\*([^*]+)\*/g, '$1')
+            .replace(/^#{1,6}\s+/gm, '')
+            .replace(/^\*\s+/gm, '')
+            .replace(/^-\s+/gm, '')
+            .replace(/`([^`]+)`/g, '$1')
+            .trim();
+
+          const creditsUsed = calculateCreditsFromTokens(cachedResult.promptTokens, cachedResult.outputTokens);
+
+          // Handle image generation if needed (still via HTTP)
+          let imageUrl: string | undefined;
+          let imageTokenUsage = { creditsUsed: 0, promptTokens: 0, outputTokens: 0, totalTokens: 0 };
+
+          if (planDetails?.includeImage && content) {
+            try {
+              const imageHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+              if (userId && userId.trim() !== '') imageHeaders['X-Internal-User-Id'] = userId;
+
+              const imageResponse = await retryWithBackoff(
+                async () => {
+                  const response = await fetch(`${baseUrl}/api/ai/generate-image`, {
+                    method: 'POST',
+                    headers: imageHeaders,
+                    body: JSON.stringify({
+                      workspaceId: brandContext.workspaceId,
+                      brandName: brandContext.brandName,
+                      postText: content,
+                      goal: planDetails?.goal,
+                      postFocus: planDetails?.postFocus,
+                      voice: planDetails?.voice,
+                      targetAudience: planDetails?.targetAudience?.[0],
+                      imageInstructions: planDetails?.imageInstructions,
+                    }),
+                  });
+                  if (!response.ok) throw new Error(`Image generation failed: ${response.status}`);
+                  return response;
+                },
+                { maxRetries: 3, initialDelayMs: 2000, maxDelayMs: 30000, backoffMultiplier: 2,
+                  retryableErrors: (error: unknown) => error instanceof Error && (error.message.includes('429') || error.message.includes('500') || error.message.includes('503')) }
+              );
+
+              if (imageResponse.ok) {
+                const imageData = await imageResponse.json();
+                if (imageData.success && imageData.image?.base64Data) {
+                  imageTokenUsage = imageData.tokenUsage || imageTokenUsage;
+                  // Upload image to Firebase Storage (same logic as non-cached path)
+                  const bucket = admin.storage().bucket();
+                  let base64Data = imageData.image.base64Data;
+                  if (base64Data.includes(',')) base64Data = base64Data.split(',')[1];
+                  const imageBuffer = Buffer.from(base64Data, 'base64');
+                  const fileName = `generated-image-${Date.now()}.png`;
+                  const filePath = `workspaces/${brandContext.workspaceId}/media/${fileName}`;
+                  const file = bucket.file(filePath);
+                  await file.save(imageBuffer, { metadata: { contentType: imageData.image.mimeType || 'image/png', workspaceId: brandContext.workspaceId } });
+                  try {
+                    await file.makePublic();
+                    const encodedPath = encodeURIComponent(filePath);
+                    imageUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodedPath}?alt=media`;
+                  } catch {
+                    const encodedPath = encodeURIComponent(filePath);
+                    imageUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodedPath}?alt=media`;
+                  }
+                }
+              }
+            } catch (imageError) {
+              console.error('[generate-post] Image generation failed (cached path):', imageError);
+            }
+          }
+
+          return {
+            content,
+            imageUrl,
+            tokenUsage: {
+              creditsUsed: creditsUsed + imageTokenUsage.creditsUsed,
+              promptTokens: cachedResult.promptTokens + (imageTokenUsage.promptTokens || 0),
+              outputTokens: cachedResult.outputTokens + (imageTokenUsage.outputTokens || 0),
+              totalTokens: cachedResult.promptTokens + cachedResult.outputTokens + (imageTokenUsage.totalTokens || 0),
+            },
+          };
+        }
+      } catch (cachedError) {
+        console.warn('[generate-post] Cached generation failed, falling back to regular generation:', cachedError);
+      }
+    }
+
+    // === REGULAR GENERATION (fallback or non-cached path) ===
     // First generate the text content
     // For internal server-to-server calls, pass userId in header
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };
-    
+
     // Only include userId header if it's actually present
     if (userId && userId.trim() !== '') {
       headers['X-Internal-User-Id'] = userId;
     }
-    
+
     // Use retry logic for text generation to handle rate limits and transient errors
     const textResponse = await retryWithBackoff(
       async () => {
@@ -82,13 +212,16 @@ async function generateAIContent(
             goal: planDetails?.goal,
             postFocus: planDetails?.postFocus,
             voice: planDetails?.voice,
+            topicTitle: planDetails?.topicTitle,
+            contentType: planDetails?.contentType,
+            dataSource: planDetails?.dataSource,
             includeHashtags: includeHashtags || campaign.settings?.includeHashtags,
             includeEmojis: includeEmojis || campaign.settings?.includeEmojis,
             format: ['Text-only'], // Always generate text first
             previouslyGeneratedPosts: previouslyGeneratedPosts || [], // Pass previously generated posts
-            language: language || campaign.settings?.language || 'en', // Language passed to generateAIContent already has fallback applied
-            userPrompt: planDetails?.additionalInstructions || undefined, // Pass additional instructions as userPrompt (takes highest priority)
-            platforms: platforms || undefined, // Target platforms for platform-aware generation
+            language: language || campaign.settings?.language || 'en',
+            userPrompt: planDetails?.additionalInstructions || undefined,
+            platforms: platforms || undefined,
           }),
         });
 
@@ -431,7 +564,7 @@ export async function POST(
     }
 
     const body = await request.json();
-    const { userId, workspaceId, planPost } = body;
+    const { userId, workspaceId, planPost, contextCacheName } = body;
     const campaignId = params.campaignId;
 
     // Validate required fields
@@ -526,8 +659,13 @@ export async function POST(
       brandName,
     };
 
-    // Extract brand default language from contentGuidelines
-    const contentGuidelines = brandDna?.contentGuidelines as { language?: string } | undefined;
+    // Extract brand content guidelines
+    const contentGuidelines = brandDna?.contentGuidelines as {
+      language?: string;
+      includeHashtags?: string;
+      includeEmojis?: string;
+      optimizeByPlatform?: boolean;
+    } | undefined;
     const brandDefaultLanguage = contentGuidelines?.language || 'en';
 
     // Parse the plan post
@@ -627,8 +765,8 @@ export async function POST(
       );
     }
 
-    // Use platform optimization if enabled and multiple platforms are selected
-    const shouldOptimizePerPlatform = planPost.optimizePerPlatform === true && postPlatforms.length > 1;
+    // Always optimize per platform when multiple platforms are selected
+    const shouldOptimizePerPlatform = postPlatforms.length > 1;
     if (shouldOptimizePerPlatform) {
       // Collect unique platform names from postPlatforms (could be account IDs or platform names)
       const uniquePlatformNames = new Set<string>();
@@ -659,6 +797,9 @@ export async function POST(
           : planPost.targetAudience
           ? [planPost.targetAudience].filter((aud: unknown): aud is string => typeof aud === 'string')
           : undefined,
+        topicTitle: planPost.topicTitle || undefined,
+        contentType: planPost.contentType || undefined,
+        dataSource: planPost.dataSource || undefined,
         additionalInstructions: planPost.additionalInstructions || undefined,
         imageInstructions: planPost.imageInstructions || undefined,
         includeImage: planPost.includeImage === true,
@@ -666,8 +807,8 @@ export async function POST(
 
       const includeHashtags = typeof planPost.includeHashtags === 'boolean'
         ? (planPost.includeHashtags ? 'always' : 'never')
-        : campaign.settings?.includeHashtags || 'sometimes';
-      const includeEmojis = campaign.settings?.includeEmojis || 'sometimes';
+        : contentGuidelines?.includeHashtags || 'sometimes';
+      const includeEmojis = contentGuidelines?.includeEmojis || 'sometimes';
 
       console.log(`📋 Generating base post and optimizing for ${platformsArray.length} platforms:`, platformsArray);
 
@@ -685,7 +826,8 @@ export async function POST(
         includeEmojis,
         undefined,
         campaign.settings?.language || optimizeBrandDefaultLanguage,
-        platformsArray // Pass platform names for platform-aware generation
+        platformsArray, // Pass platform names for platform-aware generation
+        contextCacheName // Use explicit cache if available
       );
 
       let totalCreditsUsed = baseResult.tokenUsage.creditsUsed;
@@ -799,6 +941,8 @@ export async function POST(
         platformTexts: platformTexts, // Store platform-specific text variations
         optimizePerPlatform: true, // Flag to indicate this post has platform-specific content
         planPostNumber: typeof body.postIndex === 'number' ? body.postIndex + 1 : null, // Convert 0-based index to 1-based post number
+        topicId: planPost.topicId || null,
+        topicTitle: planPost.topicTitle || null,
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         createdBy: userId,
@@ -869,18 +1013,20 @@ export async function POST(
     // Single-post generation (platform optimization removed)
     // Generate AI content for this post using plan details (no platform-specific overrides)
     const planDetails = {
-      // New fields
       postFocus: planPost.postFocus || undefined,
       goal: planPost.goal || (Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose) || undefined,
       voice: planPost.voice || (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice) || undefined,
-      targetAudience: Array.isArray(planPost.targetAudience) 
+      targetAudience: Array.isArray(planPost.targetAudience)
         ? planPost.targetAudience.filter((aud: unknown): aud is string => typeof aud === 'string')
-        : planPost.targetAudience 
+        : planPost.targetAudience
         ? [planPost.targetAudience].filter((aud: unknown): aud is string => typeof aud === 'string')
         : undefined,
-      additionalInstructions: planPost.additionalInstructions || undefined, // User-provided additional instructions
-      imageInstructions: planPost.imageInstructions || undefined, // User-provided image generation instructions
-      includeImage: planPost.includeImage === true, // Whether to generate an associated image
+      topicTitle: planPost.topicTitle || undefined,
+      contentType: planPost.contentType || undefined,
+      dataSource: planPost.dataSource || undefined,
+      additionalInstructions: planPost.additionalInstructions || undefined,
+      imageInstructions: planPost.imageInstructions || undefined,
+      includeImage: planPost.includeImage === true,
     };
 
     // Validate that at least postFocus or goal is provided for meaningful generation
@@ -896,11 +1042,11 @@ export async function POST(
       );
     }
 
-    // Determine includeHashtags: use plan setting, then campaign setting
-    const includeHashtags = typeof planPost.includeHashtags === 'boolean' 
+    // Determine includeHashtags: use plan setting, then Brand DNA setting
+    const includeHashtags = typeof planPost.includeHashtags === 'boolean'
       ? (planPost.includeHashtags ? 'always' : 'never')
-      : campaign.settings?.includeHashtags || 'sometimes';
-    const includeEmojis = campaign.settings?.includeEmojis || 'sometimes';
+      : contentGuidelines?.includeHashtags || 'sometimes';
+    const includeEmojis = contentGuidelines?.includeEmojis || 'sometimes';
 
     // Removed: previouslyGeneratedPosts fetching - each post has all necessary info from plan
     // This was adding significant overhead (Firestore query + token usage) without benefit
@@ -938,7 +1084,8 @@ export async function POST(
       includeEmojis,
       undefined, // Removed: previouslyGeneratedPosts - no longer needed
       campaign.settings?.language || brandDefaultLanguage, // Pass language: campaign > brandDNA > 'en'
-      Array.from(resolvedPlatformNames) // Pass resolved platform names for platform-aware generation
+      Array.from(resolvedPlatformNames), // Pass resolved platform names for platform-aware generation
+      contextCacheName // Use explicit cache if available
     );
 
     // Create the post in Firestore as DRAFT

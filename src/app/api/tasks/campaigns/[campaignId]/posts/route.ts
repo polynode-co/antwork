@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { CloudTasksService, type CampaignPostTaskPayload } from '@/services/cloud-tasks-service';
 import { retryWithBackoff } from '@/lib/utils/retry';
+import { deleteCampaignCache } from '@/lib/ai/shared-helpers';
 
 const adminDb = getAdminDb();
 
@@ -116,6 +117,10 @@ export async function POST(
     const port = process.env.PORT || '3000';
     const baseUrl = `http://localhost:${port}`;
 
+    // Check if there's a context cache for this campaign batch
+    const campaignDoc = await adminDb.collection('campaigns').doc(campaignId).get();
+    const contextCacheName = campaignDoc.data()?.contextCacheName || null;
+
     // Call the internal generate-post endpoint with retry
     const generateResponse = await retryWithBackoff(
       async () => {
@@ -132,6 +137,7 @@ export async function POST(
               workspaceId,
               planPost,
               postIndex,
+              contextCacheName, // Pass cache name for explicit caching
             }),
           }
         );
@@ -222,8 +228,15 @@ export async function POST(
           total: totalPosts,
         },
         status: 'in_review', // Move campaign to in_review
+        contextCacheName: null, // Clear cache reference
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
+
+      // Clean up the explicit context cache (best-effort)
+      if (contextCacheName) {
+        deleteCampaignCache(contextCacheName).catch(() => {});
+      }
+
       console.log(`[Campaign Posts Task] Completed all ${totalPosts} posts for campaign ${campaignId}`);
     }
 

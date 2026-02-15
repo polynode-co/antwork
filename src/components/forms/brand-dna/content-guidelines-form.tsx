@@ -4,11 +4,10 @@ import React from 'react'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { ChipInput } from '@/components/ui/chip-input'
-import { Megaphone, Users, Target, BookOpen, Info, Globe, Layers, Hash, Smile } from 'lucide-react'
+import { Megaphone, Users, Target, BookOpen, Info, Globe, Hash, Smile } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
 import { SUPPORTED_LANGUAGES } from '@/lib/languages'
 
 export interface ContentGuidelinesFormData {
@@ -95,30 +94,6 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
                 ))}
               </SelectContent>
             </Select>
-          </div>
-
-          {/* Optimize Per Platform */}
-          <div className="bg-gray-100 dark:bg-palette-dark-lighter rounded-xl px-4 py-3 border-2 border-gray-200 dark:border-palette-cream/10 flex flex-col gap-2">
-            <p className="text-xs font-medium text-palette-navy dark:text-palette-cream flex items-center gap-1.5">
-              <Layers className="h-3.5 w-3.5 text-palette-orange shrink-0" />
-              {t('optimizeByPlatform.title')}
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Info className="h-3 w-3 text-gray-400 dark:text-palette-cream/50 cursor-help shrink-0" />
-                  </TooltipTrigger>
-                  <TooltipContent side="top" className="max-w-[250px] bg-white dark:bg-palette-dark-lighter border border-gray-300 dark:border-palette-cream/10">
-                    <p className="text-xs text-gray-700 dark:text-palette-cream">{t('optimizeByPlatform.tooltip')}</p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            </p>
-            <div className="flex items-center h-9">
-              <Switch
-                checked={data.optimizeByPlatform ?? false}
-                onCheckedChange={(checked) => updateData({ optimizeByPlatform: checked })}
-              />
-            </div>
           </div>
 
           {/* Include Hashtags */}

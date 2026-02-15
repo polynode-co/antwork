@@ -75,6 +75,8 @@ interface ComposeActionsProps {
   // YouTube configuration props
   youtubeConfigs?: Record<string, { privacyStatus?: string }> // accountId -> config
   onYoutubeConfigChange?: (accountId: string, config: { privacyStatus?: string }) => void
+  // Callback to report which platforms are in reels section (for validation)
+  onReelsPlatformsChange?: (platforms: string[]) => void
 }
 
 export function ComposeActions({
@@ -140,6 +142,8 @@ export function ComposeActions({
   // YouTube configuration props
   youtubeConfigs = {},
   onYoutubeConfigChange,
+  // Reels platforms callback
+  onReelsPlatformsChange,
 }: ComposeActionsProps) {
   const t = useTranslations('compose.actions')
   const { user } = useAuth()
@@ -270,6 +274,11 @@ export function ComposeActions({
     // Otherwise, include all reels-possible accounts
     return allReelsPossible
   }, [editPlatforms, socialAccounts, lastSelectedSection])
+
+  // Report reels platforms to parent for validation
+  React.useEffect(() => {
+    onReelsPlatformsChange?.(selectedReelsShortsPlatforms)
+  }, [selectedReelsShortsPlatforms, onReelsPlatformsChange])
 
   const handlePlatformToggle = (accountId: string, isPostMode: boolean) => {
     // Check if account is in editPlatforms (selected anywhere)

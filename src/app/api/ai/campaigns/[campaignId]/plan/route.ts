@@ -1,43 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
-import { Campaign } from '@/types/database';
-import { checkAICredits } from '@/lib/quota-helpers';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 
 const adminDb = getAdminDb();
 
 /**
- * Validate campaign settings completeness
- * Only validates required fields that must be provided in the campaign create modal
- * Campaign plan endpoint uses ONLY campaign settings, not Brand DNA
- */
-function validateCampaignSettings(campaign: Campaign & { id?: string }): string | null {
-  const missing: string[] = []
-
-  // Content Guidelines tone of voice is required from campaign settings
-  const toneOfVoice = campaign?.settings?.toneOfVoice &&
-    (Array.isArray(campaign.settings.toneOfVoice)
-      ? campaign.settings.toneOfVoice.length > 0
-      : !!campaign.settings.toneOfVoice)
-
-  if (!toneOfVoice) {
-    missing.push('Tone of Voice')
-  }
-
-  if (missing.length > 0) {
-    return `Campaign settings incomplete. Please complete the following fields in the campaign: ${missing.join(', ')}`
-  }
-
-  return null
-}
-
-/**
  * POST /api/ai/campaigns/[campaignId]/plan
  *
- * Initiates campaign plan generation via Cloud Tasks.
+ * Initiates topic generation via Cloud Tasks.
  * This endpoint validates the request and queues a Cloud Task
- * for asynchronous plan generation.
+ * for asynchronous topic generation.
  */
 export async function POST(
   request: NextRequest,
@@ -47,7 +20,7 @@ export async function POST(
     // Verify authentication and subscription
     const authResult = await verifyAuthAndSubscription(request);
     if (authResult instanceof NextResponse) {
-      return authResult; // Return error response
+      return authResult;
     }
     const authenticatedUserId = authResult.userId;
 
@@ -89,12 +62,6 @@ export async function POST(
       );
     }
 
-    const campaignData = campaignDoc.data();
-    const campaign = {
-      id: campaignDoc.id,
-      ...campaignData,
-    } as Campaign & { id: string };
-
     // Fetch brand DNA to validate it exists
     const brandDnaQuery = await adminDb
       .collection('brand_dna')
@@ -109,74 +76,44 @@ export async function POST(
       );
     }
 
-    // Validate campaign settings completeness
-    const campaignValidationError = validateCampaignSettings(campaign);
-    if (campaignValidationError) {
-      await adminDb.collection('campaigns').doc(campaignId).update({
-        planGenerationStatus: 'failed',
-        planGenerationError: campaignValidationError,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-      return NextResponse.json(
-        { error: campaignValidationError },
-        { status: 400 }
-      );
-    }
-
-    // Check AI credits before queueing (estimate 10 credits for campaign plan)
-    try {
-      await checkAICredits(userId, 10);
-    } catch (error) {
-      await adminDb.collection('campaigns').doc(campaignId).update({
-        planGenerationStatus: 'failed',
-        planGenerationError: error instanceof Error ? error.message : 'Insufficient AI credits',
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-      return NextResponse.json(
-        { error: error instanceof Error ? error.message : 'Insufficient AI credits' },
-        { status: 403 }
-      );
-    }
-
-    // Update campaign status to 'pending' before queueing
+    // Update campaign status to 'pending'
     await adminDb.collection('campaigns').doc(campaignId).update({
       planGenerationStatus: 'pending',
       planGenerationError: null,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // Queue the plan generation task
-    const taskName = await CloudTasksService.scheduleCampaignPlanGeneration({
+    // Queue topic generation task
+    const taskName = await CloudTasksService.scheduleCampaignTopicGeneration({
       campaignId,
       userId,
       workspaceId,
       platforms: requestedPlatforms,
-      userLocale, // Pass user's application language for plan content
+      userLocale,
     });
 
-    // Update campaign with task name
     await adminDb.collection('campaigns').doc(campaignId).update({
       planGenerationTaskName: taskName,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    console.log(`[Campaign Plan] Queued plan generation task: ${taskName} for campaign ${campaignId}`);
+    console.log(`[Campaign Plan] Queued topic generation task: ${taskName} for campaign ${campaignId}`);
 
     return NextResponse.json({
       success: true,
       taskName,
-      message: 'Plan generation started. Check planGenerationStatus for progress.',
+      message: 'Topic generation started. Check planGenerationStatus for progress.',
     });
 
   } catch (error) {
-    console.error('Error queueing campaign plan generation:', error);
+    console.error('Error queueing topic generation:', error);
 
     // Update campaign status to 'failed'
     try {
       const campaignId = params.campaignId;
       await adminDb.collection('campaigns').doc(campaignId).update({
         planGenerationStatus: 'failed',
-        planGenerationError: error instanceof Error ? error.message : 'Failed to start plan generation',
+        planGenerationError: error instanceof Error ? error.message : 'Failed to start topic generation',
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
     } catch (updateError) {
@@ -184,7 +121,7 @@ export async function POST(
     }
 
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to start plan generation' },
+      { error: error instanceof Error ? error.message : 'Failed to start topic generation' },
       { status: 500 }
     );
   }
@@ -349,93 +286,3 @@ export async function GET(
   }
 }
 
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: { campaignId: string } }
-) {
-  try {
-    const body = await request.json();
-    const { plan, postDecisions } = body;
-    const campaignId = params.campaignId;
-
-    if (!plan) {
-      return NextResponse.json(
-        { error: 'Plan data is required' },
-        { status: 400 }
-      );
-    }
-
-    // Check if plan has been approved - don't allow updates after approval
-    const planDoc = await adminDb.collection('campaign_plans').doc(campaignId).get();
-    if (planDoc.exists && planDoc.data()?.planApprovedAt) {
-      return NextResponse.json(
-        { error: 'Plan has already been approved and cannot be modified' },
-        { status: 403 }
-      );
-    }
-
-    const updateData: {
-      plan: typeof plan;
-      updatedAt: admin.firestore.FieldValue;
-      postDecisions?: typeof postDecisions | null;
-    } = {
-      plan,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    }
-
-    // Save postDecisions if provided
-    // Validate and clean postDecisions to ensure only valid decisions for existing posts are saved
-    if (postDecisions && typeof postDecisions === 'object' && !Array.isArray(postDecisions)) {
-      const cleanedDecisions: Record<string, 'accept' | 'discard'> = {}
-      const posts = plan?.posts || []
-
-      Object.entries(postDecisions).forEach(([indexStr, decision]) => {
-        // Skip if decision is null, undefined, or not a valid string
-        if (!decision || typeof decision !== 'string') {
-          return
-        }
-
-        const index = parseInt(indexStr, 10)
-        // Only include if:
-        // 1. Index is a valid integer
-        // 2. Post exists at this index
-        // 3. Decision value is valid ('accept' or 'discard')
-        if (
-          !isNaN(index) &&
-          Number.isInteger(index) &&
-          index >= 0 &&
-          Array.isArray(posts) &&
-          index < posts.length &&
-          (decision === 'accept' || decision === 'discard')
-        ) {
-          cleanedDecisions[indexStr] = decision as 'accept' | 'discard'
-        }
-      })
-
-      // Only save if there are valid decisions
-      if (Object.keys(cleanedDecisions).length > 0) {
-        updateData.postDecisions = cleanedDecisions
-      } else {
-        // If no valid decisions, explicitly set to null to clear stale data
-        updateData.postDecisions = null
-      }
-    } else if (postDecisions === null || postDecisions === undefined) {
-      // Explicitly clear postDecisions if null/undefined is passed
-      updateData.postDecisions = null
-    }
-
-    await adminDb.collection('campaign_plans').doc(campaignId).set(updateData, { merge: true });
-
-    return NextResponse.json({
-      success: true,
-      plan,
-      postDecisions: postDecisions || null,
-    });
-  } catch (error) {
-    console.error('Error updating campaign plan:', error);
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to update campaign plan' },
-      { status: 500 }
-    );
-  }
-}

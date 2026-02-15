@@ -48,7 +48,6 @@ const Container = ({ children, className }: { children: React.ReactNode, classNa
 );
 
 export function SolutionPageTemplate({
-  audience,
   tagline,
   description,
   challenges,

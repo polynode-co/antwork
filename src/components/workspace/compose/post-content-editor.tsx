@@ -41,6 +41,8 @@ interface PostContentEditorProps {
   hideActionsBar?: boolean
   // Pinterest board validation
   pinterestBoardIds?: Record<string, string>
+  // Topic reference
+  topicTitle?: string | null
 }
 
 export function PostContentEditor({
@@ -72,6 +74,7 @@ export function PostContentEditor({
   contentOverride,
   hideActionsBar = false,
   pinterestBoardIds,
+  topicTitle,
 }: PostContentEditorProps) {
   const t = useTranslations('compose.editor.postContent')
 
@@ -99,6 +102,11 @@ export function PostContentEditor({
             </span>
           </div>
         </div>
+        {topicTitle && (
+          <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300 truncate max-w-[250px]" title={topicTitle}>
+            {topicTitle}
+          </span>
+        )}
       </div>
 
       {/* Platform Optimization Tabs with integrated Validation Bar */}

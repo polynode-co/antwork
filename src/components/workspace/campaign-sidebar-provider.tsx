@@ -1,26 +1,23 @@
 'use client'
 
-import React, { createContext, useContext, useState, ReactNode } from 'react'
+import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react'
 import { CampaignPostsSidebar, CampaignPostsSidebarProps } from './campaign-posts-sidebar'
 
-interface CampaignSidebarContextValue {
-  sidebarProps: CampaignPostsSidebarProps | null
-  setSidebarProps: (props: CampaignPostsSidebarProps | null) => void
-}
-
-const CampaignSidebarContext = createContext<CampaignSidebarContextValue | null>(null)
+// Split into two contexts to prevent re-rendering consumers that only need the setter
+const SidebarPropsContext = createContext<CampaignPostsSidebarProps | null>(null)
+const SidebarSetterContext = createContext<((props: CampaignPostsSidebarProps | null) => void) | null>(null)
 
 export function useCampaignSidebar() {
-  const context = useContext(CampaignSidebarContext)
-  if (!context) {
+  const setSidebarProps = useContext(SidebarSetterContext)
+  if (!setSidebarProps) {
     throw new Error('useCampaignSidebar must be used within CampaignSidebarProvider')
   }
-  return context
+  return { setSidebarProps }
 }
 
 // Component that renders the sidebar based on props from pages
 export function CampaignSidebarRenderer() {
-  const { sidebarProps } = useCampaignSidebar()
+  const sidebarProps = useContext(SidebarPropsContext)
 
   if (!sidebarProps) {
     return null
@@ -34,32 +31,16 @@ export function CampaignSidebarRenderer() {
 export function CampaignSidebarProvider({ children }: { children: ReactNode }) {
   const [sidebarProps, setSidebarProps] = useState<CampaignPostsSidebarProps | null>(null)
 
+  // Stable setter that never changes identity
+  const stableSetter = useCallback((props: CampaignPostsSidebarProps | null) => {
+    setSidebarProps(props)
+  }, [])
+
   return (
-    <CampaignSidebarContext.Provider value={{ sidebarProps, setSidebarProps }}>
-      {children}
-    </CampaignSidebarContext.Provider>
+    <SidebarSetterContext.Provider value={stableSetter}>
+      <SidebarPropsContext.Provider value={sidebarProps}>
+        {children}
+      </SidebarPropsContext.Provider>
+    </SidebarSetterContext.Provider>
   )
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

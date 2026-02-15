@@ -4,6 +4,7 @@ import * as React from "react";
 import { X } from "lucide-react";
 import { Input } from "./input";
 import { Badge } from "./badge";
+import { cn } from "@/lib/utils";
 
 interface ChipInputProps {
   value: string[];
@@ -37,7 +38,7 @@ export function ChipInput({ value, onChange, placeholder, className, size = "def
 
   return (
     <div
-      className={`min-h-[40px] max-h-[200px] overflow-y-auto w-full rounded-md border border-gray-200 dark:border-palette-cream/10 bg-gray-100 dark:bg-palette-dark-lighter px-3 py-2 text-sm focus-within:border-transparent focus-within:ring-0 focus-within:shadow-[0_0_0_4px_rgba(0,0,0,0.15)] dark:focus-within:shadow-[0_0_0_4px_rgba(255,255,255,0.1)] shadow-none ${className}`}
+      className={cn("min-h-[40px] max-h-[200px] overflow-y-auto w-full rounded-md border border-gray-200 dark:border-palette-cream/10 bg-gray-100 dark:bg-palette-dark-lighter px-3 py-2 text-sm focus-within:border-transparent focus-within:ring-0 focus-within:shadow-[0_0_0_4px_rgba(0,0,0,0.15)] dark:focus-within:shadow-[0_0_0_4px_rgba(255,255,255,0.1)] shadow-none", className)}
       onClick={() => inputRef.current?.focus()}
       style={{ boxShadow: 'none' }}
     >
@@ -46,20 +47,20 @@ export function ChipInput({ value, onChange, placeholder, className, size = "def
           <Badge
             key={index}
             variant="secondary"
-            className={`bg-gray-200 dark:bg-palette-cream/20 dark:border dark:border-palette-cream/30 text-gray-800 dark:text-palette-cream hover:bg-gray-300 dark:hover:bg-palette-cream/25 flex items-center shadow-none rounded-lg ${
+            className={`bg-gray-200 dark:bg-palette-cream/20 dark:border dark:border-palette-cream/30 text-gray-800 dark:text-palette-cream hover:bg-gray-300 dark:hover:bg-palette-cream/25 flex items-start shadow-none rounded-lg max-w-full ${
               size === "sm"
                 ? "pl-2.5 pr-1.5 py-1 text-xs md:text-sm gap-1"
                 : "pl-3.5 pr-2 py-2 text-sm md:text-base gap-1.5"
             }`}
           >
-            <span>{chip}</span>
+            <span className="break-words whitespace-normal">{chip}</span>
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 removeChip(index);
               }}
-              className={`rounded-full hover:bg-gray-400 dark:hover:bg-palette-cream/20 ${
+              className={`rounded-full hover:bg-gray-400 dark:hover:bg-palette-cream/20 shrink-0 ${
                 size === "sm" ? "p-0.5 ml-0.5" : "p-0.5 ml-1"
               }`}
             >

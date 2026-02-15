@@ -3,6 +3,9 @@ import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { retryWithBackoff } from '@/lib/utils/retry';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
+import { createCampaignCache, buildBrandContext, fetchWebsiteContent } from '@/lib/ai/shared-helpers';
+import { BrandDNA } from '@/types/database';
+import { firestoreCache } from '@/lib/cache/firestore-cache';
 
 const adminDb = getAdminDb();
 
@@ -193,6 +196,54 @@ export async function POST(
         { error: 'No valid post indices found' },
         { status: 400 }
       );
+    }
+
+    // Create explicit context cache for the batch (non-blocking, best-effort)
+    // This gives a guaranteed 90% discount on shared context tokens across all posts
+    let contextCacheName: string | null = null;
+    try {
+      // Fetch brand DNA and campaign data for cache creation
+      const brandDnaCacheKey = `brand_dna:${workspaceId}`;
+      let brandDna = firestoreCache.get<BrandDNA>(brandDnaCacheKey);
+      if (!brandDna) {
+        const brandDnaQuery = await adminDb
+          .collection('brand_dna')
+          .where('workspaceId', '==', workspaceId)
+          .limit(1)
+          .get();
+        if (!brandDnaQuery.empty) {
+          brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
+          firestoreCache.set(brandDnaCacheKey, brandDna);
+        }
+      }
+
+      if (brandDna) {
+        const brandContext = buildBrandContext(brandDna, brandDna.brandIdentity?.brandName);
+        const websiteContent = await fetchWebsiteContent(workspaceId);
+
+        // Fetch campaign for context
+        const campaignDoc = await adminDb.collection('campaigns').doc(campaignId).get();
+        const campaignData = campaignDoc.data();
+
+        contextCacheName = await createCampaignCache({
+          campaignId,
+          brandContext,
+          campaignName: campaignData?.name || '',
+          campaignDescription: campaignData?.description,
+          targetAudience: campaignData?.settings?.targetAudience,
+          websiteDataStoreId: websiteContent?.dataStoreId,
+        });
+
+        if (contextCacheName) {
+          // Store cache name in campaign document for Cloud Tasks to reference
+          await adminDb.collection('campaigns').doc(campaignId).update({
+            contextCacheName,
+          });
+          console.log(`[posts/generate] Created context cache for campaign ${campaignId}: ${contextCacheName}`);
+        }
+      }
+    } catch (cacheError) {
+      console.warn('[posts/generate] Failed to create context cache (will fall back to regular generation):', cacheError);
     }
 
     // Update campaign status to indicate post generation is starting

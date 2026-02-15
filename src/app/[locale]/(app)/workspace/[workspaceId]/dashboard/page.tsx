@@ -38,7 +38,7 @@ import {
 } from '@/lib/brand-dna-completion'
 import { CampaignsPostsChart } from '@/components/workspace/campaigns-posts-chart'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useTranslations, useLocale } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { SimplifiedBrandModal } from '@/components/forms/brand-dna/simplified-brand-modal'
 import { WorkspaceSettingsModal } from '@/components/forms/brand-dna/workspace-settings-modal'
 import { toast } from 'sonner'
@@ -91,7 +91,6 @@ export default function WorkspaceDashboard() {
   const params = useParams()
   const searchParams = useSearchParams()
   const router = useRouter()
-  const locale = useLocale()
   const workspaceId = params.workspaceId as string
   const { startTour } = useTour()
   const tTour = useTranslations('onboarding.tour')
@@ -1082,7 +1081,7 @@ export default function WorkspaceDashboard() {
                     {/* Datastore Verification Pending */}
                     {searchConfig?.status === 'verification_pending' && (
                       <Link
-                        href={locale === 'en' ? '/docs/domain-verification' : `/${locale}/docs/domain-verification`}
+                        href={`/workspace/${workspaceId}/support`}
                         className="flex items-center justify-between p-3 rounded-lg border border-gray-200 dark:border-palette-cream/10 hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/80 hover:border-gray-300 dark:hover:border-palette-cream/20 transition-colors group"
                       >
                         <div className="flex items-center gap-3">

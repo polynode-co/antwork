@@ -466,7 +466,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                     value={formData.displayName}
                     onChange={handleInputChange}
                     disabled={loading}
-                    className="border-palette-cream/10 bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 transition-colors placeholder:text-gray-500"
+                    className="border-palette-cream/10 bg-palette-dark dark:bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 transition-colors placeholder:text-gray-500"
                   />
                 </div>
               )}
@@ -486,7 +486,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                   onChange={handleInputChange}
                   required
                   disabled={loading}
-                  className="border-palette-cream/10 bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 transition-colors placeholder:text-gray-500"
+                  className="border-palette-cream/10 bg-palette-dark dark:bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 transition-colors placeholder:text-gray-500"
                 />
               </div>
 
@@ -519,7 +519,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                   required
                   disabled={loading}
                   minLength={6}
-                  className="border-palette-cream/10 bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 transition-colors placeholder:text-gray-500"
+                  className="border-palette-cream/10 bg-palette-dark dark:bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 transition-colors placeholder:text-gray-500"
                 />
               </div>
 
@@ -540,7 +540,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                     required
                     disabled={loading}
                     minLength={6}
-                    className="border-palette-cream/10 bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 transition-colors placeholder:text-gray-500"
+                    className="border-palette-cream/10 bg-palette-dark dark:bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 transition-colors placeholder:text-gray-500"
                   />
                   {formData.password && formData.confirmPassword && 
                    formData.password !== formData.confirmPassword && (
@@ -656,7 +656,7 @@ function AuthForm({ onSignupSuccess, initialShowBanner = false, initialEmail = '
                     }}
                     required
                     disabled={resetLoading}
-                    className="border-palette-cream/10 bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 placeholder:text-gray-500"
+                    className="border-palette-cream/10 bg-palette-dark dark:bg-palette-dark text-palette-cream focus:border-palette-orange focus:ring-palette-orange/20 h-11 placeholder:text-gray-500"
                   />
                 </div>
                 <div className="flex gap-3">

@@ -293,6 +293,8 @@ export interface Campaign {
   postGenerationStatus?: 'idle' | 'pending' | 'generating' | 'completed' | 'failed';
   postGenerationError?: string; // Error message if post generation failed
   postGenerationProgress?: { current: number; total: number }; // Progress tracking
+  // Explicit context cache for batch generation (Vertex AI cached content resource name)
+  contextCacheName?: string;
   settings: {
     targetAudience?: string;
     contentTheme?: string;
@@ -333,7 +335,25 @@ export interface Campaign {
     platforms?: string[];
     // Content generation language
     language?: string; // Language code for AI content generation (e.g., 'en', 'es', 'fr')
+    brief?: string;
+    goals?: string[];
   };
+}
+
+// V2: Topic stored in campaign_plans document
+export interface CampaignTopic {
+  id: string;
+  title: string;
+  description: string;
+  contentType: string;
+  suggestedPlatforms: string[];
+  suggestedGoal: string;
+  suggestedVoice: string;
+  tags: string[];
+  dataSource?: string;
+  status: 'pending' | 'accepted' | 'rejected';
+  scheduledFor?: string;
+  suggestedTime?: string;
 }
 
 export interface ScheduledPost {
@@ -369,7 +389,9 @@ export interface ScheduledPost {
   theme?: string; // e.g., "Product Education"
   toneOfVoice?: string; // e.g., "Professional" (legacy, use voice instead)
   postFocus?: string; // Free text (1-2 sentences) describing the post focus
-  planPostNumber?: number | null; // Post number from campaign plan (1-based) to maintain consistency with plan page
+  planPostNumber?: number | null;
+  topicId?: string | null;
+  topicTitle?: string | null; // Post number from campaign plan (1-based) to maintain consistency with plan page
   // New planning labels
   goal?: string; // e.g., "Educate", "Entertain", "Start a conversation"
   voice?: string; // e.g., "Expert", "Casual", "Bold / opinionated"

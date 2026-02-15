@@ -21,16 +21,19 @@ interface DateTimePickerProps {
 export function ClockTimePicker({
   value,
   onChange,
-  locale,
 }: {
   value: string
   onChange: (time: string) => void
-  locale: string
+  locale?: string
 }) {
   const [hour24, minute] = value ? value.split(':').map(Number) : [12, 0]
-  const [selectedHour, setSelectedHour] = useState(hour24 % 12 || 12)
-  const [selectedMinute, setSelectedMinute] = useState(minute)
-  const [isPM, setIsPM] = useState(hour24 >= 12)
+  const initialHour = hour24 % 12 || 12
+  const initialMinute = minute
+  const initialPM = hour24 >= 12
+
+  const [selectedHour, setSelectedHour] = useState(initialHour)
+  const [selectedMinute, setSelectedMinute] = useState(initialMinute)
+  const [isPM, setIsPM] = useState(initialPM)
   const [view, setView] = useState<'hours' | 'minutes'>('hours')
 
   const hours = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
@@ -48,176 +51,237 @@ export function ClockTimePicker({
 
   const handleMinuteClick = (m: number) => {
     setSelectedMinute(m)
-    const hour24 = get24Hour(selectedHour, isPM)
-    const timeStr = `${hour24.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`
+  }
+
+  const handleAmPmToggle = () => {
+    setIsPM(prev => !prev)
+  }
+
+  const handleReset = () => {
+    setSelectedHour(initialHour)
+    setSelectedMinute(initialMinute)
+    setIsPM(initialPM)
+    setView('hours')
+  }
+
+  const handleOk = () => {
+    const h24 = get24Hour(selectedHour, isPM)
+    const timeStr = `${h24.toString().padStart(2, '0')}:${selectedMinute.toString().padStart(2, '0')}`
     onChange(timeStr)
   }
 
-  const handleAmPmToggle = (pm: boolean) => {
-    setIsPM(pm)
-    const hour24 = get24Hour(selectedHour, pm)
-    const timeStr = `${hour24.toString().padStart(2, '0')}:${selectedMinute.toString().padStart(2, '0')}`
-    onChange(timeStr)
-  }
+  // Calculate hand angle
+  const handAngle = view === 'hours'
+    ? (selectedHour % 12) * 30
+    : selectedMinute * 6
 
-  const formatDisplayTime = (hour12: number, m: number, pm: boolean) => {
-    const hour24 = get24Hour(hour12, pm)
-    const timeStr = `${hour24.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`
-    return new Date(`2000-01-01T${timeStr}`).toLocaleTimeString(locale === 'es' ? 'es-ES' : 'en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true
-    })
-  }
+  const CLOCK_SIZE = 240
+  const CENTER = CLOCK_SIZE / 2
+  const NUMBER_RADIUS = 90
+  const DOT_RADIUS = 108
+  const HAND_LENGTH = NUMBER_RADIUS
 
   return (
-    <div className="p-4 w-[280px]">
-      {/* Current time display */}
-      <div className="text-center mb-4">
-        <div className="text-3xl font-semibold text-gray-900 dark:text-palette-cream">
-          {formatDisplayTime(selectedHour, selectedMinute, isPM)}
+    <div className="w-[280px]">
+      {/* Header: digital time + AM/PM */}
+      <div className="flex items-center justify-between px-5 pt-5 pb-3">
+        <div className="flex items-baseline gap-0.5">
+          <button
+            onClick={() => setView('hours')}
+            className={cn(
+              "text-4xl font-mono font-semibold tracking-tight transition-colors",
+              view === 'hours'
+                ? "text-palette-dark dark:text-palette-orange"
+                : "text-gray-400 dark:text-palette-cream/40"
+            )}
+          >
+            {selectedHour.toString().padStart(2, '0')}
+          </button>
+          <span className="text-4xl font-mono font-semibold text-gray-400 dark:text-palette-cream/40">:</span>
+          <button
+            onClick={() => setView('minutes')}
+            className={cn(
+              "text-4xl font-mono font-semibold tracking-tight transition-colors",
+              view === 'minutes'
+                ? "text-palette-dark dark:text-palette-orange"
+                : "text-gray-400 dark:text-palette-cream/40"
+            )}
+          >
+            {selectedMinute.toString().padStart(2, '0')}
+          </button>
         </div>
-        <div className="flex justify-center gap-2 mt-3">
-          {/* Hour/Minute toggle */}
-          <div className="flex gap-1">
-            <button
-              onClick={() => setView('hours')}
-              className={cn(
-                "text-sm font-medium px-3 py-1 rounded-md transition-colors",
-                view === 'hours'
-                  ? "bg-palette-dark dark:bg-palette-orange text-white"
-                  : "text-gray-500 dark:text-palette-cream/70 hover:bg-gray-100 dark:hover:bg-white/10"
-              )}
-            >
-              Hour
-            </button>
-            <button
-              onClick={() => setView('minutes')}
-              className={cn(
-                "text-sm font-medium px-3 py-1 rounded-md transition-colors",
-                view === 'minutes'
-                  ? "bg-palette-dark dark:bg-palette-orange text-white"
-                  : "text-gray-500 dark:text-palette-cream/70 hover:bg-gray-100 dark:hover:bg-white/10"
-              )}
-            >
-              Min
-            </button>
-          </div>
-          {/* AM/PM toggle */}
-          <div className="flex gap-1 ml-2 border-l border-gray-200 dark:border-palette-cream/10 pl-2">
-            <button
-              onClick={() => handleAmPmToggle(false)}
-              className={cn(
-                "text-sm font-medium px-2 py-1 rounded-md transition-colors",
-                !isPM
-                  ? "bg-palette-dark dark:bg-palette-orange text-white"
-                  : "text-gray-500 dark:text-palette-cream/70 hover:bg-gray-100 dark:hover:bg-white/10"
-              )}
-            >
-              AM
-            </button>
-            <button
-              onClick={() => handleAmPmToggle(true)}
-              className={cn(
-                "text-sm font-medium px-2 py-1 rounded-md transition-colors",
-                isPM
-                  ? "bg-palette-dark dark:bg-palette-orange text-white"
-                  : "text-gray-500 dark:text-palette-cream/70 hover:bg-gray-100 dark:hover:bg-white/10"
-              )}
-            >
-              PM
-            </button>
-          </div>
+        <button
+          onClick={handleAmPmToggle}
+          className="px-2.5 py-1 rounded-md text-sm font-bold bg-palette-dark dark:bg-palette-orange text-white transition-colors"
+        >
+          {isPM ? 'PM' : 'AM'}
+        </button>
+      </div>
+
+      {/* Underline indicator for active segment */}
+      <div className="flex px-5 mb-3">
+        <div className="flex items-baseline gap-0.5">
+          <div className={cn("w-[52px] h-0.5 rounded-full transition-colors", view === 'hours' ? "bg-palette-dark dark:bg-palette-orange" : "bg-transparent")} />
+          <div className="w-[12px]" />
+          <div className={cn("w-[52px] h-0.5 rounded-full transition-colors", view === 'minutes' ? "bg-palette-dark dark:bg-palette-orange" : "bg-transparent")} />
         </div>
       </div>
 
       {/* Clock face */}
-      <div className="relative w-[220px] h-[220px] mx-auto">
-        {/* Clock circle background */}
-        <div className="absolute inset-0 rounded-full bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-palette-cream/10" />
+      <div className="flex justify-center pb-2">
+        <svg width={CLOCK_SIZE} height={CLOCK_SIZE} className="select-none">
+          {/* Background circle */}
+          <circle
+            cx={CENTER}
+            cy={CENTER}
+            r={CENTER - 4}
+            className="fill-gray-100 dark:fill-white/5 stroke-gray-200 dark:stroke-white/10"
+            strokeWidth={1}
+          />
 
-        {/* Center dot */}
-        <div className="absolute top-1/2 left-1/2 w-3 h-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-palette-dark dark:bg-palette-orange z-10" />
+          {/* Decorative dot markers around perimeter */}
+          {Array.from({ length: 60 }).map((_, i) => {
+            const angle = (i * 6 - 90) * (Math.PI / 180)
+            const isMajor = i % 5 === 0
+            const r = DOT_RADIUS
+            const cx = CENTER + Math.cos(angle) * r
+            const cy = CENTER + Math.sin(angle) * r
+            return (
+              <circle
+                key={`dot-${i}`}
+                cx={cx}
+                cy={cy}
+                r={isMajor ? 2 : 1}
+                className={isMajor ? "fill-gray-400 dark:fill-palette-cream/30" : "fill-gray-300 dark:fill-palette-cream/15"}
+              />
+            )
+          })}
 
-        {view === 'hours' ? (
-          <>
-            {/* Hour hand */}
-            <div
-              className="absolute top-1/2 left-1/2 origin-bottom w-1 bg-palette-dark dark:bg-palette-orange rounded-full z-5"
-              style={{
-                height: '70px',
-                transform: `translateX(-50%) rotate(${(selectedHour % 12) * 30}deg)`,
-                transformOrigin: 'center bottom',
-                marginTop: '-70px'
-              }}
-            />
+          {/* Clock hand line */}
+          {(() => {
+            const angle = (handAngle - 90) * (Math.PI / 180)
+            const tipX = CENTER + Math.cos(angle) * HAND_LENGTH
+            const tipY = CENTER + Math.sin(angle) * HAND_LENGTH
+            return (
+              <>
+                <line
+                  x1={CENTER}
+                  y1={CENTER}
+                  x2={tipX}
+                  y2={tipY}
+                  className="stroke-palette-dark dark:stroke-palette-orange"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                />
+                {/* Tip circle */}
+                <circle
+                  cx={tipX}
+                  cy={tipY}
+                  r={18}
+                  className="fill-palette-dark/15 dark:fill-palette-orange/20"
+                />
+              </>
+            )
+          })()}
 
-            {/* Hours (1-12) */}
-            {hours.map((h, index) => {
-              const angle = (index * 30 - 90) * (Math.PI / 180)
-              const radius = 85
-              const x = Math.cos(angle) * radius
-              const y = Math.sin(angle) * radius
-              return (
-                <button
-                  key={h}
-                  onClick={() => handleHourClick(h)}
-                  className={cn(
-                    "absolute w-9 h-9 -translate-x-1/2 -translate-y-1/2 rounded-full text-sm font-medium transition-colors flex items-center justify-center",
-                    selectedHour === h
-                      ? "bg-palette-dark dark:bg-palette-orange text-white"
-                      : "text-gray-600 dark:text-palette-cream/70 hover:bg-gray-200 dark:hover:bg-white/10"
-                  )}
-                  style={{
-                    left: `calc(50% + ${x}px)`,
-                    top: `calc(50% + ${y}px)`,
-                  }}
-                >
-                  {h}
-                </button>
-              )
-            })}
-          </>
-        ) : (
-          <>
-            {/* Minute hand */}
-            <div
-              className="absolute top-1/2 left-1/2 origin-bottom w-1 bg-palette-dark dark:bg-palette-orange rounded-full z-5"
-              style={{
-                height: '70px',
-                transform: `translateX(-50%) rotate(${selectedMinute * 6}deg)`,
-                transformOrigin: 'center bottom',
-                marginTop: '-70px'
-              }}
-            />
+          {/* Center dot */}
+          <circle
+            cx={CENTER}
+            cy={CENTER}
+            r={4}
+            className="fill-palette-dark dark:fill-palette-orange"
+          />
 
-            {/* Minutes */}
-            {minutes.map((m) => {
-              const angle = (m * 6 - 90) * (Math.PI / 180)
-              const radius = 85
-              const x = Math.cos(angle) * radius
-              const y = Math.sin(angle) * radius
-              return (
-                <button
-                  key={m}
-                  onClick={() => handleMinuteClick(m)}
-                  className={cn(
-                    "absolute w-9 h-9 -translate-x-1/2 -translate-y-1/2 rounded-full text-sm font-medium transition-colors flex items-center justify-center",
-                    selectedMinute === m
-                      ? "bg-palette-dark dark:bg-palette-orange text-white"
-                      : "text-gray-600 dark:text-palette-cream/70 hover:bg-gray-200 dark:hover:bg-white/10"
-                  )}
-                  style={{
-                    left: `calc(50% + ${x}px)`,
-                    top: `calc(50% + ${y}px)`,
-                  }}
-                >
-                  {m.toString().padStart(2, '0')}
-                </button>
-              )
-            })}
-          </>
-        )}
+          {/* Number labels */}
+          {view === 'hours'
+            ? hours.map((h, index) => {
+                const angle = (index * 30 - 90) * (Math.PI / 180)
+                const x = CENTER + Math.cos(angle) * NUMBER_RADIUS
+                const y = CENTER + Math.sin(angle) * NUMBER_RADIUS
+                const isSelected = selectedHour === h
+                return (
+                  <g key={h} onClick={() => handleHourClick(h)} className="cursor-pointer">
+                    <circle
+                      cx={x}
+                      cy={y}
+                      r={18}
+                      className={cn(
+                        "transition-colors",
+                        isSelected
+                          ? "fill-palette-dark dark:fill-palette-orange"
+                          : "fill-transparent hover:fill-gray-200 dark:hover:fill-white/10"
+                      )}
+                    />
+                    <text
+                      x={x}
+                      y={y}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      className={cn(
+                        "text-sm font-medium pointer-events-none select-none",
+                        isSelected
+                          ? "fill-white"
+                          : "fill-gray-700 dark:fill-palette-cream/70"
+                      )}
+                    >
+                      {h}
+                    </text>
+                  </g>
+                )
+              })
+            : minutes.map((m) => {
+                const angle = (m * 6 - 90) * (Math.PI / 180)
+                const x = CENTER + Math.cos(angle) * NUMBER_RADIUS
+                const y = CENTER + Math.sin(angle) * NUMBER_RADIUS
+                const isSelected = selectedMinute === m
+                return (
+                  <g key={m} onClick={() => handleMinuteClick(m)} className="cursor-pointer">
+                    <circle
+                      cx={x}
+                      cy={y}
+                      r={18}
+                      className={cn(
+                        "transition-colors",
+                        isSelected
+                          ? "fill-palette-dark dark:fill-palette-orange"
+                          : "fill-transparent hover:fill-gray-200 dark:hover:fill-white/10"
+                      )}
+                    />
+                    <text
+                      x={x}
+                      y={y}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      className={cn(
+                        "text-sm font-medium pointer-events-none select-none",
+                        isSelected
+                          ? "fill-white"
+                          : "fill-gray-700 dark:fill-palette-cream/70"
+                      )}
+                    >
+                      {m.toString().padStart(2, '0')}
+                    </text>
+                  </g>
+                )
+              })
+          }
+        </svg>
+      </div>
+
+      {/* Bottom buttons */}
+      <div className="flex items-center justify-between px-5 pb-4 pt-1">
+        <button
+          onClick={handleReset}
+          className="text-sm font-medium text-gray-500 dark:text-palette-cream/60 hover:text-gray-700 dark:hover:text-palette-cream transition-colors px-3 py-1.5 rounded-md hover:bg-gray-100 dark:hover:bg-white/5"
+        >
+          Reset
+        </button>
+        <button
+          onClick={handleOk}
+          className="text-sm font-bold text-white bg-palette-dark dark:bg-palette-orange px-5 py-1.5 rounded-md hover:opacity-90 transition-opacity"
+        >
+          OK
+        </button>
       </div>
     </div>
   )

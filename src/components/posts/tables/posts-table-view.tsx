@@ -633,7 +633,7 @@ export function PostsTableView({
             {loading ? (
               // Skeleton loading rows
               Array.from({ length: 5 }).map((_, idx) => (
-                <TableRow key={`skeleton-${idx}`} className="border-b border-gray-200 dark:border-palette-cream/10">
+                <TableRow key={`skeleton-${idx}`} className="border-b border-gray-200 dark:border-palette-cream/10 hover:bg-gray-100/50 dark:hover:bg-white/[0.03]">
                   <TableCell className="pl-2 pr-2 py-2.5">
                     <div className="flex items-center justify-center">
                       <Skeleton className="h-8 w-8 rounded-full" />
