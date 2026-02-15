@@ -5,15 +5,14 @@ import {
   Gemini,
 } from '@google/adk';
 import type { LlmResponse } from '@google/adk';
-import { createBriefResearcherAgent, createTopicFormatterAgent, BRIEF_RESEARCH } from './topic-proposer-agent';
+import { createBrandAmbassadorAgent } from './brand-ambassador-agent';
+import { createIndustryExpertAgent } from './industry-expert-agent';
+import { createTopicFormatterAgent } from './topic-formatter-agent';
 import type { TopicPipelineInput, TopicPipelineResult, TopicProposal } from './types';
 import {
-  BRAND_CONTEXT,
-  USER_BRIEF,
   TOPIC_PROPOSALS,
-  PLAN_LANGUAGE,
-  CAMPAIGN_PLATFORMS,
-  WEBSITE_KNOWLEDGE,
+  BRAND_RESEARCH,
+  INDUSTRY_RESEARCH,
 } from './types';
 import { getVertexAI } from '@/lib/ai/shared-helpers';
 
@@ -75,25 +74,17 @@ interface ValidationResult {
   autoFixed: boolean;
 }
 
-/**
- * Strip markdown formatting characters from text fields.
- * Removes: *bold*, **bold**, _italic_, `code`, #headings, [links](url)
- */
 function stripMarkdown(text: string): string {
   return text
-    .replace(/\*{1,3}(.*?)\*{1,3}/g, '$1')   // *bold*, **bold**, ***bold***
-    .replace(/_{1,3}(.*?)_{1,3}/g, '$1')       // _italic_, __bold__
-    .replace(/`([^`]+)`/g, '$1')               // `code`
-    .replace(/^#{1,6}\s+/gm, '')               // # headings
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')   // [link](url)
-    .replace(/~~(.*?)~~/g, '$1')               // ~~strikethrough~~
+    .replace(/\*{1,3}(.*?)\*{1,3}/g, '$1')
+    .replace(/_{1,3}(.*?)_{1,3}/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/~~(.*?)~~/g, '$1')
     .trim();
 }
 
-/**
- * Validates and auto-fixes a single topic.
- * Returns the (possibly fixed) topic and any remaining issues.
- */
 function validateAndFixTopic(
   topic: TopicProposal,
   validPlatforms: string[],
@@ -103,7 +94,6 @@ function validateAndFixTopic(
   let autoFixed = false;
   const fixed = { ...topic };
 
-  // Strip markdown from all text fields
   const originalTitle = fixed.title;
   const originalDesc = fixed.description;
   fixed.title = stripMarkdown(fixed.title || '');
@@ -116,13 +106,11 @@ function validateAndFixTopic(
     autoFixed = true;
   }
 
-  // Fix ID
   if (!fixed.id) {
     fixed.id = `topic-${idx + 1}`;
     autoFixed = true;
   }
 
-  // Fix platforms: lowercase + filter to valid only
   if (fixed.suggestedPlatforms && fixed.suggestedPlatforms.length > 0) {
     const normalized = fixed.suggestedPlatforms
       .map(p => p.toLowerCase().trim())
@@ -130,21 +118,17 @@ function validateAndFixTopic(
     if (normalized.length !== fixed.suggestedPlatforms.length) {
       autoFixed = true;
     }
-    // If all platforms were invalid, assign all campaign platforms
     fixed.suggestedPlatforms = normalized.length > 0 ? normalized : [...validPlatforms];
   } else {
-    // No platforms at all — assign all campaign platforms
     fixed.suggestedPlatforms = [...validPlatforms];
     autoFixed = true;
   }
 
-  // Fix contentType
   if (!VALID_CONTENT_TYPES.includes(fixed.contentType)) {
     fixed.contentType = 'educational';
     autoFixed = true;
   }
 
-  // Check banned phrases in description (log but don't block)
   const descLower = (fixed.description || '').toLowerCase();
   for (const phrase of BANNED_PHRASES) {
     if (descLower.includes(phrase)) {
@@ -153,13 +137,11 @@ function validateAndFixTopic(
     }
   }
 
-  // Check title length (word count)
   const titleWords = (fixed.title || '').trim().split(/\s+/).filter(Boolean).length;
   if (titleWords > 10) {
     issues.push(`Title too long (${titleWords} words)`);
   }
 
-  // Ensure tags is an array
   if (!Array.isArray(fixed.tags)) {
     fixed.tags = [];
     autoFixed = true;
@@ -168,9 +150,6 @@ function validateAndFixTopic(
   return { topic: fixed, issues, autoFixed };
 }
 
-/**
- * Validates all topics and returns auto-fixed array + summary stats.
- */
 function validateTopics(
   topics: TopicProposal[],
   validPlatforms: string[],
@@ -188,7 +167,6 @@ function validateTopics(
     return result.topic;
   });
 
-  // Check content type diversity
   const contentTypes = new Set(fixed.map(t => t.contentType));
   if (contentTypes.size < 3 && fixed.length >= 5) {
     console.log(`[Validation] Low content type diversity: only ${contentTypes.size} types used`);
@@ -196,78 +174,6 @@ function validateTopics(
   }
 
   return { topics: fixed, totalIssues, autoFixCount };
-}
-
-// ── Datastore pre-fetch ──
-
-/**
- * Pre-fetches brand knowledge from Vertex AI Search datastore with one cheap
- * grounded generation call. Returns a text summary that gets injected into
- * the researcher's session state, so the researcher can use Google Search
- * for industry data while still having brand-specific website content.
- */
-async function prefetchBrandKnowledge(
-  dataStoreId: string,
-  brief: string,
-  brandName: string,
-): Promise<{ text: string; promptTokens: number; outputTokens: number }> {
-  const projectId = process.env.GOOGLE_CLOUD_PROJECT
-    || process.env.NEXT_PUBLIC_PROJECT_ID
-    || 'antwork-app-dev-01';
-  const location = process.env.VERTEX_AI_SEARCH_LOCATION || 'global';
-  const dataStorePath = `projects/${projectId}/locations/${location}/collections/default_collection/dataStores/${dataStoreId}`;
-
-  const vertexAI = getVertexAI();
-  const model = vertexAI.getGenerativeModel({
-    model: 'gemini-2.5-flash',
-    generationConfig: {
-      temperature: 0.2,
-      maxOutputTokens: 2048,
-    },
-  });
-
-  const prompt = `You are extracting relevant brand information for a social media campaign.
-
-BRAND: ${brandName}
-CAMPAIGN BRIEF: ${brief}
-
-Based on the brief above, extract from the brand's website content:
-- Key products, services, or features mentioned
-- Specific details (pricing, specs, unique selling points)
-- Brand messaging and tone used on the website
-- Any relevant facts, stats, or claims
-
-Output a concise summary (bullet points). Only include information directly relevant to the campaign brief. If the website content doesn't contain relevant information, say "No relevant brand-specific data found."`;
-
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const result = await model.generateContent({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      tools: [
-        {
-          retrieval: {
-            vertexAiSearch: {
-              datastore: dataStorePath,
-            },
-          },
-        },
-      ],
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any);
-
-    const response = result.response;
-    const text = response.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    const usage = response.usageMetadata;
-
-    return {
-      text,
-      promptTokens: usage?.promptTokenCount || 0,
-      outputTokens: usage?.candidatesTokenCount || 0,
-    };
-  } catch (error) {
-    console.warn('[Topic Pipeline] Datastore pre-fetch failed, continuing without it:', error);
-    return { text: '', promptTokens: 0, outputTokens: 0 };
-  }
 }
 
 // ── Topic parsing ──
@@ -389,6 +295,98 @@ async function runAgentPipeline(
   return (finalSession?.state || {}) as Record<string, unknown>;
 }
 
+// ── Datastore pre-fetch ──
+
+/**
+ * Pre-fetches brand knowledge from Vertex AI Search datastore with one cheap
+ * grounded generation call. Returns a text summary that gets injected into
+ * the Brand Ambassador's session state as WEBSITE_KNOWLEDGE.
+ */
+async function prefetchBrandKnowledge(
+  dataStoreId: string,
+  brief: string,
+  brandName: string,
+): Promise<{ text: string; promptTokens: number; outputTokens: number }> {
+  const projectId = process.env.GOOGLE_CLOUD_PROJECT
+    || process.env.NEXT_PUBLIC_PROJECT_ID
+    || 'antwork-app-dev-01';
+  const location = process.env.VERTEX_AI_SEARCH_LOCATION || 'global';
+  const dataStorePath = `projects/${projectId}/locations/${location}/collections/default_collection/dataStores/${dataStoreId}`;
+
+  const vertexAI = getVertexAI();
+  const model = vertexAI.getGenerativeModel({
+    model: 'gemini-2.5-flash',
+    generationConfig: {
+      temperature: 0.2,
+      maxOutputTokens: 2048,
+    },
+  });
+
+  const prompt = `You are extracting relevant brand information for a social media campaign.
+
+BRAND: ${brandName}
+CAMPAIGN BRIEF: ${brief}
+
+Based on the brief above, extract from the brand's website content:
+- Key products, services, or features mentioned
+- Specific details (pricing, specs, unique selling points)
+- Brand messaging and tone used on the website
+- Any relevant facts, stats, or claims
+
+Output a concise summary (bullet points). Only include information directly relevant to the campaign brief. If the website content doesn't contain relevant information, say "No relevant brand-specific data found."`;
+
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const result = await model.generateContent({
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      tools: [
+        {
+          retrieval: {
+            vertexAiSearch: {
+              datastore: dataStorePath,
+            },
+          },
+        },
+      ],
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any);
+
+    const response = result.response;
+    const text = response.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const usage = response.usageMetadata;
+
+    return {
+      text,
+      promptTokens: usage?.promptTokenCount || 0,
+      outputTokens: usage?.candidatesTokenCount || 0,
+    };
+  } catch (error) {
+    console.warn('[Topic Pipeline] Datastore pre-fetch failed, continuing without it:', error);
+    return { text: '', promptTokens: 0, outputTokens: 0 };
+  }
+}
+
+// ── Goal classification ──
+
+function classifyGoals(brief: string): { promotional: string[]; valueOnly: string[] } {
+  const promotional: string[] = [];
+  const valueOnly: string[] = [];
+
+  const lines = brief.split('\n').filter(l => l.trim());
+  for (const line of lines) {
+    if (line.includes('[PROMOTIONAL]')) {
+      promotional.push(line);
+    } else if (line.includes('[VALUE-ONLY]')) {
+      valueOnly.push(line);
+    } else {
+      // Unclassified lines go to value-only by default
+      valueOnly.push(line);
+    }
+  }
+
+  return { promotional, valueOnly };
+}
+
 // ── Main pipeline ──
 
 export async function runTopicPipeline(
@@ -399,21 +397,29 @@ export async function runTopicPipeline(
 
   const numberOfTopics = Math.ceil(input.numberOfPosts * 1.5);
   const validPlatforms = input.platforms.map(p => p.toLowerCase().trim());
+  const languageInstruction = buildLanguageInstruction(input.language);
 
-  const baseState: Record<string, unknown> = {
-    [BRAND_CONTEXT]: JSON.stringify(input.brandContext, null, 2),
-    [USER_BRIEF]: input.brief,
-    [PLAN_LANGUAGE]: buildLanguageInstruction(input.language),
-    [CAMPAIGN_PLATFORMS]: validPlatforms.join(', '),
-  };
+  // ── Classify goals ──
+  const classified = input.classifiedGoals || classifyGoals(input.brief);
+  const hasPromo = classified.promotional.length > 0;
+  const hasValue = classified.valueOnly.length > 0;
+  const totalGoals = classified.promotional.length + classified.valueOnly.length;
 
-  // ── Pre-fetch brand knowledge from datastore (if available) ──
+  // Distribute topics proportionally
+  const promoTopicCount = hasPromo
+    ? Math.round(numberOfTopics * (classified.promotional.length / totalGoals))
+    : 0;
+  const valueTopicCount = numberOfTopics - promoTopicCount;
+
+  console.log(`[Topic Pipeline] Goals: ${classified.promotional.length} promotional, ${classified.valueOnly.length} value-only. Topics: ${promoTopicCount} promo, ${valueTopicCount} value. Total: ${numberOfTopics}`);
+
+  // ── Pre-fetch brand knowledge from datastore (if available, only for Brand Ambassador) ──
   let websiteKnowledge = '';
-  if (input.dataStoreId) {
+  if (input.dataStoreId && hasPromo) {
     console.log('[Topic Pipeline] Pre-fetching brand knowledge from datastore...');
     const prefetch = await prefetchBrandKnowledge(
       input.dataStoreId,
-      input.brief,
+      classified.promotional.join('\n'),
       input.brandContext.brandName,
     );
     websiteKnowledge = prefetch.text;
@@ -422,20 +428,112 @@ export async function runTopicPipeline(
     console.log(`[Topic Pipeline] Datastore pre-fetch done. ${prefetch.text.length} chars, ${prefetch.promptTokens}+${prefetch.outputTokens} tokens.`);
   }
 
-  if (websiteKnowledge) {
-    baseState[WEBSITE_KNOWLEDGE] = websiteKnowledge;
+  // ── Run Brand Ambassador + Industry Expert in parallel ──
+  const pipelines: Promise<{ key: string; research: string }>[] = [];
+
+  if (hasPromo && promoTopicCount > 0) {
+    const promoGoals = classified.promotional.join('\n');
+    const platformsList = validPlatforms.join(', ');
+
+    console.log(`[Topic Pipeline] Brand Ambassador — brand: "${input.brandContext.brandName}", brandDescription: ${input.brandDescription.length} chars, goals: ${classified.promotional.length}, websiteKnowledge: ${websiteKnowledge.length} chars`);
+    console.log(`[Topic Pipeline] Brand Ambassador goals:\n${promoGoals}`);
+
+    const brandAmbassador = createBrandAmbassadorAgent({
+      afterModelCallback: afterModelCb,
+      model,
+      numberOfTopics: promoTopicCount,
+    });
+
+    // All data goes in the user message — the model pays most attention here
+    const websiteBlock = websiteKnowledge
+      ? `\n\nWEBSITE KNOWLEDGE (from the brand's actual website):\n${websiteKnowledge}`
+      : '';
+    const promoUserMessage = `Generate ${promoTopicCount} PROMOTIONAL post ideas for the following brand.
+
+BRAND INFORMATION:
+${input.brandDescription}${websiteBlock}
+
+PROMOTIONAL GOALS (each topic must address one of these):
+${promoGoals}
+
+LANGUAGE: ${languageInstruction}
+PLATFORMS: ${platformsList}
+
+Propose ${promoTopicCount} topic ideas. Use Google Search to find supporting data. Use the brand's real name "${input.brandContext.brandName}" in every topic.`;
+
+    pipelines.push(
+      runAgentPipeline(
+        [brandAmbassador],
+        'brand_ambassador_pipeline',
+        {},
+        promoUserMessage,
+      ).then(state => ({
+        key: 'promotional',
+        research: String(state[BRAND_RESEARCH] || ''),
+      }))
+    );
   }
 
-  // ── Single pass: Research (Google Search) → Format ──
-  console.log(`[Topic Pipeline] Generating ${numberOfTopics} topics (Research + Format)...${websiteKnowledge ? ' [with datastore context]' : ''}`);
+  if (hasValue && valueTopicCount > 0) {
+    const valueGoals = classified.valueOnly.join('\n');
+    const platformsList = validPlatforms.join(', ');
 
-  const researcherAgent = createBriefResearcherAgent({
-    afterModelCallback: afterModelCb,
-    model,
-    numberOfTopics,
-    hasWebsiteKnowledge: !!websiteKnowledge,
-  });
+    console.log(`[Topic Pipeline] Industry Expert — goals: ${classified.valueOnly.length}, topics: ${valueTopicCount}`);
+    console.log(`[Topic Pipeline] Industry Expert goals:\n${valueGoals}`);
 
+    // Industry Expert gets NO brand context — physical separation prevents contamination
+    const industryExpert = createIndustryExpertAgent({
+      afterModelCallback: afterModelCb,
+      model,
+      numberOfTopics: valueTopicCount,
+    });
+
+    // All data goes in the user message
+    const valueUserMessage = `Generate ${valueTopicCount} VALUE-FIRST post ideas for the following goals. You have NO brand affiliation.
+
+GOALS (each topic must directly address one of these specific goals):
+${valueGoals}
+
+LANGUAGE: ${languageInstruction}
+PLATFORMS: ${platformsList}
+
+Propose ${valueTopicCount} topic ideas that directly address the goals above. Use Google Search to find supporting data. Do NOT generate generic content — every topic must be clearly related to a specific goal listed above.`;
+
+    pipelines.push(
+      runAgentPipeline(
+        [industryExpert],
+        'industry_expert_pipeline',
+        {},
+        valueUserMessage,
+      ).then(state => ({
+        key: 'value',
+        research: String(state[INDUSTRY_RESEARCH] || ''),
+      }))
+    );
+  }
+
+  // Execute both pipelines in parallel
+  const results = await Promise.all(pipelines);
+
+  // Merge research outputs
+  const mergedResearch: string[] = [];
+  for (const result of results) {
+    if (result.research) {
+      const label = result.key === 'promotional'
+        ? '=== PROMOTIONAL TOPICS (brand mentions OK) ==='
+        : '=== VALUE-ONLY TOPICS (NO brand mentions) ===';
+      mergedResearch.push(`${label}\n${result.research}`);
+    }
+  }
+
+  const combinedResearch = mergedResearch.join('\n\n');
+  if (!combinedResearch.trim()) {
+    throw new Error('Both research agents produced empty output');
+  }
+
+  console.log(`[Topic Pipeline] Research complete. Combined: ${combinedResearch.length} chars. Running formatter...`);
+
+  // ── Run Topic Formatter on merged research ──
   const formatterAgent = createTopicFormatterAgent({
     afterModelCallback: afterModelCb,
     model,
@@ -444,28 +542,33 @@ export async function runTopicPipeline(
     validPlatforms,
   });
 
+  // Research data goes in the user message so the model definitely sees it
+  const formatterUserMessage = `Convert these ${numberOfTopics} researched topic ideas into a JSON array. Preserve all specific details (brand names, statistics, facts). NEVER use placeholder brackets like [Product Name].
+
+LANGUAGE: ${languageInstruction}
+
+RESEARCH NOTES TO FORMAT:
+${combinedResearch}`;
+
   const proposerState = await runAgentPipeline(
-    [researcherAgent, formatterAgent],
-    'topic_pipeline',
-    baseState,
-    `Generate ${numberOfTopics} diverse post ideas for this campaign brief: ${input.brief}`,
+    [formatterAgent],
+    'topic_formatter_pipeline',
+    {},
+    formatterUserMessage,
   );
 
   const topicsRaw = proposerState[TOPIC_PROPOSALS];
   if (!topicsRaw) {
-    const research = proposerState[BRIEF_RESEARCH];
-    if (research) {
-      console.warn('[Topic Pipeline] Formatter produced no output. Research exists:', String(research).substring(0, 200));
-    }
-    throw new Error('Topic proposer completed but no proposals found in session state');
+    console.warn('[Topic Pipeline] Formatter produced no output. Research:', combinedResearch.substring(0, 200));
+    throw new Error('Topic formatter completed but no proposals found in session state');
   }
 
   const parsed = parseTopicsOutput(topicsRaw);
   if (parsed.length === 0) {
-    throw new Error('Topic proposer completed but could not parse any valid topics');
+    throw new Error('Topic formatter completed but could not parse any valid topics');
   }
 
-  // ── Programmatic validation & auto-fix (zero tokens, instant) ──
+  // ── Programmatic validation & auto-fix ──
   const { topics, totalIssues, autoFixCount } = validateTopics(parsed, validPlatforms);
 
   console.log(`[Topic Pipeline] ${topics.length} topics generated. Validation: ${totalIssues} issues found, ${autoFixCount} auto-fixed.`);

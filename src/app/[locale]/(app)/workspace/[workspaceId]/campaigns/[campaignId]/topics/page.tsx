@@ -23,13 +23,23 @@ import { useTranslations } from 'next-intl'
 import { useLocale } from 'next-intl'
 import Image from 'next/image'
 import { cn } from '@/lib/utils'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
-const CONTENT_TYPE_COLORS: Record<string, string> = {
-  educational: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
-  storytelling: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300',
-  engagement: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300',
-  promotional: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300',
-  'thought-leadership': 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300',
+const GOAL_CHIP_COLORS = [
+  'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
+  'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300',
+  'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300',
+  'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300',
+  'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300',
+  'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300',
+  'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
+  'bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300',
+]
+
+function getGoalColor(goal: string, allGoals: string[]): string {
+  const idx = allGoals.indexOf(goal)
+  if (idx >= 0) return GOAL_CHIP_COLORS[idx % GOAL_CHIP_COLORS.length]
+  return GOAL_CHIP_COLORS[0]
 }
 
 const getPlatformIcon = (platform: string): { icon: string; isImage: boolean; bgColor: string } => {
@@ -77,6 +87,7 @@ export default function TopicCurationPage() {
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   const acceptedCount = topics.filter(t => t.status === 'accepted').length
+  const uniqueGoals = Array.from(new Set(topics.map(t => t.suggestedGoal).filter(Boolean)))
 
   // Load topics
   const loadTopics = useCallback(async () => {
@@ -335,19 +346,29 @@ export default function TopicCurationPage() {
 
         {/* Action Bar */}
         <div className="flex items-center justify-between mb-6">
-          <Button
-            variant="outline"
-            onClick={handleSuggestMore}
-            disabled={isSuggestingMore}
-            className="border-gray-300 dark:border-palette-cream/10"
-          >
-            {isSuggestingMore ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            ) : (
-              <RefreshCw className="h-4 w-4 mr-2" />
-            )}
-            {t('suggestMore')}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={addNewTopic}
+              className="border-gray-300 dark:border-palette-cream/10"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              {t('addTopic')}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={handleSuggestMore}
+              disabled={isSuggestingMore}
+              className="border-gray-300 dark:border-palette-cream/10"
+            >
+              {isSuggestingMore ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <RefreshCw className="h-4 w-4 mr-2" />
+              )}
+              {t('suggestMore')}
+            </Button>
+          </div>
 
           <Button
             onClick={handleApprove}
@@ -371,19 +392,6 @@ export default function TopicCurationPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {/* Add New Topic Card */}
-            <button
-              type="button"
-              onClick={addNewTopic}
-              className="rounded-xl border-2 border-dashed border-gray-300 dark:border-palette-cream/15 p-5 flex flex-col items-center justify-center gap-2 min-h-[200px] hover:border-gray-400 dark:hover:border-palette-cream/30 hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 transition-all group/add"
-            >
-              <div className="w-10 h-10 rounded-full bg-gray-100 dark:bg-palette-cream/10 flex items-center justify-center group-hover/add:bg-gray-200 dark:group-hover/add:bg-palette-cream/15 transition-colors">
-                <Plus className="h-5 w-5 text-gray-400 dark:text-palette-cream/40 group-hover/add:text-gray-600 dark:group-hover/add:text-palette-cream/60" />
-              </div>
-              <span className="text-sm font-medium text-gray-400 dark:text-palette-cream/40 group-hover/add:text-gray-600 dark:group-hover/add:text-palette-cream/60">
-                {t('addTopic')}
-              </span>
-            </button>
             {/* Skeleton loading cards */}
             {isSuggestingMore && Array.from({ length: 6 }).map((_, i) => (
               <div
@@ -438,12 +446,21 @@ export default function TopicCurationPage() {
                 {/* Header: Content Type Badge + Platform Icons */}
                 <div className="flex items-center justify-between mb-3">
                   {topic.suggestedGoal ? (
-                    <span className={cn(
-                      'text-xs font-medium px-2.5 py-1 rounded-full',
-                      CONTENT_TYPE_COLORS[topic.contentType] || 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'
-                    )}>
-                      {t(`contentTypes.${topic.contentType}`, { defaultMessage: topic.contentType })}
-                    </span>
+                    <TooltipProvider delayDuration={200}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className={cn(
+                            'text-xs font-medium px-2.5 py-1 rounded-full max-w-[200px] truncate cursor-default',
+                            getGoalColor(topic.suggestedGoal, uniqueGoals)
+                          )}>
+                            {topic.suggestedGoal}
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom" className="max-w-xs">
+                          {topic.suggestedGoal}
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
                   ) : <span />}
                   <div className="flex items-center gap-1">
                     {campaignPlatforms.map(platform => {
@@ -515,7 +532,7 @@ export default function TopicCurationPage() {
                     />
                   ) : topic.description ? (
                     <p
-                      className="text-sm text-gray-600 dark:text-palette-cream/70 mb-3 cursor-text line-clamp-5 rounded px-1 -mx-1 hover:bg-gray-100 dark:hover:bg-palette-cream/5 transition-colors"
+                      className="text-sm text-gray-600 dark:text-palette-cream/70 mb-3 cursor-text rounded px-1 -mx-1 hover:bg-gray-100 dark:hover:bg-palette-cream/5 transition-colors flex-1"
                       onClick={() => setEditingField({ topicId: topic.id, field: 'description' })}
                     >
                       {topic.description}
@@ -529,16 +546,6 @@ export default function TopicCurationPage() {
                     </p>
                   )}
 
-                  {/* Tags */}
-                  {topic.tags && topic.tags.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 mb-4">
-                      {topic.tags.map(tag => (
-                        <span key={tag} className="text-xs bg-gray-100 dark:bg-palette-dark text-gray-600 dark:text-palette-cream/60 px-2 py-0.5 rounded-full">
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  )}
                 </div>
 
                 {/* Reject/Accept Buttons */}

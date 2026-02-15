@@ -253,7 +253,7 @@ Think of this as an iterative design process where you're making targeted improv
 ${brandIdentitySection}
 
 ${goal ? `GOAL: ${goal}\n` : ''}
-${postFocus ? `POST FOCUS: ${postFocus}\n` : ''}
+${postFocus ? `TOPIC DESCRIPTION: ${postFocus}\n` : ''}
 ${voice ? `VOICE: ${voice}\n` : ''}
 ${imageInstructions ? `IMAGE INSTRUCTIONS: ${imageInstructions}\n` : ''}
 ${targetAudience ? `TARGET AUDIENCE: ${targetAudience}\n` : ''}
@@ -280,7 +280,7 @@ ${refinementPrompt}
 ${brandIdentitySection}
 
 ${goal ? `GOAL: ${goal}\n` : ''}
-${postFocus ? `POST FOCUS: ${postFocus}\n` : ''}
+${postFocus ? `TOPIC DESCRIPTION: ${postFocus}\n` : ''}
 ${voice ? `VOICE: ${voice}\n` : ''}
 ${imageInstructions ? `IMAGE INSTRUCTIONS: ${imageInstructions}\n` : ''}
 ${targetAudience ? `TARGET AUDIENCE: ${targetAudience}\n` : ''}
@@ -306,7 +306,7 @@ ${conversationContext ? conversationContext : ''}
 ${brandIdentitySection}
 
 ${goal ? `GOAL: ${goal}\n` : ''}
-${postFocus ? `POST FOCUS: ${postFocus}\n` : ''}
+${postFocus ? `TOPIC DESCRIPTION: ${postFocus}\n` : ''}
 ${voice ? `VOICE: ${voice}\n` : ''}
 ${imageInstructions ? `IMAGE INSTRUCTIONS: ${imageInstructions}\n` : ''}
 ${targetAudience ? `TARGET AUDIENCE: ${targetAudience}\n` : ''}

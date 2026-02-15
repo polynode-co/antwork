@@ -97,7 +97,7 @@ export function BrandDnaFormContent({
       contentGuidelines.language = data.language
     }
 
-    contentGuidelines.optimizeByPlatform = data.optimizeByPlatform ?? false
+    contentGuidelines.optimizeByPlatform = true
     contentGuidelines.includeHashtags = data.includeHashtags || 'sometimes'
     contentGuidelines.includeEmojis = data.includeEmojis || 'sometimes'
 

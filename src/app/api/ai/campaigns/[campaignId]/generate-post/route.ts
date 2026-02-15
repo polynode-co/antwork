@@ -25,6 +25,9 @@ async function generateAIContent(
     postFocus?: string;
     voice?: string;
     targetAudience?: string[];
+    topicTitle?: string;
+    contentType?: string;
+    dataSource?: string;
     additionalInstructions?: string; // User-provided additional instructions
     imageInstructions?: string; // User-provided image generation instructions
     includeImage?: boolean; // Whether to generate an associated image
@@ -67,9 +70,12 @@ async function generateAIContent(
         if (planDetails?.additionalInstructions) {
           dynamicParts.push(`USER REQUEST (HIGHEST PRIORITY - FOLLOW THIS EXACTLY):\n${planDetails.additionalInstructions}\n\nCRITICAL: Follow the user's request exactly.`);
         }
+        if (planDetails?.topicTitle) dynamicParts.push(`POST TOPIC: ${planDetails.topicTitle}`);
         if (planDetails?.goal) dynamicParts.push(`GOAL: ${planDetails.goal}`);
-        if (planDetails?.postFocus) dynamicParts.push(`POST FOCUS: ${planDetails.postFocus}`);
+        if (planDetails?.postFocus) dynamicParts.push(`TOPIC DESCRIPTION: ${planDetails.postFocus}`);
         if (planDetails?.voice) dynamicParts.push(`VOICE: ${planDetails.voice}`);
+        if (planDetails?.contentType) dynamicParts.push(`CONTENT TYPE: ${planDetails.contentType}`);
+        if (planDetails?.dataSource) dynamicParts.push(`SUPPORTING DATA: ${planDetails.dataSource}`);
         if (includeHashtags === 'always') dynamicParts.push('INCLUDE HASHTAGS: Yes, add relevant hashtags');
         else if (includeHashtags === 'never') dynamicParts.push('INCLUDE HASHTAGS: No, do not include hashtags');
         if (includeEmojis === 'always') dynamicParts.push('INCLUDE EMOJIS: Yes, add emojis to the post');
@@ -206,13 +212,16 @@ async function generateAIContent(
             goal: planDetails?.goal,
             postFocus: planDetails?.postFocus,
             voice: planDetails?.voice,
+            topicTitle: planDetails?.topicTitle,
+            contentType: planDetails?.contentType,
+            dataSource: planDetails?.dataSource,
             includeHashtags: includeHashtags || campaign.settings?.includeHashtags,
             includeEmojis: includeEmojis || campaign.settings?.includeEmojis,
             format: ['Text-only'], // Always generate text first
             previouslyGeneratedPosts: previouslyGeneratedPosts || [], // Pass previously generated posts
-            language: language || campaign.settings?.language || 'en', // Language passed to generateAIContent already has fallback applied
-            userPrompt: planDetails?.additionalInstructions || undefined, // Pass additional instructions as userPrompt (takes highest priority)
-            platforms: platforms || undefined, // Target platforms for platform-aware generation
+            language: language || campaign.settings?.language || 'en',
+            userPrompt: planDetails?.additionalInstructions || undefined,
+            platforms: platforms || undefined,
           }),
         });
 
@@ -756,8 +765,8 @@ export async function POST(
       );
     }
 
-    // Use platform optimization if enabled in Brand DNA and multiple platforms are selected
-    const shouldOptimizePerPlatform = (planPost.optimizePerPlatform === true || contentGuidelines?.optimizeByPlatform === true) && postPlatforms.length > 1;
+    // Always optimize per platform when multiple platforms are selected
+    const shouldOptimizePerPlatform = postPlatforms.length > 1;
     if (shouldOptimizePerPlatform) {
       // Collect unique platform names from postPlatforms (could be account IDs or platform names)
       const uniquePlatformNames = new Set<string>();
@@ -788,6 +797,9 @@ export async function POST(
           : planPost.targetAudience
           ? [planPost.targetAudience].filter((aud: unknown): aud is string => typeof aud === 'string')
           : undefined,
+        topicTitle: planPost.topicTitle || undefined,
+        contentType: planPost.contentType || undefined,
+        dataSource: planPost.dataSource || undefined,
         additionalInstructions: planPost.additionalInstructions || undefined,
         imageInstructions: planPost.imageInstructions || undefined,
         includeImage: planPost.includeImage === true,
@@ -929,6 +941,8 @@ export async function POST(
         platformTexts: platformTexts, // Store platform-specific text variations
         optimizePerPlatform: true, // Flag to indicate this post has platform-specific content
         planPostNumber: typeof body.postIndex === 'number' ? body.postIndex + 1 : null, // Convert 0-based index to 1-based post number
+        topicId: planPost.topicId || null,
+        topicTitle: planPost.topicTitle || null,
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         createdBy: userId,
@@ -999,18 +1013,20 @@ export async function POST(
     // Single-post generation (platform optimization removed)
     // Generate AI content for this post using plan details (no platform-specific overrides)
     const planDetails = {
-      // New fields
       postFocus: planPost.postFocus || undefined,
       goal: planPost.goal || (Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose) || undefined,
       voice: planPost.voice || (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice) || undefined,
-      targetAudience: Array.isArray(planPost.targetAudience) 
+      targetAudience: Array.isArray(planPost.targetAudience)
         ? planPost.targetAudience.filter((aud: unknown): aud is string => typeof aud === 'string')
-        : planPost.targetAudience 
+        : planPost.targetAudience
         ? [planPost.targetAudience].filter((aud: unknown): aud is string => typeof aud === 'string')
         : undefined,
-      additionalInstructions: planPost.additionalInstructions || undefined, // User-provided additional instructions
-      imageInstructions: planPost.imageInstructions || undefined, // User-provided image generation instructions
-      includeImage: planPost.includeImage === true, // Whether to generate an associated image
+      topicTitle: planPost.topicTitle || undefined,
+      contentType: planPost.contentType || undefined,
+      dataSource: planPost.dataSource || undefined,
+      additionalInstructions: planPost.additionalInstructions || undefined,
+      imageInstructions: planPost.imageInstructions || undefined,
+      includeImage: planPost.includeImage === true,
     };
 
     // Validate that at least postFocus or goal is provided for meaningful generation

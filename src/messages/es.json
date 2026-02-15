@@ -140,10 +140,14 @@
     "loggingOut": "Cerrando sesión...",
     "featuresMenu": "Funcionalidades",
     "platformsMenu": "Redes Sociales",
-    "featureBrandDna": "Identidad de Marca",
+    "featureBrandDna": "Extracción Identidad Marca",
+    "featureBrandDnaDesc": "Extrae tu voz y colores de tu web",
     "featureAiContent": "Generador de Posts con IA",
+    "featureAiContentDesc": "Crea posts on-brand en segundos",
     "featureCampaigns": "Campañas de Marketing",
-    "featureScheduling": "Calendario de Contenido"
+    "featureCampaignsDesc": "Planifica campañas multi-plataforma",
+    "featureScheduling": "Calendario de Contenido",
+    "featureSchedulingDesc": "Programa y visualiza tu contenido"
   },
   "workspaceForm": {
     "createDialog": {
@@ -1546,14 +1550,14 @@
     "createAccountTitle": "Crear Cuenta",
     "signInTitle": "Iniciar Sesión",
     "fullName": "Nombre Completo",
-    "fullNamePlaceholder": "Ingresa tu nombre completo",
+    "fullNamePlaceholder": "Tu nombre y apellido",
     "email": "Correo Electrónico",
-    "emailPlaceholder": "Ingresa tu correo electrónico",
+    "emailPlaceholder": "nombre@ejemplo.com",
     "password": "Contraseña",
     "forgotPassword": "¿Olvidaste tu contraseña?",
-    "passwordPlaceholder": "Ingresa tu contraseña",
+    "passwordPlaceholder": "Mínimo 6 caracteres",
     "confirmPassword": "Confirmar Contraseña",
-    "confirmPasswordPlaceholder": "Confirma tu contraseña",
+    "confirmPasswordPlaceholder": "Repite tu contraseña",
     "passwordsDoNotMatch": "Las contraseñas no coinciden",
     "createAccountButton": "Crear Cuenta",
     "signInButton": "Iniciar Sesión",
@@ -2537,7 +2541,8 @@
         "clearAll": "Limpiar Todo ({count})",
         "pendingReview": "Pendiente de Revisión",
         "totalPosts": "Total de Posts",
-        "totalPublications": "Total de Publicaciones"
+        "totalPublications": "Total de Publicaciones",
+        "deletePost": "Eliminar Post"
       },
       "summary": {
         "goal": "Objetivo",
@@ -2722,7 +2727,8 @@
         "totalPublications": "Total de Publicaciones",
         "approved": "Aprobado",
         "discarded": "Descartado",
-        "markedAsDraft": "Marcado como Borrador"
+        "markedAsDraft": "Marcado como Borrador",
+        "deletePost": "Eliminar Post"
       },
       "summary": {
         "totalPosts": "Total de Posts",
@@ -2770,6 +2776,8 @@
         "clearedPlural": "{count} posts limpiados",
         "postAdded": "Nuevo post agregado",
         "addPostError": "Error al agregar el post",
+        "postDeleted": "Post eliminado",
+        "deletePostError": "Error al eliminar el post",
         "noDecisions": "No hay decisiones de revisión para procesar",
         "autoDiscarded": "Descartado y eliminado automáticamente {count} post similar",
         "autoDiscardedPlural": "Descartado y eliminado automáticamente {count} posts similares",

@@ -166,7 +166,11 @@ export async function POST(
         goal: String(topic.suggestedGoal || ''),
         voice: String(topic.suggestedVoice || ''),
         postFocus: String(topic.description || ''),
+        contentType: String(topic.contentType || ''),
+        dataSource: String(topic.dataSource || ''),
         topics: Array.isArray(topic.tags) ? topic.tags.map(String) : [],
+        topicId: topic.id,
+        topicTitle: topic.title,
       };
     });
 

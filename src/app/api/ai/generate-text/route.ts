@@ -101,6 +101,9 @@ export async function POST(request: NextRequest) {
       goal,
       postFocus,
       voice,
+      topicTitle,
+      contentType,
+      dataSource,
       includeHashtags,
       includeEmojis,
       existingContent,
@@ -191,9 +194,6 @@ export async function POST(request: NextRequest) {
     } else {
       console.log('[Generation] Using only Brand DNA (no website content available)');
     }
-
-    // Previously generated posts context is no longer used
-    const previouslyGeneratedContext = '';
 
     // Build platform context section if platforms are specified
     let platformContextSection = '';
@@ -295,9 +295,12 @@ CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure
 
     // Add per-post variables
     const dynamicParts: string[] = [];
+    if (topicTitle) dynamicParts.push(`POST TOPIC: ${topicTitle}`);
     if (goal) dynamicParts.push(`GOAL: ${goal}`);
-    if (postFocus) dynamicParts.push(`POST FOCUS: ${postFocus}`);
+    if (postFocus) dynamicParts.push(`TOPIC DESCRIPTION: ${postFocus}`);
     if (voice) dynamicParts.push(`VOICE: ${voice}`);
+    if (contentType) dynamicParts.push(`CONTENT TYPE: ${contentType}`);
+    if (dataSource) dynamicParts.push(`SUPPORTING DATA (incorporate naturally): ${dataSource}`);
     if (includeHashtags === 'always') dynamicParts.push('INCLUDE HASHTAGS: Yes, add relevant hashtags');
     else if (includeHashtags === 'never') dynamicParts.push('INCLUDE HASHTAGS: No, do not include hashtags');
     else if (includeHashtags === 'sometimes') dynamicParts.push('INCLUDE HASHTAGS: Include hashtags if appropriate');

@@ -7,9 +7,7 @@ import { useAuth } from '@/components/auth/auth-context'
 import {
   ArrowLeft,
   CheckCircle2,
-  Clock,
   CheckCheck,
-  XCircle,
   FileText,
   Users,
   Calendar as CalendarIcon
@@ -30,7 +28,8 @@ import {
   getRequiredMediaTypes,
   detectMediaTypeFromPath
 } from '@/lib/platforms/client'
-import { Image as ImageIcon } from 'lucide-react'
+import NextImage from 'next/image'
+import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { useCampaignSidebar } from '@/components/workspace/campaign-sidebar-provider'
 import { BulkActionConfirmationDialog } from '@/components/ui/bulk-action-confirmation-dialog'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
@@ -386,13 +385,14 @@ export default function CampaignReviewPage() {
   }, [isGeneratingAI])
 
 
-  // Initialize selection to first post if available, otherwise calendar
+  // Initialize selection to first post only when navigating to post view
+  // Don't auto-select on summary/calendar views to avoid highlighting post 1
   React.useEffect(() => {
-    if (selectedPostId === null && reviewPosts.length > 0) {
+    if (currentView === 'post' && selectedPostId === null && reviewPosts.length > 0) {
       setSelectedPostId(reviewPosts[0].id)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reviewPostIds]) // Use stable post IDs instead of length
+  }, [reviewPostIds, currentView]) // Use stable post IDs instead of length
   
   // Calculate pending decisions count and unresolved posts
   const pendingDecisionsCount = reviewDecisions.size
@@ -1603,7 +1603,25 @@ export default function CampaignReviewPage() {
     
     // Total publications (sum of platforms across all posts)
     const totalPublications = reviewPosts.reduce((sum, post) => sum + (post.platforms?.length || 0), 0)
-    
+
+    // Content type breakdown: themes, goals, voices
+    const themeCounts = new Map<string, number>()
+    const goalCounts = new Map<string, number>()
+    reviewPosts.forEach(post => {
+      if (post.theme) themeCounts.set(post.theme, (themeCounts.get(post.theme) || 0) + 1)
+      if (post.goal) goalCounts.set(post.goal, (goalCounts.get(post.goal) || 0) + 1)
+    })
+
+    // Media type breakdown
+    const postsWithVideo = reviewPosts.filter(post =>
+      post.content?.mediaUrls?.some(url => /\.(mp4|mov|avi|webm)/i.test(url))
+    ).length
+    const postsWithImages = reviewPosts.filter(post =>
+      post.content?.mediaUrls?.some(url => /\.(jpg|jpeg|png|gif|webp|svg)/i.test(url)) &&
+      !post.content?.mediaUrls?.some(url => /\.(mp4|mov|avi|webm)/i.test(url))
+    ).length
+    const textOnlyPosts = totalPosts - postsWithMedia
+
     return {
       totalPosts,
       approvedPosts,
@@ -1619,6 +1637,11 @@ export default function CampaignReviewPage() {
       avgPostsPerDay,
       avgCharactersPerPost,
       totalPublications,
+      themes: Array.from(themeCounts.entries()).map(([theme, count]) => ({ theme, count })).sort((a, b) => b.count - a.count),
+      goals: Array.from(goalCounts.entries()).map(([goal, count]) => ({ goal, count })).sort((a, b) => b.count - a.count),
+      postsWithVideo,
+      postsWithImages,
+      textOnlyPosts,
       // Completion rate includes both approved AND discarded posts (any reviewed post)
       completionRate: totalPosts > 0 ? Math.round((reviewedPosts / totalPosts) * 100) : 0
     }
@@ -1691,8 +1714,48 @@ export default function CampaignReviewPage() {
     }
   }, [user, campaign, reviewPosts, workspaceId, campaignId, setSelectedPostId, refreshPosts, tToasts])
 
+  // Delete a post from the campaign
+  const handleDeletePost = useCallback(async (postId: string) => {
+    if (!user) return
 
+    const token = await user.getIdToken()
+    if (!token) return
 
+    try {
+      const response = await fetch('/api/posts/delete', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({ postId, userId: user.uid }),
+      })
+
+      if (!response.ok) {
+        toast.error(tToasts('deletePostError'))
+        return
+      }
+
+      // If deleted post was selected, clear selection
+      if (selectedPostId === postId) {
+        setSelectedPostId(null)
+        setCurrentView('summary')
+      }
+
+      // Remove any review decision for this post
+      setReviewDecisions(prev => {
+        const next = new Map(prev)
+        next.delete(postId)
+        return next
+      })
+
+      await refreshPosts()
+      toast.success(tToasts('postDeleted'))
+    } catch (error) {
+      console.error('Error deleting post:', error)
+      toast.error(tToasts('deletePostError'))
+    }
+  }, [user, selectedPostId, setSelectedPostId, refreshPosts, tToasts])
 
 
   // Helper function to check if two posts have similar content
@@ -2211,6 +2274,7 @@ export default function CampaignReviewPage() {
       pendingPostsCount: pendingPostsCount,
       postsWithDecisionsCount: postsWithDecisionsCount,
       onAddPost: handleAddPost,
+      onDeletePost: handleDeletePost,
       showNavigation: true,
       currentView: currentView,
       onViewChange: handleViewChange,
@@ -2231,6 +2295,7 @@ export default function CampaignReviewPage() {
     campaignId,
     router,
     handleAddPost,
+    handleDeletePost,
     handleApproveAll,
     handleDiscardAll,
     handleClearAll,
@@ -2402,213 +2467,236 @@ export default function CampaignReviewPage() {
       <div className={`flex-1 h-full ${currentView === 'post' ? 'overflow-hidden relative' : 'overflow-auto'}`}>
       {/* Summary View - with constrained width */}
       {currentView === 'summary' && (
-        <div className="max-w-7xl mx-auto px-6 md:px-8 pt-6 md:pt-8 pb-0">
+        <div className="max-w-6xl mx-auto px-6 md:px-8 pt-8 pb-8">
         {currentView === 'summary' && (
-          <div className="flex flex-col items-center w-full">
-            <div className="w-full max-w-6xl space-y-6">
-              {/* Page Title */}
-              <div className="mb-2">
-                <h1 className="text-3xl font-bold text-palette-navy dark:text-palette-cream">{t('summaryTitle')}</h1>
-                <p className="text-gray-600 dark:text-palette-cream/70 mt-1">
-                  {campaign?.name && `${campaign.name} • `}
-                  {t('overview')}
-                </p>
-              </div>
-              
-              {/* High-Level Scorecards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* Total Posts */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-                  <CardContent className="p-6">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-1">{tSummary('totalPosts')}</p>
-                        <p className="text-3xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.totalPosts}</p>
-                      </div>
-                      <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-                        <FileText className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+          <div className="w-full space-y-8">
+            {/* Page Header */}
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 dark:text-palette-cream">{t('summaryTitle')}</h1>
+              <p className="text-sm text-gray-500 dark:text-palette-cream/60 mt-1">
+                {campaign?.name && `${campaign.name} • `}
+                {t('overview')}
+              </p>
+            </div>
 
-                {/* Approved Posts */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-                  <CardContent className="p-6">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-1">{tSummary('approved')}</p>
-                        <p className="text-3xl font-bold text-green-600 dark:text-green-400">{summaryMetrics.approvedPosts}</p>
-                        <p className="text-xs text-gray-500 dark:text-palette-cream/70 mt-1">{tSummary('complete', { percent: summaryMetrics.completionRate })}</p>
-                      </div>
-                      <div className="p-3 bg-green-100 dark:bg-green-900/30 rounded-lg">
-                        <CheckCircle2 className="h-6 w-6 text-green-600 dark:text-green-400" />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+            {/* Section 1: Review Status */}
+            <div className="space-y-4">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-palette-cream/40">Review Status</h2>
 
-                {/* Pending Review */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-                  <CardContent className="p-6">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-1">Pending Review</p>
-                        <p className="text-3xl font-bold text-amber-600 dark:text-blue-400">{summaryMetrics.pendingReview}</p>
-                        <p className="text-xs text-gray-500 dark:text-palette-cream/70 mt-1">{summaryMetrics.draftPostsCount} drafts</p>
-                      </div>
-                      <div className="p-3 bg-amber-100 dark:bg-blue-900/30 rounded-lg">
-                        <Clock className="h-6 w-6 text-amber-600 dark:text-blue-400" />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Discarded Posts */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-                  <CardContent className="p-6">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-gray-600 dark:text-palette-cream/70 mb-1">{tSummary('discarded')}</p>
-                        <p className="text-3xl font-bold text-red-600 dark:text-red-400">{summaryMetrics.discardedPosts}</p>
-                      </div>
-                      <div className="p-3 bg-red-100 dark:bg-red-900/30 rounded-lg">
-                        <XCircle className="h-6 w-6 text-red-600 dark:text-red-400" />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Schedule & Content Details */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {/* Left Column: Schedule Overview */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-                  <CardContent className="p-6">
-                    <div className="flex items-center gap-2 mb-5">
-                      <div className="p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                        <CalendarIcon className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                      </div>
-                      <h3 className="text-base font-semibold text-gray-900 dark:text-palette-cream">{tSummary('dateRange')}</h3>
-                    </div>
-
-                    {summaryMetrics.dateRange.minDate && summaryMetrics.dateRange.maxDate ? (
-                      <div className="space-y-4">
-                        {/* Date Range with Timeline */}
-                        <div className="flex items-center justify-between">
-                          <div className="text-center">
-                            <p className="text-xs text-gray-500 dark:text-palette-cream/60 mb-1">Start</p>
-                            <p className="text-lg font-bold text-gray-900 dark:text-palette-cream">
-                              {summaryMetrics.dateRange.minDate.toLocaleDateString(locale, { month: 'short', day: 'numeric' })}
-                            </p>
-                          </div>
-                          <div className="flex-1 mx-4 flex items-center">
-                            <div className="h-1 flex-1 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full" />
-                          </div>
-                          <div className="text-center">
-                            <p className="text-xs text-gray-500 dark:text-palette-cream/60 mb-1">End</p>
-                            <p className="text-lg font-bold text-gray-900 dark:text-palette-cream">
-                              {summaryMetrics.dateRange.maxDate.toLocaleDateString(locale, { month: 'short', day: 'numeric' })}
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Stats Row */}
-                        <div className="grid grid-cols-3 gap-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10">
-                          <div className="text-center">
-                            <p className="text-2xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.dateRange.daysSpan}</p>
-                            <p className="text-xs text-gray-500 dark:text-palette-cream/60">{summaryMetrics.dateRange.daysSpan === 1 ? 'day' : 'days'}</p>
-                          </div>
-                          <div className="text-center border-x border-gray-100 dark:border-palette-cream/10">
-                            <p className="text-2xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.avgPostsPerDay}</p>
-                            <p className="text-xs text-gray-500 dark:text-palette-cream/60">posts/day</p>
-                          </div>
-                          <div className="text-center">
-                            <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{summaryMetrics.scheduledPostsCount}</p>
-                            <p className="text-xs text-gray-500 dark:text-palette-cream/60">scheduled</p>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="text-sm text-gray-500 dark:text-palette-cream/70">{tSummary('noDatesScheduled')}</p>
-                    )}
-                  </CardContent>
-                </Card>
-
-                {/* Right Column: Platforms & Content */}
-                <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-                  <CardContent className="p-6">
-                    <div className="flex items-center gap-2 mb-5">
-                      <div className="p-2 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
-                        <Users className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-                      </div>
-                      <h3 className="text-base font-semibold text-gray-900 dark:text-palette-cream">Platforms & Content</h3>
-                    </div>
-
-                    <div className="space-y-4">
-                      {/* Platform Pills */}
-                      {summaryMetrics.platformCounts.length > 0 ? (
-                        <div className="flex flex-wrap gap-2">
-                          {summaryMetrics.platformCounts.map(({ platform, count }) => (
-                            <div
-                              key={platform}
-                              className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 dark:bg-palette-dark rounded-full border border-gray-200 dark:border-palette-cream/10"
-                            >
-                              <span className="text-sm font-medium text-gray-700 dark:text-palette-cream capitalize">{platform}</span>
-                              <span className="text-xs font-bold text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/30 px-1.5 py-0.5 rounded-full">{count}</span>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-sm text-gray-500 dark:text-palette-cream/70">No platforms assigned</p>
-                      )}
-
-                      {/* Content Stats Row */}
-                      <div className="grid grid-cols-3 gap-3 pt-3 border-t border-gray-100 dark:border-palette-cream/10">
-                        <div className="text-center">
-                          <p className="text-2xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.totalPublications}</p>
-                          <p className="text-xs text-gray-500 dark:text-palette-cream/60">publications</p>
-                        </div>
-                        <div className="text-center border-x border-gray-100 dark:border-palette-cream/10">
-                          <p className="text-2xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.avgCharactersPerPost.toLocaleString()}</p>
-                          <p className="text-xs text-gray-500 dark:text-palette-cream/60">avg chars</p>
-                        </div>
-                        <div className="text-center">
-                          <div className="flex items-center justify-center gap-1">
-                            <ImageIcon className="h-4 w-4 text-gray-400" />
-                            <p className="text-2xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.postsWithMedia}</p>
-                          </div>
-                          <p className="text-xs text-gray-500 dark:text-palette-cream/60">with media</p>
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Review Progress Bar */}
-              <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter">
-                <CardContent className="p-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
-                      <h3 className="text-base font-semibold text-gray-900 dark:text-palette-cream">Review Progress</h3>
-                    </div>
-                    <span className="text-2xl font-bold text-green-600 dark:text-green-400">{summaryMetrics.completionRate}%</span>
-                  </div>
-                  <div className="h-3 bg-gray-100 dark:bg-palette-dark rounded-full overflow-hidden">
+              {/* Progress Bar */}
+              <div className="rounded-xl border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-sm font-medium text-gray-700 dark:text-palette-cream/80">{summaryMetrics.reviewedPosts} of {summaryMetrics.totalPosts} posts reviewed</span>
+                  <span className="text-2xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.completionRate}%</span>
+                </div>
+                <div className="h-2 bg-gray-100 dark:bg-palette-dark rounded-full overflow-hidden">
+                  {summaryMetrics.completionRate > 0 && (
                     <div
-                      className="h-full bg-gradient-to-r from-green-500 to-emerald-500 rounded-full transition-all duration-500"
+                      className="h-full bg-palette-dark dark:bg-palette-orange rounded-full transition-all duration-500"
                       style={{ width: `${summaryMetrics.completionRate}%` }}
                     />
+                  )}
+                </div>
+              </div>
+
+              {/* Status Cards */}
+              <div className="grid grid-cols-4 gap-3">
+                <div className="rounded-xl border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter p-4">
+                  <p className="text-xs text-gray-500 dark:text-palette-cream/50 mb-2">{tSummary('totalPosts')}</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.totalPosts}</p>
+                </div>
+                <div className="rounded-xl border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter p-4">
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <div className="w-2 h-2 rounded-full bg-green-500" />
+                    <p className="text-xs text-gray-500 dark:text-palette-cream/50">{tSummary('approved')}</p>
                   </div>
-                  <div className="flex items-center justify-between mt-2 text-xs text-gray-500 dark:text-palette-cream/60">
-                    <span>{summaryMetrics.reviewedPosts} of {summaryMetrics.totalPosts} posts reviewed</span>
-                    <span>{summaryMetrics.pendingReview} pending</span>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.approvedPosts}</p>
+                </div>
+                <div className="rounded-xl border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter p-4">
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <div className="w-2 h-2 rounded-full bg-amber-500" />
+                    <p className="text-xs text-gray-500 dark:text-palette-cream/50">Pending</p>
                   </div>
-                </CardContent>
-              </Card>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.pendingReview}</p>
+                </div>
+                <div className="rounded-xl border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter p-4">
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <div className="w-2 h-2 rounded-full bg-red-500" />
+                    <p className="text-xs text-gray-500 dark:text-palette-cream/50">{tSummary('discarded')}</p>
+                  </div>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.discardedPosts}</p>
+                </div>
+              </div>
             </div>
+
+            {/* Section 2: Campaign Details */}
+            <div className="space-y-4">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-palette-cream/40">Campaign Details</h2>
+
+              <div className="rounded-xl border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter divide-y divide-gray-100 dark:divide-palette-cream/5">
+                {/* Schedule Row */}
+                <div className="p-5">
+                  <div className="flex items-center gap-2 mb-4">
+                    <CalendarIcon className="h-4 w-4 text-gray-400 dark:text-palette-cream/40" />
+                    <h3 className="text-sm font-semibold text-gray-900 dark:text-palette-cream">{tSummary('dateRange')}</h3>
+                  </div>
+
+                  {summaryMetrics.dateRange.minDate && summaryMetrics.dateRange.maxDate ? (
+                    <div className="space-y-4">
+                      <div className="flex items-center">
+                        <div className="text-center min-w-[72px]">
+                          <p className="text-xs text-gray-400 dark:text-palette-cream/40 mb-0.5">Start</p>
+                          <p className="text-sm font-semibold text-gray-900 dark:text-palette-cream">
+                            {summaryMetrics.dateRange.minDate.toLocaleDateString(locale, { month: 'short', day: 'numeric' })}
+                          </p>
+                        </div>
+                        <div className="flex-1 mx-4 h-[2px] bg-gray-200 dark:bg-palette-cream/10 rounded-full relative">
+                          <div className="absolute inset-0 bg-palette-dark/30 dark:bg-palette-orange/30 rounded-full" />
+                        </div>
+                        <div className="text-center min-w-[72px]">
+                          <p className="text-xs text-gray-400 dark:text-palette-cream/40 mb-0.5">End</p>
+                          <p className="text-sm font-semibold text-gray-900 dark:text-palette-cream">
+                            {summaryMetrics.dateRange.maxDate.toLocaleDateString(locale, { month: 'short', day: 'numeric' })}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex gap-6 text-center">
+                        <div>
+                          <p className="text-lg font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.dateRange.daysSpan}</p>
+                          <p className="text-xs text-gray-400 dark:text-palette-cream/40">{summaryMetrics.dateRange.daysSpan === 1 ? 'day' : 'days'}</p>
+                        </div>
+                        <div className="border-l border-gray-100 dark:border-palette-cream/5 pl-6">
+                          <p className="text-lg font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.avgPostsPerDay}</p>
+                          <p className="text-xs text-gray-400 dark:text-palette-cream/40">posts/day</p>
+                        </div>
+                        <div className="border-l border-gray-100 dark:border-palette-cream/5 pl-6">
+                          <p className="text-lg font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.scheduledPostsCount}</p>
+                          <p className="text-xs text-gray-400 dark:text-palette-cream/40">scheduled</p>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-gray-400 dark:text-palette-cream/40">{tSummary('noDatesScheduled')}</p>
+                  )}
+                </div>
+
+                {/* Platforms Row */}
+                <div className="p-5">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Users className="h-4 w-4 text-gray-400 dark:text-palette-cream/40" />
+                    <h3 className="text-sm font-semibold text-gray-900 dark:text-palette-cream">Platforms</h3>
+                  </div>
+
+                  {summaryMetrics.platformCounts.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {summaryMetrics.platformCounts.map(({ platform, count }) => {
+                        const logo = getPlatformLogo(platform.toLowerCase())
+                        const displayName = getPlatformDisplayName(platform)
+                        return (
+                          <div
+                            key={platform}
+                            className="flex items-center gap-2 pl-2.5 pr-3 py-1.5 rounded-full border border-gray-200 dark:border-palette-cream/10 bg-gray-50 dark:bg-palette-dark"
+                          >
+                            {logo && (
+                              <NextImage src={logo} alt={displayName} width={16} height={16} className="rounded-sm flex-shrink-0" />
+                            )}
+                            <span className="text-xs font-medium text-gray-700 dark:text-palette-cream">{displayName}</span>
+                            <span className="text-xs font-semibold text-gray-500 dark:text-palette-cream/50">{count}</span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-gray-400 dark:text-palette-cream/40">No platforms assigned</p>
+                  )}
+                </div>
+
+                {/* Content Stats Row */}
+                <div className="p-5">
+                  <div className="flex items-center gap-2 mb-4">
+                    <FileText className="h-4 w-4 text-gray-400 dark:text-palette-cream/40" />
+                    <h3 className="text-sm font-semibold text-gray-900 dark:text-palette-cream">Content</h3>
+                  </div>
+                  <div className="flex gap-6 text-center">
+                    <div>
+                      <p className="text-lg font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.totalPublications}</p>
+                      <p className="text-xs text-gray-400 dark:text-palette-cream/40">publications</p>
+                    </div>
+                    <div className="border-l border-gray-100 dark:border-palette-cream/5 pl-6">
+                      <p className="text-lg font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.avgCharactersPerPost.toLocaleString()}</p>
+                      <p className="text-xs text-gray-400 dark:text-palette-cream/40">avg chars</p>
+                    </div>
+                    <div className="border-l border-gray-100 dark:border-palette-cream/5 pl-6">
+                      <p className="text-lg font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.postsWithMedia}</p>
+                      <p className="text-xs text-gray-400 dark:text-palette-cream/40">with media</p>
+                    </div>
+                    <div className="border-l border-gray-100 dark:border-palette-cream/5 pl-6">
+                      <p className="text-lg font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.postsWithVideo}</p>
+                      <p className="text-xs text-gray-400 dark:text-palette-cream/40">video</p>
+                    </div>
+                    <div className="border-l border-gray-100 dark:border-palette-cream/5 pl-6">
+                      <p className="text-lg font-bold text-gray-900 dark:text-palette-cream">{summaryMetrics.textOnlyPosts}</p>
+                      <p className="text-xs text-gray-400 dark:text-palette-cream/40">text only</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Section 3: Content Types */}
+            {(summaryMetrics.themes.length > 0 || summaryMetrics.goals.length > 0) && (
+              <div className="space-y-4">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-palette-cream/40">Content Types</h2>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {/* Themes */}
+                  {summaryMetrics.themes.length > 0 && (
+                    <div className="rounded-xl border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter p-5">
+                      <h3 className="text-sm font-semibold text-gray-900 dark:text-palette-cream mb-3">Themes</h3>
+                      <div className="space-y-2">
+                        {summaryMetrics.themes.map(({ theme, count }) => (
+                          <div key={theme} className="flex items-center justify-between">
+                            <span className="text-sm text-gray-600 dark:text-palette-cream/70 truncate mr-3">{theme}</span>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                              <div className="w-16 h-1.5 bg-gray-100 dark:bg-palette-dark rounded-full overflow-hidden">
+                                <div
+                                  className="h-full bg-palette-dark dark:bg-palette-orange rounded-full"
+                                  style={{ width: `${Math.round((count / summaryMetrics.totalPosts) * 100)}%` }}
+                                />
+                              </div>
+                              <span className="text-xs font-medium text-gray-500 dark:text-palette-cream/50 w-5 text-right">{count}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Goals */}
+                  {summaryMetrics.goals.length > 0 && (
+                    <div className="rounded-xl border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter p-5">
+                      <h3 className="text-sm font-semibold text-gray-900 dark:text-palette-cream mb-3">Goals</h3>
+                      <div className="space-y-2">
+                        {summaryMetrics.goals.map(({ goal, count }) => (
+                          <div key={goal} className="flex items-center justify-between">
+                            <span className="text-sm text-gray-600 dark:text-palette-cream/70 truncate mr-3">{goal}</span>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                              <div className="w-16 h-1.5 bg-gray-100 dark:bg-palette-dark rounded-full overflow-hidden">
+                                <div
+                                  className="h-full bg-palette-dark dark:bg-palette-orange rounded-full"
+                                  style={{ width: `${Math.round((count / summaryMetrics.totalPosts) * 100)}%` }}
+                                />
+                              </div>
+                              <span className="text-xs font-medium text-gray-500 dark:text-palette-cream/50 w-5 text-right">{count}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
         </div>

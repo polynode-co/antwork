@@ -21,7 +21,6 @@ import {
   calculateBrandDnaCompletion
 } from '@/lib/brand-dna-completion'
 import { WorkspaceSettingsModal } from '@/components/forms/brand-dna/workspace-settings-modal'
-import { calculatePostCount } from '@/lib/campaign-utils'
 import { Calendar as CalendarComponent } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
@@ -198,18 +197,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     maxDate.setDate(maxDate.getDate() + 30)
     return maxDate
   }, [])
-
-  // Calculate number of posts to be generated
-  const postCount = React.useMemo(() => {
-    if (!campaignDetails.startDate || !campaignDetails.endDate || !campaignDetails.postingFrequency) {
-      return 0
-    }
-    return calculatePostCount(
-      campaignDetails.startDate,
-      campaignDetails.endDate,
-      campaignDetails.postingFrequency
-    )
-  }, [campaignDetails.startDate, campaignDetails.endDate, campaignDetails.postingFrequency])
 
   // Validate step 1 (Campaign Setup: name, dates, frequency, platforms, language)
   const isStep1Valid = React.useMemo(() => {
@@ -755,7 +742,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                       onChange={setCampaignGoals}
                       placeholder={t('goalsPlaceholder', { defaultValue: 'Type a goal and press Enter...' })}
                       size="sm"
-                      className="min-h-[180px] max-h-[300px]"
+                      className="min-h-[200px] max-h-[350px]"
                     />
                     <p className="text-xs text-gray-500 dark:text-palette-cream/70">
                       {t('goalsHelp', { defaultValue: 'Add your campaign goals. Press Enter after each one.' })}

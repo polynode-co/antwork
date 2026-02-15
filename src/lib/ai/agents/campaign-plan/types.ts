@@ -5,6 +5,9 @@ export const TOPIC_PROPOSALS = 'topic_proposals';
 export const USER_BRIEF = 'user_brief';
 export const CAMPAIGN_PLATFORMS = 'campaign_platforms';
 export const WEBSITE_KNOWLEDGE = 'website_knowledge';
+export const BRAND_RESEARCH = 'brand_research';
+export const INDUSTRY_RESEARCH = 'industry_research';
+export const BRIEF_RESEARCH = 'brief_research';
 
 export interface BrandContext {
   brandName: string;
@@ -34,6 +37,8 @@ export interface TopicProposal {
 
 export interface TopicPipelineInput {
   brandContext: BrandContext;
+  /** Rich text description of the brand (name, website, tone, audience, themes, products, etc.) */
+  brandDescription: string;
   brief: string;
   platforms: string[];
   numberOfPosts: number;
@@ -42,6 +47,7 @@ export interface TopicPipelineInput {
   language: string;
   existingTopics?: string[];
   dataStoreId?: string;
+  classifiedGoals?: { promotional: string[]; valueOnly: string[] };
 }
 
 export interface TopicPipelineResult {

@@ -2,7 +2,6 @@
 
 import React from 'react'
 import { useRouter } from 'next/navigation'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
   Sparkles,
@@ -230,52 +229,81 @@ export function CampaignGenerationStatus({
   const planState = getPlanCardState()
   const postState = getPostCardState()
 
+  // Progress percentage for post generation
+  const postProgressPercent = postGenerationProgress
+    ? Math.round((postGenerationProgress.current / postGenerationProgress.total) * 100)
+    : 0
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
       {/* Plan Generation Card */}
-      <Card className={`border transition-colors ${
-        planState === 'generating' ? 'border-blue-200 dark:border-blue-800 bg-blue-50/30 dark:bg-blue-900/10' :
-        planState === 'failed' ? 'border-red-200 dark:border-red-800 bg-red-50/30 dark:bg-red-900/10' :
-        'border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter'
-      }`}>
-        <CardContent className="p-4">
+      <div
+        className={`relative overflow-hidden rounded-xl border transition-all ${
+          planState === 'generating' ? 'border-blue-200 dark:border-blue-700/50 shadow-sm shadow-blue-100 dark:shadow-blue-900/20' :
+          planState === 'failed' ? 'border-red-200 dark:border-red-700/50 shadow-sm shadow-red-100 dark:shadow-red-900/20' :
+          planState === 'approved' ? 'border-emerald-200 dark:border-emerald-700/50' :
+          'border-gray-200 dark:border-palette-cream/10'
+        }`}
+      >
+        {/* Accent top border */}
+        <div className={`h-1 w-full ${
+          planState === 'generating' ? 'bg-gradient-to-r from-blue-400 to-blue-600' :
+          planState === 'failed' ? 'bg-gradient-to-r from-red-400 to-red-600' :
+          planState === 'approved' ? 'bg-gradient-to-r from-emerald-400 to-emerald-600' :
+          planState === 'completed' ? 'bg-gradient-to-r from-amber-400 to-amber-600' :
+          'bg-gradient-to-r from-gray-200 to-gray-300 dark:from-palette-cream/10 dark:to-palette-cream/20'
+        }`} />
+
+        <div className={`p-5 ${
+          planState === 'generating' ? 'bg-blue-50/50 dark:bg-blue-950/20' :
+          planState === 'failed' ? 'bg-red-50/50 dark:bg-red-950/20' :
+          'bg-white dark:bg-palette-dark-lighter'
+        }`}>
           <div className="flex items-start justify-between">
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-4">
               {/* Icon */}
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-gray-100 dark:bg-gray-800">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                planState === 'generating' ? 'bg-blue-100 dark:bg-blue-900/40' :
+                planState === 'failed' ? 'bg-red-100 dark:bg-red-900/40' :
+                planState === 'approved' ? 'bg-emerald-100 dark:bg-emerald-900/40' :
+                planState === 'completed' ? 'bg-amber-100 dark:bg-amber-900/40' :
+                'bg-gray-100 dark:bg-palette-cream/5'
+              }`}>
                 {planState === 'generating' ? (
-                  <RefreshCw className="h-4 w-4 text-blue-500 dark:text-blue-400 animate-spin" />
+                  <RefreshCw className="h-5 w-5 text-blue-600 dark:text-blue-400 animate-spin" />
                 ) : planState === 'failed' ? (
-                  <AlertTriangle className="h-4 w-4 text-red-500 dark:text-red-400" />
+                  <AlertTriangle className="h-5 w-5 text-red-500 dark:text-red-400" />
                 ) : planState === 'approved' ? (
-                  <CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-400" />
+                  <CheckCircle2 className="h-5 w-5 text-emerald-500 dark:text-emerald-400" />
                 ) : planState === 'completed' ? (
-                  <Clock className="h-4 w-4 text-amber-500 dark:text-amber-400" />
+                  <Clock className="h-5 w-5 text-amber-500 dark:text-amber-400" />
                 ) : (
-                  <Sparkles className="h-4 w-4 text-gray-400 dark:text-gray-500" />
+                  <Sparkles className="h-5 w-5 text-gray-400 dark:text-gray-500" />
                 )}
               </div>
 
               {/* Content */}
               <div className="flex-1 min-w-0">
-                <h3 className="font-medium text-palette-navy dark:text-palette-cream">
-                  {t('planCard.title')}
-                </h3>
-                <p className={`text-sm mt-0.5 ${
-                  planState === 'generating' ? 'text-blue-600 dark:text-blue-400' :
-                  planState === 'failed' ? 'text-red-600 dark:text-red-400' :
-                  planState === 'approved' ? 'text-emerald-600 dark:text-emerald-400' :
-                  planState === 'completed' ? 'text-amber-600 dark:text-amber-400' :
-                  'text-gray-500 dark:text-palette-cream/60'
-                }`}>
-                  {planState === 'generating' ? t('planCard.generating') :
-                   planState === 'failed' ? t('planCard.failed') :
-                   planState === 'approved' ? t('planCard.approved') :
-                   planState === 'completed' ? t('planCard.pendingReview') :
-                   t('planCard.idle')}
-                </p>
+                <div className="flex items-center gap-2">
+                  <h3 className="font-semibold text-palette-navy dark:text-palette-cream">
+                    {t('planCard.title')}
+                  </h3>
+                  <span className={`inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-full ${
+                    planState === 'generating' ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300' :
+                    planState === 'failed' ? 'bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300' :
+                    planState === 'approved' ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300' :
+                    planState === 'completed' ? 'bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300' :
+                    'bg-gray-100 dark:bg-palette-cream/10 text-gray-500 dark:text-palette-cream/50'
+                  }`}>
+                    {planState === 'generating' ? t('planCard.generating') :
+                     planState === 'failed' ? t('planCard.failed') :
+                     planState === 'approved' ? t('planCard.approved') :
+                     planState === 'completed' ? t('planCard.pendingReview') :
+                     t('planCard.idle')}
+                  </span>
+                </div>
                 {planState === 'failed' && planGenerationError && (
-                  <p className="text-xs text-red-500 dark:text-red-400 mt-1 break-words">
+                  <p className="text-xs text-red-500 dark:text-red-400 mt-1.5 break-words">
                     {getErrorDisplayMessage(planGenerationError)}
                   </p>
                 )}
@@ -283,7 +311,7 @@ export function CampaignGenerationStatus({
             </div>
 
             {/* Action Button */}
-            <div className="flex-shrink-0 ml-2">
+            <div className="flex-shrink-0 ml-3">
               {planState === 'failed' ? (
                 <Button
                   onClick={handleRetryPlan}
@@ -303,70 +331,98 @@ export function CampaignGenerationStatus({
                 <Button
                   onClick={goToPlan}
                   size="sm"
-                  className="bg-gray-900 dark:bg-palette-orange text-white hover:bg-gray-800"
+                  className="bg-palette-navy dark:bg-palette-orange text-white hover:bg-palette-navy/90 dark:hover:bg-palette-orange/90"
                 >
                   <Sparkles className="h-4 w-4 mr-1.5" />
                   {t('reviewPlan')}
                 </Button>
-              ) : planState === 'generating' ? (
-                <div className="flex items-center text-sm text-blue-600 dark:text-blue-400">
-                  <Clock className="h-4 w-4 mr-1" />
-                  {t('processing')}
-                </div>
               ) : null}
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Post Generation Card */}
-      <Card className={`border transition-colors ${
-        postState === 'generating' ? 'border-purple-200 dark:border-purple-800 bg-purple-50/30 dark:bg-purple-900/10' :
-        postState === 'failed' ? 'border-red-200 dark:border-red-800 bg-red-50/30 dark:bg-red-900/10' :
-        'border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter'
-      }`}>
-        <CardContent className="p-4">
+      <div
+        className={`relative overflow-hidden rounded-xl border transition-all ${
+          postState === 'generating' ? 'border-purple-200 dark:border-purple-700/50 shadow-sm shadow-purple-100 dark:shadow-purple-900/20' :
+          postState === 'failed' ? 'border-red-200 dark:border-red-700/50 shadow-sm shadow-red-100 dark:shadow-red-900/20' :
+          postState === 'reviewed' ? 'border-emerald-200 dark:border-emerald-700/50' :
+          'border-gray-200 dark:border-palette-cream/10'
+        }`}
+      >
+        {/* Accent top border / progress bar */}
+        {postState === 'generating' && postGenerationProgress ? (
+          <div className="h-1 w-full bg-purple-100 dark:bg-purple-900/30">
+            <div
+              className="h-full bg-gradient-to-r from-purple-400 to-purple-600 transition-all duration-500 ease-out"
+              style={{ width: `${postProgressPercent}%` }}
+            />
+          </div>
+        ) : (
+          <div className={`h-1 w-full ${
+            postState === 'generating' ? 'bg-gradient-to-r from-purple-400 to-purple-600' :
+            postState === 'failed' ? 'bg-gradient-to-r from-red-400 to-red-600' :
+            postState === 'reviewed' ? 'bg-gradient-to-r from-emerald-400 to-emerald-600' :
+            postState === 'completed' ? 'bg-gradient-to-r from-amber-400 to-amber-600' :
+            'bg-gradient-to-r from-gray-200 to-gray-300 dark:from-palette-cream/10 dark:to-palette-cream/20'
+          }`} />
+        )}
+
+        <div className={`p-5 ${
+          postState === 'generating' ? 'bg-purple-50/50 dark:bg-purple-950/20' :
+          postState === 'failed' ? 'bg-red-50/50 dark:bg-red-950/20' :
+          'bg-white dark:bg-palette-dark-lighter'
+        }`}>
           <div className="flex items-start justify-between">
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-4">
               {/* Icon */}
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-gray-100 dark:bg-gray-800">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                postState === 'generating' ? 'bg-purple-100 dark:bg-purple-900/40' :
+                postState === 'failed' ? 'bg-red-100 dark:bg-red-900/40' :
+                postState === 'reviewed' ? 'bg-emerald-100 dark:bg-emerald-900/40' :
+                postState === 'completed' ? 'bg-amber-100 dark:bg-amber-900/40' :
+                'bg-gray-100 dark:bg-palette-cream/5'
+              }`}>
                 {postState === 'generating' ? (
-                  <RefreshCw className="h-4 w-4 text-purple-500 dark:text-purple-400 animate-spin" />
+                  <RefreshCw className="h-5 w-5 text-purple-600 dark:text-purple-400 animate-spin" />
                 ) : postState === 'failed' ? (
-                  <AlertTriangle className="h-4 w-4 text-red-500 dark:text-red-400" />
+                  <AlertTriangle className="h-5 w-5 text-red-500 dark:text-red-400" />
                 ) : postState === 'reviewed' ? (
-                  <CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-400" />
+                  <CheckCircle2 className="h-5 w-5 text-emerald-500 dark:text-emerald-400" />
                 ) : postState === 'completed' ? (
-                  <Clock className="h-4 w-4 text-amber-500 dark:text-amber-400" />
+                  <Clock className="h-5 w-5 text-amber-500 dark:text-amber-400" />
                 ) : (
-                  <FileText className="h-4 w-4 text-gray-400 dark:text-gray-500" />
+                  <FileText className="h-5 w-5 text-gray-400 dark:text-gray-500" />
                 )}
               </div>
 
               {/* Content */}
               <div className="flex-1 min-w-0">
-                <h3 className="font-medium text-palette-navy dark:text-palette-cream">
-                  {t('postCard.title')}
-                </h3>
-                <p className={`text-sm mt-0.5 ${
-                  postState === 'generating' ? 'text-purple-600 dark:text-purple-400' :
-                  postState === 'failed' ? 'text-red-600 dark:text-red-400' :
-                  postState === 'reviewed' ? 'text-emerald-600 dark:text-emerald-400' :
-                  postState === 'completed' ? 'text-amber-600 dark:text-amber-400' :
-                  'text-gray-500 dark:text-palette-cream/60'
-                }`}>
-                  {postState === 'generating' ? (
-                    postGenerationProgress
-                      ? t('postCard.generatingProgress', { current: postGenerationProgress.current, total: postGenerationProgress.total })
-                      : t('postCard.generating')
-                  ) :
-                   postState === 'failed' ? t('postCard.failed') :
-                   postState === 'reviewed' ? t('postCard.reviewed') :
-                   postState === 'completed' ? t('postCard.pendingReview') :
-                   t('postCard.idle')}
-                </p>
+                <div className="flex items-center gap-2">
+                  <h3 className="font-semibold text-palette-navy dark:text-palette-cream">
+                    {t('postCard.title')}
+                  </h3>
+                  <span className={`inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-full ${
+                    postState === 'generating' ? 'bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300' :
+                    postState === 'failed' ? 'bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300' :
+                    postState === 'reviewed' ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300' :
+                    postState === 'completed' ? 'bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300' :
+                    'bg-gray-100 dark:bg-palette-cream/10 text-gray-500 dark:text-palette-cream/50'
+                  }`}>
+                    {postState === 'generating' ? (
+                      postGenerationProgress
+                        ? t('postCard.generatingProgress', { current: postGenerationProgress.current, total: postGenerationProgress.total })
+                        : t('postCard.generating')
+                    ) :
+                     postState === 'failed' ? t('postCard.failed') :
+                     postState === 'reviewed' ? t('postCard.reviewed') :
+                     postState === 'completed' ? t('postCard.pendingReview') :
+                     t('postCard.idle')}
+                  </span>
+                </div>
                 {postState === 'failed' && postGenerationError && (
-                  <p className="text-xs text-red-500 dark:text-red-400 mt-1 break-words">
+                  <p className="text-xs text-red-500 dark:text-red-400 mt-1.5 break-words">
                     {getErrorDisplayMessage(postGenerationError)}
                   </p>
                 )}
@@ -374,7 +430,7 @@ export function CampaignGenerationStatus({
             </div>
 
             {/* Action Button */}
-            <div className="flex-shrink-0 ml-2">
+            <div className="flex-shrink-0 ml-3">
               {postState === 'failed' ? (
                 <Button
                   onClick={handleRetryPosts}
@@ -389,24 +445,16 @@ export function CampaignGenerationStatus({
                 <Button
                   onClick={goToReview}
                   size="sm"
-                  variant="ghost"
-                  className="bg-gray-900 dark:bg-palette-orange text-white dark:text-white hover:bg-gray-900 hover:text-white dark:hover:bg-palette-orange"
+                  className="bg-palette-navy dark:bg-palette-orange text-white hover:bg-palette-navy/90 dark:hover:bg-palette-orange/90"
                 >
                   <FileText className="h-4 w-4 mr-1.5" />
                   {t('reviewPosts')}
                 </Button>
-              ) : postState === 'generating' ? (
-                <div className="flex items-center text-sm text-purple-600 dark:text-purple-400">
-                  <Clock className="h-4 w-4 mr-1" />
-                  {postGenerationProgress
-                    ? `${postGenerationProgress.current}/${postGenerationProgress.total}`
-                    : t('processing')}
-                </div>
               ) : null}
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   )
 }

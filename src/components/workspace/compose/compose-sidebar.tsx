@@ -120,6 +120,8 @@ interface ComposeSidebarProps {
   // YouTube configuration props
   youtubeConfigs?: Record<string, { privacyStatus?: string }>
   onYoutubeConfigChange?: (accountId: string, config: { privacyStatus?: string }) => void
+  // Callback to report which platforms are in reels section (for validation)
+  onReelsPlatformsChange?: (platforms: string[]) => void
   // Validation context for AI chat
   validationErrors?: string[]
   platformCharacterLimit?: number
@@ -202,6 +204,7 @@ export function ComposeSidebar({
   onInstagramFacebookPostConfigChange,
   youtubeConfigs,
   onYoutubeConfigChange,
+  onReelsPlatformsChange,
   // Validation context for AI chat
   validationErrors = [],
   platformCharacterLimit,
@@ -642,6 +645,7 @@ export function ComposeSidebar({
               onInstagramFacebookPostConfigChange={onInstagramFacebookPostConfigChange}
               youtubeConfigs={youtubeConfigs}
               onYoutubeConfigChange={onYoutubeConfigChange}
+              onReelsPlatformsChange={onReelsPlatformsChange}
             />
           </div>
         </TabsContent>

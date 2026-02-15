@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
-import { Campaign, BrandDNA, CampaignTopic } from '@/types/database';
+import { Campaign, BrandDNA, CampaignTopic, resolveBilingualString, resolveBilingualArray } from '@/types/database';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { buildBrandContext } from '@/lib/ai/shared-helpers';
 import { calculateCreditsFromTokens } from '@/lib/ai-credits';
@@ -8,7 +8,7 @@ import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
 import { checkAICredits } from '@/lib/quota-helpers';
 import { runTopicPipeline } from '@/lib/ai/agents/campaign-plan/topic-pipeline';
 import type { TopicPipelineInput } from '@/lib/ai/agents/campaign-plan/types';
-import { calculatePostCount } from '@/lib/campaign-utils';
+
 
 const adminDb = getAdminDb();
 
@@ -198,9 +198,24 @@ export async function POST(
       console.warn('[Topics API] Failed to fetch workspace datastore:', error);
     }
 
+    // Build rich brand description
+    const brandDescParts: string[] = [];
+    brandDescParts.push(`Brand Name: ${brandDna.brandIdentity?.brandName || 'Unknown'}`);
+    if (brandDna.brandIdentity?.website) brandDescParts.push(`Website: ${brandDna.brandIdentity.website}`);
+    if (brandDna.contentGuidelines?.keyMessages) brandDescParts.push(`Key Messages: ${brandDna.contentGuidelines.keyMessages}`);
+    const tone = resolveBilingualArray(brandDna.contentGuidelines?.toneOfVoice, language);
+    if (tone.length > 0) brandDescParts.push(`Tone of Voice: ${tone.join(', ')}`);
+    const audience = resolveBilingualArray(brandDna.contentGuidelines?.targetAudience, language);
+    if (audience.length > 0) brandDescParts.push(`Target Audience: ${audience.join(', ')}`);
+    const goals = resolveBilingualArray(brandDna.contentGuidelines?.mainGoals, language);
+    if (goals.length > 0) brandDescParts.push(`Brand Goals: ${goals.join(', ')}`);
+    const guidance = resolveBilingualString(brandDna.contentGuidelines?.additionalGuidance, language);
+    if (guidance) brandDescParts.push(`Additional Guidance: ${guidance}`);
+
     // Generate 5 additional topics
     const pipelineInput: TopicPipelineInput = {
       brandContext,
+      brandDescription: brandDescParts.join('\n'),
       brief,
       platforms,
       numberOfPosts: 4, // Will generate ceil(4*1.5) = 6 new topics

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
-import { Campaign, BrandDNA } from '@/types/database';
+import { Campaign, BrandDNA, resolveBilingualString, resolveBilingualArray } from '@/types/database';
 import { buildBrandContext } from '@/lib/ai/shared-helpers';
 import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
@@ -79,8 +79,34 @@ export async function POST(
 
     const brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
 
-    // Validate V2 brief exists
-    const brief = campaign.settings?.brief;
+    // Build structured brief from individual goals (with promotional/value labels)
+    const campaignGoals: string[] = campaign.settings?.goals || [];
+    const rawBrief = campaign.settings?.brief;
+    const brandName = (brandDna.brandIdentity?.brandName || '').toLowerCase();
+
+    let brief: string;
+    const classifiedGoalsForPipeline: { promotional: string[]; valueOnly: string[] } = { promotional: [], valueOnly: [] };
+    if (campaignGoals.length > 0) {
+      // Classify each goal: if it mentions the brand name, product, trial, sign up, etc. → promotional
+      const promotionalKeywords = ['trial', 'prueba', 'sign up', 'registr', 'free', 'gratis', 'lead', 'conversion', 'sell', 'vend', 'buy', 'compr', 'pricing', 'precio', 'discount', 'descuento', 'promo', 'offer', 'oferta', 'cta', 'call to action'];
+      const classifiedGoals = campaignGoals.map((goal, i) => {
+        const goalLower = goal.toLowerCase();
+        const isPromotional = (brandName && goalLower.includes(brandName)) ||
+          promotionalKeywords.some(kw => goalLower.includes(kw));
+        const label = isPromotional ? 'PROMOTIONAL' : 'VALUE-ONLY';
+        const labeledGoal = `GOAL ${i + 1} [${label}]: ${goal}`;
+        if (isPromotional) {
+          classifiedGoalsForPipeline.promotional.push(labeledGoal);
+        } else {
+          classifiedGoalsForPipeline.valueOnly.push(labeledGoal);
+        }
+        return labeledGoal;
+      });
+      brief = classifiedGoals.join('\n');
+    } else {
+      brief = rawBrief || '';
+    }
+
     if (!brief || !brief.trim()) {
       await adminDb.collection('campaigns').doc(campaignId).update({
         planGenerationStatus: 'failed',
@@ -132,6 +158,47 @@ export async function POST(
       knowledgeBase: knowledgeBaseData,
     };
 
+    // Build a rich text description of the brand for the AI agents
+    const brandDescParts: string[] = [];
+    const bName = brandDna.brandIdentity?.brandName || 'Unknown Brand';
+    brandDescParts.push(`Brand Name: ${bName}`);
+    if (brandDna.brandIdentity?.website) {
+      brandDescParts.push(`Website: ${brandDna.brandIdentity.website}`);
+    }
+    if (brandDna.contentGuidelines?.keyMessages) {
+      brandDescParts.push(`Key Messages: ${brandDna.contentGuidelines.keyMessages}`);
+    }
+    const toneOfVoice = resolveBilingualArray(brandDna.contentGuidelines?.toneOfVoice, planLanguage);
+    if (toneOfVoice.length > 0) {
+      brandDescParts.push(`Tone of Voice: ${toneOfVoice.join(', ')}`);
+    }
+    const targetAudience = resolveBilingualArray(brandDna.contentGuidelines?.targetAudience, planLanguage);
+    if (targetAudience.length > 0) {
+      brandDescParts.push(`Target Audience: ${targetAudience.join(', ')}`);
+    }
+    const mainGoals = resolveBilingualArray(brandDna.contentGuidelines?.mainGoals, planLanguage);
+    if (mainGoals.length > 0) {
+      brandDescParts.push(`Brand Goals: ${mainGoals.join(', ')}`);
+    }
+    const contentThemes = brandDna.contentGuidelines?.contentThemes;
+    if (contentThemes && Array.isArray(contentThemes) && contentThemes.length > 0) {
+      brandDescParts.push(`Content Themes: ${contentThemes.join(', ')}`);
+    }
+    const additionalGuidance = resolveBilingualString(brandDna.contentGuidelines?.additionalGuidance, planLanguage);
+    if (additionalGuidance) {
+      brandDescParts.push(`Additional Guidance: ${additionalGuidance}`);
+    }
+    if (knowledgeBaseData?.products && knowledgeBaseData.products.length > 0) {
+      const productsStr = knowledgeBaseData.products.map(p => {
+        let s = `- ${p.name}: ${p.description}`;
+        if (p.keyFeatures?.length) s += ` (Features: ${p.keyFeatures.join(', ')})`;
+        if (p.pricing) s += ` (Pricing: ${p.pricing})`;
+        return s;
+      }).join('\n');
+      brandDescParts.push(`Products/Services:\n${productsStr}`);
+    }
+    const brandDescription = brandDescParts.join('\n');
+
     // Parse dates
     const parseFirestoreDate = (date: unknown): Date => {
       if (!date) return new Date();
@@ -179,8 +246,12 @@ export async function POST(
     }
 
     // Run V2 topic pipeline
+    console.log(`[Topic Generation Task] Brand description (${brandDescription.length} chars):\n${brandDescription}`);
+    console.log(`[Topic Generation Task] Campaign goals:\n${brief}`);
+
     const pipelineInput: TopicPipelineInput = {
       brandContext,
+      brandDescription,
       brief,
       platforms,
       numberOfPosts,
@@ -188,6 +259,9 @@ export async function POST(
       endDate: endDate.toISOString(),
       language: planLanguage,
       dataStoreId,
+      classifiedGoals: classifiedGoalsForPipeline.promotional.length > 0 || classifiedGoalsForPipeline.valueOnly.length > 0
+        ? classifiedGoalsForPipeline
+        : undefined,
     };
 
     const result = await runTopicPipeline(pipelineInput);

@@ -353,41 +353,14 @@ export function ComposeCanvas({
     onValidationChangeRef.current?.(!hasErrors)
   }, [])
 
-  // Compute which platforms are in the reels/shorts section
-  // A platform is considered to be in reels section if:
-  // 1. It's TikTok or YouTube (reels-only platforms), OR
-  // 2. It's Facebook or Instagram AND there are other reels-only platforms selected (TikTok/YouTube)
-  const reelsPlatforms = React.useMemo(() => {
-    const reelsOnlyPlatforms = ['tiktok', 'youtube']
-    const dualModePlatforms = ['facebook', 'instagram']
-    
-    const selectedAccounts = editPlatforms
-      .map(platformId => socialAccounts.find(acc => acc.id === platformId))
-      .filter(acc => acc !== undefined)
-    
-    const hasReelsOnlyPlatforms = selectedAccounts.some(acc => 
-      reelsOnlyPlatforms.includes(acc.platform.toLowerCase())
-    )
-    
-    // If any reels-only platforms (TikTok/YouTube) are selected,
-    // then dual-mode platforms (Facebook/Instagram) are also in reels section
-    if (hasReelsOnlyPlatforms) {
-      return editPlatforms.filter(platformId => {
-        const account = socialAccounts.find(acc => acc.id === platformId)
-        if (!account) return false
-        const platform = account.platform.toLowerCase()
-        return reelsOnlyPlatforms.includes(platform) || dualModePlatforms.includes(platform)
-      })
-    }
-    
-    // If no reels-only platforms are selected, check if ONLY dual-mode platforms are selected
-    // In this case, they might still be in reels section based on context, but we default to posts
-    return editPlatforms.filter(platformId => {
-      const account = socialAccounts.find(acc => acc.id === platformId)
-      if (!account) return false
-      return reelsOnlyPlatforms.includes(account.platform.toLowerCase())
-    })
-  }, [editPlatforms, socialAccounts])
+  // Track which platforms are in the reels/shorts section
+  // This is reported by ComposeActions which knows the user's section selection
+  const [reelsPlatforms, setReelsPlatforms] = React.useState<string[]>([])
+
+  // Stable callback for reels platforms changes
+  const handleReelsPlatformsChange = React.useCallback((platforms: string[]) => {
+    setReelsPlatforms(platforms)
+  }, [])
 
   // Compute validation context for AI chat tab
   const aiChatValidationContext = React.useMemo(() => {
@@ -2048,6 +2021,7 @@ export function ComposeCanvas({
                         }
                         hideActionsBar
                         pinterestBoardIds={pinterestBoardIds}
+                        topicTitle={editingPost?.topicTitle}
                       />
                     </div>
                   )
@@ -2117,6 +2091,7 @@ export function ComposeCanvas({
                     isPlatformOptimized={isPlatformOptimized}
                     optimizedPlatformTexts={platformTexts}
                     pinterestBoardIds={pinterestBoardIds}
+                    topicTitle={editingPost?.topicTitle}
                   />
                   </div>
                 )
@@ -2272,6 +2247,7 @@ export function ComposeCanvas({
           onInstagramFacebookPostConfigChange={onInstagramFacebookPostConfigChange}
           youtubeConfigs={youtubeConfigs}
           onYoutubeConfigChange={onYoutubeConfigChange}
+          onReelsPlatformsChange={handleReelsPlatformsChange}
           onPlatformSelect={(platformId) => {
             const postId = displayPost?.id || draftPost?.id || 'draft-preview'
             setSelectedPlatformForView(prev => {

@@ -2,9 +2,15 @@
 
 import React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
-import { Calendar, CheckCircle2, XCircle, FileText, CheckCheck, ArrowLeft, Sparkles, Plus, RotateCcw } from 'lucide-react'
+import { Calendar, CheckCircle2, XCircle, FileText, CheckCheck, ArrowLeft, Sparkles, Plus, RotateCcw, MoreHorizontal, Trash2 } from 'lucide-react'
 import { ScheduledPost } from '@/types/database'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 
 export interface PostReviewDecision {
   postId: string
@@ -41,6 +47,8 @@ export interface CampaignPostsSidebarProps {
   postsWithDecisionsCount?: number
   // Add post button for plan page
   onAddPost?: () => void
+  // Delete post
+  onDeletePost?: (postId: string) => void
   totalPublications?: number
 }
 
@@ -67,12 +75,12 @@ export function CampaignPostsSidebar({
   pendingPostsCount = 0,
   postsWithDecisionsCount = 0,
   onAddPost,
+  onDeletePost,
   totalPublications,
 }: CampaignPostsSidebarProps) {
   const locale = useLocale()
   // Determine which translation namespace to use based on title
-  const isPlanPage = title === 'Campaign Plan' || title?.includes('Plan')
-  const tSidebar = useTranslations(isPlanPage ? 'campaigns.plan.sidebar' : 'campaigns.review.sidebar')
+  const tSidebar = useTranslations('campaigns.review.sidebar')
   const sortedPosts = [...posts].sort((a, b) => {
     // Check if posts are planned posts (have IDs like "planned-0", "planned-1", etc.)
     const aIsPlanned = typeof a.id === 'string' && a.id.startsWith('planned-')
@@ -308,7 +316,7 @@ export function CampaignPostsSidebar({
         {/* Posts List */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 sidebar-scrollbar">
           <h3 className="text-sm font-semibold mb-4 text-sidebar-foreground">{tSidebar('posts')}</h3>
-          <div className="space-y-2 pb-4">
+          <div className="space-y-1 pb-4 -mx-1">
             {/* Post Entries */}
             {sortedPosts.map((post, index) => {
               const decision = getPostDecision(post.id)
@@ -325,11 +333,11 @@ export function CampaignPostsSidebar({
                       onViewChange('post')
                     }
                   }}
-                  className={`flex items-center gap-2 transition-all rounded-lg p-2 -mx-2 cursor-pointer ${
+                  className={`group flex items-center gap-2 transition-all duration-200 rounded-xl px-3 py-2 cursor-pointer ${
                     isSelected ? 'bg-black/10' : ''
-                  } hover:bg-black/5 hover:shadow-sm`}
+                  } hover:bg-black/[0.07] hover:shadow-sm`}
                 >
-                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all flex-shrink-0 ${
+                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-200 flex-shrink-0 group-hover:scale-110 group-hover:shadow-md ${
                     isSelected
                       ? 'bg-sidebar-primary text-sidebar-primary-foreground'
                       : decision === 'approve'
@@ -351,17 +359,41 @@ export function CampaignPostsSidebar({
                     )}
                   </div>
                   <div className="flex-1 min-w-0 flex items-center gap-2 overflow-hidden">
-                    <div className={`text-xs font-medium transition-all truncate flex-1 min-w-0 ${
+                    <div className={`text-xs font-medium transition-all duration-200 truncate flex-1 min-w-0 group-hover:text-sidebar-foreground ${
                       isSelected
-                        ? 'text-sidebar-foreground font-semibold' 
-                        : 'text-sidebar-foreground'
+                        ? 'text-sidebar-foreground font-semibold'
+                        : 'text-sidebar-foreground/80'
                     }`}>
                       {truncateText(displayText, 50)}
                     </div>
-                    <div className="text-xs text-sidebar-foreground/70 flex items-center gap-1 flex-shrink-0 whitespace-nowrap">
+                    <div className="text-xs text-sidebar-foreground/50 group-hover:text-sidebar-foreground/70 transition-all duration-200 flex items-center gap-1 flex-shrink-0 whitespace-nowrap">
                       <span>{formatPostDate(post.scheduledFor)}</span>
                     </div>
                   </div>
+                  {onDeletePost && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          onClick={(e) => e.stopPropagation()}
+                          className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 p-1 rounded-md hover:bg-black/10 flex-shrink-0"
+                        >
+                          <MoreHorizontal className="h-3.5 w-3.5 text-sidebar-foreground/60" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent side="bottom" align="start" sideOffset={4} className="z-[60] w-40">
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            onDeletePost(post.id)
+                          }}
+                          className="text-red-600 dark:text-red-400 focus:text-red-600 dark:focus:text-red-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5 mr-2" />
+                          {tSidebar('deletePost')}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
                 </div>
               )
             })}

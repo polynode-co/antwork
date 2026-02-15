@@ -336,6 +336,7 @@ export interface Campaign {
     // Content generation language
     language?: string; // Language code for AI content generation (e.g., 'en', 'es', 'fr')
     brief?: string;
+    goals?: string[];
   };
 }
 
@@ -388,7 +389,9 @@ export interface ScheduledPost {
   theme?: string; // e.g., "Product Education"
   toneOfVoice?: string; // e.g., "Professional" (legacy, use voice instead)
   postFocus?: string; // Free text (1-2 sentences) describing the post focus
-  planPostNumber?: number | null; // Post number from campaign plan (1-based) to maintain consistency with plan page
+  planPostNumber?: number | null;
+  topicId?: string | null;
+  topicTitle?: string | null; // Post number from campaign plan (1-based) to maintain consistency with plan page
   // New planning labels
   goal?: string; // e.g., "Educate", "Entertain", "Start a conversation"
   voice?: string; // e.g., "Expert", "Casual", "Bold / opinionated"

@@ -29,11 +29,10 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   const pathname = useSafePathname()
   const workspaceId = params.workspaceId as string
   
-  // Check if we're on plan, review, or select page - these pages will render their own sidebar or don't need it
-  const isPlanPage = pathname?.includes('/plan')
+  // Check if we're on review or select page - these pages will render their own sidebar or don't need it
   const isReviewPage = pathname?.includes('/review')
   const isSelectPage = pathname?.includes('/socials/') && pathname?.includes('/select')
-  const shouldHideAppSidebar = isPlanPage || isReviewPage || isSelectPage
+  const shouldHideAppSidebar = isReviewPage || isSelectPage
 
   useEffect(() => {
     setMounted(true)
@@ -71,10 +70,10 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   const isCalendarPage = pathname?.includes('/calendar') || false
   const isComposePage = pathname?.includes('/compose') || false
   
-  // Check if current route uses campaign posts sidebar (plan or review pages)
-  const isCampaignPlanOrReviewPage = pathname?.includes('/campaigns/') && (pathname?.includes('/plan') || pathname?.includes('/review')) || false
-  
-  const isFullWidthPage = isCalendarPage || isComposePage || isCampaignPlanOrReviewPage
+  // Check if current route uses campaign posts sidebar (review page)
+  const isCampaignReviewPage = pathname?.includes('/campaigns/') && pathname?.includes('/review') || false
+
+  const isFullWidthPage = isCalendarPage || isComposePage || isCampaignReviewPage
   
   // Select page should render without any workspace chrome (sidebar, header, mobile nav)
   if (isSelectPage) {
@@ -97,8 +96,8 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
             <AppSidebar variant="inset" />
           )}
           <SidebarInset className="bg-white dark:bg-background min-w-0">
-            {/* Workspace Header - shown for all pages except compose, calendar, plan, and review */}
-            {mounted && !isComposePage && !isCalendarPage && !isPlanPage && !isReviewPage && <WorkspaceHeader showCampaignSidebar={shouldHideAppSidebar} />}
+            {/* Workspace Header - shown for all pages except compose, calendar, and review */}
+            {mounted && !isComposePage && !isCalendarPage && !isReviewPage && <WorkspaceHeader showCampaignSidebar={shouldHideAppSidebar} />}
 
             <div className={`flex flex-1 min-w-0 flex-col ${isFullWidthPage ? 'overflow-hidden h-screen' : 'overflow-auto'} w-full pb-16 md:pb-0 bg-white dark:bg-background`}>
               {isFullWidthPage ? (
