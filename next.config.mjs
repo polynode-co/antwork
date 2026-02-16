@@ -217,13 +217,13 @@ const nextConfig = {
       },
       // Blog slug renames (2026-02-16)
       {
-        source: '/:locale/blog/social-media-management-pricing-the-value-of-ai-for-on',
-        destination: '/:locale/blog/decoding-social-media-management-pricing',
+        source: '/blog/social-media-management-pricing-the-value-of-ai-for-on',
+        destination: '/blog/decoding-social-media-management-pricing',
         permanent: true,
       },
       {
-        source: '/:locale/blog/free-ai-social-media-post-generators-the-hidden-costs-of',
-        destination: '/:locale/blog/free-ai-social-media-post-generators-the-hidden-costs',
+        source: '/blog/free-ai-social-media-post-generators-the-hidden-costs-of',
+        destination: '/blog/free-ai-social-media-post-generators-the-hidden-costs',
         permanent: true,
       },
       {
