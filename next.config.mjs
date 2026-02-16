@@ -215,9 +215,30 @@ const nextConfig = {
         destination: '/:locale/socials/:platform',
         permanent: true,
       },
+      // Blog slug renames (2026-02-16)
+      {
+        source: '/:locale/blog/social-media-management-pricing-the-value-of-ai-for-on',
+        destination: '/:locale/blog/decoding-social-media-management-pricing',
+        permanent: true,
+      },
+      {
+        source: '/:locale/blog/free-ai-social-media-post-generators-the-hidden-costs-of',
+        destination: '/:locale/blog/free-ai-social-media-post-generators-the-hidden-costs',
+        permanent: true,
+      },
+      {
+        source: '/:locale/blog/las-mejores-herramientas-de-gestion-de-redes-sociales-con',
+        destination: '/:locale/blog/las-mejores-herramientas-de-gestion-de-redes-sociales-con-ia',
+        permanent: true,
+      },
+      {
+        source: '/:locale/blog/las-redes-sociales-mas-utilizadas-en-20242025-guia-para',
+        destination: '/:locale/blog/las-redes-sociales-mas-utilizadas-en-20242025-guia',
+        permanent: true,
+      },
     ];
   },
-  
+
   // Image optimization
   images: {
     // Allow unoptimized images for external domains (needed for brand extraction logos)
