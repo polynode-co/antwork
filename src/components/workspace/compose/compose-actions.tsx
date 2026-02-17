@@ -975,8 +975,8 @@ export function ComposeActions({
         </DialogContent>
       </Dialog>
 
-      {/* Publishing Options Section - Only show in compose mode */}
-      {mode === 'compose' && socialAccounts.length > 0 && (
+      {/* Publishing Options Section - Show in both compose and review modes */}
+      {(mode === 'compose' || mode === 'review') && socialAccounts.length > 0 && (
         <div className="flex flex-col gap-4 w-full min-w-0">
           <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('publishingOptions')}</span>
           
@@ -1596,8 +1596,8 @@ export function ComposeActions({
         </div>
       )}
 
-      {/* Date/Time Picker for Review Mode */}
-      {mode === 'review' && editDate !== undefined && editTime !== undefined && (
+      {/* Date/Time Picker for Review Mode - hide when compose-style date picker is shown */}
+      {mode === 'review' && !onPublishModeChange && editDate !== undefined && editTime !== undefined && (
         <div className={cn("flex flex-col gap-4 w-full min-w-0", isReadOnly && "opacity-50 cursor-not-allowed [&_*]:pointer-events-none")}>
           <span className="text-sm font-semibold text-gray-900 dark:text-palette-cream uppercase tracking-wide">{t('chooseDateTime')}</span>
           <div className="w-full min-w-0">

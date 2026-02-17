@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     const authenticatedUserId = authResult.userId;
 
     const body = await request.json();
-    const { userId, workspaceId, campaignId, content, scheduledFor, platforms, status, platformMetadata, platformTexts, publishNow } = body;
+    const { userId, workspaceId, campaignId, content, scheduledFor, platforms, status, platformMetadata, platformTexts, publishNow, topicId, topicTitle } = body;
 
     // Validate required fields (campaignId is optional, content can be empty for drafts)
     // NOTE: Both "Post Now" and "Schedule" buttons use status: 'scheduled' (not 'draft')
@@ -329,7 +329,7 @@ export async function POST(request: NextRequest) {
     // Create the post in Firestore - this will only execute if validation succeeded
     const postData: Record<string, unknown> = {
       workspaceId,
-      campaignId,
+      campaignId: campaignId ?? null,
       ownerId: userId,
       content: content || { text: '' },
       scheduledFor: admin.firestore.Timestamp.fromDate(scheduledDate),
@@ -340,6 +340,12 @@ export async function POST(request: NextRequest) {
       createdBy: userId,
       updatedBy: userId,
     };
+
+    // Add topic reference if provided
+    if (topicId) {
+      postData.topicId = topicId;
+      if (topicTitle) postData.topicTitle = topicTitle;
+    }
 
     // Add platformMetadata if provided (e.g., Pinterest board IDs)
     if (platformMetadata && typeof platformMetadata === 'object') {
@@ -354,6 +360,25 @@ export async function POST(request: NextRequest) {
 
     const postRef = await adminDb.collection('posts').add(postData);
     const postId = postRef.id;
+
+    // Update workspace topic status to 'used' if topicId is provided
+    if (topicId && !isDraft) {
+      try {
+        const topicRef = adminDb.collection('workspace_topics').doc(topicId);
+        const topicDoc = await topicRef.get();
+        if (topicDoc.exists) {
+          const existingPostIds = topicDoc.data()?.postIds || [];
+          await topicRef.update({
+            status: 'used',
+            postIds: [...existingPostIds, postId],
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+        }
+      } catch (topicError) {
+        console.error('Error updating workspace topic:', topicError);
+        // Don't fail the post creation if topic update fails
+      }
+    }
 
     // Only schedule Cloud Tasks for scheduled posts (not drafts)
     if (!isDraft) {

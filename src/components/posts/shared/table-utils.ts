@@ -209,21 +209,16 @@ export const getPublishedUrl = (
 // Get date display for a post
 export const getDateDisplay = (post: ScheduledPost): string => {
   if (post.status === 'draft') {
-    return `Last edited ${post.updatedAt.toLocaleDateString('en-US', { 
-      month: 'short', 
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    })}`
+    return '—'
   }
-  
-  return `${post.scheduledFor.toLocaleDateString('en-US', { 
-    month: 'short', 
+
+  return `${post.scheduledFor.toLocaleDateString('en-US', {
+    month: 'short',
     day: 'numeric',
     year: 'numeric'
-  })} at ${post.scheduledFor.toLocaleTimeString('en-US', { 
-    hour: '2-digit', 
-    minute: '2-digit' 
+  })} at ${post.scheduledFor.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit'
   })}`
 }
 

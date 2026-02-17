@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { useAuth } from '@/components/auth/auth-context';
 import { DatabaseService } from '@/services/database-service';
-import { Workspace, Campaign, ScheduledPost } from '@/types/database';
+import { Workspace, Campaign, ScheduledPost, WorkspaceTopic } from '@/types/database';
 
 interface WorkspaceContextType {
   currentWorkspace: Workspace | null;
@@ -11,10 +11,13 @@ interface WorkspaceContextType {
   workspaces: Workspace[];
   campaigns: Campaign[];
   scheduledPosts: ScheduledPost[];
+  workspaceTopics: WorkspaceTopic[];
+  topicsLoading: boolean;
   setCurrentWorkspace: (workspace: Workspace | null) => void;
   setCurrentCampaign: (campaign: Campaign | null) => void;
   refreshData: () => Promise<void>;
   refreshPosts: () => Promise<void>;
+  refreshTopics: () => Promise<void>;
   updateWorkspaceSearchConfig: (searchConfig: Workspace['searchConfig']) => void;
   loading: boolean;
   campaignsLoading: boolean;
@@ -29,6 +32,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [scheduledPosts, setScheduledPosts] = useState<ScheduledPost[]>([]);
+  const [workspaceTopics, setWorkspaceTopics] = useState<WorkspaceTopic[]>([]);
+  const [topicsLoading, setTopicsLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [campaignsLoading, setCampaignsLoading] = useState(false);
 
@@ -63,6 +68,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           // Fetch all posts for this workspace (including posts without campaigns)
           const allPosts = await DatabaseService.getScheduledPostsByWorkspace(currentWorkspace.id);
           setScheduledPosts(allPosts);
+
+          // Fetch all topics for this workspace
+          const topicsToken = await user.getIdToken();
+          const allTopics = await DatabaseService.getTopicsByWorkspace(currentWorkspace.id, topicsToken);
+          setWorkspaceTopics(allTopics);
         } catch (error) {
           console.error('Error refreshing campaigns:', error);
         } finally {
@@ -77,6 +87,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid, currentWorkspace]);
 
   const refreshPosts = useCallback(async () => {
@@ -97,12 +108,32 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       const allPosts = await DatabaseService.getScheduledPostsByWorkspace(currentWorkspace.id);
       console.log('[WorkspaceContext] Fetched posts:', allPosts.length);
       setScheduledPosts(allPosts);
+
+      // Fetch all topics for this workspace
+      const topicsToken = await user.getIdToken();
+      const allTopics = await DatabaseService.getTopicsByWorkspace(currentWorkspace.id, topicsToken);
+      setWorkspaceTopics(allTopics);
     } catch (error) {
       console.error('[WorkspaceContext] Error refreshing posts:', error);
     } finally {
       setCampaignsLoading(false);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentWorkspace?.id, user?.uid]);
+
+  const refreshTopics = useCallback(async () => {
+    if (!currentWorkspace?.id || !user) return;
+    try {
+      setTopicsLoading(true);
+      const topicsToken = await user.getIdToken();
+      const allTopics = await DatabaseService.getTopicsByWorkspace(currentWorkspace.id, topicsToken);
+      setWorkspaceTopics(allTopics);
+    } catch (error) {
+      console.error('[WorkspaceContext] Error refreshing topics:', error);
+    } finally {
+      setTopicsLoading(false);
+    }
+  }, [currentWorkspace?.id, user]);
 
   const setCurrentWorkspace = useCallback(async (workspace: Workspace | null) => {
     setCurrentWorkspaceState(workspace);
@@ -111,6 +142,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setCampaigns([]);
     setCurrentCampaignState(null);
     setScheduledPosts([]);
+    setWorkspaceTopics([]);
     
     if (workspace && user?.uid) {
       try {
@@ -136,12 +168,18 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         // Fetch all posts for this workspace (including posts without campaigns)
         const allPosts = await DatabaseService.getScheduledPostsByWorkspace(workspace.id);
         setScheduledPosts(allPosts);
+
+        // Fetch all topics for this workspace
+        const topicsToken = await user.getIdToken();
+        const allTopics = await DatabaseService.getTopicsByWorkspace(workspace.id, topicsToken);
+        setWorkspaceTopics(allTopics);
       } catch (error) {
         console.error('Error fetching campaigns:', error);
       } finally {
         setCampaignsLoading(false);
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid, updateUserProfile]);
 
   const setCurrentCampaign = useCallback(async (campaign: Campaign | null) => {
@@ -178,10 +216,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         workspaces,
         campaigns,
         scheduledPosts,
+        workspaceTopics,
+        topicsLoading,
         setCurrentWorkspace,
         setCurrentCampaign,
         refreshData,
         refreshPosts,
+        refreshTopics,
         updateWorkspaceSearchConfig,
         loading,
         campaignsLoading,

@@ -1,0 +1,1798 @@
+'use client'
+
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
+import { useTranslations } from 'next-intl'
+import { ArrowUp, Trash2, Loader2, Pencil, BarChart3, Target, Palette, Lightbulb, X, Plus, ImagePlus, Check, Globe, FileText, Share2, Settings, Megaphone, BookOpen, PenTool, RefreshCw, Search, Download, Sparkles, Calendar, Send, ExternalLink, Clock, type LucideIcon } from 'lucide-react'
+import Markdown from 'react-markdown'
+import { useRouter } from 'next/navigation'
+import { useLocale } from 'next-intl'
+import { useWorkspace } from '@/contexts/workspace-context'
+import { useAuth } from '@/components/auth/auth-context'
+import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
+import type { MediaFile } from '@/components/ui/media-upload'
+import { StorageService } from '@/services/storage-service'
+import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+
+/**
+ * AntHead — An ant head with antennae.
+ * - `animate`: when true the head wiggles and antennae wave (used for thinking state)
+ * - `hoverAnimate`: when true, hover triggers the same animation
+ */
+function AntHead({
+  size = 'md',
+  animate = false,
+  hoverAnimate = false,
+}: {
+  size?: 'sm' | 'md' | 'lg'
+  animate?: boolean
+  hoverAnimate?: boolean
+}) {
+  const sizes = { sm: 'w-6 h-6', md: 'w-9 h-9', lg: 'w-11 h-11' }
+  const cls = [
+    sizes[size],
+    'text-palette-orange',
+    animate ? 'ant-head-animate' : '',
+    hoverAnimate && !animate ? 'ant-head-hover' : '',
+  ].filter(Boolean).join(' ')
+
+  return (
+    <>
+      <style>{`
+        /* Head wiggle */
+        @keyframes ant-head-wiggle {
+          0%, 100% { transform: rotate(0deg); }
+          20% { transform: rotate(6deg); }
+          40% { transform: rotate(-5deg); }
+          60% { transform: rotate(4deg); }
+          80% { transform: rotate(-3deg); }
+        }
+        /* Left antenna wave */
+        @keyframes ant-antenna-left {
+          0%, 100% { transform: rotate(0deg); }
+          25% { transform: rotate(-12deg); }
+          50% { transform: rotate(4deg); }
+          75% { transform: rotate(-8deg); }
+        }
+        /* Right antenna wave */
+        @keyframes ant-antenna-right {
+          0%, 100% { transform: rotate(0deg); }
+          25% { transform: rotate(12deg); }
+          50% { transform: rotate(-4deg); }
+          75% { transform: rotate(8deg); }
+        }
+        /* Always animate */
+        .ant-head-animate .ant-head-group {
+          animation: ant-head-wiggle 0.8s ease-in-out infinite;
+          transform-origin: 50% 60%;
+        }
+        .ant-head-animate .ant-antenna-l {
+          animation: ant-antenna-left 0.6s ease-in-out infinite;
+          transform-origin: 52% 48%;
+        }
+        .ant-head-animate .ant-antenna-r {
+          animation: ant-antenna-right 0.6s ease-in-out infinite 0.1s;
+          transform-origin: 48% 48%;
+        }
+        /* Hover animate */
+        .ant-head-hover:hover .ant-head-group {
+          animation: ant-head-wiggle 0.8s ease-in-out infinite;
+          transform-origin: 50% 60%;
+        }
+        .ant-head-hover:hover .ant-antenna-l {
+          animation: ant-antenna-left 0.6s ease-in-out infinite;
+          transform-origin: 52% 48%;
+        }
+        .ant-head-hover:hover .ant-antenna-r {
+          animation: ant-antenna-right 0.6s ease-in-out infinite 0.1s;
+          transform-origin: 48% 48%;
+        }
+      `}</style>
+      <svg viewBox="0 0 100 100" className={cls} fill="currentColor">
+        <g className="ant-head-group">
+          {/* Left antenna */}
+          <g className="ant-antenna-l">
+            <path d="M38 42 Q30 20 18 10" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+            <circle cx="17" cy="9" r="4" />
+          </g>
+          {/* Right antenna */}
+          <g className="ant-antenna-r">
+            <path d="M62 42 Q70 20 82 10" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+            <circle cx="83" cy="9" r="4" />
+          </g>
+          {/* Head shape */}
+          <ellipse cx="50" cy="60" rx="30" ry="32" />
+          {/* Eyes */}
+          <ellipse cx="39" cy="54" rx="5.5" ry="6" fill="white" />
+          <ellipse cx="61" cy="54" rx="5.5" ry="6" fill="white" />
+          <ellipse cx="40" cy="55" rx="2.5" ry="3" fill="#1a1a1a" />
+          <ellipse cx="62" cy="55" rx="2.5" ry="3" fill="#1a1a1a" />
+          {/* Mandibles */}
+          <path d="M40 82 Q38 92 32 95" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+          <path d="M60 82 Q62 92 68 95" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+        </g>
+      </svg>
+    </>
+  )
+}
+
+function ThinkingAnt() {
+  return (
+    <div className="flex items-center gap-3 py-2">
+      <AntHead size="lg" animate />
+    </div>
+  )
+}
+
+const draftPlatformIcon = (platform: string): { icon: string; isImage: boolean; bgColor: string } => {
+  switch (platform.toLowerCase()) {
+    case 'linkedin': return { icon: 'in', isImage: false, bgColor: 'bg-[#0A66C2]' }
+    case 'x': return { icon: '𝕏', isImage: false, bgColor: 'bg-black' }
+    case 'facebook': return { icon: 'f', isImage: false, bgColor: 'bg-[#1877F2]' }
+    case 'threads': return { icon: '/threads-logo.webp', isImage: true, bgColor: 'bg-black' }
+    case 'youtube': return { icon: '/youtube-logo.svg', isImage: true, bgColor: 'bg-white' }
+    case 'instagram': return { icon: '/instagram-logo.png', isImage: true, bgColor: 'bg-gradient-to-br from-[#833AB4] via-[#FD1D1D] to-[#F77737]' }
+    case 'tiktok': return { icon: '/tiktok-logo.svg', isImage: true, bgColor: 'bg-white' }
+    case 'pinterest': return { icon: '/pinterest-logo.svg', isImage: true, bgColor: 'bg-white' }
+    case 'bluesky': return { icon: '🦋', isImage: false, bgColor: 'bg-[#0085FF]' }
+    default: return { icon: '?', isImage: false, bgColor: 'bg-gray-500' }
+  }
+}
+
+function DraftPostCard({ draft, onSave, onIterate, onEdit, onPlatformsChange, connectedPlatforms }: {
+  draft: NonNullable<Message['draftPost']>
+  onSave?: (action: 'draft' | 'schedule' | 'publish_now', scheduledFor?: string) => void
+  onIterate?: () => void
+  onEdit?: () => void
+  onPlatformsChange?: (platforms: string[]) => void
+  connectedPlatforms: { platform: string; label: string }[]
+}) {
+  const t = useTranslations('agent')
+  const [showSchedulePicker, setShowSchedulePicker] = useState(false)
+  const [scheduleDate, setScheduleDate] = useState('')
+  const [scheduleTime, setScheduleTime] = useState('')
+
+  const platformLabels: Record<string, string> = {
+    linkedin: 'LinkedIn',
+    x: 'X',
+    instagram: 'Instagram',
+    facebook: 'Facebook',
+    tiktok: 'TikTok',
+    youtube: 'YouTube',
+    threads: 'Threads',
+    bluesky: 'Bluesky',
+  }
+
+  const isSaved = draft.status === 'saved'
+  const isSaving = draft.status === 'saving'
+  const savedAction = draft.savedAction || draft.action || 'draft'
+
+  // Initialize schedule picker from agent-suggested date
+  useEffect(() => {
+    if (draft.scheduledFor) {
+      const d = new Date(draft.scheduledFor)
+      setScheduleDate(d.toISOString().slice(0, 10))
+      setScheduleTime(d.toTimeString().slice(0, 5))
+    } else {
+      const tomorrow = new Date()
+      tomorrow.setDate(tomorrow.getDate() + 1)
+      setScheduleDate(tomorrow.toISOString().slice(0, 10))
+      setScheduleTime('10:00')
+    }
+  }, [draft.scheduledFor])
+
+  // Build the list of all platforms to show as toggleable chips
+  const allPlatforms = useMemo(() => {
+    const set = new Set<string>(draft.platforms)
+    connectedPlatforms.forEach((cp) => set.add(cp.platform))
+    return Array.from(set)
+  }, [draft.platforms, connectedPlatforms])
+
+  const togglePlatform = (platform: string) => {
+    if (isSaved || isSaving) return
+    const isSelected = draft.platforms.includes(platform)
+    const newPlatforms = isSelected
+      ? draft.platforms.filter((p) => p !== platform)
+      : [...draft.platforms, platform]
+    onPlatformsChange?.(newPlatforms)
+  }
+
+  // Status badge
+  const statusBadge = () => {
+    if (isSaved) {
+      const label =
+        savedAction === 'schedule' ? t('scheduled') :
+        savedAction === 'publish_now' ? t('posted') :
+        t('draftSaved')
+      return (
+        <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 font-medium">
+          <Check className="h-3 w-3" />
+          {label}
+        </span>
+      )
+    }
+    return (
+      <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 font-medium">
+        {t('draftPreview')}
+      </span>
+    )
+  }
+
+  const noPlatformsSelected = draft.platforms.length === 0
+
+  const handleScheduleConfirm = () => {
+    if (!scheduleDate || !scheduleTime) return
+    const [hours, minutes] = scheduleTime.split(':').map(Number)
+    const d = new Date(scheduleDate)
+    d.setHours(hours, minutes, 0, 0)
+    onSave?.('schedule', d.toISOString())
+  }
+
+  return (
+    <div className="my-4 rounded-2xl border border-gray-200/60 dark:border-gray-700/60 bg-white dark:bg-[#1e1e1e] overflow-hidden">
+      {/* Header: title + goal + hashtags + status badge */}
+      <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-gray-800 gap-2">
+        <div className="flex items-center gap-2 flex-wrap min-w-0">
+          <div className="w-6 h-6 rounded-full bg-palette-orange/10 flex items-center justify-center flex-shrink-0">
+            <Pencil className="h-3 w-3 text-palette-orange" />
+          </div>
+          <span className="text-sm font-medium text-gray-700 dark:text-gray-300 flex-shrink-0">
+            {t('draftCreated')}
+          </span>
+          {draft.goal && (
+            <span className="text-[11px] px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-medium">
+              {draft.goal}
+            </span>
+          )}
+          {draft.hashtags.map((h) => (
+            <span
+              key={h}
+              className="text-[11px] text-gray-400 dark:text-gray-500"
+            >
+              #{h}
+            </span>
+          ))}
+        </div>
+        <div className="flex-shrink-0">
+          {statusBadge()}
+        </div>
+      </div>
+
+      {/* Post content */}
+      <div className="px-5 py-4">
+        <p className="text-[15px] leading-[1.7] text-gray-900 dark:text-gray-100 whitespace-pre-wrap">
+          {draft.text}
+        </p>
+      </div>
+
+      {/* Toggleable platform icons */}
+      {allPlatforms.length > 0 && (
+        <div className="px-5 pb-4 flex flex-wrap items-center gap-2">
+          {allPlatforms.map((p) => {
+            const isSelected = draft.platforms.includes(p)
+            const pIcon = draftPlatformIcon(p)
+            return (
+              <button
+                key={p}
+                type="button"
+                onClick={() => togglePlatform(p)}
+                disabled={isSaved || isSaving}
+                title={platformLabels[p] || p}
+                className={`relative w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold transition-all ${
+                  isSelected
+                    ? `${pIcon.bgColor} text-white ring-2 ring-offset-1 ring-offset-white dark:ring-offset-[#1e1e1e] ring-gray-300 dark:ring-gray-600`
+                    : 'bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500 opacity-40'
+                } ${!isSaved && !isSaving ? 'cursor-pointer hover:opacity-90' : 'cursor-default'}`}
+              >
+                {pIcon.isImage ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={pIcon.icon} alt={platformLabels[p] || p} width={14} height={14} className="object-contain" />
+                ) : (
+                  <span className="leading-none">{pIcon.icon}</span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      {/* Inline schedule picker */}
+      {showSchedulePicker && !isSaved && (
+        <div className="mx-5 mb-4 p-3 rounded-xl bg-blue-50/50 dark:bg-blue-900/10 border border-blue-200/60 dark:border-blue-800/40">
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-2">
+              <Calendar className="h-3.5 w-3.5 text-blue-500" />
+              <input
+                type="date"
+                value={scheduleDate}
+                onChange={(e) => setScheduleDate(e.target.value)}
+                min={new Date().toISOString().slice(0, 10)}
+                className="text-sm px-2 py-1 rounded-lg border border-blue-200 dark:border-blue-800 bg-white dark:bg-[#1e1e1e] text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-blue-400"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <Clock className="h-3.5 w-3.5 text-blue-500" />
+              <input
+                type="time"
+                value={scheduleTime}
+                onChange={(e) => setScheduleTime(e.target.value)}
+                className="text-sm px-2 py-1 rounded-lg border border-blue-200 dark:border-blue-800 bg-white dark:bg-[#1e1e1e] text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-blue-400"
+              />
+            </div>
+            <button
+              onClick={handleScheduleConfirm}
+              disabled={isSaving || noPlatformsSelected || !scheduleDate || !scheduleTime}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
+            >
+              {isSaving ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <Check className="h-3 w-3" />
+              )}
+              {isSaving ? t('scheduling') : t('schedule')}
+            </button>
+            <button
+              onClick={() => setShowSchedulePicker(false)}
+              className="p-1 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Action buttons — always show all options */}
+      {!isSaved && !showSchedulePicker && (
+        <div className="flex items-center gap-2 px-5 pb-4 flex-wrap">
+          {/* Save Draft */}
+          <button
+            onClick={() => onSave?.('draft')}
+            disabled={isSaving || noPlatformsSelected}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-palette-orange text-white text-sm font-medium hover:bg-palette-orange/90 disabled:opacity-50 transition-colors"
+          >
+            {isSaving ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                {t('savingDraft')}
+              </>
+            ) : (
+              t('saveDraft')
+            )}
+          </button>
+          {/* Schedule */}
+          <button
+            onClick={() => setShowSchedulePicker(true)}
+            disabled={isSaving || noPlatformsSelected}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 text-sm font-medium hover:bg-blue-50 dark:hover:bg-blue-900/20 disabled:opacity-50 transition-colors"
+          >
+            <Calendar className="h-3.5 w-3.5" />
+            {t('schedule')}
+          </button>
+          {/* Post Now */}
+          <button
+            onClick={() => onSave?.('publish_now')}
+            disabled={isSaving || noPlatformsSelected}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-green-200 dark:border-green-800 text-green-600 dark:text-green-400 text-sm font-medium hover:bg-green-50 dark:hover:bg-green-900/20 disabled:opacity-50 transition-colors"
+          >
+            <Send className="h-3.5 w-3.5" />
+            {t('postNow')}
+          </button>
+          {/* Edit in Compose */}
+          <button
+            onClick={onEdit}
+            disabled={isSaving}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 transition-colors"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            {t('editDraft')}
+          </button>
+          {/* Keep Iterating */}
+          <button
+            onClick={onIterate}
+            disabled={isSaving}
+            className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 font-medium transition-colors px-2 py-2"
+          >
+            {t('keepIterating')}
+          </button>
+        </div>
+      )}
+
+      {/* Saved state: show edit link */}
+      {isSaved && draft.savedPostId && (
+        <div className="flex items-center gap-2 px-5 pb-4">
+          <button
+            onClick={onEdit}
+            className="flex items-center gap-1.5 text-sm text-palette-orange hover:text-palette-orange/80 font-medium transition-colors"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            {t('editDraft')}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function TopicPreviewCard({ topic, onSave }: {
+  topic: TopicPreviewData
+  onSave?: () => void
+}) {
+  const t = useTranslations('agent')
+
+  const platformLabels: Record<string, string> = {
+    linkedin: 'LinkedIn',
+    x: 'X',
+    instagram: 'Instagram',
+    facebook: 'Facebook',
+    tiktok: 'TikTok',
+    youtube: 'YouTube',
+    threads: 'Threads',
+    bluesky: 'Bluesky',
+  }
+
+  const isSaved = topic.status === 'saved'
+  const isSaving = topic.status === 'saving'
+
+  return (
+    <div className="my-3 rounded-2xl border border-gray-200/60 dark:border-gray-700/60 bg-white dark:bg-[#1e1e1e] overflow-hidden">
+      {/* Header */}
+      <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-gray-800">
+        <div className="flex items-center gap-2">
+          <div className="w-6 h-6 rounded-full bg-amber-500/10 flex items-center justify-center">
+            <Lightbulb className="h-3 w-3 text-amber-500" />
+          </div>
+          <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+            {t('topicIdea')}
+          </span>
+        </div>
+        {isSaved ? (
+          <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 font-medium">
+            <Check className="h-3 w-3" />
+            {t('topicSaved')}
+          </span>
+        ) : (
+          <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 font-medium">
+            {t('topicPreviewLabel')}
+          </span>
+        )}
+      </div>
+
+      {/* Body */}
+      <div className="px-5 py-4">
+        <p className="text-[15px] font-semibold text-gray-900 dark:text-gray-100 mb-1">
+          {topic.title}
+        </p>
+        {topic.description && (
+          <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+            {topic.description}
+          </p>
+        )}
+      </div>
+
+      {/* Footer: platforms, goal, tags */}
+      {(topic.suggestedPlatforms.length > 0 || topic.suggestedGoal || topic.tags.length > 0) && (
+        <div className="px-5 pb-4 flex flex-wrap items-center gap-2">
+          {topic.suggestedPlatforms.map((p) => (
+            <span
+              key={p}
+              className="text-xs px-2.5 py-1 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 font-medium"
+            >
+              {platformLabels[p] || p}
+            </span>
+          ))}
+          {topic.suggestedGoal && (
+            <span className="text-xs px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-medium">
+              {topic.suggestedGoal}
+            </span>
+          )}
+          {topic.tags.map((tag) => (
+            <span
+              key={tag}
+              className="text-xs text-gray-400 dark:text-gray-500"
+            >
+              #{tag}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Save button */}
+      {!isSaved && (
+        <div className="flex items-center gap-3 px-5 pb-4">
+          <button
+            onClick={onSave}
+            disabled={isSaving}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-palette-orange text-white text-sm font-medium hover:bg-palette-orange/90 disabled:opacity-50 transition-colors"
+          >
+            {isSaving ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                {t('savingTopic')}
+              </>
+            ) : (
+              t('saveTopic')
+            )}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ImagePreviewCard({ image, onSave, onRegenerate }: {
+  image: NonNullable<Message['imagePreview']>
+  onSave?: () => void
+  onRegenerate?: () => void
+}) {
+  const t = useTranslations('agent')
+
+  const isSaved = image.status === 'saved'
+  const isSaving = image.status === 'saving'
+
+  return (
+    <div className="my-4">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={isSaved && image.savedUrl ? image.savedUrl : image.url ? image.url : `data:${image.mimeType};base64,${image.base64Data}`}
+        alt="Generated image"
+        className="w-full max-w-md rounded-2xl"
+      />
+
+      {/* Action buttons */}
+      <div className="flex items-center gap-3 mt-3">
+        {isSaved ? (
+          <span className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 font-medium">
+            <Check className="h-3 w-3" />
+            {t('imageSaved')}
+          </span>
+        ) : (
+          <>
+            <button
+              onClick={onSave}
+              disabled={isSaving}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-palette-orange text-white text-sm font-medium hover:bg-palette-orange/90 disabled:opacity-50 transition-colors"
+            >
+              {isSaving ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  {t('savingImage')}
+                </>
+              ) : (
+                <>
+                  <Download className="h-3.5 w-3.5" />
+                  {t('saveToMedia')}
+                </>
+              )}
+            </button>
+            <button
+              onClick={onRegenerate}
+              disabled={isSaving}
+              className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 font-medium transition-colors"
+            >
+              {t('regenerateImage')}
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function ImageGeneratingSkeleton() {
+  return (
+    <div className="my-4 w-full max-w-md">
+      <style>{`
+        @keyframes img-shimmer {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(100%); }
+        }
+      `}</style>
+      <div className="relative rounded-2xl bg-gray-100 dark:bg-gray-800 overflow-hidden" style={{ paddingBottom: '100%' }}>
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+          <Sparkles className="h-8 w-8 text-gray-300 dark:text-gray-600 animate-pulse" />
+          <span className="text-sm text-gray-400 dark:text-gray-500 font-medium animate-pulse">
+            Generating image...
+          </span>
+        </div>
+        <div
+          className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 dark:via-white/5 to-transparent"
+          style={{ animation: 'img-shimmer 2s ease-in-out infinite' }}
+        />
+      </div>
+    </div>
+  )
+}
+
+/**
+ * StreamingMarkdown — reveals text word-by-word with a smooth domino effect.
+ * When `targetText` grows (new chunks arrive), the new words animate in.
+ * Once streaming is done, the full text is shown immediately on re-renders.
+ */
+function StreamingMarkdown({
+  targetText,
+  isLatest,
+  markdownComponents,
+}: {
+  targetText: string
+  isLatest: boolean
+  markdownComponents: Record<string, React.ComponentType<Record<string, unknown>>>
+}) {
+  const [displayedText, setDisplayedText] = useState('')
+  const revealRef = useRef<number | null>(null)
+  const targetRef = useRef(targetText)
+  const displayedRef = useRef('')
+
+  // Keep target in sync
+  targetRef.current = targetText
+
+  useEffect(() => {
+    // If not the latest message, show full text immediately
+    if (!isLatest) {
+      setDisplayedText(targetText)
+      displayedRef.current = targetText
+      return
+    }
+
+    // If we're already caught up or ahead, nothing to animate
+    if (displayedRef.current.length >= targetRef.current.length) return
+
+    // Already animating — the loop will pick up the new target
+    if (revealRef.current) return
+
+    const WORDS_PER_FRAME = 3
+    const INTERVAL_MS = 20
+
+    const reveal = () => {
+      const target = targetRef.current
+      const current = displayedRef.current
+
+      if (current.length >= target.length) {
+        revealRef.current = null
+        return
+      }
+
+      // Advance by N words from current position
+      let nextPos = current.length
+      let wordsAdded = 0
+      while (nextPos < target.length && wordsAdded < WORDS_PER_FRAME) {
+        // Skip to next word boundary
+        while (nextPos < target.length && target[nextPos] !== ' ' && target[nextPos] !== '\n') {
+          nextPos++
+        }
+        // Skip whitespace after word
+        while (nextPos < target.length && (target[nextPos] === ' ' || target[nextPos] === '\n')) {
+          nextPos++
+        }
+        wordsAdded++
+      }
+
+      const newDisplayed = target.slice(0, nextPos)
+      displayedRef.current = newDisplayed
+      setDisplayedText(newDisplayed)
+
+      if (nextPos < target.length) {
+        revealRef.current = window.setTimeout(reveal, INTERVAL_MS)
+      } else {
+        revealRef.current = null
+      }
+    }
+
+    revealRef.current = window.setTimeout(reveal, INTERVAL_MS)
+
+    return () => {
+      if (revealRef.current) {
+        clearTimeout(revealRef.current)
+        revealRef.current = null
+      }
+    }
+  }, [targetText, isLatest])
+
+  // On unmount, clean up
+  useEffect(() => {
+    return () => {
+      if (revealRef.current) {
+        clearTimeout(revealRef.current)
+        revealRef.current = null
+      }
+    }
+  }, [])
+
+  const textToRender = isLatest ? displayedText : targetText
+
+  if (!textToRender) return null
+
+  return (
+    <div className="text-[15px] leading-[1.75] text-gray-900 dark:text-gray-100">
+      <Markdown components={markdownComponents}>
+        {textToRender}
+      </Markdown>
+    </div>
+  )
+}
+
+interface TopicPreviewData {
+  title: string
+  description: string
+  suggestedPlatforms: string[]
+  suggestedGoal: string | null
+  suggestedVoice: string | null
+  tags: string[]
+  status: 'preview' | 'saving' | 'saved'
+}
+
+interface ImagePreviewData {
+  base64Data?: string
+  url?: string
+  mimeType: string
+  status: 'preview' | 'saving' | 'saved'
+  savedUrl?: string
+}
+
+interface Message {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  toolCalls?: string[]
+  draftPost?: {
+    text: string
+    platforms: string[]
+    hashtags: string[]
+    goal: string | null
+    status: 'preview' | 'saving' | 'saved'
+    action?: 'draft' | 'schedule' | 'publish_now'
+    scheduledFor?: string
+    savedPostId?: string
+    savedAction?: 'draft' | 'schedule' | 'publish_now'
+  }
+  topicPreviews?: TopicPreviewData[]
+  imagePreview?: ImagePreviewData
+}
+
+function getGreetingKey(): 'goodMorning' | 'goodAfternoon' | 'goodEvening' {
+  const hour = new Date().getHours()
+  if (hour < 12) return 'goodMorning'
+  if (hour < 18) return 'goodAfternoon'
+  return 'goodEvening'
+}
+
+export function AgentChat() {
+  const t = useTranslations('agent')
+  const router = useRouter()
+  const locale = useLocale()
+  const { currentWorkspace, refreshPosts } = useWorkspace()
+  const pendingRefreshRef = useRef(false)
+  const { user } = useAuth()
+  const { socialAccounts } = useSocialAccounts()
+  const storageKey = currentWorkspace?.id ? `agent-chat:${currentWorkspace.id}` : null
+  const hydratedKeyRef = useRef<string | null>(null)
+
+  const [messages, setMessages] = useState<Message[]>([])
+  const [input, setInput] = useState('')
+  const [isStreaming, setIsStreaming] = useState(false)
+  const [activeToolCall, setActiveToolCall] = useState<string | null>(null)
+  const messagesEndRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+
+  const firstName = useMemo(() => {
+    const name = user?.displayName || ''
+    return name.split(' ')[0] || ''
+  }, [user?.displayName])
+
+  const connectedPlatforms = useMemo(() => {
+    const platformLabels: Record<string, string> = {
+      linkedin: 'LinkedIn', x: 'X', instagram: 'Instagram', facebook: 'Facebook',
+      tiktok: 'TikTok', youtube: 'YouTube', threads: 'Threads', bluesky: 'Bluesky',
+    }
+    const seen = new Set<string>()
+    return socialAccounts
+      .filter((a) => {
+        if (seen.has(a.platform)) return false
+        seen.add(a.platform)
+        return true
+      })
+      .map((a) => ({ platform: a.platform, label: platformLabels[a.platform] || a.platform }))
+  }, [socialAccounts])
+
+  // Load messages from localStorage when storageKey becomes available or changes
+  useEffect(() => {
+    if (!storageKey || storageKey === hydratedKeyRef.current) return
+    hydratedKeyRef.current = storageKey
+    try {
+      const saved = localStorage.getItem(storageKey)
+      setMessages(saved ? JSON.parse(saved) : [])
+    } catch {
+      setMessages([])
+    }
+  }, [storageKey])
+
+  // Persist messages to localStorage (only after hydration)
+  // Strip base64Data from image previews to avoid exceeding localStorage quota
+  useEffect(() => {
+    if (!storageKey || hydratedKeyRef.current !== storageKey) return
+    if (messages.length === 0) {
+      localStorage.removeItem(storageKey)
+    } else {
+      const toStore = messages.map((m) => {
+        if (m.imagePreview?.base64Data) {
+          return { ...m, imagePreview: { ...m.imagePreview, base64Data: undefined } }
+        }
+        return m
+      })
+      localStorage.setItem(storageKey, JSON.stringify(toStore))
+    }
+  }, [messages, storageKey])
+
+  const scrollToBottom = useCallback(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [])
+
+  useEffect(() => {
+    scrollToBottom()
+  }, [messages, scrollToBottom])
+
+  // Refresh posts when user leaves the agent page (if a draft was created)
+  useEffect(() => {
+    return () => {
+      if (pendingRefreshRef.current) {
+        pendingRefreshRef.current = false
+        refreshPosts()
+      }
+    }
+  }, [refreshPosts])
+
+  const [openCategory, setOpenCategory] = useState<string | null>(null)
+  const [showAttachMenu, setShowAttachMenu] = useState(false)
+  const attachMenuRef = useRef<HTMLDivElement>(null)
+  const [mediaDialogOpen, setMediaDialogOpen] = useState(false)
+  const [attachedFiles, setAttachedFiles] = useState<MediaFile[]>([])
+
+  // Close attach menu on outside click
+  useEffect(() => {
+    if (!showAttachMenu) return
+    const handleClick = (e: MouseEvent) => {
+      if (attachMenuRef.current && !attachMenuRef.current.contains(e.target as Node)) {
+        setShowAttachMenu(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
+  }, [showAttachMenu])
+
+  const categories = useMemo(() => [
+    {
+      id: 'create',
+      label: t('categories.create'),
+      icon: Pencil,
+      prompts: [
+        t('prompts.draftPost'),
+        t('prompts.writeThread'),
+        t('prompts.createCaptions'),
+        t('prompts.writeVideoScript'),
+        t('prompts.craftCTA'),
+      ],
+    },
+    {
+      id: 'analyze',
+      label: t('categories.analyze'),
+      icon: BarChart3,
+      prompts: [
+        t('prompts.analyzePosts'),
+        t('prompts.postPerformance'),
+        t('prompts.contentAudit'),
+        t('prompts.bestPostingTimes'),
+        t('prompts.platformBreakdown'),
+      ],
+    },
+    {
+      id: 'strategy',
+      label: t('categories.strategy'),
+      icon: Target,
+      prompts: [
+        t('prompts.contentCalendar'),
+        t('prompts.growthTactics'),
+        t('prompts.audienceInsights'),
+        t('prompts.competitorIdeas'),
+        t('prompts.repurposeContent'),
+      ],
+    },
+    {
+      id: 'brand',
+      label: t('categories.brand'),
+      icon: Palette,
+      prompts: [
+        t('prompts.brandVoice'),
+        t('prompts.toneCheck'),
+        t('prompts.brandGuidelines'),
+        t('prompts.messagingPillars'),
+        t('prompts.elevatorPitch'),
+      ],
+    },
+    {
+      id: 'inspire',
+      label: t('categories.inspire'),
+      icon: Lightbulb,
+      prompts: [
+        t('prompts.contentIdeas'),
+        t('prompts.hookIdeas'),
+        t('prompts.trendingTopics'),
+        t('prompts.engagementPrompts'),
+        t('prompts.storytellingAngles'),
+      ],
+    },
+  ], [t])
+
+  const sendMessage = async (content: string) => {
+    if (!content.trim() || isStreaming || !currentWorkspace?.id) return
+
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      role: 'user',
+      content: content.trim(),
+    }
+
+    const newMessages = [...messages, userMessage]
+    setMessages(newMessages)
+    setInput('')
+    setIsStreaming(true)
+    setActiveToolCall(null)
+
+    // Create assistant message placeholder
+    const assistantId = (Date.now() + 1).toString()
+    setMessages((prev) => [
+      ...prev,
+      { id: assistantId, role: 'assistant', content: '', toolCalls: [] },
+    ])
+
+    try {
+      const token = await user?.getIdToken()
+      const response = await fetch('/api/ai/agent/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          workspaceId: currentWorkspace.id,
+          messages: newMessages.map((m) => ({
+            role: m.role,
+            content: m.content,
+          })),
+          language: document.documentElement.lang || 'en',
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error(`Request failed: ${response.status}`)
+      }
+
+      const reader = response.body?.getReader()
+      if (!reader) throw new Error('No response body')
+
+      const decoder = new TextDecoder()
+      let buffer = ''
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+
+        buffer += decoder.decode(value, { stream: true })
+        const lines = buffer.split('\n')
+        buffer = lines.pop() || ''
+
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue
+          const jsonStr = line.slice(6).trim()
+          if (!jsonStr) continue
+
+          try {
+            const data = JSON.parse(jsonStr)
+
+            if (data.error) {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? { ...m, content: m.content + `\n\nError: ${data.error}` }
+                    : m
+                )
+              )
+              break
+            }
+
+            if (data.toolCall) {
+              setActiveToolCall(data.toolName)
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? {
+                        ...m,
+                        toolCalls: [...(m.toolCalls || []), data.toolName],
+                      }
+                    : m
+                )
+              )
+              continue
+            }
+
+            if (data.draftPreview) {
+              const draft = data.draft
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? {
+                        ...m,
+                        draftPost: {
+                          text: draft.text || '',
+                          platforms: draft.platforms || [],
+                          hashtags: draft.hashtags || [],
+                          goal: draft.goal || null,
+                          status: 'preview' as const,
+                          action: draft.action || 'draft',
+                          scheduledFor: draft.scheduledFor || undefined,
+                        },
+                      }
+                    : m
+                )
+              )
+              continue
+            }
+
+            if (data.topicPreview) {
+              const topic = data.topic
+              const newTopic: TopicPreviewData = {
+                title: topic.title || '',
+                description: topic.description || '',
+                suggestedPlatforms: topic.suggestedPlatforms || [],
+                suggestedGoal: topic.suggestedGoal || null,
+                suggestedVoice: topic.suggestedVoice || null,
+                tags: topic.tags || [],
+                status: 'preview' as const,
+              }
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? {
+                        ...m,
+                        topicPreviews: [...(m.topicPreviews || []), newTopic],
+                      }
+                    : m
+                )
+              )
+              continue
+            }
+
+            if (data.imagePreview) {
+              const img = data.image
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? {
+                        ...m,
+                        imagePreview: {
+                          base64Data: img.base64Data || undefined,
+                          url: img.url || undefined,
+                          mimeType: img.mimeType,
+                          status: 'preview' as const,
+                        },
+                      }
+                    : m
+                )
+              )
+              continue
+            }
+
+            if (data.text) {
+              setActiveToolCall(null)
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? { ...m, content: m.content + data.text }
+                    : m
+                )
+              )
+            }
+
+            if (data.done) {
+              setActiveToolCall(null)
+            }
+          } catch {
+            // Skip malformed JSON
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Agent chat error:', error)
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === assistantId
+            ? {
+                ...m,
+                content:
+                  error instanceof Error
+                    ? error.message
+                    : 'Something went wrong.',
+              }
+            : m
+        )
+      )
+    } finally {
+      setIsStreaming(false)
+      setActiveToolCall(null)
+    }
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      sendMessage(input)
+    }
+  }
+
+  const clearChat = () => {
+    setMessages([])
+    setInput('')
+  }
+
+  const savePost = async (messageId: string, action: 'draft' | 'schedule' | 'publish_now', scheduledForOverride?: string) => {
+    const msg = messages.find((m) => m.id === messageId)
+    if (!msg?.draftPost || msg.draftPost.status !== 'preview' || !currentWorkspace?.id || !user?.uid) return
+
+    // Set status to saving
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === messageId && m.draftPost
+          ? { ...m, draftPost: { ...m.draftPost, status: 'saving' as const } }
+          : m
+      )
+    )
+
+    try {
+      const token = await user?.getIdToken()
+
+      let status: string
+      let scheduledFor: string
+      let publishNow = false
+
+      if (action === 'schedule') {
+        status = 'scheduled'
+        scheduledFor = scheduledForOverride || msg.draftPost.scheduledFor || new Date().toISOString()
+      } else if (action === 'publish_now') {
+        status = 'scheduled'
+        scheduledFor = new Date().toISOString()
+        publishNow = true
+      } else {
+        status = 'draft'
+        scheduledFor = new Date().toISOString()
+      }
+
+      const res = await fetch('/api/posts/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          userId: user.uid,
+          workspaceId: currentWorkspace.id,
+          content: {
+            text: msg.draftPost.text,
+            hashtags: msg.draftPost.hashtags || [],
+          },
+          platforms: msg.draftPost.platforms || [],
+          scheduledFor,
+          status,
+          ...(publishNow ? { publishNow: true } : {}),
+          ...(msg.draftPost.goal ? { goal: msg.draftPost.goal } : {}),
+        }),
+      })
+
+      if (!res.ok) throw new Error('Failed to save post')
+
+      const data = await res.json()
+      const savedPostId = data?.postId || data?.id || ''
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId && m.draftPost
+            ? { ...m, draftPost: { ...m.draftPost, status: 'saved' as const, savedPostId, savedAction: action } }
+            : m
+        )
+      )
+      pendingRefreshRef.current = true
+    } catch (error) {
+      console.error('Failed to save post:', error)
+      // Revert to preview status
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId && m.draftPost
+            ? { ...m, draftPost: { ...m.draftPost, status: 'preview' as const } }
+            : m
+        )
+      )
+    }
+  }
+
+  const handlePlatformsChange = (messageId: string, platforms: string[]) => {
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === messageId && m.draftPost
+          ? { ...m, draftPost: { ...m.draftPost, platforms } }
+          : m
+      )
+    )
+  }
+
+  const handleEdit = async (messageId: string) => {
+    const msg = messages.find((m) => m.id === messageId)
+    if (!msg?.draftPost || !currentWorkspace?.id) return
+
+    // If already saved, navigate to compose with the saved post ID
+    if (msg.draftPost.savedPostId) {
+      router.push(`/${locale}/workspace/${currentWorkspace.id}/compose?postId=${msg.draftPost.savedPostId}`)
+      return
+    }
+
+    // Otherwise save as draft first, then navigate
+    if (msg.draftPost.status !== 'preview' || !user?.uid) return
+
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === messageId && m.draftPost
+          ? { ...m, draftPost: { ...m.draftPost, status: 'saving' as const } }
+          : m
+      )
+    )
+
+    try {
+      const token = await user?.getIdToken()
+      const res = await fetch('/api/posts/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          userId: user.uid,
+          workspaceId: currentWorkspace.id,
+          content: {
+            text: msg.draftPost.text,
+            hashtags: msg.draftPost.hashtags || [],
+          },
+          platforms: msg.draftPost.platforms || [],
+          scheduledFor: new Date().toISOString(),
+          status: 'draft',
+          ...(msg.draftPost.goal ? { goal: msg.draftPost.goal } : {}),
+        }),
+      })
+
+      if (!res.ok) throw new Error('Failed to save draft')
+
+      const data = await res.json()
+      const savedPostId = data?.postId || data?.id || ''
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId && m.draftPost
+            ? { ...m, draftPost: { ...m.draftPost, status: 'saved' as const, savedPostId, savedAction: 'draft' as const } }
+            : m
+        )
+      )
+      pendingRefreshRef.current = true
+
+      if (savedPostId) {
+        router.push(`/${locale}/workspace/${currentWorkspace.id}/compose?postId=${savedPostId}`)
+      }
+    } catch (error) {
+      console.error('Failed to save draft for editing:', error)
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId && m.draftPost
+            ? { ...m, draftPost: { ...m.draftPost, status: 'preview' as const } }
+            : m
+        )
+      )
+    }
+  }
+
+  const handleIterate = (messageId: string) => {
+    const msg = messages.find((m) => m.id === messageId)
+    if (!msg?.draftPost) return
+    setInput(`I'd like to change the draft: `)
+    inputRef.current?.focus()
+  }
+
+  const saveTopic = async (messageId: string, topicIndex: number) => {
+    const msg = messages.find((m) => m.id === messageId)
+    const topic = msg?.topicPreviews?.[topicIndex]
+    if (!topic || topic.status !== 'preview' || !currentWorkspace?.id || !user?.uid) return
+
+    // Set status to saving
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === messageId && m.topicPreviews
+          ? {
+              ...m,
+              topicPreviews: m.topicPreviews.map((tp, i) =>
+                i === topicIndex ? { ...tp, status: 'saving' as const } : tp
+              ),
+            }
+          : m
+      )
+    )
+
+    try {
+      const token = await user?.getIdToken()
+      const res = await fetch('/api/topics', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          workspaceId: currentWorkspace.id,
+          title: topic.title,
+          description: topic.description,
+          suggestedPlatforms: topic.suggestedPlatforms,
+          suggestedGoal: topic.suggestedGoal,
+          suggestedVoice: topic.suggestedVoice,
+          tags: topic.tags,
+          source: 'ai-agent',
+        }),
+      })
+
+      if (!res.ok) throw new Error('Failed to save topic')
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId && m.topicPreviews
+            ? {
+                ...m,
+                topicPreviews: m.topicPreviews.map((tp, i) =>
+                  i === topicIndex ? { ...tp, status: 'saved' as const } : tp
+                ),
+              }
+            : m
+        )
+      )
+    } catch (error) {
+      console.error('Failed to save topic:', error)
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId && m.topicPreviews
+            ? {
+                ...m,
+                topicPreviews: m.topicPreviews.map((tp, i) =>
+                  i === topicIndex ? { ...tp, status: 'preview' as const } : tp
+                ),
+              }
+            : m
+        )
+      )
+    }
+  }
+
+  const saveImage = async (messageId: string) => {
+    const msg = messages.find((m) => m.id === messageId)
+    if (!msg?.imagePreview || msg.imagePreview.status !== 'preview' || !currentWorkspace?.id || !user?.uid) return
+
+    // Set status to saving
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === messageId && m.imagePreview
+          ? { ...m, imagePreview: { ...m.imagePreview, status: 'saving' as const } }
+          : m
+      )
+    )
+
+    try {
+      let savedUrl: string
+
+      if (msg.imagePreview.url) {
+        // Image already in Storage but no Firestore doc — create one via media API
+        savedUrl = msg.imagePreview.url
+      } else {
+        // Convert base64 to File and upload
+        const byteString = atob(msg.imagePreview.base64Data!)
+        const ab = new ArrayBuffer(byteString.length)
+        const ia = new Uint8Array(ab)
+        for (let i = 0; i < byteString.length; i++) {
+          ia[i] = byteString.charCodeAt(i)
+        }
+        const ext = msg.imagePreview.mimeType.split('/')[1] || 'png'
+        const blob = new Blob([ab], { type: msg.imagePreview.mimeType })
+        const file = new File([blob], `ai-generated-${Date.now()}.${ext}`, { type: msg.imagePreview.mimeType })
+
+        const path = `workspaces/${currentWorkspace.id}/media/${file.name}`
+        savedUrl = await StorageService.uploadFile(file, path)
+      }
+
+      // Create Firestore media document via the media API
+      const token = await user?.getIdToken()
+      const fileName = savedUrl.split('/').pop() || `ai-generated-${Date.now()}.png`
+      await fetch(`/api/workspace/${currentWorkspace.id}/media`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          url: savedUrl,
+          name: fileName,
+          type: 'image',
+          size: 0,
+          tags: ['ai-generated'],
+        }),
+      })
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId && m.imagePreview
+            ? { ...m, imagePreview: { ...m.imagePreview, status: 'saved' as const, savedUrl } }
+            : m
+        )
+      )
+    } catch (error) {
+      console.error('Failed to save image:', error)
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId && m.imagePreview
+            ? { ...m, imagePreview: { ...m.imagePreview, status: 'preview' as const } }
+            : m
+        )
+      )
+    }
+  }
+
+  const handleRegenerate = () => {
+    setInput('Regenerate this image with changes: ')
+    inputRef.current?.focus()
+  }
+
+  const getToolCallInfo = (toolName: string): { label: string; icon: LucideIcon } => {
+    const map: Record<string, { label: string; icon: LucideIcon }> = {
+      getBrandDNA: { label: t('fetchingBrandDNA'), icon: Palette },
+      getPosts: { label: t('fetchingPosts'), icon: FileText },
+      getSocialAccounts: { label: t('fetchingSocialAccounts'), icon: Share2 },
+      getPostStats: { label: t('fetchingPostStats'), icon: BarChart3 },
+      getWorkspaceSettings: { label: t('fetchingSettings'), icon: Settings },
+      createDraftPost: { label: t('creatingDraftPost'), icon: PenTool },
+      getCampaigns: { label: t('fetchingCampaigns'), icon: Megaphone },
+      getTopics: { label: t('fetchingTopics'), icon: BookOpen },
+      createTopic: { label: t('creatingTopic'), icon: Lightbulb },
+      updatePost: { label: t('updatingPost'), icon: RefreshCw },
+      deletePost: { label: t('deletingPost'), icon: Trash2 },
+      searchWeb: { label: t('searchingWeb'), icon: Search },
+      searchBrandKnowledge: { label: t('searchingBrandKnowledge'), icon: Globe },
+      generateImage: { label: t('generatingImage'), icon: ImagePlus },
+    }
+    return map[toolName] || { label: t('thinking'), icon: Globe }
+  }
+
+  const isEmpty = messages.length === 0
+
+  // Last assistant message ID — only this one gets the streaming animation
+  const lastAssistantMessageId = useMemo(() => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].role === 'assistant') return messages[i].id
+    }
+    return null
+  }, [messages])
+
+  // Memoized markdown components to avoid re-creating on every render
+  const mdComponents = useMemo(() => ({
+    p: ({ children }: Record<string, unknown>) => <p className="my-3">{children as React.ReactNode}</p>,
+    strong: ({ children }: Record<string, unknown>) => <strong className="font-semibold">{children as React.ReactNode}</strong>,
+    ul: ({ children }: Record<string, unknown>) => <ul className="my-3 ml-6 list-disc space-y-1.5">{children as React.ReactNode}</ul>,
+    ol: ({ children }: Record<string, unknown>) => <ol className="my-3 ml-6 list-decimal space-y-1.5">{children as React.ReactNode}</ol>,
+    li: ({ children }: Record<string, unknown>) => <li className="pl-1">{children as React.ReactNode}</li>,
+    h1: ({ children }: Record<string, unknown>) => <h1 className="text-xl font-bold mt-6 mb-2">{children as React.ReactNode}</h1>,
+    h2: ({ children }: Record<string, unknown>) => <h2 className="text-lg font-bold mt-6 mb-2">{children as React.ReactNode}</h2>,
+    h3: ({ children }: Record<string, unknown>) => <h3 className="text-base font-semibold mt-5 mb-2">{children as React.ReactNode}</h3>,
+    hr: () => <hr className="my-5 border-gray-200 dark:border-gray-700" />,
+    code: ({ children }: Record<string, unknown>) => <code className="bg-gray-100 dark:bg-[#333] px-1.5 py-0.5 rounded text-[14px] font-mono text-rose-300">{children as React.ReactNode}</code>,
+    a: ({ href, children }: Record<string, unknown>) => <a href={href as string} target="_blank" rel="noopener noreferrer" className="underline decoration-gray-400 hover:decoration-gray-600 dark:decoration-gray-500 dark:hover:decoration-gray-300 underline-offset-2">{children as React.ReactNode}</a>,
+  }), [])
+
+  // Shared input component
+  const renderInput = (variant: 'empty' | 'conversation') => {
+    const isEmptyState = variant === 'empty'
+    return (
+      <div className={isEmptyState ? 'w-full max-w-2xl mx-auto' : 'w-full'}>
+        <div className={`relative rounded-3xl border transition-colors ${
+          isEmptyState
+            ? 'border-gray-200/60 dark:border-gray-700/60 bg-gray-50/80 dark:bg-[#2a2a2a] shadow-sm'
+            : 'border-gray-200/60 dark:border-gray-700/60 bg-gray-50/80 dark:bg-[#2a2a2a]'
+        }`}>
+          {/* Attached file previews */}
+          {attachedFiles.length > 0 && (
+            <div className="flex flex-wrap gap-2 px-5 pt-4">
+              {attachedFiles.map((file, i) => (
+                <div key={i} className="relative group">
+                  {file.type === 'image' ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={file.preview}
+                      alt={file.file.name}
+                      className="w-16 h-16 rounded-lg object-cover border border-gray-200 dark:border-gray-700"
+                    />
+                  ) : (
+                    <div className="w-16 h-16 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
+                      <span className="text-[10px] text-gray-500 dark:text-gray-400 font-medium uppercase">
+                        {file.file.name.split('.').pop()}
+                      </span>
+                    </div>
+                  )}
+                  <button
+                    onClick={() => setAttachedFiles((prev) => prev.filter((_, idx) => idx !== i))}
+                    className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-gray-800 dark:bg-gray-600 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          {/* Textarea - full width, aligned left */}
+          <div className="px-5 pt-4">
+            <textarea
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={t('placeholder')}
+              disabled={isStreaming}
+              rows={2}
+              className="w-full resize-none bg-transparent text-[15px] leading-[1.75] text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none max-h-40 overflow-y-auto"
+              style={{ minHeight: '52px' }}
+              onInput={(e) => {
+                const target = e.target as HTMLTextAreaElement
+                target.style.height = 'auto'
+                target.style.height = `${Math.min(target.scrollHeight, 160)}px`
+              }}
+            />
+          </div>
+          {/* Bottom row: + button left, send button right */}
+          <div className="flex items-center justify-between px-3 pb-3 pt-1">
+            {/* + attach button */}
+            <div className="relative" ref={attachMenuRef}>
+              <button
+                type="button"
+                onClick={() => setShowAttachMenu((v) => !v)}
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              >
+                <Plus className="h-5 w-5" />
+              </button>
+              {showAttachMenu && (
+                <div className={`absolute left-0 w-56 rounded-xl border border-gray-200/60 dark:border-gray-700/60 bg-white dark:bg-[#2a2a2a] shadow-lg z-20 overflow-hidden ${
+                  isEmptyState ? 'top-full mt-2' : 'bottom-full mb-2'
+                }`}>
+                  <button
+                    onClick={() => {
+                      setShowAttachMenu(false)
+                      setMediaDialogOpen(true)
+                    }}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#333] transition-colors"
+                  >
+                    <ImagePlus className="h-4 w-4" />
+                    {t('addFilesOrPhotos')}
+                  </button>
+                </div>
+              )}
+            </div>
+            <button
+              onClick={() => sendMessage(input)}
+              disabled={!input.trim() || isStreaming}
+              className="flex-shrink-0 w-9 h-9 rounded-xl bg-palette-orange text-white flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed hover:bg-palette-orange/90 transition-colors"
+            >
+              {isStreaming ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <ArrowUp className="h-5 w-5 stroke-[2.5]" />
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col h-screen bg-white dark:bg-background">
+      {isEmpty ? (
+        /* ─── Empty state: centered greeting + input + prompts ─── */
+        <div className="flex-1 flex flex-col items-center justify-center px-4">
+          {/* Greeting */}
+          <div className="flex items-center gap-3 mb-8">
+            <AntHead size="lg" hoverAnimate />
+            <h1 className="text-3xl sm:text-4xl font-light text-gray-800 dark:text-gray-100 tracking-tight font-serif">
+              {t(getGreetingKey(), { name: firstName })}
+            </h1>
+          </div>
+
+          {/* Input */}
+          {renderInput('empty')}
+
+          {/* Category chips & dropdown */}
+          <div className="relative mt-5 max-w-2xl w-full">
+            {/* Chips row */}
+            <div className="flex flex-wrap justify-center gap-2">
+              {categories.map((cat) => {
+                const Icon = cat.icon
+                const isOpen = openCategory === cat.id
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => setOpenCategory(isOpen ? null : cat.id)}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm transition-colors ${
+                      isOpen
+                        ? 'border-palette-orange/40 bg-palette-orange/5 dark:bg-palette-orange/10 text-palette-orange'
+                        : 'border-gray-200/80 dark:border-gray-700/60 bg-white/60 dark:bg-[#2a2a2a]/60 hover:bg-gray-100 dark:hover:bg-[#333] text-gray-600 dark:text-gray-300'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {cat.label}
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Dropdown panel */}
+            {openCategory && (() => {
+              const cat = categories.find((c) => c.id === openCategory)
+              if (!cat) return null
+              const Icon = cat.icon
+              return (
+                <div className="absolute left-0 right-0 mt-3 mx-auto max-w-xl rounded-2xl border border-gray-200/60 dark:border-gray-700/60 bg-white dark:bg-[#2a2a2a] shadow-lg z-10 overflow-hidden">
+                  {/* Header */}
+                  <div className="flex items-center justify-between px-5 pt-4 pb-2">
+                    <div className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-200">
+                      <Icon className="h-4 w-4" />
+                      {cat.label}
+                    </div>
+                    <button
+                      onClick={() => setOpenCategory(null)}
+                      className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-400 dark:text-gray-500 transition-colors"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                  {/* Prompt list */}
+                  <div className="px-2 pb-2">
+                    {cat.prompts.map((prompt, i) => (
+                      <button
+                        key={i}
+                        onClick={() => {
+                          setOpenCategory(null)
+                          sendMessage(prompt)
+                        }}
+                        className="w-full text-left px-3 py-3 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#333] rounded-lg transition-colors border-b border-gray-100 dark:border-gray-700/40 last:border-0"
+                      >
+                        {prompt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )
+            })()}
+          </div>
+        </div>
+      ) : (
+        /* ─── Conversation view ─── */
+        <>
+          {/* Minimal top bar */}
+          <div className="flex items-center justify-end px-4 py-2">
+            <button
+              onClick={clearChat}
+              className="p-2 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
+              title={t('clearChat')}
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Messages */}
+          <div className="flex-1 overflow-y-auto">
+            <div className="max-w-4xl mx-auto px-4 py-6 space-y-8">
+              {messages.map((message) => (
+                <div key={message.id}>
+                  {message.role === 'user' ? (
+                    <div className="flex justify-end">
+                      <div className="max-w-[85%] bg-gray-100 dark:bg-[#2a2a2a] text-gray-900 dark:text-gray-100 rounded-2xl rounded-br-md px-5 py-3">
+                        <div className="whitespace-pre-wrap text-[15px] leading-relaxed">
+                          {message.content}
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      {/* Tool call indicators */}
+                      {message.toolCalls && message.toolCalls.length > 0 && (
+                        <div className="mb-3 flex flex-wrap gap-1.5">
+                          {message.toolCalls.map((tool, i) => {
+                            const { label, icon: Icon } = getToolCallInfo(tool)
+                            // Strip trailing "..." from label for completed display
+                            const completedLabel = label.replace(/\.{3}$/, '')
+                            return (
+                              <div
+                                key={i}
+                                className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-gray-500 dark:text-gray-400"
+                              >
+                                <Icon className="h-3 w-3 shrink-0" />
+                                <span>{completedLabel}</span>
+                                <Check className="h-3 w-3 shrink-0 text-emerald-500" />
+                              </div>
+                            )
+                          })}
+                        </div>
+                      )}
+                      {/* Assistant text — hidden when draft exists (card shows content), shown alongside topic/image cards */}
+                      {message.content && !message.draftPost ? (
+                        <StreamingMarkdown
+                          targetText={message.content}
+                          isLatest={message.id === lastAssistantMessageId}
+                          markdownComponents={mdComponents}
+                        />
+                      ) : !message.content && !message.draftPost && !message.topicPreviews?.length && !message.imagePreview ? (
+                        <ThinkingAnt />
+                      ) : null}
+                      {/* Image generation skeleton */}
+                      {isStreaming && message.id === lastAssistantMessageId && activeToolCall === 'generateImage' && !message.imagePreview && (
+                        <ImageGeneratingSkeleton />
+                      )}
+                      {/* Draft post card */}
+                      {message.draftPost && (
+                        <DraftPostCard
+                          draft={message.draftPost}
+                          onSave={(action, scheduledFor) => savePost(message.id, action, scheduledFor)}
+                          onIterate={() => handleIterate(message.id)}
+                          onEdit={() => handleEdit(message.id)}
+                          onPlatformsChange={(platforms) => handlePlatformsChange(message.id, platforms)}
+                          connectedPlatforms={connectedPlatforms}
+                        />
+                      )}
+                      {/* Topic preview cards */}
+                      {message.topicPreviews?.map((topic, idx) => (
+                        <TopicPreviewCard
+                          key={idx}
+                          topic={topic}
+                          onSave={() => saveTopic(message.id, idx)}
+                        />
+                      ))}
+                      {/* Image preview card */}
+                      {message.imagePreview && (
+                        <ImagePreviewCard
+                          image={message.imagePreview}
+                          onSave={() => saveImage(message.id)}
+                          onRegenerate={handleRegenerate}
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
+              <div ref={messagesEndRef} />
+            </div>
+          </div>
+
+          {/* Bottom input */}
+          <div className="max-w-4xl mx-auto w-full px-4 py-4">
+            {renderInput('conversation')}
+          </div>
+        </>
+      )}
+      {/* Media selection dialog */}
+      {currentWorkspace?.id && (
+        <MediaSelectionDialog
+          open={mediaDialogOpen}
+          onOpenChange={setMediaDialogOpen}
+          onSelectMedia={(files) => {
+            setAttachedFiles((prev) => [...prev, ...files])
+          }}
+          workspaceId={currentWorkspace.id}
+          selectedPlatforms={[]}
+          socialAccounts={[]}
+          existingMediaFiles={attachedFiles}
+          acceptTypes="image/jpeg,image/jpg,image/png,image/gif,image/avif,image/apng,video/*"
+        />
+      )}
+    </div>
+  )
+}

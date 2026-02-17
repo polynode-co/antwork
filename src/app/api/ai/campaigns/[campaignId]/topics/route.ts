@@ -82,6 +82,39 @@ export async function PUT(
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     }, { merge: true });
 
+    // Sync status changes to workspace_topics
+    try {
+      const statusMap: Record<string, string> = {
+        accepted: 'ready',
+        rejected: 'archived',
+        pending: 'idea',
+      };
+
+      for (const topic of topics) {
+        const mappedStatus = statusMap[topic.status];
+        if (!mappedStatus) continue;
+
+        // Find matching workspace topic by campaignTopicId
+        const wsTopicQuery = await adminDb
+          .collection('workspace_topics')
+          .where('campaignId', '==', campaignId)
+          .where('campaignTopicId', '==', topic.id)
+          .limit(1)
+          .get();
+
+        if (!wsTopicQuery.empty) {
+          await wsTopicQuery.docs[0].ref.update({
+            status: mappedStatus,
+            title: topic.title,
+            description: topic.description || '',
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+        }
+      }
+    } catch (syncError) {
+      console.error('Error syncing topic status to workspace_topics:', syncError);
+    }
+
     return NextResponse.json({ success: true, topics });
   } catch (error) {
     console.error('Error updating topics:', error);
@@ -246,6 +279,36 @@ export async function POST(
       topics: allTopics,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     }, { merge: true });
+
+    // Dual-write new topics to workspace_topics
+    try {
+      const batch = adminDb.batch();
+      for (const topic of newTopics) {
+        const ref = adminDb.collection('workspace_topics').doc();
+        batch.set(ref, {
+          workspaceId,
+          campaignId,
+          title: topic.title,
+          description: topic.description || '',
+          contentType: topic.contentType || '',
+          suggestedPlatforms: topic.suggestedPlatforms || [],
+          suggestedGoal: topic.suggestedGoal || '',
+          suggestedVoice: topic.suggestedVoice || '',
+          tags: topic.tags || [],
+          dataSource: topic.dataSource || '',
+          status: 'idea',
+          source: 'campaign',
+          postIds: [],
+          createdBy: userId,
+          campaignTopicId: topic.id,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    } catch (dualWriteError) {
+      console.error('Error dual-writing suggest-more topics:', dualWriteError);
+    }
 
     // Record credits
     const { promptTokens, outputTokens } = result.totalTokens;

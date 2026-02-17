@@ -37,13 +37,13 @@ RULES:
 4. NEVER use placeholder brackets like [Product Name], [Industry], [Company Name]. Use the actual specific terms from the research notes.
 5. Topics from VALUE-ONLY sections must NOT contain ANY brand name, product name, or CTA.
 6. Only topics from PROMOTIONAL sections may mention the brand.
-7. Preserve ALL specific details from the research (brand names, product names, statistics, facts).
+7. Preserve specific brand names and product names from the research, but keep descriptions concise — do NOT include lengthy explanations or statistics in the description field (save those for dataSource).
 ${platformsBlock}${existingTopicsBlock}
 
 JSON SCHEMA — each object must have:
 - "id": "topic-1", "topic-2", etc.
 - "title": 3-8 word title
-- "description": 1-2 sentences starting with action verb
+- "description": 1-2 SHORT sentences starting with action verb (max 30 words total, be concise)
 - "contentType": "educational" | "storytelling" | "engagement" | "promotional" | "thought-leadership"
 - "suggestedPlatforms": array of lowercase platform names
 - "suggestedGoal": e.g. "Brand Awareness", "Engagement", "Lead Generation", "Education"

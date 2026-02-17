@@ -118,8 +118,10 @@
     "brandDna": "Brand DNA",
     "calendar": "Calendar",
     "campaigns": "Campaigns",
+    "topics": "Topics",
     "posts": "Posts",
     "media": "Media",
+    "agent": "Agent",
     "socials": "Socials",
     "team": "Team",
     "settings": "Settings",
@@ -286,7 +288,13 @@
   "landing": {
     "hero": {
       "title": "AI Social Media Management for",
-      "titleAudiences": ["Community Managers", "Content Creators", "Agencies", "Businesses", "Startups"],
+      "titleAudiences": [
+        "Community Managers",
+        "Content Creators",
+        "Agencies",
+        "Businesses",
+        "Startups"
+      ],
       "subtitle": "AI social media post generator that learns your brand voice from your website. Automated content creation for 8+ platforms.",
       "platforms": "Publish to all major platforms",
       "watchDemo": "Watch 60-Second Demo",
@@ -517,14 +525,37 @@
       }
     },
     "socialProof": {
-      "badge": "Usage",
-      "title": "AI Marketing Automation in Action",
-      "subtitle": "Teams use Antwork to automate social media content creation and posting.",
-      "stats": {
-        "posts": "Posts Generated",
-        "hours": "Time Saved",
-        "platforms": "Platforms"
-      }
+      "trustedBy": "Trusted by",
+      "trustedByHighlight": "1,000+",
+      "trustedBySuffix": "brands, agencies & SaaS founders",
+      "stats": [
+        {
+          "label": "Active Users",
+          "sublabel": null
+        },
+        {
+          "label": "Posts Created",
+          "sublabel": null
+        },
+        {
+          "label": "Saved per client per week",
+          "sublabel": "Agencies average"
+        }
+      ],
+      "trustBadges": [
+        {
+          "text": "Secure & Encrypted",
+          "description": "Enterprise-grade security"
+        },
+        {
+          "text": "GDPR Compliant",
+          "description": "Your data is protected"
+        },
+        {
+          "text": "Cancel Anytime",
+          "description": "No long-term contracts"
+        }
+      ]
     },
     "features": {
       "badge": "Use Cases",
@@ -535,7 +566,7 @@
         "agencies": "For Agencies",
         "saas": "For SaaS Founders"
       },
-        "brands": {
+      "brands": {
         "title": "For Content Creators",
         "description": "Generate on-brand posts without manual writing",
         "timeSaved": "time saved",
@@ -543,7 +574,7 @@
         "setupTime": "Setup",
         "autoPosts": "AI Generation"
       },
-        "agencies": {
+      "agencies": {
         "title": "For Agencies",
         "description": "Manage content for multiple clients with separate brand voices.",
         "timeSaved": "per client",
@@ -751,39 +782,6 @@
         "paragraph3": "So I built Antwork — an AI social media post generator that learns your brand voice from your website and creates content that matches how you actually communicate. The goal was simple: make social media marketing automation accessible to everyone."
       }
     },
-    "socialProof": {
-      "trustedBy": "Trusted by",
-      "trustedByHighlight": "1,000+",
-      "trustedBySuffix": "brands, agencies & SaaS founders",
-      "stats": [
-        {
-          "label": "Active Users",
-          "sublabel": null
-        },
-        {
-          "label": "Posts Created",
-          "sublabel": null
-        },
-        {
-          "label": "Saved per client per week",
-          "sublabel": "Agencies average"
-        }
-      ],
-      "trustBadges": [
-        {
-          "text": "Secure & Encrypted",
-          "description": "Enterprise-grade security"
-        },
-        {
-          "text": "GDPR Compliant",
-          "description": "Your data is protected"
-        },
-        {
-          "text": "Cancel Anytime",
-          "description": "No long-term contracts"
-        }
-      ]
-    },
     "aiContentDemo": {
       "title": "AI Content Creation Tool with Real-Time Chat & Inline Suggestions",
       "postPreview": "Post Preview",
@@ -791,7 +789,7 @@
       "active": "Active",
       "aiGenerated": "AI Generated",
       "brandMatchedImage": "Brand-matched image",
-      "suggestionsStatus": "{accepted} suggestions accepted \u2022 {pending} pending",
+      "suggestionsStatus": "{accepted} suggestions accepted • {pending} pending",
       "acceptAll": "Accept All",
       "publishPost": "Publish Post",
       "inputPlaceholder": "Ask AI to refine your post...",
@@ -814,8 +812,8 @@
         "addedLine1": "AI is revolutionizing how teams manage social media.",
         "addedLine2": "Here's what we're seeing:",
         "removedLine2": "It makes things faster",
-        "bulletPoints": "\u2022 70% faster content creation\n\u2022 Perfect brand consistency\n\u2022 Data-backed insights",
-        "closingLine": "The future of social media management is here. \ud83d\ude80"
+        "bulletPoints": "• 70% faster content creation\n• Perfect brand consistency\n• Data-backed insights",
+        "closingLine": "The future of social media management is here. 🚀"
       },
       "chat": {
         "userMessage1": "Write a LinkedIn post about AI in social media management",
@@ -2444,6 +2442,7 @@
         }
       },
       "goalsLabel": "Campaign Goals",
+      "addFromWorkspace": "Add from workspace",
       "goalsPlaceholder": "Type a goal and press Enter...",
       "goalsHelp": "Add your campaign goals. Press Enter after each one.",
       "step2": {},
@@ -2933,6 +2932,134 @@
       }
     }
   },
+  "topics": {
+    "title": "Topics",
+    "subtitle": "Content ideas and topic planning",
+    "empty": {
+      "title": "No topics yet",
+      "description": "Create your first topic or brainstorm ideas with AI to start planning content"
+    },
+    "actions": {
+      "newTopic": "New Topic",
+      "brainstorm": "AI Brainstorm"
+    },
+    "status": {
+      "idea": "Idea",
+      "ready": "Ready",
+      "used": "Used",
+      "archived": "Archived"
+    },
+    "table": {
+      "tabs": {
+        "all": "All"
+      },
+      "headers": {
+        "status": "Status",
+        "title": "Title",
+        "topic": "Topic",
+        "description": "Description",
+        "goal": "Goal",
+        "metadata": "Details",
+        "platforms": "Platforms",
+        "source": "Source",
+        "created": "Created",
+        "actions": "Actions"
+      },
+      "filter": {
+        "platform": "Platform",
+        "allPlatforms": "All Platforms"
+      },
+      "source": {
+        "campaign": "Campaign",
+        "manual": "Manual",
+        "ai": "AI Brainstorm"
+      },
+      "actions": {
+        "compose": "Compose Post",
+        "archive": "Archive",
+        "delete": "Delete"
+      },
+      "contentType": {
+        "educational": "Educational",
+        "storytelling": "Storytelling",
+        "engagement": "Engagement",
+        "promotional": "Promotional",
+        "thought-leadership": "Thought Leadership"
+      },
+      "noResults": "No topics match your filters",
+      "noResultsHint": "Try adjusting your filters or create a new topic",
+      "refresh": "Refresh",
+      "rowsPerPage": "Rows per page"
+    },
+    "toasts": {
+      "archived": "Topic archived",
+      "archiveError": "Failed to archive topic",
+      "deleted": "Topic deleted",
+      "deleteError": "Failed to delete topic",
+      "generating": "Generating post content...",
+      "generateError": "Failed to generate post"
+    },
+    "batch": {
+      "generate": "Generate Posts",
+      "generating": "Generating...",
+      "generated": "Posts generated successfully!",
+      "selectedCount": "{count} topics selected",
+      "maxReached": "Maximum 10 topics per batch",
+      "error": "Failed to generate posts",
+      "clear": "Clear",
+      "platforms": "Platforms",
+      "selectPlatforms": "Select platforms",
+      "noPlatforms": "Select at least one platform",
+      "editPlaceholder": "Edit with AI...",
+      "editSuccess": "{count} topics updated by AI",
+      "editError": "Failed to edit topics"
+    },
+    "createModal": {
+      "title": "New Topic",
+      "description": "Create a new content topic idea",
+      "fields": {
+        "title": "Title",
+        "titlePlaceholder": "Enter topic title...",
+        "description": "Description",
+        "descriptionPlaceholder": "Describe the topic...",
+        "contentType": "Content Type",
+        "contentTypePlaceholder": "Select content type",
+        "platforms": "Platforms",
+        "goal": "Goal",
+        "goalPlaceholder": "e.g. Engagement",
+        "voice": "Voice",
+        "voicePlaceholder": "e.g. Professional",
+        "tags": "Tags",
+        "tagsPlaceholder": "Comma-separated tags"
+      },
+      "cancel": "Cancel",
+      "submit": "Create Topic",
+      "success": "Topic created",
+      "error": "Failed to create topic"
+    },
+    "brainstormModal": {
+      "title": "AI Brainstorm",
+      "description": "Generate content topic ideas with AI",
+      "fields": {
+        "prompt": "Brief / Prompt",
+        "promptPlaceholder": "Describe the kind of content topics you want...",
+        "platforms": "Target Platforms",
+        "count": "Number of Topics"
+      },
+      "cancel": "Cancel",
+      "generate": "Generate Ideas",
+      "generating": "Generating...",
+      "generateError": "Failed to generate suggestions",
+      "regenerate": "Try Again",
+      "saveSelected": "Save {count} Selected",
+      "saveSuccess": "Saved {count} topics",
+      "saveError": "Failed to save topics",
+      "resultsCount": "{count} suggestions generated",
+      "selectAll": "Select All",
+      "deselectAll": "Deselect All",
+      "noPlatformsConnected": "No social accounts connected. Connect accounts in the Socials page."
+    }
+  },
   "posts": {
     "title": "Posts",
     "subtitle": "Manage all content pieces across {workspace}",
@@ -2988,6 +3115,7 @@
       "movingToDraft": "Moving to Draft...",
       "retryEditPost": "Retry/Edit Post",
       "editPost": "Edit Post",
+      "editInEditor": "Edit in editor",
       "deletePost": "Delete Post",
       "platformOptimized": "Optimized",
       "platformOptimizedTooltip": "This post has platform-specific content for {count} platforms"
@@ -3056,7 +3184,53 @@
       "statusScheduled": "Scheduled",
       "statusPublished": "Published",
       "statusFailed": "Failed"
-    }
+    },
+    "selection": {
+      "select": "Select",
+      "cancel": "Cancel",
+      "editSelected": "Edit Selected",
+      "selected": "{count} selected",
+      "selectAll": "Select All",
+      "deselectAll": "Deselect All"
+    },
+    "bulkEdit": {
+      "title": "Edit Posts",
+      "subtitle": "Editing {count} posts",
+      "backToPosts": "Back to Posts",
+      "summary": {
+        "title": "Summary",
+        "totalPosts": "Total Posts",
+        "dateRange": "Date Range",
+        "platforms": "Platforms",
+        "postsWithMedia": "With Media",
+        "textOnly": "Text Only",
+        "avgChars": "Avg Characters",
+        "publications": "Publications",
+        "noDatesScheduled": "No dates scheduled"
+      },
+      "noPostsFound": "No posts found",
+      "noPostsFoundDescription": "The selected posts could not be found. They may have been deleted.",
+      "views": {
+        "summary": "Summary",
+        "calendar": "Calendar",
+        "posts": "Posts"
+      },
+      "postNow": "Post Now",
+      "schedule": "Schedule",
+      "postPublished": "Post published successfully",
+      "postScheduled": "Post rescheduled successfully",
+      "failedToPublish": "Failed to publish post",
+      "failedToSchedule": "Failed to reschedule post",
+      "postTextRequired": "Post text is required",
+      "selectAtLeastOnePlatform": "Select at least one platform",
+      "selectDateAndTime": "Select a date and time"
+    },
+    "editSession": {
+      "resumeBanner": "You were editing {count} post(s)",
+      "resume": "Resume editing",
+      "dismiss": "Dismiss"
+    },
+    "editSingle": "Edit in editor"
   },
   "compose": {
     "unsavedChanges": {
@@ -3090,7 +3264,10 @@
       "failedToSchedulePost": "Failed to schedule post: {error}",
       "contentOptimizedSuccessfully": "Content optimized for all platforms!",
       "contentAndImageGenerated": "Content and image generated successfully!",
-      "failedToOptimizeContent": "Failed to optimize content. Please try again."
+      "failedToOptimizeContent": "Failed to optimize content. Please try again.",
+      "generateError": "Failed to generate post from topic",
+      "insufficientCredits": "Insufficient AI credits. Please upgrade your plan to continue.",
+      "generatingFromTopic": "Generating post from topic..."
     },
     "draftSelection": {
       "title": "Load Draft",
@@ -3476,6 +3653,94 @@
       "fileNotValidForPlatforms": "{fileName}: File is not valid for selected platforms",
       "noValidFilesForPlatforms": "None of the selected files are valid for the selected platforms. Please check file types, sizes, and dimensions.",
       "noFilesSelected": "Please select at least one media file"
+    }
+  },
+  "agent": {
+    "title": "Workspace Agent",
+    "subtitle": "AI-powered workspace assistant",
+    "goodMorning": "Good morning, {name}",
+    "goodAfternoon": "Good afternoon, {name}",
+    "goodEvening": "Good evening, {name}",
+    "welcome": "How can I help you today?",
+    "welcomeDescription": "I can analyze your brand DNA, review your posts, suggest content ideas, and provide audience insights.",
+    "placeholder": "How can I help you today?",
+    "thinking": "Thinking...",
+    "fetchingBrandDNA": "Fetching brand data...",
+    "fetchingPosts": "Fetching posts...",
+    "fetchingSocialAccounts": "Fetching social accounts...",
+    "fetchingPostStats": "Fetching post stats...",
+    "fetchingSettings": "Fetching workspace settings...",
+    "creatingDraftPost": "Creating draft post...",
+    "fetchingCampaigns": "Fetching campaigns...",
+    "fetchingTopics": "Fetching topics...",
+    "creatingTopic": "Creating topic...",
+    "updatingPost": "Updating post...",
+    "deletingPost": "Deleting post...",
+    "searchingWeb": "Searching the web...",
+    "searchingBrandKnowledge": "Searching brand website...",
+    "generatingImage": "Generating image...",
+    "clearChat": "Clear chat",
+    "addFilesOrPhotos": "Add files or photos",
+    "draftCreated": "Draft post created",
+    "draftLabel": "Draft",
+    "editDraft": "Edit in Posts",
+    "saveDraft": "Save Draft",
+    "keepIterating": "Keep Iterating",
+    "draftPreview": "Preview",
+    "draftSaved": "Saved",
+    "savingDraft": "Saving...",
+    "scheduleFor": "Schedule for {date}",
+    "postNow": "Post Now",
+    "saveAsDraft": "Save as Draft",
+    "scheduled": "Scheduled",
+    "posted": "Posted",
+    "schedule": "Schedule",
+    "scheduling": "Scheduling...",
+    "posting": "Posting...",
+    "topicIdea": "Topic idea",
+    "topicSaved": "Saved",
+    "topicPreviewLabel": "Preview",
+    "saveTopic": "Save Topic",
+    "savingTopic": "Saving...",
+    "generatedImage": "Generated image",
+    "saveToMedia": "Save to Media",
+    "regenerateImage": "Regenerate",
+    "imagePreview": "Preview",
+    "imageSaved": "Saved to Media",
+    "savingImage": "Saving...",
+    "categories": {
+      "create": "Create",
+      "analyze": "Analyze",
+      "strategy": "Strategy",
+      "brand": "Brand",
+      "inspire": "Inspire"
+    },
+    "prompts": {
+      "draftPost": "Draft a post for my brand",
+      "writeThread": "Write a LinkedIn thread about my industry",
+      "createCaptions": "Create captions for my latest photos",
+      "writeVideoScript": "Write a short video script for Reels or TikTok",
+      "craftCTA": "Craft compelling calls-to-action for my posts",
+      "analyzePosts": "Analyze my recent posts and give feedback",
+      "postPerformance": "How are my posts performing overall?",
+      "contentAudit": "Do a content audit of my published posts",
+      "bestPostingTimes": "What are the best times to post for my audience?",
+      "platformBreakdown": "Show me a breakdown of posts by platform",
+      "contentCalendar": "Help me plan a content calendar for this week",
+      "growthTactics": "Suggest growth tactics for my social presence",
+      "audienceInsights": "What audience should I be targeting?",
+      "competitorIdeas": "Give me content ideas based on competitor strategies",
+      "repurposeContent": "How can I repurpose my top posts across platforms?",
+      "brandVoice": "What is my brand voice and tone?",
+      "toneCheck": "Check if my recent posts match my brand tone",
+      "brandGuidelines": "Summarize my brand guidelines",
+      "messagingPillars": "Suggest messaging pillars for my brand",
+      "elevatorPitch": "Write an elevator pitch based on my brand DNA",
+      "contentIdeas": "Give me 5 content ideas for this week",
+      "hookIdeas": "Write attention-grabbing hooks for my next posts",
+      "trendingTopics": "What trending topics can my brand tap into?",
+      "engagementPrompts": "Suggest questions to boost engagement",
+      "storytellingAngles": "Give me storytelling angles for my brand"
     }
   },
   "media": {
@@ -5876,14 +6141,46 @@
           "next": "Next",
           "inputPlaceholder": "Ask AI to refine this post...",
           "aiHelp": "AI can help you adjust tone, add CTAs, optimize hashtags, and more",
-          "step1Inputs": ["Campaign name: \"Summer Product Launch\"", "Duration: June 1-30", "Frequency: 3 times per week", "Target: Tech enthusiasts, 25-45"],
-          "step1Outputs": ["Campaign created", "Ready for AI generation"],
-          "step2Inputs": ["Brand DNA: Tech startup voice", "Campaign theme: Product features", "Connected platforms: 5"],
-          "step2Outputs": ["12 posts generated", "All drafts ready", "~2 minutes"],
-          "step3Inputs": ["12 draft posts to review", "Edit content, dates, times", "Preview on each platform"],
-          "step3Outputs": ["8 posts approved", "3 edited", "1 deleted"],
-          "step4Inputs": ["11 approved posts", "Schedule across 5 platforms", "Automated publishing"],
-          "step4Outputs": ["55 total scheduled posts", "Cloud tasks created", "Auto-publish enabled"],
+          "step1Inputs": [
+            "Campaign name: \"Summer Product Launch\"",
+            "Duration: June 1-30",
+            "Frequency: 3 times per week",
+            "Target: Tech enthusiasts, 25-45"
+          ],
+          "step1Outputs": [
+            "Campaign created",
+            "Ready for AI generation"
+          ],
+          "step2Inputs": [
+            "Brand DNA: Tech startup voice",
+            "Campaign theme: Product features",
+            "Connected platforms: 5"
+          ],
+          "step2Outputs": [
+            "12 posts generated",
+            "All drafts ready",
+            "~2 minutes"
+          ],
+          "step3Inputs": [
+            "12 draft posts to review",
+            "Edit content, dates, times",
+            "Preview on each platform"
+          ],
+          "step3Outputs": [
+            "8 posts approved",
+            "3 edited",
+            "1 deleted"
+          ],
+          "step4Inputs": [
+            "11 approved posts",
+            "Schedule across 5 platforms",
+            "Automated publishing"
+          ],
+          "step4Outputs": [
+            "55 total scheduled posts",
+            "Cloud tasks created",
+            "Auto-publish enabled"
+          ],
           "chatUser1": "Make this post more engaging and add a call to action",
           "chatAiIntro": "I've enhanced your post with:",
           "chatAiItem1": "Added emotional hook at the beginning",
@@ -5893,9 +6190,21 @@
           "chatUpdatedContent": "Exciting news! Our AI-powered analytics dashboard is here to revolutionize how you track social media. Get real-time insights across all platforms and make data-driven decisions faster.\n\nTry it free for 14 days - link in bio!",
           "chatUser2": "Perfect! Apply this to all posts in the campaign",
           "examplePosts": [
-            {"platform": "LinkedIn", "content": "Excited to unveil our new AI-powered analytics dashboard! Track engagement across all your platforms...", "date": "Jun 3, 9:00 AM"},
-            {"platform": "X", "content": "New feature alert! Our AI dashboard is here to revolutionize how you track social media...", "date": "Jun 3, 2:00 PM"},
-            {"platform": "Instagram", "content": "Say hello to smarter analytics. Our new AI-powered dashboard gives you insights that actually...", "date": "Jun 5, 11:00 AM"}
+            {
+              "platform": "LinkedIn",
+              "content": "Excited to unveil our new AI-powered analytics dashboard! Track engagement across all your platforms...",
+              "date": "Jun 3, 9:00 AM"
+            },
+            {
+              "platform": "X",
+              "content": "New feature alert! Our AI dashboard is here to revolutionize how you track social media...",
+              "date": "Jun 3, 2:00 PM"
+            },
+            {
+              "platform": "Instagram",
+              "content": "Say hello to smarter analytics. Our new AI-powered dashboard gives you insights that actually...",
+              "date": "Jun 5, 11:00 AM"
+            }
           ]
         }
       },

@@ -20,6 +20,7 @@ import {
   Users,
   Image as ImageIcon,
   RotateCcw,
+  Bot,
 } from "lucide-react"
 
 import { NavUser } from "./nav-user"
@@ -484,11 +485,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               {isCollapsed ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button 
+                    <button
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/posts`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
-                        pathname?.includes('/posts') 
-                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                        pathname?.includes('/posts')
+                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold'
                           : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                       }`}
                     >
@@ -545,6 +546,39 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 >
                   <ImageIcon className="h-5 w-5 flex-shrink-0" />
                   <span className="text-base font-medium text-sidebar-foreground">{t('media')}</span>
+                </button>
+              )}
+
+              {/* Agent */}
+              {isCollapsed ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/agent`)}
+                      className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
+                        pathname?.includes('/agent')
+                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold'
+                          : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
+                      }`}
+                    >
+                      <Bot className="h-5 w-5 flex-shrink-0" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+                    <p>{t('agent')}</p>
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <button
+                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/agent`)}
+                  className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
+                    pathname?.includes('/agent')
+                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold'
+                      : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
+                  }`}
+                >
+                  <Bot className="h-5 w-5 flex-shrink-0" />
+                  <span className="text-base font-medium text-sidebar-foreground">{t('agent')}</span>
                 </button>
               )}
             </div>

@@ -24,6 +24,10 @@ import { useLocale } from 'next-intl'
 import Image from 'next/image'
 import { cn } from '@/lib/utils'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Card, CardContent } from '@/components/ui/card'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Trash2 } from 'lucide-react'
 
 const GOAL_CHIP_COLORS = [
   'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
@@ -384,204 +388,245 @@ export default function TopicCurationPage() {
           </Button>
         </div>
 
-        {/* Topics Grid */}
+        {/* Topics Table */}
         {topics.length === 0 && !isSuggestingMore ? (
           <div className="text-center py-16 text-gray-500 dark:text-palette-cream/60">
             <Sparkles className="h-12 w-12 mx-auto mb-4 opacity-50" />
             <p className="text-lg">{t('noTopics')}</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {/* Skeleton loading cards */}
-            {isSuggestingMore && Array.from({ length: 6 }).map((_, i) => (
-              <div
-                key={`skeleton-${i}`}
-                className="rounded-xl border-2 border-gray-200 dark:border-palette-cream/10 p-5 animate-pulse"
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <div className="h-6 w-20 bg-gray-200 dark:bg-palette-cream/10 rounded-full" />
-                  <div className="flex items-center gap-1">
-                    <div className="w-5 h-5 bg-gray-200 dark:bg-palette-cream/10 rounded-full" />
-                    <div className="w-5 h-5 bg-gray-200 dark:bg-palette-cream/10 rounded-full" />
-                    <div className="w-5 h-5 bg-gray-200 dark:bg-palette-cream/10 rounded-full" />
-                  </div>
-                </div>
-                <div className="h-5 w-full bg-gray-200 dark:bg-palette-cream/10 rounded mb-2" />
-                <div className="h-5 w-3/4 bg-gray-200 dark:bg-palette-cream/10 rounded mb-3" />
-                <div className="h-4 w-full bg-gray-100 dark:bg-palette-cream/5 rounded mb-1" />
-                <div className="h-4 w-5/6 bg-gray-100 dark:bg-palette-cream/5 rounded mb-4" />
-                <div className="flex gap-1.5 mb-4">
-                  <div className="h-5 w-16 bg-gray-100 dark:bg-palette-cream/5 rounded-full" />
-                  <div className="h-5 w-12 bg-gray-100 dark:bg-palette-cream/5 rounded-full" />
-                  <div className="h-5 w-14 bg-gray-100 dark:bg-palette-cream/5 rounded-full" />
-                </div>
-                <div className="pt-3 border-t border-gray-100 dark:border-palette-cream/5 flex gap-2">
-                  <div className="h-8 flex-1 bg-gray-100 dark:bg-palette-cream/5 rounded" />
-                  <div className="h-8 flex-1 bg-gray-100 dark:bg-palette-cream/5 rounded" />
-                </div>
-              </div>
-            ))}
-            {topics.map((topic) => (
-              <div
-                key={topic.id}
-                className={cn(
-                  'relative group rounded-xl border-2 p-5 transition-all flex flex-col',
-                  topic.status === 'accepted'
-                    ? 'border-green-400 dark:border-green-600 bg-green-50/50 dark:bg-green-900/10'
-                    : topic.status === 'rejected'
-                    ? 'border-gray-200 dark:border-palette-cream/5 bg-gray-50 dark:bg-palette-dark-lighter/50 opacity-60'
-                    : 'border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:border-gray-300 dark:hover:border-palette-cream/20'
-                )}
-              >
-                {/* Delete button - top right corner */}
-                <button
-                  type="button"
-                  onClick={() => deleteTopic(topic.id)}
-                  className="absolute -top-2 -right-2 p-0.5 rounded-full bg-white dark:bg-palette-dark border border-gray-200 dark:border-palette-cream/10 text-gray-400 hover:text-red-500 hover:border-red-300 dark:hover:text-red-400 dark:hover:border-red-400/30 transition-colors opacity-0 group-hover:opacity-100 shadow-sm"
-                  title={t('deleteTopic')}
-                >
-                  <X className="h-4 w-4" />
-                </button>
-
-                {/* Header: Content Type Badge + Platform Icons */}
-                <div className="flex items-center justify-between mb-3">
-                  {topic.suggestedGoal ? (
-                    <TooltipProvider delayDuration={200}>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span className={cn(
-                            'text-xs font-medium px-2.5 py-1 rounded-full max-w-[200px] truncate cursor-default',
-                            getGoalColor(topic.suggestedGoal, uniqueGoals)
-                          )}>
-                            {topic.suggestedGoal}
-                          </span>
-                        </TooltipTrigger>
-                        <TooltipContent side="bottom" className="max-w-xs">
-                          {topic.suggestedGoal}
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  ) : <span />}
-                  <div className="flex items-center gap-1">
-                    {campaignPlatforms.map(platform => {
-                      const pi = getPlatformIcon(platform)
-                      const isActive = topic.suggestedPlatforms?.some(p => p.toLowerCase() === platform.toLowerCase())
-                      return (
-                        <button
-                          key={platform}
-                          type="button"
-                          onClick={() => toggleTopicPlatform(topic.id, platform)}
-                          className={cn(
-                            'w-5 h-5 rounded-full flex items-center justify-center transition-all',
-                            isActive ? pi.bgColor : 'bg-gray-200 dark:bg-gray-700 opacity-40 hover:opacity-70'
-                          )}
-                          title={platform}
-                        >
-                          {pi.isImage ? (
-                            <Image src={pi.icon} alt={platform} width={12} height={12} className={cn('object-contain', !isActive && 'grayscale')} />
-                          ) : (
-                            <span className={cn('text-[9px] font-bold', isActive ? 'text-white' : 'text-gray-500 dark:text-gray-400')}>{pi.icon}</span>
-                          )}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                {/* Content area - fills remaining space */}
-                <div className="flex-1 flex flex-col">
-                  {/* Title (editable) */}
-                  {editingField?.topicId === topic.id && editingField.field === 'title' ? (
-                    <Textarea
-                      value={topic.title}
-                      onChange={(e) => updateTopicField(topic.id, 'title', e.target.value)}
-                      onBlur={() => setEditingField(null)}
-                      onKeyDown={(e) => { if (e.key === 'Escape') setEditingField(null) }}
-                      autoFocus
-                      placeholder={t('addTitle')}
-                      className="text-lg font-semibold mb-2 border border-palette-orange/40 rounded-md px-2 py-1 min-h-[60px] bg-transparent focus:ring-1 focus:ring-palette-orange/50 text-palette-navy dark:text-palette-cream resize-none"
-                    />
-                  ) : topic.title ? (
-                    <h3
-                      className={cn(
-                        'text-lg font-semibold mb-2 cursor-text rounded px-1 -mx-1 hover:bg-gray-100 dark:hover:bg-palette-cream/5 transition-colors text-palette-navy dark:text-palette-cream',
-                        topic.status === 'rejected' && 'line-through'
-                      )}
-                      onClick={() => setEditingField({ topicId: topic.id, field: 'title' })}
-                    >
-                      {topic.title}
-                    </h3>
-                  ) : (
-                    <h3
-                      className="text-lg font-semibold mb-2 cursor-text rounded px-1 -mx-1 hover:bg-gray-100 dark:hover:bg-palette-cream/5 transition-colors text-gray-400 dark:text-palette-cream/30 italic"
-                      onClick={() => setEditingField({ topicId: topic.id, field: 'title' })}
-                    >
+          <Card className="border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter shadow-sm overflow-hidden">
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:bg-white dark:hover:bg-palette-dark-lighter">
+                    <TableHead className="w-[250px] px-5 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider">
                       {t('addTitle')}
-                    </h3>
-                  )}
-
-                  {/* Description (editable) */}
-                  {editingField?.topicId === topic.id && editingField.field === 'description' ? (
-                    <Textarea
-                      value={topic.description}
-                      onChange={(e) => updateTopicField(topic.id, 'description', e.target.value)}
-                      onBlur={() => setEditingField(null)}
-                      onKeyDown={(e) => { if (e.key === 'Escape') setEditingField(null) }}
-                      autoFocus
-                      className="text-sm mb-3 border border-palette-orange/40 rounded-md px-2 py-1 min-h-[80px] bg-transparent focus:ring-1 focus:ring-palette-orange/50 text-gray-600 dark:text-palette-cream/70 resize-none"
-                    />
-                  ) : topic.description ? (
-                    <p
-                      className="text-sm text-gray-600 dark:text-palette-cream/70 mb-3 cursor-text rounded px-1 -mx-1 hover:bg-gray-100 dark:hover:bg-palette-cream/5 transition-colors flex-1"
-                      onClick={() => setEditingField({ topicId: topic.id, field: 'description' })}
-                    >
-                      {topic.description}
-                    </p>
-                  ) : (
-                    <p
-                      className="text-sm text-gray-400 dark:text-palette-cream/30 mb-3 cursor-text italic rounded px-1 -mx-1 hover:bg-gray-100 dark:hover:bg-palette-cream/5 transition-colors"
-                      onClick={() => setEditingField({ topicId: topic.id, field: 'description' })}
-                    >
+                    </TableHead>
+                    <TableHead className="px-5 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider hidden lg:table-cell">
                       {t('addDescription')}
-                    </p>
+                    </TableHead>
+                    <TableHead className="w-[220px] px-5 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider hidden md:table-cell">
+                      Goal
+                    </TableHead>
+                    <TableHead className="w-[120px] px-5 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider">
+                      Platforms
+                    </TableHead>
+                    <TableHead className="w-[120px] px-5 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider text-right">
+                      Actions
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {/* Skeleton loading rows */}
+                  {isSuggestingMore && Array.from({ length: 4 }).map((_, i) => (
+                    <TableRow key={`skeleton-${i}`} className="border-b border-gray-200 dark:border-palette-cream/10">
+                      <TableCell className="px-5 py-4">
+                        <Skeleton className="h-4 w-48" />
+                      </TableCell>
+                      <TableCell className="px-5 py-4 hidden lg:table-cell">
+                        <Skeleton className="h-4 w-64" />
+                      </TableCell>
+                      <TableCell className="px-5 py-4 hidden md:table-cell">
+                        <Skeleton className="h-5 w-24 rounded-full" />
+                      </TableCell>
+                      <TableCell className="px-5 py-4">
+                        <div className="flex items-center gap-2">
+                          <Skeleton className="h-6 w-6 rounded" />
+                          <Skeleton className="h-6 w-6 rounded" />
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-5 py-4">
+                        <div className="flex items-center justify-end gap-1">
+                          <Skeleton className="h-7 w-7 rounded-md" />
+                          <Skeleton className="h-7 w-7 rounded-md" />
+                          <Skeleton className="h-8 w-8 rounded-md" />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {topics.map((topic) => (
+                    <TableRow
+                      key={topic.id}
+                      className={cn(
+                        'border-b border-gray-200 dark:border-palette-cream/10 transition-all duration-200 group',
+                        topic.status === 'accepted'
+                          ? 'bg-green-50/50 dark:bg-green-900/10 hover:bg-green-50 dark:hover:bg-green-900/15'
+                          : topic.status === 'rejected'
+                          ? 'bg-gray-50/50 dark:bg-palette-dark-lighter/50 opacity-60 hover:opacity-80'
+                          : 'hover:bg-gray-50 dark:hover:bg-palette-dark'
+                      )}
+                    >
+                      {/* Title */}
+                      <TableCell className="px-5 py-4">
+                        {editingField?.topicId === topic.id && editingField.field === 'title' ? (
+                          <Textarea
+                            value={topic.title}
+                            onChange={(e) => updateTopicField(topic.id, 'title', e.target.value)}
+                            onBlur={() => setEditingField(null)}
+                            onKeyDown={(e) => { if (e.key === 'Escape') setEditingField(null) }}
+                            autoFocus
+                            placeholder={t('addTitle')}
+                            className="text-sm font-semibold border border-palette-orange/40 rounded-md px-2 py-1 min-h-[40px] bg-transparent focus:ring-1 focus:ring-palette-orange/50 text-palette-navy dark:text-palette-cream resize-none"
+                          />
+                        ) : (
+                          <div
+                            className={cn(
+                              'text-sm font-semibold cursor-text rounded px-1 -mx-1 hover:bg-gray-100 dark:hover:bg-palette-cream/5 transition-colors',
+                              topic.title ? 'text-palette-dark dark:text-palette-cream' : 'text-palette-dark/50 dark:text-palette-cream/30 italic',
+                              topic.status === 'rejected' && topic.title && 'line-through'
+                            )}
+                            onClick={() => setEditingField({ topicId: topic.id, field: 'title' })}
+                          >
+                            {topic.title || t('addTitle')}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      {/* Description */}
+                      <TableCell className="px-5 py-4 hidden lg:table-cell">
+                        {editingField?.topicId === topic.id && editingField.field === 'description' ? (
+                          <Textarea
+                            value={topic.description}
+                            onChange={(e) => updateTopicField(topic.id, 'description', e.target.value)}
+                            onBlur={() => setEditingField(null)}
+                            onKeyDown={(e) => { if (e.key === 'Escape') setEditingField(null) }}
+                            autoFocus
+                            className="text-xs border border-palette-orange/40 rounded-md px-2 py-1 min-h-[40px] bg-transparent focus:ring-1 focus:ring-palette-orange/50 text-gray-600 dark:text-palette-cream/70 resize-none"
+                          />
+                        ) : (
+                          <div
+                            className={cn(
+                              'text-sm cursor-text rounded px-1 -mx-1 hover:bg-gray-100 dark:hover:bg-palette-cream/5 transition-colors',
+                              topic.description ? 'text-palette-dark/70 dark:text-palette-cream/70' : 'text-palette-dark/50 dark:text-palette-cream/30 italic',
+                            )}
+                            onClick={() => setEditingField({ topicId: topic.id, field: 'description' })}
+                          >
+                            {topic.description || t('addDescription')}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      {/* Goal */}
+                      <TableCell className="px-5 py-4 hidden md:table-cell">
+                        {topic.suggestedGoal && (
+                          <TooltipProvider delayDuration={200}>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className={cn(
+                                  'text-xs font-medium px-2.5 py-1 rounded-full cursor-default inline-block',
+                                  getGoalColor(topic.suggestedGoal, uniqueGoals)
+                                )}>
+                                  {topic.suggestedGoal}
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent side="bottom" className="max-w-xs bg-white dark:bg-palette-dark-lighter text-palette-dark dark:text-palette-cream text-xs border-gray-200 dark:border-palette-cream/10">
+                                {topic.suggestedGoal}
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        )}
+                      </TableCell>
+
+                      {/* Platform icons */}
+                      <TableCell className="px-5 py-4">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {campaignPlatforms.map(platform => {
+                            const pi = getPlatformIcon(platform)
+                            const isActive = topic.suggestedPlatforms?.some(p => p.toLowerCase() === platform.toLowerCase())
+                            return (
+                              <TooltipProvider key={platform} delayDuration={200}>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleTopicPlatform(topic.id, platform)}
+                                      className={cn(
+                                        'w-6 h-6 rounded-full flex items-center justify-center transition-all shrink-0',
+                                        isActive ? pi.bgColor : 'bg-gray-200 dark:bg-gray-700 opacity-40 hover:opacity-70'
+                                      )}
+                                    >
+                                      {pi.isImage ? (
+                                        <Image src={pi.icon} alt={platform} width={14} height={14} className={cn('object-contain', !isActive && 'grayscale')} />
+                                      ) : (
+                                        <span className={cn('text-[10px] font-bold', isActive ? 'text-white' : 'text-gray-500 dark:text-gray-400')}>{pi.icon}</span>
+                                      )}
+                                    </button>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="bg-white dark:bg-palette-dark-lighter text-palette-dark dark:text-palette-cream text-xs border-gray-200 dark:border-palette-cream/10">
+                                    <p className="font-medium">{platform}</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )
+                          })}
+                        </div>
+                      </TableCell>
+
+                      {/* Actions: Accept / Reject / Delete */}
+                      <TableCell className="px-5 py-4">
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => toggleTopicStatus(topic.id, 'rejected')}
+                            className={cn(
+                              'p-1.5 rounded-md transition-colors',
+                              topic.status === 'rejected'
+                                ? 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-300'
+                                : 'text-gray-300 dark:text-palette-cream/20 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20'
+                            )}
+                            title={t('topicRejected')}
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleTopicStatus(topic.id, 'accepted')}
+                            className={cn(
+                              'p-1.5 rounded-md transition-colors',
+                              topic.status === 'accepted'
+                                ? 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-300'
+                                : 'text-gray-300 dark:text-palette-cream/20 hover:text-green-500 hover:bg-green-50 dark:hover:bg-green-900/20'
+                            )}
+                            title={t('topicAccepted')}
+                          >
+                            <Check className="h-4 w-4" />
+                          </button>
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity rounded-md"
+                                  onClick={() => deleteTopic(topic.id)}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>{t('deleteTopic')}</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {topics.length === 0 && !isSuggestingMore && (
+                    <TableRow>
+                      <TableCell colSpan={5} className="px-5 py-12 text-center">
+                        <div className="flex flex-col items-center justify-center gap-2">
+                          <Sparkles className="h-12 w-12 text-gray-300 dark:text-palette-cream/30" />
+                          <p className="text-sm font-medium text-palette-dark dark:text-palette-cream">{t('noTopics')}</p>
+                        </div>
+                      </TableCell>
+                    </TableRow>
                   )}
-
-                </div>
-
-                {/* Reject/Accept Buttons */}
-                <div className="flex items-center gap-2 pt-3 mt-auto border-t border-gray-100 dark:border-palette-cream/5">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => toggleTopicStatus(topic.id, 'rejected')}
-                    className={cn(
-                      'flex-1',
-                      topic.status === 'rejected'
-                        ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 hover:bg-red-200 dark:hover:bg-red-900/40'
-                        : 'text-gray-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20'
-                    )}
-                  >
-                    <X className="h-4 w-4 mr-1" />
-                    {t('topicRejected')}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => toggleTopicStatus(topic.id, 'accepted')}
-                    className={cn(
-                      'flex-1',
-                      topic.status === 'accepted'
-                        ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 hover:bg-green-200 dark:hover:bg-green-900/40'
-                        : 'text-gray-500 hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20'
-                    )}
-                  >
-                    <Check className="h-4 w-4 mr-1" />
-                    {t('topicAccepted')}
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
         )}
       </div>
     </div>

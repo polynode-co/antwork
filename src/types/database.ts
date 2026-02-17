@@ -356,6 +356,26 @@ export interface CampaignTopic {
   suggestedTime?: string;
 }
 
+export interface WorkspaceTopic {
+  id: string;
+  workspaceId: string;
+  campaignId?: string | null;
+  title: string;
+  description: string;
+  contentType: string;
+  suggestedPlatforms: string[];
+  suggestedGoal: string;
+  suggestedVoice: string;
+  tags: string[];
+  dataSource?: string;
+  status: 'idea' | 'ready' | 'used' | 'archived';
+  source: 'campaign' | 'manual' | 'ai-brainstorm';
+  postIds?: string[];
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface ScheduledPost {
   id: string;
   workspaceId: string; // Reference to workspace

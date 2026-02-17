@@ -281,6 +281,38 @@ export async function POST(
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     }, { merge: true });
 
+    // Dual-write topics to workspace_topics collection
+    try {
+      const batch = adminDb.batch();
+      for (const topic of topicsWithStatus) {
+        const workspaceTopicRef = adminDb.collection('workspace_topics').doc();
+        batch.set(workspaceTopicRef, {
+          workspaceId,
+          campaignId,
+          title: topic.title,
+          description: topic.description || '',
+          contentType: topic.contentType || '',
+          suggestedPlatforms: topic.suggestedPlatforms || [],
+          suggestedGoal: topic.suggestedGoal || '',
+          suggestedVoice: topic.suggestedVoice || '',
+          tags: topic.tags || [],
+          dataSource: topic.dataSource || '',
+          status: 'idea',
+          source: 'campaign',
+          postIds: [],
+          createdBy: userId,
+          campaignTopicId: topic.id, // correlation ID
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      }
+      await batch.commit();
+      console.log(`[Topic Generation Task] Dual-wrote ${topicsWithStatus.length} topics to workspace_topics`);
+    } catch (dualWriteError) {
+      console.error('[Topic Generation Task] Error dual-writing to workspace_topics:', dualWriteError);
+      // Don't fail the main flow
+    }
+
     // Update campaign status to completed
     await adminDb.collection('campaigns').doc(campaignId).update({
       planGenerationStatus: 'completed',

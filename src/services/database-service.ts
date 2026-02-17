@@ -19,6 +19,7 @@ import {
   Workspace,
   Campaign,
   ScheduledPost,
+  WorkspaceTopic,
   CreateWorkspaceData,
   CreateCampaignData,
   CreateScheduledPostData,
@@ -423,6 +424,27 @@ export class DatabaseService {
     });
     console.log('[DatabaseService] Returning posts:', posts);
     return posts;
+  }
+
+  // Topics operations (fetched via API route since workspace_topics has no client-side Firestore rules)
+  static async getTopicsByWorkspace(workspaceId: string, idToken: string): Promise<WorkspaceTopic[]> {
+    const response = await fetch(`/api/topics?workspaceId=${encodeURIComponent(workspaceId)}`, {
+      headers: {
+        'Authorization': `Bearer ${idToken}`,
+      },
+    });
+
+    if (!response.ok) {
+      console.error('[DatabaseService] Failed to fetch topics:', response.status);
+      return [];
+    }
+
+    const data = await response.json();
+    return (data.topics || []).map((topic: Record<string, unknown>) => ({
+      ...topic,
+      createdAt: topic.createdAt ? new Date(topic.createdAt as string) : new Date(),
+      updatedAt: topic.updatedAt ? new Date(topic.updatedAt as string) : new Date(),
+    })) as WorkspaceTopic[];
   }
 
   // Real-time listener for scheduled posts by campaign

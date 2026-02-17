@@ -65,6 +65,8 @@ interface ComposeCanvasProps {
   draftPost?: ScheduledPost | null
   onDraftUpdate?: (updates: Partial<ScheduledPost>) => Promise<void>
   // Compose page specific props
+  isGeneratingFromTopic?: boolean
+  generatingFromTopicText?: string
   mode?: 'compose' | 'review'
   availableDrafts?: ScheduledPost[]
   isLoadingDrafts?: boolean
@@ -149,6 +151,8 @@ export function ComposeCanvas({
   user,
   draftPost,
   onDraftUpdate,
+  isGeneratingFromTopic = false,
+  generatingFromTopicText,
   mode = 'review',
   availableDrafts = [],
   isLoadingDrafts = false,
@@ -2066,7 +2070,8 @@ export function ComposeCanvas({
                     maxLength={3000}
                     placeholder="Post content..."
                     // Show loading overlay when refining text (NOT when refining images)
-                    isGenerating={isRefiningText && !isRefiningImage}
+                    isGenerating={(isRefiningText && !isRefiningImage) || isGeneratingFromTopic}
+                    generatingText={isGeneratingFromTopic ? generatingFromTopicText : undefined}
                     refinementMode={refinementMode}
                     // Draft actions - only show in compose mode
                     onShowDraftSelection={mode === 'compose' ? onShowDraftSelection : undefined}
