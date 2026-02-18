@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
@@ -9,11 +9,13 @@ import { MediaFile } from '@/components/ui/media-upload'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
-import { ScheduledPost, BrandDNA } from '@/types/database'
+import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
 import { Save } from 'lucide-react'
+import { ComposePostsSidebar } from '@/components/workspace/compose/compose-posts-sidebar'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
-import { AIContentModal, ImageGenerationOptions } from '@/components/workspace/compose/ai-content-modal'
+import { AIContentModal } from '@/components/workspace/compose/ai-content-modal'
+import { usePostEditor } from '@/hooks/use-post-editor'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -25,7 +27,6 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { useTranslations } from 'next-intl'
-import { useSidebar } from '@/components/ui/sidebar'
 
 export default function ComposePage() {
   const params = useParams()
@@ -37,8 +38,8 @@ export default function ComposePage() {
   
   const { campaigns, currentWorkspace, refreshPosts, scheduledPosts } = useWorkspace()
   const { socialAccounts } = useSocialAccounts()
-  const { state: sidebarState } = useSidebar()
-  const isSidebarCollapsed = sidebarState === 'collapsed'
+  const isSidebarCollapsed = true // Sidebar removed - always use expanded layout
+  const [showPostsSidebar, setShowPostsSidebar] = useState(true)
 
   // Get workspace-specific campaigns
   const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
@@ -136,7 +137,23 @@ export default function ComposePage() {
   // Initialize state from localStorage or defaults
   const persistedState = loadPersistedState()
   const [composeMode, setComposeMode] = useState<'reels-shorts' | 'posts'>(persistedState?.composeMode || 'posts')
-  const [content, setContent] = useState(persistedState?.content || '')
+  // If generating from topic, start with empty content (not persisted) so editor syncs correctly
+  const [content, _setContent] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search)
+      if (params.get('generated') === '1' && params.get('topicId')) {
+        return ''
+      }
+    }
+    return persistedState?.content || ''
+  })
+  const [isGeneratingFromTopic, setIsGeneratingFromTopic] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search)
+      return params.get('generated') === '1' && !!params.get('topicId')
+    }
+    return false
+  })
 
   const [mediaFiles, setMediaFiles] = useState<MediaFile[]>(() => {
     if (!persistedState?.mediaFiles) return []
@@ -157,290 +174,64 @@ export default function ComposePage() {
   
   // Track Firebase URLs from workspace media (managed by ComposeCanvas, not in mediaFiles)
   const [workspaceMediaUrls, setWorkspaceMediaUrls] = useState<string[]>(persistedState?.workspaceMediaUrls || [])
-  
-  // Pinterest board selection state (accountId -> boardId)
-  const [pinterestBoardIds, setPinterestBoardIds] = useState<Record<string, string>>(persistedState?.pinterestBoardIds || {})
-  
-  const handlePinterestBoardChange = useCallback((accountId: string, boardId: string) => {
-    setPinterestBoardIds(prev => ({
-      ...prev,
-      [accountId]: boardId
-    }))
+
+  // Shared post editor hook (platform configs, brand DNA, AI content, platform tabs)
+  const editor = usePostEditor({
+    workspaceId,
+    userId: user?.uid,
+    socialAccounts,
+    initialContent: content,
+    initialPlatformTexts: persistedState?.platformTexts || {},
+    initialActiveTab: persistedState?.activeTab || 'base',
+    initialPlatformConfigs: {
+      pinterestBoardIds: persistedState?.pinterestBoardIds || {},
+      pinterestPinTitles: persistedState?.pinterestPinTitles || {},
+      tiktokConfigs: persistedState?.tiktokConfigs || {},
+      instagramReelConfigs: persistedState?.instagramReelConfigs || {},
+      instagramFacebookPostConfigs: persistedState?.instagramFacebookPostConfigs || {},
+      youtubeConfigs: persistedState?.youtubeConfigs || {},
+    },
+    onAIImageUploaded: (url) => setWorkspaceMediaUrls(prev => [...prev, url]),
+  })
+
+  // Keep compose-page content in sync with editor hook
+  // Override setContent to update both local state and editor
+  const setContent = useCallback((newContent: string) => {
+    _setContent(newContent)
+    editor.setContent(newContent)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Pinterest pin title state (accountId -> pinTitle)
-  const [pinterestPinTitles, setPinterestPinTitles] = useState<Record<string, string>>(persistedState?.pinterestPinTitles || {})
-  
-  const handlePinterestPinTitleChange = useCallback((accountId: string, pinTitle: string) => {
-    setPinterestPinTitles(prev => ({
-      ...prev,
-      [accountId]: pinTitle
-    }))
-  }, [])
-
-  // TikTok configuration state (accountId -> { privacyLevel, allowComments })
-  const [tiktokConfigs, setTiktokConfigs] = useState<Record<string, { privacyLevel?: string; allowComments?: boolean }>>(persistedState?.tiktokConfigs || {})
-  
-  const handleTiktokConfigChange = useCallback((accountId: string, config: { privacyLevel?: string; allowComments?: boolean }) => {
-    setTiktokConfigs(prev => ({
-      ...prev,
-      [accountId]: {
-        ...prev[accountId],
-        ...config
-      }
-    }))
-  }, [])
-
-  // Instagram Reel configuration state (accountId -> { postToGrid })
-  const [instagramReelConfigs, setInstagramReelConfigs] = useState<Record<string, { postToGrid?: boolean }>>(persistedState?.instagramReelConfigs || {})
-  
-  const handleInstagramReelConfigChange = useCallback((accountId: string, config: { postToGrid?: boolean }) => {
-    setInstagramReelConfigs(prev => ({
-      ...prev,
-      [accountId]: {
-        ...prev[accountId],
-        ...config
-      }
-    }))
-  }, [])
-
-  // Instagram/Facebook Post configuration state (accountId -> { publishType })
-  const [instagramFacebookPostConfigs, setInstagramFacebookPostConfigs] = useState<Record<string, { publishType?: 'timeline' | 'story' }>>(persistedState?.instagramFacebookPostConfigs || {})
-  
-  const handleInstagramFacebookPostConfigChange = useCallback((accountId: string, config: { publishType?: 'timeline' | 'story' }) => {
-    setInstagramFacebookPostConfigs(prev => ({
-      ...prev,
-      [accountId]: {
-        ...prev[accountId],
-        ...config
-      }
-    }))
-  }, [])
-
-  // YouTube configuration state (accountId -> { privacyStatus })
-  const [youtubeConfigs, setYoutubeConfigs] = useState<Record<string, { privacyStatus?: string }>>(persistedState?.youtubeConfigs || {})
-
-  const handleYoutubeConfigChange = useCallback((accountId: string, config: { privacyStatus?: string }) => {
-    setYoutubeConfigs(prev => ({
-      ...prev,
-      [accountId]: {
-        ...prev[accountId],
-        ...config
-      }
-    }))
-  }, [])
-
-  // Platform optimization state
-  const [platformTexts, setPlatformTexts] = useState<Record<string, string>>(persistedState?.platformTexts || {})
-  const [activeTab, setActiveTab] = useState<string>(persistedState?.activeTab || 'base')
-  const [isOptimizingPlatforms] = useState(false)
-
-  // Derive isPlatformOptimized from platformTexts (for backward compatibility with other parts of the app)
-  const isPlatformOptimized = Object.keys(platformTexts).length > 0
-  const removedPlatformTextsRef = useRef<Record<string, string>>({})
-
-  // Handler for adding a platform tab
-  const handleAddPlatformTab = useCallback((platformKey: string) => {
-    const cachedText = removedPlatformTextsRef.current[platformKey]
-    setPlatformTexts(prev => ({
-      ...prev,
-      [platformKey]: cachedText ?? content
-    }))
-    if (cachedText !== undefined) {
-      delete removedPlatformTextsRef.current[platformKey]
-    }
-    setActiveTab(platformKey)
-  }, [content])
-
-  // Handler for removing a platform tab
-  const handleRemovePlatformTab = useCallback((platformKey: string) => {
-    setPlatformTexts(prev => {
-      // Cache the optimized text before removing
-      if (prev[platformKey] !== undefined) {
-        removedPlatformTextsRef.current[platformKey] = prev[platformKey]
-      }
-      const rest = Object.fromEntries(Object.entries(prev).filter(([k]) => k !== platformKey))
-      return rest
-    })
-    if (activeTab === platformKey) {
-      setActiveTab('base')
-    }
-  }, [activeTab])
-
-  // AI Content Modal state
-  const [showAIContentModal, setShowAIContentModal] = useState(false)
-  const [brandDna, setBrandDna] = useState<BrandDNA | null>(null)
-
-  // Fetch brand DNA on mount
+  // Sync editor.content -> local content when AI generates content
   useEffect(() => {
-    const fetchBrandDna = async () => {
-      if (!workspaceId) return
-      try {
-        // Fetch directly by document ID (workspaceId is the document ID)
-        const brandDnaDoc = await DatabaseService.getDoc(`brand_dna/${workspaceId}`)
-
-        if (brandDnaDoc.exists()) {
-          setBrandDna(brandDnaDoc.data() as BrandDNA)
-        }
-      } catch (error) {
-        console.error('Error fetching brand DNA:', error)
-      }
+    if (editor.content !== content) {
+      _setContent(editor.content)
     }
-    fetchBrandDna()
-  }, [workspaceId])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor.content])
 
-  // Handler for when single content is generated from AI modal
-  // Uploads generated images to Firebase Storage (same approach as AI chat tab)
-  const handleAIGenerateContent = useCallback(async (generatedContent: string, imageOptions?: ImageGenerationOptions) => {
-    setContent(generatedContent)
+  // Destructure commonly used values from editor
+  const {
+    platformTexts, setPlatformTexts, activeTab, setActiveTab,
+    isOptimizingPlatforms, handleAddPlatformTab, handleRemovePlatformTab,
+    pinterestBoardIds, handlePinterestBoardChange,
+    pinterestPinTitles, handlePinterestPinTitleChange,
+    tiktokConfigs, handleTiktokConfigChange,
+    instagramReelConfigs, handleInstagramReelConfigChange,
+    instagramFacebookPostConfigs, handleInstagramFacebookPostConfigChange,
+    youtubeConfigs, handleYoutubeConfigChange,
+    brandDna, showAIContentModal, setShowAIContentModal,
+    handleAIGenerateContent,
+  } = editor
 
-    // Handle generated image if present - upload to Firebase Storage first (like AI chat tab)
-    if (imageOptions?.generatedImage) {
-      try {
-        const { base64Data, mimeType } = imageOptions.generatedImage
+  // Derive isPlatformOptimized from platformTexts
+  const isPlatformOptimized = Object.keys(platformTexts).length > 0
 
-        if (!user?.uid) {
-          throw new Error('Not authenticated')
-        }
-
-        toast.info('Uploading image...')
-
-        // Convert base64 to File (same pattern as AI chat tab)
-        const byteCharacters = atob(base64Data)
-        const byteNumbers = new Array(byteCharacters.length)
-        for (let i = 0; i < byteCharacters.length; i++) {
-          byteNumbers[i] = byteCharacters.charCodeAt(i)
-        }
-        const byteArray = new Uint8Array(byteNumbers)
-        const blob = new Blob([byteArray], { type: mimeType })
-        const extension = mimeType.split('/')[1] || 'png'
-        const file = new File([blob], `ai-generated-${Date.now()}.${extension}`, { type: mimeType })
-
-        // Upload to Firebase Storage (same as AI chat tab)
-        const firebaseUrl = await StorageService.uploadWorkspaceMedia(workspaceId, file)
-
-        // Save metadata to Firestore (same as AI chat tab)
-        const { getAuth } = await import('firebase/auth')
-        const auth = getAuth()
-        const token = await auth.currentUser?.getIdToken()
-
-        await fetch(`/api/workspace/${workspaceId}/media`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            url: firebaseUrl,
-            name: file.name,
-            type: 'image',
-            size: file.size,
-            userId: user.uid,
-            tags: ['ai-generated', 'compose']
-          })
-        })
-
-        // Add the Firebase URL to workspaceMediaUrls (which feeds into draftPostForCanvas)
-        setWorkspaceMediaUrls(prev => [...prev, firebaseUrl])
-
-        toast.success(tToasts('contentAndImageGenerated'))
-      } catch (error) {
-        console.error('Error uploading generated image:', error)
-        toast.success(tToasts('contentOptimizedSuccessfully'))
-        toast.error('Failed to upload generated image')
-      }
-    } else {
-      toast.success(tToasts('contentOptimizedSuccessfully'))
-    }
-  }, [tToasts, user?.uid, workspaceId])
-
-  // Handler for when platform-specific content is generated from AI modal
-  // Uploads generated images to Firebase Storage (same approach as AI chat tab)
-  const handleAIGeneratePlatformContent = useCallback(async (generatedPlatformTexts: Record<string, string>, imageOptions?: ImageGenerationOptions) => {
-    // Keep platform-name keys (lowercase) to match what platform-content-tabs expects
-    const newPlatformTexts: Record<string, string> = {}
-    selectedPlatforms.forEach(accountId => {
-      const account = socialAccounts.find(a => a.id === accountId)
-      if (account) {
-        const platformKey = account.platform.toLowerCase()
-        if (generatedPlatformTexts[platformKey]) {
-          newPlatformTexts[platformKey] = generatedPlatformTexts[platformKey]
-        }
-      }
-    })
-
-    // Set the platform texts (isPlatformOptimized is derived from platformTexts)
-    setPlatformTexts(newPlatformTexts)
-    // Set active tab to first platform in the generated texts
-    const firstPlatformKey = Object.keys(newPlatformTexts)[0]
-    if (firstPlatformKey) {
-      setActiveTab(firstPlatformKey)
-    }
-
-    // Set base content to first platform's content if empty
-    if (!content.trim() && Object.values(newPlatformTexts).length > 0) {
-      setContent(Object.values(newPlatformTexts)[0])
-    }
-
-    // Handle generated image if present - upload to Firebase Storage first (like AI chat tab)
-    if (imageOptions?.generatedImage) {
-      try {
-        const { base64Data, mimeType } = imageOptions.generatedImage
-
-        if (!user?.uid) {
-          throw new Error('Not authenticated')
-        }
-
-        toast.info('Uploading image...')
-
-        // Convert base64 to File (same pattern as AI chat tab)
-        const byteCharacters = atob(base64Data)
-        const byteNumbers = new Array(byteCharacters.length)
-        for (let i = 0; i < byteCharacters.length; i++) {
-          byteNumbers[i] = byteCharacters.charCodeAt(i)
-        }
-        const byteArray = new Uint8Array(byteNumbers)
-        const blob = new Blob([byteArray], { type: mimeType })
-        const extension = mimeType.split('/')[1] || 'png'
-        const file = new File([blob], `ai-generated-${Date.now()}.${extension}`, { type: mimeType })
-
-        // Upload to Firebase Storage (same as AI chat tab)
-        const firebaseUrl = await StorageService.uploadWorkspaceMedia(workspaceId, file)
-
-        // Save metadata to Firestore (same as AI chat tab)
-        const { getAuth } = await import('firebase/auth')
-        const auth = getAuth()
-        const token = await auth.currentUser?.getIdToken()
-
-        await fetch(`/api/workspace/${workspaceId}/media`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            url: firebaseUrl,
-            name: file.name,
-            type: 'image',
-            size: file.size,
-            userId: user.uid,
-            tags: ['ai-generated', 'compose']
-          })
-        })
-
-        // Add the Firebase URL to workspaceMediaUrls (which feeds into draftPostForCanvas)
-        setWorkspaceMediaUrls(prev => [...prev, firebaseUrl])
-
-        toast.success(tToasts('contentAndImageGenerated'))
-      } catch (error) {
-        console.error('Error uploading generated image:', error)
-        toast.success(tToasts('contentOptimizedSuccessfully'))
-        toast.error('Failed to upload generated image')
-      }
-    } else {
-      toast.success(tToasts('contentOptimizedSuccessfully'))
-    }
-  }, [selectedPlatforms, socialAccounts, content, tToasts, user?.uid, workspaceId])
+  // Wrap handleAIGeneratePlatformContent to pass selectedPlatforms
+  const handleAIGeneratePlatformContent = useCallback(async (generatedPlatformTexts: Record<string, string>, imageOptions?: import('@/components/workspace/compose/ai-content-modal').ImageGenerationOptions) => {
+    await editor.handleAIGeneratePlatformContent(generatedPlatformTexts, imageOptions, selectedPlatforms)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedPlatforms])
 
   // Initialize campaign from URL query parameter if present
   useEffect(() => {
@@ -449,6 +240,76 @@ export default function ComposePage() {
       setSelectedCampaign(campaignIdFromUrl)
     }
   }, [searchParams, workspaceCampaigns])
+
+  // Initialize from topicId URL parameter if present
+  const loadedTopicIdRef = React.useRef<string | null>(null)
+  const topicGenerationStartedRef = React.useRef(false)
+
+  // Topic AI generation effect — runs once on mount, reads URL directly
+  useEffect(() => {
+    if (topicGenerationStartedRef.current) return
+
+    // Read from window.location.search directly (avoids Next.js searchParams timing issues)
+    const params = new URLSearchParams(window.location.search)
+    const topicId = params.get('topicId')
+    const isGenerated = params.get('generated') === '1'
+
+    console.log('[TopicGen] mount check:', { topicId, isGenerated })
+
+    if (!topicId || !isGenerated) return
+
+    // Mark as started to prevent double-execution (React Strict Mode)
+    topicGenerationStartedRef.current = true
+    loadedTopicIdRef.current = topicId
+
+    // Show skeleton overlay immediately
+    setIsGeneratingFromTopic(true)
+    // Clear any persisted content so the editor accepts the generated text
+    setContent('')
+    clearPersistedState()
+
+    // Call API to generate content
+    const generate = async () => {
+      console.log('[TopicGen] starting API call for topic:', topicId)
+      try {
+        const token = await user?.getIdToken()
+        const response = await fetch(`/api/topics/${topicId}/generate-post`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify({ workspaceId }),
+        })
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}))
+          throw new Error(errData.error || 'Failed to generate post')
+        }
+
+        const data = await response.json()
+        console.log('[TopicGen] API success, content length:', data.content?.length)
+        setContent(data.content || '')
+      } catch (error) {
+        console.error('[TopicGen] API error:', error)
+        const message = error instanceof Error ? error.message : ''
+        if (message.toLowerCase().includes('insufficient') || message.toLowerCase().includes('credit')) {
+          toast.error(tToasts('insufficientCredits'))
+        } else {
+          toast.error(tToasts('generateError'))
+        }
+      } finally {
+        setIsGeneratingFromTopic(false)
+        // Strip URL params only after generation completes (or fails)
+        const cleanUrl = new URL(window.location.href)
+        cleanUrl.searchParams.delete('topicId')
+        cleanUrl.searchParams.delete('generated')
+        window.history.replaceState({}, '', cleanUrl.toString())
+      }
+    }
+    generate()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Track if we've already loaded a post from URL to prevent reloading
   const loadedPostIdRef = React.useRef<string | null>(null)
@@ -566,6 +427,10 @@ export default function ComposePage() {
   const [isSaving, setIsSaving] = useState(false)
   const [draftId, setDraftId] = useState<string | null>(null)
   const [isPublishing, setIsPublishing] = useState(false)
+  // Tracks whether the loaded post is scheduled (read-only until unscheduled)
+  const [loadedPostStatus, setLoadedPostStatus] = useState<'draft' | 'scheduled' | null>(null)
+  // Tracks whether the user actively changed the loaded post (not just visited it)
+  const isDirtyRef = React.useRef(false)
 
   // State for draft selector
   const [availableDrafts, setAvailableDrafts] = useState<ScheduledPost[]>([])
@@ -790,12 +655,14 @@ export default function ComposePage() {
       }
       
       setDraftId(draftPost.id)
+      setLoadedPostStatus(draftPost.status === 'scheduled' ? 'scheduled' : 'draft')
       setShowDraftSelection(false)
+      isDirtyRef.current = false
     } catch (error) {
       console.error('Error loading post:', error)
       toast.error(tToasts('failedToLoadPost'))
     }
-  }, [setContent, setSelectedPlatforms, setSelectedCampaign, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, setWorkspaceMediaUrls, clearPersistedState, convertPlatformsToAccountIds, loadPersistedState, tToasts])
+  }, [setContent, setSelectedPlatforms, setSelectedCampaign, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, setWorkspaceMediaUrls, clearPersistedState, convertPlatformsToAccountIds, loadPersistedState, tToasts, setActiveTab, setPlatformTexts])
 
   // Helper function to upload media files to Firebase Storage
   const uploadMediaFiles = useCallback(async (files: MediaFile[]): Promise<string[]> => {
@@ -1022,6 +889,126 @@ export default function ComposePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId, draftIdsString]) // Only depend on draftIdsString, not loadAvailableDrafts to avoid loops
 
+  // Build all workspace posts for the sidebar (drafts + scheduled)
+  const allWorkspacePosts = useMemo(() => {
+    return workspacePosts.filter(p => p.status === 'draft' || p.status === 'scheduled')
+  }, [workspacePosts])
+
+  // Handle post selection from the sidebar — auto-saves current content silently
+  const handleSidebarPostSelect = useCallback(async (postId: string) => {
+    const post = workspacePosts.find(p => p.id === postId)
+    if (!post) return
+
+    // Auto-save existing draft before switching (only if user made active changes, and not a scheduled post)
+    if (draftId && isDirtyRef.current && loadedPostStatus !== 'scheduled' && user?.uid && workspaceId) {
+      try {
+        // Collect current media URLs (Firebase URLs only — blob URLs would need uploading)
+        const currentMediaUrls = [
+          ...workspaceMediaUrls,
+          ...mediaFiles.map(f => f.firebaseUrl).filter((url): url is string => !!url)
+        ]
+
+        const saveData: Partial<ScheduledPost> = {
+          content: { text: content, mediaUrls: currentMediaUrls },
+          platforms: selectedPlatforms as ScheduledPost['platforms'],
+          scheduledFor: publishMode === 'schedule' && scheduledDate && scheduledTime
+            ? (() => {
+                const date = new Date(scheduledDate)
+                const [hours, minutes] = scheduledTime.split(':')
+                date.setHours(parseInt(hours), parseInt(minutes), 0, 0)
+                return date
+              })()
+            : new Date(Date.now() + 60000),
+          campaignId: selectedCampaign || null,
+          ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
+            platformTexts,
+            optimizePerPlatform: true
+          })
+        }
+
+        await DatabaseService.saveDraftPost(
+          user.uid,
+          workspaceId,
+          saveData,
+          { updateDraftId: draftId }
+        )
+        clearPersistedState()
+        // Refresh posts in background so the sidebar updates
+        refreshPosts()
+      } catch (error) {
+        console.error('Error auto-saving draft before switching:', error)
+      }
+    }
+
+    // Load the selected post directly — sidebar navigation is seamless, no confirmation dialog
+    await performLoadDraft(post)
+  }, [workspacePosts, user?.uid, workspaceId, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, selectedCampaign, draftId, loadedPostStatus, publishMode, scheduledDate, scheduledTime, isPlatformOptimized, platformTexts, clearPersistedState, refreshPosts, performLoadDraft])
+
+  // Clone a post as a new draft
+  const handleClonePost = useCallback(async (postId: string) => {
+    if (!user?.uid || !workspaceId) return
+    const post = workspacePosts.find(p => p.id === postId)
+    if (!post) return
+
+    try {
+      const cloneData: Partial<ScheduledPost> = {
+        content: post.content,
+        platforms: post.platforms,
+        platformTexts: post.platformTexts,
+        scheduledFor: new Date(Date.now() + 60000),
+        campaignId: post.campaignId || null,
+        postFocus: post.postFocus,
+        platformMetadata: post.platformMetadata,
+      }
+      const newId = await DatabaseService.saveDraftPost(user.uid, workspaceId, cloneData, { createNew: true })
+      await refreshPosts()
+      toast.success(tToasts('draftSavedSuccessfully'))
+      // Load the cloned draft
+      const clonedPost = { ...post, id: newId, status: 'draft' as const }
+      await performLoadDraft(clonedPost)
+    } catch (error) {
+      console.error('Error cloning post:', error)
+      toast.error(tToasts('saveDraftError'))
+    }
+  }, [user?.uid, workspaceId, workspacePosts, refreshPosts, tToasts, performLoadDraft])
+
+  // Delete a post
+  const handleDeletePost = useCallback(async (postId: string) => {
+    try {
+      await DatabaseService.deleteScheduledPost(postId)
+      await refreshPosts()
+      // If the deleted post was currently loaded, clear the editor
+      if (draftId === postId) {
+        setContent('')
+        setMediaFiles([])
+        setWorkspaceMediaUrls([])
+        setSelectedPlatforms([])
+        setSelectedCampaign('')
+        setDraftId(null)
+        editor.resetAllState()
+        clearPersistedState()
+      }
+      toast.success(tToasts('postDeleted'))
+    } catch (error) {
+      console.error('Error deleting post:', error)
+      toast.error(tToasts('deletePostError'))
+    }
+  }, [draftId, refreshPosts, tToasts, editor, clearPersistedState, setContent, setMediaFiles, setWorkspaceMediaUrls, setSelectedPlatforms, setDraftId])
+
+  // Unschedule a scheduled post (revert to draft so it becomes editable)
+  const handleUnschedule = useCallback(async () => {
+    if (!draftId || !user?.uid) return
+    try {
+      await DatabaseService.updateScheduledPost(draftId, { status: 'draft' })
+      setLoadedPostStatus('draft')
+      await refreshPosts()
+      toast.success(tToasts('postUnscheduled'))
+    } catch (error) {
+      console.error('Error unscheduling post:', error)
+      toast.error(tToasts('unscheduleError'))
+    }
+  }, [draftId, user?.uid, refreshPosts, tToasts])
+
   // Manual save draft function
   const handleSaveDraft = async () => {
     if (!user?.uid || !workspaceId) {
@@ -1100,68 +1087,8 @@ export default function ComposePage() {
         ? selectedPlatforms // Save account IDs directly to preserve original selections
         : [] // Empty array if no platforms selected
 
-      // Build platformMetadata for Pinterest board IDs, pin titles, TikTok settings, YouTube settings, and Instagram/Facebook settings
-      const platformMetadata: Record<string, { boardId?: string; pinTitle?: string; privacyLevel?: string; allowComments?: boolean; postToGrid?: boolean; publishType?: 'timeline' | 'story'; privacyStatus?: string }> = {}
-      selectedPlatforms.forEach(accountId => {
-        const account = socialAccounts.find(a => a.id === accountId)
-        if (account?.platform.toLowerCase() === 'pinterest') {
-          const metadata: { boardId?: string; pinTitle?: string } = {}
-          if (pinterestBoardIds[accountId]) {
-            metadata.boardId = pinterestBoardIds[accountId]
-          }
-          if (pinterestPinTitles[accountId]) {
-            metadata.pinTitle = pinterestPinTitles[accountId]
-          }
-          if (Object.keys(metadata).length > 0) {
-            platformMetadata[accountId] = metadata
-          }
-        } else if (account?.platform.toLowerCase() === 'tiktok') {
-          const metadata: { privacyLevel?: string; allowComments?: boolean } = {}
-          const tiktokConfig = tiktokConfigs[accountId]
-          if (tiktokConfig?.privacyLevel) {
-            metadata.privacyLevel = tiktokConfig.privacyLevel
-          }
-          if (tiktokConfig?.allowComments !== undefined) {
-            metadata.allowComments = tiktokConfig.allowComments
-          }
-          if (Object.keys(metadata).length > 0) {
-            platformMetadata[accountId] = metadata
-          }
-        } else if (account?.platform.toLowerCase() === 'youtube') {
-          const metadata: { privacyStatus?: string } = {}
-          const youtubeConfig = youtubeConfigs[accountId]
-          if (youtubeConfig?.privacyStatus) {
-            metadata.privacyStatus = youtubeConfig.privacyStatus
-          }
-          if (Object.keys(metadata).length > 0) {
-            platformMetadata[accountId] = metadata
-          }
-        } else if (account?.platform.toLowerCase() === 'instagram') {
-          const metadata: { postToGrid?: boolean; publishType?: 'timeline' | 'story' } = {}
-          // Check for reel config (postToGrid)
-          const instagramReelConfig = instagramReelConfigs[accountId]
-          if (instagramReelConfig?.postToGrid !== undefined) {
-            metadata.postToGrid = instagramReelConfig.postToGrid
-          }
-          // Check for post config (publishType)
-          const instagramPostConfig = instagramFacebookPostConfigs[accountId]
-          if (instagramPostConfig?.publishType) {
-            metadata.publishType = instagramPostConfig.publishType
-          }
-          if (Object.keys(metadata).length > 0) {
-            platformMetadata[accountId] = metadata
-          }
-        } else if (account?.platform.toLowerCase() === 'facebook') {
-          const metadata: { publishType?: 'timeline' | 'story' } = {}
-          const facebookPostConfig = instagramFacebookPostConfigs[accountId]
-          if (facebookPostConfig?.publishType) {
-            metadata.publishType = facebookPostConfig.publishType
-          }
-          if (Object.keys(metadata).length > 0) {
-            platformMetadata[accountId] = metadata
-          }
-        }
-      })
+      // Build platformMetadata from platform-specific configs
+      const platformMetadata = editor.buildPlatformMetadata(selectedPlatforms)
 
       // If we're working on an existing draft, update it. Otherwise, create a new one.
       const id = await DatabaseService.saveDraftPost(user.uid, workspaceId, {
@@ -1213,12 +1140,11 @@ export default function ComposePage() {
       setScheduledDate('')
       setScheduledTime('')
       setDraftId(null)
-      setPlatformTexts({})
-      setActiveTab('base')
+      editor.resetAllState()
 
       // Clear persisted state
       clearPersistedState()
-      
+
       toast.success(tToasts('draftSavedSuccessfully'))
     } catch (error) {
       console.error('Error saving draft:', error)
@@ -1261,14 +1187,14 @@ export default function ComposePage() {
     setPublishMode('now')
     setScheduledDate('')
     setScheduledTime('')
-    setPlatformTexts({})
-    setActiveTab('base')
+    editor.resetAllState()
 
     // Refresh posts to get latest data
     await refreshPosts()
-    
+
     // Show success toast notification
     toast.success(isScheduled ? tToasts('postScheduledSuccessfully') : tToasts('postPublishedSuccessfully'))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftId, clearPersistedState, refreshPosts, tToasts])
 
 
@@ -1354,6 +1280,7 @@ export default function ComposePage() {
   const handleDraftUpdate = React.useCallback(async (updates: Partial<ScheduledPost>) => {
     if (!user?.uid || !workspaceId) return
 
+    isDirtyRef.current = true
 
     // Track if content was updated (for auto-save)
     let contentUpdated = false
@@ -1574,68 +1501,8 @@ export default function ComposePage() {
         currentMediaUrlsCount: currentMediaUrls.length
       })
 
-      // Build platformMetadata for Pinterest board IDs, pin titles, TikTok settings, YouTube settings, and Instagram/Facebook settings
-      const platformMetadata: Record<string, { boardId?: string; pinTitle?: string; privacyLevel?: string; allowComments?: boolean; postToGrid?: boolean; publishType?: 'timeline' | 'story'; privacyStatus?: string }> = {}
-      selectedPlatforms.forEach(accountId => {
-        const account = socialAccounts.find(a => a.id === accountId)
-        if (account?.platform.toLowerCase() === 'pinterest') {
-          const metadata: { boardId?: string; pinTitle?: string } = {}
-          if (pinterestBoardIds[accountId]) {
-            metadata.boardId = pinterestBoardIds[accountId]
-          }
-          if (pinterestPinTitles[accountId]) {
-            metadata.pinTitle = pinterestPinTitles[accountId]
-          }
-          if (Object.keys(metadata).length > 0) {
-            platformMetadata[accountId] = metadata
-          }
-        } else if (account?.platform.toLowerCase() === 'tiktok') {
-          const metadata: { privacyLevel?: string; allowComments?: boolean } = {}
-          const tiktokConfig = tiktokConfigs[accountId]
-          if (tiktokConfig?.privacyLevel) {
-            metadata.privacyLevel = tiktokConfig.privacyLevel
-          }
-          if (tiktokConfig?.allowComments !== undefined) {
-            metadata.allowComments = tiktokConfig.allowComments
-          }
-          if (Object.keys(metadata).length > 0) {
-            platformMetadata[accountId] = metadata
-          }
-        } else if (account?.platform.toLowerCase() === 'youtube') {
-          const metadata: { privacyStatus?: string } = {}
-          const youtubeConfig = youtubeConfigs[accountId]
-          if (youtubeConfig?.privacyStatus) {
-            metadata.privacyStatus = youtubeConfig.privacyStatus
-          }
-          if (Object.keys(metadata).length > 0) {
-            platformMetadata[accountId] = metadata
-          }
-        } else if (account?.platform.toLowerCase() === 'instagram') {
-          const metadata: { postToGrid?: boolean; publishType?: 'timeline' | 'story' } = {}
-          // Check for reel config (postToGrid)
-          const instagramReelConfig = instagramReelConfigs[accountId]
-          if (instagramReelConfig?.postToGrid !== undefined) {
-            metadata.postToGrid = instagramReelConfig.postToGrid
-          }
-          // Check for post config (publishType)
-          const instagramPostConfig = instagramFacebookPostConfigs[accountId]
-          if (instagramPostConfig?.publishType) {
-            metadata.publishType = instagramPostConfig.publishType
-          }
-          if (Object.keys(metadata).length > 0) {
-            platformMetadata[accountId] = metadata
-          }
-        } else if (account?.platform.toLowerCase() === 'facebook') {
-          const metadata: { publishType?: 'timeline' | 'story' } = {}
-          const facebookPostConfig = instagramFacebookPostConfigs[accountId]
-          if (facebookPostConfig?.publishType) {
-            metadata.publishType = facebookPostConfig.publishType
-          }
-          if (Object.keys(metadata).length > 0) {
-            platformMetadata[accountId] = metadata
-          }
-        }
-      })
+      // Build platformMetadata from platform-specific configs
+      const platformMetadata = editor.buildPlatformMetadata(selectedPlatforms)
 
       // Call API endpoint to create post and Cloud Tasks
       // Pass account IDs directly, not platform names
@@ -1714,6 +1581,7 @@ export default function ComposePage() {
     } finally {
       setIsPublishing(false)
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, workspaceId, content, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, isPlatformOptimized, platformTexts])
 
   // Handle schedule action
@@ -1780,68 +1648,8 @@ export default function ComposePage() {
       const [hours, minutes] = scheduledTime.split(':')
       scheduledFor.setHours(parseInt(hours), parseInt(minutes), 0, 0)
 
-      // Build platformMetadata for Pinterest board IDs, pin titles, TikTok settings, YouTube settings, and Instagram/Facebook settings
-      const platformMetadata: Record<string, { boardId?: string; pinTitle?: string; privacyLevel?: string; allowComments?: boolean; postToGrid?: boolean; publishType?: 'timeline' | 'story'; privacyStatus?: string }> = {}
-      selectedPlatforms.forEach(accountId => {
-        const account = socialAccounts.find(a => a.id === accountId)
-        if (account?.platform.toLowerCase() === 'pinterest') {
-          const metadata: { boardId?: string; pinTitle?: string } = {}
-          if (pinterestBoardIds[accountId]) {
-            metadata.boardId = pinterestBoardIds[accountId]
-          }
-          if (pinterestPinTitles[accountId]) {
-            metadata.pinTitle = pinterestPinTitles[accountId]
-          }
-          if (Object.keys(metadata).length > 0) {
-            platformMetadata[accountId] = metadata
-          }
-        } else if (account?.platform.toLowerCase() === 'tiktok') {
-          const metadata: { privacyLevel?: string; allowComments?: boolean } = {}
-          const tiktokConfig = tiktokConfigs[accountId]
-          if (tiktokConfig?.privacyLevel) {
-            metadata.privacyLevel = tiktokConfig.privacyLevel
-          }
-          if (tiktokConfig?.allowComments !== undefined) {
-            metadata.allowComments = tiktokConfig.allowComments
-          }
-          if (Object.keys(metadata).length > 0) {
-            platformMetadata[accountId] = metadata
-          }
-        } else if (account?.platform.toLowerCase() === 'youtube') {
-          const metadata: { privacyStatus?: string } = {}
-          const youtubeConfig = youtubeConfigs[accountId]
-          if (youtubeConfig?.privacyStatus) {
-            metadata.privacyStatus = youtubeConfig.privacyStatus
-          }
-          if (Object.keys(metadata).length > 0) {
-            platformMetadata[accountId] = metadata
-          }
-        } else if (account?.platform.toLowerCase() === 'instagram') {
-          const metadata: { postToGrid?: boolean; publishType?: 'timeline' | 'story' } = {}
-          // Check for reel config (postToGrid)
-          const instagramReelConfig = instagramReelConfigs[accountId]
-          if (instagramReelConfig?.postToGrid !== undefined) {
-            metadata.postToGrid = instagramReelConfig.postToGrid
-          }
-          // Check for post config (publishType)
-          const instagramPostConfig = instagramFacebookPostConfigs[accountId]
-          if (instagramPostConfig?.publishType) {
-            metadata.publishType = instagramPostConfig.publishType
-          }
-          if (Object.keys(metadata).length > 0) {
-            platformMetadata[accountId] = metadata
-          }
-        } else if (account?.platform.toLowerCase() === 'facebook') {
-          const metadata: { publishType?: 'timeline' | 'story' } = {}
-          const facebookPostConfig = instagramFacebookPostConfigs[accountId]
-          if (facebookPostConfig?.publishType) {
-            metadata.publishType = facebookPostConfig.publishType
-          }
-          if (Object.keys(metadata).length > 0) {
-            platformMetadata[accountId] = metadata
-          }
-        }
-      })
+      // Build platformMetadata from platform-specific configs
+      const platformMetadata = editor.buildPlatformMetadata(selectedPlatforms)
 
       // Call API endpoint to create post and Cloud Tasks
       // Pass account IDs directly, not platform names
@@ -1934,7 +1742,13 @@ export default function ComposePage() {
     } finally {
       setIsSaving(false)
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, workspaceId, content, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, isPlatformOptimized, platformTexts])
+
+  // Wrappers that mark the post as dirty when the user actively changes sidebar settings
+  const dirtySetPublishMode = useCallback((mode: 'now' | 'schedule') => { isDirtyRef.current = true; setPublishMode(mode) }, [])
+  const dirtySetScheduledDate = useCallback((date: string) => { isDirtyRef.current = true; setScheduledDate(date) }, [])
+  const dirtySetScheduledTime = useCallback((time: string) => { isDirtyRef.current = true; setScheduledTime(time) }, [])
 
   // Early return check must come AFTER all hooks are called
   if (!currentWorkspace) {
@@ -1946,12 +1760,52 @@ export default function ComposePage() {
   }
 
   return (
-    <div className="flex-1 min-w-0 flex flex-col bg-white dark:bg-palette-dark overflow-hidden">
+    <div className="flex-1 min-w-0 flex flex-col bg-white dark:bg-palette-dark overflow-hidden relative">
+      {/* Compose posts sidebar */}
+      {showPostsSidebar && (
+        <ComposePostsSidebar
+          posts={allWorkspacePosts}
+          selectedPostId={draftId}
+          onPostSelect={handleSidebarPostSelect}
+          socialAccounts={socialAccounts}
+          selectedPostPlatforms={selectedPlatforms}
+          onNewPost={() => {
+            setContent('')
+            setMediaFiles([])
+            setWorkspaceMediaUrls([])
+            setSelectedPlatforms([])
+            setSelectedCampaign('')
+            setPublishMode('now')
+            setScheduledDate('')
+            setScheduledTime('')
+            setDraftId(null)
+            setLoadedPostStatus(null)
+            editor.resetAllState()
+            clearPersistedState()
+            isDirtyRef.current = false
+          }}
+          onClose={() => setShowPostsSidebar(false)}
+          onClonePost={handleClonePost}
+          onDeletePost={handleDeletePost}
+        />
+      )}
+
+      {/* Rail toggle — only visible when left sidebar is closed */}
+      {!showPostsSidebar && (
+        <button
+          onClick={() => setShowPostsSidebar(true)}
+          aria-label="Toggle Sidebar"
+          className="hidden md:flex fixed top-[3.5rem] left-0 z-30 w-4 h-[calc(100vh-3.5rem)] cursor-e-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] after:bg-gray-200 dark:after:bg-palette-cream/10 hover:after:bg-gray-400 dark:hover:after:bg-palette-cream/30 after:transition-colors"
+        />
+      )}
+
       <div className="flex-1 min-w-0 overflow-hidden relative">
         <div className={`w-full h-full py-3 sm:py-4 md:py-6 lg:py-8 pl-4 sm:pl-6 md:pl-8 overflow-hidden transition-all duration-200 ${
-          isSidebarCollapsed 
-            ? 'ml-4 xl:ml-6 2xl:ml-8' 
-            : 'ml-8 xl:ml-12 2xl:ml-16'
+          showPostsSidebar
+            ? 'md:pl-[21.5rem]'
+            : isSidebarCollapsed
+              ? 'ml-4 xl:ml-6 2xl:ml-8'
+              : 'ml-8 xl:ml-12 2xl:ml-16'
         }`}>
           <ComposeCanvas
               workspaceId={workspaceId}
@@ -1970,6 +1824,8 @@ export default function ComposePage() {
               draftPost={draftPostForCanvas}
               onDraftUpdate={handleDraftUpdate}
               // Compose page specific props
+              isGeneratingFromTopic={isGeneratingFromTopic}
+              generatingFromTopicText={tToasts('generatingFromTopic')}
               mode="compose"
               availableDrafts={availableDrafts}
               isLoadingDrafts={isLoadingDrafts}
@@ -1990,9 +1846,9 @@ export default function ComposePage() {
               publishMode={publishMode}
               scheduledDate={scheduledDate}
               scheduledTime={scheduledTime}
-              onPublishModeChange={setPublishMode}
-              onScheduledDateChange={setScheduledDate}
-              onScheduledTimeChange={setScheduledTime}
+              onPublishModeChange={dirtySetPublishMode}
+              onScheduledDateChange={dirtySetScheduledDate}
+              onScheduledTimeChange={dirtySetScheduledTime}
               composeMode={composeMode}
               onComposeModeChange={setComposeMode}
               pinterestBoardIds={pinterestBoardIds}
@@ -2015,6 +1871,9 @@ export default function ComposePage() {
               onAddPlatformTab={handleAddPlatformTab}
               onRemovePlatformTab={handleRemovePlatformTab}
               isOptimizingPlatforms={isOptimizingPlatforms}
+              leftSidebarCollapsed={!showPostsSidebar}
+              forceReadOnly={loadedPostStatus === 'scheduled'}
+              onUnschedule={handleUnschedule}
             />
         </div>
       </div>

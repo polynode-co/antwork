@@ -28,6 +28,7 @@ interface PlatformOptimizationTabsProps {
   socialAccounts: SocialAccount[]
   isReadOnly?: boolean
   isOptimizing?: boolean
+  optimizingText?: string
   // Draft action props
   onShowDraftSelection?: () => void
   onSaveDraft?: () => void
@@ -108,6 +109,7 @@ export function PlatformOptimizationTabs({
   socialAccounts,
   isReadOnly = false,
   isOptimizing = false,
+  optimizingText,
   onShowDraftSelection,
   onSaveDraft,
   isSavingDraft = false,
@@ -518,7 +520,7 @@ export function PlatformOptimizationTabs({
                     <Loader2 className="h-8 w-8 animate-spin text-palette-orange" />
                     <Sparkles className="h-4 w-4 absolute -top-1 -right-1 text-palette-orange animate-pulse" />
                   </div>
-                  <p className="text-palette-dark dark:text-palette-cream text-sm font-medium">{t('optimizing')}</p>
+                  <p className="text-palette-dark dark:text-palette-cream text-sm font-medium">{optimizingText || t('optimizing')}</p>
                 </div>
               </div>
             )}

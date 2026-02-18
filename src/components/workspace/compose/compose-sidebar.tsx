@@ -14,7 +14,7 @@ import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
-import { AIChatTab } from './ai-chat-tab'
+import { AgentChat } from '@/components/agent/agent-chat'
 
 // Defined outside ComposeSidebar to maintain stable component identity across renders.
 // If defined inside, React treats it as a new component type on every parent render,
@@ -37,6 +37,8 @@ function PreviewWrapper({
 }
 
 interface ComposeSidebarProps {
+  collapsed?: boolean
+  onToggleCollapse?: () => void
   mode: 'compose' | 'review'
   displayPost: ScheduledPost | null
   draftPost: ScheduledPost | null
@@ -95,9 +97,11 @@ interface ComposeSidebarProps {
   // AI Chat props
   workspaceId?: string
   onAcceptAISuggestion?: (text: string) => void
+  onDirectTextApply?: (text: string, platforms?: string[]) => void
   onMediaUpdate?: (mediaUrls: string[]) => void
   onAcceptAllSuggestions?: (postId: string) => void
   onDiscardAllSuggestions?: (postId: string) => void
+  allChunksResolved?: boolean
   // Platform optimization context for AI chat
   isPlatformOptimized?: boolean
   optimizedPlatformTexts?: Record<string, string>
@@ -129,6 +133,8 @@ interface ComposeSidebarProps {
 }
 
 export function ComposeSidebar({
+  collapsed = false,
+  onToggleCollapse,
   mode,
   displayPost,
   draftPost,
@@ -183,11 +189,13 @@ export function ComposeSidebar({
   onDiscard,
   onClearDecision,
   // AI Chat props
-  workspaceId,
+  workspaceId, // eslint-disable-line @typescript-eslint/no-unused-vars
   onAcceptAISuggestion,
+  onDirectTextApply,
   onMediaUpdate,
-  onAcceptAllSuggestions,
-  onDiscardAllSuggestions,
+  onAcceptAllSuggestions, // eslint-disable-line @typescript-eslint/no-unused-vars
+  onDiscardAllSuggestions, // eslint-disable-line @typescript-eslint/no-unused-vars
+  allChunksResolved = false,
   // Platform optimization context for AI chat
   isPlatformOptimized = false,
   optimizedPlatformTexts = {},
@@ -206,8 +214,8 @@ export function ComposeSidebar({
   onYoutubeConfigChange,
   onReelsPlatformsChange,
   // Validation context for AI chat
-  validationErrors = [],
-  platformCharacterLimit,
+  validationErrors = [], // eslint-disable-line @typescript-eslint/no-unused-vars
+  platformCharacterLimit, // eslint-disable-line @typescript-eslint/no-unused-vars
   isReadOnly = false,
 }: ComposeSidebarProps) {
   const t = useTranslations('compose.sidebar')
@@ -378,31 +386,56 @@ export function ComposeSidebar({
     }
   }
 
+  if (collapsed) {
+    return (
+      <>
+        {/* Rail toggle when collapsed */}
+        {onToggleCollapse && (
+          <button
+            onClick={onToggleCollapse}
+            aria-label="Toggle Sidebar"
+            className="fixed top-14 right-0 z-30 w-4 h-[calc(100svh-3.5rem)] cursor-w-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] after:bg-gray-200 dark:after:bg-palette-cream/10 hover:after:bg-gray-400 dark:hover:after:bg-palette-cream/30 after:transition-colors"
+          />
+        )}
+      </>
+    )
+  }
+
   return (
-    <div className="w-[448px] border-l border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark flex flex-col h-screen overflow-hidden fixed top-0 right-0" data-tour="compose-sidebar">
+    <div className="w-[448px] border-l border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark flex flex-col h-[calc(100svh-3.5rem)] overflow-hidden fixed top-14 right-0" data-tour="compose-sidebar">
+      {/* Rail toggle on left edge of sidebar */}
+      {onToggleCollapse && (
+        <button
+          onClick={onToggleCollapse}
+          aria-label="Toggle Sidebar"
+          className="absolute top-0 left-0 z-20 w-4 h-full -translate-x-1/2 cursor-e-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-gray-400 dark:hover:after:bg-palette-cream/30 after:transition-colors"
+        />
+      )}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-full w-full overflow-hidden">
         <div className="border-b border-gray-300 dark:border-palette-cream/10 px-6 pt-6 pb-0 flex-shrink-0 overflow-hidden">
-          <TabsList className="w-full grid grid-cols-3 bg-transparent h-auto p-0 border-b-0 rounded-none gap-0">
-            <TabsTrigger 
-              value="preview" 
-              className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
-            >
-              <span className="truncate">{t('preview')}</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="ai"
-              className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
-              data-tour="compose-ai-tab"
-            >
-              <span className="truncate">{t('ai')}</span>
-            </TabsTrigger>
-            <TabsTrigger 
-              value="schedule" 
-              className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
-            >
-              <span className="truncate">{t('schedule')}</span>
-            </TabsTrigger>
-          </TabsList>
+          <div className="flex items-center justify-between mb-0">
+            <TabsList className="flex-1 grid grid-cols-3 bg-transparent h-auto p-0 border-b-0 rounded-none gap-0">
+              <TabsTrigger
+                value="preview"
+                className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
+              >
+                <span className="truncate">{t('preview')}</span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="ai"
+                className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
+                data-tour="compose-ai-tab"
+              >
+                <span className="truncate">{t('ai')}</span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="schedule"
+                className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
+              >
+                <span className="truncate">{t('schedule')}</span>
+              </TabsTrigger>
+            </TabsList>
+          </div>
         </div>
         
         <TabsContent value="preview" className="flex-1 overflow-hidden m-0 mt-0 p-0">
@@ -551,45 +584,29 @@ export function ComposeSidebar({
         </TabsContent>
         
         <TabsContent value="ai" className="flex-1 overflow-hidden m-0 mt-0 p-0">
-          {workspaceId && onAcceptAISuggestion ? (
-            <AIChatTab
-              workspaceId={workspaceId}
-              postId={mode === 'review' ? displayPost?.id : draftPost?.id}
-              currentPost={
-                isPlatformOptimized && activePlatformKey && activePlatformKey in optimizedPlatformTexts
-                  ? optimizedPlatformTexts[activePlatformKey]
-                  : editContent
+          <AgentChat
+            key={postId}
+            compact
+            storageKeySuffix={`compose:${postId}`}
+            onDraftCreated={isReadOnly ? undefined : onDirectTextApply ? (text, platforms) => {
+              onDirectTextApply(text, platforms)
+            } : undefined}
+            onRefinement={isReadOnly ? undefined : onAcceptAISuggestion}
+            currentEditorContent={
+              isPlatformOptimized && activePlatformKey && activePlatformKey in optimizedPlatformTexts
+                ? optimizedPlatformTexts[activePlatformKey]
+                : editContent
+            }
+            activePlatformName={isPlatformOptimized && activePlatformKey ? activePlatformKey : undefined}
+            onImageGenerated={isReadOnly ? undefined : onMediaUpdate ? (url) => {
+              // Prevent duplicate additions
+              if (!currentMediaUrls.includes(url)) {
+                onMediaUpdate([...currentMediaUrls, url])
               }
-              onAcceptSuggestion={onAcceptAISuggestion}
-              onApplySuggestionWithDiff={onAcceptAISuggestion}
-              onMediaUpdate={onMediaUpdate}
-              currentMediaUrls={currentMediaUrls}
-              textSuggestions={(() => {
-                const postId = mode === 'review' ? displayPost?.id : draftPost?.id
-                const result = postId ? textSuggestions.get(postId) : undefined
-                return result
-              })()}
-              onAcceptAll={(() => {
-                const postId = mode === 'review' ? displayPost?.id : draftPost?.id
-                return postId && onAcceptAllSuggestions ? () => onAcceptAllSuggestions(postId) : undefined
-              })()}
-              onDiscardAll={(() => {
-                const postId = mode === 'review' ? displayPost?.id : draftPost?.id
-                return postId && onDiscardAllSuggestions ? () => onDiscardAllSuggestions(postId) : undefined
-              })()}
-              activePlatformTab={isPlatformOptimized ? activePlatformTab : undefined}
-              validationErrors={validationErrors}
-              platformCharacterLimit={platformCharacterLimit}
-              isReadOnly={isReadOnly}
-            />
-          ) : (
-            <div className="flex items-center justify-center h-full">
-              <div className="text-center px-6">
-                <p className="text-gray-900 dark:text-palette-cream text-lg font-medium mb-2">{t('aiNotAvailable')}</p>
-                <p className="text-gray-500 dark:text-palette-cream/70 text-sm">{t('aiNotAvailableDesc')}</p>
-              </div>
-            </div>
-          )}
+            } : undefined}
+            allChunksResolved={allChunksResolved}
+            isReadOnly={isReadOnly}
+          />
         </TabsContent>
         
         <TabsContent value="schedule" className="flex-1 overflow-y-auto overflow-x-hidden m-0 mt-0 pl-4 pr-6 py-6 compose-sidebar-scrollbar">
@@ -646,6 +663,7 @@ export function ComposeSidebar({
               youtubeConfigs={youtubeConfigs}
               onYoutubeConfigChange={onYoutubeConfigChange}
               onReelsPlatformsChange={onReelsPlatformsChange}
+              isReadOnly={isReadOnly}
             />
           </div>
         </TabsContent>

@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
@@ -11,22 +10,22 @@ import {
   CommandGroup,
   CommandItem,
   CommandList,
-  CommandSeparator,
 } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import {
   FileText, 
-  Megaphone, 
   CheckCircle2,
   Clock,
   XCircle,
   Loader2
 } from 'lucide-react'
+import Image from 'next/image'
 import { db } from '@/lib/firebase'
-import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore'
-import { Campaign, ScheduledPost } from '@/types/database'
+import { collection, query, where, limit, getDocs } from 'firebase/firestore'
+import { ScheduledPost } from '@/types/database'
+import { getPlatformLogo } from '@/lib/platform-utils'
 
 interface CommandPaletteProps {
   open: boolean
@@ -43,16 +42,14 @@ export function CommandPalette({
   onSearchQueryChange,
   trigger
 }: CommandPaletteProps) {
-  const router = useRouter()
   const t = useTranslations('commandPalette')
   const { currentWorkspace } = useWorkspace()
-  const { user } = useAuth()
+  const { user } = useAuth() // eslint-disable-line @typescript-eslint/no-unused-vars
   const { socialAccounts } = useSocialAccounts()
   const [loading, setLoading] = useState(false)
   const [triggerWidth, setTriggerWidth] = useState<number | undefined>(undefined)
   const triggerRef = useRef<HTMLDivElement>(null)
   const [posts, setPosts] = useState<ScheduledPost[]>([])
-  const [campaigns, setCampaigns] = useState<Campaign[]>([])
   const [selectedPost, setSelectedPost] = useState<ScheduledPost | null>(null)
   const [postDetailsOpen, setPostDetailsOpen] = useState(false)
 
@@ -95,53 +92,17 @@ export function CommandPalette({
     }
   }, [currentWorkspace])
 
-  const loadCampaigns = useCallback(async () => {
-    if (!currentWorkspace || !user?.uid) return
-
-    try {
-      const campaignsRef = collection(db, 'campaigns')
-      const q = query(
-        campaignsRef,
-        where('workspaceId', '==', currentWorkspace.id),
-        where('members', 'array-contains', user.uid),
-        orderBy('createdAt', 'desc'),
-        limit(50)
-      )
-      const snapshot = await getDocs(q)
-      const campaignsList = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-      })) as Campaign[]
-      setCampaigns(campaignsList)
-    } catch (error) {
-      console.error('Error loading campaigns:', error)
-      setCampaigns([])
-    }
-  }, [currentWorkspace, user?.uid])
-
-
   // Load data when palette opens
   useEffect(() => {
     if (open && currentWorkspace) {
       setLoading(true)
-      Promise.all([
-        loadPosts(),
-        loadCampaigns()
-      ]).finally(() => {
+      loadPosts().finally(() => {
         setLoading(false)
       })
     }
-  }, [open, currentWorkspace, loadPosts, loadCampaigns])
+  }, [open, currentWorkspace, loadPosts])
 
   // Filter results based on search query
-  const filteredCampaigns = useMemo(() => {
-    const result = !searchQuery.trim() ? campaigns.slice(0, 10) : campaigns.filter(campaign => 
-      campaign.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      campaign.description?.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-    return result;
-  }, [campaigns, searchQuery])
-
   const filteredPosts = useMemo(() => {
     const result = !searchQuery.trim() ? posts.slice(0, 10) : posts.filter(post => 
       post.content?.text?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -151,17 +112,12 @@ export function CommandPalette({
     return result;
   }, [posts, searchQuery])
 
-  const handleSelect = useCallback((callback: () => void) => {
-    onOpenChange(false)
-    onSearchQueryChange('')
-    callback()
-  }, [onOpenChange, onSearchQueryChange])
-
   const handlePostClick = useCallback((post: ScheduledPost) => {
     setSelectedPost(post)
     setPostDetailsOpen(true)
     onOpenChange(false)
-  }, [onOpenChange])
+    onSearchQueryChange('')
+  }, [onOpenChange, onSearchQueryChange])
 
   const getPostStatusIcon = (post: ScheduledPost) => {
     if (post.status === 'published') {
@@ -179,14 +135,22 @@ export function CommandPalette({
     return text.length > 60 ? text.substring(0, 60) + '...' : text || t('noContent')
   }
 
-  const getCampaignPreview = (campaign: Campaign) => {
-    return campaign.description && campaign.description.length > 60
-      ? campaign.description.substring(0, 60) + '...'
-      : campaign.description || t('noDescription')
-  }
+  const getPostPlatformNames = useCallback((post: ScheduledPost): string[] => {
+    if (!post.platforms || post.platforms.length === 0) return []
+    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
+    const platforms = new Set<string>()
+    for (const platformOrId of post.platforms) {
+      if (supportedPlatforms.includes(platformOrId)) {
+        platforms.add(platformOrId)
+      } else {
+        const account = socialAccounts.find(acc => acc.id === platformOrId)
+        if (account) platforms.add(account.platform)
+      }
+    }
+    return Array.from(platforms)
+  }, [socialAccounts])
 
-  const hasResults = filteredCampaigns.length > 0 || 
-                     filteredPosts.length > 0
+  const hasResults = filteredPosts.length > 0
   
 
 
@@ -229,36 +193,6 @@ export function CommandPalette({
                   </CommandEmpty>
                 )}
 
-                {/* Campaigns */}
-                {filteredCampaigns.length > 0 && (
-                  <>
-                    <CommandGroup heading={t('campaigns')}>
-                      {filteredCampaigns.map((campaign) => (
-                        <CommandItem
-                          key={campaign.id}
-                          value={`campaign-${campaign.name}-${campaign.description || ''}`}
-                          onSelect={() =>
-                            handleSelect(() =>
-                              router.push(`/workspace/${currentWorkspace?.id}/campaigns/${campaign.id}`)
-                            )
-                          }
-                        >
-                          <Megaphone className="mr-2 h-4 w-4 text-purple-600 dark:text-purple-400" />
-                          <div className="flex flex-col flex-1 overflow-hidden">
-                            <span className="font-medium truncate text-gray-900 dark:text-palette-cream">{campaign.name}</span>
-                            <span className="text-xs text-gray-500 dark:text-palette-cream/70 truncate">
-                              {getCampaignPreview(campaign)}
-                            </span>
-                          </div>
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                    {hasResults && filteredPosts.length > 0 && (
-                      <CommandSeparator />
-                    )}
-                  </>
-                )}
-
                 {/* Posts */}
                 {filteredPosts.length > 0 && (
                   <>
@@ -272,11 +206,30 @@ export function CommandPalette({
                           {getPostStatusIcon(post)}
                           <div className="ml-2 flex flex-col flex-1 overflow-hidden">
                             <span className="text-sm truncate text-gray-900 dark:text-palette-cream">{getPostPreview(post)}</span>
-                            <span className="text-xs text-gray-500 dark:text-palette-cream/70">
-                              {post.status === 'scheduled' && post.scheduledFor
-                                ? t('scheduledFor', { date: new Date(post.scheduledFor).toLocaleDateString() })
-                                : t(`status.${post.status}`)}
-                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs text-gray-500 dark:text-palette-cream/70">
+                                {post.status === 'scheduled' && post.scheduledFor
+                                  ? t('scheduledFor', { date: new Date(post.scheduledFor).toLocaleDateString() })
+                                  : t(`status.${post.status}`)}
+                              </span>
+                              {getPostPlatformNames(post).length > 0 && (
+                                <div className="flex items-center gap-0.5 ml-1">
+                                  {getPostPlatformNames(post).map(platform => {
+                                    const logo = getPlatformLogo(platform)
+                                    return logo ? (
+                                      <Image
+                                        key={platform}
+                                        src={logo}
+                                        alt={platform}
+                                        width={12}
+                                        height={12}
+                                        className="object-contain opacity-60"
+                                      />
+                                    ) : null
+                                  })}
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </CommandItem>
                       ))}
@@ -292,7 +245,7 @@ export function CommandPalette({
 
     <PostDetailsModal
       post={selectedPost}
-      campaign={campaigns.find(c => c.id === selectedPost?.campaignId)}
+      campaign={undefined}
       socialAccounts={socialAccounts}
       open={postDetailsOpen}
       onOpenChange={setPostDetailsOpen}

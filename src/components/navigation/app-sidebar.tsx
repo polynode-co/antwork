@@ -11,15 +11,14 @@ import {
   ChevronRight,
   Plus,
   Settings,
-  Megaphone,
-  Share2,
-  LayoutDashboard,
+  BarChart3,
   Calendar,
   FileText,
   PenTool,
-  Users,
   Image as ImageIcon,
   RotateCcw,
+  MessageSquare,
+  Building2,
 } from "lucide-react"
 
 import { NavUser } from "./nav-user"
@@ -202,7 +201,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const workspaceIndex = pathParts.indexOf('workspace')
     
     // Get the path after /workspace/{workspaceId}
-    let pagePath = 'dashboard' // default to dashboard
+    let pagePath = 'agent' // default to agent
     if (workspaceIndex !== -1 && pathParts.length > workspaceIndex + 2) {
       // Join everything after the workspaceId
       pagePath = pathParts.slice(workspaceIndex + 2).join('/')
@@ -327,7 +326,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </div>
         </SidebarHeader>
         
-        <SidebarContent className="p-4">
+        <SidebarContent className="p-4 scrollbar-hide">
 
         {/* Overview Section */}
         {currentWorkspace && (
@@ -346,7 +345,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                           : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                       }`}
                     >
-                      <LayoutDashboard className="h-5 w-5 flex-shrink-0" />
+                      <BarChart3 className="h-5 w-5 flex-shrink-0" />
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
@@ -362,7 +361,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                   }`}
                 >
-                  <LayoutDashboard className="h-5 w-5 flex-shrink-0" />
+                  <BarChart3 className="h-5 w-5 flex-shrink-0" />
                   <span className="text-base font-medium text-sidebar-foreground">{t('dashboard')}</span>
                 </button>
               )}
@@ -377,15 +376,48 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <div className="mb-6">
             {!isCollapsed && <h3 className="text-base font-semibold text-sidebar-foreground mb-3">{t('content')}</h3>}
             <div className="space-y-1">
+              {/* Agent */}
+              {isCollapsed ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/chat`)}
+                      className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
+                        pathname?.includes('/agent')
+                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold'
+                          : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
+                      }`}
+                    >
+                      <MessageSquare className="h-5 w-5 flex-shrink-0" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+                    <p>{t('agent')}</p>
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <button
+                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/chat`)}
+                  className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
+                    pathname?.includes('/agent')
+                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold'
+                      : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
+                  }`}
+                >
+                  <MessageSquare className="h-5 w-5 flex-shrink-0" />
+                  <span className="text-base font-medium text-sidebar-foreground">{t('agent')}</span>
+                </button>
+              )}
+
               {/* Compose View */}
               {isCollapsed ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button 
+                    <button
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/compose`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
-                        pathname?.includes('/compose') 
-                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                        pathname?.includes('/compose')
+                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold'
                           : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                       }`}
                     >
@@ -445,50 +477,15 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 </button>
               )}
 
-              {/* Campaigns View */}
-              {isCollapsed ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button 
-                      data-tour="campaigns"
-                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/campaigns`)}
-                      className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
-                        pathname?.endsWith('/campaigns') 
-                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
-                          : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
-                      }`}
-                    >
-                      <Megaphone className="h-5 w-5 flex-shrink-0" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>{t('campaigns')}</p>
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <button 
-                  data-tour="campaigns"
-                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/campaigns`)}
-                  className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
-                    pathname?.endsWith('/campaigns') 
-                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
-                      : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
-                  }`}
-                >
-                  <Megaphone className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-base font-medium text-sidebar-foreground">{t('campaigns')}</span>
-                </button>
-              )}
-
               {/* Posts View */}
               {isCollapsed ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button 
+                    <button
                       onClick={() => router.push(`/workspace/${currentWorkspace.id}/posts`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
-                        pathname?.includes('/posts') 
-                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                        pathname?.includes('/posts')
+                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold'
                           : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                       }`}
                     >
@@ -547,6 +544,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   <span className="text-base font-medium text-sidebar-foreground">{t('media')}</span>
                 </button>
               )}
+
             </div>
           </div>
         )}
@@ -556,108 +554,38 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <div className="mb-6">
             {!isCollapsed && <h3 className="text-base font-semibold text-sidebar-foreground mb-3">{t('configuration')}</h3>}
             <div className="space-y-1">
-              {/* Socials */}
+              {/* Brand Hub */}
               {isCollapsed ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button 
+                    <button
                       data-tour="social-connections"
-                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/socials`)}
+                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/brand-hub`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
-                        pathname?.includes('/socials') 
-                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                        pathname?.includes('/brand-hub')
+                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold'
                           : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                       }`}
                     >
-                      <Share2 className="h-5 w-5 flex-shrink-0" />
+                      <Building2 className="h-5 w-5 flex-shrink-0" />
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>{t('socials')}</p>
+                    <p>{t('brandHub')}</p>
                   </TooltipContent>
                 </Tooltip>
               ) : (
                 <button
                   data-tour="social-connections"
-                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/socials`)}
+                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/brand-hub`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
-                    pathname?.includes('/socials') 
-                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
+                    pathname?.includes('/brand-hub')
+                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold'
                       : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
                   }`}
                 >
-                  <Share2 className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-base font-medium text-sidebar-foreground">{t('socials')}</span>
-                </button>
-              )}
-
-              {/* Team */}
-              {isCollapsed ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/team`)}
-                      className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
-                        pathname?.includes('/team') 
-                          ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
-                          : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
-                      }`}
-                    >
-                      <Users className="h-5 w-5 flex-shrink-0" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>{t('team')}</p>
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <button
-                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/team`)}
-                  className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
-                    pathname?.includes('/team') 
-                      ? 'bg-gray-100 dark:bg-palette-dark-lighter/50 text-sidebar-foreground font-semibold' 
-                      : 'hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground'
-                  }`}
-                >
-                  <Users className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-base font-medium text-sidebar-foreground">{t('team')}</span>
-                </button>
-              )}
-
-              {/* Settings */}
-              {isCollapsed ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button 
-                      onClick={() => {
-                        if (currentWorkspace) {
-                          setSelectedWorkspaceForSettings(currentWorkspace)
-                          setWorkspaceSettingsModalTab(1)
-                          setWorkspaceSettingsModalOpen(true)
-                        }
-                      }}
-                      className="flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground"
-                    >
-                      <Settings className="h-5 w-5 flex-shrink-0" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>{t('settings')}</p>
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <button 
-                  onClick={() => {
-                    if (currentWorkspace) {
-                      setSelectedWorkspaceForSettings(currentWorkspace)
-                      setWorkspaceSettingsModalTab(1)
-                      setWorkspaceSettingsModalOpen(true)
-                    }
-                  }}
-                  className="flex items-center gap-3 p-3 rounded-lg transition-all w-full hover:bg-gray-50 dark:hover:bg-palette-dark-lighter/50 hover:shadow-sm text-sidebar-foreground hover:text-sidebar-foreground"
-                >
-                  <Settings className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-base font-medium text-sidebar-foreground">{t('settings')}</span>
+                  <Building2 className="h-5 w-5 flex-shrink-0" />
+                  <span className="text-base font-medium text-sidebar-foreground">{t('brandHub')}</span>
                 </button>
               )}
 

@@ -395,7 +395,7 @@ export async function runTopicPipeline(
   const { acc: tokenAccumulator, callback: afterModelCb } = createTokenAccumulator();
   const model = getVertexGeminiModel('gemini-2.5-flash');
 
-  const numberOfTopics = Math.ceil(input.numberOfPosts * 1.5);
+  const numberOfTopics = input.exactCount ? input.numberOfPosts : Math.ceil(input.numberOfPosts * 1.5);
   const validPlatforms = input.platforms.map(p => p.toLowerCase().trim());
   const languageInstruction = buildLanguageInstruction(input.language);
 
@@ -543,7 +543,7 @@ Propose ${valueTopicCount} topic ideas that directly address the goals above. Us
   });
 
   // Research data goes in the user message so the model definitely sees it
-  const formatterUserMessage = `Convert these ${numberOfTopics} researched topic ideas into a JSON array. Preserve all specific details (brand names, statistics, facts). NEVER use placeholder brackets like [Product Name].
+  const formatterUserMessage = `Convert these ${numberOfTopics} researched topic ideas into a JSON array. Keep descriptions SHORT (1-2 sentences, max 30 words). Preserve brand names and product names but put statistics/facts in the dataSource field. NEVER use placeholder brackets like [Product Name].
 
 LANGUAGE: ${languageInstruction}
 

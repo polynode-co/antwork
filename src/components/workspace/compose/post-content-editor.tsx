@@ -3,6 +3,7 @@
 import React from 'react'
 import { FileText } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { PlatformOptimizationTabs } from './platform-optimization-tabs'
 import { SocialAccount } from '@/types/database'
 
@@ -12,6 +13,7 @@ interface PostContentEditorProps {
   maxLength?: number
   placeholder?: string
   isGenerating?: boolean
+  generatingText?: string
   isReadOnly?: boolean
   refinementMode?: 'text' | 'image'
   // Draft actions props
@@ -49,6 +51,7 @@ export function PostContentEditor({
   content,
   onChange,
   isGenerating = false,
+  generatingText,
   isReadOnly = false,
   onShowDraftSelection,
   onSaveDraft,
@@ -103,9 +106,16 @@ export function PostContentEditor({
           </div>
         </div>
         {topicTitle && (
-          <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300 truncate max-w-[250px]" title={topicTitle}>
-            {topicTitle}
-          </span>
+          <TooltipProvider delayDuration={200}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300 truncate max-w-[250px]">
+                  {topicTitle}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">{topicTitle}</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         )}
       </div>
 
@@ -123,6 +133,7 @@ export function PostContentEditor({
         socialAccounts={socialAccounts}
         isReadOnly={isReadOnly}
         isOptimizing={isOptimizingPlatforms || isGenerating}
+        optimizingText={isGenerating ? generatingText : undefined}
         onShowDraftSelection={onShowDraftSelection}
         onSaveDraft={onSaveDraft}
         isSavingDraft={isSavingDraft}

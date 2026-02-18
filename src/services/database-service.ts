@@ -27,7 +27,9 @@ import {
   UserHierarchy,
   WorkspaceHierarchy,
   AIChatHistory,
-  ChatMessage
+  ChatMessage,
+  AgentConversation,
+  AgentConversationMessage
 } from '@/types/database';
 
 // Helper to parse Firestore dates (handles various formats including serialized timestamps from Cloud Run)
@@ -886,5 +888,108 @@ export class DatabaseService {
   static async deleteChatHistory(chatId: string): Promise<void> {
     const docRef = doc(db, 'ai_chat_history', chatId);
     await deleteDoc(docRef);
+  }
+
+  // ─── Agent Conversations ──────────────────────────────────────────
+
+  static async getAgentConversations(workspaceId: string): Promise<AgentConversation[]> {
+    const q = query(
+      collection(db, 'agent_conversations'),
+      where('workspaceId', '==', workspaceId),
+      orderBy('updatedAt', 'desc')
+    );
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(d => {
+      const data = d.data();
+      return {
+        id: d.id,
+        workspaceId: data.workspaceId,
+        userId: data.userId,
+        title: data.title,
+        messages: data.messages || [],
+        createdAt: parseFirestoreDate(data.createdAt) || new Date(),
+        updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
+      } as AgentConversation;
+    });
+  }
+
+  static async getAgentConversation(conversationId: string): Promise<AgentConversation | null> {
+    const docRef = doc(db, 'agent_conversations', conversationId);
+    const docSnap = await firestoreGetDoc(docRef);
+    if (!docSnap.exists()) return null;
+    const data = docSnap.data();
+    return {
+      id: docSnap.id,
+      workspaceId: data.workspaceId,
+      userId: data.userId,
+      title: data.title,
+      messages: data.messages || [],
+      createdAt: parseFirestoreDate(data.createdAt) || new Date(),
+      updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
+    } as AgentConversation;
+  }
+
+  static async createAgentConversation(
+    workspaceId: string,
+    userId: string,
+    title: string,
+    messages: AgentConversationMessage[]
+  ): Promise<string> {
+    const now = Timestamp.now();
+    const data = removeUndefined({
+      workspaceId,
+      userId,
+      title,
+      messages,
+      createdAt: now,
+      updatedAt: now,
+    });
+    const docRef = await addDoc(collection(db, 'agent_conversations'), data);
+    return docRef.id;
+  }
+
+  static async updateAgentConversation(
+    conversationId: string,
+    updates: { messages?: AgentConversationMessage[]; title?: string }
+  ): Promise<void> {
+    const docRef = doc(db, 'agent_conversations', conversationId);
+    await updateDoc(docRef, removeUndefined({
+      ...updates,
+      updatedAt: Timestamp.now(),
+    }));
+  }
+
+  static async deleteAgentConversation(conversationId: string): Promise<void> {
+    const docRef = doc(db, 'agent_conversations', conversationId);
+    await deleteDoc(docRef);
+  }
+
+  static subscribeToAgentConversations(
+    workspaceId: string,
+    callback: (conversations: AgentConversation[]) => void
+  ): Unsubscribe {
+    const q = query(
+      collection(db, 'agent_conversations'),
+      where('workspaceId', '==', workspaceId),
+      orderBy('updatedAt', 'desc')
+    );
+    return onSnapshot(q, (snapshot) => {
+      const conversations = snapshot.docs.map(d => {
+        const data = d.data();
+        return {
+          id: d.id,
+          workspaceId: data.workspaceId,
+          userId: data.userId,
+          title: data.title,
+          messages: data.messages || [],
+          createdAt: parseFirestoreDate(data.createdAt) || new Date(),
+          updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
+        } as AgentConversation;
+      });
+      callback(conversations);
+    }, (error) => {
+      console.error('[DatabaseService] agent_conversations subscription error:', error);
+      callback([]);
+    });
   }
 }

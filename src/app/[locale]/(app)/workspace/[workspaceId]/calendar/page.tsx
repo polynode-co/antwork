@@ -36,7 +36,7 @@ export default function WorkspaceCalendar() {
   const [currentDate, setCurrentDate] = useState(new Date())
   const [viewMode, setViewMode] = useState<'month' | 'week'>('month')
   const [groupBy] = useState<'campaign' | 'platform'>('campaign')
-  const [statusFilter, setStatusFilter] = useState<Set<'scheduled' | 'published' | 'failed'>>(new Set<'scheduled' | 'published' | 'failed'>(['scheduled', 'published', 'failed']))
+  const [statusFilter, setStatusFilter] = useState<Set<'scheduled' | 'published' | 'failed'>>(new Set<'scheduled' | 'published' | 'failed'>(['scheduled', 'published', 'failed'])) // eslint-disable-line @typescript-eslint/no-unused-vars
   const [platformFilter, setPlatformFilter] = useState<Set<string>>(new Set())
   const [aggregationMode, setAggregationMode] = useState<'aggregated' | 'publications'>('aggregated')
   
@@ -371,31 +371,6 @@ export default function WorkspaceCalendar() {
     return null
   }, [])
 
-  // Toggle status filter
-  const toggleStatusFilter = useCallback((status: 'scheduled' | 'published' | 'failed') => {
-    setStatusFilter(prev => {
-      const updated = new Set(prev)
-      if (updated.has(status)) {
-        updated.delete(status)
-      } else {
-        updated.add(status)
-      }
-      return updated
-    })
-  }, [])
-
-  // Toggle platform filter
-  const togglePlatformFilter = useCallback((platform: string) => {
-    setPlatformFilter(prev => {
-      const updated = new Set(prev)
-      if (updated.has(platform)) {
-        updated.delete(platform)
-      } else {
-        updated.add(platform)
-      }
-      return updated
-    })
-  }, [])
 
 
 
@@ -727,7 +702,7 @@ export default function WorkspaceCalendar() {
   }, [today])
 
   return (
-    <div className="h-full flex flex-col bg-gradient-to-br from-gray-50 to-white dark:from-palette-dark dark:to-palette-dark overflow-hidden" style={{ overflow: 'hidden', height: '100%' }}>
+    <div className="h-[calc(100svh-3.5rem)] flex flex-col bg-gradient-to-br from-gray-50 to-white dark:from-palette-dark dark:to-palette-dark overflow-hidden">
       {/* Header */}
       <header className="flex flex-col md:flex-row md:h-20 shrink-0 px-4 md:px-8 bg-white/80 dark:bg-palette-dark/80 backdrop-blur-sm border-b border-gray-200 dark:border-palette-cream/10 shadow-sm">
         {/* Mobile: First Row - Toggles */}
@@ -893,7 +868,7 @@ export default function WorkspaceCalendar() {
 
         {/* Calendar body */}
         {viewMode === 'month' ? (
-          <div className="flex-1 grid grid-cols-7 grid-rows-6 min-h-0 overflow-hidden bg-white dark:bg-palette-dark">
+          <div className="flex-1 grid grid-cols-7 min-h-0 overflow-hidden bg-white dark:bg-palette-dark" style={{ gridTemplateRows: 'repeat(6, 1fr)' }}>
             {days.map((day, index) => {
               const posts = getPostsForDate(day.fullDate)
               const isToday = day.fullDate.toDateString() === today.toDateString()
@@ -1492,149 +1467,9 @@ export default function WorkspaceCalendar() {
         )}
       </div>
 
-      {/* Aggregated Mode Legend (only in monthly view) */}
-      {aggregationMode === 'aggregated' && viewMode === 'month' && (
-        <div className="px-4 pb-4 border-t border-gray-200 dark:border-palette-cream/10 shrink-0 bg-white/80 dark:bg-palette-dark/80 backdrop-blur-sm">
-          <div className="mt-4 pt-4">
-            {/* Status Indicators Legend */}
-            <div>
-              <h3 className="text-xs font-semibold text-gray-700 dark:text-palette-cream mb-2 uppercase tracking-wide">
-                {t('legend.status') || 'Status'}
-              </h3>
-              <div className="flex items-center gap-4 flex-wrap">
-                <button
-                  onClick={() => toggleStatusFilter('published')}
-                  className="flex items-center gap-2 px-2 py-1 cursor-pointer hover:opacity-80 transition-all rounded-md hover:bg-gray-50 dark:hover:bg-muted"
-                  title={statusFilter.has('published') ? t('clickToHide') : t('clickToShow')}
-                >
-                  <div className={`h-4 w-4 rounded-full shadow-md bg-green-500 ${statusFilter.has('published') ? '' : 'opacity-30'}`} />
-                  <span className={`text-xs font-semibold ${statusFilter.has('published') ? 'text-gray-800 dark:text-palette-cream' : 'text-gray-400 dark:text-muted-foreground line-through'}`}>
-                    {t('status.published') || 'Published'}
-                  </span>
-                </button>
-                <button
-                  onClick={() => toggleStatusFilter('failed')}
-                  className="flex items-center gap-2 px-2 py-1 cursor-pointer hover:opacity-80 transition-all rounded-md hover:bg-gray-50 dark:hover:bg-muted"
-                  title={statusFilter.has('failed') ? t('clickToHide') : t('clickToShow')}
-                >
-                  <div className={`h-4 w-4 rounded-full shadow-md bg-red-500 ${statusFilter.has('failed') ? '' : 'opacity-30'}`} />
-                  <span className={`text-xs font-semibold ${statusFilter.has('failed') ? 'text-gray-800 dark:text-palette-cream' : 'text-gray-400 dark:text-muted-foreground line-through'}`}>
-                    {t('status.failed') || 'Failed'}
-                  </span>
-                </button>
-                <button
-                  onClick={() => toggleStatusFilter('scheduled')}
-                  className="flex items-center gap-2 px-2 py-1 cursor-pointer hover:opacity-80 transition-all rounded-md hover:bg-gray-50 dark:hover:bg-muted"
-                  title={statusFilter.has('scheduled') ? t('clickToHide') : t('clickToShow')}
-                >
-                  <div className={`h-4 w-4 rounded-full shadow-md bg-blue-500 ${statusFilter.has('scheduled') ? '' : 'opacity-30'}`} />
-                  <span className={`text-xs font-semibold ${statusFilter.has('scheduled') ? 'text-gray-800 dark:text-palette-cream' : 'text-gray-400 dark:text-muted-foreground line-through'}`}>
-                    {t('status.scheduled') || 'Scheduled'}
-                  </span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Aggregated Mode Legend - hidden in monthly view to maximize grid space */}
 
-      {/* Platform Legend (only in publications mode and monthly view) */}
-      {aggregationMode === 'publications' && viewMode === 'month' && availablePlatforms.length > 0 && (
-        <div className="px-4 pb-4 border-t border-gray-200 dark:border-palette-cream/10 shrink-0 bg-white/80 dark:bg-palette-dark/80 backdrop-blur-sm">
-          <div className="mt-4 pt-4">
-            {/* Platform Colors Legend */}
-            <div className="mb-4">
-              <h3 className="text-xs font-semibold text-gray-700 dark:text-palette-cream mb-2 uppercase tracking-wide">
-                {t('legend.platforms') || 'Platforms'}
-              </h3>
-              <div className="flex items-center gap-4 flex-wrap">
-                {availablePlatforms.map((platform) => {
-                  const platformNames: Record<string, string> = {
-                    'x': t('platforms.x'),
-                    'linkedin': t('platforms.linkedin'),
-                    'facebook': t('platforms.facebook'),
-                    'threads': t('platforms.threads'),
-                    'youtube': t('platforms.youtube'),
-                    'instagram': t('platforms.instagram'),
-                    'tiktok': t('platforms.tiktok'),
-                    'pinterest': t('platforms.pinterest'),
-                  }
-                  const platformName = platformNames[platform] || platform
-                  const platformLogo = getPlatformLogo(platform)
-                  const isVisible = platformFilter.size === 0 || platformFilter.has(platform)
-                  
-                  return (
-                    <button
-                      key={platform}
-                      onClick={() => togglePlatformFilter(platform)}
-                      className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-all px-2 py-1 rounded-md hover:bg-gray-50 dark:hover:bg-muted"
-                      title={isVisible ? t('clickToHide') : t('clickToShow')}
-                    >
-                      {platformLogo ? (
-                        <div className={`relative h-4 w-4 ${isVisible ? '' : 'opacity-30'}`}>
-                          <Image
-                            src={platformLogo}
-                            alt={platformName}
-                            fill
-                            className="object-contain"
-                          />
-                        </div>
-                      ) : (
-                        <div className={`h-3 w-3 rounded-full shadow-md bg-gray-400 ${isVisible ? '' : 'opacity-30'}`} />
-                      )}
-                      <span className={`text-xs font-semibold ${isVisible ? 'text-gray-800 dark:text-palette-cream' : 'text-gray-400 dark:text-muted-foreground line-through'}`}>
-                        {platformName}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-            
-            {/* Status Indicators Legend */}
-            <div>
-              <h3 className="text-xs font-semibold text-gray-700 dark:text-palette-cream mb-2 uppercase tracking-wide">
-                {t('legend.status') || 'Status'}
-              </h3>
-              <div className="flex items-center gap-4 flex-wrap">
-                <button
-                  onClick={() => toggleStatusFilter('published')}
-                  className="flex items-center gap-2 px-2 py-1 cursor-pointer hover:opacity-80 transition-all rounded-md hover:bg-gray-50 dark:hover:bg-muted"
-                  title={statusFilter.has('published') ? t('clickToHide') : t('clickToShow')}
-                >
-                  <div className={`h-6 w-6 rounded shadow-md bg-green-500 ${statusFilter.has('published') ? '' : 'opacity-30'}`}>
-                  </div>
-                  <span className={`text-xs font-semibold ${statusFilter.has('published') ? 'text-gray-800 dark:text-palette-cream' : 'text-gray-400 dark:text-muted-foreground line-through'}`}>
-                    {t('status.published') || 'Published'}
-                  </span>
-                </button>
-                <button
-                  onClick={() => toggleStatusFilter('failed')}
-                  className="flex items-center gap-2 px-2 py-1 cursor-pointer hover:opacity-80 transition-all rounded-md hover:bg-gray-50 dark:hover:bg-muted"
-                  title={statusFilter.has('failed') ? t('clickToHide') : t('clickToShow')}
-                >
-                  <div className={`h-6 w-6 rounded shadow-md bg-red-500 ${statusFilter.has('failed') ? '' : 'opacity-30'}`}>
-                  </div>
-                  <span className={`text-xs font-semibold ${statusFilter.has('failed') ? 'text-gray-800 dark:text-palette-cream' : 'text-gray-400 dark:text-muted-foreground line-through'}`}>
-                    {t('status.failed') || 'Failed'}
-                  </span>
-                </button>
-                <button
-                  onClick={() => toggleStatusFilter('scheduled')}
-                  className="flex items-center gap-2 px-2 py-1 cursor-pointer hover:opacity-80 transition-all rounded-md hover:bg-gray-50 dark:hover:bg-muted"
-                  title={statusFilter.has('scheduled') ? t('clickToHide') : t('clickToShow')}
-                >
-                  <div className={`h-6 w-6 rounded shadow-md bg-blue-500 ${statusFilter.has('scheduled') ? '' : 'opacity-30'}`}>
-                  </div>
-                  <span className={`text-xs font-semibold ${statusFilter.has('scheduled') ? 'text-gray-800 dark:text-palette-cream' : 'text-gray-400 dark:text-muted-foreground line-through'}`}>
-                    {t('status.scheduled') || 'Scheduled'}
-                  </span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Platform Legend - hidden in monthly view to maximize grid space */}
 
       {/* Post Details Modal */}
       {selectedPostForPreview && (

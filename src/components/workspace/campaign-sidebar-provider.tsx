@@ -6,6 +6,7 @@ import { CampaignPostsSidebar, CampaignPostsSidebarProps } from './campaign-post
 // Split into two contexts to prevent re-rendering consumers that only need the setter
 const SidebarPropsContext = createContext<CampaignPostsSidebarProps | null>(null)
 const SidebarSetterContext = createContext<((props: CampaignPostsSidebarProps | null) => void) | null>(null)
+const SidebarActiveContext = createContext<boolean>(false)
 
 export function useCampaignSidebar() {
   const setSidebarProps = useContext(SidebarSetterContext)
@@ -13,6 +14,11 @@ export function useCampaignSidebar() {
     throw new Error('useCampaignSidebar must be used within CampaignSidebarProvider')
   }
   return { setSidebarProps }
+}
+
+/** Returns true when a page has activated the campaign sidebar via setSidebarProps */
+export function useCampaignSidebarActive() {
+  return useContext(SidebarActiveContext)
 }
 
 // Component that renders the sidebar based on props from pages
@@ -39,7 +45,9 @@ export function CampaignSidebarProvider({ children }: { children: ReactNode }) {
   return (
     <SidebarSetterContext.Provider value={stableSetter}>
       <SidebarPropsContext.Provider value={sidebarProps}>
-        {children}
+        <SidebarActiveContext.Provider value={sidebarProps !== null}>
+          {children}
+        </SidebarActiveContext.Provider>
       </SidebarPropsContext.Provider>
     </SidebarSetterContext.Provider>
   )

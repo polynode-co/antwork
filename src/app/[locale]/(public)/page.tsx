@@ -11,7 +11,6 @@ import WebsiteInputCta from '@/components/landing/website-input-cta';
 import { FAQAccordion } from '@/components/landing/faq-accordion';
 import BrandDnaDemo from '@/components/landing/brand-dna-demo';
 import HowItWorksSection from '@/components/landing/how-it-works-section';
-import { CampaignWorkflowDemo } from '@/components/features/campaign-workflow-demo';
 import { AIContentChatDemo } from '@/components/features/ai-content-chat-demo';
 import AllFeaturesGrid from '@/components/landing/all-features-grid';
 import { RotatingText } from '@/components/ui/rotating-text';
@@ -192,13 +191,6 @@ export default async function LandingPage({
       <section className="py-24 md:py-32 bg-palette-dark">
         <div className="container mx-auto px-4">
           <AIContentChatDemo />
-        </div>
-      </section>
-
-      {/* Campaign Demo */}
-      <section className="py-24 md:py-32 bg-palette-dark-lighter">
-        <div className="container mx-auto px-4">
-          <CampaignWorkflowDemo />
         </div>
       </section>
 

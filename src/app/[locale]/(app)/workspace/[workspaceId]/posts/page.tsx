@@ -5,16 +5,15 @@ import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { useTranslations } from 'next-intl'
-import { 
+import {
   FileText,
-  Plus
+  Plus,
 } from 'lucide-react'
 import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
 import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CorporateButton } from '@/components/ui/corporate-button'
-import { PageHeader } from '@/components/ui/page-header'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { toast } from 'sonner'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -77,7 +76,7 @@ export default function PostsPage() {
   const [postToDelete, setPostToDelete] = React.useState<ScheduledPost | null>(null)
   const [showDeleteConfirmation, setShowDeleteConfirmation] = React.useState(false)
   const [isDeleting, setIsDeleting] = React.useState(false)
-  const [sortBy, setSortBy] = React.useState<'date' | 'status' | 'platform' | 'created'>('date')
+  const [sortBy, setSortBy] = React.useState<'date' | 'status' | 'platform' | 'created'>('created')
   const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('desc')
   const [currentPage, setCurrentPage] = React.useState(1)
   const [rowsPerPage, setRowsPerPage] = React.useState(25)
@@ -94,7 +93,6 @@ export default function PostsPage() {
   // Get workspace-specific data
   const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
   const workspacePosts = scheduledPosts.filter(p => p.workspaceId === workspaceId)
-
 
   // Content pieces rows (one per post) - for posts view
   const contentPiecesRows = React.useMemo(() => {
@@ -315,20 +313,7 @@ export default function PostsPage() {
   return (
     <div className="flex-1 overflow-auto bg-white dark:bg-palette-dark">
       <div className="max-w-[1600px] mx-auto py-6 md:py-8">
-        {/* Header */}
-        <PageHeader
-          title={t('title')}
-          subtitle={t('subtitle', { workspace: currentWorkspace.name })}
-          icon={FileText}
-          action={
-            <CorporateButton 
-              onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              {t('createPost')}
-            </CorporateButton>
-          }
-        />
+        {/* Header actions are integrated into the table header */}
 
         {/* Table */}
         {/* Always show table if filters are applied, even if no matches - this keeps headers visible */}
@@ -355,6 +340,14 @@ export default function PostsPage() {
             onStatusTabChange={setStatusTab}
             onRefresh={handleRefresh}
             isRefreshing={isRefreshing}
+            headerActions={
+              <CorporateButton
+                onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                {t('createPost')}
+              </CorporateButton>
+            }
           />
         ) : (
           <EmptyState

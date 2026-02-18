@@ -3,22 +3,21 @@
 import React, { useEffect, useState } from 'react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { AppSidebar } from '@/components/navigation/app-sidebar'
 import { MobileBottomNav } from '@/components/navigation/mobile-bottom-nav'
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { WorkspaceHeader } from '@/components/workspace/workspace-header'
 import { WorkspaceErrorBoundary } from '@/components/workspace/workspace-error-boundary'
 import { useParams, useRouter } from 'next/navigation'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { CampaignSidebarRenderer } from '@/components/workspace/campaign-sidebar-provider'
-import { CampaignSidebarProvider } from '@/components/workspace/campaign-sidebar-provider'
+import { CampaignSidebarProvider, useCampaignSidebarActive } from '@/components/workspace/campaign-sidebar-provider'
 import { GuidedTour } from '@/components/onboarding/guided-tour'
+import { TooltipProvider } from '@/components/ui/tooltip'
 
-export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
+function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false)
   const { user, loading: authLoading } = useAuth()
-  const { 
+  const {
     workspaces,
     currentWorkspace,
     loading: workspaceLoading,
@@ -28,11 +27,13 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   const router = useRouter()
   const pathname = useSafePathname()
   const workspaceId = params.workspaceId as string
-  
-  // Check if we're on review or select page - these pages will render their own sidebar or don't need it
+
+  // Check if campaign sidebar is active (set by pages like bulk edit, review)
+  const hasCampaignSidebar = useCampaignSidebarActive()
+
+  // Check if we're on review or select page via pathname
   const isReviewPage = pathname?.includes('/review')
   const isSelectPage = pathname?.includes('/socials/') && pathname?.includes('/select')
-  const shouldHideAppSidebar = isReviewPage || isSelectPage
 
   useEffect(() => {
     setMounted(true)
@@ -40,10 +41,8 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
   // Find the workspace
   const workspace = workspaces.find(w => w.id === workspaceId)
-  
+
   useEffect(() => {
-    // Only set workspace if we don't have a current workspace or it doesn't match
-    // This prevents redundant workspace switches when navigating within the same workspace
     if (mounted && !authLoading && !workspaceLoading && workspace && currentWorkspace?.id !== workspaceId) {
       setCurrentWorkspace(workspace)
     }
@@ -66,16 +65,15 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
     return <BrandedLoading />
   }
 
-  // Check if current route needs full width (calendar and compose pages)
+  // Check if current route needs full width (calendar, compose, chat pages)
   const isCalendarPage = pathname?.includes('/calendar') || false
   const isComposePage = pathname?.includes('/compose') || false
-  
-  // Check if current route uses campaign posts sidebar (review page)
-  const isCampaignReviewPage = pathname?.includes('/campaigns/') && pathname?.includes('/review') || false
+  const isChatPage = pathname?.includes('/chat') || false
 
-  const isFullWidthPage = isCalendarPage || isComposePage || isCampaignReviewPage
-  
-  // Select page should render without any workspace chrome (sidebar, header, mobile nav)
+  const isCampaignReviewPage = pathname?.includes('/campaigns/') && pathname?.includes('/review') || false
+  const isFullWidthPage = isCalendarPage || isComposePage || isChatPage || isCampaignReviewPage || hasCampaignSidebar
+
+  // Select page should render without any workspace chrome
   if (isSelectPage) {
     return (
       <WorkspaceErrorBoundary>
@@ -88,32 +86,38 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
   return (
     <WorkspaceErrorBoundary>
-      <CampaignSidebarProvider>
-        <SidebarProvider className="bg-white dark:bg-background">
-          {shouldHideAppSidebar ? (
-            <CampaignSidebarRenderer />
-          ) : (
-            <AppSidebar variant="inset" />
-          )}
-          <SidebarInset className="bg-white dark:bg-background min-w-0">
-            {/* Workspace Header - shown for all pages except compose, calendar, and review */}
-            {mounted && !isComposePage && !isCalendarPage && !isReviewPage && <WorkspaceHeader showCampaignSidebar={shouldHideAppSidebar} />}
+      <div className="flex flex-col min-h-svh w-full bg-white dark:bg-background">
+        {/* Campaign sidebar for review/bulk edit pages */}
+        {(hasCampaignSidebar || isReviewPage) && (
+          <CampaignSidebarRenderer />
+        )}
 
-            <div className={`flex flex-1 min-w-0 flex-col ${isFullWidthPage ? 'overflow-hidden h-screen' : 'overflow-auto'} w-full pb-16 md:pb-0 bg-white dark:bg-background`}>
-              {isFullWidthPage ? (
-                children
-              ) : (
-                <div className="px-4 sm:px-6 md:px-8 lg:px-16 xl:px-20 2xl:px-24 w-full h-full">
-                  {children}
-                </div>
-              )}
+        {/* Header - shown for all pages except select */}
+        {mounted && <WorkspaceHeader />}
+
+        <div className={`flex flex-1 min-w-0 flex-col ${isFullWidthPage ? 'overflow-hidden h-[calc(100svh-3.5rem)]' : 'overflow-auto'} w-full pb-16 md:pb-0 bg-white dark:bg-background`}>
+          {isFullWidthPage ? (
+            children
+          ) : (
+            <div className="px-4 sm:px-6 md:px-8 lg:px-16 xl:px-20 2xl:px-24 w-full h-full">
+              {children}
             </div>
-          </SidebarInset>
-          <MobileBottomNav />
-          <GuidedTour />
-        </SidebarProvider>
-      </CampaignSidebarProvider>
+          )}
+        </div>
+
+        <MobileBottomNav />
+        <GuidedTour />
+      </div>
     </WorkspaceErrorBoundary>
   )
 }
 
+export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <TooltipProvider delayDuration={0}>
+      <CampaignSidebarProvider>
+        <WorkspaceLayoutInner>{children}</WorkspaceLayoutInner>
+      </CampaignSidebarProvider>
+    </TooltipProvider>
+  )
+}

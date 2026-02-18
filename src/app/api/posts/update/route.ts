@@ -17,7 +17,7 @@ export async function PUT(request: NextRequest) {
     const authenticatedUserId = authResult.userId;
 
     const body = await request.json();
-    const { postId, content, scheduledFor, platforms, userId, textSuggestions, platformTexts, status } = body;
+    const { postId, content, scheduledFor, platforms, userId, textSuggestions, platformTexts, platformMetadata, status } = body;
 
     if (!postId) {
       return NextResponse.json(
@@ -201,6 +201,10 @@ export async function PUT(request: NextRequest) {
 
     if (platformTexts !== undefined) {
       updateData.platformTexts = platformTexts;
+    }
+
+    if (platformMetadata !== undefined) {
+      updateData.platformMetadata = platformMetadata;
     }
 
     if (status !== undefined) {

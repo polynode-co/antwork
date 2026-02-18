@@ -201,6 +201,27 @@ export async function POST(
       });
     }
 
+    // Update workspace_topics: accepted -> 'used', rejected stay 'archived'
+    try {
+      for (const topic of acceptedTopics) {
+        const wsTopicQuery = await adminDb
+          .collection('workspace_topics')
+          .where('campaignId', '==', campaignId)
+          .where('campaignTopicId', '==', topic.id)
+          .limit(1)
+          .get();
+
+        if (!wsTopicQuery.empty) {
+          await wsTopicQuery.docs[0].ref.update({
+            status: 'used',
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+        }
+      }
+    } catch (syncError) {
+      console.error('Error syncing approved topics to workspace_topics:', syncError);
+    }
+
     // Trigger post generation via Cloud Tasks (same as V1 flow)
     const postIndices = Array.from({ length: posts.length }, (_, i) => i);
     if (postIndices.length > 0) {

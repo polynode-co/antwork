@@ -40,7 +40,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
     try {
       setLoading(true);
-      
+
       // Fetch all workspaces for the user
       const userWorkspaces = await DatabaseService.getWorkspacesByUser(user.uid);
       setWorkspaces(userWorkspaces);
@@ -59,7 +59,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           setCampaignsLoading(true);
           const workspaceCampaigns = await DatabaseService.getCampaignsByWorkspace(currentWorkspace.id, user.uid);
           setCampaigns(workspaceCampaigns);
-          
+
           // Fetch all posts for this workspace (including posts without campaigns)
           const allPosts = await DatabaseService.getScheduledPostsByWorkspace(currentWorkspace.id);
           setScheduledPosts(allPosts);
@@ -77,6 +77,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid, currentWorkspace]);
 
   const refreshPosts = useCallback(async () => {
@@ -84,7 +85,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       console.log('[WorkspaceContext] refreshPosts skipped - no workspace or user');
       return;
     }
-    
+
     console.log('[WorkspaceContext] refreshPosts called for workspace:', currentWorkspace.id);
     try {
       setCampaignsLoading(true);
@@ -92,7 +93,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       const workspaceCampaigns = await DatabaseService.getCampaignsByWorkspace(currentWorkspace.id, user.uid);
       console.log('[WorkspaceContext] Fetched campaigns:', workspaceCampaigns.length);
       setCampaigns(workspaceCampaigns);
-      
+
       // Fetch all posts for this workspace (including posts without campaigns)
       const allPosts = await DatabaseService.getScheduledPostsByWorkspace(currentWorkspace.id);
       console.log('[WorkspaceContext] Fetched posts:', allPosts.length);
@@ -102,16 +103,17 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     } finally {
       setCampaignsLoading(false);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentWorkspace?.id, user?.uid]);
 
   const setCurrentWorkspace = useCallback(async (workspace: Workspace | null) => {
     setCurrentWorkspaceState(workspace);
-    
+
     // Clear previous workspace data immediately to prevent showing old data
     setCampaigns([]);
     setCurrentCampaignState(null);
     setScheduledPosts([]);
-    
+
     if (workspace && user?.uid) {
       try {
         // Save the last workspace ID to user profile for redirect after sign-in
@@ -125,14 +127,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         setCampaignsLoading(true);
         const workspaceCampaigns = await DatabaseService.getCampaignsByWorkspace(workspace.id, user.uid);
         setCampaigns(workspaceCampaigns);
-        
+
         // Auto-select first campaign if available
         if (workspaceCampaigns.length > 0) {
           setCurrentCampaignState(workspaceCampaigns[0]);
         } else {
           setCurrentCampaignState(null);
         }
-        
+
         // Fetch all posts for this workspace (including posts without campaigns)
         const allPosts = await DatabaseService.getScheduledPostsByWorkspace(workspace.id);
         setScheduledPosts(allPosts);
@@ -142,6 +144,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         setCampaignsLoading(false);
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid, updateUserProfile]);
 
   const setCurrentCampaign = useCallback(async (campaign: Campaign | null) => {
@@ -199,6 +202,3 @@ export function useWorkspace() {
   }
   return context;
 }
-
-
-

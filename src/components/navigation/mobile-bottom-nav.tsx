@@ -6,9 +6,8 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
 import {
-  LayoutDashboard,
+  MessageSquare,
   Calendar,
-  Megaphone,
   FileText,
   User,
 } from 'lucide-react'
@@ -81,11 +80,11 @@ export function MobileBottomNav() {
 
   const navItems = [
     {
-      id: 'dashboard',
-      label: 'Dashboard',
-      icon: LayoutDashboard,
-      path: `/workspace/${workspaceId}/dashboard`,
-      matchPath: '/dashboard',
+      id: 'agent',
+      label: 'Chat',
+      icon: MessageSquare,
+      path: `/workspace/${workspaceId}/chat`,
+      matchPath: '/chat',
     },
     {
       id: 'calendar',
@@ -93,13 +92,6 @@ export function MobileBottomNav() {
       icon: Calendar,
       path: `/workspace/${workspaceId}/calendar`,
       matchPath: '/calendar',
-    },
-    {
-      id: 'campaigns',
-      label: 'Campaigns',
-      icon: Megaphone,
-      path: `/workspace/${workspaceId}/campaigns`,
-      matchPath: '/campaigns',
     },
     {
       id: 'posts',

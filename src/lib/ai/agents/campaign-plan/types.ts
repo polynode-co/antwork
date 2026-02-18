@@ -48,6 +48,8 @@ export interface TopicPipelineInput {
   existingTopics?: string[];
   dataStoreId?: string;
   classifiedGoals?: { promotional: string[]; valueOnly: string[] };
+  /** When true, generate exactly numberOfPosts topics (no 1.5x inflation) */
+  exactCount?: boolean;
 }
 
 export interface TopicPipelineResult {

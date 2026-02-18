@@ -1,11 +1,10 @@
 'use client'
 
 import React from 'react'
-import { FileText, Image as ImageIcon } from 'lucide-react'
+import { FileText, Image as ImageIcon, Clock, Pencil } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
-import { useSidebar } from '@/components/ui/sidebar'
 import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
 import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
 import { MediaFile } from '@/components/ui/media-upload'
@@ -65,6 +64,8 @@ interface ComposeCanvasProps {
   draftPost?: ScheduledPost | null
   onDraftUpdate?: (updates: Partial<ScheduledPost>) => Promise<void>
   // Compose page specific props
+  isGeneratingFromTopic?: boolean
+  generatingFromTopicText?: string
   mode?: 'compose' | 'review'
   availableDrafts?: ScheduledPost[]
   isLoadingDrafts?: boolean
@@ -125,6 +126,11 @@ interface ComposeCanvasProps {
   onPlatformsChange?: (platforms: string[]) => void
   // Platforms passed from parent (used in review mode to sync with parent state)
   platforms?: string[]
+  // Whether the left sidebar (posts list) is collapsed
+  leftSidebarCollapsed?: boolean
+  // Force read-only mode (e.g. for scheduled posts in compose page)
+  forceReadOnly?: boolean
+  onUnschedule?: () => void
 }
 
 export function ComposeCanvas({
@@ -149,6 +155,8 @@ export function ComposeCanvas({
   user,
   draftPost,
   onDraftUpdate,
+  isGeneratingFromTopic = false,
+  generatingFromTopicText,
   mode = 'review',
   availableDrafts = [],
   isLoadingDrafts = false,
@@ -205,17 +213,19 @@ export function ComposeCanvas({
   onValidationChange,
   onPlatformsChange,
   platforms: platformsProp,
+  leftSidebarCollapsed = false,
+  forceReadOnly = false,
+  onUnschedule,
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
-  const { state: sidebarState } = useSidebar()
-  const isSidebarCollapsed = sidebarState === 'collapsed'
+  const isSidebarCollapsed = true // Sidebar removed - always use expanded layout
 
   // Derive isPlatformOptimized from platformTexts
   const isPlatformOptimized = Object.keys(platformTexts).length > 0
 
-  // Derive read-only state from review decision
-  const isReadOnly = reviewDecision != null
+  // Derive read-only state from review decision or forced (scheduled posts)
+  const isReadOnly = reviewDecision != null || forceReadOnly
   
   // Use draftPost if provided, otherwise use selectedPostId to find post
   const post = draftPost || (selectedPostId ? reviewPosts.find(p => p.id === selectedPostId) : null)
@@ -247,6 +257,7 @@ export function ComposeCanvas({
   const [editDate, setEditDate] = React.useState(displayPost ? displayPost.scheduledFor.toISOString().split('T')[0] : '')
   const [editTime, setEditTime] = React.useState(displayPost ? `${displayPost.scheduledFor.getHours().toString().padStart(2, '0')}:${displayPost.scheduledFor.getMinutes().toString().padStart(2, '0')}` : '09:00')
   const [previewTheme, setPreviewTheme] = React.useState<'light' | 'dark'>('light')
+  const [composeSidebarCollapsed, setComposeSidebarCollapsed] = React.useState(false)
   const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
   const [selectedPlatformForView, setSelectedPlatformForView] = React.useState<Map<string, string>>(new Map())
   // Convert platform names to account IDs for editPlatforms
@@ -1535,6 +1546,63 @@ export function ComposeCanvas({
 
   }, [displayPost, draftPost, isPlatformOptimized, activePlatformTab, platformTexts, socialAccounts, textSuggestions])
 
+  // Handle direct text apply from agent chat (no diff, sets content immediately)
+  const handleDirectTextApply = React.useCallback((text: string, platforms?: string[]) => {
+    const trimmedText = text.trim()
+
+    // Determine if we're in a platform-specific tab
+    const activePlatformKey = activeTab !== 'base' ? activeTab : null
+
+    if (isPlatformOptimized && activePlatformKey && onPlatformTextsChange) {
+      // Update only the active platform's text — the editor reads from platformTexts[activeTab]
+      onPlatformTextsChange({
+        ...platformTexts,
+        [activePlatformKey]: trimmedText,
+      })
+    } else {
+      // Base tab: update editContent (what the editor displays) and persist to draft
+      setEditContent(trimmedText)
+      if (onDraftUpdate && draftPost) {
+        onDraftUpdate({
+          ...draftPost,
+          content: {
+            ...draftPost.content,
+            text: trimmedText,
+          },
+        })
+      }
+    }
+
+    // Apply platforms from the draft if provided
+    if (platforms && platforms.length > 0) {
+      // Map platform names to account IDs
+      const accountIds: string[] = []
+      const seen = new Set<string>()
+      for (const platformOrId of platforms) {
+        // Check if it's already an account ID
+        const byId = socialAccounts.find(acc => acc.id === platformOrId && acc.isActive)
+        if (byId) {
+          if (!seen.has(byId.id)) {
+            accountIds.push(byId.id)
+            seen.add(byId.id)
+          }
+        } else {
+          // It's a platform name — find matching active accounts
+          const matches = socialAccounts.filter(acc => acc.platform === platformOrId && acc.isActive)
+          for (const acc of matches) {
+            if (!seen.has(acc.id)) {
+              accountIds.push(acc.id)
+              seen.add(acc.id)
+            }
+          }
+        }
+      }
+      if (accountIds.length > 0) {
+        setEditPlatforms(accountIds)
+      }
+    }
+  }, [draftPost, onDraftUpdate, activeTab, isPlatformOptimized, onPlatformTextsChange, platformTexts, socialAccounts, setEditPlatforms])
+
   // Handle chunk discard
   const handleDiscardChunk = React.useCallback(async (postId: string, chunkId: string) => {
     const suggestions = textSuggestionsRef.current.get(postId) || textSuggestions.get(postId)
@@ -1954,17 +2022,35 @@ export function ComposeCanvas({
   }
 
   return (
-    <div className="flex items-stretch h-full overflow-hidden mr-[448px] min-w-0">
+    <div className={`flex items-stretch h-full overflow-hidden min-w-0 transition-[margin] duration-200 ${composeSidebarCollapsed ? 'mr-6' : 'mr-[calc(448px+1.5rem)]'}`}>
       {/* Left Column: Post Card */}
       <div className={`flex-1 min-w-0 flex flex-col overflow-y-auto ${
+        composeSidebarCollapsed && leftSidebarCollapsed ? 'mx-auto' : ''
+      } ${
         isSidebarCollapsed
-          ? 'max-w-5xl xl:max-w-6xl 2xl:max-w-7xl pr-12'
-          : 'max-w-4xl xl:max-w-5xl 2xl:max-w-6xl pr-24'
+          ? 'max-w-5xl xl:max-w-6xl 2xl:max-w-7xl'
+          : 'max-w-4xl xl:max-w-5xl 2xl:max-w-6xl'
       }`}>
         <div className="flex flex-col px-0 gap-6 min-w-0">
           <Card className="bg-white dark:bg-palette-dark border-0 shadow-none">
             <CardContent className="p-0 flex flex-col min-w-0">
               <div className="flex flex-col gap-6 min-w-0">
+                {/* Scheduled post banner */}
+                {forceReadOnly && onUnschedule && (
+                  <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200/60 dark:border-amber-800/40">
+                    <div className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400">
+                      <Clock className="h-4 w-4 flex-shrink-0" />
+                      <span>{tMedia('scheduledReadOnly')}</span>
+                    </div>
+                    <button
+                      onClick={onUnschedule}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-600 text-white hover:bg-amber-700 transition-colors flex-shrink-0"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      {tMedia('unscheduleToEdit')}
+                    </button>
+                  </div>
+                )}
                 {/* Post Content */}
               {(() => {
                 const postId = post?.id || draftPost?.id || 'draft-preview'
@@ -2066,7 +2152,8 @@ export function ComposeCanvas({
                     maxLength={3000}
                     placeholder="Post content..."
                     // Show loading overlay when refining text (NOT when refining images)
-                    isGenerating={isRefiningText && !isRefiningImage}
+                    isGenerating={(isRefiningText && !isRefiningImage) || isGeneratingFromTopic}
+                    generatingText={isGeneratingFromTopic ? generatingFromTopicText : undefined}
                     refinementMode={refinementMode}
                     // Draft actions - only show in compose mode
                     onShowDraftSelection={mode === 'compose' ? onShowDraftSelection : undefined}
@@ -2188,6 +2275,8 @@ export function ComposeCanvas({
       {/* Right Sidebar: Preview and Schedule */}
       {displayPost && (
         <ComposeSidebar
+          collapsed={composeSidebarCollapsed}
+          onToggleCollapse={() => setComposeSidebarCollapsed(prev => !prev)}
           mode={mode}
           displayPost={displayPost}
           draftPost={draftPost || null}
@@ -2227,6 +2316,7 @@ export function ComposeCanvas({
           onDateTimeUpdateForPost={handleDateTimeUpdate}
           workspaceId={workspaceId}
           onAcceptAISuggestion={handleAcceptAISuggestion}
+          onDirectTextApply={handleDirectTextApply}
           onMediaUpdate={handleMediaUpdate}
           onAcceptAllSuggestions={(postId) => handleAcceptAll(postId)}
           onDiscardAllSuggestions={(postId) => handleDiscardAll(postId)}
@@ -2248,6 +2338,7 @@ export function ComposeCanvas({
           youtubeConfigs={youtubeConfigs}
           onYoutubeConfigChange={onYoutubeConfigChange}
           onReelsPlatformsChange={handleReelsPlatformsChange}
+          isReadOnly={isReadOnly}
           onPlatformSelect={(platformId) => {
             const postId = displayPost?.id || draftPost?.id || 'draft-preview'
             setSelectedPlatformForView(prev => {
@@ -2335,7 +2426,15 @@ export function ComposeCanvas({
           onMarkAsDraft={onMarkAsDraft}
           onDiscard={onDiscard}
           onClearDecision={onClearDecision}
-          isReadOnly={isReadOnly}
+          allChunksResolved={(() => {
+            const postId = displayPost?.id || draftPost?.id || 'draft-preview'
+            const s = textSuggestions.get(postId)
+            if (!s || !s.chunks || s.chunks.length === 0) return false
+            return !s.chunks.some(c =>
+              (c.type === 'added' && c.accepted !== true) ||
+              (c.type === 'removed' && c.accepted !== true)
+            )
+          })()}
         />
       )}
 

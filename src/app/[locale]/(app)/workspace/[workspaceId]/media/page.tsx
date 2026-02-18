@@ -18,9 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
-import { PageHeader } from '@/components/ui/page-header'
 import { CorporateButton } from '@/components/ui/corporate-button'
-import { FiltersSearch } from '@/components/ui/filters-search'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { StorageService } from '@/services/storage-service'
@@ -68,7 +66,6 @@ export default function MediaPage() {
   const locale = useLocale()
   const t = useTranslations('media')
   const tFilters = useTranslations('media.filters')
-  const tSort = useTranslations('media.sort')
   const tPagination = useTranslations('media.pagination')
   const tEmpty = useTranslations('media.empty')
   const tDetails = useTranslations('media.details')
@@ -85,10 +82,10 @@ export default function MediaPage() {
   // State management
   const [mediaFiles, setMediaFiles] = useState<MediaFile[]>([])
   const [loading, setLoading] = useState(true)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [typeFilter, setTypeFilter] = useState<string[]>([])
-  const [sortBy, setSortBy] = useState<'date' | 'name' | 'size'>('date')
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
+  const [searchQuery] = useState('')
+  const [typeFilter] = useState<string[]>([])
+  const [sortBy] = useState<'date' | 'name' | 'size'>('date')
+  const [sortOrder] = useState<'asc' | 'desc'>('desc')
   const [uploading, setUploading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -96,7 +93,7 @@ export default function MediaPage() {
   const [viewDialogOpen, setViewDialogOpen] = useState(false)
   const [previewMediaUrls, setPreviewMediaUrls] = useState<string[] | null>(null)
   const [previewMediaIndex, setPreviewMediaIndex] = useState<number>(0)
-  const [tagFilter, setTagFilter] = useState<string[]>([])
+  const [tagFilter] = useState<string[]>([])
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage, setItemsPerPage] = useState(25)
 
@@ -456,17 +453,6 @@ export default function MediaPage() {
     }
   }
 
-  // Get all unique tags from media files
-  const getAllTags = () => {
-    const tagsSet = new Set<string>()
-    mediaFiles.forEach(file => {
-      if (file.tags) {
-        file.tags.forEach(tag => tagsSet.add(tag))
-      }
-    })
-    return Array.from(tagsSet).sort()
-  }
-
   if (!currentWorkspace) {
     return <BrandedLoading variant="inline" />
   }
@@ -474,66 +460,17 @@ export default function MediaPage() {
   return (
     <div className="flex-1 overflow-auto bg-white dark:bg-background">
       <div className="max-w-[1600px] mx-auto py-6 md:py-8">
-        {/* Header */}
-        <PageHeader
-          title={t('title')}
-          subtitle={t('subtitle', { workspace: currentWorkspace.name })}
-          icon={ImageIcon}
-          action={
-            <CorporateButton
-              onClick={handleUploadClick}
-              disabled={uploading}
-              loading={uploading}
-            >
-              <Upload className="w-4 h-4 mr-2" />
-              {t('uploadMedia')}
-            </CorporateButton>
-          }
-        />
-
-        {/* Filters */}
-        <FiltersSearch
-          searchPlaceholder={t('searchPlaceholder')}
-          searchValue={searchQuery}
-          onSearchChange={setSearchQuery}
-          customFilters={[
-            {
-              label: tFilters('type'),
-              allLabel: tFilters('allType'),
-              options: [
-                { value: 'image', label: tFilters('image') },
-                { value: 'video', label: tFilters('video') },
-                { value: 'other', label: tFilters('other') },
-              ],
-              selected: typeFilter,
-              onSelectionChange: setTypeFilter,
-            },
-            {
-              label: tFilters('tags'),
-              allLabel: tFilters('allTags'),
-              options: getAllTags().map(tag => ({ value: tag, label: tag })),
-              selected: tagFilter,
-              onSelectionChange: setTagFilter,
-            },
-          ]}
-          sortOptions={[
-            { value: 'date-desc', label: tSort('dateNewest') },
-            { value: 'date-asc', label: tSort('dateOldest') },
-            { value: 'name-asc', label: tSort('nameAZ') },
-            { value: 'name-desc', label: tSort('nameZA') },
-          ]}
-          sortValue={`${sortBy}-${sortOrder}`}
-          sortByLabel={tSort('sortBy')}
-          onSortChange={(value) => {
-            const [field, order] = value.split('-')
-            setSortBy(field as 'date' | 'name' | 'size')
-            setSortOrder(order as 'asc' | 'desc')
-          }}
-          hideSearchBar={true}
-          hideTitle={true}
-          selectedLabel={t('selected')}
-          className="mb-6"
-        />
+        {/* Upload button */}
+        <div className="flex justify-end mb-6">
+          <CorporateButton
+            onClick={handleUploadClick}
+            disabled={uploading}
+            loading={uploading}
+          >
+            <Upload className="w-4 h-4 mr-2" />
+            {t('uploadMedia')}
+          </CorporateButton>
+        </div>
 
         {/* Media Grid */}
         {loading ? (
@@ -694,8 +631,8 @@ export default function MediaPage() {
             })}
             </div>
 
-            {/* Pagination */}
-            {!loading && filteredMedia.length > 0 && (
+            {/* Pagination - only show when there are more items than fit on one page */}
+            {!loading && filteredMedia.length > itemsPerPage && (
               <div className="mt-6 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <div className="text-sm text-gray-700 dark:text-palette-cream font-medium whitespace-nowrap">

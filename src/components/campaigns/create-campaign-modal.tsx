@@ -14,8 +14,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PlatformSelector, useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { Sparkles, CalendarDays, FileText, Megaphone, Repeat, Calendar, Info } from 'lucide-react'
+import { Sparkles, CalendarDays, FileText, Megaphone, Repeat, Calendar, Info, Plus, Check } from 'lucide-react'
 import { ChipInput } from '@/components/ui/chip-input'
+import { cn } from '@/lib/utils'
 import Image from 'next/image'
 import { 
   calculateBrandDnaCompletion
@@ -94,6 +95,12 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
   })
   
   const [isSubmitting, setIsSubmitting] = React.useState(false)
+
+  // Derive workspace-level goals from Brand DNA for quick-add suggestions
+  const workspaceGoals = React.useMemo(() => {
+    if (!brandDna?.contentGuidelines?.mainGoals) return []
+    return resolveBilingualArray(brandDna.contentGuidelines.mainGoals, locale)
+  }, [brandDna, locale])
 
   // Check for brand DNA and prefill form
   React.useEffect(() => {
@@ -711,7 +718,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                             <p className="text-sm text-gray-800 dark:text-palette-cream font-medium">
                               {t('step1.noAccounts')}{' '}
                               <Link
-                                href={`/workspace/${workspaceId}/socials`}
+                                href={`/workspace/${workspaceId}/brand-hub?tab=socials`}
                                 className="text-palette-gold dark:text-palette-orange hover:underline font-semibold"
                               >
                                 {t('step1.connectAccounts')}
@@ -734,9 +741,56 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
 
                   {/* Campaign Goals */}
                   <div className="space-y-2">
-                    <Label htmlFor="goals" className="text-palette-navy dark:text-palette-cream text-sm font-semibold">
-                      {t('goalsLabel', { defaultValue: 'Campaign Goals' })} <span className="text-red-500">*</span>
-                    </Label>
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="goals" className="text-palette-navy dark:text-palette-cream text-sm font-semibold">
+                        {t('goalsLabel', { defaultValue: 'Campaign Goals' })} <span className="text-red-500">*</span>
+                      </Label>
+                      {/* Quick-add from workspace goals */}
+                      {workspaceGoals.length > 0 && (
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <button
+                              type="button"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-gray-500 dark:text-palette-cream/60 hover:text-palette-navy dark:hover:text-palette-orange hover:bg-gray-100 dark:hover:bg-palette-cream/10 transition-colors"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                              {t('addFromWorkspace', { defaultValue: 'Add from workspace' })}
+                            </button>
+                          </PopoverTrigger>
+                          <PopoverContent align="end" className="w-80 p-2" sideOffset={4}>
+                            <div className="space-y-1">
+                              {workspaceGoals.map((goal) => {
+                                const isAdded = campaignGoals.includes(goal)
+                                return (
+                                  <button
+                                    key={goal}
+                                    type="button"
+                                    onClick={() => {
+                                      if (isAdded) {
+                                        setCampaignGoals(campaignGoals.filter(g => g !== goal))
+                                      } else {
+                                        setCampaignGoals([...campaignGoals, goal])
+                                      }
+                                    }}
+                                    className={cn(
+                                      "w-full flex items-start gap-2 px-2.5 py-2 rounded-md text-xs text-left transition-colors",
+                                      isAdded
+                                        ? "bg-palette-navy/10 dark:bg-palette-orange/15 text-palette-navy dark:text-palette-orange"
+                                        : "text-gray-700 dark:text-palette-cream/80 hover:bg-gray-100 dark:hover:bg-palette-cream/10"
+                                    )}
+                                  >
+                                    <span className="shrink-0 mt-0.5">
+                                      {isAdded ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5 text-gray-400 dark:text-palette-cream/40" />}
+                                    </span>
+                                    <span className="line-clamp-2">{goal}</span>
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          </PopoverContent>
+                        </Popover>
+                      )}
+                    </div>
                     <ChipInput
                       value={campaignGoals}
                       onChange={setCampaignGoals}

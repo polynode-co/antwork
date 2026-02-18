@@ -107,7 +107,7 @@ export function ConnectedSocialAccountsCard({
             </CardTitle>
             <CardDescription>{t('description')}</CardDescription>
           </div>
-          <Link href={`/workspace/${workspaceId}/socials`}>
+          <Link href={`/workspace/${workspaceId}/brand-hub?tab=socials`}>
             <Button variant="ghost" size="sm" className="gap-2">
               <Plus className="h-4 w-4" />
               {t('addNew')}
@@ -119,7 +119,7 @@ export function ConnectedSocialAccountsCard({
         {totalConnectedAccounts === 0 ? (
           <div className="text-center py-8">
             <p className="text-sm text-gray-500 mb-3">{t('noAccounts')}</p>
-            <Link href={`/workspace/${workspaceId}/socials`}>
+            <Link href={`/workspace/${workspaceId}/brand-hub?tab=socials`}>
               <Button variant="outline" size="sm" className="gap-2">
                 <Plus className="h-4 w-4" />
                 {t('connectFirst')}
@@ -278,7 +278,7 @@ export function ConnectedSocialAccountsCard({
                       {/* Show "X more" if there are more than 2 accounts */}
                       {accounts.length > 2 && (
                         <Link
-                          href={`/workspace/${workspaceId}/socials`}
+                          href={`/workspace/${workspaceId}/brand-hub?tab=socials`}
                           className="block text-xs text-blue-600 hover:text-blue-700 pl-2 pt-1"
                         >
                           +{accounts.length - 2} {t('more')}
@@ -292,7 +292,7 @@ export function ConnectedSocialAccountsCard({
 
             {/* View All Link */}
             <Link
-              href={`/workspace/${workspaceId}/socials`}
+              href={`/workspace/${workspaceId}/brand-hub?tab=socials`}
               className="flex items-center justify-center gap-2 p-2 rounded-lg hover:bg-gray-50 transition-colors group"
             >
               <span className="text-sm text-blue-600 font-medium">{t('viewAll')}</span>

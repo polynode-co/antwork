@@ -114,12 +114,14 @@
     "signIn": "Iniciar Sesión",
     "signOut": "Cerrar Sesión",
     "pricing": "Precios",
-    "dashboard": "Dashboard",
+    "dashboard": "Inicio",
     "brandDna": "ADN de Marca",
     "calendar": "Calendario",
     "campaigns": "Campañas",
+    "topics": "Temas",
     "posts": "Posts",
     "media": "Medios",
+    "agent": "Chat",
     "socials": "Redes Sociales",
     "team": "Equipo",
     "settings": "Configuración",
@@ -137,6 +139,7 @@
     "loading": "Cargando...",
     "expandSidebar": "Expandir",
     "collapseSidebar": "Contraer",
+    "brandHub": "Centro de Marca",
     "loggingOut": "Cerrando sesión...",
     "featuresMenu": "Funcionalidades",
     "platformsMenu": "Redes Sociales",
@@ -286,7 +289,13 @@
   "landing": {
     "hero": {
       "title": "Gestión de Redes Sociales con IA para",
-      "titleAudiences": ["Community Managers", "Creadores Contenido", "Agencias", "Empresas", "Startups"],
+      "titleAudiences": [
+        "Community Managers",
+        "Creadores Contenido",
+        "Agencias",
+        "Empresas",
+        "Startups"
+      ],
       "subtitle": "Crea contenido para redes sociales con IA que aprende tu identidad de marca. Calendario de contenido y publicación automática en 8+ plataformas.",
       "platforms": "Publica en todas las plataformas principales",
       "watchDemo": "Ver Demo de 60 Segundos",
@@ -776,7 +785,7 @@
       "active": "Activo",
       "aiGenerated": "Generado por IA",
       "brandMatchedImage": "Imagen acorde a tu marca",
-      "suggestionsStatus": "{accepted} sugerencias aceptadas \u2022 {pending} pendientes",
+      "suggestionsStatus": "{accepted} sugerencias aceptadas • {pending} pendientes",
       "acceptAll": "Aceptar Todo",
       "publishPost": "Publicar Post",
       "inputPlaceholder": "Pide a la IA que refine tu post...",
@@ -799,8 +808,8 @@
         "addedLine1": "La IA está transformando cómo los equipos gestionan sus redes sociales.",
         "addedLine2": "Esto es lo que estamos viendo:",
         "removedLine2": "Hace las cosas más rápido",
-        "bulletPoints": "\u2022 70% más rápido en creación de contenido\n\u2022 Consistencia de marca perfecta\n\u2022 Datos que respaldan cada decisión",
-        "closingLine": "El futuro de la gestión de redes sociales ya está aquí. \ud83d\ude80"
+        "bulletPoints": "• 70% más rápido en creación de contenido\n• Consistencia de marca perfecta\n• Datos que respaldan cada decisión",
+        "closingLine": "El futuro de la gestión de redes sociales ya está aquí. 🚀"
       },
       "chat": {
         "userMessage1": "Escribe un post de LinkedIn sobre IA en gestión de redes sociales",
@@ -2429,6 +2438,7 @@
         }
       },
       "goalsLabel": "Objetivos de la Campaña",
+      "addFromWorkspace": "Añadir del workspace",
       "goalsPlaceholder": "Escribe un objetivo y presiona Enter...",
       "goalsHelp": "Añade los objetivos de tu campaña. Presiona Enter después de cada uno.",
       "step2": {},
@@ -2918,6 +2928,134 @@
       }
     }
   },
+  "topics": {
+    "title": "Temas",
+    "subtitle": "Ideas de contenido y planificación de temas",
+    "empty": {
+      "title": "No hay temas aún",
+      "description": "Crea tu primer tema o genera ideas con IA para comenzar a planificar contenido"
+    },
+    "actions": {
+      "newTopic": "Nuevo Tema",
+      "brainstorm": "Ideas con IA"
+    },
+    "status": {
+      "idea": "Idea",
+      "ready": "Listo",
+      "used": "Usado",
+      "archived": "Archivado"
+    },
+    "table": {
+      "tabs": {
+        "all": "Todos"
+      },
+      "headers": {
+        "status": "Estado",
+        "title": "Título",
+        "topic": "Tema",
+        "description": "Descripción",
+        "goal": "Objetivo",
+        "metadata": "Detalles",
+        "platforms": "Plataformas",
+        "source": "Origen",
+        "created": "Creado",
+        "actions": "Acciones"
+      },
+      "filter": {
+        "platform": "Plataforma",
+        "allPlatforms": "Todas las Plataformas"
+      },
+      "source": {
+        "campaign": "Campaña",
+        "manual": "Manual",
+        "ai": "IA"
+      },
+      "actions": {
+        "compose": "Crear Post",
+        "archive": "Archivar",
+        "delete": "Eliminar"
+      },
+      "contentType": {
+        "educational": "Educativo",
+        "storytelling": "Narrativo",
+        "engagement": "Interacción",
+        "promotional": "Promocional",
+        "thought-leadership": "Liderazgo"
+      },
+      "noResults": "No hay temas que coincidan con tus filtros",
+      "noResultsHint": "Intenta ajustar tus filtros o crea un nuevo tema",
+      "refresh": "Actualizar",
+      "rowsPerPage": "Filas por página"
+    },
+    "toasts": {
+      "archived": "Tema archivado",
+      "archiveError": "Error al archivar el tema",
+      "deleted": "Tema eliminado",
+      "deleteError": "Error al eliminar el tema",
+      "generating": "Generando contenido del post...",
+      "generateError": "Error al generar el post"
+    },
+    "batch": {
+      "generate": "Generar Posts",
+      "generating": "Generando...",
+      "generated": "¡Posts generados exitosamente!",
+      "selectedCount": "{count} temas seleccionados",
+      "maxReached": "Máximo 10 temas por lote",
+      "error": "Error al generar los posts",
+      "clear": "Limpiar",
+      "platforms": "Plataformas",
+      "selectPlatforms": "Seleccionar plataformas",
+      "noPlatforms": "Selecciona al menos una plataforma",
+      "editPlaceholder": "Editar con IA...",
+      "editSuccess": "{count} temas actualizados por IA",
+      "editError": "Error al editar los temas"
+    },
+    "createModal": {
+      "title": "Nuevo Tema",
+      "description": "Crea una nueva idea de contenido",
+      "fields": {
+        "title": "Título",
+        "titlePlaceholder": "Ingresa el título del tema...",
+        "description": "Descripción",
+        "descriptionPlaceholder": "Describe el tema...",
+        "contentType": "Tipo de Contenido",
+        "contentTypePlaceholder": "Selecciona tipo de contenido",
+        "platforms": "Plataformas",
+        "goal": "Objetivo",
+        "goalPlaceholder": "ej. Engagement",
+        "voice": "Voz",
+        "voicePlaceholder": "ej. Profesional",
+        "tags": "Etiquetas",
+        "tagsPlaceholder": "Etiquetas separadas por coma"
+      },
+      "cancel": "Cancelar",
+      "submit": "Crear Tema",
+      "success": "Tema creado",
+      "error": "Error al crear el tema"
+    },
+    "brainstormModal": {
+      "title": "Ideas con IA",
+      "description": "Genera ideas de temas de contenido con IA",
+      "fields": {
+        "prompt": "Brief / Indicación",
+        "promptPlaceholder": "Describe el tipo de temas de contenido que quieres...",
+        "platforms": "Plataformas Objetivo",
+        "count": "Número de Temas"
+      },
+      "cancel": "Cancelar",
+      "generate": "Generar Ideas",
+      "generating": "Generando...",
+      "generateError": "Error al generar sugerencias",
+      "regenerate": "Intentar de Nuevo",
+      "saveSelected": "Guardar {count} Seleccionados",
+      "saveSuccess": "{count} temas guardados",
+      "saveError": "Error al guardar los temas",
+      "resultsCount": "{count} sugerencias generadas",
+      "selectAll": "Seleccionar Todos",
+      "deselectAll": "Deseleccionar Todos",
+      "noPlatformsConnected": "No hay cuentas sociales conectadas. Conecta cuentas en la página de Redes Sociales."
+    }
+  },
   "posts": {
     "title": "Posts",
     "subtitle": "Gestiona todas las piezas de contenido en {workspace}",
@@ -2951,6 +3089,7 @@
       "platformAccount": "Plataforma/Cuenta",
       "created": "Creado",
       "date": "Fecha",
+      "publishDate": "Programado",
       "content": "Contenido",
       "media": "Medios",
       "campaign": "Campaña",
@@ -3044,6 +3183,14 @@
     }
   },
   "compose": {
+    "postsPanel": {
+      "title": "Publicaciones",
+      "drafts": "Borradores",
+      "scheduled": "Programados",
+      "newPost": "Nueva Publicación",
+      "clonePost": "Clonar",
+      "deletePost": "Eliminar"
+    },
     "unsavedChanges": {
       "title": "Cambios Sin Guardar",
       "description": "Tienes contenido sin guardar. ¿Te gustaría guardarlo como borrador antes de cargar otro borrador?",
@@ -3075,7 +3222,15 @@
       "failedToSchedulePost": "Error al programar el post: {error}",
       "contentOptimizedSuccessfully": "¡Contenido optimizado para todas las plataformas!",
       "contentAndImageGenerated": "¡Contenido e imagen generados exitosamente!",
-      "failedToOptimizeContent": "Error al optimizar el contenido. Por favor, inténtalo de nuevo."
+      "failedToOptimizeContent": "Error al optimizar el contenido. Por favor, inténtalo de nuevo.",
+      "generateError": "Error al generar el post desde el tema",
+      "insufficientCredits": "Créditos de IA insuficientes. Actualiza tu plan para continuar.",
+      "generatingFromTopic": "Generando post desde el tema...",
+      "postDeleted": "Post eliminado",
+      "deletePostError": "Error al eliminar el post",
+      "saveDraftError": "Error al clonar el post",
+      "postUnscheduled": "Post desprogramado. Ahora puedes editarlo.",
+      "unscheduleError": "Error al desprogramar el post"
     },
     "aiChat": {
       "welcome": "Bienvenido al Chat de IA",
@@ -3308,7 +3463,9 @@
       "media": {
         "title": "Medios",
         "subtitle": "Añade imágenes o vídeos a tu post",
-        "addMedia": "Añadir medios"
+        "addMedia": "Añadir medios",
+        "scheduledReadOnly": "Este post está programado. Desprograma para hacer cambios.",
+        "unscheduleToEdit": "Desprogramar para editar"
       },
       "refinementPrompts": {
         "moreEngaging": "Haz esto más atractivo y profesional...",
@@ -3461,6 +3618,106 @@
       "fileNotValidForPlatforms": "{fileName}: El archivo no es válido para las plataformas seleccionadas",
       "noValidFilesForPlatforms": "Ninguno de los archivos seleccionados es válido para las plataformas seleccionadas. Por favor verifica los tipos de archivo, tamaños y dimensiones.",
       "noFilesSelected": "Por favor selecciona al menos un archivo multimedia"
+    }
+  },
+  "agent": {
+    "title": "Agente del Espacio",
+    "subtitle": "Asistente IA para tu espacio de trabajo",
+    "goodMorning": "Buenos días, {name}",
+    "goodAfternoon": "Buenas tardes, {name}",
+    "goodEvening": "Buenas noches, {name}",
+    "welcome": "¿En qué puedo ayudarte hoy?",
+    "welcomeDescription": "Puedo analizar tu marca, revisar tus publicaciones, sugerir ideas de contenido y darte información sobre tu audiencia.",
+    "placeholder": "¿En qué puedo ayudarte hoy?",
+    "thinking": "Pensando...",
+    "fetchingBrandDNA": "Obteniendo datos de marca...",
+    "fetchingPosts": "Obteniendo publicaciones...",
+    "fetchingSocialAccounts": "Obteniendo cuentas sociales...",
+    "fetchingPostStats": "Obteniendo estadísticas de posts...",
+    "fetchingSettings": "Obteniendo configuración del espacio...",
+    "creatingDraftPost": "Creando borrador de post...",
+    "fetchingCampaigns": "Obteniendo campañas...",
+    "fetchingTopics": "Obteniendo temas...",
+    "creatingTopic": "Creando tema...",
+    "updatingPost": "Actualizando post...",
+    "deletingPost": "Eliminando post...",
+    "searchingWeb": "Buscando en la web...",
+    "searchingBrandKnowledge": "Buscando en el sitio web de la marca...",
+    "generatingImage": "Generando imagen...",
+    "clearChat": "Limpiar chat",
+    "newChat": "Nuevo Chat",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "previous7Days": "Últimos 7 días",
+    "older": "Anteriores",
+    "addFilesOrPhotos": "Añadir archivos o fotos",
+    "draftCreated": "Borrador de post creado",
+    "draftLabel": "Borrador",
+    "editDraft": "Editar en Posts",
+    "saveDraft": "Guardar Borrador",
+    "keepIterating": "Seguir Iterando",
+    "draftPreview": "Vista previa",
+    "draftSaved": "Guardado",
+    "applied": "Aplicado",
+    "savingDraft": "Guardando...",
+    "scheduleFor": "Programar para {date}",
+    "postNow": "Publicar Ahora",
+    "saveAsDraft": "Guardar como Borrador",
+    "scheduled": "Programado",
+    "posted": "Publicado",
+    "schedule": "Programar",
+    "scheduling": "Programando...",
+    "posting": "Publicando...",
+    "topicIdea": "Idea de tema",
+    "topicSaved": "Guardado",
+    "topicPreviewLabel": "Vista previa",
+    "saveTopic": "Guardar Tema",
+    "savingTopic": "Guardando...",
+    "generatedImage": "Imagen generada",
+    "saveToMedia": "Guardar en Medios",
+    "regenerateImage": "Regenerar",
+    "imagePreview": "Vista previa",
+    "imageSaved": "Guardado en Medios",
+    "savingImage": "Guardando...",
+    "applyToEditor": "Aplicar al Editor",
+    "applyAllChanges": "Aplicar Todos los Cambios",
+    "addToPost": "Añadir al Post",
+    "addedToPost": "Añadido al Post",
+    "compactGreeting": "Pregúntame lo que quieras sobre tu marca",
+    "toolCallSummary": "Usó {count, plural, one {# herramienta} other {# herramientas}} para preparar la respuesta",
+    "categories": {
+      "create": "Crear",
+      "analyze": "Analizar",
+      "strategy": "Estrategia",
+      "brand": "Marca",
+      "inspire": "Inspirar"
+    },
+    "prompts": {
+      "draftPost": "Crea un borrador de post para mi marca",
+      "writeThread": "Escribe un hilo de LinkedIn sobre mi industria",
+      "createCaptions": "Crea captions para mis últimas fotos",
+      "writeVideoScript": "Escribe un guión corto para Reels o TikTok",
+      "craftCTA": "Crea llamadas a la acción para mis publicaciones",
+      "analyzePosts": "Analiza mis publicaciones recientes y dame feedback",
+      "postPerformance": "¿Cómo están rindiendo mis publicaciones?",
+      "contentAudit": "Haz una auditoría de mis publicaciones",
+      "bestPostingTimes": "¿Cuáles son los mejores horarios para publicar?",
+      "platformBreakdown": "Muéstrame un desglose de posts por plataforma",
+      "contentCalendar": "Ayúdame a planificar un calendario de contenido para esta semana",
+      "growthTactics": "Sugiere tácticas de crecimiento para mis redes",
+      "audienceInsights": "¿A qué audiencia debería dirigirme?",
+      "competitorIdeas": "Dame ideas de contenido basadas en la competencia",
+      "repurposeContent": "¿Cómo puedo reutilizar mis mejores posts en otras plataformas?",
+      "brandVoice": "¿Cuál es mi voz y tono de marca?",
+      "toneCheck": "Revisa si mis posts recientes coinciden con mi tono de marca",
+      "brandGuidelines": "Resume mis directrices de marca",
+      "messagingPillars": "Sugiere pilares de mensajes para mi marca",
+      "elevatorPitch": "Escribe un elevator pitch basado en mi ADN de marca",
+      "contentIdeas": "Dame 5 ideas de contenido para esta semana",
+      "hookIdeas": "Escribe hooks llamativos para mis próximos posts",
+      "trendingTopics": "¿Qué temas en tendencia puede aprovechar mi marca?",
+      "engagementPrompts": "Sugiere preguntas para aumentar el engagement",
+      "storytellingAngles": "Dame ángulos de storytelling para mi marca"
     }
   },
   "media": {
@@ -3955,6 +4212,17 @@
           "description": "Crea y programa hilos multi-publicación para compartir narrativas e ideas completas"
         }
       }
+    }
+  },
+  "brandHub": {
+    "title": "Centro de Marca",
+    "subtitle": "Gestiona tu marca, cuentas sociales y equipo para {workspace}",
+    "tabs": {
+      "brand-identity": "Identidad de Marca",
+      "content-guidelines": "Directrices de Contenido",
+      "socials": "Cuentas Sociales",
+      "team": "Equipo",
+      "settings": "Configuración"
     }
   },
   "team": {
@@ -5875,14 +6143,46 @@
           "next": "Siguiente",
           "inputPlaceholder": "Pide a la IA que refine este post...",
           "aiHelp": "La IA puede ajustar tono, añadir CTAs, optimizar hashtags y más",
-          "step1Inputs": ["Nombre de campaña: \"Lanzamiento de Producto Verano\"", "Duración: 1-30 de Junio", "Frecuencia: 3 veces por semana", "Objetivo: Entusiastas tech, 25-45"],
-          "step1Outputs": ["Campaña creada", "Lista para generación con IA"],
-          "step2Inputs": ["ADN de Marca: Voz de startup tech", "Tema de campaña: Características del producto", "Plataformas conectadas: 5"],
-          "step2Outputs": ["12 posts generados", "Todos los borradores listos", "~2 minutos"],
-          "step3Inputs": ["12 borradores de posts por revisar", "Editar contenido, fechas, horarios", "Previsualizar en cada plataforma"],
-          "step3Outputs": ["8 posts aprobados", "3 editados", "1 eliminado"],
-          "step4Inputs": ["11 posts aprobados", "Programar en 5 plataformas", "Publicación automatizada"],
-          "step4Outputs": ["55 posts programados en total", "Tareas cloud creadas", "Auto-publicación activada"],
+          "step1Inputs": [
+            "Nombre de campaña: \"Lanzamiento de Producto Verano\"",
+            "Duración: 1-30 de Junio",
+            "Frecuencia: 3 veces por semana",
+            "Objetivo: Entusiastas tech, 25-45"
+          ],
+          "step1Outputs": [
+            "Campaña creada",
+            "Lista para generación con IA"
+          ],
+          "step2Inputs": [
+            "ADN de Marca: Voz de startup tech",
+            "Tema de campaña: Características del producto",
+            "Plataformas conectadas: 5"
+          ],
+          "step2Outputs": [
+            "12 posts generados",
+            "Todos los borradores listos",
+            "~2 minutos"
+          ],
+          "step3Inputs": [
+            "12 borradores de posts por revisar",
+            "Editar contenido, fechas, horarios",
+            "Previsualizar en cada plataforma"
+          ],
+          "step3Outputs": [
+            "8 posts aprobados",
+            "3 editados",
+            "1 eliminado"
+          ],
+          "step4Inputs": [
+            "11 posts aprobados",
+            "Programar en 5 plataformas",
+            "Publicación automatizada"
+          ],
+          "step4Outputs": [
+            "55 posts programados en total",
+            "Tareas cloud creadas",
+            "Auto-publicación activada"
+          ],
           "chatUser1": "Haz este post más atractivo y añade un llamado a la acción",
           "chatAiIntro": "He mejorado tu post con:",
           "chatAiItem1": "Añadido gancho emocional al inicio",
@@ -5892,9 +6192,21 @@
           "chatUpdatedContent": "¡Novedades! Nuestro dashboard de analíticas con IA está aquí para transformar cómo monitorizas tus redes sociales. Obtén insights en tiempo real en todas las plataformas y toma decisiones basadas en datos.\n\n¡Pruébalo gratis 14 días - link en bio!",
           "chatUser2": "¡Perfecto! Aplica esto a todos los posts de la campaña",
           "examplePosts": [
-            {"platform": "LinkedIn", "content": "Presentamos nuestro nuevo dashboard de analíticas con IA. Monitoriza el engagement en todas tus plataformas...", "date": "3 Jun, 9:00 AM"},
-            {"platform": "X", "content": "¡Nueva función! Nuestro dashboard con IA transforma cómo monitorizas tus redes sociales...", "date": "3 Jun, 2:00 PM"},
-            {"platform": "Instagram", "content": "Analíticas más inteligentes. Nuestro nuevo dashboard con IA te da insights que realmente...", "date": "5 Jun, 11:00 AM"}
+            {
+              "platform": "LinkedIn",
+              "content": "Presentamos nuestro nuevo dashboard de analíticas con IA. Monitoriza el engagement en todas tus plataformas...",
+              "date": "3 Jun, 9:00 AM"
+            },
+            {
+              "platform": "X",
+              "content": "¡Nueva función! Nuestro dashboard con IA transforma cómo monitorizas tus redes sociales...",
+              "date": "3 Jun, 2:00 PM"
+            },
+            {
+              "platform": "Instagram",
+              "content": "Analíticas más inteligentes. Nuestro nuevo dashboard con IA te da insights que realmente...",
+              "date": "5 Jun, 11:00 AM"
+            }
           ]
         }
       },
