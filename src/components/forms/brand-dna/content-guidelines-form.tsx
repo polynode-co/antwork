@@ -267,7 +267,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
         </div>
 
         {/* Additional Brand Guidance Section */}
-        <div className="rounded-xl border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter shadow-sm overflow-hidden">
+        <div className="rounded-xl border border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter shadow-sm overflow-hidden flex flex-col">
           <div className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-amber-50 to-transparent dark:from-amber-900/20 dark:to-transparent border-b border-gray-100 dark:border-palette-cream/5">
             <div className="flex items-center justify-center h-6 w-6 rounded-md bg-amber-100 dark:bg-amber-900/40">
               <BookOpen className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
@@ -291,13 +291,13 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
               ({t('guidelines.additionalGuidance.optional')})
             </span>
           </div>
-          <div className="p-3">
+          <div className="p-3 flex-1 flex">
             <Textarea
               id="additionalGuidance"
               value={data.additionalGuidance}
               onChange={(e) => updateData({ additionalGuidance: e.target.value })}
               placeholder={t('guidelines.additionalGuidance.placeholder')}
-              className="bg-gray-50 dark:bg-palette-dark border border-gray-200 dark:border-palette-cream/10 hover:border-gray-300 dark:hover:border-palette-cream/20 focus:border-amber-400 dark:focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 dark:focus:ring-amber-500/20 transition-all placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream min-h-[100px] resize-y rounded-lg"
+              className="border-0 shadow-none bg-transparent dark:bg-transparent flex-1 resize-none placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-palette-navy dark:text-palette-cream focus-visible:ring-0"
             />
           </div>
         </div>

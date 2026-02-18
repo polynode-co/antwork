@@ -10,11 +10,13 @@ import { StorageService } from '@/services/storage-service'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { toast } from 'sonner'
 import {
-  Building2, Camera, 
-  X, Palette, FileText, Copy, Check, AlertCircle
+  Building2, Camera,
+  X, Palette, FileText, Copy, Check, AlertCircle, ChevronsUpDown
 } from 'lucide-react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 
 const COMMON_FONTS = [
   'Arial', 'Helvetica', 'Times New Roman', 'Courier New', 'Verdana', 'Georgia',
@@ -24,93 +26,59 @@ const COMMON_FONTS = [
   'Satoshi', 'P22 Mackinac Pro Book', 'Futura', 'Bodoni', 'Baskerville'
 ]
 
-interface FontInputWithSuggestionsProps {
+interface FontSelectProps {
   value: string
-  onChange: (value: string) => void
-  onAdd: (fontName: string) => void
-  existingFonts: string[]
+  onSelect: (fontName: string) => void
   placeholder?: string
 }
 
-function FontInputWithSuggestions({ value, onChange, onAdd, existingFonts, placeholder }: FontInputWithSuggestionsProps) {
-  const [showSuggestions, setShowSuggestions] = useState(false)
-  const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1)
-
-  // Show all fonts when empty, filter when typing
-  const filteredSuggestions = value.trim()
-    ? COMMON_FONTS.filter(font =>
-        font.toLowerCase().includes(value.toLowerCase()) &&
-        !existingFonts.includes(font)
-      )
-    : COMMON_FONTS.filter(font => !existingFonts.includes(font))
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      if (selectedSuggestionIndex >= 0 && selectedSuggestionIndex < filteredSuggestions.length) {
-        onAdd(filteredSuggestions[selectedSuggestionIndex])
-        setShowSuggestions(false)
-        setSelectedSuggestionIndex(-1)
-      } else if (value.trim()) {
-        onAdd(value.trim())
-        setShowSuggestions(false)
-      }
-    } else if (e.key === 'ArrowDown' && filteredSuggestions.length > 0) {
-      e.preventDefault()
-      setShowSuggestions(true)
-      setSelectedSuggestionIndex(prev =>
-        prev < filteredSuggestions.length - 1 ? prev + 1 : prev
-      )
-    } else if (e.key === 'ArrowUp' && filteredSuggestions.length > 0) {
-      e.preventDefault()
-      setSelectedSuggestionIndex(prev => prev > 0 ? prev - 1 : -1)
-    } else if (e.key === 'Escape') {
-      setShowSuggestions(false)
-      setSelectedSuggestionIndex(-1)
-    }
-  }
+function FontSelect({ value, onSelect, placeholder }: FontSelectProps) {
+  const [open, setOpen] = useState(false)
 
   return (
-    <div className="relative">
-      <Input
-        type="text"
-        value={value}
-        onChange={(e) => {
-          onChange(e.target.value)
-          setShowSuggestions(true)
-          setSelectedSuggestionIndex(-1)
-        }}
-        onFocus={() => setShowSuggestions(true)}
-        onBlur={() => {
-          setTimeout(() => setShowSuggestions(false), 200)
-        }}
-        onKeyDown={handleKeyDown}
-        placeholder={placeholder}
-        className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 dark:placeholder:text-palette-cream/50 text-sm dark:text-palette-cream transition-all shadow-none text-palette-navy dark:text-palette-cream"
-        style={{ fontFamily: value || 'inherit' }}
-      />
-      {showSuggestions && filteredSuggestions.length > 0 && (
-        <div className="absolute z-10 w-full bottom-full mb-1 bg-white dark:bg-palette-dark border border-gray-200 dark:border-border rounded-lg shadow-lg max-h-48 overflow-y-auto">
-          {filteredSuggestions.map((font, index) => (
-            <button
-              key={font}
-              type="button"
-              onClick={() => {
-                onAdd(font)
-                setShowSuggestions(false)
-                setSelectedSuggestionIndex(-1)
-              }}
-              className={`w-full text-left px-3 py-2 hover:bg-gray-50 dark:hover:bg-[#333333] dark:text-palette-cream transition-colors ${
-                selectedSuggestionIndex === index ? 'bg-gray-50 dark:bg-[#333333]' : ''
-              }`}
-              style={{ fontFamily: font }}
-            >
-              {font}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="flex items-center justify-between w-full p-3 bg-white dark:bg-[#333333] border-2 border-gray-200 dark:border-border rounded-lg hover:border-gray-300 dark:hover:border-border/50 transition-all text-left"
+        >
+          {value ? (
+            <span className="text-sm font-medium text-palette-navy dark:text-palette-cream" style={{ fontFamily: value }}>
+              {value}
+            </span>
+          ) : (
+            <span className="text-sm text-gray-400 dark:text-palette-cream/50">
+              {placeholder}
+            </span>
+          )}
+          <ChevronsUpDown className="h-4 w-4 text-gray-400 dark:text-palette-cream/70 shrink-0" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+        <Command>
+          <CommandInput placeholder="Search fonts..." className="focus:ring-0 focus:outline-none" />
+          <CommandList>
+            <CommandEmpty>No font found.</CommandEmpty>
+            <CommandGroup>
+              {COMMON_FONTS.map((font) => (
+                <CommandItem
+                  key={font}
+                  value={font}
+                  onSelect={() => {
+                    onSelect(font)
+                    setOpen(false)
+                  }}
+                  className="flex items-center gap-2"
+                >
+                  <Check className={`h-4 w-4 shrink-0 ${value === font ? 'opacity-100' : 'opacity-0'}`} />
+                  <span style={{ fontFamily: font }}>{font}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   )
 }
 
@@ -138,7 +106,6 @@ export function BrandIdentityStep({
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [shouldDeleteLogo, setShouldDeleteLogo] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [typographyInputs, setTypographyInputs] = useState<{ primary?: string; heading?: string }>({})
   const [copiedHex, setCopiedHex] = useState<string | null>(null)
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const isInitialMount = useRef(true)
@@ -582,91 +549,31 @@ export function BrandIdentityStep({
             {['primary', 'heading'].map((typographyKey) => {
               const fontValue = brandDna.brandIdentity?.branding?.typography?.fontFamilies?.[typographyKey as keyof typeof brandDna.brandIdentity.branding.typography.fontFamilies] || ''
               const label = t(`typography.${typographyKey}Font.label`)
-              const key = typographyKey as keyof typeof typographyInputs
-              const inputValue = typographyInputs[key] !== undefined 
-                ? typographyInputs[key] 
-                : fontValue
-              const isActivelyEditing = typographyInputs[key] !== undefined
-              const showChip = fontValue && !isActivelyEditing
-              
-              const allTypographyFonts = [
-                brandDna.brandIdentity?.branding?.typography?.fontFamilies?.primary,
-                brandDna.brandIdentity?.branding?.typography?.fontFamilies?.heading,
-              ].filter((f): f is string => !!f && f !== fontValue)
-              
+
               return (
                 <div key={typographyKey} className="space-y-3">
                   <Label className="text-sm font-semibold text-gray-700 dark:text-palette-cream">{label}</Label>
-                  <div>
-                    {showChip ? (
-                      <div className="flex items-center gap-2 p-3 bg-white dark:bg-[#333333] border-2 border-gray-200 dark:border-border rounded-lg hover:border-gray-300 dark:hover:border-border/50 transition-all">
-                        <span className="flex-1 text-sm font-medium text-palette-navy dark:text-palette-cream" style={{ fontFamily: fontValue }}>
-                          {fontValue}
-                        </span>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            updateBranding((prev) => ({
-                              ...(prev || {}),
-                              typography: {
-                                ...(prev?.typography || {}),
-                                fontFamilies: {
-                                  ...(prev?.typography?.fontFamilies || {}),
-                                  [typographyKey]: '',
-                                },
-                              },
-                            }))
-                            setTypographyInputs(prev => {
-                              const next = { ...prev }
-                              delete next[key]
-                              return next
-                            })
-                          }}
-                          className="p-1 rounded-md transition-colors group"
-                        >
-                          <X className="h-4 w-4 text-gray-400 dark:text-palette-cream/70 transition-colors" />
-                        </button>
-                      </div>
-                    ) : (
-                      <FontInputWithSuggestions
-                        value={inputValue}
-                        onChange={(value) => {
-                          setTypographyInputs(prev => ({ ...prev, [key]: value }))
-                          if (value.trim()) {
-                            updateBranding((prev) => ({
-                              ...(prev || {}),
-                              typography: {
-                                ...(prev?.typography || {}),
-                                fontFamilies: {
-                                  ...(prev?.typography?.fontFamilies || {}),
-                                  [typographyKey]: value.trim(),
-                                },
-                              },
-                            }))
-                          }
-                        }}
-                        onAdd={(fontName) => {
-                          updateBranding((prev) => ({
-                            ...(prev || {}),
-                            typography: {
-                              ...(prev?.typography || {}),
-                              fontFamilies: {
-                                ...(prev?.typography?.fontFamilies || {}),
-                                [typographyKey]: fontName,
-                              },
-                            },
-                          }))
-                          setTypographyInputs(prev => {
-                            const next = { ...prev }
-                            delete next[key]
-                            return next
-                          })
-                        }}
-                        existingFonts={allTypographyFonts}
-                        placeholder={t('typography.fontPlaceholder')}
-                      />
-                    )}
-                  </div>
+                  <FontSelect
+                    value={fontValue}
+                    onSelect={(fontName) => {
+                      updateBranding((prev) => ({
+                        ...(prev || {}),
+                        typography: {
+                          ...(prev?.typography || {}),
+                          fontFamilies: {
+                            ...(prev?.typography?.fontFamilies || {}),
+                            [typographyKey]: fontName,
+                          },
+                        },
+                      }))
+                    }}
+                    placeholder={t('typography.fontPlaceholder')}
+                  />
+                  {fontValue && (
+                    <p className="text-sm text-gray-400 dark:text-palette-cream/50" style={{ fontFamily: fontValue }}>
+                      The quick brown fox jumps over the lazy dog
+                    </p>
+                  )}
                 </div>
               )
             })}
