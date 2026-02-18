@@ -394,6 +394,14 @@
       },
       "cta": "Try It Free for 7 Days"
     },
+    "crossPosting": {
+      "badge": "Cross-Posting",
+      "title": "One Post,",
+      "titleHighlight": "Every Platform",
+      "description": "Write once and publish everywhere. Antwork adapts your content to each platform's format, tone, and best practices automatically.",
+      "ctaPrimary": "Start Publishing",
+      "ctaSecondary": "View Platforms"
+    },
     "aiCapabilities": {
       "badge": "AI Content",
       "title": "AI Social Media Content Generator",
