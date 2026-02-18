@@ -706,7 +706,7 @@ interface ImagePreviewData {
   savedUrl?: string
 }
 
-interface Message {
+export interface Message {
   id: string
   role: 'user' | 'assistant'
   content: string
@@ -742,9 +742,14 @@ interface AgentChatProps {
   activePlatformName?: string
   onImageGenerated?: (url: string) => void
   allChunksResolved?: boolean
+  conversationId?: string | null
+  externalMessages?: Message[]
+  onMessagesChange?: (messages: Message[]) => void
+  onFirstUserMessage?: (content: string) => void
+  isReadOnly?: boolean
 }
 
-export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, onRefinement, currentEditorContent, activePlatformName, onImageGenerated, allChunksResolved = false }: AgentChatProps = {}) {
+export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, onRefinement, currentEditorContent, activePlatformName, onImageGenerated, allChunksResolved = false, conversationId, externalMessages, onMessagesChange, onFirstUserMessage, isReadOnly = false }: AgentChatProps = {}) { // eslint-disable-line @typescript-eslint/no-unused-vars
   const t = useTranslations('agent')
   const router = useRouter()
   const locale = useLocale()
@@ -756,7 +761,25 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
   const storageKey = currentWorkspace?.id ? `agent-chat:${currentWorkspace.id}${suffix ? `:${suffix}` : ''}` : null
   const hydratedKeyRef = useRef<string | null>(null)
 
-  const [messages, setMessages] = useState<Message[]>([])
+  const isControlled = externalMessages !== undefined && onMessagesChange !== undefined
+  const [internalMessages, setInternalMessages] = useState<Message[]>([])
+  const messages = isControlled ? externalMessages : internalMessages
+  // Ref tracks the latest messages for controlled mode so rapid streaming
+  // updates (before React re-renders) each see the previous update's result.
+  const controlledMessagesRef = useRef<Message[]>(externalMessages || [])
+  if (isControlled) controlledMessagesRef.current = externalMessages
+  const onMessagesChangeRef = useRef(onMessagesChange)
+  onMessagesChangeRef.current = onMessagesChange
+  const setMessages: React.Dispatch<React.SetStateAction<Message[]>> = useCallback((action: React.SetStateAction<Message[]>) => {
+    if (isControlled) {
+      const current = controlledMessagesRef.current
+      const next = typeof action === 'function' ? action(current) : action
+      controlledMessagesRef.current = next
+      onMessagesChangeRef.current!(next)
+    } else {
+      setInternalMessages(action)
+    }
+  }, [isControlled])
   const [input, setInput] = useState('')
   const [isStreaming, setIsStreaming] = useState(false)
   const [activeToolCall, setActiveToolCall] = useState<string | null>(null)
@@ -785,6 +808,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
 
   // Load messages from localStorage when storageKey becomes available or changes
   useEffect(() => {
+    if (isControlled) return
     if (!storageKey || storageKey === hydratedKeyRef.current) return
     hydratedKeyRef.current = storageKey
     try {
@@ -793,11 +817,12 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
     } catch {
       setMessages([])
     }
-  }, [storageKey])
+  }, [storageKey, isControlled, setMessages])
 
   // Persist messages to localStorage (only after hydration)
   // Strip base64Data from image previews to avoid exceeding localStorage quota
   useEffect(() => {
+    if (isControlled) return
     if (!storageKey || hydratedKeyRef.current !== storageKey) return
     if (messages.length === 0) {
       localStorage.removeItem(storageKey)
@@ -810,7 +835,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
       })
       localStorage.setItem(storageKey, JSON.stringify(toStore))
     }
-  }, [messages, storageKey])
+  }, [messages, storageKey, isControlled])
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -819,6 +844,18 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
   useEffect(() => {
     scrollToBottom()
   }, [messages, scrollToBottom])
+
+  // Scroll to bottom on mount (e.g. when switching to AI tab)
+  // Uses instant scroll (not smooth) and double-rAF to wait for full layout
+  useEffect(() => {
+    let cancelled = false
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (!cancelled) messagesEndRef.current?.scrollIntoView({ behavior: 'instant' })
+      })
+    })
+    return () => { cancelled = true }
+  }, [])
 
   // Refresh posts when user leaves the agent page (if a draft was created)
   useEffect(() => {
@@ -947,6 +984,10 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
       role: 'user',
       content: content.trim(),
       ...(attachmentPreviews.length > 0 ? { attachments: attachmentPreviews } : {}),
+    }
+
+    if (messages.length === 0 && onFirstUserMessage) {
+      onFirstUserMessage(content.trim())
     }
 
     const newMessages = [...messages, userMessage]
@@ -1441,7 +1482,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
           isEmptyState
             ? 'border-gray-200/60 dark:border-gray-700/60 bg-gray-50/80 dark:bg-[#2a2a2a] shadow-sm'
             : 'border-gray-200/60 dark:border-gray-700/60 bg-gray-50/80 dark:bg-[#2a2a2a]'
-        }`}>
+        } ${isReadOnly ? 'cursor-not-allowed opacity-60' : ''}`}>
           {/* Attached file previews */}
           {attachedFiles.length > 0 && (
             <div className={`flex flex-wrap gap-2 ${inputPadding} ${inputPt}`}>
@@ -1479,7 +1520,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={t('placeholder')}
-              disabled={isStreaming}
+              disabled={isStreaming || isReadOnly}
               rows={compact ? 1 : 2}
               className={`w-full resize-none bg-transparent text-[15px] leading-[1.75] text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none ${compact ? 'max-h-24' : 'max-h-40'} overflow-y-auto`}
               style={{ minHeight: compact ? '36px' : '52px' }}
@@ -1496,8 +1537,9 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
             <div className="relative" ref={attachMenuRef}>
               <button
                 type="button"
-                onClick={() => setShowAttachMenu((v) => !v)}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                onClick={() => !isReadOnly && setShowAttachMenu((v) => !v)}
+                disabled={isReadOnly}
+                className={`w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 dark:text-gray-500 transition-colors ${isReadOnly ? 'cursor-not-allowed opacity-50' : 'hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'}`}
               >
                 <Plus className="h-5 w-5" />
               </button>
@@ -1520,7 +1562,7 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
             </div>
             <button
               onClick={() => sendMessage(input)}
-              disabled={!input.trim() || isStreaming}
+              disabled={!input.trim() || isStreaming || isReadOnly}
               className={`flex-shrink-0 ${compact ? 'w-8 h-8 rounded-lg' : 'w-9 h-9 rounded-xl'} bg-palette-orange text-white flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed hover:bg-palette-orange/90 transition-colors`}
             >
               {isStreaming ? (
@@ -1785,16 +1827,18 @@ export function AgentChat({ compact = false, storageKeySuffix, onDraftCreated, o
       ) : (
         /* ─── Conversation view ─── */
         <>
-          {/* Minimal top bar */}
-          <div className={`flex items-center justify-end ${compact ? 'px-3 py-1' : 'px-4 py-2'}`}>
-            <button
-              onClick={clearChat}
-              className="p-2 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
-              title={t('clearChat')}
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          </div>
+          {/* Minimal top bar — hidden in controlled mode (page handles it) */}
+          {!isControlled && (
+            <div className={`flex items-center justify-end ${compact ? 'px-3 py-1' : 'px-4 py-2'}`}>
+              <button
+                onClick={clearChat}
+                className="p-2 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
+                title={t('clearChat')}
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          )}
 
           {/* Messages */}
           {renderMessages()}

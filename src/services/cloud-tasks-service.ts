@@ -104,33 +104,7 @@ export class CloudTasksService {
       queue
     );
 
-    // Use APP_URL for Cloud Tasks
-    // For local development with fixed ngrok domain, set APP_URL to your ngrok URL
-    // This allows local development to work as if it's in the cloud
-    let serviceUrl = process.env.APP_URL || '';
-    
-    if (!serviceUrl) {
-      throw new Error('APP_URL environment variable is required for Cloud Tasks');
-    }
-    
-    // Ensure URL starts with http:// or https://
-    if (!serviceUrl.startsWith('https://') && !serviceUrl.startsWith('http://')) {
-      serviceUrl = `https://${serviceUrl}`;
-    }
-    
-    // Check if URL is localhost - Cloud Tasks cannot reach localhost directly
-    const isLocalhost = serviceUrl.includes('localhost') || serviceUrl.includes('127.0.0.1');
-    
-    if (isLocalhost) {
-      // For localhost, redirect to dev environment
-      // If you're using ngrok locally, set APP_URL to your ngrok URL instead
-      serviceUrl = 'https://dev.antwork.io';
-      console.log('Local development detected: Using dev environment URL for Cloud Tasks:', serviceUrl);
-      console.log('💡 Tip: Set APP_URL to your ngrok URL (e.g., https://your-domain.ngrok-free.dev) for local Cloud Tasks testing');
-    } else {
-      // Using a public URL (ngrok, dev, or prod) - use it directly
-      console.log('Using APP_URL for Cloud Tasks:', serviceUrl);
-    }
+    const serviceUrl = this.getServiceUrl();
     
     // Get unique platforms from the platforms array
     // Platforms can be either platform names or account IDs
@@ -289,13 +263,16 @@ export class CloudTasksService {
   }
 
   /**
-   * Get a validated service URL for Cloud Tasks callbacks
+   * Get a validated service URL for Cloud Tasks callbacks.
+   * Prefers CLOUD_TASKS_TARGET_URL (direct Cloud Run URL) to bypass IAP/LB,
+   * falls back to APP_URL.
    */
   private static getServiceUrl(): string {
-    let serviceUrl = process.env.APP_URL || '';
+    // Prefer direct Cloud Run URL to bypass IAP when present
+    let serviceUrl = process.env.CLOUD_TASKS_TARGET_URL || process.env.APP_URL || '';
 
     if (!serviceUrl) {
-      throw new Error('APP_URL environment variable is required for Cloud Tasks');
+      throw new Error('CLOUD_TASKS_TARGET_URL or APP_URL environment variable is required for Cloud Tasks');
     }
 
     // Ensure URL starts with http:// or https://

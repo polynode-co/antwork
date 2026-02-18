@@ -12,6 +12,7 @@ import { StorageService } from '@/services/storage-service'
 import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
 import { Save } from 'lucide-react'
+import { ComposePostsSidebar } from '@/components/workspace/compose/compose-posts-sidebar'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
 import { AIContentModal } from '@/components/workspace/compose/ai-content-modal'
 import { usePostEditor } from '@/hooks/use-post-editor'
@@ -35,9 +36,10 @@ export default function ComposePage() {
   const tToasts = useTranslations('compose.toasts')
   const tUnsaved = useTranslations('compose.unsavedChanges')
   
-  const { campaigns, currentWorkspace, refreshPosts, scheduledPosts, workspaceTopics } = useWorkspace()
+  const { campaigns, currentWorkspace, refreshPosts, scheduledPosts } = useWorkspace()
   const { socialAccounts } = useSocialAccounts()
   const isSidebarCollapsed = true // Sidebar removed - always use expanded layout
+  const [showPostsSidebar, setShowPostsSidebar] = useState(true)
 
   // Get workspace-specific campaigns
   const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
@@ -309,43 +311,6 @@ export default function ComposePage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Non-generated topic flow: pre-fill from topic title/description
-  useEffect(() => {
-    const topicIdFromUrl = searchParams.get('topicId')
-    if (!topicIdFromUrl || loadedTopicIdRef.current === topicIdFromUrl) return
-
-    // Skip if this is a generated flow (handled by the mount effect above)
-    const isGenerated = searchParams.get('generated') === '1'
-    if (isGenerated) return
-
-    const topic = workspaceTopics.find(t => t.id === topicIdFromUrl)
-    if (!topic) return
-
-    loadedTopicIdRef.current = topicIdFromUrl
-
-    // Pre-fill from topic data
-    setContent(topic.title + (topic.description ? '\n\n' + topic.description : ''))
-
-    // Convert platform names to account IDs if possible
-    if (topic.suggestedPlatforms.length > 0 && socialAccounts.length > 0) {
-      const accountIds = topic.suggestedPlatforms
-        .map(platform => {
-          const account = socialAccounts.find(a => a.platform?.toLowerCase() === platform.toLowerCase())
-          return account?.id
-        })
-        .filter((id): id is string => !!id)
-      if (accountIds.length > 0) {
-        setSelectedPlatforms(accountIds)
-      }
-    }
-
-    // Remove the topicId param from URL without reloading
-    const newUrl = new URL(window.location.href)
-    newUrl.searchParams.delete('topicId')
-    window.history.replaceState({}, '', newUrl.toString())
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, workspaceTopics, socialAccounts])
-
   // Track if we've already loaded a post from URL to prevent reloading
   const loadedPostIdRef = React.useRef<string | null>(null)
   // Store raw platforms from loaded post to re-convert when socialAccounts loads
@@ -462,6 +427,10 @@ export default function ComposePage() {
   const [isSaving, setIsSaving] = useState(false)
   const [draftId, setDraftId] = useState<string | null>(null)
   const [isPublishing, setIsPublishing] = useState(false)
+  // Tracks whether the loaded post is scheduled (read-only until unscheduled)
+  const [loadedPostStatus, setLoadedPostStatus] = useState<'draft' | 'scheduled' | null>(null)
+  // Tracks whether the user actively changed the loaded post (not just visited it)
+  const isDirtyRef = React.useRef(false)
 
   // State for draft selector
   const [availableDrafts, setAvailableDrafts] = useState<ScheduledPost[]>([])
@@ -686,7 +655,9 @@ export default function ComposePage() {
       }
       
       setDraftId(draftPost.id)
+      setLoadedPostStatus(draftPost.status === 'scheduled' ? 'scheduled' : 'draft')
       setShowDraftSelection(false)
+      isDirtyRef.current = false
     } catch (error) {
       console.error('Error loading post:', error)
       toast.error(tToasts('failedToLoadPost'))
@@ -917,6 +888,126 @@ export default function ComposePage() {
     loadAvailableDrafts()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId, draftIdsString]) // Only depend on draftIdsString, not loadAvailableDrafts to avoid loops
+
+  // Build all workspace posts for the sidebar (drafts + scheduled)
+  const allWorkspacePosts = useMemo(() => {
+    return workspacePosts.filter(p => p.status === 'draft' || p.status === 'scheduled')
+  }, [workspacePosts])
+
+  // Handle post selection from the sidebar — auto-saves current content silently
+  const handleSidebarPostSelect = useCallback(async (postId: string) => {
+    const post = workspacePosts.find(p => p.id === postId)
+    if (!post) return
+
+    // Auto-save existing draft before switching (only if user made active changes, and not a scheduled post)
+    if (draftId && isDirtyRef.current && loadedPostStatus !== 'scheduled' && user?.uid && workspaceId) {
+      try {
+        // Collect current media URLs (Firebase URLs only — blob URLs would need uploading)
+        const currentMediaUrls = [
+          ...workspaceMediaUrls,
+          ...mediaFiles.map(f => f.firebaseUrl).filter((url): url is string => !!url)
+        ]
+
+        const saveData: Partial<ScheduledPost> = {
+          content: { text: content, mediaUrls: currentMediaUrls },
+          platforms: selectedPlatforms as ScheduledPost['platforms'],
+          scheduledFor: publishMode === 'schedule' && scheduledDate && scheduledTime
+            ? (() => {
+                const date = new Date(scheduledDate)
+                const [hours, minutes] = scheduledTime.split(':')
+                date.setHours(parseInt(hours), parseInt(minutes), 0, 0)
+                return date
+              })()
+            : new Date(Date.now() + 60000),
+          campaignId: selectedCampaign || null,
+          ...(isPlatformOptimized && Object.keys(platformTexts).length > 0 && {
+            platformTexts,
+            optimizePerPlatform: true
+          })
+        }
+
+        await DatabaseService.saveDraftPost(
+          user.uid,
+          workspaceId,
+          saveData,
+          { updateDraftId: draftId }
+        )
+        clearPersistedState()
+        // Refresh posts in background so the sidebar updates
+        refreshPosts()
+      } catch (error) {
+        console.error('Error auto-saving draft before switching:', error)
+      }
+    }
+
+    // Load the selected post directly — sidebar navigation is seamless, no confirmation dialog
+    await performLoadDraft(post)
+  }, [workspacePosts, user?.uid, workspaceId, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, selectedCampaign, draftId, loadedPostStatus, publishMode, scheduledDate, scheduledTime, isPlatformOptimized, platformTexts, clearPersistedState, refreshPosts, performLoadDraft])
+
+  // Clone a post as a new draft
+  const handleClonePost = useCallback(async (postId: string) => {
+    if (!user?.uid || !workspaceId) return
+    const post = workspacePosts.find(p => p.id === postId)
+    if (!post) return
+
+    try {
+      const cloneData: Partial<ScheduledPost> = {
+        content: post.content,
+        platforms: post.platforms,
+        platformTexts: post.platformTexts,
+        scheduledFor: new Date(Date.now() + 60000),
+        campaignId: post.campaignId || null,
+        postFocus: post.postFocus,
+        platformMetadata: post.platformMetadata,
+      }
+      const newId = await DatabaseService.saveDraftPost(user.uid, workspaceId, cloneData, { createNew: true })
+      await refreshPosts()
+      toast.success(tToasts('draftSavedSuccessfully'))
+      // Load the cloned draft
+      const clonedPost = { ...post, id: newId, status: 'draft' as const }
+      await performLoadDraft(clonedPost)
+    } catch (error) {
+      console.error('Error cloning post:', error)
+      toast.error(tToasts('saveDraftError'))
+    }
+  }, [user?.uid, workspaceId, workspacePosts, refreshPosts, tToasts, performLoadDraft])
+
+  // Delete a post
+  const handleDeletePost = useCallback(async (postId: string) => {
+    try {
+      await DatabaseService.deleteScheduledPost(postId)
+      await refreshPosts()
+      // If the deleted post was currently loaded, clear the editor
+      if (draftId === postId) {
+        setContent('')
+        setMediaFiles([])
+        setWorkspaceMediaUrls([])
+        setSelectedPlatforms([])
+        setSelectedCampaign('')
+        setDraftId(null)
+        editor.resetAllState()
+        clearPersistedState()
+      }
+      toast.success(tToasts('postDeleted'))
+    } catch (error) {
+      console.error('Error deleting post:', error)
+      toast.error(tToasts('deletePostError'))
+    }
+  }, [draftId, refreshPosts, tToasts, editor, clearPersistedState, setContent, setMediaFiles, setWorkspaceMediaUrls, setSelectedPlatforms, setDraftId])
+
+  // Unschedule a scheduled post (revert to draft so it becomes editable)
+  const handleUnschedule = useCallback(async () => {
+    if (!draftId || !user?.uid) return
+    try {
+      await DatabaseService.updateScheduledPost(draftId, { status: 'draft' })
+      setLoadedPostStatus('draft')
+      await refreshPosts()
+      toast.success(tToasts('postUnscheduled'))
+    } catch (error) {
+      console.error('Error unscheduling post:', error)
+      toast.error(tToasts('unscheduleError'))
+    }
+  }, [draftId, user?.uid, refreshPosts, tToasts])
 
   // Manual save draft function
   const handleSaveDraft = async () => {
@@ -1189,6 +1280,7 @@ export default function ComposePage() {
   const handleDraftUpdate = React.useCallback(async (updates: Partial<ScheduledPost>) => {
     if (!user?.uid || !workspaceId) return
 
+    isDirtyRef.current = true
 
     // Track if content was updated (for auto-save)
     let contentUpdated = false
@@ -1653,6 +1745,11 @@ export default function ComposePage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, workspaceId, content, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, isPlatformOptimized, platformTexts])
 
+  // Wrappers that mark the post as dirty when the user actively changes sidebar settings
+  const dirtySetPublishMode = useCallback((mode: 'now' | 'schedule') => { isDirtyRef.current = true; setPublishMode(mode) }, [])
+  const dirtySetScheduledDate = useCallback((date: string) => { isDirtyRef.current = true; setScheduledDate(date) }, [])
+  const dirtySetScheduledTime = useCallback((time: string) => { isDirtyRef.current = true; setScheduledTime(time) }, [])
+
   // Early return check must come AFTER all hooks are called
   if (!currentWorkspace) {
     return (
@@ -1664,11 +1761,51 @@ export default function ComposePage() {
 
   return (
     <div className="flex-1 min-w-0 flex flex-col bg-white dark:bg-palette-dark overflow-hidden relative">
+      {/* Compose posts sidebar */}
+      {showPostsSidebar && (
+        <ComposePostsSidebar
+          posts={allWorkspacePosts}
+          selectedPostId={draftId}
+          onPostSelect={handleSidebarPostSelect}
+          socialAccounts={socialAccounts}
+          selectedPostPlatforms={selectedPlatforms}
+          onNewPost={() => {
+            setContent('')
+            setMediaFiles([])
+            setWorkspaceMediaUrls([])
+            setSelectedPlatforms([])
+            setSelectedCampaign('')
+            setPublishMode('now')
+            setScheduledDate('')
+            setScheduledTime('')
+            setDraftId(null)
+            setLoadedPostStatus(null)
+            editor.resetAllState()
+            clearPersistedState()
+            isDirtyRef.current = false
+          }}
+          onClose={() => setShowPostsSidebar(false)}
+          onClonePost={handleClonePost}
+          onDeletePost={handleDeletePost}
+        />
+      )}
+
+      {/* Rail toggle — only visible when left sidebar is closed */}
+      {!showPostsSidebar && (
+        <button
+          onClick={() => setShowPostsSidebar(true)}
+          aria-label="Toggle Sidebar"
+          className="hidden md:flex fixed top-[3.5rem] left-0 z-30 w-4 h-[calc(100vh-3.5rem)] cursor-e-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] after:bg-gray-200 dark:after:bg-palette-cream/10 hover:after:bg-gray-400 dark:hover:after:bg-palette-cream/30 after:transition-colors"
+        />
+      )}
+
       <div className="flex-1 min-w-0 overflow-hidden relative">
         <div className={`w-full h-full py-3 sm:py-4 md:py-6 lg:py-8 pl-4 sm:pl-6 md:pl-8 overflow-hidden transition-all duration-200 ${
-          isSidebarCollapsed 
-            ? 'ml-4 xl:ml-6 2xl:ml-8' 
-            : 'ml-8 xl:ml-12 2xl:ml-16'
+          showPostsSidebar
+            ? 'md:pl-[21.5rem]'
+            : isSidebarCollapsed
+              ? 'ml-4 xl:ml-6 2xl:ml-8'
+              : 'ml-8 xl:ml-12 2xl:ml-16'
         }`}>
           <ComposeCanvas
               workspaceId={workspaceId}
@@ -1709,9 +1846,9 @@ export default function ComposePage() {
               publishMode={publishMode}
               scheduledDate={scheduledDate}
               scheduledTime={scheduledTime}
-              onPublishModeChange={setPublishMode}
-              onScheduledDateChange={setScheduledDate}
-              onScheduledTimeChange={setScheduledTime}
+              onPublishModeChange={dirtySetPublishMode}
+              onScheduledDateChange={dirtySetScheduledDate}
+              onScheduledTimeChange={dirtySetScheduledTime}
               composeMode={composeMode}
               onComposeModeChange={setComposeMode}
               pinterestBoardIds={pinterestBoardIds}
@@ -1734,6 +1871,9 @@ export default function ComposePage() {
               onAddPlatformTab={handleAddPlatformTab}
               onRemovePlatformTab={handleRemovePlatformTab}
               isOptimizingPlatforms={isOptimizingPlatforms}
+              leftSidebarCollapsed={!showPostsSidebar}
+              forceReadOnly={loadedPostStatus === 'scheduled'}
+              onUnschedule={handleUnschedule}
             />
         </div>
       </div>

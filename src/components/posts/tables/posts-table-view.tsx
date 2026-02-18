@@ -7,7 +7,6 @@ import {
   Clock,
   CheckCircle2,
   AlertCircle,
-  Pencil,
   Trash2,
   Eye,
   CheckCircle,
@@ -28,7 +27,6 @@ import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -65,7 +63,6 @@ interface PostsTableViewProps {
   onSortChange: (column: 'date' | 'status' | 'platform' | 'created') => void
   onPreviewClick: (row: PostPlatformRow & { platformAccounts?: Array<{ platform: string; account: SocialAccount | null }> }, e: React.MouseEvent) => void
   onEditPost: (post: ScheduledPost) => void
-  onEditInEditor?: (post: ScheduledPost) => void
   onDeletePost: (post: ScheduledPost) => void
   onReusePost?: (post: ScheduledPost) => void
   hideCardWrapper?: boolean
@@ -81,12 +78,7 @@ interface PostsTableViewProps {
   onStatusTabChange?: (tab: 'draft' | 'scheduled' | 'published' | 'failed' | 'all') => void
   onRefresh?: () => void
   isRefreshing?: boolean
-  // Selection mode props
-  selectable?: boolean
-  selectedPostIds?: Set<string>
-  onTogglePost?: (postId: string) => void
-  onToggleAll?: (postIds: string[]) => void
-  // Header action buttons (e.g. Select, Create Post)
+  // Header action buttons (e.g. Create Post)
   headerActions?: React.ReactNode
 }
 
@@ -214,7 +206,6 @@ export function PostsTableView({
   onSortChange,
   onPreviewClick,
   onEditPost,
-  onEditInEditor,
   onDeletePost,
   onReusePost,
   hideCardWrapper = false,
@@ -231,10 +222,6 @@ export function PostsTableView({
   onStatusTabChange,
   onRefresh,
   isRefreshing = false,
-  selectable = false,
-  selectedPostIds,
-  onTogglePost,
-  onToggleAll,
   headerActions,
 }: PostsTableViewProps) {
   const t = useTranslations('posts.table')
@@ -366,7 +353,7 @@ export function PostsTableView({
           <TableHeader>
             {/* Status Tabs Row */}
             <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:bg-white dark:hover:bg-palette-dark-lighter">
-              <TableHead colSpan={selectable ? 8 : 7} className="px-5 py-3">
+              <TableHead colSpan={7} className="px-5 py-3">
                 <div className="flex items-center justify-between gap-4">
                   <Tabs value={statusTab} onValueChange={(value) => onStatusTabChange?.(value as 'draft' | 'scheduled' | 'published' | 'failed' | 'all')}>
                     <TabsList className="bg-transparent border-0 w-full md:w-auto h-auto p-1">
@@ -443,19 +430,6 @@ export function PostsTableView({
 
             {/* Column Headers Row */}
             <TableRow className="border-b border-gray-200 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter hover:bg-white dark:hover:bg-palette-dark-lighter">
-              {selectable && (
-                <TableHead className="w-[48px] px-3 py-3">
-                  <Checkbox
-                    checked={rows.length > 0 && selectedPostIds ? rows.every(row => selectedPostIds.has(row.post.id)) : false}
-                    onCheckedChange={() => {
-                      if (onToggleAll) {
-                        onToggleAll(rows.map(row => row.post.id))
-                      }
-                    }}
-                    className="border-gray-300 dark:border-palette-cream/30 data-[state=checked]:bg-palette-orange data-[state=checked]:border-palette-orange"
-                  />
-                </TableHead>
-              )}
               <TableHead
                 className="w-[90px] px-3 py-3 font-semibold text-palette-dark dark:text-palette-cream text-xs uppercase tracking-wider"
               >
@@ -637,7 +611,7 @@ export function PostsTableView({
             ) : rows.length === 0 ? (
               // Empty state when no rows match filters
               <TableRow>
-                <TableCell colSpan={(hideActions ? 6 : 7) + (selectable ? 1 : 0)} className="px-5 py-12 text-center">
+                <TableCell colSpan={hideActions ? 6 : 7} className="px-5 py-12 text-center">
                   <div className="flex flex-col items-center justify-center gap-2">
                     <FileText className="h-12 w-12 text-gray-300 dark:text-palette-cream/30" />
                     <p className="text-sm font-medium text-palette-dark dark:text-palette-cream">No posts match your filters</p>
@@ -663,15 +637,6 @@ export function PostsTableView({
                     )}
                     onClick={onRowClick ? () => onRowClick(post) : undefined}
                   >
-                    {selectable && (
-                      <TableCell className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
-                        <Checkbox
-                          checked={selectedPostIds?.has(post.id) ?? false}
-                          onCheckedChange={() => onTogglePost?.(post.id)}
-                          className="border-gray-300 dark:border-palette-cream/30 data-[state=checked]:bg-palette-orange data-[state=checked]:border-palette-orange"
-                        />
-                      </TableCell>
-                    )}
                     <TableCell className="px-3 py-2.5">
                       <div className="flex items-center">
                         {getStatusDisplay(post, tStatus, platformAccounts)}
@@ -934,29 +899,6 @@ export function PostsTableView({
                               </TooltipTrigger>
                               <TooltipContent>
                                 <p>{t('retryEditPost')}</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          )}
-
-                          {/* Edit in Editor - navigate to compose page */}
-                          {onEditInEditor && !isMobile && canEditOrDeletePost(post) && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-palette-dark-lighter/50 rounded-md"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    onEditInEditor(post)
-                                  }}
-                                  title={t('editInEditor')}
-                                >
-                                  <Pencil className="h-4 w-4" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>{t('editInEditor')}</p>
                               </TooltipContent>
                             </Tooltip>
                           )}

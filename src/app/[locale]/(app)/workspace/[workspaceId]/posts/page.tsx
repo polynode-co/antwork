@@ -8,11 +8,7 @@ import { useTranslations } from 'next-intl'
 import {
   FileText,
   Plus,
-  CheckSquare,
-  Pencil,
-  X
 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
 import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -85,54 +81,6 @@ export default function PostsPage() {
   const [currentPage, setCurrentPage] = React.useState(1)
   const [rowsPerPage, setRowsPerPage] = React.useState(25)
   const [isRefreshing, setIsRefreshing] = React.useState(false)
-  const [selectionMode, setSelectionMode] = React.useState(false)
-  const [selectedPostIds, setSelectedPostIds] = React.useState<Set<string>>(new Set())
-
-  const handleTogglePost = React.useCallback((postId: string) => {
-    setSelectedPostIds(prev => {
-      const next = new Set(prev)
-      if (next.has(postId)) {
-        next.delete(postId)
-      } else {
-        next.add(postId)
-      }
-      return next
-    })
-  }, [])
-
-  const handleToggleAll = React.useCallback((postIds: string[]) => {
-    setSelectedPostIds(prev => {
-      const allSelected = postIds.every(id => prev.has(id))
-      if (allSelected) {
-        // Deselect all visible
-        const next = new Set(prev)
-        postIds.forEach(id => next.delete(id))
-        return next
-      } else {
-        // Select all visible
-        const next = new Set(prev)
-        postIds.forEach(id => next.add(id))
-        return next
-      }
-    })
-  }, [])
-
-  const handleExitSelectionMode = React.useCallback(() => {
-    setSelectionMode(false)
-    setSelectedPostIds(new Set())
-  }, [])
-
-  const EDIT_SESSION_KEY = `edit-session-${workspaceId}`
-
-  const handleEditSelected = React.useCallback(() => {
-    if (selectedPostIds.size === 0) return
-    const ids = Array.from(selectedPostIds)
-    localStorage.setItem(EDIT_SESSION_KEY, JSON.stringify({
-      ids,
-      timestamp: Date.now()
-    }))
-    router.push(`/workspace/${workspaceId}/posts/edit?ids=${ids.join(',')}`)
-  }, [selectedPostIds, router, workspaceId, EDIT_SESSION_KEY])
 
   // Reset local state when workspace changes
   React.useEffect(() => {
@@ -145,32 +93,6 @@ export default function PostsPage() {
   // Get workspace-specific data
   const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
   const workspacePosts = scheduledPosts.filter(p => p.workspaceId === workspaceId)
-
-  // Edit session resume banner
-  const [editSession, setEditSession] = React.useState<{ ids: string[], timestamp: number } | null>(null)
-
-  React.useEffect(() => {
-    try {
-      const saved = localStorage.getItem(EDIT_SESSION_KEY)
-      if (saved) {
-        const parsed = JSON.parse(saved)
-        if (Date.now() - parsed.timestamp < 24 * 60 * 60 * 1000) {
-          const existingIds = parsed.ids.filter((id: string) =>
-            workspacePosts.some(p => p.id === id)
-          )
-          if (existingIds.length > 0) {
-            setEditSession({ ids: existingIds, timestamp: parsed.timestamp })
-          } else {
-            localStorage.removeItem(EDIT_SESSION_KEY)
-            setEditSession(null)
-          }
-        } else {
-          localStorage.removeItem(EDIT_SESSION_KEY)
-          setEditSession(null)
-        }
-      }
-    } catch { /* ignore */ }
-  }, [workspacePosts, EDIT_SESSION_KEY])
 
   // Content pieces rows (one per post) - for posts view
   const contentPiecesRows = React.useMemo(() => {
@@ -318,14 +240,6 @@ export default function PostsPage() {
     router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)
   }
 
-  const handleEditInEditor = React.useCallback((post: ScheduledPost) => {
-    localStorage.setItem(EDIT_SESSION_KEY, JSON.stringify({
-      ids: [post.id],
-      timestamp: Date.now()
-    }))
-    router.push(`/workspace/${workspaceId}/posts/edit?ids=${post.id}`)
-  }, [router, workspaceId, EDIT_SESSION_KEY])
-
   const handleReusePost = (post: ScheduledPost) => {
     // Navigate to compose page with post ID and reuse flag to duplicate the post
     router.push(`/workspace/${workspaceId}/compose?postId=${post.id}&reuse=true`)
@@ -401,28 +315,6 @@ export default function PostsPage() {
       <div className="max-w-[1600px] mx-auto py-6 md:py-8">
         {/* Header actions are integrated into the table header */}
 
-        {/* Resume editing banner */}
-        {editSession && (
-          <div className="mb-4 flex items-center justify-between px-4 py-3 bg-palette-orange/10 border border-palette-orange/20 rounded-lg">
-            <span className="text-sm text-palette-dark dark:text-palette-cream">
-              {t('editSession.resumeBanner', { count: editSession.ids.length })}
-            </span>
-            <div className="flex gap-2">
-              <Button variant="ghost" size="sm" onClick={() => {
-                localStorage.removeItem(EDIT_SESSION_KEY)
-                setEditSession(null)
-              }}>
-                {t('editSession.dismiss')}
-              </Button>
-              <Button size="sm" className="bg-palette-orange hover:bg-palette-orange/90 text-white" onClick={() => {
-                router.push(`/workspace/${workspaceId}/posts/edit?ids=${editSession.ids.join(',')}`)
-              }}>
-                {t('editSession.resume')}
-              </Button>
-            </div>
-          </div>
-        )}
-
         {/* Table */}
         {/* Always show table if filters are applied, even if no matches - this keeps headers visible */}
         {(loading || campaignsLoading || sortedRows.length > 0 || statusFilter.length > 0 || platformFilter.length > 0 || campaignFilter.length > 0) ? (
@@ -435,7 +327,6 @@ export default function PostsPage() {
             onSortChange={handleSortChange}
             onPreviewClick={handlePreviewClick}
             onEditPost={handleEditPost}
-            onEditInEditor={handleEditInEditor}
             onDeletePost={handleDeletePost}
             onReusePost={handleReusePost}
             onRowClick={handleRowClick}
@@ -449,40 +340,13 @@ export default function PostsPage() {
             onStatusTabChange={setStatusTab}
             onRefresh={handleRefresh}
             isRefreshing={isRefreshing}
-            selectable={selectionMode}
-            selectedPostIds={selectedPostIds}
-            onTogglePost={handleTogglePost}
-            onToggleAll={handleToggleAll}
             headerActions={
-              <div className="flex items-center gap-2">
-                {selectionMode ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleExitSelectionMode}
-                    className="border-gray-200 dark:border-palette-cream/20 text-palette-dark dark:text-palette-cream"
-                  >
-                    <X className="h-4 w-4 mr-1.5" />
-                    {t('selection.cancel')}
-                  </Button>
-                ) : (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setSelectionMode(true)}
-                    className="border-gray-200 dark:border-palette-cream/20 text-palette-dark dark:text-palette-cream"
-                  >
-                    <CheckSquare className="h-4 w-4 mr-1.5" />
-                    {t('selection.select')}
-                  </Button>
-                )}
-                <CorporateButton
-                  onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  {t('createPost')}
-                </CorporateButton>
-              </div>
+              <CorporateButton
+                onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                {t('createPost')}
+              </CorporateButton>
             }
           />
         ) : (
@@ -638,32 +502,6 @@ export default function PostsPage() {
           </div>
         )}
       </div>
-
-      {/* Selection Mode Floating Bar */}
-      {selectionMode && selectedPostIds.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 rounded-xl bg-palette-dark dark:bg-palette-dark-lighter border border-gray-700 dark:border-palette-cream/20 shadow-2xl">
-          <span className="text-sm font-medium text-white dark:text-palette-cream whitespace-nowrap">
-            {t('selection.selected', { count: selectedPostIds.size })}
-          </span>
-          <div className="w-px h-5 bg-gray-600 dark:bg-palette-cream/20" />
-          <Button
-            size="sm"
-            onClick={handleEditSelected}
-            className="bg-palette-orange hover:bg-palette-orange/90 text-white shadow-none"
-          >
-            <Pencil className="h-3.5 w-3.5 mr-1.5" />
-            {t('selection.editSelected')}
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={handleExitSelectionMode}
-            className="text-gray-300 hover:text-white hover:bg-gray-700 dark:text-palette-cream/70 dark:hover:text-palette-cream dark:hover:bg-palette-dark"
-          >
-            {t('selection.cancel')}
-          </Button>
-        </div>
-      )}
 
       {/* Mobile Preview Dialog */}
       {mobilePreviewPost && (

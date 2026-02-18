@@ -552,6 +552,41 @@ export interface ChatMessage {
   status?: 'accepted' | 'discarded' | null // Track if the suggestion was accepted or discarded
 }
 
+// Agent Conversation types - multi-conversation chat persistence
+export interface AgentConversationMessage {
+  role: 'user' | 'assistant'
+  content: string
+  toolCalls?: string[]
+  draftPost?: {
+    text: string
+    platforms: string[]
+    hashtags: string[]
+    goal: string | null
+    status: 'preview' | 'saving' | 'saved' | 'applied'
+    action?: 'draft' | 'schedule' | 'publish_now'
+    scheduledFor?: string
+    savedPostId?: string
+    savedAction?: 'draft' | 'schedule' | 'publish_now'
+  }
+  imagePreview?: {
+    url?: string
+    mimeType: string
+    status: 'preview' | 'saving' | 'saved'
+    savedUrl?: string
+  }
+  attachments?: Array<{ url: string; name: string; mimeType: string }>
+}
+
+export interface AgentConversation {
+  id: string
+  workspaceId: string
+  userId: string
+  title: string
+  messages: AgentConversationMessage[]
+  createdAt: Date
+  updatedAt: Date
+}
+
 // AI Chat History interface - 1:1 relationship with posts
 export interface AIChatHistory {
   id: string

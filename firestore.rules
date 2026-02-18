@@ -1,4 +1,5 @@
 rules_version = '2';
+// Updated: agent_conversations collection added
 service cloud.firestore {
   match /databases/{database}/documents {
     // Helper functions
@@ -233,6 +234,28 @@ service cloud.firestore {
       
       // Allow delete if user is workspace member
       allow delete: if isAuthenticated() && isWorkspaceMember();
+    }
+
+    // Agent Conversations collection
+    // Multi-conversation chat persistence for the chat page
+    match /agent_conversations/{conversationId} {
+      // Allow read if user is workspace member
+      allow read: if isAuthenticated() &&
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members;
+
+      // Allow create if user is workspace member
+      allow create: if isAuthenticated() &&
+        request.resource.data.workspaceId != null &&
+        request.auth.uid == request.resource.data.userId &&
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.members;
+
+      // Allow update if user is workspace member
+      allow update: if isAuthenticated() &&
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members;
+
+      // Allow delete if user is workspace member
+      allow delete: if isAuthenticated() &&
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members;
     }
 
     // Default deny all other documents

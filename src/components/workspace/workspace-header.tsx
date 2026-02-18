@@ -401,7 +401,7 @@ export function WorkspaceHeader() {
                       onChange={(e) => { setSearchQuery(e.target.value); if (!commandPaletteOpen) setCommandPaletteOpen(true) }}
                       onFocus={(e) => { e.preventDefault(); e.stopPropagation(); setCommandPaletteOpen(true) }}
                       onClick={(e) => { e.preventDefault(); e.stopPropagation(); setCommandPaletteOpen(true) }}
-                      className="w-[160px] xl:w-[200px] pl-8 pr-12 h-8 text-sm border-0 bg-gray-100 dark:bg-palette-dark-lighter focus:bg-gray-100 dark:focus:bg-palette-dark-lighter placeholder:text-muted-foreground dark:placeholder:text-palette-cream/50 relative z-10"
+                      className="w-[240px] xl:w-[320px] pl-8 pr-12 h-8 text-sm border-0 bg-gray-100 dark:bg-palette-dark-lighter focus:bg-gray-100 dark:focus:bg-palette-dark-lighter placeholder:text-muted-foreground dark:placeholder:text-palette-cream/50 relative z-10"
                     />
                     <kbd className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none hidden xl:inline-flex h-4 select-none items-center gap-0.5 rounded border border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark-lighter px-1 font-mono text-[9px] font-medium text-gray-500 dark:text-palette-cream/60 z-10">
                       <span className="text-[10px]">&#8984;</span>K

@@ -34,7 +34,6 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   // Check if we're on review or select page via pathname
   const isReviewPage = pathname?.includes('/review')
   const isSelectPage = pathname?.includes('/socials/') && pathname?.includes('/select')
-  const isBulkEditPage = pathname?.includes('/posts/edit')
 
   useEffect(() => {
     setMounted(true)
@@ -89,7 +88,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
     <WorkspaceErrorBoundary>
       <div className="flex flex-col min-h-svh w-full bg-white dark:bg-background">
         {/* Campaign sidebar for review/bulk edit pages */}
-        {(hasCampaignSidebar || isReviewPage || isBulkEditPage) && (
+        {(hasCampaignSidebar || isReviewPage) && (
           <CampaignSidebarRenderer />
         )}
 

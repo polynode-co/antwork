@@ -114,7 +114,7 @@
     "signIn": "Sign In",
     "signOut": "Sign Out",
     "pricing": "Pricing",
-    "dashboard": "Analytics",
+    "dashboard": "Home",
     "brandDna": "Brand DNA",
     "calendar": "Calendar",
     "campaigns": "Campaigns",
@@ -3117,7 +3117,6 @@
       "movingToDraft": "Moving to Draft...",
       "retryEditPost": "Retry/Edit Post",
       "editPost": "Edit Post",
-      "editInEditor": "Edit in editor",
       "deletePost": "Delete Post",
       "platformOptimized": "Optimized",
       "platformOptimizedTooltip": "This post has platform-specific content for {count} platforms"
@@ -3186,55 +3185,17 @@
       "statusScheduled": "Scheduled",
       "statusPublished": "Published",
       "statusFailed": "Failed"
-    },
-    "selection": {
-      "select": "Select",
-      "cancel": "Cancel",
-      "editSelected": "Edit Selected",
-      "selected": "{count} selected",
-      "selectAll": "Select All",
-      "deselectAll": "Deselect All"
-    },
-    "bulkEdit": {
-      "title": "Edit Posts",
-      "subtitle": "Editing {count} posts",
-      "backToPosts": "Back to Posts",
-      "summary": {
-        "title": "Summary",
-        "totalPosts": "Total Posts",
-        "dateRange": "Date Range",
-        "platforms": "Platforms",
-        "postsWithMedia": "With Media",
-        "textOnly": "Text Only",
-        "avgChars": "Avg Characters",
-        "publications": "Publications",
-        "noDatesScheduled": "No dates scheduled"
-      },
-      "noPostsFound": "No posts found",
-      "noPostsFoundDescription": "The selected posts could not be found. They may have been deleted.",
-      "views": {
-        "summary": "Summary",
-        "calendar": "Calendar",
-        "posts": "Posts"
-      },
-      "postNow": "Post Now",
-      "schedule": "Schedule",
-      "postPublished": "Post published successfully",
-      "postScheduled": "Post rescheduled successfully",
-      "failedToPublish": "Failed to publish post",
-      "failedToSchedule": "Failed to reschedule post",
-      "postTextRequired": "Post text is required",
-      "selectAtLeastOnePlatform": "Select at least one platform",
-      "selectDateAndTime": "Select a date and time"
-    },
-    "editSession": {
-      "resumeBanner": "You were editing {count} post(s)",
-      "resume": "Resume editing",
-      "dismiss": "Dismiss"
-    },
-    "editSingle": "Edit in editor"
+    }
   },
   "compose": {
+    "postsPanel": {
+      "title": "Posts",
+      "drafts": "Drafts",
+      "scheduled": "Scheduled",
+      "newPost": "New Post",
+      "clonePost": "Clone",
+      "deletePost": "Delete"
+    },
     "unsavedChanges": {
       "title": "Unsaved Changes",
       "description": "You have unsaved content. Would you like to save it as a draft before loading another draft?",
@@ -3269,7 +3230,12 @@
       "failedToOptimizeContent": "Failed to optimize content. Please try again.",
       "generateError": "Failed to generate post from topic",
       "insufficientCredits": "Insufficient AI credits. Please upgrade your plan to continue.",
-      "generatingFromTopic": "Generating post from topic..."
+      "generatingFromTopic": "Generating post from topic...",
+      "postDeleted": "Post deleted",
+      "deletePostError": "Failed to delete post",
+      "saveDraftError": "Failed to clone post",
+      "postUnscheduled": "Post unscheduled. You can now edit it.",
+      "unscheduleError": "Failed to unschedule post"
     },
     "draftSelection": {
       "title": "Load Draft",
@@ -3486,7 +3452,9 @@
       "media": {
         "title": "Media",
         "subtitle": "Add images or videos to your post",
-        "addMedia": "Add Media"
+        "addMedia": "Add Media",
+        "scheduledReadOnly": "This post is scheduled. Unschedule it to make changes.",
+        "unscheduleToEdit": "Unschedule to Edit"
       },
       "refinementPrompts": {
         "moreEngaging": "Make this more engaging and professional...",
@@ -3682,6 +3650,11 @@
     "searchingBrandKnowledge": "Searching brand website...",
     "generatingImage": "Generating image...",
     "clearChat": "Clear chat",
+    "newChat": "New Chat",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "previous7Days": "Previous 7 Days",
+    "older": "Older",
     "addFilesOrPhotos": "Add files or photos",
     "draftCreated": "Draft post created",
     "draftLabel": "Draft",

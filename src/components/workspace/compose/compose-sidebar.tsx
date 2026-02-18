@@ -37,6 +37,8 @@ function PreviewWrapper({
 }
 
 interface ComposeSidebarProps {
+  collapsed?: boolean
+  onToggleCollapse?: () => void
   mode: 'compose' | 'review'
   displayPost: ScheduledPost | null
   draftPost: ScheduledPost | null
@@ -95,7 +97,7 @@ interface ComposeSidebarProps {
   // AI Chat props
   workspaceId?: string
   onAcceptAISuggestion?: (text: string) => void
-  onDirectTextApply?: (text: string) => void
+  onDirectTextApply?: (text: string, platforms?: string[]) => void
   onMediaUpdate?: (mediaUrls: string[]) => void
   onAcceptAllSuggestions?: (postId: string) => void
   onDiscardAllSuggestions?: (postId: string) => void
@@ -131,6 +133,8 @@ interface ComposeSidebarProps {
 }
 
 export function ComposeSidebar({
+  collapsed = false,
+  onToggleCollapse,
   mode,
   displayPost,
   draftPost,
@@ -212,7 +216,7 @@ export function ComposeSidebar({
   // Validation context for AI chat
   validationErrors = [], // eslint-disable-line @typescript-eslint/no-unused-vars
   platformCharacterLimit, // eslint-disable-line @typescript-eslint/no-unused-vars
-  isReadOnly = false, // eslint-disable-line @typescript-eslint/no-unused-vars
+  isReadOnly = false,
 }: ComposeSidebarProps) {
   const t = useTranslations('compose.sidebar')
   const searchParams = useSearchParams()
@@ -382,31 +386,56 @@ export function ComposeSidebar({
     }
   }
 
+  if (collapsed) {
+    return (
+      <>
+        {/* Rail toggle when collapsed */}
+        {onToggleCollapse && (
+          <button
+            onClick={onToggleCollapse}
+            aria-label="Toggle Sidebar"
+            className="fixed top-14 right-0 z-30 w-4 h-[calc(100svh-3.5rem)] cursor-w-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] after:bg-gray-200 dark:after:bg-palette-cream/10 hover:after:bg-gray-400 dark:hover:after:bg-palette-cream/30 after:transition-colors"
+          />
+        )}
+      </>
+    )
+  }
+
   return (
     <div className="w-[448px] border-l border-gray-300 dark:border-palette-cream/10 bg-white dark:bg-palette-dark flex flex-col h-[calc(100svh-3.5rem)] overflow-hidden fixed top-14 right-0" data-tour="compose-sidebar">
+      {/* Rail toggle on left edge of sidebar */}
+      {onToggleCollapse && (
+        <button
+          onClick={onToggleCollapse}
+          aria-label="Toggle Sidebar"
+          className="absolute top-0 left-0 z-20 w-4 h-full -translate-x-1/2 cursor-e-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-gray-400 dark:hover:after:bg-palette-cream/30 after:transition-colors"
+        />
+      )}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-full w-full overflow-hidden">
         <div className="border-b border-gray-300 dark:border-palette-cream/10 px-6 pt-6 pb-0 flex-shrink-0 overflow-hidden">
-          <TabsList className="w-full grid grid-cols-3 bg-transparent h-auto p-0 border-b-0 rounded-none gap-0">
-            <TabsTrigger 
-              value="preview" 
-              className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
-            >
-              <span className="truncate">{t('preview')}</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="ai"
-              className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
-              data-tour="compose-ai-tab"
-            >
-              <span className="truncate">{t('ai')}</span>
-            </TabsTrigger>
-            <TabsTrigger 
-              value="schedule" 
-              className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
-            >
-              <span className="truncate">{t('schedule')}</span>
-            </TabsTrigger>
-          </TabsList>
+          <div className="flex items-center justify-between mb-0">
+            <TabsList className="flex-1 grid grid-cols-3 bg-transparent h-auto p-0 border-b-0 rounded-none gap-0">
+              <TabsTrigger
+                value="preview"
+                className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
+              >
+                <span className="truncate">{t('preview')}</span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="ai"
+                className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
+                data-tour="compose-ai-tab"
+              >
+                <span className="truncate">{t('ai')}</span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="schedule"
+                className="px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-palette-orange data-[state=active]:bg-transparent data-[state=active]:text-palette-navy dark:data-[state=active]:text-palette-cream data-[state=active]:shadow-none text-gray-600 dark:text-palette-cream/70 hover:text-palette-navy dark:hover:text-palette-cream data-[state=active]:mb-[-1px] relative z-10"
+              >
+                <span className="truncate">{t('schedule')}</span>
+              </TabsTrigger>
+            </TabsList>
+          </div>
         </div>
         
         <TabsContent value="preview" className="flex-1 overflow-hidden m-0 mt-0 p-0">
@@ -556,25 +585,27 @@ export function ComposeSidebar({
         
         <TabsContent value="ai" className="flex-1 overflow-hidden m-0 mt-0 p-0">
           <AgentChat
+            key={postId}
             compact
-            storageKeySuffix="compose"
-            onDraftCreated={onDirectTextApply ? (text) => {
-              onDirectTextApply(text)
+            storageKeySuffix={`compose:${postId}`}
+            onDraftCreated={isReadOnly ? undefined : onDirectTextApply ? (text, platforms) => {
+              onDirectTextApply(text, platforms)
             } : undefined}
-            onRefinement={onAcceptAISuggestion}
+            onRefinement={isReadOnly ? undefined : onAcceptAISuggestion}
             currentEditorContent={
               isPlatformOptimized && activePlatformKey && activePlatformKey in optimizedPlatformTexts
                 ? optimizedPlatformTexts[activePlatformKey]
                 : editContent
             }
             activePlatformName={isPlatformOptimized && activePlatformKey ? activePlatformKey : undefined}
-            onImageGenerated={onMediaUpdate ? (url) => {
+            onImageGenerated={isReadOnly ? undefined : onMediaUpdate ? (url) => {
               // Prevent duplicate additions
               if (!currentMediaUrls.includes(url)) {
                 onMediaUpdate([...currentMediaUrls, url])
               }
             } : undefined}
             allChunksResolved={allChunksResolved}
+            isReadOnly={isReadOnly}
           />
         </TabsContent>
         
@@ -632,6 +663,7 @@ export function ComposeSidebar({
               youtubeConfigs={youtubeConfigs}
               onYoutubeConfigChange={onYoutubeConfigChange}
               onReelsPlatformsChange={onReelsPlatformsChange}
+              isReadOnly={isReadOnly}
             />
           </div>
         </TabsContent>

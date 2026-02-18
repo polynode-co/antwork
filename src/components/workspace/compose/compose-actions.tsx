@@ -77,6 +77,7 @@ interface ComposeActionsProps {
   onYoutubeConfigChange?: (accountId: string, config: { privacyStatus?: string }) => void
   // Callback to report which platforms are in reels section (for validation)
   onReelsPlatformsChange?: (platforms: string[]) => void
+  isReadOnly?: boolean
 }
 
 export function ComposeActions({
@@ -144,14 +145,15 @@ export function ComposeActions({
   onYoutubeConfigChange,
   // Reels platforms callback
   onReelsPlatformsChange,
+  isReadOnly: isReadOnlyProp = false,
 }: ComposeActionsProps) {
   const t = useTranslations('compose.actions')
   const { user } = useAuth()
   const params = useParams()
   const workspaceId = params.workspaceId as string
 
-  // Derive read-only state from review decision
-  const isReadOnly = reviewDecision != null
+  // Derive read-only state from review decision or external prop (e.g. scheduled posts)
+  const isReadOnly = reviewDecision != null || isReadOnlyProp
   
   // Track the last section that had a selection (to determine which section Facebook/Instagram belong to)
   const [lastSelectedSection, setLastSelectedSection] = React.useState<'post' | 'reels' | null>(null)
@@ -1033,8 +1035,9 @@ export function ComposeActions({
                               onInstagramFacebookPostConfigChange(account.id, { publishType: value })
                             }
                           }}
+                          disabled={isReadOnly}
                         >
-                          <SelectTrigger className="w-full">
+                          <SelectTrigger className={cn("w-full", isReadOnly && "opacity-50 cursor-not-allowed")}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -1107,8 +1110,8 @@ export function ComposeActions({
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleRefreshBoards(account)}
-                                disabled={isLoading}
-                                className="h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter"
+                                disabled={isLoading || isReadOnly}
+                                className={cn("h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-palette-dark-lighter", isReadOnly && "opacity-50 cursor-not-allowed")}
                               >
                                 <RefreshCw className={cn("h-3.5 w-3.5", isLoading && "animate-spin")} />
                               </Button>
@@ -1136,8 +1139,9 @@ export function ComposeActions({
                               onPinterestBoardChange(account.id, value)
                             }
                           }}
+                          disabled={isReadOnly}
                         >
-                          <SelectTrigger className="w-full">
+                          <SelectTrigger className={cn("w-full", isReadOnly && "opacity-50 cursor-not-allowed")}>
                             <SelectValue placeholder={boards.length === 0 ? t('selectBoard') : t('selectBoard')} />
                           </SelectTrigger>
                           <SelectContent>
@@ -1199,7 +1203,8 @@ export function ComposeActions({
                         }}
                         placeholder={t('pinTitlePlaceholder')}
                         maxLength={100}
-                        className="w-full border-gray-300 dark:border-gray-600 placeholder:text-gray-400 dark:placeholder:text-gray-500"
+                        disabled={isReadOnly}
+                        className={cn("w-full border-gray-300 dark:border-gray-600 placeholder:text-gray-400 dark:placeholder:text-gray-500", isReadOnly && "opacity-50 cursor-not-allowed")}
                       />
                       <span className="text-xs text-gray-500 dark:text-palette-cream/60">
                         {pinTitle.length}/100
@@ -1267,8 +1272,9 @@ export function ComposeActions({
                             onTiktokConfigChange(account.id, { privacyLevel: value })
                           }
                         }}
+                        disabled={isReadOnly}
                       >
-                        <SelectTrigger className="w-full">
+                        <SelectTrigger className={cn("w-full", isReadOnly && "opacity-50 cursor-not-allowed")}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -1301,6 +1307,8 @@ export function ComposeActions({
                             onTiktokConfigChange(account.id, { allowComments: checked })
                           }
                         }}
+                        disabled={isReadOnly}
+                        className={cn(isReadOnly && "opacity-50 cursor-not-allowed")}
                       />
                     </div>
                   </div>
@@ -1360,6 +1368,8 @@ export function ComposeActions({
                             onInstagramReelConfigChange(account.id, { postToGrid: checked })
                           }
                         }}
+                        disabled={isReadOnly}
+                        className={cn(isReadOnly && "opacity-50 cursor-not-allowed")}
                       />
                     </div>
                   </div>
@@ -1423,8 +1433,9 @@ export function ComposeActions({
                             onYoutubeConfigChange(account.id, { privacyStatus: value })
                           }
                         }}
+                        disabled={isReadOnly}
                       >
-                        <SelectTrigger className="w-full">
+                        <SelectTrigger className={cn("w-full", isReadOnly && "opacity-50 cursor-not-allowed")}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>

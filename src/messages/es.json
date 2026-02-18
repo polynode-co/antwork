@@ -114,7 +114,7 @@
     "signIn": "Iniciar Sesión",
     "signOut": "Cerrar Sesión",
     "pricing": "Precios",
-    "dashboard": "Analíticas",
+    "dashboard": "Inicio",
     "brandDna": "ADN de Marca",
     "calendar": "Calendario",
     "campaigns": "Campañas",
@@ -3112,7 +3112,6 @@
       "movingToDraft": "Moviendo a Borrador...",
       "retryEditPost": "Reintentar/Editar",
       "editPost": "Editar Publicación",
-      "editInEditor": "Editar en editor",
       "deletePost": "Eliminar Publicación",
       "platformOptimized": "Optimizado",
       "platformOptimizedTooltip": "Esta publicación tiene contenido específico para {count} plataformas"
@@ -3181,55 +3180,17 @@
       "statusScheduled": "Programado",
       "statusPublished": "Publicado",
       "statusFailed": "Fallido"
-    },
-    "selection": {
-      "select": "Seleccionar",
-      "cancel": "Cancelar",
-      "editSelected": "Editar seleccionados",
-      "selected": "{count} seleccionados",
-      "selectAll": "Seleccionar todo",
-      "deselectAll": "Deseleccionar todo"
-    },
-    "bulkEdit": {
-      "title": "Editar publicaciones",
-      "subtitle": "Editando {count} publicaciones",
-      "backToPosts": "Volver a publicaciones",
-      "summary": {
-        "title": "Resumen",
-        "totalPosts": "Total de publicaciones",
-        "dateRange": "Rango de fechas",
-        "platforms": "Plataformas",
-        "postsWithMedia": "Con multimedia",
-        "textOnly": "Solo texto",
-        "avgChars": "Caracteres promedio",
-        "publications": "Publicaciones",
-        "noDatesScheduled": "Sin fechas programadas"
-      },
-      "noPostsFound": "No se encontraron publicaciones",
-      "noPostsFoundDescription": "Las publicaciones seleccionadas no se encontraron. Es posible que hayan sido eliminadas.",
-      "views": {
-        "summary": "Resumen",
-        "calendar": "Calendario",
-        "posts": "Publicaciones"
-      },
-      "postNow": "Publicar ahora",
-      "schedule": "Programar",
-      "postPublished": "Publicación realizada con éxito",
-      "postScheduled": "Publicación reprogramada con éxito",
-      "failedToPublish": "Error al publicar",
-      "failedToSchedule": "Error al reprogramar",
-      "postTextRequired": "El texto de la publicación es obligatorio",
-      "selectAtLeastOnePlatform": "Selecciona al menos una plataforma",
-      "selectDateAndTime": "Selecciona una fecha y hora"
-    },
-    "editSession": {
-      "resumeBanner": "Estabas editando {count} publicación(es)",
-      "resume": "Continuar editando",
-      "dismiss": "Descartar"
-    },
-    "editSingle": "Editar en editor"
+    }
   },
   "compose": {
+    "postsPanel": {
+      "title": "Publicaciones",
+      "drafts": "Borradores",
+      "scheduled": "Programados",
+      "newPost": "Nueva Publicación",
+      "clonePost": "Clonar",
+      "deletePost": "Eliminar"
+    },
     "unsavedChanges": {
       "title": "Cambios Sin Guardar",
       "description": "Tienes contenido sin guardar. ¿Te gustaría guardarlo como borrador antes de cargar otro borrador?",
@@ -3264,7 +3225,12 @@
       "failedToOptimizeContent": "Error al optimizar el contenido. Por favor, inténtalo de nuevo.",
       "generateError": "Error al generar el post desde el tema",
       "insufficientCredits": "Créditos de IA insuficientes. Actualiza tu plan para continuar.",
-      "generatingFromTopic": "Generando post desde el tema..."
+      "generatingFromTopic": "Generando post desde el tema...",
+      "postDeleted": "Post eliminado",
+      "deletePostError": "Error al eliminar el post",
+      "saveDraftError": "Error al clonar el post",
+      "postUnscheduled": "Post desprogramado. Ahora puedes editarlo.",
+      "unscheduleError": "Error al desprogramar el post"
     },
     "aiChat": {
       "welcome": "Bienvenido al Chat de IA",
@@ -3497,7 +3463,9 @@
       "media": {
         "title": "Medios",
         "subtitle": "Añade imágenes o vídeos a tu post",
-        "addMedia": "Añadir medios"
+        "addMedia": "Añadir medios",
+        "scheduledReadOnly": "Este post está programado. Desprograma para hacer cambios.",
+        "unscheduleToEdit": "Desprogramar para editar"
       },
       "refinementPrompts": {
         "moreEngaging": "Haz esto más atractivo y profesional...",
@@ -3677,6 +3645,11 @@
     "searchingBrandKnowledge": "Buscando en el sitio web de la marca...",
     "generatingImage": "Generando imagen...",
     "clearChat": "Limpiar chat",
+    "newChat": "Nuevo Chat",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "previous7Days": "Últimos 7 días",
+    "older": "Anteriores",
     "addFilesOrPhotos": "Añadir archivos o fotos",
     "draftCreated": "Borrador de post creado",
     "draftLabel": "Borrador",

@@ -21,9 +21,11 @@ interface DateTimePickerProps {
 export function ClockTimePicker({
   value,
   onChange,
+  onClose,
 }: {
   value: string
   onChange: (time: string) => void
+  onClose?: () => void
   locale?: string
 }) {
   const [hour24, minute] = value ? value.split(':').map(Number) : [12, 0]
@@ -68,6 +70,7 @@ export function ClockTimePicker({
     const h24 = get24Hour(selectedHour, isPM)
     const timeStr = `${h24.toString().padStart(2, '0')}:${selectedMinute.toString().padStart(2, '0')}`
     onChange(timeStr)
+    onClose?.()
   }
 
   // Calculate hand angle
@@ -298,6 +301,7 @@ export function DateTimePicker({
 }: DateTimePickerProps) {
   const t = useTranslations('common')
   const locale = useLocale()
+  const [timePopoverOpen, setTimePopoverOpen] = useState(false)
 
   const handleDateSelect = (selectedDate: Date | undefined) => {
     if (selectedDate) {
@@ -372,7 +376,7 @@ export function DateTimePicker({
         </PopoverContent>
       </Popover>
 
-      <Popover>
+      <Popover open={timePopoverOpen} onOpenChange={setTimePopoverOpen}>
         <PopoverTrigger asChild>
           <Button
             variant="outline"
@@ -386,6 +390,7 @@ export function DateTimePicker({
           <ClockTimePicker
             value={time}
             onChange={handleTimeSelect}
+            onClose={() => setTimePopoverOpen(false)}
             locale={locale}
           />
         </PopoverContent>
