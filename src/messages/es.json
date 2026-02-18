@@ -394,6 +394,14 @@
       },
       "cta": "Pruébalo Gratis por 7 Días"
     },
+    "crossPosting": {
+      "badge": "Cross-Posting",
+      "title": "Un Post,",
+      "titleHighlight": "Todas las Plataformas",
+      "description": "Escribe una vez y publica en todas partes. Antwork adapta tu contenido al formato, tono y mejores prácticas de cada plataforma automáticamente.",
+      "ctaPrimary": "Empieza a Publicar",
+      "ctaSecondary": "Ver Plataformas"
+    },
     "aiCapabilities": {
       "badge": "Contenido IA",
       "title": "Contenido para Redes Sociales Que Coincide con Tu Marca",

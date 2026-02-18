@@ -193,7 +193,7 @@ export function ComposeSidebar({
   onAcceptAISuggestion,
   onDirectTextApply,
   onMediaUpdate,
-  onAcceptAllSuggestions, // eslint-disable-line @typescript-eslint/no-unused-vars
+  onAcceptAllSuggestions,
   onDiscardAllSuggestions, // eslint-disable-line @typescript-eslint/no-unused-vars
   allChunksResolved = false,
   // Platform optimization context for AI chat
@@ -589,7 +589,12 @@ export function ComposeSidebar({
             compact
             storageKeySuffix={`compose:${postId}`}
             onDraftCreated={isReadOnly ? undefined : onDirectTextApply ? (text, platforms) => {
-              onDirectTextApply(text, platforms)
+              // If suggestions/chunks are showing, accept all to consolidate and clear them
+              if (suggestions && onAcceptAllSuggestions) {
+                onAcceptAllSuggestions(postId)
+              } else {
+                onDirectTextApply(text, platforms)
+              }
             } : undefined}
             onRefinement={isReadOnly ? undefined : onAcceptAISuggestion}
             currentEditorContent={

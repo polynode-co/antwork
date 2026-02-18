@@ -11,6 +11,7 @@ import WebsiteInputCta from '@/components/landing/website-input-cta';
 import { FAQAccordion } from '@/components/landing/faq-accordion';
 import BrandDnaDemo from '@/components/landing/brand-dna-demo';
 import HowItWorksSection from '@/components/landing/how-it-works-section';
+import CrossPostingSection from '@/components/landing/cross-posting-section';
 import { AIContentChatDemo } from '@/components/features/ai-content-chat-demo';
 import AllFeaturesGrid from '@/components/landing/all-features-grid';
 import { RotatingText } from '@/components/ui/rotating-text';
@@ -183,6 +184,9 @@ export default async function LandingPage({
 
       {/* How It Works Section */}
       <HowItWorksSection />
+
+      {/* Cross-Posting Section */}
+      <CrossPostingSection />
 
       {/* Brand DNA Demo Section */}
       <BrandDnaDemo />
