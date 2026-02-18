@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { getAllPosts, getPostBySlug, getRelatedPosts, postExistsInLocale } from '@/lib/blog';
 import { siteConfig } from '@/lib/seo';
@@ -44,8 +44,11 @@ export async function generateMetadata({
 
   // Check if post exists in the requested locale
   if (!postExistsInLocale(slug, locale)) {
-    // Return noindex metadata if post doesn't exist
-    // Actual 404 will be handled by the page component
+    // If it exists in the other locale, metadata will be generated after redirect
+    const otherLocale = locale === 'en' ? 'es' : 'en';
+    if (postExistsInLocale(slug, otherLocale)) {
+      return {};
+    }
     return {
       title: 'Post Not Found',
       robots: {
@@ -116,8 +119,15 @@ export default async function BlogPostPage({
   setRequestLocale(locale);
 
   // Check if post exists BEFORE trying to load it
+  // If it doesn't exist in this locale but exists in the other, redirect there
+  // (handles Accept-Language redirects from LinkedIn in-app browser etc.)
   if (!postExistsInLocale(slug, locale)) {
-    notFound(); // This will return proper 404
+    const otherLocale = locale === 'en' ? 'es' : 'en';
+    if (postExistsInLocale(slug, otherLocale)) {
+      const prefix = otherLocale === 'en' ? '' : `/${otherLocale}`;
+      redirect(`${prefix}/blog/${slug}`);
+    }
+    notFound();
   }
 
   const post = getPostBySlug(slug, locale);
